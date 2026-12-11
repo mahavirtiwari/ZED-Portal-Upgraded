@@ -178,7 +178,33 @@ public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host,
         IReadOnlyList<SetLevel> Levels);
 
     public sealed record RatesResponse(decimal GstPercent, string Today, IReadOnlyList<AgencyLevel> AgencyLevels,
-        IReadOnlyList<ConsultantLevel> ConsultantLevels, IReadOnlyList<RateSet> Sets, RulesView? Rules = null);
+        IReadOnlyList<ConsultantLevel> ConsultantLevels, IReadOnlyList<RateSet> Sets, RulesView? Rules = null, PoRule? PoRequired = null);
+
+    /// <summary>2026-12-11: "No purchase order, no allotment" on main (agencies) and on the Consultancy portal (consultant organisations).</summary>
+    public sealed record PoRule(bool Main, bool Consultancy);
+
+    private async Task<PoRule> PoRuleAsync(CancellationToken ct) => new(
+        await PoLimits.RequiredOnMainAsync(db, PortalSystem.Main, log, ct),
+        await PoLimits.RequiredOnMainAsync(db, PortalSystem.Consultancy, log, ct));
+
+    /// <summary>PUT api/staff/expenditure-rates/po-rule — the Admin turns "no purchase order, no allotment" on or off per portal.</summary>
+    [HttpPut("po-rule")]
+    public async Task<ActionResult<MessageResponse>> SavePoRule(PoRule req, CancellationToken ct)
+    {
+        try
+        {
+            await settings.SetAsync(PoLimits.RequiredKey(PortalSystem.Main), req.Main ? null : "false", ActorId, ct);
+            await settings.SetAsync(PoLimits.RequiredKey(PortalSystem.Consultancy), req.Consultancy ? null : "false", ActorId, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "Purchase order rule not saved");
+            return this.Problem400("The purchase order rule could not be saved. Please try again.");
+        }
+        log.LogInformation("{Actor} set the purchase order rule: certification {Main}, handholding {Consultancy}", ActorId,
+            req.Main ? "required" : "not required", req.Consultancy ? "required" : "not required");
+        return new MessageResponse("Saved. Allotment follows the purchase order rule from now.");
+    }
 
     public sealed record StatusOption(int Code, string Name);
 
@@ -256,7 +282,7 @@ public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host,
             LevelFlows.Label(LevelFlows.FlowOf(flows.GetValueOrDefault(l.Code)?.AssessmentFlow, l.AssessmentMode)))).ToList();
         var consultantLevels = LevelRegistry.Handholding.Select(code =>
             new ConsultantLevel(code, LevelRegistry.NameOf(code), counts.GetValueOrDefault(code, Documents.DocumentLevels.Milestones))).ToList();
-        return new RatesResponse(gst, Day(today), agencyLevels, consultantLevels, sets, await RulesViewAsync(ct));
+        return new RatesResponse(gst, Day(today), agencyLevels, consultantLevels, sets, await RulesViewAsync(ct), await PoRuleAsync(ct));
     }
 
     public sealed record LevelInput(string? Level, decimal? Completed, decimal? Rejected, decimal? Surveillance, IReadOnlyList<decimal?>? Milestones);

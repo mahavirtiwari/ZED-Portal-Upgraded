@@ -113,6 +113,26 @@ describe('ExpenditureRatesPage', () => {
     },
   });
 
+  it('turns "no purchase order, no allotment" on or off per portal (2026-12-11)', async () => {
+    await create({ ...rates(), poRequired: { main: true, consultancy: true } });
+    const agency = el.querySelector('[data-po="Agency"]')!;
+    const consultant = el.querySelector('[data-po="Consultant"]')!;
+    expect(agency.textContent).toContain('No purchase order, no allotment');
+    expect(agency.textContent).toContain('On: an agency without a purchase order');
+    expect(consultant.textContent).toContain('On: a consultant organisation without a purchase order');
+    const box = consultant.querySelector('input[type=checkbox]') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    box.checked = false;
+    box.dispatchEvent(new Event('change'));
+    const req = http.expectOne('/api/staff/expenditure-rates/po-rule');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ main: true, consultancy: false });
+    req.flush({ message: 'Saved.' });
+    await settle();
+    expect(el.querySelector('[data-po="Consultant"]')!.textContent).toContain('Off: a consultant organisation');
+    expect(el.querySelector('[data-po="Agency"]')!.textContent).toContain('On: an agency');
+  });
+
   it('shows when each rate applies per flow as short chips and edits the rules in a side panel', async () => {
     // 2026-12-09 follow-up ("Please improve the left panel and section design. Further, in handholding the same is not visible properly"):
     // the flows in use first, one line for the flows no level uses, chips marking what differs from the standard.

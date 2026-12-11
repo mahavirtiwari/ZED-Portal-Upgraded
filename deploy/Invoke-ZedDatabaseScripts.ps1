@@ -373,6 +373,7 @@ $Migrations = @(
     @{ File = '0158_settings_value_max.sql'; Dbs = @($Cons, $Surv); Markers = @('MAX:dbo.V4Settings.SettingValue') }
     # 2026-12-10: a sub-user's sector (Manufacturing / Services) and levels, within its owner's (Staff → Operation Admins / Sub-Users).
     @{ File = '0160_sub_user_sector_levels.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('COL:dbo.V4SubUsers.ScopeSector', 'COL:dbo.V4SubUsers.ScopeLevels') }
+    @{ File = '0161_po_required.sql'; Dbs = @($Main); Markers = @('DEF:dbo.FN_V4_AGENCY_PO_STOPPED:Expenditure.PoRequired.Main') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

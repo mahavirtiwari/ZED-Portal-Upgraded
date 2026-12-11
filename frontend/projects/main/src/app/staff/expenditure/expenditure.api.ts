@@ -271,7 +271,12 @@ export interface RatesResponse {
   sets: RateSet[];
   /** 2026-12-09: when each rate applies (Admin-editable) and what may be chosen. */
   rules?: RulesView | null;
+  /** 2026-12-11: "No purchase order, no allotment", per portal (true = on, the default). */
+  poRequired?: PoRule | null;
 }
+
+/** "No purchase order, no allotment" on main (agencies) and on the Handholding portal (consultant organisations). */
+export interface PoRule { main: boolean; consultancy: boolean }
 
 export type RejectRule = 'last' | 'desktop' | 'any';
 
@@ -418,6 +423,10 @@ export class ExpenditureApi {
 
   saveRules(rules: CountRules): Observable<MessageResponse> {
     return this.http.put<MessageResponse>('/api/staff/expenditure-rates/rules', rules);
+  }
+
+  savePoRule(rule: PoRule): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>('/api/staff/expenditure-rates/po-rule', rule);
   }
 }
 

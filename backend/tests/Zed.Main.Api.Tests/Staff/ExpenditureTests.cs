@@ -348,6 +348,52 @@ public sealed class ExpenditureTests : IDisposable
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_ALLOT_TO_AGENCY");
     }
 
+    [Fact]
+    public async Task With_the_rule_on_an_agency_without_a_po_for_the_level_is_not_allotted_it()
+    {
+        // 2026-12-11 (the user: "If there is no PO, no one can do any allotment"): the rule on = no settings row (the test database has it off).
+        _host.Sql.Queries.TryRemove(ExpenditureCountRules.MainSql, out _);
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([new { ZedId = "ZEDMSME000001", Certification = "Bronze", PUnitName = "Unit 1" }]);
+        _host.Sql.Procs["SP_ASSESSMENT_AGENCIES_TO_ALLOT"] = _ => FakeSql.Sets([
+            new { UserId = "AGENCY1", UserName = "Mahavir Agency", DesktopVerification = true },
+            new { UserId = "AGENCY2", UserName = "Other Agency", DesktopVerification = true },
+        ]);
+        _host.Sql.Queries[PoLimits.TotalsSql] = _ => [new { PartyId = "AGENCY1", Level = "Bronze", Cases = 10, FirstPo = new DateTime(2026, 4, 2) }];
+        var master = await SignIn("MASTER1");
+
+        var agencies = await master.GetFromJsonAsync<JsonElement>("/api/staff/assessment/allot/agencies?zedId=ZEDMSME000001&certification=Bronze");
+        var one = agencies.EnumerateArray().Single(a => a.GetProperty("userId").GetString() == "AGENCY1");
+        Assert.False(one.GetProperty("poStopped").GetBoolean());
+        Assert.Equal(10, one.GetProperty("poLeft").GetInt32());
+        var two = agencies.EnumerateArray().Single(a => a.GetProperty("userId").GetString() == "AGENCY2");
+        Assert.True(two.GetProperty("poStopped").GetBoolean());
+        Assert.Equal("Other Agency has no purchase order for Bronze, so it cannot be allotted. The master admin who created it adds the purchase order first.",
+            two.GetProperty("poMessage").GetString());
+
+        var r = await master.PostAsJsonAsync("/api/staff/assessment/allot", new { zedId = "ZEDMSME000001", certification = "Bronze", agencyUserId = "AGENCY2" });
+        Assert.StartsWith("Other Agency has no purchase order for Bronze", await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_ALLOT_TO_AGENCY");
+    }
+
+    [Fact]
+    public async Task The_admin_turns_the_po_rule_on_or_off_per_portal()
+    {
+        var admin = await SignIn("ADMIN1");
+        var rates = await admin.GetFromJsonAsync<JsonElement>("/api/staff/expenditure-rates");
+        Assert.False(rates.GetProperty("poRequired").GetProperty("main").GetBoolean());
+        Assert.False(rates.GetProperty("poRequired").GetProperty("consultancy").GetBoolean());
+
+        var r = await admin.PutAsJsonAsync("/api/staff/expenditure-rates/po-rule", new { main = true, consultancy = false });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        // On = no row (the default); off = "false".
+        Assert.Contains(_host.Sql.Calls, c => c.Name.StartsWith("DELETE FROM dbo.V4Settings") && FakeSql.Arg(c.Args, "SettingKey") == "Expenditure.PoRequired.Main");
+        var off = _host.Sql.Calls.Last(c => c.Name.Contains("V4Settings") && FakeSql.Arg(c.Args, "SettingKey") == "Expenditure.PoRequired.Consultancy");
+        Assert.Equal("false", FakeSql.Arg(off.Args, "SettingValue"));
+
+        var master = await SignIn("MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PutAsJsonAsync("/api/staff/expenditure-rates/po-rule", new { main = false, consultancy = false })).StatusCode);
+    }
+
     // ------------------------------------------------------------------ the Expenditure tab
 
     [Fact]

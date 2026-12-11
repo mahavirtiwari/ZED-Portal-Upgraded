@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12302,
+  "count": 12308,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -60727,6 +60727,78 @@
       "key": "staff.expenditureRates.payee.consultant",
       "standard": "Consultant organisation",
       "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.po.agencyOff",
+      "standard": "Off: an agency without a purchase order for a level is allotted it without a limit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.po.agencyOn",
+      "standard": "On: an agency without a purchase order for a level is not allotted that level, by hand or automatically.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.po.consultantOff",
+      "standard": "Off: a consultant organisation without a purchase order for a level is allotted it without a limit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.po.consultantOn",
+      "standard": "s choice or by round robin.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.po.label",
+      "standard": "No purchase order, no allotment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.po.toast.notSaved",
+      "standard": "Purchase order rule not saved",
+      "kind": "message",
       "portal": "staff",
       "page": "expenditureRates",
       "pageName": "Expenditure rates",

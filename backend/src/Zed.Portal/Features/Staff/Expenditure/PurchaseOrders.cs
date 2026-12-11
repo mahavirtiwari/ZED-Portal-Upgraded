@@ -113,6 +113,44 @@ public static class PoLimits
         }
     }
 
+    /// <summary>
+    /// 2026-12-11 (the user: "If there is no PO, no one can do any allotment", with an Admin switch): main's dbo.V4Settings row per
+    /// portal; "false" = off (a level without a PO has no limit, as before); missing or anything else = on (no PO, no allotment).
+    /// The automatic allotment on main reads the same row (FN_V4_AGENCY_PO_STOPPED, migration 0161).
+    /// </summary>
+    public static string RequiredKey(PortalSystem system) =>
+        system == PortalSystem.Consultancy ? "Expenditure.PoRequired.Consultancy" : "Expenditure.PoRequired.Main";
+
+    /// <summary>Whether a party needs a PO for the level before it is allotted (on when the setting cannot be read).</summary>
+    public static async Task<bool> RequiredAsync(ISqlExecutor db, PortalHost host, ILogger log, CancellationToken ct)
+    {
+        if (host.System == PortalSystem.Surveillance) return false;
+        return await ReadRequiredAsync(db, host.System == PortalSystem.Main ? ExpenditureCountRules.MainSql : ExpenditureCountRules.FromConsultancySql,
+            host.System, log, ct);
+    }
+
+    /// <summary>The rule of <paramref name="portal"/>, read on main (the Admin's page).</summary>
+    public static Task<bool> RequiredOnMainAsync(ISqlExecutor main, PortalSystem portal, ILogger log, CancellationToken ct) =>
+        ReadRequiredAsync(main, ExpenditureCountRules.MainSql, portal, log, ct);
+
+    private static async Task<bool> ReadRequiredAsync(ISqlExecutor db, string sql, PortalSystem portal, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            var value = (await db.QuerySqlAsync<string?>(sql, new { Key = RequiredKey(portal) }, ct)).FirstOrDefault();
+            return !string.Equals(value?.Trim(), "false", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "The purchase order rule was not read: a PO is required");
+            return true;
+        }
+    }
+
+    /// <summary>Why the party cannot be allotted the level: it has no PO for it (while <see cref="RequiredAsync"/>).</summary>
+    public static string NoPoMessage(string partyName, string levelName) =>
+        $"{partyName} has no purchase order for {levelName}, so it cannot be allotted. The master admin who created it adds the purchase order first.";
+
     /// <summary>Why allotment of <paramref name="level"/> to the party has stopped.</summary>
     public static string StoppedMessage(PoLevelStatus s, string partyName, string levelName) =>
         $"Allotment to {partyName} for {levelName} has stopped: its purchase order is used up ({s.Committed} of {s.Cases} cases " +

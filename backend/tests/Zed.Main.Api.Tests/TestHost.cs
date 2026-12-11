@@ -159,7 +159,15 @@ public sealed class FakeSql : ISqlExecutor
         // 2026-11-22: the report procedures a test database has (every one asked for; a test removes one to hide it).
         ["SELECT name FROM sys.procedures WHERE name IN @Names;"] = args =>
             ((IEnumerable<string>)args!.GetType().GetProperty("Names")!.GetValue(args)!).Select(n => (object)n),
+        // 2026-12-11: "no purchase order, no allotment" is on in a real database (no row); the allotment tests written before it give
+        // their agencies no PO, so the test database has the Admin's rule off. PoRequiredTests turns it on (removes these rows).
+        [Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules.MainSql] = PoRuleOff,
+        [Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules.FromConsultancySql] = PoRuleOff,
     };
+
+    /// <summary>The settings read: "false" for the two purchase order rules (off), nothing for any other setting.</summary>
+    public static IEnumerable<object> PoRuleOff(object? args) =>
+        (Arg(args, "Key") ?? "").StartsWith("Expenditure.PoRequired.", StringComparison.Ordinal) ? ["false"] : [];
 
     public const string PledgeQuery = "SELECT TOP (1) M.ZedId,";
 

@@ -5,7 +5,7 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { PageHead } from '../../msme/shared/page-head';
 import {
-  CountRules, ExpenditureApi, FlowChoices, PayeeKind, RateHistoryEntry, RateSet, RatesResponse, RejectRule, RulesView, SetLevel, dmy, rupees,
+  CountRules, ExpenditureApi, FlowChoices, PayeeKind, PoRule, RateHistoryEntry, RateSet, RatesResponse, RejectRule, RulesView, SetLevel, dmy, rupees,
 } from '../expenditure/expenditure.api';
 import { SideDrawer } from '../side-drawer';
 import { staffCrumbs } from '../staff-crumbs';
@@ -68,6 +68,9 @@ const NEW = '';
     .rh-line { display: block; white-space: nowrap; }
     .xr-card { min-width: 0; }
     .xr-rules { padding: 12px 16px; border-top: 1px solid #dde7e8; font-size: 13px; }
+    .xr-po { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-top: 1px solid #dde7e8; font-size: 13px; }
+    .xr-po label { font-weight: 700; color: #17373b; }
+    .xr-po small { color: #5f7a7d; font-size: 12px; }
     .xr-rules-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .xr-rules-h h4 { flex: 1 1 auto; margin: 0; font-size: 14px; font-weight: 700; color: #17373b; }
     .xr-rl { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -151,6 +154,21 @@ const NEW = '';
                 }
               </table>
             </div>
+            @if (d.poRequired; as po) {
+              @let poOn = kind === 'Agency' ? po.main : po.consultancy;
+              <div class="xr-po" [attr.data-po]="kind">
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" role="switch" [id]="'xr-po-' + kind" [checked]="poOn" [disabled]="busy()"
+                         (change)="setPoRule(kind, $any($event.target).checked)" />
+                  <label class="form-check-label" [for]="'xr-po-' + kind">{{ 'No purchase order, no allotment' | t: 'staff.expenditureRates.po.label' }}</label>
+                </div>
+                <small>{{ kind === 'Agency'
+                  ? (poOn ? ('On: an agency without a purchase order for a level is not allotted that level, by hand or automatically.' | t: 'staff.expenditureRates.po.agencyOn')
+                          : ('Off: an agency without a purchase order for a level is allotted it without a limit.' | t: 'staff.expenditureRates.po.agencyOff'))
+                  : (poOn ? ('On: a consultant organisation without a purchase order for a level is not allotted that level, by hand, by the unit's choice or by round robin.' | t: 'staff.expenditureRates.po.consultantOn')
+                          : ('Off: a consultant organisation without a purchase order for a level is allotted it without a limit.' | t: 'staff.expenditureRates.po.consultantOff')) }}</small>
+              </div>
+            }
             @if (d.rules; as rv) {
               @let changed = changedCount(kind, rv.rules);
               <div class="xr-rules" [attr.data-rules]="kind">
@@ -454,6 +472,24 @@ export class ExpenditureRatesPage {
       lastMilestone: r.lastMilestone ?? 'certified',
     });
     this.rulesKind.set(kind);
+  }
+
+  /** 2026-12-11 (the user: "keep switch on/off in master admin"): saved at once, the other portal's rule unchanged. */
+  protected async setPoRule(kind: PayeeKind, on: boolean): Promise<void> {
+    const po = this.data()?.poRequired;
+    if (!po) return;
+    const next: PoRule = kind === 'Agency' ? { ...po, main: on } : { ...po, consultancy: on };
+    this.busy.set(true);
+    try {
+      const r = await firstValueFrom(this.api.savePoRule(next));
+      this.toast.success(r.message);
+      this.data.update((d) => (d ? { ...d, poRequired: next } : d));
+    } catch (err) {
+      this.toast.error(t('staff.expenditureRates.po.toast.notSaved', 'Purchase order rule not saved'), apiErrorMessage(err));
+      await this.load();
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async saveRules(): Promise<void> {

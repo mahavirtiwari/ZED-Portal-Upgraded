@@ -88,15 +88,18 @@ public static class HandholdingCoChoice
         public string? UserName { get; init; }
     }
 
-    /// <summary>The organisations the unit may name for the level: active, purchase order for the level not used up; by name.</summary>
+    /// <summary>The organisations the unit may name for the level: active, with a purchase order for the level (while the Admin's rule is on) not used up; by name.</summary>
     public static async Task<IReadOnlyList<Organisation>> ListAsync(ISqlExecutor consultancy, string level, ILogger log, CancellationToken ct)
     {
         var users = await consultancy.QuerySqlAsync<UserRow>(ActiveSql, null, ct);
-        var stopped = (await PoLimits.StatusAsync(consultancy, ConsultancyDatabase.Host, null, level, log, ct))
-            .Where(s => s.Stopped).Select(s => s.PartyId.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var status = await PoLimits.StatusAsync(consultancy, ConsultancyDatabase.Host, null, level, log, ct);
+        var stopped = status.Where(s => s.Stopped).Select(s => s.PartyId.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // 2026-12-11 (the user): while the Admin's rule is on, only organisations with a PO for the level.
+        var withPo = status.Where(s => s.HasPo).Select(s => s.PartyId.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var poRequired = await PoLimits.RequiredAsync(consultancy, ConsultancyDatabase.Host, log, ct);
         return users
             .Select(u => new Organisation(u.UserId?.Trim() ?? "", u.UserName?.Trim() ?? ""))
-            .Where(o => o.UserId.Length > 0 && !stopped.Contains(o.UserId))
+            .Where(o => o.UserId.Length > 0 && !stopped.Contains(o.UserId) && (!poRequired || withPo.Contains(o.UserId)))
             .GroupBy(o => o.UserId, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
             .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();

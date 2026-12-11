@@ -59,14 +59,18 @@ internal static class AllotmentAgencies
         // 2026-11-18 (expenditure monitoring): each agency's PO for the level; a used-up PO stops its allotment (main, Consultancy).
         var po = (await Expenditure.PoLimits.StatusAsync(db, host, null, level, log, ct))
             .ToDictionary(s => s.PartyId, StringComparer.OrdinalIgnoreCase);
+        // 2026-12-11 (the user): and, while the Admin's rule is on, an agency without a PO for the level is not allotted it either.
+        var poRequired = await Expenditure.PoLimits.RequiredAsync(db, host, log, ct);
         var levelName = LevelRegistry.NameOf(level);
         return rows.Where(r => columns.All(c => AllotmentLists.Flag(r, c)) && !disabled.Contains(r.Text("UserId").Trim()))
             .Select(r =>
             {
                 var id = r.Text("UserId");
                 var s = po.GetValueOrDefault(id.Trim());
-                return new Person(id, r.Text("UserName"), activities.GetValueOrDefault(id), PoStopped: s?.Stopped == true,
-                    PoMessage: s?.Stopped == true ? Expenditure.PoLimits.StoppedMessage(s, r.Text("UserName"), levelName) : null,
+                var noPo = poRequired && s?.HasPo != true;
+                return new Person(id, r.Text("UserName"), activities.GetValueOrDefault(id), PoStopped: s?.Stopped == true || noPo,
+                    PoMessage: s?.Stopped == true ? Expenditure.PoLimits.StoppedMessage(s, r.Text("UserName"), levelName)
+                        : noPo ? Expenditure.PoLimits.NoPoMessage(r.Text("UserName"), levelName) : null,
                     PoLeft: s?.HasPo == true ? s.Left : null);
             })
             .Where(p => Users.UserSectorActivity.Serves(p.SectorActivity, category))
