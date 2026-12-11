@@ -39,18 +39,19 @@ describe('MilestoneSiteTour', () => {
     ]);
     const keys = Array.from(el().querySelectorAll('[data-section]')).map((c) => c.getAttribute('data-section'));
     expect(keys).toEqual(['entrance', 'inward', 'production', '__other']);
-    // Milestone 1 by default: entrance met (green), inward short (amber), production none (red).
-    expect(text(card('entrance').querySelector('.mst-chip'))).toBe('1 of min 1');
-    expect(card('entrance').querySelector('.mst-chip')!.classList).toContain('met');
-    expect(card('inward').classList).toContain('short');
-    expect(text(card('inward'))).toContain('1 more needed at milestone 1');
-    expect(card('production').classList).toContain('none');
-    expect(text(card('production'))).toContain('No photo taken yet');
+    // Milestone 1 by default: entrance met (green), inward short and production none (amber).
+    expect(text(card('entrance').querySelector('.st-count'))).toBe('1 of min 1');
+    expect(card('entrance').querySelector('.st-count')!.classList).not.toContain('short');
+    expect(card('inward').querySelector('.st-count')!.classList).toContain('short');
+    expect(card('production').querySelector('.st-count')!.classList).toContain('short');
+    expect(text(card('production'))).toContain('No photo taken at milestone 1 for this section.');
+    // Each photo has where and when it was taken on the picture.
+    expect(card('entrance').querySelector('.st-ph [data-geo]')).not.toBeNull();
     // The switch shows each milestone's count.
     expect(text(card('entrance').querySelector('.mst-seg'))).toBe('Milestone 1 · 1 Milestone 3 · 1');
-    // Tiles: photos, complete and short per milestone.
-    const tiles = Array.from(el().querySelectorAll('.mst-tile b')).map(text);
-    expect(tiles).toEqual(['3', '3 · 1', '1 · 1', '2 · 2']);
+    // The section list: each section with the photos of its chosen milestone against its minimum.
+    const items = Array.from(el().querySelectorAll('.st-si')).map((c) => Array.from(c.children).map(text).join(' ').trim());
+    expect(items).toEqual(['All sections 4', '1 Unit Entrance & Signage 1/1', '2 Raw Material Inward & Store 1/2', '3 Production / Machine Shop 0/3', '· Other photos 1']);
   });
 
   it('switches one card at a time, and says "not yet" before milestone 3 has photos', () => {
@@ -59,11 +60,11 @@ describe('MilestoneSiteTour', () => {
 
     (card('entrance').querySelectorAll('.mst-seg button')[1] as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(text(card('entrance').querySelector('.mst-chip'))).toBe('0 of min 1');
-    expect(card('entrance').querySelectorAll('.mst-thumb').length).toBe(0);
+    expect(text(card('entrance').querySelector('.st-count'))).toBe('0 of min 1');
+    expect(card('entrance').querySelectorAll('[data-tour-photo]').length).toBe(0);
     // The other cards stay on milestone 1.
-    expect(text(card('inward').querySelector('.mst-chip'))).toBe('1 of min 2');
-    expect(card('inward').querySelectorAll('.mst-thumb').length).toBe(1);
+    expect(text(card('inward').querySelector('.st-count'))).toBe('1 of min 2');
+    expect(card('inward').querySelectorAll('[data-tour-photo]').length).toBe(1);
   });
 
   it('starts on milestone 3 once the unit is there', () => {

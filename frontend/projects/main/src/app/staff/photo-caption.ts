@@ -131,3 +131,43 @@ export class PhotoMeta {
     return u && this.lat() && this.lng() && Number.isFinite(a) && Number.isFinite(b) ? distanceText(distanceM(u, { lat: a, lng: b })) : '';
   });
 }
+
+/**
+ * 2026-12-11 (the user, approved Site Tour design v3: "On picture lat long information will be there"): a photo's latitude,
+ * longitude, distance from the unit (amber above 500 m) and the time it was taken, as a strip on the picture. Put it inside the
+ * photo's positioned box; "Location not recorded" without a fix.
+ */
+@Component({
+  selector: 'zed-photo-geo',
+  imports: [TextPipe],
+  host: { class: 'pg-host' },
+  template: `<span class="pg" [class.pg-none]="!coords()" data-geo>
+      @if (coords(); as c) { <b>{{ c }}</b> } @else { {{ 'Location not recorded' | t: 'staff.photoCaption.noLocationRecorded' }} }
+      @if (away(); as a) { · <span [class.pg-far]="far()">{{ '{distance} from the unit' | t: 'staff.photoCaption.fromUnit' : { distance: a } }}</span> }
+      @if (time()) { <br /><span class="pg-time">{{ time() }}</span> }
+    </span>`,
+  styles: `
+    :host { position: absolute; left: 0; right: 0; bottom: 0; display: block; }
+    .pg { display: block; background: rgba(15, 40, 43, 0.8); color: #fff; font-size: 12px; line-height: 1.4; padding: 6px 10px; text-align: left; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .pg b { font-weight: 700; }
+    .pg-none { background: rgba(80, 90, 92, 0.75); }
+    .pg-far { color: #ffd27a; font-weight: 700; }
+    .pg-time { opacity: 0.85; }
+  `,
+})
+export class PhotoGeo {
+  readonly taken = input<string | null | undefined>(null);
+  readonly lat = input<string | number | null | undefined>(null);
+  readonly lng = input<string | number | null | undefined>(null);
+  readonly unit = input<{ lat: number; lng: number } | null>(null);
+  protected readonly time = computed(() => photoTime(this.taken()));
+  protected readonly coords = computed(() => photoCoordinates(this.lat(), this.lng()));
+  private readonly metres = computed(() => {
+    const u = this.unit();
+    const a = Number(this.lat());
+    const b = Number(this.lng());
+    return u && this.coords() && Number.isFinite(a) && Number.isFinite(b) ? distanceM(u, { lat: a, lng: b }) : null;
+  });
+  protected readonly away = computed(() => (this.metres() === null ? '' : distanceText(this.metres()!)));
+  protected readonly far = computed(() => (this.metres() ?? 0) > 500);
+}

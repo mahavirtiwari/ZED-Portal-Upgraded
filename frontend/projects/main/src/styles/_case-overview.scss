@@ -404,3 +404,42 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 }
 // 2026-12-11 (the user, Attendance v2): the red count on the Attendance tab when a selfie did not match the registered photo.
 .ab-tab-alert { display: inline-block; margin-left: 6px; min-width: 18px; background: #b8392f; color: #fff; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 18px; padding: 0 5px; text-align: center; vertical-align: 1px; }
+
+// 2026-12-11 (the user, approved Site Tour design v3; site details, remote assessment and handholding milestone pages): the
+// sections as a list beside the photos, a line between them and the numbers in their own column; each section's head teal with its
+// count; photo tiles with where and when they were taken on the picture (zed-photo-geo) and the full remark under it.
+.st-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+.st-layout.st-one { grid-template-columns: minmax(0, 1fr); }
+.st-nav { position: sticky; top: 84px; background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 8px; max-height: calc(100vh - 100px); overflow-y: auto; }
+.st-nav-h { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #4d6467; padding: 6px 8px 8px; }
+.st-si { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: start; column-gap: 8px; width: 100%; padding: 9px 10px; border: 0; border-bottom: 1px solid #e6eeee; background: none; text-align: left; font-size: 13.5px; color: $zc-ink; }
+.st-si:last-child { border-bottom: 0; }
+.st-si:hover { background: #f1f7f7; }
+.st-si em { font-style: normal; font-weight: 700; color: #1b6b72; text-align: right; line-height: 1.4; }
+.st-si .st-nm { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.st-si b { font-size: 12px; background: #e3f4e8; color: #1f7a41; border-radius: 10px; padding: 1px 8px; }
+.st-si.short b { background: #fdf1d9; color: #875300; }
+.st-si.on { background: #1b5e63; color: #fff; border-radius: 8px; border-bottom-color: transparent; }
+.st-si.on em { color: #fff; }
+.st-si.on b { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.st-sec { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+.st-head { display: flex; align-items: center; gap: 10px; margin: 0; padding: 11px 18px; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 15px; font-weight: 700; }
+.st-num { flex: none; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 7px; background: #fff; color: #1f5c61; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.st-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.st-count { flex: none; margin-left: auto; font-size: 12.5px; font-weight: 700; border-radius: 12px; padding: 3px 10px; background: #e3f4e8; color: #1f7a41; }
+.st-count.short { background: #fdf1d9; color: #875300; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; padding: 16px 18px; }
+.st-tile { border: 1px solid #e1eaeb; border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.st-ph { position: relative; aspect-ratio: 4 / 3; background: #e8efef; }
+.st-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; }
+.st-open img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-tag { position: absolute; left: 8px; top: 8px; background: rgba(255, 255, 255, 0.92); color: #2f5357; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 2px 7px; }
+.st-del { position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.92); color: #b8392f; font-size: 18px; line-height: 1; }
+.st-cap { padding: 10px 12px 12px; font-size: 13.5px; line-height: 1.5; color: $zc-ink; overflow-wrap: anywhere; }
+.st-k { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #4d6467; margin-bottom: 3px; }
+.st-none { color: $zc-muted; }
+.st-empty { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 18px; font-size: 13.5px; color: #875300; background: #fffaf0; }
+@media (max-width: 900px) {
+  .st-layout { grid-template-columns: minmax(0, 1fr); }
+  .st-nav { position: static; max-height: none; }
+}

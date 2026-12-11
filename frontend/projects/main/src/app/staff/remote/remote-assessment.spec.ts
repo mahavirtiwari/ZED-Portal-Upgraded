@@ -486,21 +486,21 @@ describe('RemoteAssessmentPage', () => {
       ],
     });
     await openTab('Site Tour');
-    const cards = [...el.querySelectorAll('.tour-section')];
-    expect(cards.map((c) => c.querySelector('.tour-title')!.textContent!.trim())).toEqual(['Unit Entrance & Signage', 'Raw Material Inward & Store', 'Quality Lab', 'Other photos']);
-    expect(cards[0].querySelector('.tour-count')!.classList).toContain('met');
-    expect(cards[1].querySelector('.tour-count')!.textContent).toContain('2 of min 3');
-    expect(cards[1].querySelector('.tour-count')!.classList).toContain('short');
-    expect([...cards[1].querySelectorAll('.sub-heading')].map((p) => p.textContent!.trim())).toEqual(['3', '1']);
-    expect(cards[2].querySelector('.tour-none')!.textContent).toContain('No photos taken for this section');
-    expect(cards[3].querySelector('.tour-count')).toBeNull();
-    expect(cards[3].querySelector('.sub-heading')!.textContent!.trim()).toBe('Hh');
+    const cards = [...el.querySelectorAll('.st-sec')];
+    expect(cards.map((c) => c.querySelector('.st-title')!.textContent!.trim())).toEqual(['Unit Entrance & Signage', 'Raw Material Inward & Store', 'Quality Lab', 'Other photos']);
+    expect(cards[0].querySelector('.st-count')!.classList).not.toContain('short');
+    expect(cards[1].querySelector('.st-count')!.textContent).toContain('2 of min 3');
+    expect(cards[1].querySelector('.st-count')!.classList).toContain('short');
+    expect([...cards[1].querySelectorAll('.st-r')].map((p) => p.textContent!.trim())).toEqual(['3', '1']);
+    expect(cards[2].querySelector('.st-empty')!.textContent).toContain('No photo taken for this section');
+    expect(cards[3].querySelector('.st-count')).toBeNull();
+    expect(cards[3].querySelector('.st-r')!.textContent!.trim()).toBe('Hh');
   });
 
   it('keeps the flat site tour list without sections', async () => {
     await create({ ...details(), siteTourPhotos: [{ id: 1, name: 'Site Tour', url: '/p/1.jpg', deletable: true }] });
     await openTab('Site Tour');
-    expect(el.querySelector('.tour-section')).toBeNull();
+    expect(el.querySelector('.st-sec')).toBeNull();
     expect(el.querySelector('.photo-grid.tour .sub-heading')!.textContent).toContain('Site Tour');
   });
 

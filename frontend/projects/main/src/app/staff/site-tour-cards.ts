@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { TextPipe } from '../content/page-text';
-import { PhotoMeta, PhotoName } from './photo-caption';
+import { PhotoGeo } from './photo-caption';
 
 /** A site tour section of the unit (its number in the unit's list), with the ids of the site tour photos filed under it. */
 export interface SiteTourGroup {
@@ -40,72 +40,62 @@ interface Card<P> {
  */
 @Component({
   selector: 'zed-site-tour-cards',
-  imports: [TextPipe, PhotoName, PhotoMeta],
+  imports: [TextPipe, PhotoGeo],
   template: `
-    <!-- 2026-12-06 (the user, approved design): a jump bar on top, every section with its photo count; one section or all. -->
-    @if (cards().length > 1) {
-      <div class="tour-bar" role="group" [attr.aria-label]="'Site tour sections' | t: 'staff.siteTourCards.bar.aria'">
-        <span class="tour-total" data-tour-total>{{ '{photos} photos in {sections} sections' | t: 'staff.siteTourCards.total' : { photos: photos().length, sections: groups().length } }}</span>
-        <button type="button" class="tour-chip" [class.on]="!only()" [attr.aria-pressed]="!only()" (click)="only.set(null)">{{ 'All' | t: 'staff.siteTourCards.bar.all' }}</button>
-        @for (g of cards(); track g.key) {
-          <button type="button" class="tour-chip" [class.on]="only() === g.key" [class.short]="!!g.number && g.photos.length < g.min" [attr.aria-pressed]="only() === g.key"
-                  [attr.data-tour-chip]="g.key" (click)="only.set(g.key)">
-            {{ g.number ? g.number + '. ' : '' }}{{ g.title ?? ('Other photos' | t: 'staff.siteTourCards.other.title') }} <b>{{ g.photos.length }}</b>
+    <!-- 2026-12-11 (the user, approved design v3): the sections as a list beside the photos (any number of sections; it scrolls on
+         its own and stays in view), a line between them, the numbers in their own column; each section's head filled teal with its
+         count; the photos as tiles with where and when they were taken on the picture and the full remark under it. -->
+    <div class="st-layout" [class.st-one]="cards().length <= 1">
+      @if (cards().length > 1) {
+        <nav class="st-nav" [attr.aria-label]="'Site tour sections' | t: 'staff.siteTourCards.bar.aria'">
+          <div class="st-nav-h">{{ 'Sections' | t: 'staff.siteTourCards.nav.title' }}</div>
+          <button type="button" class="st-si" [class.on]="!only()" [attr.aria-pressed]="!only()" (click)="only.set(null)" data-tour-all>
+            <em></em><span class="st-nm">{{ 'All sections' | t: 'staff.siteTourCards.bar.all' }}</span><b>{{ photos().length }}</b>
           </button>
+          @for (g of cards(); track g.key) {
+            <button type="button" class="st-si" [class.on]="only() === g.key" [class.short]="!!g.number && g.photos.length < g.min" [attr.aria-pressed]="only() === g.key"
+                    [attr.data-tour-chip]="g.key" (click)="only.set(g.key)">
+              <em>{{ g.number ?? '·' }}</em><span class="st-nm">{{ g.title ?? ('Other photos' | t: 'staff.siteTourCards.other.title') }}</span>
+              <b>{{ g.number ? g.photos.length + '/' + g.min : g.photos.length }}</b>
+            </button>
+          }
+        </nav>
+      }
+      <div class="st-main">
+        @for (g of shown(); track g.key) {
+          <section class="st-sec" [attr.data-tour-section]="g.key">
+            <h6 class="st-head">
+              <span class="st-num">{{ g.number ?? '·' }}</span>
+              <span class="st-title">{{ g.title ?? ('Other photos' | t: 'staff.siteTourCards.other.title') }}</span>
+              @if (g.number) {
+                <span class="st-count" [class.short]="g.photos.length < g.min">{{ '{count} of min {min}' | t: 'staff.siteTourCards.count' : { count: g.photos.length, min: g.min } }}</span>
+              }
+            </h6>
+            @if (g.photos.length) {
+              <div class="st-grid">
+                @for (pp of g.photos; track $index; let i = $index) {
+                  <div class="st-tile" data-tour-photo>
+                    <div class="st-ph">
+                      @if (pp.url) { <button type="button" class="st-open" (click)="open.emit(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.siteTourCards.photo.alt'" /></button> }
+                      <span class="st-tag">{{ 'Photo {n}' | t: 'staff.siteTourCards.photoNo' : { n: i + 1 } }}</span>
+                      @if (pp.deletable) { <button type="button" class="st-del" [attr.aria-label]="'Remove photo' | t: 'staff.siteTourCards.removeAria'" (click)="remove.emit(pp)">&times;</button> }
+                      <zed-photo-geo [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" />
+                    </div>
+                    <div class="st-cap">
+                      <span class="st-k">{{ 'Assessor remark' | t: 'staff.siteTourCards.remark' }}</span>
+                      @let r = g.title ? remark(pp.name, g.title) : (pp.name ?? '');
+                      @if (r) { <span class="st-r">{{ r }}</span> } @else { <span class="st-none">{{ 'No remark' | t: 'staff.siteTourCards.noRemark' }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="st-empty">{{ 'No photo taken for this section.' | t: 'staff.siteTourCards.empty' }}</p>
+            }
+          </section>
         }
       </div>
-    }
-    @for (g of shown(); track g.key) {
-      <section class="tour-section">
-        <h6 class="tour-head">
-          @if (g.number) { <span class="tour-num">{{ g.number }}</span> } @else { <span class="tour-num other">&middot;</span> }
-          <span class="tour-title">{{ g.title ?? ('Other photos' | t: 'staff.siteTourCards.other.title') }}</span>
-          @if (g.number) {
-            <span class="tour-count" [class.met]="g.photos.length >= g.min" [class.short]="g.photos.length < g.min">
-              {{ '{count} of min {min}' | t: 'staff.siteTourCards.count' : { count: g.photos.length, min: g.min } }}
-            </span>
-          }
-        </h6>
-        @if (g.photos.length) {
-          <div class="tour-photos">
-            @for (pp of g.photos; track $index) {
-              <div class="tour-photo">
-                @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="open.emit(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.siteTourCards.photo.alt'" /></button> }
-                <p class="sub-heading">
-                  <zed-photo-name [name]="g.title ? remark(pp.name, g.title) : pp.name" />
-                  @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.siteTourCards.removeAria'" (click)="remove.emit(pp)">&times;</button> }
-                </p>
-                <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" />
-              </div>
-            }
-          </div>
-        } @else {
-          <p class="tour-none">{{ 'No photos taken for this section.' | t: 'staff.siteTourCards.empty' }}</p>
-        }
-      </section>
-    }
-  `,
-  styles: `
-    .tour-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
-    .tour-total { flex: 1 0 100%; font-size: 13px; color: #5c7072; }
-    .tour-chip { border: 1px solid #dde7e8; border-radius: 16px; background: #fff; padding: 4px 12px; font-size: 13px; color: #23474a; }
-    .tour-chip b { margin-left: 4px; }
-    .tour-chip.short b { color: #8a5a00; }
-    .tour-chip.on { background: #24666b; border-color: #24666b; color: #fff; }
-    .tour-chip.on b { color: #fff; }
-    .tour-section { border: 1px solid #dfe9ea; border-radius: 8px; margin-bottom: 10px; }
-    .tour-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; background: #eef6f6; border-radius: 8px 8px 0 0; font-size: 14px; color: #23474a; }
-    .tour-num { min-width: 24px; height: 24px; border-radius: 6px; background: #23656b; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
-    .tour-num.other { background: #c9d6d7; color: #23474a; }
-    .tour-title { flex: 1 1 200px; font-weight: 600; }
-    .tour-count { font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
-    .tour-count.met { background: #dff3e4; color: #1e6b34; }
-    .tour-count.short { background: #fdf0d5; color: #8a5a00; }
-    .tour-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 10px 12px; }
-    .tour-photo { text-align: center; border: 1px solid #e6eeef; border-radius: 8px; padding: 6px; }
-    .tour-photo img { max-height: 120px; max-width: 100%; }
-    .tour-photo .sub-heading { margin: 4px 0 0; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-    .tour-none { margin: 0; padding: 10px 12px; font-size: 13px; color: #5c7072; }
+    </div>
   `,
 })
 export class SiteTourCards<P extends SiteTourPhoto = SiteTourPhoto> {

@@ -243,7 +243,7 @@
               <h4 id="msTourTitle">{{ 'SITE TOUR PICTURES' | t: 'staff.milestoneDetails.siteTour.title' }}</h4>
             </div>
             <!-- 2026-12-01 (approved): one card per Admin site tour section, each with its own Milestone 1 / Milestone 3 switch. -->
-            <zed-milestone-site-tour [sections]="d.siteTourSections ?? []" [photos]="d.siteTour" [zedId]="d.zedId" [milestone]="d.milestone"
+            <zed-milestone-site-tour [sections]="d.siteTourSections ?? []" [photos]="d.siteTour" [zedId]="d.zedId" [milestone]="d.milestone" [unit]="unitPoint()"
                                      (openImage)="openImage($event)" />
           </section>
         </div>

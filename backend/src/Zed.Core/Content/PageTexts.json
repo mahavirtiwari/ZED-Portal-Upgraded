@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12372,
+  "count": 12378,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -93934,6 +93934,20 @@
       ]
     },
     {
+      "key": "staff.milestoneSiteTour.emptyAt",
+      "standard": "No photo taken at milestone {n} for this section.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
       "key": "staff.milestoneSiteTour.milestone",
       "standard": "Milestone {n}",
       "kind": "button",
@@ -93948,16 +93962,25 @@
       ]
     },
     {
-      "key": "staff.milestoneSiteTour.moreNeeded",
-      "standard": "{count} more needed at milestone {n}",
+      "key": "staff.milestoneSiteTour.nav.all",
+      "standard": "All sections",
       "kind": "text",
       "portal": "staff",
       "page": "milestoneSiteTour",
       "pageName": "Milestone site tour",
-      "placeholders": [
-        "count",
-        "n"
-      ],
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneSiteTour.nav.aria",
+      "standard": "Site tour sections",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-site-tour.ts"
       ]
@@ -93978,6 +94001,18 @@
       "key": "staff.milestoneSiteTour.noPhoto",
       "standard": "No photo taken yet",
       "kind": "note",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneSiteTour.noRemark",
+      "standard": "No remark",
+      "kind": "text",
       "portal": "staff",
       "page": "milestoneSiteTour",
       "pageName": "Milestone site tour",
@@ -94035,6 +94070,20 @@
       ]
     },
     {
+      "key": "staff.milestoneSiteTour.photoNo",
+      "standard": "Photo {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
       "key": "staff.milestoneSiteTour.range",
       "standard": "{min} – {max} photos",
       "kind": "note",
@@ -94045,6 +94094,18 @@
         "min",
         "max"
       ],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneSiteTour.remark",
+      "standard": "Consultant remark",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-site-tour.ts"
       ]
@@ -94062,44 +94123,8 @@
       ]
     },
     {
-      "key": "staff.milestoneSiteTour.tile.complete",
-      "standard": "Complete M1 · M3",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneSiteTour.tile.photos",
-      "standard": "Photos M1 · M3",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
       "key": "staff.milestoneSiteTour.tile.sections",
       "standard": "Sections",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneSiteTour.tile.short",
-      "standard": "Short M1 · M3",
       "kind": "text",
       "portal": "staff",
       "page": "milestoneSiteTour",
@@ -112403,6 +112428,18 @@
     {
       "key": "staff.photoCaption.noLocation",
       "standard": "No location",
+      "kind": "text",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [],
+      "files": [
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
+      "key": "staff.photoCaption.noLocationRecorded",
+      "standard": "Location not recorded",
       "kind": "text",
       "portal": "staff",
       "page": "photoCaption",
@@ -136305,8 +136342,8 @@
     },
     {
       "key": "staff.siteTourCards.bar.all",
-      "standard": "All",
-      "kind": "button",
+      "standard": "All sections",
+      "kind": "text",
       "portal": "staff",
       "page": "siteTourCards",
       "pageName": "Site tour cards",
@@ -136344,8 +136381,32 @@
     },
     {
       "key": "staff.siteTourCards.empty",
-      "standard": "No photos taken for this section.",
+      "standard": "No photo taken for this section.",
       "kind": "note",
+      "portal": "staff",
+      "page": "siteTourCards",
+      "pageName": "Site tour cards",
+      "placeholders": [],
+      "files": [
+        "staff/site-tour-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTourCards.nav.title",
+      "standard": "Sections",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "siteTourCards",
+      "pageName": "Site tour cards",
+      "placeholders": [],
+      "files": [
+        "staff/site-tour-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTourCards.noRemark",
+      "standard": "No remark",
+      "kind": "text",
       "portal": "staff",
       "page": "siteTourCards",
       "pageName": "Site tour cards",
@@ -136379,9 +136440,23 @@
       ]
     },
     {
-      "key": "staff.siteTourCards.removeAria",
-      "standard": "Remove photo",
-      "kind": "tooltip",
+      "key": "staff.siteTourCards.photoNo",
+      "standard": "Photo {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "siteTourCards",
+      "pageName": "Site tour cards",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/site-tour-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTourCards.remark",
+      "standard": "Assessor remark",
+      "kind": "text",
       "portal": "staff",
       "page": "siteTourCards",
       "pageName": "Site tour cards",
@@ -136391,16 +136466,13 @@
       ]
     },
     {
-      "key": "staff.siteTourCards.total",
-      "standard": "{photos} photos in {sections} sections",
-      "kind": "text",
+      "key": "staff.siteTourCards.removeAria",
+      "standard": "Remove photo",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "siteTourCards",
       "pageName": "Site tour cards",
-      "placeholders": [
-        "photos",
-        "sections"
-      ],
+      "placeholders": [],
       "files": [
         "staff/site-tour-cards.ts"
       ]

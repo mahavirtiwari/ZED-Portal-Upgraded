@@ -137,25 +137,27 @@ describe('SaDetailsPage', () => {
     }));
     tab('Site Tour');
     await settle();
-    const cards = [...el.querySelectorAll('.tour-section')];
-    expect(cards.map((c) => c.querySelector('.tour-title')!.textContent!.trim())).toEqual(['Unit Entrance & Signage', 'Raw Material Inward & Store', 'Quality Lab', 'Other photos']);
-    expect(cards[0].querySelector('.sub-heading')!.textContent!.trim()).toBe('Gate');
-    expect(cards[1].querySelector('.tour-count')!.textContent).toContain('1 of min 2');
-    expect(cards[1].querySelector('.tour-count')!.classList).toContain('short');
-    expect(cards[2].querySelector('.tour-none')).not.toBeNull();
-    expect(cards[3].querySelector('.sub-heading')!.textContent!.trim()).toBe('Old photo');
-    expect(el.querySelector('.tour-section button.text-danger')).toBeNull();
+    const cards = [...el.querySelectorAll('.st-sec')];
+    expect(cards.map((c) => c.querySelector('.st-title')!.textContent!.trim())).toEqual(['Unit Entrance & Signage', 'Raw Material Inward & Store', 'Quality Lab', 'Other photos']);
+    expect(cards[0].querySelector('.st-r')!.textContent!.trim()).toBe('Gate');
+    expect(cards[1].querySelector('.st-count')!.textContent).toContain('1 of min 2');
+    expect(cards[1].querySelector('.st-count')!.classList).toContain('short');
+    expect(cards[2].querySelector('.st-empty')).not.toBeNull();
+    expect(cards[3].querySelector('.st-r')!.textContent!.trim()).toBe('Old photo');
+    expect(el.querySelector('.st-sec .st-del')).toBeNull();
+    // 2026-12-11 (approved design v3): where and when each photo was taken is on the picture.
+    expect(cards[0].querySelector('.st-ph [data-geo]')).not.toBeNull();
 
-    // 2026-12-06 (approved design): the jump bar, each section with its photo count; a chip shows that section alone.
-    expect(el.querySelector('[data-tour-total]')!.textContent!.trim()).toBe('3 photos in 3 sections');
-    const chips = [...el.querySelectorAll<HTMLButtonElement>('.tour-chip')];
-    expect(chips.map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['All', '1. Unit Entrance & Signage 1', '2. Raw Material Inward & Store 1', '3. Quality Lab 0', 'Other photos 1']);
+    // The section list: each section with its photos against its minimum; choosing one shows that section alone.
+    const items = [...el.querySelectorAll<HTMLButtonElement>('.st-si')];
+    expect(items.map((c) => [...c.children].map((x) => x.textContent!.trim()).join(' ').trim())).toEqual(['All sections 3', '1 Unit Entrance & Signage 1/1', '2 Raw Material Inward & Store 1/2', '3 Quality Lab 0/1', '· Other photos 1']);
+    expect(items[2].classList).toContain('short');
     el.querySelector<HTMLButtonElement>('[data-tour-chip="lab"]')!.click();
     await settle();
-    expect([...el.querySelectorAll('.tour-section .tour-title')].map((x) => x.textContent!.trim())).toEqual(['Quality Lab']);
-    chips[0].click();
+    expect([...el.querySelectorAll('.st-sec .st-title')].map((x) => x.textContent!.trim())).toEqual(['Quality Lab']);
+    items[0].click();
     await settle();
-    expect(el.querySelectorAll('.tour-section').length).toBe(4);
+    expect(el.querySelectorAll('.st-sec').length).toBe(4);
   });
 
   it('opens with the header card (chips, the site stage as a centred status line), the two summary cards and the NC rounds (2026-12-02)', async () => {
