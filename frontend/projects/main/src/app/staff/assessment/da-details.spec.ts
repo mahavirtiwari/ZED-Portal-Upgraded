@@ -567,7 +567,7 @@ describe('DaDetailsPage', () => {
     tab('Basic information');
     await settle();
     const heads = [...el.querySelectorAll('zed-basic-compare .zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim());
-    expect(heads).toEqual(['#', 'Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect(heads).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa')!.textContent).toContain('mahindra');
     // 2026-12-03 (the user): no "Differs" badge and no Differences filter.
     expect(el.querySelector('[data-differs]')).toBeNull();

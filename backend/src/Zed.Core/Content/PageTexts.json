@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12364,
+  "count": 12372,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -126299,6 +126299,44 @@
       ]
     },
     {
+      "key": "staff.saDetails.basic.fromUnit",
+      "standard": "{distance} from the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "distance"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.noLocation",
+      "standard": "Location not recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.noPhoto",
+      "standard": "No photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.basic.product.alt",
       "standard": "Product",
       "kind": "tooltip",
@@ -126335,6 +126373,42 @@
       ]
     },
     {
+      "key": "staff.saDetails.basic.products.daCaption",
+      "standard": "Declared in the desktop assessment",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.products.saCaption",
+      "standard": "Captured during the onsite assessment",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.products.saNone",
+      "standard": "No product captured during the onsite assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.basic.remarks.label",
       "standard": "Remarks: {value}",
       "kind": "label",
@@ -126360,6 +126434,34 @@
       ],
       "files": [
         "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.siteRemarks.label",
+      "standard": "Site remarks: {value}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "value"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.siteVerified.label",
+      "standard": "Site verified: {value}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "value"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
       ]
     },
     {

@@ -324,7 +324,7 @@
               <ng-template zedBasicCell="siteExteriorPhotos" side="da">
                 <div class="zb-pics">
                   @for (p of d.daSiteExterior; track $index) {
-                    @if (p.url) { <button type="button" class="zb-pic" (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /></button> }
+                    @if (p.url) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: p }" /></button> }
                   } @empty { <span class="zb-muted">—</span> }
                 </div>
                 @if (d.daSiteExterior[0]?.isVerified) {
@@ -336,7 +336,7 @@
                 @if (d.saSiteExterior.length) {
                   <div class="zb-pics">
                     @for (p of d.saSiteExterior; track $index) {
-                      @if (p.url) { <button type="button" class="zb-pic" (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /></button> }
+                      @if (p.url) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: p }" /></button> }
                     }
                   </div>
                   <div class="zb-line">
@@ -366,12 +366,16 @@
             </zed-basic-compare>
           }
           <!-- The products of one side: the app's columns, then the verdict and remarks of each product. -->
+          <!-- 2026-12-11 (the user, approved design v4): the Site column lists only the products captured during the onsite assessment;
+               both lists under a caption, with the same columns, so the two tables line up; each photo carries where it was taken. -->
           <ng-template #saProducts let-row let-side="side">
-                  @let list = side === 'da' ? daProducts() : d.products;
+                  @let list = side === 'da' ? daProducts() : siteProducts();
                   @if (side === 'sa' && !saCaptured()) {
                     <span class="zb-muted">{{ 'Not captured yet' | t: 'staff.basicCompare.notCaptured' }}</span>
                   } @else if (list.length) {
-                    <table class="zb-table">
+                    <p class="zb-cap" data-products-caption>{{ side === 'da' ? ('Declared in the desktop assessment' | t: 'staff.saDetails.basic.products.daCaption') : ('Captured during the onsite assessment' | t: 'staff.saDetails.basic.products.saCaption') }}</p>
+                    <table class="zb-table" [attr.data-products]="side">
+                      <colgroup>@for (c of row.columns; track c.key) { <col [style.width]="productColumnWidth(c.key, row.columns.length)" /> }</colgroup>
                       <thead><tr>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
                       <tbody>
                         @for (p of list; track $index) {
@@ -383,11 +387,14 @@
                                   @case ('exported') { {{ p.exported || '—' }} }
                                   @case ('productPhoto') {
                                     @if (side === 'da') {
-                                      @if (p.photoUrl) { <button type="button" class="zb-pic" (click)="openImage(p.photoUrl)"><img class="zb-thumb" [src]="p.photoUrl" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /></button> } @else { — }
+                                      @if (p.photoUrl) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.photoUrl)"><img [src]="p.photoUrl" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button> }
+                                      @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
                                     } @else {
-                                      @for (pp of p.photos; track $index) {
-                                        @if (pp.url) { <button type="button" class="zb-pic" (click)="openImage(pp.url)"><img class="zb-thumb" [src]="pp.url" [alt]="pp.name || ('Product' | t: 'staff.saDetails.basic.product.alt')" /></button> }
-                                      } @empty { — }
+                                      <div class="zb-pics">
+                                        @for (pp of p.photos; track $index) {
+                                          @if (pp.url) { <button type="button" class="zb-shot" data-shot (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="pp.name || ('Product' | t: 'staff.saDetails.basic.product.alt')" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: pp }" /></button> }
+                                        } @empty { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
+                                      </div>
                                     }
                                   }
                                   @case ('productDescriptionPhoto') {
@@ -395,16 +402,17 @@
                                       @if (p.descriptionKind === 'pdf') {
                                         <a [href]="p.descriptionUrl" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</span></a>
                                       } @else if (p.descriptionKind === 'image') {
-                                        <button type="button" class="zb-pic" (click)="openImage(p.descriptionUrl)"><img class="zb-thumb" [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /></button>
-                                      } @else { — }
-                                    } @else { — }
+                                        <button type="button" class="zb-shot" data-shot (click)="openImage(p.descriptionUrl)"><img [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button>
+                                      } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
+                                    } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
                                   }
                                 }
                               </td>
                             }
                           </tr>
                           @let verdict = side === 'da' ? p.isVerified : p.isSaVerified;
-                          @if (verdict || (side === 'sa' && review().editRemarks && p.source === 'da' && p.photos.length) || (side === 'sa' && canAssess() && p.source === 'da')) {
+                          @let siteHere = side === 'da' && !p.photos.length && (!!p.isSaVerified || canAssess());
+                          @if (verdict || siteHere || (side === 'sa' && review().editRemarks && p.source === 'da' && p.photos.length) || (side === 'sa' && canAssess() && p.source === 'da')) {
                             <tr>
                               <td class="zb-verdict" [attr.colspan]="row.columns.length">
                                 <div class="zb-line">
@@ -419,13 +427,38 @@
                                     <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
                                   }
                                 </div>
+                                <!-- 2026-12-11: a desktop product the site assessor took no photo of is not in the Site list; its site check stays here. -->
+                                @if (siteHere) {
+                                  <div class="zb-line" data-site-check>
+                                    @if (p.isSaVerified) { <span class="uv-chip" [class.good]="p.isSaVerified === 'Yes'" [class.bad]="p.isSaVerified === 'No'">{{ 'Site verified: {value}' | t: 'staff.saDetails.basic.siteVerified.label' : { value: p.isSaVerified } }}</span>
+                                      <p>{{ 'Site remarks: {value}' | t: 'staff.saDetails.basic.siteRemarks.label' : { value: p.saAssessorRemarks || '—' } }}</p> }
+                                    @if (canAssess()) {
+                                      <button type="button" class="btn btn-dark btn-sm sa-validate-product" [disabled]="sa()?.busy()"
+                                        (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Validate' | t: 'staff.saDetails.assessor.validateButton') }}</button>
+                                    }
+                                    @if (review().editRemarks && p.isSaVerified) {
+                                      <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
+                                    }
+                                  </div>
+                                }
                               </td>
                             </tr>
                           }
                         }
                       </tbody>
                     </table>
+                  } @else if (side === 'sa') {
+                    <span class="zb-muted" data-products-none>{{ 'No product captured during the onsite assessment' | t: 'staff.saDetails.basic.products.saNone' }}</span>
                   } @else { <span class="zb-muted">—</span> }
+          </ng-template>
+          <!-- 2026-12-11: where a photo was taken, on the photo (latitude, longitude, distance from the unit). -->
+          <ng-template #geo let-ph>
+            @let g = photoGeo(ph);
+            @if (g) {
+              <span class="zb-geo" data-geo><b>{{ g.lat }}, {{ g.lng }}</b>@if (g.distance) { <br /><span [class.zb-far]="g.far">{{ '{distance} from the unit' | t: 'staff.saDetails.basic.fromUnit' : { distance: g.distance } }}</span> }</span>
+            } @else {
+              <span class="zb-geo zb-nogeo" data-geo-none>{{ 'Location not recorded' | t: 'staff.saDetails.basic.noLocation' }}</span>
+            }
           </ng-template>
           <!-- 2026-11-16: the site assessor's "Validation required" answers, checked by the agency; 2026-12-03: the assessor's own
                checks of the unit's answers while the onsite case is open (the NC round's are on its tab). -->

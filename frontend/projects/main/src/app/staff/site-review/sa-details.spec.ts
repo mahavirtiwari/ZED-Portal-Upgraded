@@ -207,7 +207,7 @@ describe('SaDetailsPage', () => {
     tab('Basic Information');
     await settle();
     const card = el.querySelector('zed-basic-compare')!;
-    expect([...card.querySelectorAll('.zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim())).toEqual(['#', 'Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect([...card.querySelectorAll('.zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim())).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(card.querySelector('.zb-row:not(.zb-heads) .zb-label')!.textContent!.trim()).toBe('Site Exterior Photos (max. 2 photos)');
     expect(el.textContent).not.toContain('Msme Representative Selfie');
     expect(el.querySelector('img[src$="Selfie/s.jpg"]')).toBeNull();
@@ -226,6 +226,55 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.bi-chips')).toBeNull();
     // The agency's check of the site assessor's "Validation required" answers stays under the questions.
     for (const r of http.match((q) => q.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+  });
+
+  it('lists only the products captured at site, with each photo\'s latitude and longitude on it (2026-12-11)', async () => {
+    const shot = (url: string, lat: string | null, lng: string | null) => ({ ...photo(url), latitude: lat, longitude: lng });
+    await open(details({
+      msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', IsSaVerified: 'No' },
+      location: { Latitude: '21.2131', Longitude: '72.8506' },
+      saSiteExterior: [shot(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/ext.jpg', '21.2131', '72.8506')],
+      products: [
+        { id: 21, source: 'da', productName: 'Bottle', exported: 'Yes', photoUrl: FILES + 'p.jpg', descriptionUrl: null, descriptionKind: null, isVerified: 'Yes', assessorRemarks: 'ok',
+          isSaVerified: null, saAssessorRemarks: null, photos: [] },
+        { id: null, source: 'sa', productName: 'Dggg', exported: 'Yes', photoUrl: null, descriptionUrl: null, descriptionKind: null, isVerified: null, assessorRemarks: null,
+          isSaVerified: null, saAssessorRemarks: null, photos: [shot(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/BasicInfo/9.jpg', '21.2200', '72.8506')] },
+      ],
+    }));
+    tab('Basic Information');
+    await settle();
+    const q = (k: string) => el.querySelector(`[data-q="${k}"]`)!;
+    expect([...q('productDetailsList').querySelectorAll('.zb-da tbody td:first-child > b')].map((b) => b.textContent!.trim())).toEqual(['Bottle']);
+    expect([...q('productDetailsList').querySelectorAll('.zb-sa tbody td:first-child > b')].map((b) => b.textContent!.trim())).toEqual(['Dggg']);
+    expect([...q('productDetailsList').querySelectorAll('[data-products-caption]')].map((c) => c.textContent!.trim()))
+      .toEqual(['Declared in the desktop assessment', 'Captured during the onsite assessment']);
+    // The site photo: its latitude and longitude on it, and how far from the unit (about 770 m, amber).
+    const geo = q('productDetailsList').querySelector('.zb-sa [data-geo]')!;
+    expect(geo.textContent!.replace(/\s+/g, ' ')).toContain('21.2200, 72.8506');
+    expect(geo.querySelector('.zb-far')).not.toBeNull();
+    // The unit's desktop photo has no location; a missing label photo is a "No photo" box.
+    expect(q('productDetailsList').querySelector('.zb-da [data-geo-none]')!.textContent!.trim()).toBe('Location not recorded');
+    expect(q('productDetailsList').querySelector('.zb-sa .zb-nophoto')!.textContent!.trim()).toBe('No photo');
+    const ext = q('siteExteriorPhotos').querySelector('.zb-sa [data-geo]')!;
+    expect(ext.querySelector('b')!.textContent!.trim()).toBe('21.2131, 72.8506');
+    expect(ext.querySelector('span')!.textContent!.trim()).toBe('0 m from the unit');
+    // No site check line under a desktop product the site assessor neither photographed nor checked (read-only role).
+    expect(q('productDetailsList').querySelector('[data-site-check]')).toBeNull();
+    for (const r of http.match((x) => x.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+  });
+
+  it('says so when no product was captured at site (2026-12-11)', async () => {
+    await open(details({
+      msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', IsSaVerified: 'No' },
+      products: [{ ...details().products[0], photos: [], isSaVerified: 'Yes', saAssessorRemarks: 'Seen' }],
+    }));
+    tab('Basic Information');
+    await settle();
+    const q = el.querySelector('[data-q="productDetailsList"]')!;
+    expect(q.querySelector('.zb-sa [data-products-none]')!.textContent!.trim()).toBe('No product captured during the onsite assessment');
+    // The site check of the desktop product stays, under it in the Desktop column.
+    expect(q.querySelector('.zb-da [data-site-check]')!.textContent!.replace(/\s+/g, ' ')).toContain('Site verified: Yes');
+    for (const r of http.match((x) => x.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
   });
 
   it('shows "Before you accept" with the same PAN units in the overview (2026-12-02)', async () => {

@@ -130,12 +130,12 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); overflow: hidden; margin: 0 0 16px; }
 .zb-head { padding: 12px 18px; border-bottom: 1px solid $zc-line; }
 .zb-card .zb-title { margin: 0; font-size: 15px; font-weight: 700; color: $zc-ink; }
-.zb-row { display: grid; grid-template-columns: 52px minmax(0, 28%) minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid #e1eaeb; }
-.zb-two .zb-row { grid-template-columns: 52px minmax(0, 34%) minmax(0, 1fr); }
+// 2026-12-11 (the user, approved design v4): the Question column narrower (about 19%, min. 200px), its number inside it.
+.zb-row { display: grid; grid-template-columns: minmax(200px, 19%) minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid #e1eaeb; }
+.zb-two .zb-row { grid-template-columns: minmax(200px, 26%) minmax(0, 1fr); }
 // 2026-12-06 (the user): a line between every column, the head's lighter on the teal.
 .zb-row > div + div { border-left: 1px solid #d6e3e4; }
 .zb-heads > div + div { border-left-color: #5a9aa0; }
-.zb-n { padding: 11px 0; text-align: center; font-size: 13px; font-weight: 700; }
 .zb-row.zb-heads { border-top: 0; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
 .zb-q, .zb-a { min-width: 0; padding: 11px 16px; overflow-wrap: break-word; }
 .zb-a { font-size: 13.5px; color: $zc-ink; }
@@ -156,10 +156,11 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-empty { margin: 0; padding: 14px 18px; color: $zc-muted; font-size: 13px; border-top: 1px solid $zc-line; }
 .zb-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; margin: 0; }
 // (".zb-card" in front: the staff skin sizes every td; these small tables stay at 12.5px.)
-.zb-card .zb-table th { background: var(--zt-dark, #1f5c61); color: #fff; font-size: 11px; font-weight: 700; padding: 6px 8px; text-align: left; overflow-wrap: break-word; hyphens: manual; }
-.zb-card .zb-table td { padding: 6px 8px; border-bottom: 1px solid #edf2f2; vertical-align: top; overflow-wrap: break-word; font-size: 12.5px; color: $zc-ink; }
+// 2026-12-11 (approved design v4): the tables inside an answer get a light head (one dark head per section).
+.zb-card .zb-table th { background: #eef5f5; color: #2f5357; font-size: 12px; font-weight: 700; padding: 7px 10px; text-align: left; overflow-wrap: break-word; hyphens: manual; border-bottom: 1px solid #d6e3e4; }
+.zb-card .zb-table td { padding: 8px 10px; border-bottom: 1px solid #edf2f2; vertical-align: top; overflow-wrap: break-word; font-size: 12.5px; color: $zc-ink; }
 .zb-card .zb-table td b { font-size: inherit; }
-.zb-card .zb-table th + th { border-left: 1px solid #5a9aa0; }
+.zb-card .zb-table th + th { border-left: 1px solid #dfe9ea; }
 .zb-card .zb-table td + td { border-left: 1px solid #e1eaeb; }
 .zb-card .zb-table td.zb-verdict { background: #f7fbfb; }
 .zb-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #dde7e8; }
@@ -169,11 +170,23 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-none { display: inline-block; width: 64px; height: 64px; border-radius: 8px; background: #f1f5f5; border: 1px dashed #c9d6d7; }
 .zb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; font-size: 12.5px; }
 .zb-line p { margin: 0; width: 100%; color: #3d5559; }
+// 2026-12-11 (the user: "show the respective lat long also on the picture", design v4): a photo with its latitude, longitude and
+// distance from the unit on it ("Location not recorded" without a fix), the same size on both sides; the two product tables
+// under a caption each, with the same columns, so they line up.
+.zb-shot { position: relative; display: block; width: 150px; max-width: 100%; aspect-ratio: 4 / 3; border: 0; padding: 0; background: #eef3f3; border-radius: 8px; overflow: hidden; }
+.zb-shot img { width: 100%; height: 100%; object-fit: cover; display: block; border: 0; border-radius: 0; }
+.zb-table .zb-shot { width: 140px; }
+.zb-geo { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(15, 40, 43, 0.78); color: #fff; font-size: 11px; line-height: 1.35; padding: 3px 6px; text-align: left; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.zb-geo b { font-weight: 700; }
+.zb-geo .zb-far { color: #ffd27a; font-weight: 700; }
+.zb-geo.zb-nogeo { background: rgba(80, 90, 92, 0.72); }
+.zb-nophoto { display: grid; place-items: center; width: 140px; max-width: 100%; aspect-ratio: 4 / 3; border: 1px dashed #cfdcdc; border-radius: 8px; color: $zc-muted; font-size: 12px; }
+.zb-cap { margin: 0 0 8px; padding-left: 10px; border-left: 3px solid #e0a300; font-size: 12.5px; color: $zc-muted; }
 @media (max-width: 767.98px) {
-  .zb-row, .zb-two .zb-row { grid-template-columns: 44px minmax(0, 1fr); }
+  .zb-row, .zb-two .zb-row { grid-template-columns: minmax(0, 1fr); }
   .zb-row.zb-heads { display: none; }
-  .zb-n { grid-row: span 3; }
-  .zb-a { grid-column: 2; border-top: 1px dashed #e6eded; }
+  .zb-row > div + div { border-left: 0; }
+  .zb-a { border-top: 1px dashed #e6eded; }
   .zb-side { display: block; margin: 0 0 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: $zc-muted; }
 }
 

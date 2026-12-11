@@ -310,6 +310,27 @@ export class SaDetailsPage {
   protected readonly basicInfoFailed = signal(false);
   /** The products the unit declared (the site assessor's list adds the ones found at the visit). */
   protected readonly daProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'da'));
+  /**
+   * 2026-12-11 (the user: "show the product captured during onsite only"): the Site column's products, those captured during the
+   * onsite assessment (added at site, or a desktop product the site assessor photographed).
+   */
+  protected readonly siteProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'sa' || p.photos.length > 0));
+  /** The two product tables' column widths (the same on both sides, so they line up). */
+  protected productColumnWidth(key: string, count: number): string {
+    if (count !== 4) return `${100 / Math.max(1, count)}%`;
+    return key === 'productName' ? '24%' : key === 'exported' ? '16%' : '30%';
+  }
+  /** 2026-12-11: where a photo was taken (null without a fix) and how far from the unit location (amber above 500 m). */
+  protected photoGeo(ph: SaPhoto | null | undefined): { lat: string; lng: string; distance: string; far: boolean } | null {
+    const lat = String(ph?.latitude ?? '').trim();
+    const lng = String(ph?.longitude ?? '').trim();
+    const a = Number(lat);
+    const b = Number(lng);
+    if (!lat || !lng || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+    const unit = this.unitPoint();
+    const m = unit ? distanceM(unit, { lat: a, lng: b }) : null;
+    return { lat, lng, distance: m === null ? '' : distanceText(m), far: m !== null && m > 500 };
+  }
   protected readonly saCaptured = computed(() => {
     const d = this.data();
     return SA_COLUMNS.some((c) => text(this.msme(), c).replace(/^-$/, '').trim() !== '')

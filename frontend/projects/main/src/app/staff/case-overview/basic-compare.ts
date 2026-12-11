@@ -231,16 +231,14 @@ export class BasicCellTemplate {
       <!-- 2026-12-03 (the user): no title over the table; the tab's own section heading names it (title stays the aria label). -->
       <div class="zb-grid" [class.zb-two]="!showSa()" role="table" [attr.aria-label]="title()">
         <div class="zb-row zb-heads" role="row">
-          <!-- 2026-12-06 (the user, approved design): the number in its own column, a line between every column. -->
-          <div class="zb-n" role="columnheader">#</div>
+          <!-- 2026-12-11 (the user, approved design v4): the number inside the narrower Question column, a line between every column. -->
           <div class="zb-q" role="columnheader">{{ 'Question' | t: 'staff.basicCompare.column.question' }}</div>
           <div class="zb-a" role="columnheader">{{ 'Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop' }}</div>
           @if (showSa()) { <div class="zb-a" role="columnheader">{{ 'Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site' }}</div> }
         </div>
         @for (r of rows(); track r.key) {
           <div class="zb-row" role="row" [class.zb-raised]="r.raised" [attr.data-q]="r.key">
-            <div class="zb-n" role="cell"><span class="zb-no">{{ r.no }}</span></div>
-            <div class="zb-q" role="cell"><span class="zb-label">{{ r.label }}</span></div>
+            <div class="zb-q" role="cell"><span class="zb-no">{{ r.no }}</span><span class="zb-label">{{ r.label }}</span></div>
             <div class="zb-a zb-da" role="cell">
               <span class="zb-side">{{ 'Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop' }}</span>
               <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: r, side: 'da' }" />
