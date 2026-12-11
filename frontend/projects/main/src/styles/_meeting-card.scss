@@ -76,3 +76,7 @@ $zm-teal: var(--zt-dark, #24666b);
 .zm-unit-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; font-size: 13px; overflow-wrap: anywhere; }
 .zm-checks { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
 .zm-fs-table th, .zm-fs-table td { font-size: 13px; overflow-wrap: anywhere; vertical-align: top; }
+
+// 2026-12-11 (the user: "Please check the font"): the old site skin (.zed-legacy table tbody tr td, 16px black) overrode the
+// meeting participants and Assessment Plan rows; they keep the page's 14px ink like the remarks beside them.
+.zed-legacy table.zm-table tbody tr td, .zed-legacy table.zm-plan tbody tr td { font-size: 14px; color: $zm-ink; }
