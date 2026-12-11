@@ -94,6 +94,9 @@ describe('MonitoringPage', () => {
     expect(tile('Assessment in progress').getAttribute('aria-pressed')).toBe('true');
     expect(tile('Non-conformance').textContent).toContain('4');
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
+    // 2026-12-11 (the user): no "Waiting for agency acceptance" button on Monitoring (those units are on Allot Assessment).
+    expect(el.querySelector('zed-acceptance-waiting')).toBeNull();
+    expect(el.textContent).not.toContain('Waiting for agency acceptance');
   });
 
   it('the header bell opens the asked stage (?status=4)', async () => {

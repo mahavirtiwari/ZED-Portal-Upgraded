@@ -27,7 +27,6 @@ import { cleanAddress } from '../address';
 import { dateSpan, oneVisitRange } from '../site-assessment/site-assessment.api';
 import { SamePanCount } from '../msme-profile/same-pan';
 import { NewTab } from '../new-tab';
-import { AcceptanceWaiting } from './acceptance-drawer';
 import { SideDrawer } from '../side-drawer';
 
 type Action = { kind: 'extend'; unit: Row; days: number } | { kind: 'stepBack'; unit: Row } | { kind: 'sendBack'; unit: Row };
@@ -61,7 +60,7 @@ const DEFAULT_STATUS = 3;
  */
 @Component({
   selector: 'zed-staff-monitoring',
-  imports: [FormsModule, PagerComponent, PageHead, ListCounts, DashIcon, ChipFilter, SamePanCount, TextPipe, AcceptanceWaiting, PersonLink, SideDrawer],
+  imports: [FormsModule, PagerComponent, PageHead, ListCounts, DashIcon, ChipFilter, SamePanCount, TextPipe, PersonLink, SideDrawer],
   // 2026-12-08 (approved monitoring option A): the compact list and the case panel are styled in styles/_monitoring.scss (.mo-page).
   host: { class: 'list-v2 d-block mo-page' },
   templateUrl: './monitoring.html',
