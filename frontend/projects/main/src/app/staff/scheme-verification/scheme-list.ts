@@ -67,6 +67,11 @@ const ONSITE_MODES: readonly Mode[] = ['onsiteAllotment', 'onsiteQc'];
             <option value="">{{ 'All states' | t: 'staff.schemeVerification.list.allStates' }}</option>
             @for (s of states(); track s) { <option [value]="s">{{ s }}</option> }
           </select>
+          <!-- 2026-12-11 (the user): the desktop or onsite verification agency; the tiles follow it. -->
+          <select class="form-select sv-sel" [attr.aria-label]="'Verification agency' | t: 'staff.schemeVerification.list.agencyAria'" [ngModel]="filter().agency" (ngModelChange)="setFilter('agency', $event)">
+            <option value="">{{ 'All agencies' | t: 'staff.schemeVerification.list.allAgencies' }}</option>
+            @for (a of agencies(); track a.code) { <option [value]="a.code">{{ a.name }} ({{ a.code }})</option> }
+          </select>
           <div class="sv-dates" role="group" [attr.aria-label]="'Submitted between' | t: 'staff.schemeVerification.list.datesAria'">
             <input type="date" class="form-control" [attr.aria-label]="'Submitted from' | t: 'staff.schemeVerification.list.fromAria'" [ngModel]="filter().from" (ngModelChange)="setFilter('from', $event)" />
             <span>{{ 'to' | t: 'staff.schemeVerification.list.to' }}</span>
@@ -216,13 +221,14 @@ export class SchemeListPage {
   protected readonly rows = computed(() => this.data()?.rows ?? []);
   protected readonly schemes = computed<SchemeOption[]>(() => this.data()?.schemes ?? []);
   protected readonly states = computed(() => this.data()?.states ?? []);
+  protected readonly agencies = computed(() => this.data()?.agencies ?? []);
   // 2026-11-24: ?status= (a status of this list's tiles) opens it on that status (the bell and the incentives dashboard link there).
   protected readonly filter = signal<SchemeFilter>({ ...NO_SCHEME_FILTER, status: this.startStatus() });
   private startStatus(): string {
     const asked = this.snapshot.queryParamMap?.get('status') ?? '';
     return asked && (TILES[this.mode()] as readonly string[]).includes(asked) ? asked : FIRST[this.mode()];
   }
-  protected readonly filtering = computed(() => { const f = this.filter(); return !!(f.scheme || f.state || f.from || f.to); });
+  protected readonly filtering = computed(() => { const f = this.filter(); return !!(f.scheme || f.state || f.from || f.to || f.agency); });
   protected readonly search = signal('');
   /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
   protected readonly emails = new UnitEmailMatch(() => this.search());

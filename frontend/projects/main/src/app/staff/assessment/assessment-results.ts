@@ -151,6 +151,16 @@ const EXPORT_LIMIT = 10_000;
             <option value="Medium">{{ 'Medium' | t: 'staff.assessmentResults.filter.sizeMedium' }}</option>
           </select>
         </div>
+        @if (agencyFilter()) {
+          <!-- 2026-12-11 (the user): the agency (Consultancy: consultant organisation) of the rows; the server filters, counts and export follow. -->
+          <div class="filter rs-agency">
+            <label class="form-label" for="resAgency">{{ consultancy ? ('Consultant organisation' | t: 'staff.assessmentResults.filter.coLabel') : ('Assessment agency' | t: 'staff.assessmentResults.filter.agencyLabel') }}</label>
+            <select class="form-select" id="resAgency" [(ngModel)]="agency" (ngModelChange)="search()">
+              <option value="">{{ 'Show all' | t: 'staff.assessmentResults.filter.showAll' }}</option>
+              @for (a of agencyOptions(); track a.id) { <option [value]="a.id">{{ a.name }} ({{ a.id }})</option> }
+            </select>
+          </div>
+        }
         @if (assessorView()) {
           <!-- 2026-12-01 (the user): which part of the case this assessor completed: desktop (DA) only, site (SA) only or both. -->
           <div class="filter">
@@ -435,6 +445,11 @@ export class AssessmentResultsPage {
   protected searchText = '';
   /** Assessor, Completed on main (2026-12-01): '' all, 'DA' only, 'SA' only, 'Both'. */
   protected completedAs = '';
+  /** Completed, master admin side (2026-12-11): the agency's (Consultancy: consultant organisation's) user ID; '' all. */
+  protected agency = '';
+  /** The Agency filter's choices: the agencies of the rows for the other filters (from the counts); the chosen one is kept. */
+  private readonly agencyList = signal<{ id: string; name: string }[]>([]);
+  protected readonly agencyOptions = computed(() => this.agencyList());
 
   protected readonly rows = signal<Row[]>([]);
   /**
@@ -521,6 +536,8 @@ export class AssessmentResultsPage {
    * 2026-12-01 (the user: "DA completed, SA completed, both"): the assessor's Completed list on main lists the cases whose desktop
    * (DA) or site (SA) assessment it completed, also before the certification; the "Completed as" filter, column and tile line.
    */
+  /** 2026-12-11: Completed on every portal, for the master admin side (an agency or an assessor sees its own rows already). */
+  protected readonly agencyFilter = computed(() => this.completed() && !this.isAgency() && !this.isAssessor());
   protected readonly assessorView = computed(() => this.isAssessor() && this.completed() && !this.consultancy && !this.surveillance);
 
   /** The parts of the row the assessor completed (the API's CompletedAs: DA, SA or Both), as chips. */
@@ -557,15 +574,26 @@ export class AssessmentResultsPage {
 
   /** The count cards (main's lists; Consultancy and Surveillance show the total only). */
   private async loadCounts(): Promise<void> {
-    if (this.consultancy || this.surveillance) return;
+    // 2026-12-11: Consultancy and Surveillance read the counts only for the Agency filter's choices.
+    const cardsOnly = this.consultancy || this.surveillance;
+    if (cardsOnly && !this.agencyFilter()) return;
     const request = this.request;
     try {
       const c = await firstValueFrom(this.api.resultCounts(this.completed() ? 'completed' : 'rejected', this.filter(1, 10)));
-      if (request === this.request) this.countsRes.set(c);
+      if (request !== this.request) return;
+      if (!cardsOnly) this.countsRes.set(c);
+      this.setAgencies(c.agencies ?? []);
     } catch {
       // Without the counts the cards show the total and zeros; the list is unaffected.
       if (request === this.request) this.countsRes.set(null);
     }
+  }
+
+  /** The Agency filter's choices; the chosen agency stays listed even when no row is left for it. */
+  private setAgencies(list: { id: string; name: string }[]): void {
+    const chosen = this.agency && !list.some((a) => a.id.toLowerCase() === this.agency.toLowerCase())
+      ? this.agencyList().find((a) => a.id === this.agency) ?? { id: this.agency, name: this.agency } : null;
+    this.agencyList.set(chosen ? [...list, chosen] : list);
   }
 
   /** Consultancy: the report of each milestone up to the row's (Milestone 1 Report, Progress Review 1, Progress Review 2). */
@@ -736,7 +764,7 @@ export class AssessmentResultsPage {
 
   /** 2026-11-21 (UI audit C4): some filter is set (else the empty list says there is none yet). */
   protected anyFilter(): boolean {
-    return !!(this.state || this.level || this.milestone || this.size || this.gender || this.completedAs || this.searchText.trim());
+    return !!(this.state || this.level || this.milestone || this.size || this.gender || this.completedAs || this.agency || this.searchText.trim());
   }
 
   private filter(pageNo: number, pageSize: number): ResultsFilter & { gender?: string } {
@@ -754,6 +782,7 @@ export class AssessmentResultsPage {
     if ((this.surveillance || this.consultancy) && this.completed()) filter.gender = this.gender;
     if (this.assessorView()) filter.completedAs = this.completedAs;
     if (this.consultancy) filter.milestone = this.milestone;
+    if (this.agencyFilter()) filter.agency = this.agency;
     return filter;
   }
 

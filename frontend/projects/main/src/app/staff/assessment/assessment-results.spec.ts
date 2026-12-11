@@ -54,6 +54,8 @@ describe('AssessmentResultsPage gender filter', () => {
     expect(req.request.params.get('gender')).toBe('female');
     expect(req.request.params.get('pageNo')).toBe('1');
     req.flush(empty);
+    // 2026-12-11: the master admin's Completed reads the counts for the Agency filter's choices on every portal.
+    for (const c of http.match((r) => r.url === '/api/staff/assessment/completed/counts')) c.flush({ total: 0, certifiedThisMonth: 0, surveillanceDue90: 0, duplicates: 0, waitingReallot: null, reallotted: null });
   });
 
   it('main Completed has no Gender filter', async () => {
@@ -156,5 +158,65 @@ describe('AssessmentResultsPage assessor: completed as DA / SA / both', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('#resCompletedAs')).toBeNull();
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).not.toContain('Completed as');
+  });
+});
+
+/** 2026-12-11 (the user): the Agency filter of Completed (Consultancy: consultant organisation), master admin side, on every portal. */
+describe('AssessmentResultsPage agency filter', () => {
+  let http: HttpTestingController;
+  const empty = { rows: [], totalCount: 0, pageNo: 1, pageSize: 10 };
+  const counts = { total: 0, certifiedThisMonth: 0, surveillanceDue90: 0, duplicates: 0, waitingReallot: null, reallotted: null,
+    agencies: [{ id: 'ZEDAA0081', name: 'QCI' }, { id: 'ZEDAA0090', name: 'Bureau' }] };
+
+  async function settle(fixture: ComponentFixture<unknown>) {
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  async function create(system: PortalSystem, roleId = 7) {
+    await TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: ASSESSMENT_SYSTEM, useValue: system }],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).setUser({ userId: 'MADMIN', userName: 'M', roleId, role: roleId === 2 ? 'Agency' : 'MasterAdmin', subRoles: ['DV', 'SV'] });
+    const fixture = TestBed.createComponent(AssessmentResultsPage);
+    fixture.componentRef.setInput('kind', 'completed');
+    await settle(fixture);
+    for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: 'https://legacy.example.test' });
+    return fixture;
+  }
+
+  afterEach(() => http.verify());
+
+  for (const [system, label] of [['main', 'Assessment agency'], ['surveillance', 'Assessment agency'], ['consultancy', 'Consultant organisation']] as const) {
+    it(`${system}: "${label}" lists the agencies of the counts and sends the chosen one to the list and the counts`, async () => {
+      const fixture = await create(system);
+      http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush(empty);
+      http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush(counts);
+      await settle(fixture);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('label[for="resAgency"]')!.textContent!.trim()).toBe(label);
+      const select = el.querySelector('#resAgency') as HTMLSelectElement;
+      expect([...select.options].map((o) => o.text.trim())).toEqual(['Show all', 'QCI (ZEDAA0081)', 'Bureau (ZEDAA0090)']);
+      select.value = 'ZEDAA0081';
+      select.dispatchEvent(new Event('change'));
+      await settle(fixture);
+      expect(http.expectOne((r) => r.url === '/api/staff/assessment/completed').request.params.get('agency')).toBe('ZEDAA0081');
+      const c = http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts');
+      expect(c.request.params.get('agency')).toBe('ZEDAA0081');
+      c.flush(counts);
+    });
+  }
+
+  it('an agency has no Agency filter (its own rows only)', async () => {
+    const fixture = await create('main', 2);
+    const req = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
+    expect(req.request.params.has('agency')).toBe(false);
+    req.flush(empty);
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush({ ...counts, agencies: null });
+    await settle(fixture);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#resAgency')).toBeNull();
   });
 });

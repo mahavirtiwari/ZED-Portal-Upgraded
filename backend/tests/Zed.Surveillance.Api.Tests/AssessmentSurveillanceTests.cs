@@ -185,6 +185,28 @@ public sealed class AssessmentSurveillanceTests : IDisposable
     }
 
     [Fact]
+    public async Task Completed_agency_filter_keeps_the_agencys_rows_and_the_counts_list_every_agency()
+    {
+        // 2026-12-11 (the user): the master admin's Agency filter on Completed.
+        _s.Sql.Procs["SP_MONITORING_GET_LIST"] = _ => FakeSql.Sets(Enumerable.Range(1, 5).Select(i => (object)new
+        {
+            RowNumber = i, ZedId = $"ZEDMSME{i:000000}", Certification = "Bronze", PUnitName = "Unit " + i,
+            CertificationBodyUserId = i % 2 == 0 ? "ZEDAA0002" : "ZEDAA0001", AgencyName = i % 2 == 0 ? "Bureau" : "QCI",
+        }).ToList());
+        var client = await _s.SignInAsync("MADMIN", 7);
+        var list = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed?agency=zedaa0002&pageSize=10");
+        Assert.Equal(["ZEDMSME000002", "ZEDMSME000004"], list.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("ZedId").GetString()!).Order().ToArray());
+        Assert.Equal(2, list.GetProperty("totalCount").GetInt32());
+        var counts = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed/counts?agency=ZEDAA0002");
+        Assert.Equal(2, counts.GetProperty("total").GetInt32());
+        Assert.Equal(["Bureau", "QCI"], counts.GetProperty("agencies").EnumerateArray().Select(a => a.GetProperty("name").GetString()!).ToArray());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/staff/assessment/completed?agency=bad%20id")).StatusCode);
+        // An agency sees its own rows; the filter is ignored and no choices are offered.
+        var agency = await _s.SignInAsync("AGENCY1", 2, "SiteVerification");
+        Assert.Equal(JsonValueKind.Null, (await agency.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed/counts")).GetProperty("agencies").ValueKind);
+    }
+
+    [Fact]
     public async Task An_assessors_completed_list_has_its_submitted_surveillances_also_before_the_agencys_review()
     {
         // 2026-12-01 (the user: "yes, same as main", 4be7baa4): completed (6 / 16), at the agency's quality check (5 / 15),

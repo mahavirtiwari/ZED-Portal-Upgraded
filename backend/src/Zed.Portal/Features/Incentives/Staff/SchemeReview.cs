@@ -99,13 +99,17 @@ public static class SchemeReview
 
     public sealed record Option(string Code, string Name);
 
-    public sealed record ListResponse(IReadOnlyList<ListItem> Rows, IReadOnlyDictionary<string, int> Counts, IReadOnlyList<Option> Schemes, IReadOnlyList<string> States);
+    /// <param name="Agencies">2026-12-11 (the user): the verification agencies (desktop and onsite) of the rows, for the Agency filter.</param>
+    public sealed record ListResponse(IReadOnlyList<ListItem> Rows, IReadOnlyDictionary<string, int> Counts, IReadOnlyList<Option> Schemes, IReadOnlyList<string> States,
+        IReadOnlyList<Option>? Agencies = null);
 
-    public sealed record ListFilter(string? Scheme, string? Status, string? State, DateOnly? From, DateOnly? To)
+    /// <param name="Agency">2026-12-11 (the user): the applications whose desktop or onsite verification agency is this user ID.</param>
+    public sealed record ListFilter(string? Scheme, string? Status, string? State, DateOnly? From, DateOnly? To, string? Agency = null)
     {
         /// <summary>The filters other than the status (the counts tiles follow them).</summary>
         public bool MatchesBase(ListItem r) =>
-            (Scheme is null || string.Equals(r.SchemeCode, Scheme, StringComparison.OrdinalIgnoreCase))
+            (Agency is null || string.Equals(r.Agency, Agency, StringComparison.OrdinalIgnoreCase) || string.Equals(r.OnsiteAgency, Agency, StringComparison.OrdinalIgnoreCase))
+            && (Scheme is null || string.Equals(r.SchemeCode, Scheme, StringComparison.OrdinalIgnoreCase))
             && (State is null || string.Equals(r.State, State, StringComparison.OrdinalIgnoreCase))
             && (From is null || (r.SubmittedOn is { } s && DateOnly.FromDateTime(s) >= From))
             && (To is null || (r.SubmittedOn is { } t && DateOnly.FromDateTime(t) <= To));
@@ -134,11 +138,15 @@ public static class SchemeReview
         var options = schemes.Select(s => new Option(s.Code, s.Name))
             .Concat(rows.Select(r => r.SchemeCode).Distinct(StringComparer.OrdinalIgnoreCase).Where(c => !names.ContainsKey(c)).Select(c => new Option(c, c)))
             .ToList();
-        return new ListResponse(shown, counts, options, states);
+        var agencies = rows.Select(r => (Id: r.Agency, Name: r.AgencyName)).Concat(rows.Select(r => (Id: r.OnsiteAgency, Name: r.OnsiteAgencyName)))
+            .Where(a => !string.IsNullOrWhiteSpace(a.Id)).GroupBy(a => a.Id!.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new Option(g.Key, g.Select(a => a.Name?.Trim()).FirstOrDefault(n => !string.IsNullOrEmpty(n)) ?? g.Key))
+            .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return new ListResponse(shown, counts, options, states, agencies);
     }
 
     /// <summary>The list's query filters checked; null with a problem text when one is invalid.</summary>
-    public static ListFilter? Filter(string? scheme, string? status, string? state, DateOnly? from, DateOnly? to, out string? problem)
+    public static ListFilter? Filter(string? scheme, string? status, string? state, DateOnly? from, DateOnly? to, out string? problem, string? agency = null)
     {
         problem = null;
         var st = string.IsNullOrWhiteSpace(status) ? null : Statuses.FirstOrDefault(s => string.Equals(s, status.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -146,7 +154,8 @@ public static class SchemeReview
         if (from is not null && to is not null && from > to) { problem = "The 'from' date is after the 'to' date."; return null; }
         var sc = string.IsNullOrWhiteSpace(scheme) || scheme.Trim().Length > 40 ? null : scheme.Trim();
         var sn = string.IsNullOrWhiteSpace(state) || state.Trim().Length > 100 ? null : state.Trim();
-        return new ListFilter(sc, st, sn, from, to);
+        var ag = string.IsNullOrWhiteSpace(agency) || agency.Trim().Length > 60 ? null : agency.Trim();
+        return new ListFilter(sc, st, sn, from, to, ag);
     }
 
     public static string? LevelName(string? level) =>

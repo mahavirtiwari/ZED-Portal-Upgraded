@@ -78,15 +78,28 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
     /// </summary>
     /// <param name="CompletedDa">Assessor, Completed on main (2026-12-01): the records whose desktop assessment only this assessor completed,
     /// <paramref name="CompletedSa"/> the site assessment only, <paramref name="CompletedBoth"/> both (every filter but completedAs); null elsewhere.</param>
+    /// <param name="Agencies">2026-12-11 (the user): Completed, master admin side: the agencies (Consultancy: consultant organisations)
+    /// of the rows for every other filter, for the Agency filter; null for an agency or an assessor.</param>
     public sealed record CountsResponse(int Total, int CertifiedThisMonth, int SurveillanceDue90, int Duplicates, int? WaitingReallot, int? Reallotted,
-        int? CompletedDa = null, int? CompletedSa = null, int? CompletedBoth = null);
+        int? CompletedDa = null, int? CompletedSa = null, int? CompletedBoth = null, IReadOnlyList<AgencyOption>? Agencies = null);
+
+    /// <summary>One agency (Consultancy: consultant organisation) of the Completed list's Agency filter.</summary>
+    public sealed record AgencyOption(string Id, string Name);
+
+    /// <summary>2026-12-11: the Agency filter is offered to the master admin side (not to an agency or an assessor).</summary>
+    private bool AgencyFilterShown => !IsRole(UserRole.Agency) && !IsRole(UserRole.DesktopAssessor) && !ForSurveillanceAssessorList;
+
+    /// <summary>The row is of the agency (CertificationBodyUserId; Consultancy: the consultant organisation).</summary>
+    private static bool OfAgency(IDictionary<string, object?> r, string agency) =>
+        string.Equals(r.Text("CertificationBodyUserId").Trim(), agency, StringComparison.OrdinalIgnoreCase);
 
     /// <param name="milestone">2026-12-10 (the user: "milestone-wise filters"): Consultancy, the handholding milestone (1-3) of the rows.</param>
+    /// <param name="agency">2026-12-11 (the user): Completed, the agency's (Consultancy: consultant organisation's) rows only.</param>
     [HttpGet("completed/counts")]
     public Task<ActionResult<CountsResponse>> CompletedCounts(
         string? state, string? certification, string? size, string? gender, string? searchBy, string? search, string? completedAs, CancellationToken ct,
-        int? milestone = null) =>
-        Counts(CompletedStatus, state, certification, size, gender, searchBy, search, ct, completedAs, milestone);
+        int? milestone = null, string? agency = null) =>
+        Counts(CompletedStatus, state, certification, size, gender, searchBy, search, ct, completedAs, milestone, agency);
 
     [HttpGet("rejected/counts")]
     public async Task<ActionResult<CountsResponse>> RejectedCounts(
@@ -103,13 +116,21 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
 
     private async Task<ActionResult<CountsResponse>> Counts(
         int status, string? state, string? certification, string? size, string? gender, string? searchBy, string? search, CancellationToken ct,
-        string? completedAs = null, int? milestone = null)
+        string? completedAs = null, int? milestone = null, string? agency = null)
     {
         if (status == CompletedStatus && ForAssessorList)
             return await AssessorCounts(state, certification, size, searchBy, search, completedAs, ct);
+        if (!AgencyId(agency, out var ag)) return this.Problem400("Invalid filter.");
         var res = await List(status, state, certification, size, gender, searchBy, search, 1, null, ct, all: true, milestone: milestone);
         if (res.Value is not { } page) return res.Result!;
-        var rows = page.Rows;
+        // 2026-12-11: the agencies of the rows for every other filter (the drop-down keeps them all), then the chosen one's rows.
+        IReadOnlyList<AgencyOption>? agencies = status == CompletedStatus && AgencyFilterShown
+            ? page.Rows.Select(r => (Id: r.Text("CertificationBodyUserId").Trim(), Name: r.Text("AgencyName").Trim())).Where(a => a.Id.Length > 0)
+                .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase).Select(g => new AgencyOption(g.First().Id, g.Select(a => a.Name).FirstOrDefault(n => n.Length > 0) ?? g.First().Id))
+                .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList()
+            : null;
+        var rows = ag is null || agencies is null ? page.Rows : page.Rows.Where(r => OfAgency(r, ag)).ToList();
+        var total = ag is null || agencies is null ? page.TotalCount : rows.Count;
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(330));
         int certifiedThisMonth = 0, due = 0, duplicates = 0;
         // A surveillance assessor's list also has submitted assessments not completed yet: their status date is no completion.
@@ -132,7 +153,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             waiting = keys.Count(k => live.TryGetValue($"{k.Id}|{k.Level}", out var cs) && cs is 2 or 3);
             reallotted = keys.Count(k => live.TryGetValue($"{k.Id}|{k.Level}", out var cs) && cs > 3 && cs != 99);
         }
-        return new CountsResponse(page.TotalCount, certifiedThisMonth, due, duplicates, waiting, reallotted);
+        return new CountsResponse(total, certifiedThisMonth, due, duplicates, waiting, reallotted, Agencies: agencies);
     }
 
     /// <summary>A date of the list ("November 13, 2026" as the procedures format it, or an ISO date).</summary>
@@ -144,11 +165,19 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
     }
 
     /// <param name="milestone">2026-12-10 (the user: "milestone-wise filters"): Consultancy, the handholding milestone (1-3) of the rows.</param>
+    /// <param name="agency">2026-12-11 (the user): the agency's (Consultancy: consultant organisation's) rows only (master admin side).</param>
     [HttpGet("completed")]
     public Task<ActionResult<PageResponse>> Completed(
         string? state, string? certification, string? size, string? gender, string? searchBy, string? search, int? pageNo, int? pageSize,
-        string? completedAs, CancellationToken ct, int? milestone = null) =>
-        List(CompletedStatus, state, certification, size, gender, searchBy, search, pageNo, pageSize, ct, completedAs: completedAs, milestone: milestone);
+        string? completedAs, CancellationToken ct, int? milestone = null, string? agency = null) =>
+        List(CompletedStatus, state, certification, size, gender, searchBy, search, pageNo, pageSize, ct, completedAs: completedAs, milestone: milestone, agency: agency);
+
+    /// <summary>An agency's user ID for the filter: empty means none; else letters, digits and a few signs, at most 60.</summary>
+    private static bool AgencyId(string? agency, out string? id)
+    {
+        id = string.IsNullOrWhiteSpace(agency) ? null : agency.Trim();
+        return id is null || (id.Length <= 60 && id.All(ch => char.IsLetterOrDigit(ch) || ch is '_' or '-' or '.' or '@'));
+    }
 
     [HttpGet("rejected")]
     public async Task<ActionResult<PageResponse>> Rejected(
@@ -161,7 +190,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
 
     private async Task<ActionResult<PageResponse>> List(
         int status, string? state, string? certification, string? size, string? gender, string? searchBy, string? search, int? pageNo, int? pageSize,
-        CancellationToken ct, bool all = false, string? completedAs = null, int? milestone = null)
+        CancellationToken ct, bool all = false, string? completedAs = null, int? milestone = null, string? agency = null)
     {
         // Agencies use these screens with desktop or site verification (menu: either sub-role).
         var user = CurrentUser;
@@ -174,8 +203,10 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             !AssessmentInput.Filter(gender, AssessmentInput.Genders, out var g) ||
             !AssessmentInput.Filter(searchBy, SearchBy, out var by) ||
             (UnitEmailSearch.IsEmail(by) && !UnitEmailSearch.Allowed(user)) ||
-            !AssessmentInput.Milestone(milestone))
+            !AssessmentInput.Milestone(milestone) || !AgencyId(agency, out var ag))
             return this.Problem400("Invalid filter.");
+        // 2026-12-11: the Agency filter is for the master admin side; an agency or an assessor sees its own rows already.
+        if (!AgencyFilterShown) ag = null;
         var text = AssessmentInput.Text(search);
         if (text?.Length > 50) return this.Problem400("Search text must be at most 50 characters.");
         var page = Math.Max(pageNo ?? 1, 1);
@@ -196,8 +227,9 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
 
         // Main's paginated procedure has @Gender but its condition is commented out (and main's pages had no Gender filter).
         // 2026-12-10: the procedure cannot search by e-mail; that search filters SP_MONITORING_GET_LIST's rows here too.
-        if (host.System != PortalSystem.Main || (text is not null && UnitEmailSearch.IsEmail(by)) || (await HttpContext.LoginScopeAsync(ct)).IsLimited)
-            return await FromMonitoringList(status, s, c, z, g, text is null ? null : by ?? "Zed Id", text, page, size2, ct, milestone);
+        // 2026-12-11: so does the Agency filter (the paginated procedure has no agency parameter).
+        if (host.System != PortalSystem.Main || (text is not null && UnitEmailSearch.IsEmail(by)) || ag is not null || (await HttpContext.LoginScopeAsync(ct)).IsLimited)
+            return await FromMonitoringList(status, s, c, z, g, text is null ? null : by ?? "Zed Id", text, page, size2, ct, milestone, ag);
 
         var sets = await db.QueryProcMultipleAsync("SP_MONITORING_GET_LIST_PAGINATION", new
         {
@@ -294,7 +326,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
     /// </summary>
     private async Task<PageResponse> FromMonitoringList(
         int status, string? state, string? level, string? size, string? gender, string? searchBy, string? search, int page, int pageSize,
-        CancellationToken ct, int? milestone = null)
+        CancellationToken ct, int? milestone = null, string? agency = null)
     {
         // 2026-12-01: a surveillance assessor's Completed list adds the assessments it submitted that are not completed yet.
         var source = status == CompletedStatus && ForSurveillanceAssessorList
@@ -305,6 +337,8 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         // 2026-12-10: Consultancy's rows are milestones (NcCount); the milestone filter keeps the chosen one (the list and its counts).
         if (milestone is not null && host.System == PortalSystem.Consultancy)
             rows = rows.Where(r => AssessmentInput.InMilestone(r, "NcCount", milestone));
+        // 2026-12-11 (the user): the Agency filter (Consultancy: consultant organisation).
+        if (agency is not null) rows = rows.Where(r => OfAgency(r, agency));
         // 2026-12-10: the unit's registered e-mail: "Search by: E-mail ID", and Surveillance's one box (any column) for the same logins.
         var byEmail = search is not null && UnitEmailSearch.IsEmail(searchBy);
         var emailUnits = byEmail || (search?.Length >= UnitEmailSearch.MinLength && host.System == PortalSystem.Surveillance && UnitEmailSearch.Allowed(CurrentUser))

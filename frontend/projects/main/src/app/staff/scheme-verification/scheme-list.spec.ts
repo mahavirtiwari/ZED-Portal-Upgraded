@@ -75,6 +75,23 @@ describe('SchemeListPage', () => {
     expect(el.textContent).toContain('No application here.');
   });
 
+  it('the Master Admin filters by the desktop or onsite verification agency (2026-12-11)', async () => {
+    await open('/applications');
+    http.expectOne((r) => r.url === '/api/staff/scheme-applications').flush({
+      rows: [row(12, 'WithAgency', { agency: 'AG1', agencyName: 'Agency One' })], counts: { WithAgency: 1 }, schemes: [], states: [],
+      agencies: [{ code: 'AG1', name: 'Agency One' }, { code: 'OA2', name: 'Onsite Two' }],
+    });
+    await settle();
+    const select = el.querySelector('select[aria-label="Verification agency"]') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text.trim())).toEqual(['All agencies', 'Agency One (AG1)', 'Onsite Two (OA2)']);
+    select.value = 'OA2';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    const req = http.expectOne((r) => r.url === '/api/staff/scheme-applications');
+    expect(req.request.params.get('agency')).toBe('OA2');
+    req.flush({ rows: [], counts: {}, schemes: [], states: [], agencies: [{ code: 'AG1', name: 'Agency One' }, { code: 'OA2', name: 'Onsite Two' }] });
+  });
+
   it('allots a submitted application to an agency', async () => {
     await open('/applications');
     http.expectOne('/api/staff/scheme-applications').flush({ rows: [row(11, 'Submitted')], counts: { Submitted: 1 }, schemes: [], states: [] });

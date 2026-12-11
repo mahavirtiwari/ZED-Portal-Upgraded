@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12329,
+  "count": 12333,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -35777,6 +35777,18 @@
       ]
     },
     {
+      "key": "staff.assessmentResults.filter.agencyLabel",
+      "standard": "Assessment agency",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
       "key": "staff.assessmentResults.filter.allLevels",
       "standard": "All levels",
       "kind": "label",
@@ -35839,6 +35851,18 @@
     {
       "key": "staff.assessmentResults.filter.byZedId",
       "standard": "ZED ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.coLabel",
+      "standard": "Consultant organisation",
       "kind": "label",
       "portal": "staff",
       "page": "assessmentResults",
@@ -131835,6 +131859,30 @@
       "placeholders": [],
       "files": [
         "staff/scheme-verification/scheme-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.list.agencyAria",
+      "standard": "Verification agency",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-list.ts"
+      ]
+    },
+    {
+      "key": "staff.schemeVerification.list.allAgencies",
+      "standard": "All agencies",
+      "kind": "label",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-list.ts"
       ]
     },
     {

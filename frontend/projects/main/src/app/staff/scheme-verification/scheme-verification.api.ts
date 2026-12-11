@@ -69,6 +69,8 @@ export interface SchemeList {
   counts: Partial<Record<SchemeStatus, number>>;
   schemes: SchemeOption[];
   states: string[];
+  /** 2026-12-11: the verification agencies (desktop and onsite) of the rows, for the Admin list's Agency filter. */
+  agencies?: SchemeOption[] | null;
 }
 
 /** The list's filters ('' = no filter). */
@@ -78,9 +80,11 @@ export interface SchemeFilter {
   state: string;
   from: string;
   to: string;
+  /** 2026-12-11 (the user): the desktop or onsite verification agency's user ID (Master Admin list). */
+  agency: string;
 }
 
-export const NO_SCHEME_FILTER: SchemeFilter = { scheme: '', status: '', state: '', from: '', to: '' };
+export const NO_SCHEME_FILTER: SchemeFilter = { scheme: '', status: '', state: '', from: '', to: '', agency: '' };
 
 export interface SchemeCheck {
   status: 'Yes' | 'No';

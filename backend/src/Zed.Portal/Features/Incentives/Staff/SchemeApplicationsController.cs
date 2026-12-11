@@ -25,12 +25,13 @@ public sealed class SchemeApplicationsController(
     private SchemeNotifier Notifier => SchemeServices.Get<SchemeNotifier>(HttpContext.RequestServices);
     private Onsite.OnsiteAllotment OnsiteAllotment => SchemeServices.Get<Onsite.OnsiteAllotment>(HttpContext.RequestServices);
 
-    /// <summary>GET api/staff/scheme-applications?scheme=&amp;status=&amp;state=&amp;from=&amp;to=</summary>
+    /// <summary>GET api/staff/scheme-applications?scheme=&amp;status=&amp;state=&amp;from=&amp;to=&amp;agency=</summary>
+    /// <param name="agency">2026-12-11 (the user): the desktop or onsite verification agency's user ID.</param>
     [HttpGet]
     public async Task<ActionResult<SchemeReview.ListResponse>> List([FromQuery] string? scheme, [FromQuery] string? status, [FromQuery] string? state,
-        [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct)
+        [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct, [FromQuery] string? agency = null)
     {
-        if (SchemeReview.Filter(scheme, status, state, from, to, out var problem) is not { } filter) return this.Problem400(problem!);
+        if (SchemeReview.Filter(scheme, status, state, from, to, out var problem, agency) is not { } filter) return this.Problem400(problem!);
         // A Master Admin with a scope (states, levels, category; migration 0057) sees only its units.
         return await SchemeReview.ListAsync(db, store, SchemeReview.ListAllSql, null, filter, ct,
             rows => global::Zed.Portal.Features.Staff.Users.ScopeFilter.ApplyAsync(HttpContext, rows, r => r.ZedId, r => r.Level, ct));

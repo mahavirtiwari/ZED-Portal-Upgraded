@@ -73,6 +73,8 @@ export interface ResultCounts {
   completedDa?: number | null;
   completedSa?: number | null;
   completedBoth?: number | null;
+  /** Completed, master admin side (2026-12-11): the agencies (Consultancy: consultant organisations) for the Agency filter. */
+  agencies?: { id: string; name: string }[] | null;
 }
 
 export interface ResultsFilter {
@@ -85,6 +87,8 @@ export interface ResultsFilter {
   completedAs?: string;
   /** Consultancy (2026-12-10): the handholding milestone, '1' to '3'; empty for all. */
   milestone?: string;
+  /** Completed (2026-12-11): the agency's (Consultancy: consultant organisation's) user ID; empty for all. */
+  agency?: string;
   pageNo: number;
   pageSize: number;
 }
