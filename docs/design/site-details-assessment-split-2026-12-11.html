@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site details: Assessment split by mode (design, 2026-12-11)</title>
+<style>
+  body { margin: 0; background: #f2f7f7; font-family: 'Work Sans', 'Segoe UI', sans-serif; color: #17373b; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 20px; }
+  .note { font-size: 13px; color: #4d6467; margin: 0 0 14px; }
+  .label { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #1b6b72; margin: 6px 0 8px; }
+  .ov { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+  .col { display: grid; gap: 16px; min-width: 0; }
+  .card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; }
+  .head { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid #e6eeee; }
+  .ico { width: 30px; height: 30px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; color: #24666b; font-size: 15px; }
+  .head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .step { margin-left: auto; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; }
+  .done { background: #e3f4e8; color: #1f7a41; }
+  .now { background: #e6f2f3; color: #24666b; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { border-bottom: 1px solid #e8efef; padding: 11px 18px; text-align: left; vertical-align: top; font-size: 14px; line-height: 1.45; }
+  tr:last-child th, tr:last-child td { border-bottom: 0; }
+  th { width: 21%; background: #f4f9f9; color: #2f5357; font-weight: 600; font-size: 13.5px; }
+  td { width: 29%; }
+  td + th { border-left: 1px solid #e8efef; }
+  .id { font-size: 12px; font-weight: 600; background: #eef3f3; color: #355; padding: 2px 7px; border-radius: 4px; margin-right: 8px; }
+  .ln { color: #1b6b72; font-weight: 700; text-decoration: underline; }
+  .chip { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; }
+  .tl { list-style: none; margin: 0; padding: 16px 18px 6px; }
+  .tl li { position: relative; padding: 0 0 18px 26px; }
+  .tl li::before { content: ''; position: absolute; left: 6px; top: 18px; bottom: 0; border-left: 1px solid #cfdcdc; }
+  .tl li:last-child::before { display: none; }
+  .dot { position: absolute; left: 0; top: 3px; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #9bb3b5; background: #fff; }
+  .tl .d .dot { background: #1b5e63; border-color: #1b5e63; }
+  .tl .n .dot { border: 4px solid #1b5e63; }
+  .tl b { display: block; font-size: 14px; color: #1b5e63; }
+  .tl .x b { color: #6f8487; font-weight: 500; }
+  .tl small { color: #6f8487; font-size: 12.5px; }
+  .old { opacity: .55; }
+  .mapbox { position: relative; height: 230px; border-top: 1px solid #e6eeee; background:
+    repeating-linear-gradient(90deg, #eef3ee 0 38px, #e4ece6 38px 40px), #eef3ee; overflow: hidden; }
+  .road { position: absolute; background: #fff; border: 1px solid #d6dfe0; }
+  .pin { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -100%); font-size: 30px; color: #c0392b; line-height: 1; }
+  .ll { position: absolute; left: 12px; top: 12px; background: #fff; border: 1px solid #cfdcdc; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .ll b { display: block; font-size: 11px; color: #4d6467; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 2px; }
+  .ll span { font-weight: 700; color: #17373b; font-variant-numeric: tabular-nums; }
+  .gm { position: absolute; right: 12px; top: 12px; background: #fff; border: 1px solid #cfdcdc; border-radius: 8px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; color: #1b6b72; }
+  .dist { position: absolute; left: 12px; bottom: 12px; background: #fdf1d9; color: #875300; border-radius: 12px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+  .maphead { display: flex; align-items: center; gap: 8px; padding: 10px 18px; font-size: 13.5px; font-weight: 600; color: #2f5357; background: #f4f9f9; border-top: 1px solid #e8efef; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note">ZEDM000029 · Bronze · Desktop + Onsite. The Unit card and the Timeline stay as they are; the separate Location card goes: each mode's card has its own map with its latitude and longitude. (Map tiles and coordinates here are samples.)</p>
+
+  <span class="label">Revised: one card per mode</span>
+  <div class="ov">
+    <div class="col">
+      <section class="card">
+        <div class="head"><span class="ico">&#128269;</span><h3>Desktop assessment</h3><span class="step done">&#10003; Verified</span></div>
+        <table>
+          <tr><th>Assessment agency</th><td><span class="id">ZEDAA0083</span><span class="ln">WTC Agency</span></td><th>Desktop assessor</th><td><span class="id">ZEDAS3657</span><span class="ln">Bronze Assessor</span></td></tr>
+          <tr><th>Documents submitted</th><td>December 2, 2026</td><th>Allotted</th><td>December 2, 2026</td></tr>
+          <tr><th>Desktop verification completed</th><td>December 2, 2026</td><th></th><td></td></tr>
+        </table>
+        <div class="maphead">&#128205; Unit location (from the documents in the ZED MSME app)</div>
+        <div class="mapbox">
+          <div class="road" style="left:-10px;right:-10px;top:58%;height:14px"></div>
+          <div class="road" style="top:-10px;bottom:-10px;left:30%;width:12px"></div>
+          <div class="road" style="top:-10px;bottom:-10px;left:72%;width:10px;transform:rotate(18deg)"></div>
+          <span class="pin">&#9679;</span>
+          <div class="ll"><b>Latitude, longitude</b><span>21.19242, 72.83401</span></div>
+          <span class="gm">Open in Google Maps &#8599;</span>
+        </div>
+      </section>
+      <section class="card">
+        <div class="head"><span class="ico">&#127981;</span><h3>Onsite assessment</h3><span class="step now">In progress</span></div>
+        <table>
+          <tr><th>Site assessor</th><td><span class="id">ZEDAS3657</span><span class="ln">Bronze Assessor</span></td><th>Site assessment date</th><td>December 2, 2026</td></tr>
+          <tr><th>Opening meeting</th><td>December 02, 2026 05:57 PM</td><th>Closing meeting</th><td>December 02, 2026 06:13 PM</td></tr>
+          <tr><th>Site assessment completed</th><td>Not yet</td><th>Distance from the unit location</th><td><span class="chip" style="background:#fdf1d9;color:#875300">2.8 km</span></td></tr>
+        </table>
+        <div class="maphead">&#128205; Site assessment location (the site assessor's punch-in)</div>
+        <div class="mapbox">
+          <div class="road" style="left:-10px;right:-10px;top:58%;height:14px"></div>
+          <div class="road" style="top:-10px;bottom:-10px;left:30%;width:12px"></div>
+          <div class="road" style="top:-10px;bottom:-10px;left:72%;width:10px;transform:rotate(18deg)"></div>
+          <span class="pin">&#9679;</span>
+          <div class="ll"><b>Latitude, longitude</b><span>21.21310, 72.85060</span></div>
+          <span class="gm">Open in Google Maps &#8599;</span><span class="dist">2.8 km from the unit location</span>
+        </div>
+      </section>
+    </div>
+    <section class="card">
+      <div class="head"><span class="ico">&#128339;</span><h3>Timeline</h3></div>
+      <ol class="tl">
+        <li class="d"><span class="dot"></span><b>Documents submitted</b><small>02 Dec 2026</small></li>
+        <li class="d"><span class="dot"></span><b>Desktop verified</b><small>02 Dec 2026</small></li>
+        <li class="n"><span class="dot"></span><b>Site visit</b><small>02 Dec 2026</small></li>
+        <li class="x"><span class="dot"></span><b>NCs closed</b><small>Not yet</small></li>
+        <li class="x"><span class="dot"></span><b>Agency quality check</b><small>Not yet</small></li>
+        <li class="x"><span class="dot"></span><b>Certified</b><small>Not yet</small></li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="note" style="margin-top:18px">
+    Desktop + Remote: the second card reads "Remote assessment" (Remote assessor, Remote assessment date, Remote assessment completed) and has no map, as no one visits the site. A mode with no coordinates recorded shows "Location not recorded" in place of its map.
+    The "Mode of assessment" row goes: the two card titles say it. The result chip sits in each card's head (Desktop: Verified / Not yet; Onsite: the case result).
+    A co-assessor, when there is one, is a row of the Onsite card. A case with no desktop stage keeps one card.
+  </p>
+
+  <span class="label">Now (for comparison)</span>
+  <section class="card old">
+    <div class="head"><span class="ico">&#128203;</span><h3>Assessment</h3></div>
+    <table>
+      <tr><th>Assessment agency</th><td><span class="id">ZEDAA0083</span><span class="ln">WTC Agency</span></td><th>Site assessor</th><td><span class="id">ZEDAS3657</span><span class="ln">Bronze Assessor</span></td></tr>
+      <tr><th>Mode of assessment</th><td>Onsite Assessment</td><th>Result</th><td><span class="chip now">In progress</span></td></tr>
+      <tr><th>Documents submitted</th><td>December 2, 2026</td><th>Allotted</th><td>December 2, 2026</td></tr>
+      <tr><th>Site assessment completed</th><td>Not yet</td><th>Desktop assessor</th><td><span class="id">ZEDAS3657</span><span class="ln">Bronze Assessor</span></td></tr>
+      <tr><th>Site assessment date</th><td>December 2, 2026</td><th>Desktop verification completed</th><td>December 2, 2026</td></tr>
+      <tr><th>Opening meeting</th><td>December 02, 2026 05:57 PM</td><th>Closing meeting</th><td>December 02, 2026 06:13 PM</td></tr>
+    </table>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site details: Parameters, assessor view (design, 2026-12-11)</title>
+<style>
+  body { margin: 0; background: #f2f7f7; font-family: 'Work Sans', 'Segoe UI', sans-serif; color: #17373b; }
+  .wrap { max-width: 1294px; margin: 0 auto; padding: 20px; }
+  .note { font-size: 13px; color: #4d6467; margin: 0 0 14px; line-height: 1.5; }
+  .tabhead { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+  .circle { width: 42px; height: 42px; border-radius: 50%; background: #b5d96a; color: #fff; font-weight: 700; font-size: 20px; display: grid; place-items: center; }
+  .tabhead h4 { margin: 0; font-size: 17px; }
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+
+  /* left list, same as the Site Tour */
+  .snav { position: sticky; top: 12px; background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 8px; }
+  .snav-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #4d6467; padding: 6px 8px 8px; }
+  .snav-h small { text-transform: none; letter-spacing: 0; font-weight: 600; color: #1f7a41; }
+  .flt { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 10px; border-bottom: 1px solid #e6eeee; }
+  .flt span { font-size: 12px; border: 1px solid #cfdcdc; border-radius: 14px; padding: 3px 10px; color: #2f5357; background: #fff; }
+  .flt span b { margin-left: 4px; }
+  .flt span.on { background: #1b5e63; border-color: #1b5e63; color: #fff; }
+  .si { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; column-gap: 8px; align-items: start; padding: 10px; border-bottom: 1px solid #e6eeee; font-size: 13.5px; cursor: pointer; }
+  .si:last-child { border-bottom: 0; }
+  .si.on { background: #1b5e63; color: #fff; border-radius: 8px; border-bottom-color: transparent; }
+  .si em { font-style: normal; font-weight: 700; color: #1b6b72; text-align: right; line-height: 1.4; }
+  .si.on em { color: #fff; }
+  .si .nm { line-height: 1.4; overflow-wrap: anywhere; }
+  .si .meta { display: block; font-size: 12px; color: #5c7072; margin-top: 2px; }
+  .si.on .meta { color: #d5e8e9; }
+  .si .ds { display: block; font-size: 12px; margin-top: 3px; }
+  .si .ds i { font-style: normal; font-weight: 700; }
+  .si .r { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+  .yes { background: #e3f4e8; color: #1f7a41; }
+  .no { background: #fde4e1; color: #a3271b; }
+  .part { background: #fdf1d9; color: #875300; }
+  .pend { background: #eef2f2; color: #4d6467; }
+  .dif { background: #fff; color: #b8392f; border: 1px solid #e9a59e; }
+  .si.on .dif { border-color: #fff; }
+
+  /* parameter head: teal, like the Site Tour sections */
+  .sec { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; }
+  .sh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 18px; background: #1f5c61; color: #fff; }
+  .sn { width: 28px; height: 28px; border-radius: 7px; background: #fff; color: #1f5c61; font-weight: 700; font-size: 14px; display: grid; place-items: center; flex: none; }
+  .sh h3 { margin: 0; font-size: 16px; }
+  .sh .i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #cde3e4; font-size: 11px; display: grid; place-items: center; font-style: italic; }
+  .sh .res { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+  .sh .res .chip { border: 0; }
+  .sh .res .dif { background: #fff; }
+  .body { padding: 16px 18px; display: grid; gap: 16px; }
+
+  /* requirement */
+  .req { border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; }
+  .rh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; background: #e8f3f3; border-bottom: 1px solid #d5e6e7; }
+  .code { background: #1f5c61; color: #fff; font-weight: 700; font-size: 12.5px; border-radius: 6px; padding: 3px 8px; }
+  .rh .t { flex: 1 1 300px; font-size: 14.5px; font-weight: 600; }
+  .rh a { font-size: 13px; font-weight: 700; color: #1b6b72; text-decoration: none; }
+  .lbl { font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #4d6467; }
+
+  table.cp { margin-top: 6px; width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; }
+  table.cp th { background: #1f5c61; color: #fff; font-size: 12px; font-weight: 700; text-align: left; padding: 7px 8px; }
+  table.cp td { padding: 8px; border-bottom: 1px solid #e6eeee; vertical-align: top; overflow-wrap: anywhere; line-height: 1.45; }
+  table.cp tr.diff td { background: #fff7f6; }
+  table.cp ul { margin: 0; padding-left: 16px; }
+
+  .cpl { padding: 12px 14px 0; }
+  .cpl ol { list-style: none; margin: 6px 0 0; padding: 0; border: 1px solid #e1eaeb; border-radius: 8px; }
+  .cpl li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 10px; align-items: start; padding: 9px 12px; border-bottom: 1px solid #e6eeee; font-size: 13.5px; line-height: 1.45; }
+  .cpl li:last-child { border-bottom: 0; }
+  .cn { font-weight: 700; color: #1b6b72; }
+  .ct { overflow-wrap: anywhere; }
+  .ca { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #4d6467; white-space: nowrap; }
+  .cpc { margin: 10px 14px 0; border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; }
+  .cph { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 10px; padding: 9px 14px; background: #f4f9f9; border-bottom: 1px solid #e1eaeb; font-size: 14px; font-weight: 600; line-height: 1.45; }
+  .cpc .stages, .rq .stages { padding: 12px; gap: 12px; }
+  .cpc .st-h { padding: 7px 12px; font-size: 13px; }
+  .three { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 12px; }
+  .three ul { margin: 4px 0 0; padding-left: 16px; font-size: 13.5px; line-height: 1.5; }
+  .v { margin-top: 5px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  .tag { font-size: 11px; font-weight: 700; color: #875300; background: #fdf1d9; border-radius: 8px; padding: 1px 7px; }
+  .rq { margin: 14px 14px 14px; border: 1px solid #cfe0e1; border-radius: 10px; overflow: hidden; }
+  .rq-h { padding: 9px 14px; background: #e8f3f3; font-size: 13px; font-weight: 700; color: #1f5c61; text-transform: uppercase; letter-spacing: .4px; }
+  .obs { border: 0; border-radius: 8px; background: #17373b; color: #fff; font-size: 13px; font-weight: 700; padding: 6px 14px; }
+  .evl { margin-top: 6px; border: 1px solid #e1eaeb; border-radius: 8px; }
+  .evr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 8px 10px; border-bottom: 1px solid #eef3f3; font-size: 13.5px; }
+  .evr:last-child { border-bottom: 0; }
+  .evn { font-weight: 600; overflow-wrap: anywhere; line-height: 1.45; }
+  .evn small { display: block; font-weight: 400; font-size: 12px; color: #5c7072; }
+  .evn .chip, .evn .tag { margin-left: 6px; vertical-align: 1px; }
+  .farw { color: #875300; }
+  .vb { border: 0; border-radius: 6px; background: #17373b; color: #fff; font-size: 12.5px; font-weight: 700; padding: 5px 14px; }
+  .stages { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
+  .stage { border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .st-h { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-weight: 700; font-size: 14px; }
+  .st-h small { margin-left: auto; font-weight: 600; font-size: 12px; }
+  .da .st-h { background: #eaf1fb; color: #24467a; border-bottom: 2px solid #3d6bb3; }
+  .sa .st-h { background: #e8f5ec; color: #1f6a3b; border-bottom: 2px solid #2f8a4f; }
+  .blk { padding: 10px 12px; border-bottom: 1px solid #eef3f3; }
+  .blk:last-child { border-bottom: 0; }
+  .pdf { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #dfe9ea; border-radius: 8px; padding: 5px 10px; font-size: 13.5px; font-weight: 600; color: #1b4f8a; }
+  .pdf b { background: #c0392b; color: #fff; font-size: 11px; border-radius: 4px; padding: 1px 5px; }
+  .muted { font-size: 12.5px; color: #5c7072; margin-top: 4px; }
+  .two { display: grid; grid-template-columns: 120px 1fr; gap: 12px; }
+  .two ul { margin: 4px 0 0; padding-left: 16px; font-size: 13.5px; line-height: 1.5; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 6px; }
+  .ph { position: relative; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: linear-gradient(135deg, #8e9fa1, #c9d3d4); }
+  .geo { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(15,40,43,.8); color: #fff; font-size: 11.5px; line-height: 1.4; padding: 5px 8px; }
+  .geo .far { color: #ffd27a; font-weight: 700; }
+  .cap { font-size: 12.5px; margin-top: 4px; overflow-wrap: anywhere; }
+  .ofi { padding: 12px 14px; border-top: 1px solid #e6eeee; font-size: 13.5px; }
+  .req .stages { align-items: stretch; }
+  .req .stage { grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; }
+  .req .stage.r4 { grid-row: span 4; }
+  .req .stage .kv { display: contents; }
+  .req .stage .kvr { padding: 8px 12px; }
+  .evl { background: #f3f8f8; border-color: #dbe8e9; }
+  .evr { border-bottom-color: #e2eded; }
+  .kv { padding: 4px 12px; }
+  .kvr { display: grid; grid-template-columns: 110px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 8px 0; border-bottom: 1px solid #eef3f3; }
+  .kvr:last-child { border-bottom: 0; }
+  .kvr .lbl { padding-top: 2px; }
+  .kvv { font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  .kvv .v { margin-top: 0; }
+  .kvv ul { margin: 0; padding-left: 16px; }
+  .ev3 { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .vf { display: inline-flex; align-items: center; gap: 6px; }
+  .vfl { font-size: 11px; font-weight: 700; color: #4d6467; text-transform: uppercase; letter-spacing: .4px; }
+  .seg { display: inline-flex; border: 1px solid #b9cdce; border-radius: 8px; overflow: hidden; background: #fff; }
+  .seg button { border: 0; background: #fff; padding: 5px 14px; font-size: 13px; font-weight: 700; color: #2f5357; }
+  .seg button + button { border-left: 1px solid #b9cdce; }
+  .seg.sm button { padding: 3px 10px; font-size: 12px; }
+  .seg button.on.y { background: #1f7a41; color: #fff; }
+  .seg button.on.p { background: #b7791f; color: #fff; }
+  .seg button.on.n { background: #b8392f; color: #fff; }
+  .seg button:disabled { color: #a9b8b9; background: #f3f5f5; cursor: not-allowed; }
+  .lock { display: block; margin-top: 4px; font-size: 12px; color: #875300; }
+  .na { margin-left: 8px; font-size: 12px; color: #5c7072; }
+  .hint { display: block; font-size: 12px; font-weight: 600; color: #875300; margin-bottom: 4px; }
+  .ck { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; margin: 3px 0; }
+  .ck input { margin-top: 3px; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 56px; border: 1px solid #c9d8d9; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13.5px; }
+  .sv { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .vb:disabled { background: #9fb0b2; }
+  .auto { font-size: 12px; font-weight: 700; color: #4d6467; }
+  .cnt { font-size: 12px; color: #5c7072; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note">Assessor view (the site assessor on Assessment Details, and the assessor on the remote assessment page), same layout as the approved Parameters design. The Desktop side stays read only. On the Site side the assessor opens the unit's evidences and photos with View; answers each checkpoint Yes / Partial / No (Yes is greyed when the ZED SA app answer was Partial or No; the reason shows on hovering it); for Partial or No ticks at least one of the Admin's actions; writes the checkpoint remarks and saves. The requirement result is automatic from the checkpoint answers (head: "Site · automatic Partial · 1 of 2 checkpoints answered"). A requirement without checkpoints (1.2) keeps Conformance with Validate and its remarks. No "+ Observation" button for the assessor (it is the QO Master Admin's). (Samples.)</p>
+
+  <div class="tabhead"><span class="circle">6</span><h4>Parameters</h4></div>
+  <div class="layout">
+    <nav class="snav">
+      <div class="snav-h">Parameters <small>1 of 5 complete</small></div>
+      <div class="flt"><span class="on">All<b>5</b></span><span>Not conforming<b>0</b></span><span>Pending<b>4</b></span></div>
+      <div class="si on"><em>1</em><span class="nm">Leadership<span class="meta">2 of 2 requirements</span></span><span class="r"><span class="chip yes">Yes</span></span></div>
+      <div class="si"><em>2</em><span class="nm">Workplace Safety<span class="meta">0 of 3 requirements</span></span><span class="r"><span class="chip pend">Pending</span></span></div>
+      <div class="si"><em>3</em><span class="nm">Measurement of Timely Delivery<span class="meta">0 of 2 requirements</span></span><span class="r"><span class="chip pend">Pending</span></span></div>
+      <div class="si"><em>4</em><span class="nm">Quality Management<span class="meta">0 of 4 requirements</span></span><span class="r"><span class="chip pend">Pending</span></span></div>
+      <div class="si"><em>5</em><span class="nm">Waste Management<span class="meta">0 of 2 requirements</span></span><span class="r"><span class="chip pend">Pending</span></span></div>
+    </nav>
+
+    <section class="sec">
+      <div class="sh"><span class="sn">1</span><h3>Leadership</h3><span class="i">i</span>
+        <span class="res">Desktop <span class="chip no">No</span> Site <span class="chip yes">Yes</span></span></div>
+      <div class="body">
+        <article class="req">
+          <div class="rh"><span class="code">1.1</span><span class="t">Roles &amp; Responsibilities at all levels are clearly defined</span><span class="auto">Site · automatic</span><span class="chip part">Partial</span><small class="cnt">1 of 2 checkpoints answered</small></div>
+          <div class="cpl"><div class="lbl">Checkpoints</div></div>
+          <section class="cpc">
+            <div class="cph"><span class="cn">1.1.1</span><span class="ct">Organisation chart with roles and reporting lines is available</span></div>
+            <div class="stages">
+              <section class="stage da"><div class="st-h">&#128421; Desktop assessment</div>
+                <div class="blk"><div class="lbl">Evidences</div><div class="evl"><div class="evr"><span class="evn">Organisation chart <span class="tag">Mandatory</span><small>Uploaded 02 Dec 2026, 04:38 PM</small></span><button class="vb">View</button></div></div></div>
+                <div class="blk kv"><div class="kvr"><span class="lbl">Answer</span><span class="kvv"><div class="v"><span class="chip no">No</span></div></span></div><div class="kvr"><span class="lbl">Action items</span><span class="kvv"><ul><li>Get the organogram signed by the owner</li></ul></span></div><div class="kvr"><span class="lbl">Remarks</span><span class="kvv"><div class="v">Chart not signed.</div></span></div></div>
+              </section>
+              <section class="stage sa"><div class="st-h">&#128205; Site assessment</div>
+                <div class="blk"><div class="lbl">Evidences</div><div class="evl"><div class="evr"><span class="evn">Organisation chart<small>Uploaded by the unit</small></span><button class="vb">View</button></div><div class="evr"><span class="evn">Organogram on the notice board (photo)<small>21.21310, 72.85060 · 40 m from the unit · 03 Dec 2026, 10:12 AM</small></span><button class="vb">View</button></div></div></div>
+                <div class="blk kv"><div class="kvr"><span class="lbl">Answer</span><span class="kvv"><span class="seg"><button class="y" disabled title="ZED SA app answer: Partial">Yes</button><button class="on p">Partial</button><button class="n">No</button></span></span></div><div class="kvr"><span class="lbl">Action items</span><span class="kvv"><span class="hint">Actions needed · tick at least one</span><label class="ck"><input type="checkbox" checked> Get the organogram signed by the owner</label><label class="ck"><input type="checkbox"> Display the chart at the shop floor</label></span></div><div class="kvr"><span class="lbl">Remarks</span><span class="kvv"><textarea>Chart seen, signature pending.</textarea><div class="sv"><button class="vb">Save remarks</button></div></span></div></div>
+              </section>
+            </div>
+          </section>
+          <section class="cpc">
+            <div class="cph"><span class="cn">1.1.2</span><span class="ct">Responsibilities are communicated to the employees concerned</span></div>
+            <div class="stages">
+              <section class="stage da"><div class="st-h">&#128421; Desktop assessment</div>
+                <div class="blk"><div class="lbl">Evidences</div><div class="evl"><div class="evr"><span class="evn">Circular to employees<small>Uploaded 02 Dec 2026, 04:40 PM</small></span><button class="vb">View</button></div></div></div>
+                <div class="blk kv"><div class="kvr"><span class="lbl">Answer</span><span class="kvv"><div class="v"><span class="chip yes">Yes</span></div></span></div><div class="kvr"><span class="lbl">Action items</span><span class="kvv"><div class="v muted">—</div></span></div><div class="kvr"><span class="lbl">Remarks</span><span class="kvv"><div class="v muted">—</div></span></div></div>
+              </section>
+              <section class="stage sa"><div class="st-h">&#128205; Site assessment</div>
+                <div class="blk"><div class="lbl">Evidences</div><div class="evl"><div class="evr"><span class="evn">Circular to employees<small>Uploaded by the unit</small></span><button class="vb">View</button></div><div class="evr"><span class="evn">Job descriptions file (photo)<small>28.56858, 77.21986 · <b class="farw">2.8 km from the unit</b> · 03 Dec 2026, 10:15 AM</small></span><button class="vb">View</button></div></div></div>
+                <div class="blk kv"><div class="kvr"><span class="lbl">Answer</span><span class="kvv"><span class="seg"><button class="y">Yes</button><button class="p">Partial</button><button class="n">No</button></span><small class="na">Not answered</small></span></div><div class="kvr"><span class="lbl">Action items</span><span class="kvv"><span class="muted">Shown when the answer is Partial or No</span></span></div><div class="kvr"><span class="lbl">Remarks</span><span class="kvv"><textarea placeholder="Remarks (optional)"></textarea><div class="sv"><button class="vb" disabled>Save remarks</button></div></span></div></div>
+              </section>
+            </div>
+          </section>
+          </article>
+        <article class="req">
+          <div class="rh"><span class="code">1.2</span><span class="t">Organisation's vision and mission are documented and communicated</span><span class="chip pend">Pending</span></div>
+          <div class="cpl muted" style="padding:10px 14px 0">No checkpoints set for this requirement: the site conformance is chosen with Validate.</div>
+          <div class="stages">
+            <section class="stage da r4"><div class="st-h">&#128421; Desktop assessment</div>
+              <div class="blk"><div class="lbl">Evidences</div><div class="evl"><div class="evr"><span class="evn">Vision and mission statement<small>Uploaded 02 Dec 2026, 04:41 PM</small></span><button class="vb">View</button></div></div></div>
+              <div class="blk kv"><div class="kvr"><span class="lbl">Conformance</span><span class="kvv"><span class="chip yes">Yes</span></span></div><div class="kvr"><span class="lbl">Remarks</span><span class="kvv">Displayed at reception.</span></div></div>
+            </section>
+            <section class="stage sa r4"><div class="st-h">&#128205; Site assessment</div>
+              <div class="blk"><div class="lbl">Evidences</div><div class="evl"><div class="evr"><span class="evn">Vision board at the entrance (photo)<small>21.21312, 72.85061 · 42 m from the unit · 03 Dec 2026, 10:18 AM</small></span><button class="vb">View</button></div></div></div>
+              <div class="blk kv"><div class="kvr"><span class="lbl">Conformance</span><span class="kvv"><span class="chip pend">Not given</span> <button class="vb">Validate</button></span></div><div class="kvr"><span class="lbl">Remarks</span><span class="kvv"><textarea placeholder="Remarks (required for Partial / No)"></textarea><div class="sv"><button class="vb" disabled>Save remarks</button></div></span></div></div>
+            </section>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

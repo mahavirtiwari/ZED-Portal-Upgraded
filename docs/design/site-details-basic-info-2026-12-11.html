@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site details: Basic Information (design v4, 2026-12-11)</title>
+<style>
+  body { margin: 0; background: #f2f7f7; font-family: 'Work Sans', 'Segoe UI', sans-serif; color: #17373b; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 20px; }
+  .note { font-size: 13px; color: #4d6467; margin: 0 0 14px; line-height: 1.5; }
+  .label { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #1b6b72; margin: 10px 0 8px; }
+  .tabhead { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+  .circle { width: 42px; height: 42px; border-radius: 50%; background: #b5d96a; color: #fff; font-weight: 700; font-size: 20px; display: grid; place-items: center; }
+  .tabhead h4 { margin: 0; font-size: 17px; }
+  .bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .bar .meta { font-size: 13.5px; color: #4d6467; }
+  .bar .f { margin-left: auto; display: flex; gap: 6px; }
+  .bar .f span { border: 1px solid #cfdcdc; background: #fff; border-radius: 16px; padding: 4px 12px; font-size: 13px; font-weight: 600; color: #2f5357; }
+  .bar .f .on { background: #1b5e63; border-color: #1b5e63; color: #fff; }
+  .bar .f .bad { color: #875300; border-color: #f2d49a; background: #fdf1d9; }
+  .card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: minmax(200px, 19%) minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid #e1eaeb; }
+  .row > div + div { border-left: 1px solid #e1eaeb; }
+  .head { border-top: 0; background: #1f5c61; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+  .head > div { padding: 12px 16px; }
+  .head small { display: block; font-weight: 500; text-transform: none; letter-spacing: 0; opacity: .85; font-size: 12px; margin-top: 2px; }
+  .q { padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; font-weight: 600; background: #f7fafa; }
+  .no { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e3eff0; color: #1b5e63; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .q .st { display: block; margin-top: 6px; }
+  .q small { font-weight: 500; }
+  .chip { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+  .same { background: #e3f4e8; color: #1f7a41; }
+  .diff { background: #fdf1d9; color: #875300; }
+  .grey { background: #edf1f1; color: #4d6467; }
+  .a { padding: 12px 16px; font-size: 14px; min-width: 0; }
+  .diffrow .a.sa { background: #fffaf0; }
+  .muted { color: #6b8285; }
+  .pics { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pic { display: block; position: relative; width: 150px; height: 112px; border-radius: 8px; background: linear-gradient(135deg, #a9b8ba, #c9d3d4); overflow: hidden; flex: none; }
+  .pic.sm { width: 140px; height: 104px; }
+  .pic .geo { overflow-wrap: anywhere; }
+  .pic .geo { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(15, 40, 43, .78); color: #fff; font-size: 11px; line-height: 1.35; padding: 4px 6px; font-variant-numeric: tabular-nums; }
+  .pic .geo b { font-weight: 700; }
+  .pic .geo .far { color: #ffd27a; font-weight: 700; }
+  .pic .geo.none { background: rgba(80, 90, 92, .7); }
+  .pic .tag { position: absolute; left: 6px; top: 6px; background: rgba(255, 255, 255, .92); color: #2f5357; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 5px; }
+  .ver { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; flex-wrap: wrap; }
+  .vno { background: #fbe9e7; color: #b8392f; }
+  .vyes { background: #e3f4e8; color: #1f7a41; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; table-layout: fixed; }
+  td, th { overflow-wrap: anywhere; }
+  .ph-blank { display: block; width: 140px; height: 104px; border: 1px dashed #cfdcdc; border-radius: 8px; color: #6b8285; font-size: 12px; display: grid; place-items: center; }
+  th { text-align: left; background: #eef5f5; color: #2f5357; font-size: 12px; font-weight: 700; padding: 7px 10px; border-bottom: 1px solid #d6e3e4; }
+  td { padding: 8px 10px; border-bottom: 1px solid #eef3f3; vertical-align: top; }
+  .old { opacity: .55; }
+  .callout { border-left: 3px solid #e0a300; padding-left: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note">ZEDM000029 · Bronze. v3: no Same / Different chips, no filters, no "Site check" chip. The Question column narrows to about 19%; the Site column's Products list shows only the products captured during the onsite assessment; every photo taken at site carries its latitude and longitude on the picture with the distance from the unit (amber above 500 m), and a photo without a recorded location says so. Text wraps inside its box and never runs over a photo. (Photos and coordinates are samples.)</p>
+
+  <span class="label">Revised Basic Information (full section)</span>
+  <div class="tabhead"><span class="circle">5</span><h4>Basic Information</h4></div>
+  <div class="bar">
+    <span class="meta">Desktop submitted 2 Dec 2026 · Site 2 Dec 2026</span>
+  </div>
+  <div class="card">
+    <div class="row head"><div>Question</div><div>Desktop (DA)<small>ZED MSME app</small></div><div>Site (SA)<small>ZED SA app</small></div></div>
+
+    <div class="row">
+      <div class="q"><span class="no">1</span><span>MSME Selfie</span></div>
+      <div class="a"><span class="muted">—</span></div>
+      <div class="a"><span class="muted">Not asked</span></div>
+    </div>
+
+    <div class="row">
+      <div class="q"><span class="no">2</span><span>Site Exterior Photos<br><small class="muted">max. 2 photos</small></span></div>
+      <div class="a">
+        <div class="pics"><span class="pic"><span class="geo none">Location not recorded</span></span></div>
+        <div class="ver"><span class="chip vno">Verified: No</span><span>Remarks: product shared</span></div>
+      </div>
+      <div class="a sa">
+        <div class="pics">
+          <span class="pic"><span class="geo"><b>21.21310, 72.85060</b><br>40 m from the unit · 2 Dec, 5:52 PM</span></span>
+          <span class="pic"><span class="geo"><b>21.21302, 72.85071</b><br>45 m from the unit · 2 Dec, 5:53 PM</span></span>
+        </div>
+        <div class="ver"><span class="chip vno">Verified: No</span><span class="muted">No remarks</span></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="q"><span class="no">3</span><span>Whether 3rd Party Financial Audits are conducted?</span></div>
+      <div class="a">Yes</div>
+      <div class="a">Yes</div>
+    </div>
+
+    <div class="row">
+      <div class="q"><span class="no">4</span><span>Products</span></div>
+      <div class="a">
+        <div class="callout muted" style="font-size:12.5px;margin-bottom:8px">Declared in the desktop assessment</div>
+        <table><colgroup><col style="width:24%"><col style="width:16%"><col style="width:30%"><col style="width:30%"></colgroup><thead><tr><th>Product</th><th>Exported?</th><th>Photo</th><th>Label / description</th></tr></thead>
+          <tbody><tr><td><b>Bottle</b></td><td>Yes</td><td class="ph-cell"><span class="pic sm"><span class="geo none">Location not recorded</span></span></td><td class="ph-cell"><span class="pic sm"><span class="geo none">Location not recorded</span></span></td></tr></tbody></table>
+        <div class="ver"><span class="chip vyes">&#10003; Verified: Yes</span></div>
+      </div>
+      <div class="a sa">
+        <div class="callout muted" style="font-size:12.5px;margin-bottom:8px">Captured during the onsite assessment</div>
+        <table><colgroup><col style="width:24%"><col style="width:16%"><col style="width:30%"><col style="width:30%"></colgroup><thead><tr><th>Product</th><th>Exported?</th><th>Photo</th><th>Label / description</th></tr></thead>
+          <tbody><tr><td><b>Dggg</b></td><td>Yes</td><td class="ph-cell"><span class="pic sm"><span class="geo"><b>21.21318, 72.85055</b><br>42 m from the unit</span></span></td><td><span class="ph-blank">No photo</span></td></tr></tbody></table>
+        <div class="ver"><span class="chip vyes">&#10003; Verified: Yes</span></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note" style="margin-top:14px">When no product was captured at site, the Site cell says "No product captured during the onsite assessment". </p>
+
+  <span class="label" style="margin-top:12px">Now (for comparison)</span>
+  <div class="card old" style="padding:12px 18px;font-size:14px">
+    # (52 px) | Question (28%) | Desktop (DA) · ZED MSME app | Site (SA) · ZED SA app — the Site products table repeats the desktop products (Bottle with no photos) next to the one added at site; photos show no location; nested tables with a second dark teal head.
+  </div>
+</div>
+</body>
+</html>

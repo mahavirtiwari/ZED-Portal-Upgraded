@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site details: Attendance tab (design v2, 2026-12-11)</title>
+<style>
+  body { margin: 0; background: #f2f7f7; font-family: 'Work Sans', 'Segoe UI', sans-serif; color: #17373b; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 20px; }
+  .note { font-size: 13px; color: #4d6467; margin: 0 0 14px; line-height: 1.5; }
+  .label { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #1b6b72; margin: 10px 0 8px; }
+  .tabs { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 8px; display: flex; gap: 4px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs span { padding: 9px 14px; border-radius: 8px; font-size: 14.5px; color: #2f5357; }
+  .tabs .on { background: #1b5e63; color: #fff; font-weight: 700; }
+  .tabs .moved { outline: 2px dashed #e0a300; outline-offset: 2px; }
+  .tabs .obs { margin-left: auto; background: #1b5e63; color: #fff; font-weight: 700; }
+  .tabs .alert { display: inline-block; margin-left: 6px; background: #b8392f; color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; vertical-align: 2px; }
+  .sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .sum div { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; }
+  .sum b { display: block; font-size: 22px; color: #1b5e63; }
+  .sum small { font-size: 12.5px; color: #4d6467; }
+  .sum .big { background: #1b5e63; border-color: #1b5e63; }
+  .sum .big b, .sum .big small { color: #fff; }
+  .sum .bad { background: #fbe9e7; border-color: #f0b7ae; }
+  .sum .bad b { color: #b8392f; }
+  .sum .bad small { color: #8f2c23; }
+  .banner { display: flex; gap: 10px; align-items: center; background: #fbe9e7; border: 1px solid #f0b7ae; color: #8f2c23; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 16px; }
+  .banner b { color: #b8392f; }
+  .card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+  .ah { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e6eeee; }
+  .av { width: 44px; height: 44px; border-radius: 50%; background: #c9d3d4; flex: none; border: 2px solid #e6f2f3; }
+  .ah h3 { margin: 0; font-size: 16px; }
+  .ah small { color: #4d6467; font-size: 12.5px; }
+  .ah .ref { font-size: 11.5px; color: #4d6467; }
+  .tot { margin-left: auto; display: flex; gap: 18px; text-align: right; }
+  .tot div b { display: block; font-size: 18px; color: #1b5e63; }
+  .tot div small { font-size: 12px; color: #4d6467; }
+  .tot .mm b { color: #b8392f; }
+  .day { display: flex; align-items: center; gap: 10px; padding: 9px 18px; background: #f4f9f9; border-bottom: 1px solid #e8efef; font-size: 13.5px; font-weight: 700; color: #2f5357; }
+  .day .dt { margin-left: auto; font-weight: 700; color: #1b6b72; }
+  .ses { display: grid; grid-template-columns: 64px minmax(0, 1fr) 32px minmax(0, 1fr) 120px; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #eef3f3; }
+  .ses:last-child { border-bottom: 0; }
+  .ses.flag { background: #fff7f6; box-shadow: inset 4px 0 0 #d0473b; }
+  .no { font-size: 12.5px; font-weight: 700; color: #4d6467; }
+  .pun { display: flex; align-items: center; gap: 12px; min-width: 0; border-radius: 10px; padding: 4px; }
+  .pun.mis { background: #fbe9e7; outline: 1.5px solid #e08a80; }
+  .pics { display: flex; gap: 4px; flex: none; }
+  .ph { width: 52px; height: 52px; border-radius: 8px; background: #c9d3d4; flex: none; position: relative; }
+  .ph.refp { background: #b7c6c8; }
+  .ph em { position: absolute; left: 2px; bottom: 2px; font-style: normal; font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,.9); border-radius: 4px; padding: 0 3px; color: #2f5357; }
+  .k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #4d6467; }
+  .tm { font-size: 17px; font-weight: 700; }
+  .ll { font-size: 12.5px; color: #4d6467; font-variant-numeric: tabular-nums; }
+  .ll a { color: #1b6b72; font-weight: 700; margin-left: 6px; }
+  .ll .far { color: #875300; font-weight: 700; }
+  .chip { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 6px; vertical-align: 2px; }
+  .ok { background: #e3f4e8; color: #1f7a41; }
+  .bad { background: #b8392f; color: #fff; }
+  .warn { background: #fdf1d9; color: #875300; }
+  .arr { text-align: center; color: #9bb3b5; font-size: 20px; }
+  .dur { justify-self: end; text-align: right; }
+  .dur b { display: block; background: #e6f2f3; color: #24666b; font-weight: 700; font-size: 14px; padding: 5px 12px; border-radius: 14px; }
+  .dur small { font-size: 11.5px; color: #4d6467; }
+  .foot { display: flex; justify-content: flex-end; gap: 10px; align-items: center; padding: 10px 18px; background: #f4f9f9; border-top: 1px solid #e8efef; font-size: 14px; font-weight: 700; }
+  .foot b { color: #1b5e63; font-size: 16px; }
+  .grand { display: flex; align-items: center; gap: 16px; background: #1b5e63; color: #fff; border-radius: 12px; padding: 14px 18px; }
+  .grand b { font-size: 22px; }
+  .grand span { font-size: 13px; opacity: .9; }
+  .grand .each { margin-left: auto; font-size: 13px; }
+  hr { border: 0; border-top: 1px dashed #b9cfd1; margin: 26px 0 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note">Attendance moves between Assessment Plan and Opening Meeting. Total hours show three ways: across all assessors (summary), per assessor (card head and foot) and per day (day row); each punch pair shows its time. A selfie the face check did not match is highlighted in red with the reference photo beside it, counted in the summary and named in a banner on top. The face check shows to Admin and Master Admin only, as today. (Photos, coordinates and times are samples.)</p>
+
+  <span class="label">Tab row (a red count on the tab when a selfie did not match)</span>
+  <div class="tabs">
+    <span>Assessment Overview</span><span>Assessment Plan</span><span class="on moved">Attendance<span class="alert">1</span></span><span>Opening Meeting</span><span>Basic Information</span><span>Site Tour</span><span>Parameters</span><span>Closing Meeting</span><span class="obs">Observations</span>
+  </div>
+
+  <!-- ====================================================== A: one assessor -->
+  <span class="label">A · One assessor (ZEDM000029, Bronze onsite)</span>
+  <div class="sum">
+    <div class="big"><b>0 h 25 m</b><small>Total hours</small></div>
+    <div><b>1</b><small>Day of assessment</small></div>
+    <div><b>2</b><small>Punch-in / punch-out pairs</small></div>
+    <div><b>1</b><small>Assessor</small></div>
+    <div><b>0</b><small>Selfie mismatches</small></div>
+  </div>
+  <section class="card">
+    <div class="ah"><span class="av"></span><div><h3>Bronze Assessor</h3><small>ZEDAS3657 · Lead assessor</small></div>
+      <div class="tot"><div><b>0 h 25 m</b><small>Total hours</small></div></div></div>
+    <div class="day">Day 1 · Wednesday, 02 Dec 2026<span class="dt">0 h 25 m</span></div>
+    <div class="ses">
+      <span class="no">Pair 1</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-in</div><div class="tm">05:46 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">21.21310, 72.85060 · 40 m from the unit<a>Map</a></div></div></div>
+      <span class="arr">&#8594;</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-out</div><div class="tm">05:48 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">21.21302, 72.85071 · 45 m from the unit<a>Map</a></div></div></div>
+      <div class="dur"><b>0 h 2 m</b></div>
+    </div>
+    <div class="ses">
+      <span class="no">Pair 2</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-in</div><div class="tm">05:49 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">21.21311, 72.85062 · 40 m from the unit<a>Map</a></div></div></div>
+      <span class="arr">&#8594;</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-out</div><div class="tm">06:12 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">21.21298, 72.85066 · 50 m from the unit<a>Map</a></div></div></div>
+      <div class="dur"><b>0 h 23 m</b></div>
+    </div>
+    <div class="foot">Total hours, Bronze Assessor <b>0 h 25 m</b></div>
+  </section>
+
+  <hr>
+
+  <!-- ====================================================== B: two assessors, a mismatch -->
+  <span class="label">B · Two assessors, two days, one selfie mismatch (Silver onsite, sample)</span>
+  <div class="banner">&#9888; <span><b>1 selfie did not match</b> the reference photo: Co-assessor Ravi Kumar, Day 2 punch-in at 09:58 AM (3 retakes). Open it to compare the photos.</span></div>
+  <div class="sum">
+    <div class="big"><b>26 h 40 m</b><small>Total hours, all assessors</small></div>
+    <div><b>2</b><small>Days of assessment</small></div>
+    <div><b>6</b><small>Punch-in / punch-out pairs</small></div>
+    <div><b>2</b><small>Assessors</small></div>
+    <div class="bad"><b>1</b><small>Selfie mismatch</small></div>
+  </div>
+
+  <section class="card">
+    <div class="ah"><span class="av"></span><div><h3>Anita Sharma</h3><small>ZEDAS1201 · Lead assessor</small></div>
+      <div class="tot"><div><b>13 h 30 m</b><small>Total hours</small></div><div><b>2</b><small>Days</small></div></div></div>
+    <div class="day">Day 1 · Monday, 07 Dec 2026<span class="dt">6 h 45 m</span></div>
+    <div class="ses">
+      <span class="no">Pair 1</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-in</div><div class="tm">09:30 AM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61402, 77.20901 · 30 m from the unit<a>Map</a></div></div></div>
+      <span class="arr">&#8594;</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-out</div><div class="tm">04:15 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61398, 77.20911 · 35 m from the unit<a>Map</a></div></div></div>
+      <div class="dur"><b>6 h 45 m</b></div>
+    </div>
+    <div class="day">Day 2 · Tuesday, 08 Dec 2026<span class="dt">6 h 45 m</span></div>
+    <div class="ses">
+      <span class="no">Pair 1</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-in</div><div class="tm">09:45 AM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61405, 77.20899 · 30 m from the unit<a>Map</a></div></div></div>
+      <span class="arr">&#8594;</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-out</div><div class="tm">04:30 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61399, 77.20907 · 35 m from the unit<a>Map</a></div></div></div>
+      <div class="dur"><b>6 h 45 m</b></div>
+    </div>
+    <div class="foot">Total hours, Anita Sharma <b>13 h 30 m</b></div>
+  </section>
+
+  <section class="card">
+    <div class="ah"><span class="av"></span><div><h3>Ravi Kumar</h3><small>ZEDAS1388 · Co-assessor</small></div>
+      <div class="tot"><div><b>13 h 10 m</b><small>Total hours</small></div><div><b>2</b><small>Days</small></div><div class="mm"><b>1</b><small>Mismatch</small></div></div></div>
+    <div class="day">Day 1 · Monday, 07 Dec 2026<span class="dt">6 h 40 m</span></div>
+    <div class="ses">
+      <span class="no">Pair 1</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-in</div><div class="tm">09:35 AM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61401, 77.20903 · 30 m from the unit<a>Map</a></div></div></div>
+      <span class="arr">&#8594;</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-out</div><div class="tm">01:00 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61400, 77.20905 · 30 m from the unit<a>Map</a></div></div></div>
+      <div class="dur"><b>3 h 25 m</b></div>
+    </div>
+    <div class="ses">
+      <span class="no">Pair 2</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-in</div><div class="tm">01:45 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61403, 77.20902 · 30 m from the unit<a>Map</a></div></div></div>
+      <span class="arr">&#8594;</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-out</div><div class="tm">05:00 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61397, 77.20910 · 35 m from the unit<a>Map</a></div></div></div>
+      <div class="dur"><b>3 h 15 m</b></div>
+    </div>
+    <div class="day">Day 2 · Tuesday, 08 Dec 2026<span class="dt">6 h 30 m</span></div>
+    <div class="ses flag">
+      <span class="no">Pair 1</span>
+      <div class="pun mis"><span class="pics"><span class="ph refp"><em>Reference</em></span><span class="ph"><em>Selfie</em></span></span><div><div class="k">Punch-in</div><div class="tm">09:58 AM <span class="chip bad">&#10007; Face mismatch · 3 retakes</span></div><div class="ll">28.61612, 77.21480 · <span class="far">620 m from the unit</span><a>Map</a></div></div></div>
+      <span class="arr">&#8594;</span>
+      <div class="pun"><span class="ph"></span><div><div class="k">Punch-out</div><div class="tm">04:28 PM <span class="chip ok">&#10003; Face matched</span></div><div class="ll">28.61402, 77.20904 · 30 m from the unit<a>Map</a></div></div></div>
+      <div class="dur"><b>6 h 30 m</b></div>
+    </div>
+    <div class="foot">Total hours, Ravi Kumar <b>13 h 10 m</b></div>
+  </section>
+
+  <div class="grand"><span>Total hours, all assessors</span><b>26 h 40 m</b><span class="each">Anita Sharma 13 h 30 m · Ravi Kumar 13 h 10 m</span></div>
+
+  <p class="note" style="margin-top:16px">A pair with no punch-out shows "Not punched out" in amber and counts no time. A place more than 500 m from the unit location shows its distance in amber. Clicking a selfie (or the reference photo) opens it large, as today.</p>
+</div>
+</body>
+</html>

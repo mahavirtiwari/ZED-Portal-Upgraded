@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site details: Site Tour (design v3, 2026-12-11)</title>
+<style>
+  body { margin: 0; background: #f2f7f7; font-family: 'Work Sans', 'Segoe UI', sans-serif; color: #17373b; }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 20px; }
+  .note { font-size: 13px; color: #4d6467; margin: 0 0 14px; line-height: 1.5; }
+  .label { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #1b6b72; margin: 10px 0 8px; }
+  .tabhead { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+  .circle { width: 42px; height: 42px; border-radius: 50%; background: #b5d96a; color: #fff; font-weight: 700; font-size: 20px; display: grid; place-items: center; }
+  .tabhead h4 { margin: 0; font-size: 17px; }
+  .sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .sum div { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; }
+  .sum b { display: block; font-size: 22px; color: #1b5e63; }
+  .sum small { font-size: 12.5px; color: #4d6467; }
+  .sum .warn { background: #fdf1d9; border-color: #f2d49a; }
+  .sum .warn b { color: #875300; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #cfdcdc; background: #fff; border-radius: 18px; padding: 6px 14px; font-size: 13.5px; color: #2f5357; }
+  .chip b { font-size: 12px; background: #e6f2f3; color: #24666b; border-radius: 10px; padding: 1px 7px; }
+  .chip.on { background: #1b5e63; border-color: #1b5e63; color: #fff; }
+  .chip.on b { background: rgba(255,255,255,.2); color: #fff; }
+  .chip.short b { background: #fdf1d9; color: #875300; }
+  .sec { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+  .sh { display: flex; align-items: center; gap: 10px; padding: 11px 18px; background: #1f5c61; color: #fff; }
+  .sn { width: 26px; height: 26px; border-radius: 7px; background: #fff; color: #1f5c61; font-weight: 700; font-size: 13px; display: grid; place-items: center; flex: none; }
+  .sh h3 { margin: 0; font-size: 15.5px; color: #fff; }
+  .cnt { margin-left: auto; font-size: 12.5px; font-weight: 700; border-radius: 12px; padding: 3px 10px; }
+  .met { background: #e3f4e8; color: #1f7a41; }
+  .sh .cnt { background: #fff; }
+  .sh .cnt.short { background: #fdf1d9; }
+  .short { background: #fdf1d9; color: #875300; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; padding: 16px 18px; }
+  .tile { border: 1px solid #e1eaeb; border-radius: 10px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .ph { position: relative; aspect-ratio: 4 / 3; background: linear-gradient(135deg, #8e9fa1, #c9d3d4); }
+  .ph .no { position: absolute; left: 8px; top: 8px; background: rgba(255,255,255,.92); color: #2f5357; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 2px 7px; }
+  .ph .zoom { position: absolute; right: 8px; top: 8px; background: rgba(255,255,255,.92); color: #1b6b72; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 2px 7px; }
+  .geo { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(15,40,43,.8); color: #fff; font-size: 12px; line-height: 1.4; padding: 6px 10px; font-variant-numeric: tabular-nums; }
+  .geo b { font-weight: 700; }
+  .geo .far { color: #ffd27a; font-weight: 700; }
+  .geo .t { opacity: .85; }
+  .cap { padding: 10px 12px 12px; font-size: 13.5px; line-height: 1.5; color: #17373b; overflow-wrap: anywhere; }
+  .cap .k { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #4d6467; margin-bottom: 3px; }
+  .cap a { color: #1b6b72; font-weight: 700; text-decoration: none; }
+  .cap .none { color: #6b8285; }
+  .empty { display: flex; align-items: center; gap: 10px; padding: 14px 18px; font-size: 13.5px; color: #875300; background: #fffaf0; }
+  .old { opacity: .55; }
+  .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .snav { position: sticky; top: 12px; background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 8px; max-height: calc(100vh - 24px); overflow-y: auto; }
+  .snav-h { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #4d6467; padding: 6px 8px 8px; }
+  .snav-h small { text-transform: none; letter-spacing: 0; font-weight: 500; margin-left: 4px; }
+  .si { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: start; column-gap: 8px; padding: 9px 10px; font-size: 13.5px; color: #17373b; cursor: pointer; border-bottom: 1px solid #e6eeee; }
+  .si:last-child { border-bottom: 0; }
+  .si.on { border-radius: 8px; border-bottom-color: transparent; margin-bottom: 2px; }
+  .si span { display: contents; }
+  .si .nm { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+  .si em { font-style: normal; font-weight: 700; color: #1b6b72; text-align: right; line-height: 1.4; }
+  .si b { align-self: start; font-size: 12px; background: #e3f4e8; color: #1f7a41; border-radius: 10px; padding: 1px 8px; }
+  .si:hover { background: #f1f7f7; }
+  .si.on { background: #1b5e63; color: #fff; }
+  .si.on em { color: #fff; }
+  .si.on b { background: rgba(255,255,255,.2); color: #fff; }
+  .si.short b { background: #fdf1d9; color: #875300; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .snav { position: static; max-height: none; } }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note">ZEDM000029 · Bronze. v3: a line between the sections in the list, the numbers in their own column (a long name wraps under its name, not under the number), each section's head filled teal with its count. v2: no summary cards. The sections are a list on the left (any number of sections; it scrolls on its own and stays in view), each with its photos against its minimum (amber when below), "All sections" on top; choosing one shows only that section. Photos as tiles: latitude, longitude, distance from the unit (amber above 500 m) and the time taken on the picture; the assessor's full remark under it, wrapped. A section with no photo says so in one line. On a narrow screen the list sits above the photos. (Photos, coordinates and the 10 section names are samples.)</p>
+
+  <span class="label">Revised Site Tour</span>
+  <div class="tabhead"><span class="circle">6</span><h4>Site Tour</h4></div>
+
+  <div class="layout">
+    <nav class="snav"><div class="snav-h">Sections <small>10 + other</small></div>
+      <a class="si on"><span><em></em><span class="nm">All sections</span></span><b>16</b></a>
+      <a class="si"><span><em>1</em><span class="nm">Unit Entrance &amp; Signage</span></span><b>2/1</b></a>
+      <a class="si"><span><em>2</em><span class="nm">Raw Material Inward &amp; Store</span></span><b>3/2</b></a>
+      <a class="si"><span><em>3</em><span class="nm">Production / Machine Shop</span></span><b>4/2</b></a>
+      <a class="si short"><span><em>4</em><span class="nm">Environment &amp; Housekeeping</span></span><b>0/1</b></a>
+      <a class="si"><span><em>5</em><span class="nm">Quality Lab &amp; Testing</span></span><b>1/1</b></a>
+      <a class="si"><span><em>6</em><span class="nm">Finished Goods Store &amp; Dispatch</span></span><b>2/1</b></a>
+      <a class="si short"><span><em>7</em><span class="nm">Safety &amp; PPE</span></span><b>0/1</b></a>
+      <a class="si"><span><em>8</em><span class="nm">Energy &amp; Utilities</span></span><b>1/1</b></a>
+      <a class="si"><span><em>9</em><span class="nm">Waste Management</span></span><b>1/1</b></a>
+      <a class="si"><span><em>10</em><span class="nm">Training Records</span></span><b>2/1</b></a>
+      <a class="si"><span><em>&middot;</em><span class="nm">Other photos</span></span><b>3</b></a>
+    </nav>
+    <div class="main">
+  <section class="sec">
+    <div class="sh"><span class="sn">1</span><h3>Unit Entrance &amp; Signage</h3><span class="cnt met">2 of min. 1</span></div>
+    <div class="grid">
+      <div class="tile">
+        <div class="ph"><span class="no">Photo 1</span><span class="zoom">View</span><div class="geo"><b>28.56858, 77.21986</b> · <span class="far">2.8 km from the unit</span><br><span class="t">02 Dec 2026, 05:58 PM</span></div></div>
+        <div class="cap"><span class="k">Assessor remark</span>Vdbsnbsbz bxbdndnn vxbdk check check Vdbsnbsbz bxbdndnn vxbdk check check Vdbsnbsbz bxbdndnn vxbdk check check Vdbsnbsbz bxbdndnn vxbdk check check.</div>
+      </div>
+      <div class="tile">
+        <div class="ph"><span class="no">Photo 2</span><span class="zoom">View</span><div class="geo"><b>28.56858, 77.21986</b> · <span class="far">2.8 km from the unit</span><br><span class="t">02 Dec 2026, 05:58 PM</span></div></div>
+        <div class="cap"><span class="k">Assessor remark</span>Signage visible at the gate with the unit name and Udyam number.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sh"><span class="sn">2</span><h3>Raw Material Inward &amp; Store</h3><span class="cnt met">3 of min. 2</span></div>
+    <div class="grid">
+      <div class="tile"><div class="ph"><span class="no">Photo 1</span><span class="zoom">View</span><div class="geo"><b>21.21310, 72.85060</b> · 40 m from the unit<br><span class="t">02 Dec 2026, 06:02 PM</span></div></div><div class="cap"><span class="k">Assessor remark</span>Stores area with FIFO racks and labelled bins.</div></div>
+      <div class="tile"><div class="ph"><span class="no">Photo 2</span><span class="zoom">View</span><div class="geo"><b>21.21302, 72.85071</b> · 45 m from the unit<br><span class="t">02 Dec 2026, 06:03 PM</span></div></div><div class="cap"><span class="k">Assessor remark</span><span class="none">No remark</span></div></div>
+      <div class="tile"><div class="ph"><span class="no">Photo 3</span><span class="zoom">View</span><div class="geo" style="background:rgba(80,90,92,.75)">Location not recorded<br><span class="t">02 Dec 2026, 06:04 PM</span></div></div><div class="cap"><span class="k">Assessor remark</span>Inward register checked.</div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sh"><span class="sn">4</span><h3>Environment &amp; Housekeeping</h3><span class="cnt short">0 of min. 1</span></div>
+    <div class="empty">&#9888; No photo taken for this section.</div>
+  </section>
+
+    </div>
+  </div>
+
+  <span class="label" style="margin-top:12px">Now (for comparison)</span>
+  <div class="sec old" style="padding:12px 18px;font-size:14px">Small portrait thumbnails (about 115 px) with the remark in bold, centred under them, then "Captured on …" and the coordinates in small text broken over several lines; lots of empty space to the right.</div>
+</div>
+</body>
+</html>
