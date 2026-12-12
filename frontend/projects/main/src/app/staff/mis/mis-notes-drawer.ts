@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { SideDrawer } from '../side-drawer';
 import { MIS_DASHBOARD_API, MisNote, MisNotesResponse, monthLabel } from './mis.api';
+import { MisUi } from './mis-ui';
 
 /**
  * 2026-12-03 (approved MIS module): an indicator's owner's notes and actions of the dashboard's period, month by month (latest first),
@@ -13,31 +14,27 @@ import { MIS_DASHBOARD_API, MisNote, MisNotesResponse, monthLabel } from './mis.
 @Component({
   selector: 'zed-mis-notes-drawer',
   imports: [SideDrawer, TextPipe],
+  hostDirectives: [MisUi],
   template: `
-    <zed-side-drawer id="mis-notes" [title]="title()" [subtitle]="'Notes and actions' | t: 'staff.mis.notes.drawerSubtitle'" (closed)="closed.emit()">
+    <zed-side-drawer id="mis-notes" tone="teal" [title]="title()" [subtitle]="'Notes and actions' | t: 'staff.mis.notes.drawerSubtitle'" (closed)="closed.emit()">
       @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
       @if (loading()) {
-        <p class="mn-none">{{ 'Loading the notes…' | t: 'staff.mis.notes.loading' }}</p>
+        <p class="mx-empty">{{ 'Loading the notes…' | t: 'staff.mis.notes.loading' }}</p>
       } @else {
-        @for (n of notes(); track n.noteId) {
-          <article class="mn-note" [attr.data-month]="n.monthStart.slice(0, 7)">
-            <h4>{{ month(n.monthStart) }}</h4>
-            <p>{{ n.note }}</p>
-            @if (n.action) { <p><b>{{ 'Action:' | t: 'staff.mis.notes.actionLabel' }}</b> {{ n.action }}</p> }
-            <small>{{ by(n) }}</small>
-          </article>
-        } @empty {
-          <p class="mn-none">{{ 'No notes in this period' | t: 'staff.mis.notes.emptyPeriod' }}</p>
-        }
+        <div class="mx-tl">
+          @for (n of notes(); track n.noteId) {
+            <article class="mx-tli" [attr.data-month]="n.monthStart.slice(0, 7)">
+              <b>{{ month(n.monthStart) }}</b> <span class="mx-pill">{{ by(n) }}</span>
+              <p>{{ n.note }}</p>
+              @if (n.action) { <div class="mx-act"><b>{{ 'Action:' | t: 'staff.mis.notes.actionLabel' }}</b> {{ n.action }}</div> }
+            </article>
+          } @empty {
+            <p class="mx-empty">{{ 'No notes in this period' | t: 'staff.mis.notes.emptyPeriod' }}</p>
+          }
+        </div>
       }
+      <div drawer-foot class="mx-foot"><button type="button" class="btn btn-light mx-btn" (click)="closed.emit()">{{ 'Close' | t: 'staff.mis.notes.closeButton' }}</button></div>
     </zed-side-drawer>
-  `,
-  styles: `
-    .mn-none { padding: 24px; text-align: center; color: #6b7f80; }
-    .mn-note { padding: 12px 0; border-bottom: 1px solid #edf3f3; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
-    .mn-note h4 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
-    .mn-note p { margin: 0 0 6px; }
-    .mn-note small { color: #6f8487; font-size: 11.5px; }
   `,
 })
 export class MisNotesDrawer {

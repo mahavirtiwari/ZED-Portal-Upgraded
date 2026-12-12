@@ -8,6 +8,7 @@ import { ConfirmService } from '../confirm-dialog';
 import { SideDrawer } from '../side-drawer';
 import { MIS_TARGETS_API } from './mis.api';
 import type { MisGoal, MisIndicator } from './mis-targets';
+import { MisUi } from './mis-ui';
 
 /** GET api/staff/mis-targets/cards (MisCardsController.CardView). */
 export interface MisCardRow { cardId: number; goalId: number; code: string; name: string; headlineIndicatorId: number | null; sortOrder: number; isActive: boolean; indicatorIds: number[] }
@@ -22,103 +23,104 @@ interface CardForm { id: number | null; goalId: number | null; code: string; nam
 @Component({
   selector: 'zed-mis-cards-admin',
   imports: [TextPipe, FormsModule, SideDrawer],
+  hostDirectives: [MisUi],
   template: `
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
     @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
-    <section class="ca-box">
-      <div class="ca-head">
+    <section class="mx-card">
+      <div class="mx-card-h">
         <h3>{{ 'Programme cards' | t: 'staff.mis.dashboard.tab.cards' }}</h3>
-        <button type="button" class="btn btn-primary" [disabled]="!goals().length" (click)="add()">{{ 'Add card' | t: 'staff.mis.cards.admin.add' }}</button>
+        <span class="mx-hint">{{ 'An indicator on no card is shown on the dashboard as a card of its own.' | t: 'staff.mis.cards.admin.hint' }}</span>
+        <div class="mx-right"><button type="button" class="btn btn-primary mx-btn" [disabled]="!goals().length" (click)="add()"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{{ 'Add card' | t: 'staff.mis.cards.admin.add' }}</button></div>
       </div>
-      <p class="ca-muted">{{ 'An indicator on no card is shown on the dashboard as a card of its own.' | t: 'staff.mis.cards.admin.hint' }}</p>
-      <table class="table table-zed ca-table">
+      <div class="mx-card-b flush">
+      <table class="table table-zed mx-table">
         <thead><tr>
-          <th>{{ 'Order' | t: 'staff.mis.targets.column.order' }}</th>
+          <th style="width: 80px">{{ 'Order' | t: 'staff.mis.targets.column.order' }}</th>
           <th>{{ 'Card' | t: 'staff.mis.cards.admin.card' }}</th>
           <th>{{ 'Category' | t: 'staff.mis.cards.admin.category' }}</th>
-          <th>{{ 'Headline' | t: 'staff.mis.cards.admin.headline' }}</th>
-          <th>{{ 'Indicators' | t: 'staff.mis.targets.tab.indicators' }}</th>
+          <th style="width: 42%">{{ 'Indicators' | t: 'staff.mis.targets.tab.indicators' }}</th>
           <th>{{ 'Status' | t: 'staff.mis.targets.column.status' }}</th>
-          <th></th>
+          <th style="width: 80px"><span class="visually-hidden">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</span></th>
         </tr></thead>
         <tbody>
           @for (c of cards(); track c.cardId) {
-            <tr [attr.data-card]="c.code">
+            <tr [attr.data-card]="c.code" [class.off]="!c.isActive">
               <td>{{ c.sortOrder }}</td>
-              <td>{{ c.name }}<small class="sub">{{ c.code }}</small></td>
+              <td><b>{{ c.name }}</b><span class="mx-tags"><span class="mx-tag code">{{ c.code }}</span></span></td>
               <td>{{ goalName(c.goalId) }}</td>
-              <td>{{ indicatorName(c.headlineIndicatorId) }}</td>
-              <td>{{ names(c.indicatorIds) }}</td>
-              <td>{{ c.isActive ? ('On' | t: 'staff.mis.targets.on') : ('Off' | t: 'staff.mis.targets.off') }}</td>
-              <td><button type="button" class="ca-link" (click)="edit(c)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button></td>
+              <td><span class="mx-tags">@for (id of ordered(c); track id) { <span class="mx-tag" [class.head]="id === c.headlineIndicatorId">@if (id === c.headlineIndicatorId) { ★ }{{ indicatorName(id) }}</span> }</span></td>
+              <td><span class="mx-st" [class.on]="c.isActive">{{ c.isActive ? ('On' | t: 'staff.mis.targets.on') : ('Off' | t: 'staff.mis.targets.off') }}</span></td>
+              <td><button type="button" class="btn btn-primary mx-xs ca-link" (click)="edit(c)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button></td>
             </tr>
           } @empty {
-            <tr><td colspan="7"><div class="no-data">{{ 'No cards yet' | t: 'staff.mis.cards.admin.none' }}</div></td></tr>
+            <tr><td colspan="6"><div class="no-data">{{ 'No cards yet' | t: 'staff.mis.cards.admin.none' }}</div></td></tr>
           }
         </tbody>
       </table>
+      </div>
+      <p class="mx-card-f">{{ '★ the headline: the figure the card shows first.' | t: 'staff.mis.cards.admin.headlineKey' }}</p>
     </section>
 
     @if (editing(); as f) {
-      <zed-side-drawer id="mis-card-form" [title]="f.id === null ? ('Add card' | t: 'staff.mis.cards.admin.add') : ('Edit card' | t: 'staff.mis.cards.admin.edit')" (closed)="editing.set(null)">
+      <zed-side-drawer id="mis-card-form" tone="teal" [title]="f.id === null ? ('Add card' | t: 'staff.mis.cards.admin.add') : ('Edit card' | t: 'staff.mis.cards.admin.edit')"
+                       [subtitle]="'Programme card on the dashboard' | t: 'staff.mis.cards.admin.subtitle'" (closed)="editing.set(null)">
         @if (formError()) { <div class="alert alert-danger" role="alert">{{ formError() }}</div> }
-        <label class="form-label" for="ca-goal">{{ 'Category (goal)' | t: 'staff.mis.cards.admin.goal' }}</label>
-        <select id="ca-goal" class="form-select" [(ngModel)]="f.goalId">
-          @for (g of goals(); track g.goalId) { <option [ngValue]="g.goalId">{{ g.name }}</option> }
-        </select>
-        <div class="ca-pair">
-          <div>
-            <label class="form-label" for="ca-code">{{ 'Code' | t: 'staff.mis.targets.column.code' }}</label>
-            <input id="ca-code" class="form-control" maxlength="40" [(ngModel)]="f.code" />
+        <div class="mx-fs">
+          <div class="mx-fst"><span class="n">1</span>{{ 'Card' | t: 'staff.mis.cards.admin.card' }}</div>
+          <label class="form-label first" for="ca-goal">{{ 'Category (goal)' | t: 'staff.mis.cards.admin.goal' }}</label>
+          <select id="ca-goal" class="form-select" [(ngModel)]="f.goalId">
+            @for (g of goals(); track g.goalId) { <option [ngValue]="g.goalId">{{ g.name }}</option> }
+          </select>
+          <div class="mx-two">
+            <div><label class="form-label" for="ca-code">{{ 'Code' | t: 'staff.mis.targets.column.code' }}</label>
+              <input id="ca-code" class="form-control" maxlength="40" [(ngModel)]="f.code" /></div>
+            <div><label class="form-label" for="ca-order">{{ 'Order' | t: 'staff.mis.targets.column.order' }}</label>
+              <input id="ca-order" type="number" class="form-control" min="0" max="9999" [(ngModel)]="f.sortOrder" /></div>
           </div>
-          <div>
-            <label class="form-label" for="ca-order">{{ 'Order' | t: 'staff.mis.targets.column.order' }}</label>
-            <input id="ca-order" type="number" class="form-control" min="0" max="9999" [(ngModel)]="f.sortOrder" />
-          </div>
+          <label class="form-label" for="ca-name">{{ 'Name' | t: 'staff.mis.cards.admin.name' }}</label>
+          <input id="ca-name" class="form-control" maxlength="200" [(ngModel)]="f.name" />
         </div>
-        <label class="form-label" for="ca-name">{{ 'Name' | t: 'staff.mis.cards.admin.name' }}</label>
-        <input id="ca-name" class="form-control" maxlength="200" [(ngModel)]="f.name" />
-        <fieldset>
-          <legend class="form-label">{{ 'Indicators' | t: 'staff.mis.targets.tab.indicators' }}</legend>
-          @for (i of indicators(); track i.indicatorId) {
-            <label class="ca-check" [class.taken]="!!takenBy(i.indicatorId, f.id)">
-              <input type="checkbox" [checked]="f.indicatorIds.includes(i.indicatorId)" [disabled]="!!takenBy(i.indicatorId, f.id)"
-                     (change)="toggle(f, i.indicatorId, $any($event.target).checked)" />
-              <span>{{ i.name }}<small class="sub">{{ goalName(i.goalId) }}@if (takenBy(i.indicatorId, f.id); as other) { · {{ 'on the card {card}' | t: 'staff.mis.cards.admin.taken' : { card: other } }} }</small></span>
-            </label>
+        <div class="mx-fs">
+          <div class="mx-fst"><span class="n">2</span>{{ 'Indicators and headline' | t: 'staff.mis.cards.admin.indicatorsBox' }}</div>
+          <label class="visually-hidden" for="ca-search">{{ 'Search indicators' | t: 'staff.mis.cards.admin.search' }}</label>
+          <input id="ca-search" type="search" class="form-control" [placeholder]="'Search indicators' | t: 'staff.mis.cards.admin.search'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          @for (g of grouped(); track g.goalId) {
+            <div class="form-label">{{ g.goalName }}</div>
+            @for (i of g.items; track i.indicatorId) {
+              <div class="ca-line" [class.taken]="!!takenBy(i.indicatorId, f.id)">
+                <label class="ca-check">
+                  <input type="checkbox" [checked]="f.indicatorIds.includes(i.indicatorId)" [disabled]="!!takenBy(i.indicatorId, f.id)"
+                         (change)="toggle(f, i.indicatorId, $any($event.target).checked)" />
+                  <span>{{ i.name }}@if (takenBy(i.indicatorId, f.id); as other) { <small class="sub">{{ 'on the card {card}' | t: 'staff.mis.cards.admin.taken' : { card: other } }}</small> }</span>
+                </label>
+                @if (f.indicatorIds.includes(i.indicatorId)) {
+                  <label class="ca-head"><input type="radio" name="ca-headline" [checked]="f.headlineIndicatorId === i.indicatorId" (change)="f.headlineIndicatorId = i.indicatorId" />{{ 'Headline' | t: 'staff.mis.cards.admin.headline' }}</label>
+                }
+              </div>
+            }
+          } @empty {
+            <p class="mx-help">{{ 'No indicator matches' | t: 'staff.mis.targets.noMatch' }}</p>
           }
-        </fieldset>
-        <label class="form-label" for="ca-headline">{{ 'Headline indicator' | t: 'staff.mis.cards.admin.headlineLabel' }}</label>
-        <select id="ca-headline" class="form-select" [(ngModel)]="f.headlineIndicatorId">
-          @for (id of f.indicatorIds; track id) { <option [ngValue]="id">{{ indicatorName(id) }}</option> }
-        </select>
-        <label class="ca-check ca-gap"><input type="checkbox" [(ngModel)]="f.isActive" /> <span>{{ 'Shown on the dashboard' | t: 'staff.mis.cards.admin.active' }}</span></label>
-        <div drawer-foot class="ca-foot">
-          @if (f.id !== null) { <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="remove(f.id, f.name)">{{ 'Remove' | t: 'staff.mis.mom.removeButton' }}</button> }
-          <button type="button" class="btn btn-outline-secondary" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.mis.mom.cancelButton' }}</button>
-          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(f)">{{ busy() ? ('Saving…' | t: 'staff.mis.mom.saving') : ('Save' | t: 'staff.mis.mom.saveButton') }}</button>
+        </div>
+        <div class="form-check form-switch mx-check"><input id="ca-active" type="checkbox" role="switch" class="form-check-input" [(ngModel)]="f.isActive" />
+          <label class="form-check-label" for="ca-active">{{ 'Shown on the dashboard' | t: 'staff.mis.cards.admin.active' }}</label></div>
+        <div drawer-foot class="mx-foot">
+          @if (f.id !== null) { <button type="button" class="btn mx-btn mx-red mx-left" [disabled]="busy()" (click)="remove(f.id, f.name)">{{ 'Remove' | t: 'staff.mis.mom.removeButton' }}</button> }
+          <button type="button" class="btn btn-light mx-btn" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.mis.mom.cancelButton' }}</button>
+          <button type="button" class="btn btn-primary mx-btn" [disabled]="busy()" (click)="save(f)">{{ busy() ? ('Saving…' | t: 'staff.mis.mom.saving') : ('Save' | t: 'staff.mis.mom.saveButton') }}</button>
         </div>
       </zed-side-drawer>
     }
   `,
   styles: `
-    .ca-box { display: block; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); padding: 12px 18px 16px; margin-bottom: 18px; }
-    .ca-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-    .ca-head h3 { margin: 0; font-size: 15.5px; font-weight: 700; color: #17373b; }
-    .ca-muted { margin: 6px 0 10px; font-size: 12.5px; color: #6f8487; }
-    .ca-table { margin: 0; font-size: 12.5px; width: 100%; }
-    .ca-table td, .ca-table th { padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere; }
-    .sub { display: block; font-size: 11px; color: #6f8487; }
-    .ca-link { border: 0; background: none; padding: 0; font-weight: 700; color: #24666b; }
-    .form-label { display: block; margin: 10px 0 4px; font-size: 11.5px; font-weight: 600; color: #6f8487; }
-    .form-select, .form-control { font-size: 13px; }
-    fieldset { border: 0; margin: 0; padding: 0; }
-    .ca-check { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
-    .ca-check input { margin-top: 3px; }
-    .ca-check.taken { color: #8a9a9c; }
-    .ca-gap { margin-top: 12px; }
-    .ca-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-    .ca-foot { width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+    .ca-line { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid #f0f4f4; font-size: 13px; }
+    .ca-line.taken { color: #8a9a9c; }
+    .ca-check { display: flex; flex: 1; align-items: flex-start; gap: 10px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+    .ca-check input { margin-top: 3px; accent-color: #24666b; }
+    .ca-head { display: inline-flex; flex: none; align-items: center; gap: 6px; margin: 0; padding: 2px 10px; border: 1px solid #c9d8d9; border-radius: 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .ca-head:has(input:checked) { border-color: #24666b; background: #eef6f6; color: #1f5f62; }
+    .ca-head input { accent-color: #24666b; }
   `,
 })
 export class MisCardsAdmin {
@@ -134,6 +136,8 @@ export class MisCardsAdmin {
   protected readonly error = signal('');
   protected readonly success = signal('');
   protected readonly formError = signal('');
+  /** 2026-12-12 (approved redesign): the card form's indicator search. */
+  protected readonly search = signal('');
 
   /** The indicators in the goals' order. */
   protected readonly indicators = computed(() => {
@@ -141,8 +145,26 @@ export class MisCardsAdmin {
     return [...this.allIndicators()].sort((a, b) => (order.get(a.goalId) ?? 0) - (order.get(b.goalId) ?? 0) || a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
   });
 
+  /** The indicators of the card form, grouped by goal, as the search leaves them. */
+  protected readonly grouped = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const groups: { goalId: number; goalName: string; items: MisIndicator[] }[] = [];
+    for (const i of this.indicators()) {
+      if (q && !i.name.toLowerCase().includes(q) && !i.code.toLowerCase().includes(q)) continue;
+      let g = groups.find((x) => x.goalId === i.goalId);
+      if (!g) groups.push((g = { goalId: i.goalId, goalName: this.goalName(i.goalId), items: [] }));
+      g.items.push(i);
+    }
+    return groups;
+  });
+
   constructor() {
     void this.load();
+  }
+
+  /** A card's indicators with the headline first. */
+  protected ordered(c: MisCardRow): number[] {
+    return [...c.indicatorIds].sort((a, b) => Number(b === c.headlineIndicatorId) - Number(a === c.headlineIndicatorId));
   }
 
   protected async load(): Promise<void> {
@@ -172,11 +194,13 @@ export class MisCardsAdmin {
 
   protected add(): void {
     this.formError.set('');
+    this.search.set('');
     this.editing.set({ id: null, goalId: this.goals()[0]?.goalId ?? null, code: '', name: '', indicatorIds: [], headlineIndicatorId: null, sortOrder: (this.cards().length + 1) * 10, isActive: true });
   }
 
   protected edit(c: MisCardRow): void {
     this.formError.set('');
+    this.search.set('');
     this.editing.set({ id: c.cardId, goalId: c.goalId, code: c.code, name: c.name, indicatorIds: [...c.indicatorIds], headlineIndicatorId: c.headlineIndicatorId, sortOrder: c.sortOrder, isActive: c.isActive });
   }
 

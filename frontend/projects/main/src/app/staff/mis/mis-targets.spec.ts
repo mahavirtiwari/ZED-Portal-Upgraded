@@ -79,10 +79,10 @@ describe('MIS targets', () => {
       expect(reg.textContent).toContain('Counted by the portal');
       expect(reg.textContent).toContain('Per state');
       expect(reg.textContent).toContain('Asha Rao');
-      expect(el.querySelector('[data-indicator="EVENTS"]')!.textContent).toContain('Green from 95% · amber from 70%');
+      expect(el.querySelector('[data-indicator="EVENTS"] .mx-ragbar')!.getAttribute('title')).toBe('Green from 95% · amber from 70%');
       expect(el.querySelector('[data-indicator="EVENTS"]')!.textContent).toContain('Higher is better');
 
-      button(el, 'Owners').click();
+      (el.querySelector('[data-tab="owners"]') as HTMLButtonElement).click();
       await settle(fixture);
       // Contacts in full on a signed-in page.
       expect(el.querySelector('[data-owner="5"]')!.textContent).toContain('9876543210');
@@ -145,6 +145,7 @@ describe('MIS targets', () => {
       put.flush({ message: 'Target saved.' });
       await settle(fixture);
       http.expectOne((r) => r.url === `${MIS_TARGETS_API}/targets/10`).flush({ indicatorId: 10, fyStart: fyNow(), targetScope: 'State', states: [] });
+      http.expectOne(MIS_TARGETS_API).flush(page());   // the page reloads: the Target column and the setup card
       await settle(fixture);
       expect(drawer.textContent).toContain('Target saved.');
     });
@@ -186,7 +187,7 @@ describe('MIS targets', () => {
     it('lets the Admin switch the monthly mail on and freeze a past month', async () => {
       await open();
       vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
-      button(el, 'Monthly snapshot and mail').click();
+      (el.querySelector('[data-tab="snapshots"]') as HTMLButtonElement).click();
       await settle(fixture);
       http.expectOne(`${MIS_TARGETS_API}/owner-links`).flush({
         settings: { enabled: false, day: 25, days: 14 }, canChangeSettings: true, currentMonth: '2026-12-01T00:00:00', links: [], owners: [],
@@ -223,7 +224,7 @@ describe('MIS targets', () => {
       expect(strip.querySelector('[data-step="owners"]')!.classList).toContain('done');
       expect(strip.querySelector('[data-step="freezeDay"]')!.classList).not.toContain('done');
       expect(strip.querySelector('[data-step="frozen"]')!.classList).toContain('done');
-      (strip.querySelector('[data-step="freezeDay"]') as HTMLButtonElement).click();
+      (strip.querySelector('[data-step="freezeDay"] button') as HTMLButtonElement).click();
       await settle(fixture);
       expect(el.querySelector('[data-settings]')).not.toBeNull();
       fixture.destroy();
@@ -234,7 +235,7 @@ describe('MIS targets', () => {
 
     it('saves only the changed rows of the targets grid, for the state picked and the split', async () => {
       await open();
-      button(el, 'Targets grid').click();
+      (el.querySelector('[data-tab="grid"]') as HTMLButtonElement).click();
       await settle(fixture);
       const grid = (state: string) => {
         const req = http.expectOne((r) => r.url === `${MIS_TARGETS_API}/grid`);
@@ -315,7 +316,7 @@ describe('MIS targets', () => {
 
     it('shows no settings to an editor who is not the Admin', async () => {
       await open(page({ isAdmin: false }));
-      button(el, 'Monthly snapshot and mail').click();
+      (el.querySelector('[data-tab="snapshots"]') as HTMLButtonElement).click();
       await settle(fixture);
       // 2026-12-05 (0141): the owner links under the snapshots; their settings are the Admin's only.
       http.expectOne(`${MIS_TARGETS_API}/owner-links`).flush({

@@ -7,6 +7,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { ConfirmService } from '../confirm-dialog';
 import { SideDrawer } from '../side-drawer';
 import { MIS_TARGETS_API, MisOption, MisPeriodType, fyLabel, misAmount, misMonths, misQuarters, misYearOf } from './mis.api';
+import { MisUi } from './mis-ui';
 
 /** GET api/staff/mis-targets/targets/{id}?fy= (MisTargetsController.TargetsView). */
 export interface MisTargetState { stateCode: string; stateName: string; split: MisPeriodType; values: number[]; year: number }
@@ -20,32 +21,35 @@ export interface MisTargetsView { indicatorId: number; fyStart: number; targetSc
 @Component({
   selector: 'zed-mis-targets-drawer',
   imports: [SideDrawer, TextPipe, FormsModule],
+  hostDirectives: [MisUi],
   template: `
-    <zed-side-drawer id="mis-targets" [title]="name()" [subtitle]="'Targets' | t: 'staff.mis.targets.drawerSubtitle'" (closed)="closed.emit()">
+    <zed-side-drawer id="mis-targets" tone="teal" [title]="name()" [subtitle]="'Targets' | t: 'staff.mis.targets.drawerSubtitle'" (closed)="closed.emit()">
       @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
       @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
       <div class="mt-row">
-        <label class="form-label" for="mt-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
+        <label class="form-label first" for="mt-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
         <select id="mt-fy" class="form-select" [ngModel]="fy()" (ngModelChange)="fy.set(+$event)">
           @for (y of fys(); track y) { <option [value]="y">{{ fyText(y) }}</option> }
         </select>
       </div>
-      <table class="table table-zed mt-table">
+      <table class="table table-zed mx-table mt-table">
         <thead><tr>
           <th>{{ perState() ? ('State' | t: 'staff.mis.column.state') : ('Scope' | t: 'staff.mis.targets.scopeColumn') }}</th>
           <th>{{ 'Split' | t: 'staff.mis.targets.splitColumn' }}</th>
           <th class="num">{{ 'Year' | t: 'staff.mis.targets.yearColumn' }}</th>
-          <th></th>
+          <th style="width: 150px"><span class="visually-hidden">{{ 'Change' | t: 'staff.mis.targets.changeButton' }}</span></th>
         </tr></thead>
         <tbody>
           @for (s of view()?.states ?? []; track s.stateCode) {
             <tr [attr.data-target]="s.stateCode || 'national'">
-              <td>{{ s.stateName }}</td>
+              <td><b>{{ s.stateName }}</b></td>
               <td>{{ splitText(s.split) }}</td>
-              <td class="num">{{ amount(s.year, unit()) }}</td>
-              <td class="mt-actions">
-                <button type="button" class="mt-link" (click)="edit(s)">{{ 'Change' | t: 'staff.mis.targets.changeButton' }}</button>
-                <button type="button" class="mt-link bad" [disabled]="busy()" (click)="remove(s)">{{ 'Remove' | t: 'staff.mis.targets.removeButton' }}</button>
+              <td class="num"><b>{{ amount(s.year, unit()) }}</b></td>
+              <td>
+                <div class="mx-acts mt-actions">
+                  <button type="button" class="btn btn-primary mx-xs mt-link" (click)="edit(s)">{{ 'Change' | t: 'staff.mis.targets.changeButton' }}</button>
+                  <button type="button" class="btn mx-red mx-xs mt-link bad" [disabled]="busy()" (click)="remove(s)">{{ 'Remove' | t: 'staff.mis.targets.removeButton' }}</button>
+                </div>
               </td>
             </tr>
           } @empty {
@@ -54,52 +58,45 @@ export interface MisTargetsView { indicatorId: number; fyStart: number; targetSc
         </tbody>
       </table>
 
-      <form class="mt-form" (ngSubmit)="save()">
-        <h4>{{ 'Set a target' | t: 'staff.mis.targets.formHeading' }}</h4>
+      <form id="mt-target-form" class="mx-fs tint mt-form" (ngSubmit)="save()">
+        <div class="mx-fst"><span class="n">+</span>{{ 'Set a target' | t: 'staff.mis.targets.formHeading' }}</div>
         @if (perState()) {
-          <label class="form-label" for="mt-state">{{ 'State' | t: 'staff.mis.column.state' }}</label>
+          <label class="form-label first" for="mt-state">{{ 'State' | t: 'staff.mis.column.state' }}</label>
           <select id="mt-state" class="form-select" name="mt-state" [(ngModel)]="state">
             <option value="">{{ 'Choose the state' | t: 'staff.mis.entries.chooseState' }}</option>
             @for (s of states(); track s.code) { <option [value]="s.code">{{ s.name }}</option> }
           </select>
         }
-        <span class="form-label">{{ 'Split' | t: 'staff.mis.targets.splitColumn' }}</span>
-        <div class="mt-splits" role="radiogroup">
+        <span class="form-label" [class.first]="!perState()" id="mt-split-l">{{ 'Split' | t: 'staff.mis.targets.splitColumn' }}</span>
+        <div class="mx-seg" role="radiogroup" aria-labelledby="mt-split-l">
           @for (sp of splits; track sp) {
-            <label><input type="radio" name="mt-split" [value]="sp" [checked]="split() === sp" (change)="setSplit(sp)" /> {{ splitText(sp) }}</label>
+            <label><input type="radio" name="mt-split" [value]="sp" [checked]="split() === sp" (change)="setSplit(sp)" />{{ splitText(sp) }}</label>
           }
         </div>
-        <div class="mt-values">
+        <div class="mt-values" [class.one]="split() === 'Year'">
           @for (l of labels(); track $index) {
             <div>
               <label class="form-label" [for]="'mt-v' + $index">{{ l }}</label>
-              <input class="form-control" type="number" min="0" step="0.01" [id]="'mt-v' + $index" [name]="'mt-v' + $index" [(ngModel)]="values[$index]" />
+              <input class="form-control mx-in" type="number" min="0" step="0.01" [id]="'mt-v' + $index" [name]="'mt-v' + $index" [(ngModel)]="values[$index]" />
             </div>
           }
         </div>
         <p class="mt-hint">{{ aggregate() === 'Sum' ? ('Year total: {total}' | t: 'staff.mis.targets.total' : { total: amount(total(), unit()) })
           : aggregate() === 'Ratio' ? ('Year (the average of the periods): {total}' | t: 'staff.mis.targets.totalAverage' : { total: amount(total(), unit()) })
           : ('Year (the last period): {total}' | t: 'staff.mis.targets.totalLatest' : { total: amount(total(), unit()) }) }}</p>
-        <div class="mt-save"><button type="submit" class="btn btn-primary" [disabled]="busy() || (perState() && !state)">{{ 'Save target' | t: 'staff.mis.targets.saveButton' }}</button></div>
       </form>
+      <div drawer-foot class="mx-foot">
+        <button type="button" class="btn btn-light mx-btn mx-left" (click)="closed.emit()">{{ 'Close' | t: 'staff.mis.notes.closeButton' }}</button>
+        <button type="submit" form="mt-target-form" class="btn btn-primary mx-btn" [disabled]="busy() || (perState() && !state)">{{ 'Save target' | t: 'staff.mis.targets.saveButton' }}</button>
+      </div>
     </zed-side-drawer>
   `,
   styles: `
-    .mt-row { max-width: 240px; margin-bottom: 12px; }
-    .form-label { display: block; margin: 8px 0 4px; font-size: 11.5px; font-weight: 600; color: #6f8487; }
-    .form-select, .form-control { font-size: 13px; }
-    .mt-table { font-size: 12.5px; }
-    .mt-table td, .mt-table th { padding: 6px 8px; overflow-wrap: anywhere; }
-    .mt-table .num { text-align: right; white-space: nowrap; }
-    .mt-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; }
-    .mt-link { border: 0; background: none; padding: 0; font-weight: 700; color: #24666b; }
-    .mt-link.bad { color: #b3261e; }
-    .mt-form { padding: 12px; border: 1px solid #dde7e8; border-radius: 12px; background: #f7fbfb; }
-    .mt-form h4 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: #17373b; }
-    .mt-splits { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
-    .mt-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
-    .mt-hint { margin: 10px 0 0; font-size: 12.5px; color: #3d5559; }
-    .mt-save { display: flex; justify-content: flex-end; margin-top: 10px; }
+    .mt-row { max-width: 240px; margin-bottom: 14px; }
+    .mt-table { margin-bottom: 16px; }
+    .mt-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
+    .mt-values.one { grid-template-columns: minmax(0, 220px); }
+    .mt-hint { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; color: #17373b; }
   `,
 })
 export class MisTargetsDrawer {

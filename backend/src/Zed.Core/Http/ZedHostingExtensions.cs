@@ -254,12 +254,14 @@ public static class ZedHostingExtensions
     /// 2026-12-01 (zedv3, assessor: "View MSME profile ... is not working"): index.html, which names the build's script files,
     /// is revalidated on every load ("no-cache"); without a Cache-Control header a browser could keep an old copy after a
     /// deployment and keep asking for script files that no longer exist (the hashed script files themselves keep the default).
+    /// 2026-12-12: mis.css too, the MIS pages' stylesheet, which keeps its name from build to build (it is not hashed).
     /// </summary>
     public static readonly StaticFileOptions SpaFiles = new()
     {
         OnPrepareResponse = ctx =>
         {
-            if (string.Equals(ctx.File.Name, "index.html", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(ctx.File.Name, "index.html", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ctx.File.Name, "mis.css", StringComparison.OrdinalIgnoreCase))
                 ctx.Context.Response.Headers.CacheControl = "no-cache";
         },
     };

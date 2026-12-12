@@ -53,7 +53,10 @@ public sealed partial class MisTargetsController(
     public sealed record PageResponse(IReadOnlyList<GoalView> Goals, IReadOnlyList<IndicatorView> Indicators, IReadOnlyList<OwnerView> Owners,
         IReadOnlyList<MeasureOption> Measures, IReadOnlyList<UserOption> Users, IReadOnlyList<Option> States, SettingsView Settings,
         IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<string> FreezableMonths, IReadOnlyList<int> Fys, int CurrentFy, bool IsAdmin,
-        IReadOnlyList<TargetsSetView>? TargetsSet = null);
+        IReadOnlyList<TargetsSetView>? TargetsSet = null, IReadOnlyList<YearTargetView>? YearTargets = null);
+
+    /// <summary>2026-12-12 (MIS redesign): an indicator's target of the current financial year, all India (a state-wise one: its states together).</summary>
+    public sealed record YearTargetView(int IndicatorId, decimal? Year);
 
     public sealed record GoalRequest(string? Code, string? Name, int SortOrder, bool IsActive = true);
 
@@ -184,7 +187,8 @@ public sealed partial class MisTargetsController(
             MisMeasures.All.Select(m => new MeasureOption(m.Code, m.Name, m.Unit, m.Counts, m.Aggregate.ToString())).ToList(),
             users, StateOptions, new SettingsView(MisStore.MonthlyMail(all), MisStore.FreezeDay(day), !string.IsNullOrWhiteSpace(day)),
             snapshots.OrderByDescending(s => s.MonthStart).Select(s => new SnapshotView(s.MonthStart, s.FrozenOn, s.FrozenBy, s.MailedOn)).ToList(),
-            freezable, FysAround(Today), MisPeriod.FyOf(Today), MisAccess.IsAdmin(CurrentUser), targetsSet);
+            freezable, FysAround(Today), MisPeriod.FyOf(Today), MisAccess.IsAdmin(CurrentUser), targetsSet,
+            GridRows(defs, await MisStore.TargetsAsync(db, [MisPeriod.FyOf(Today)], ct), "").Select(r => new YearTargetView(r.IndicatorId, r.Year)).ToList());
     }
 
     // ------------------------------------------------------------------ goals

@@ -57,8 +57,11 @@ public static class MisCardStore
 /// <param name="YtdTarget">The targets of the same months added up; null when none is set.</param>
 /// <param name="AnnualTarget">The year's target; null when none is set.</param>
 /// <param name="Rag">Of the year-to-date percentage, by the indicator's RAG limits.</param>
+/// <param name="Months">2026-12-12 (approved MIS redesign): the figure of each month of the year, April to March (null after the
+/// current month), for the card's month bars.</param>
 public sealed record MisCardItem(int IndicatorId, string Code, string Name, string Kind, string Unit, int? OwnerId, string? OwnerName,
-    decimal? YtdAchieved, decimal? YtdTarget, decimal? AnnualTarget, decimal? Percent, string? Rag, bool Unavailable, string Direction = MisRag.Higher);
+    decimal? YtdAchieved, decimal? YtdTarget, decimal? AnnualTarget, decimal? Percent, string? Rag, bool Unavailable, string Direction = MisRag.Higher,
+    IReadOnlyList<decimal?>? Months = null);
 
 /// <param name="CardId">Null for an indicator shown as a card of its own.</param>
 public sealed record MisCardView(int? CardId, string Code, string Name, int GoalId, string GoalName, int HeadlineIndicatorId, IReadOnlyList<MisCardItem> Items);
@@ -84,9 +87,12 @@ public static class MisCards
         var percent = MisRag.Percent(achieved, ytdTarget);
         var owner = ind.OwnerId is { } oid && owners.TryGetValue(oid, out var o) ? o : null;
         var direction = MisRag.Direction(ind.Direction);
+        var current = MisPeriod.MonthStart(today);
+        var perMonth = new MisPeriod(MisPeriod.Year, fyStart, 0).Months
+            .Select(m => m <= current ? MisAggregates.Over(ind, [figures[ind.IndicatorId, m]], scope) : null).ToList();
         return new MisCardItem(ind.IndicatorId, ind.Code, ind.Name, ind.Kind, ind.Unit, owner?.OwnerId, owner?.Name, achieved, ytdTarget, annual, percent,
             MisRag.Of(achieved, ytdTarget, ind.GreenAt, ind.AmberAt, direction), system && figures.Unavailable.Contains(ind.Measure ?? "", StringComparer.OrdinalIgnoreCase),
-            direction);
+            direction, perMonth);
     }
 
     /// <summary>

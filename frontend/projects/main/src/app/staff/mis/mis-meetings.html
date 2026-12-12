@@ -1,22 +1,22 @@
 @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
 
-<div class="mm-top">
-  <div class="mm-filter">
+<div class="mx-fbar">
+  <div class="mx-f">
     <label class="form-label" for="mm-month">{{ 'Meeting month' | t: 'staff.mis.mom.filter.month' }}</label>
     <select id="mm-month" class="form-select" [ngModel]="month()" (ngModelChange)="month.set($event)">
       <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
       @for (m of months(); track m.value) { <option [value]="m.value">{{ m.label }}</option> }
     </select>
   </div>
-  <div class="mm-filter">
+  <div class="mx-f">
     <label class="form-label" for="mm-owner">{{ 'Owner' | t: 'staff.mis.filter.owner' }}</label>
     <select id="mm-owner" class="form-select" [ngModel]="owner()" (ngModelChange)="owner.set(+$event)">
       <option [ngValue]="0">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
       @for (o of data()?.owners ?? []; track o.ownerId) { <option [ngValue]="o.ownerId">{{ o.name }}</option> }
     </select>
   </div>
-  <div class="mm-filter">
+  <div class="mx-f">
     <label class="form-label" for="mm-status">{{ 'Status' | t: 'staff.mis.mom.filter.status' }}</label>
     <select id="mm-status" class="form-select" [ngModel]="status()" (ngModelChange)="status.set($event)">
       <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
@@ -24,140 +24,162 @@
       <option value="Overdue">{{ 'Overdue' | t: 'staff.mis.mom.status.overdue' }}</option>
     </select>
   </div>
-  <button type="button" class="btn btn-link mm-clear" [disabled]="!filtering()" (click)="clear()">{{ 'Clear filters' | t: 'staff.mis.filter.clear' }}</button>
+  <button type="button" class="btn btn-link mx-clear" [disabled]="!filtering()" (click)="clear()">{{ 'Clear filters' | t: 'staff.mis.filter.clear' }}</button>
   @if (data()?.canEdit) {
-    <div class="mm-buttons">
-      <button type="button" class="btn btn-primary mm-btn" (click)="addMeeting()">{{ 'Add meeting' | t: 'staff.mis.mom.addMeeting' }}</button>
+    <div class="mx-end">
+      <button type="button" class="btn btn-primary mx-btn" (click)="addMeeting()"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{{ 'Add meeting' | t: 'staff.mis.mom.addMeeting' }}</button>
     </div>
   }
 </div>
 
-<div class="mm-tiles" [class.is-busy]="loading()">
-  <div class="mm-tile" data-count="total"><b>{{ counts().total }}</b>{{ 'Action items' | t: 'staff.mis.mom.count.total' }}</div>
-  <div class="mm-tile" data-count="open"><b>{{ counts().open }}</b>{{ 'Open' | t: 'staff.mis.mom.status.open' }}</div>
-  <div class="mm-tile amber" data-count="inProgress"><b>{{ counts().inProgress }}</b>{{ 'In progress' | t: 'staff.mis.mom.status.inProgress' }}</div>
-  <div class="mm-tile green" data-count="closed"><b>{{ counts().closed }}</b>{{ 'Closed' | t: 'staff.mis.mom.status.closed' }}</div>
-  <div class="mm-tile red" data-count="overdue"><b>{{ counts().overdue }}</b>{{ 'Overdue' | t: 'staff.mis.mom.status.overdue' }}</div>
+<div class="mx-kpis" [class.is-busy]="loading()">
+  <div class="mx-kpi" data-count="total"><span class="k">{{ 'Action items' | t: 'staff.mis.mom.count.total' }}</span><b class="v">{{ counts().total }}</b></div>
+  <div class="mx-kpi" data-count="open"><span class="k">{{ 'Open' | t: 'staff.mis.mom.status.open' }}</span><b class="v">{{ counts().open }}</b></div>
+  <div class="mx-kpi a" data-count="inProgress"><span class="k">{{ 'In progress' | t: 'staff.mis.mom.status.inProgress' }}</span><b class="v">{{ counts().inProgress }}</b></div>
+  <div class="mx-kpi g" data-count="closed"><span class="k">{{ 'Closed' | t: 'staff.mis.mom.status.closed' }}</span><b class="v">{{ counts().closed }}</b></div>
+  <div class="mx-kpi r" data-count="overdue"><span class="k">{{ 'Overdue' | t: 'staff.mis.mom.status.overdue' }}</span><b class="v">{{ counts().overdue }}</b></div>
 </div>
 
 @if (data(); as d) {
-  <section class="mm-box">
-    <table class="table table-zed mm-table">
-      <thead><tr>
-        <th>{{ 'Agenda' | t: 'staff.mis.mom.column.agenda' }}</th>
-        <th>{{ 'Action' | t: 'staff.mis.mom.column.action' }}</th>
-        <th>{{ 'Owners' | t: 'staff.mis.mom.column.owners' }}</th>
-        <th>{{ 'Deadline' | t: 'staff.mis.mom.column.deadline' }}</th>
-        <th>{{ 'ATR' | t: 'staff.mis.mom.column.atr' }}</th>
-        <th>{{ 'Status' | t: 'staff.mis.mom.column.status' }}</th>
-        @if (d.canEdit) { <th></th> }
-      </tr></thead>
-      <tbody>
-        @for (x of shown(); track x.meeting.meetingId) {
-          <tr class="meeting" [attr.data-meeting]="x.meeting.meetingId">
-            <td [attr.colspan]="d.canEdit ? 7 : 6">
-              <div class="mm-meeting">
-                <div>
-                  <b>{{ day(x.meeting.meetingDate) }} · {{ x.meeting.title }}</b>
-                  @if (x.meeting.attendees) { <small class="sub">{{ 'Attendees: {list}' | t: 'staff.mis.mom.attendees' : { list: x.meeting.attendees } }}</small> }
-                  @if (x.meeting.notes) { <small class="sub">{{ x.meeting.notes }}</small> }
-                </div>
-                @if (d.canEdit) {
-                  <div class="mm-actions">
-                    <button type="button" class="mm-link" (click)="addAction(x.meeting)">{{ 'Add action item' | t: 'staff.mis.mom.addAction' }}</button>
-                    <button type="button" class="mm-link" (click)="editMeeting(x.meeting)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button>
-                    <button type="button" class="mm-link danger" (click)="removeMeeting(x.meeting)">{{ 'Remove' | t: 'staff.mis.mom.removeButton' }}</button>
-                  </div>
-                }
-              </div>
-            </td>
-          </tr>
-          @for (a of x.actions; track a.actionId) {
-            <tr [attr.data-action]="a.actionId" [class.overdue]="a.overdue">
-              <td>{{ a.agenda }}</td>
-              <td>{{ a.action }}
-                @if (figure(a); as fg) {
-                  <small class="sub mm-fig" [attr.data-figure]="fg.indicatorId">{{ fg.name }}: {{ figureText(fg) }}@if (fg.rag) { <span [class]="'chip ' + fg.rag">{{ ragText(fg.rag) }}</span> }</small>
-                } @else if (indicatorName(a); as n) {
-                  <small class="sub">{{ n }}</small>
-                }
-              </td>
-              <td>{{ owners(a) }}</td>
-              <td [class.late]="a.overdue">{{ day(a.deadline) }}@if (a.overdue) { <small class="sub late">{{ 'Overdue' | t: 'staff.mis.mom.status.overdue' }}</small> }</td>
-              <td>{{ a.atr || '–' }}@if (a.atrOn) { <small class="sub">{{ atrBy(a) }}</small> }</td>
-              <td><span [class]="'chip ' + a.status">{{ statusText(a.status) }}</span></td>
-              @if (d.canEdit) { <td><button type="button" class="mm-link" (click)="editAction(x.meeting, a)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button></td> }
-            </tr>
-          } @empty {
-            <tr><td [attr.colspan]="d.canEdit ? 7 : 6" class="mm-muted">{{ 'No action items yet' | t: 'staff.mis.mom.noActions' }}</td></tr>
+  @for (x of shown(); track x.meeting.meetingId) {
+    <section class="mx-card mx-mtg meeting" [attr.data-meeting]="x.meeting.meetingId">
+      <div class="mx-card-h">
+        <div class="mx-date" aria-hidden="true"><b>{{ x.meeting.meetingDate.slice(8, 10) }}</b><span>{{ monthShort(x.meeting.meetingDate) }}</span></div>
+        <div class="mx-t">
+          <b>{{ day(x.meeting.meetingDate) }} · {{ x.meeting.title }}</b>
+          @if (x.meeting.attendees) { <small class="sub">{{ 'Attendees: {list}' | t: 'staff.mis.mom.attendees' : { list: x.meeting.attendees } }}</small> }
+          @if (x.meeting.notes) { <small class="sub">{{ x.meeting.notes }}</small> }
+        </div>
+        <div class="mx-right">
+          @if (openOf(x.actions); as n) { <span class="mx-st">{{ '{n} open' | t: 'staff.mis.mom.openCount' : { n: n } }}</span> }
+          @if (lateOf(x.actions); as n) { <span class="mx-st red">{{ '{n} overdue' | t: 'staff.mis.dashboard.overdueCount' : { n: n } }}</span> }
+          @if (d.canEdit) {
+            <button type="button" class="btn btn-primary mx-sm" (click)="addAction(x.meeting)"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{{ 'Add action item' | t: 'staff.mis.mom.addAction' }}</button>
+            <button type="button" class="btn btn-primary mx-sm" (click)="editMeeting(x.meeting)"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button>
+            <button type="button" class="mx-ib" [title]="'Remove' | t: 'staff.mis.mom.removeButton'" [attr.aria-label]="'Remove' | t: 'staff.mis.mom.removeButton'" (click)="removeMeeting(x.meeting)">
+              <svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg></button>
           }
-        } @empty {
-          <tr><td [attr.colspan]="d.canEdit ? 7 : 6"><div class="no-data">{{ 'No meetings' | t: 'staff.mis.mom.none' }}</div></td></tr>
-        }
-      </tbody>
-    </table>
-  </section>
+        </div>
+      </div>
+      @if (x.actions.length) {
+        <div class="mx-card-b flush">
+          <table class="table table-zed mx-table mm-table">
+            <thead><tr>
+              <th style="width: 18%">{{ 'Agenda' | t: 'staff.mis.mom.column.agenda' }}</th>
+              <th style="width: 27%">{{ 'Action' | t: 'staff.mis.mom.column.action' }}</th>
+              <th>{{ 'Owners' | t: 'staff.mis.mom.column.owners' }}</th>
+              <th>{{ 'Deadline' | t: 'staff.mis.mom.column.deadline' }}</th>
+              <th style="width: 20%">{{ 'ATR' | t: 'staff.mis.mom.column.atr' }}</th>
+              <th>{{ 'Status' | t: 'staff.mis.mom.column.status' }}</th>
+              @if (d.canEdit) { <th><span class="visually-hidden">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</span></th> }
+            </tr></thead>
+            <tbody>
+              @for (a of x.actions; track a.actionId) {
+                <tr [attr.data-action]="a.actionId" [class.late]="a.overdue" [class.overdue]="a.overdue">
+                  <td>{{ a.agenda }}</td>
+                  <td>{{ a.action }}
+                    @if (figure(a); as fg) {
+                      <span class="mx-tags mm-fig" [attr.data-figure]="fg.indicatorId"><span class="mx-tag">{{ fg.name }}: {{ figureText(fg) }}</span>@if (fg.rag) { <span [class]="'mx-st chip ' + fg.rag">{{ ragText(fg.rag) }}</span> }</span>
+                    } @else if (indicatorName(a); as n) {
+                      <span class="mx-tags"><span class="mx-tag">{{ n }}</span></span>
+                    }
+                  </td>
+                  <td>{{ owners(a) }}</td>
+                  <td>{{ day(a.deadline) }}@if (a.overdue) { <small class="sub mx-late">{{ lateText(a.deadline) }}</small> }</td>
+                  <td>@if (a.atr) { {{ a.atr }} } @else { <span class="mx-notset">{{ 'No ATR yet' | t: 'staff.mis.mom.noAtr' }}</span> }@if (a.atrOn) { <small class="sub">{{ atrBy(a) }}</small> }</td>
+                  <td><span [class]="'mx-st chip ' + a.status">{{ statusText(a.status) }}</span></td>
+                  @if (d.canEdit) { <td><button type="button" class="btn btn-primary mx-xs mm-link" (click)="editAction(x.meeting, a)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button></td> }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="mx-empty mm-muted">{{ 'No action items yet' | t: 'staff.mis.mom.noActions' }}</p>
+      }
+    </section>
+  } @empty {
+    <div class="mx-card"><div class="mx-empty no-data"><b>{{ 'No meetings' | t: 'staff.mis.mom.none' }}</b>{{ 'Add a review meeting to record its minutes and action items.' | t: 'staff.mis.mom.noneHint' }}</div></div>
+  }
 } @else if (loading()) {
-  <p class="mm-muted">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
+  <p class="mx-empty">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
 }
 
 @if (editing(); as f) {
-  <zed-side-drawer id="mis-mom-form"
+  <zed-side-drawer id="mis-mom-form" tone="teal"
                    [title]="f.kind === 'meeting' ? (f.id === null ? ('Add meeting' | t: 'staff.mis.mom.addMeeting') : ('Edit meeting' | t: 'staff.mis.mom.editMeeting'))
                                                  : (f.id === null ? ('Add action item' | t: 'staff.mis.mom.addAction') : ('Edit action item' | t: 'staff.mis.mom.editAction'))"
-                   [subtitle]="f.kind === 'action' ? f.meetingTitle : ''" (closed)="editing.set(null)">
+                   [subtitle]="f.kind === 'action' ? f.meetingTitle : ('Minutes of the review meeting' | t: 'staff.mis.mom.meetingSubtitle')" (closed)="editing.set(null)">
     @if (formError()) { <div class="alert alert-danger" role="alert">{{ formError() }}</div> }
     @if (f.kind === 'meeting') {
-      <label class="form-label" for="mm-date">{{ 'Meeting date' | t: 'staff.mis.mom.column.meetingDate' }}</label>
-      <input id="mm-date" type="date" class="form-control" [(ngModel)]="f.meetingDate" />
-      <label class="form-label" for="mm-title">{{ 'Title' | t: 'staff.mis.mom.form.title' }}</label>
-      <input id="mm-title" class="form-control" maxlength="200" [(ngModel)]="f.title" />
-      <label class="form-label" for="mm-att">{{ 'Attendees' | t: 'staff.mis.mom.form.attendees' }}</label>
-      <textarea id="mm-att" class="form-control" rows="3" maxlength="2000" [(ngModel)]="f.attendees"></textarea>
-      <label class="form-label" for="mm-notes">{{ 'Notes' | t: 'staff.mis.mom.form.notes' }}</label>
-      <textarea id="mm-notes" class="form-control" rows="5" maxlength="4000" [(ngModel)]="f.notes"></textarea>
+      <div class="mx-fs">
+        <div class="mx-fst"><span class="n">1</span>{{ 'Meeting' | t: 'staff.mis.mom.form.meetingBox' }}</div>
+        <div class="mx-two" style="margin-top: 0">
+          <div><label class="form-label" for="mm-date">{{ 'Meeting date' | t: 'staff.mis.mom.column.meetingDate' }}</label>
+            <input id="mm-date" type="date" class="form-control" [(ngModel)]="f.meetingDate" /></div>
+          <div><label class="form-label" for="mm-title">{{ 'Title' | t: 'staff.mis.mom.form.title' }}</label>
+            <input id="mm-title" class="form-control" maxlength="200" [(ngModel)]="f.title" /></div>
+        </div>
+        <label class="form-label" for="mm-att">{{ 'Attendees' | t: 'staff.mis.mom.form.attendees' }}</label>
+        <textarea id="mm-att" class="form-control" rows="3" maxlength="2000" [(ngModel)]="f.attendees"></textarea>
+      </div>
+      <div class="mx-fs">
+        <div class="mx-fst"><span class="n">2</span>{{ 'Notes' | t: 'staff.mis.mom.form.notes' }}</div>
+        <label class="visually-hidden" for="mm-notes">{{ 'Notes' | t: 'staff.mis.mom.form.notes' }}</label>
+        <textarea id="mm-notes" class="form-control" rows="5" maxlength="4000" [(ngModel)]="f.notes"></textarea>
+        <p class="mx-help">{{ 'Up to 4,000 characters. Action items are added after saving.' | t: 'staff.mis.mom.form.notesHelp' }}</p>
+      </div>
     } @else {
-      <label class="form-label" for="mm-agenda">{{ 'Agenda' | t: 'staff.mis.mom.column.agenda' }}</label>
-      <textarea id="mm-agenda" class="form-control" rows="2" maxlength="1000" [(ngModel)]="f.agenda"></textarea>
-      <label class="form-label" for="mm-action">{{ 'Action' | t: 'staff.mis.mom.column.action' }}</label>
-      <textarea id="mm-action" class="form-control" rows="3" maxlength="2000" [(ngModel)]="f.action"></textarea>
-      <label class="form-label" for="mm-indicator">{{ 'Indicator it is about (optional)' | t: 'staff.mis.mom.form.indicator' }}</label>
-      <select id="mm-indicator" class="form-select" [(ngModel)]="f.indicatorId">
-        <option [ngValue]="null">{{ 'None' | t: 'staff.mis.mom.form.noIndicator' }}</option>
-        @for (i of indicatorOptions(f); track i.indicatorId) { <option [ngValue]="i.indicatorId">{{ i.goalName }} · {{ i.name }}</option> }
-      </select>
-      <fieldset>
-        <legend class="form-label">{{ 'Owners' | t: 'staff.mis.mom.column.owners' }}</legend>
-        <div class="mm-owners">
-          @for (o of ownerOptions(f); track o.ownerId) {
-            <label class="mm-check"><input type="checkbox" [checked]="f.ownerIds.includes(o.ownerId)" (change)="toggleOwner(f, o.ownerId, $any($event.target).checked)" />
-              <span>{{ o.name }}@if (o.designation) { <small class="sub">{{ o.designation }}</small> }</span></label>
-          } @empty {
-            <p class="mm-muted">{{ 'Add the owners on MIS Targets first' | t: 'staff.mis.mom.noOwners' }}</p>
-          }
-        </div>
-      </fieldset>
-      <div class="mm-pair">
-        <div>
-          <label class="form-label" for="mm-deadline">{{ 'Deadline' | t: 'staff.mis.mom.column.deadline' }}</label>
-          <input id="mm-deadline" type="date" class="form-control" [(ngModel)]="f.deadline" />
-        </div>
-        <div>
-          <label class="form-label" for="mm-st">{{ 'Status' | t: 'staff.mis.mom.column.status' }}</label>
-          <select id="mm-st" class="form-select" [(ngModel)]="f.status">
-            @for (s of statuses; track s) { <option [value]="s">{{ statusText(s) }}</option> }
-          </select>
+      <div class="mx-fs">
+        <div class="mx-fst"><span class="n">1</span>{{ 'What' | t: 'staff.mis.mom.form.whatBox' }}</div>
+        <label class="form-label first" for="mm-agenda">{{ 'Agenda' | t: 'staff.mis.mom.column.agenda' }}</label>
+        <textarea id="mm-agenda" class="form-control" rows="2" maxlength="1000" [(ngModel)]="f.agenda"></textarea>
+        <label class="form-label" for="mm-action">{{ 'Action' | t: 'staff.mis.mom.column.action' }}</label>
+        <textarea id="mm-action" class="form-control" rows="3" maxlength="2000" [(ngModel)]="f.action"></textarea>
+        <label class="form-label" for="mm-indicator">{{ 'Indicator it is about (optional)' | t: 'staff.mis.mom.form.indicator' }}</label>
+        <select id="mm-indicator" class="form-select" [(ngModel)]="f.indicatorId">
+          <option [ngValue]="null">{{ 'None' | t: 'staff.mis.mom.form.noIndicator' }}</option>
+          @for (i of indicatorOptions(f); track i.indicatorId) { <option [ngValue]="i.indicatorId">{{ i.goalName }} · {{ i.name }}</option> }
+        </select>
+      </div>
+      <div class="mx-fs">
+        <div class="mx-fst"><span class="n">2</span>{{ 'Who and when' | t: 'staff.mis.mom.form.whoBox' }}</div>
+        <fieldset>
+          <legend class="form-label first">{{ 'Owners' | t: 'staff.mis.mom.column.owners' }}</legend>
+          <div class="mx-chks">
+            @for (o of ownerOptions(f); track o.ownerId) {
+              <label class="mx-chk"><input type="checkbox" [checked]="f.ownerIds.includes(o.ownerId)" (change)="toggleOwner(f, o.ownerId, $any($event.target).checked)" />
+                <span>{{ o.name }}@if (o.designation) { <small class="sub">{{ o.designation }}</small> }</span></label>
+            } @empty {
+              <p class="mx-help">{{ 'Add the owners on MIS Targets first' | t: 'staff.mis.mom.noOwners' }}</p>
+            }
+          </div>
+        </fieldset>
+        <div class="mx-two">
+          <div>
+            <label class="form-label" for="mm-deadline">{{ 'Deadline' | t: 'staff.mis.mom.column.deadline' }}</label>
+            <input id="mm-deadline" type="date" class="form-control" [(ngModel)]="f.deadline" />
+          </div>
+          <div>
+            <span class="form-label" id="mm-st-l">{{ 'Status' | t: 'staff.mis.mom.column.status' }}</span>
+            <div class="mx-seg" role="radiogroup" aria-labelledby="mm-st-l">
+              @for (s of statuses; track s) { <button type="button" role="radio" [class.on]="f.status === s" [attr.aria-checked]="f.status === s" [attr.data-status]="s" (click)="f.status = s">{{ statusText(s) }}</button> }
+            </div>
+          </div>
         </div>
       </div>
-      <label class="form-label" for="mm-atr">{{ 'Action Taken Report (ATR)' | t: 'staff.mis.mom.form.atr' }}</label>
-      <textarea id="mm-atr" class="form-control" rows="4" maxlength="4000" [(ngModel)]="f.atr"></textarea>
+      <div class="mx-fs">
+        <div class="mx-fst"><span class="n">3</span>{{ 'Action Taken Report (ATR)' | t: 'staff.mis.mom.form.atr' }}</div>
+        <label class="visually-hidden" for="mm-atr">{{ 'Action Taken Report (ATR)' | t: 'staff.mis.mom.form.atr' }}</label>
+        <textarea id="mm-atr" class="form-control" rows="4" maxlength="4000" [(ngModel)]="f.atr"></textarea>
+      </div>
     }
-    <div drawer-foot class="mm-foot">
+    <div drawer-foot class="mx-foot">
       @if (f.kind === 'action' && f.id !== null) {
-        <button type="button" class="btn btn-outline-danger" [disabled]="busy()" (click)="removeAction({ actionId: f.id, agenda: f.agenda })">{{ 'Remove' | t: 'staff.mis.mom.removeButton' }}</button>
+        <button type="button" class="btn mx-btn mx-red mx-left" [disabled]="busy()" (click)="removeAction({ actionId: f.id, agenda: f.agenda })">{{ 'Remove' | t: 'staff.mis.mom.removeButton' }}</button>
       }
-      <button type="button" class="btn btn-outline-secondary" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.mis.mom.cancelButton' }}</button>
-      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save()">{{ busy() ? ('Saving…' | t: 'staff.mis.mom.saving') : ('Save' | t: 'staff.mis.mom.saveButton') }}</button>
+      <button type="button" class="btn btn-light mx-btn" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.mis.mom.cancelButton' }}</button>
+      <button type="button" class="btn btn-primary mx-btn" [disabled]="busy()" (click)="save()">{{ busy() ? ('Saving…' | t: 'staff.mis.mom.saving') : ('Save' | t: 'staff.mis.mom.saveButton') }}</button>
     </div>
   </zed-side-drawer>
 }

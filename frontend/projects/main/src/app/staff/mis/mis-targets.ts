@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
@@ -17,8 +17,10 @@ import { MisTargetsDrawer } from './mis-targets-drawer';
 import { MisTargetsGrid } from './mis-targets-grid';
 import { MisUploadDrawer } from './mis-upload-drawer';
 import {
-  MIS_TARGETS_API, MisDirection, MisOption, MisTargetsSet, directionText, fyLabel, kindText, monthLabel, ragLimitsText, scopeText, unitText,
+  MIS_TARGETS_API, MisDirection, MisOption, MisTargetsSet, directionText, fyLabel, kindText, misAmount, monthLabel, ragLimitsText,
+  scopeText, unitText,
 } from './mis.api';
+import { MisUi } from './mis-ui';
 
 export interface MisGoal { goalId: number; code: string; name: string; sortOrder: number; isActive: boolean }
 export interface MisIndicator {
@@ -45,6 +47,8 @@ export interface MisTargetsResponse {
   isAdmin: boolean;
   /** 2026-12-09 (setup checklist): per financial year, the active indicators with a target and all of them. */
   targetsSet?: MisTargetsSet[] | null;
+  /** 2026-12-12 (redesign): each indicator's target of the current financial year (all India; a state-wise one: its states together). */
+  yearTargets?: { indicatorId: number; year: number | null }[] | null;
 }
 
 type Tab = 'indicators' | 'grid' | 'cards' | 'goals' | 'owners' | 'snapshots';
@@ -73,10 +77,12 @@ type EditForm = GoalForm | IndicatorForm | OwnerForm;
   imports: [PageHead, TextPipe, FormsModule, RouterLink, DatePipe, SideDrawer, MisTargetsDrawer, MisEntriesDrawer, MisCardsAdmin, MisOwnerLinks, MisUploadDrawer, MisTargetsGrid],
   templateUrl: './mis-targets.html',
   styleUrl: './mis-targets.scss',
+  hostDirectives: [MisUi],
 })
 export class MisTargetsPage {
   private readonly http = inject(HttpClient);
   private readonly confirms = inject(ConfirmService);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.mis.targets.crumb', 'MIS Targets') }));
   protected readonly data = signal<MisTargetsResponse | null>(null);
@@ -104,15 +110,23 @@ export class MisTargetsPage {
   protected readonly monthLabel = monthLabel;
   protected readonly directionText = directionText;
   protected readonly ragLimitsText = ragLimitsText;
+  protected readonly amount = misAmount;
+  protected readonly fyText = fyLabel;
+  /** 2026-12-12 (approved redesign): the Indicators tab's search and goal filter. */
+  protected readonly search = signal('');
+  protected readonly goalFilter = signal(0);
 
-  protected readonly tabs = computed(() => [
-    { key: 'indicators' as Tab, label: t('staff.mis.targets.tab.indicators', 'Indicators') },
-    { key: 'grid' as Tab, label: t('staff.mis.targets.tab.grid', 'Targets grid') },
-    { key: 'cards' as Tab, label: t('staff.mis.dashboard.tab.cards', 'Programme cards') },
-    { key: 'goals' as Tab, label: t('staff.mis.targets.tab.goals', 'Goals') },
-    { key: 'owners' as Tab, label: t('staff.mis.targets.tab.owners', 'Owners') },
-    { key: 'snapshots' as Tab, label: t('staff.mis.targets.tab.snapshots', 'Monthly snapshot and mail') },
-  ]);
+  protected readonly tabs = computed(() => {
+    const d = this.data();
+    return [
+      { key: 'indicators' as Tab, label: t('staff.mis.targets.tab.indicators', 'Indicators'), count: d ? d.indicators.length : null },
+      { key: 'grid' as Tab, label: t('staff.mis.targets.tab.grid', 'Targets grid'), count: null },
+      { key: 'cards' as Tab, label: t('staff.mis.dashboard.tab.cards', 'Programme cards'), count: null },
+      { key: 'goals' as Tab, label: t('staff.mis.targets.tab.goals', 'Goals'), count: d ? d.goals.length : null },
+      { key: 'owners' as Tab, label: t('staff.mis.targets.tab.owners', 'Owners'), count: d ? d.owners.length : null },
+      { key: 'snapshots' as Tab, label: t('staff.mis.targets.tab.snapshots', 'Monthly snapshot and mail'), count: null },
+    ];
+  });
 
   /** The indicators under their goals (the goals' order). */
   protected readonly byGoal = computed(() => {
@@ -123,6 +137,21 @@ export class MisTargetsPage {
       indicators: d.indicators.filter((i) => i.goalId === g.goalId).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
     }));
   });
+
+  /** The goals with the indicators that match the search and the goal picked (goals with none left out). */
+  protected readonly shownGoals = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const goal = this.goalFilter();
+    return this.byGoal()
+      .filter((g) => !goal || g.goal.goalId === goal)
+      .map((g) => ({ goal: g.goal, indicators: g.indicators.filter((i) => !q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q)) }))
+      .filter((g) => g.indicators.length > 0);
+  });
+
+  /** The goals without an indicator (named once under the table). */
+  protected readonly emptyGoals = computed(() => this.byGoal().filter((g) => !g.indicators.length).map((g) => g.goal.name));
+
+  protected readonly doneCount = computed(() => (this.checklist() ?? []).filter((s) => s.done).length);
 
   /**
    * 2026-12-09: the setup checklist, each item with the tab that does it; null once all four are done (the strip hides). Targets: the
@@ -135,17 +164,68 @@ export class MisTargetsPage {
     const items = [
       {
         done: !!set && set.indicators > 0 && set.withTarget >= set.indicators, tab: 'grid' as Tab, key: 'targets',
+        title: t('staff.mis.setup.targetsTitle', 'Set the targets'), button: t('staff.mis.targets.tab.grid', 'Targets grid'),
         text: t('staff.mis.setup.targets', 'Targets set: {n} of {total} indicators for {fy}', { n: set?.withTarget ?? 0, total: set?.indicators ?? 0, fy: fyLabel(this.fy() || d.currentFy) }),
       },
-      { done: d.owners.some((o) => o.isActive), tab: 'owners' as Tab, key: 'owners', text: t('staff.mis.setup.owners', 'Owners added') },
-      { done: !!d.settings.freezeDaySet, tab: 'snapshots' as Tab, key: 'freezeDay', text: t('staff.mis.setup.freezeDay', 'Freeze day set') },
-      { done: d.snapshots.length > 0, tab: 'snapshots' as Tab, key: 'frozen', text: t('staff.mis.setup.frozen', 'First month frozen') },
+      {
+        done: d.owners.some((o) => o.isActive), tab: 'owners' as Tab, key: 'owners', title: t('staff.mis.setup.ownersTitle', 'Add the owners'),
+        button: t('staff.mis.targets.tab.owners', 'Owners'),
+        text: d.owners.length ? t('staff.mis.setup.ownersCount', '{n} owners added', { n: d.owners.length }) : t('staff.mis.setup.ownersNone', 'No owner yet'),
+      },
+      {
+        done: !!d.settings.freezeDaySet, tab: 'snapshots' as Tab, key: 'freezeDay', title: t('staff.mis.setup.freezeDayTitle', 'Set the freeze day'),
+        button: t('staff.mis.setup.freezeDayButton', 'Snapshot settings'), text: t('staff.mis.setup.freezeDayText', 'The day each month is kept as it is'),
+      },
+      {
+        done: d.snapshots.length > 0, tab: 'snapshots' as Tab, key: 'frozen', title: t('staff.mis.setup.frozenTitle', 'Freeze the first month'),
+        button: t('staff.mis.setup.frozenButton', 'Freeze a month'),
+        text: d.snapshots.length ? t('staff.mis.setup.frozen', 'First month frozen') : t('staff.mis.setup.frozenNone', 'No month frozen yet'),
+      },
     ];
     return items.every((i) => i.done) ? null : items;
   });
 
   constructor() {
+    const tab = this.route.snapshot.queryParamMap.get('tab') as Tab | null;
+    if (tab && ['indicators', 'grid', 'cards', 'goals', 'owners', 'snapshots'].includes(tab)) this.tab.set(tab);
     void this.load();
+  }
+
+  protected yearTarget(id: number): number | null {
+    return this.data()?.yearTargets?.find((x) => x.indicatorId === id)?.year ?? null;
+  }
+
+  /**
+   * 2026-12-12 (approved redesign): the RAG limits as a three-colour strip, red / amber / green from low to high (higher is better) or
+   * green / amber / red (lower is better), each band as wide as its share of the scale; `long` writes the status words.
+   */
+  protected ragBands(greenAt: number, amberAt: number, direction: string | null | undefined, long = false): { rag: string; flex: number; text: string }[] {
+    const g = Math.max(0, Number(greenAt) || 0), a = Math.max(0, Number(amberAt) || 0);
+    const word = (rag: string, short: string) => (long ? (rag === 'green' ? t('staff.mis.rag.green', 'On track') : rag === 'amber' ? t('staff.mis.rag.amber', 'Watch') : t('staff.mis.rag.red', 'Behind')) : short);
+    if (direction === 'Lower') {
+      const top = Math.max(a, g) * 1.25 || 1;
+      return [
+        { rag: 'green', flex: Math.max(g, 1), text: word('green', `≤${g}`) },
+        { rag: 'amber', flex: Math.max(a - g, 1), text: word('amber', `${a}`) },
+        { rag: 'red', flex: Math.max(top - a, 1), text: word('red', `>${a}`) },
+      ];
+    }
+    const top = Math.max(a, g) * 1.3 || 1;
+    return [
+      { rag: 'red', flex: Math.max(a, 1), text: word('red', `<${a}`) },
+      { rag: 'amber', flex: Math.max(g - a, 1), text: word('amber', `${a}`) },
+      { rag: 'green', flex: Math.max(top - g, 1), text: word('green', `${g}+`) },
+    ];
+  }
+
+  protected initials(name: string): string {
+    return name.split(/[\s.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+  }
+
+  protected editSubtitle(f: EditForm): string {
+    if (f.kind === 'goal') return t('staff.mis.targets.form.goalSubtitle', 'A group of indicators on the dashboard');
+    if (f.kind === 'indicator') return f.id ? `${f.name} · ${f.code}` : t('staff.mis.targets.form.indicatorSubtitle', 'A figure on the MIS dashboard');
+    return f.id ? f.name : t('staff.mis.targets.form.ownerSubtitle', 'Gives the figures of their indicators');
   }
 
   protected async load(): Promise<void> {

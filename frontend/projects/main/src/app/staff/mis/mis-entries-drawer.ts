@@ -9,6 +9,7 @@ import { ConfirmService } from '../confirm-dialog';
 import { SideDrawer } from '../side-drawer';
 import { TableExport } from '../table-export';
 import { MisEntry, MisHistory, MisNote, MisOption, fyLabel, misAmount, misMonths, monthLabel, monthValue } from './mis.api';
+import { MisUi } from './mis-ui';
 
 /** The indicator the panel is for. */
 export interface MisEntriesTarget { indicatorId: number; name: string; kind: string; unit: string; targetScope: string; ownerName?: string | null }
@@ -28,6 +29,7 @@ const PROOF_MAX = 5 * 1024 * 1024;
   imports: [SideDrawer, TextPipe, FormsModule, DatePipe],
   templateUrl: './mis-entries-drawer.html',
   styleUrl: './mis-entries-drawer.scss',
+  hostDirectives: [MisUi],
 })
 export class MisEntriesDrawer {
   private readonly http = inject(HttpClient);

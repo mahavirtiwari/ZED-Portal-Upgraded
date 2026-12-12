@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MIS Dashboard and MIS Targets – redesign of every section and panel (design, 2026-12-12)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Work Sans", "Segoe UI", Roboto, Arial, sans-serif; background: #eef3f3; color: #17373b; font-size: 14px; }
+  .wrap { max-width: 1326px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1.doc { font-size: 22px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 14px; color: #48605f; max-width: 980px; line-height: 1.5; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 18px; padding: 10px 12px; background: #fff; border-radius: 10px; border: 1px solid #dde7e8; }
+  .toc a { font-size: 12.5px; font-weight: 600; color: #1f5f62; text-decoration: none; padding: 4px 10px; border-radius: 14px; background: #eef5f5; }
+  h2.part { margin: 34px 0 6px; font-size: 19px; color: #0f3d40; border-top: 3px solid #24666b; padding-top: 14px; }
+  h3.sec { margin: 26px 0 8px; font-size: 16px; color: #17373b; }
+  .why { margin: 0 0 12px; padding: 10px 14px; background: #fffbea; border-left: 4px solid #e0a800; border-radius: 6px; font-size: 13px; line-height: 1.5; }
+  .why b { color: #6b4a00; }
+  .why ol, .why ul { margin: 4px 0 0 18px; padding: 0; }
+  .why li { margin: 2px 0; }
+  .frame { background: #f4f8f8; border: 1px dashed #b9cdcf; border-radius: 12px; padding: 18px; }
+  .page { max-width: 1294px; margin: 0 auto; }
+
+  /* ---------- the new MIS kit ---------- */
+  :root { --ok: #24666b; --dk: #1f5f62; --ink: #17373b; --mute: #5f7578; --line: #dde7e8; --head: #2f7c83;
+          --g: #2e7d4f; --gbg: #e3f3e9; --a: #9a5f0b; --abg: #fcf1dc; --r: #b3261e; --rbg: #fbe6e4; --n: #4b6064; --nbg: #edf1f1; }
+  .ph { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .crumb { font-size: 13px; color: var(--mute); margin-bottom: 4px; } .crumb b { color: var(--ok); }
+  .ph h1 { margin: 0; font-size: 26px; color: var(--ink); }
+  .ph .subt { margin-top: 4px; font-size: 13px; color: var(--mute); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700; background: #e3eff0; color: var(--dk); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .btn.dark { background: var(--dk); color: #fff; }
+  .btn.ghost { background: #fff; color: var(--dk); border: 1px solid #9fbcbf; }
+  .btn.light { background: #e7eded; color: var(--ink); }
+  .btn.red { background: #9b2c2c; color: #fff; }
+  .btn.sm { height: 30px; padding: 0 11px; font-size: 12px; border-radius: 7px; }
+  .btn.xs { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 6px; }
+  .ico { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ib { width: 30px; height: 30px; border-radius: 7px; border: 0; display: inline-grid; place-items: center; background: #3d5a5e; color: #fff; }
+  .ib.red { background: #9b2c2c; }
+
+  /* view tabs: a white bar with an underline, icons and counts (not pills) */
+  .vtabs { display: flex; gap: 2px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0 8px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(16,61,64,.05); }
+  .vtab { display: inline-flex; align-items: center; gap: 8px; padding: 13px 16px 11px; border-bottom: 3px solid transparent; font-size: 14px; font-weight: 700; color: #4b6467; }
+  .vtab.on { color: var(--dk); border-bottom-color: var(--ok); }
+  .vtab .cnt { min-width: 22px; padding: 1px 7px; border-radius: 11px; font-size: 11.5px; background: #e7eff0; color: #3d5559; text-align: center; }
+  .vtab .cnt.red { background: var(--rbg); color: var(--r); }
+  .vtab.on .cnt { background: var(--ok); color: #fff; }
+
+  /* one filter bar for every tab */
+  .fbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding: 12px 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; }
+  .f { display: flex; flex-direction: column; gap: 5px; min-width: 150px; }
+  .f label, .lbl { font-size: 12px; font-weight: 600; color: var(--mute); }
+  .sel, .inp { height: 38px; padding: 0 34px 0 12px; border: 1px solid #b9cdcf; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--ink); display: flex; align-items: center; position: relative; }
+  .sel::after { content: ""; position: absolute; right: 13px; top: 14px; width: 7px; height: 7px; border: solid #4b6467; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .inp { padding-right: 12px; }
+  .seg { display: inline-flex; border: 1px solid #b9cdcf; border-radius: 8px; overflow: hidden; height: 38px; }
+  .seg span { display: flex; align-items: center; padding: 0 14px; font-size: 13px; font-weight: 600; color: #3d5559; background: #fff; border-right: 1px solid #b9cdcf; }
+  .seg span:last-child { border-right: 0; }
+  .seg span.on { background: var(--ok); color: #fff; }
+  .fbar .asof { margin-left: auto; font-size: 12.5px; color: var(--mute); align-self: center; text-align: right; }
+  .fbar .clear { align-self: center; font-size: 12.5px; font-weight: 700; color: var(--mute); }
+
+  /* goal chips with counts */
+  .gchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .gchip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 14px; border: 1px solid #c4d6d8; border-radius: 17px; background: #fff; font-size: 13px; font-weight: 600; color: #2f4a4d; }
+  .gchip i { font-style: normal; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center; background: #eaf1f1; font-size: 11.5px; font-weight: 700; color: #3d5559; }
+  .gchip.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .gchip.on i { background: rgba(255,255,255,.22); color: #fff; }
+
+  /* banners */
+  .ban { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 10px; margin-bottom: 14px; font-size: 13px; line-height: 1.45; }
+  .ban.warn { background: #fff4d6; border: 1px solid #f0d9a8; color: #6b4a00; }
+  .ban.info { background: #e6f2f2; border: 1px solid #c4dcdd; color: #134e50; }
+  .ban .grow { flex: 1; }
+  .ban b { display: block; font-size: 13.5px; }
+
+  /* KPI tiles */
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
+  .kpi { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 12px 18px; overflow: hidden; }
+  .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #9fb3b5; }
+  .kpi.g::before { background: var(--g); } .kpi.a::before { background: #d79a2b; } .kpi.r::before { background: var(--r); }
+  .kpi .k { font-size: 12.5px; font-weight: 600; color: #3d5559; }
+  .kpi .v { font-size: 26px; font-weight: 700; line-height: 32px; color: var(--ink); }
+  .kpi.g .v { color: var(--g); } .kpi.a .v { color: var(--a); } .kpi.r .v { color: var(--r); }
+  .kpi .s { font-size: 11.5px; color: var(--mute); }
+  .kpi .meter { height: 5px; border-radius: 3px; background: #edf2f2; margin-top: 8px; overflow: hidden; }
+  .kpi .meter span { display: block; height: 100%; background: currentColor; }
+
+  /* cards (sections) */
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 8px rgba(16,61,64,.05); margin-bottom: 16px; }
+  .card-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  .card-h h4 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .card-h .hint { font-size: 12px; color: var(--mute); }
+  .card-h .right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .card-b { padding: 14px 18px; }
+  .card-b.flush { padding: 0; }
+  .card-f { padding: 10px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
+
+  /* chips */
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: var(--nbg); color: var(--n); }
+  .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .chip.g { background: var(--gbg); color: var(--g); } .chip.a { background: var(--abg); color: var(--a); } .chip.r { background: var(--rbg); color: var(--r); }
+  .chip.plain::before { display: none; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; background: #eef3f3; color: #3d5559; white-space: nowrap; }
+  .tag.code { font-family: Consolas, monospace; background: #f1f4f4; color: #4b6064; }
+  .tag.sys { background: #e4eef7; color: #1e4f7a; } .tag.own { background: #f1e8f7; color: #5b2d7a; }
+  .muted { color: var(--mute); } .notset { color: #8a9a9c; font-style: italic; }
+  small, .sub { display: block; font-size: 11.5px; color: var(--mute); }
+
+  /* tables (teal heads) */
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: var(--head); color: #fff; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; padding: 10px 10px; border-right: 1px solid rgba(255,255,255,.28); }
+  thead th:last-child { border-right: 0; }
+  tbody td { border-bottom: 1px solid #e6eeee; padding: 9px 10px; vertical-align: middle; font-size: 13px; overflow-wrap: anywhere; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.grp td { background: #eef6f6; padding: 8px 10px; }
+  tr.grp .gn { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--ok); }
+  tr.grp .gs { margin-left: 10px; font-size: 11.5px; font-weight: 600; color: var(--mute); }
+  tr.grp .gr { float: right; }
+  tr.late td { background: #fdf5f4; } tr.late td:first-child { box-shadow: inset 4px 0 0 var(--r); }
+  tr.dirty td { background: #fff8e6; }
+  tr.off td { color: #7b8c8e; background: #fafcfc; }
+  .row-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pct { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .pct .bar { width: 56px; height: 6px; border-radius: 3px; background: #e6eeee; overflow: hidden; }
+  .pct .bar span { display: block; height: 100%; }
+  .bg-g { background: var(--g); } .bg-a { background: #d79a2b; } .bg-r { background: var(--r); } .bg-n { background: #9fb3b5; }
+  .spark { display: flex; align-items: flex-end; gap: 2px; width: 108px; height: 28px; border-bottom: 1px solid #c9d8d9; }
+  .spark i { flex: 1; background: var(--ok); border-radius: 2px 2px 0 0; min-height: 2px; }
+  .spark i.fz { background: #7d9a9d; } .spark i.e { background: #e1e9e9; height: 2px !important; }
+  .badge-open { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 2px 8px; border-radius: 6px; background: var(--rbg); color: var(--r); font-size: 11.5px; font-weight: 700; }
+
+  /* programme cards */
+  .pgrid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+  .pc { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(16,61,64,.05); }
+  .pc-top { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #f4f9f9; border-bottom: 1px solid var(--line); }
+  .pc-top .goal { flex: 1; font-size: 11.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--ok); }
+  .pc-b { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .pc h5 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+  .pc .big { display: flex; align-items: baseline; gap: 8px; }
+  .pc .big b { font-size: 30px; line-height: 34px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .pc .big span { font-size: 12px; font-weight: 600; color: var(--mute); }
+  .pc .prog { height: 8px; border-radius: 4px; background: #e6eeee; overflow: hidden; }
+  .pc .prog span { display: block; height: 100%; }
+  .pc .figs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: #3d5559; }
+  .pc .figs b { color: var(--ink); }
+  .pc .nt { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #f6f8f8; border: 1px dashed #c9d6d7; font-size: 12.5px; color: #4b6467; }
+  .pc .mon { display: flex; align-items: flex-end; gap: 3px; height: 40px; }
+  .pc .mon i { flex: 1; background: #8fbcbf; border-radius: 2px 2px 0 0; min-height: 2px; }
+  .pc .mon i.cur { background: var(--ok); } .pc .mon i.fut { background: #eef3f3; height: 2px !important; }
+  .pc .monl { display: flex; justify-content: space-between; font-size: 11px; color: var(--mute); margin-top: 2px; }
+  .pc .items { border-top: 1px solid #edf3f3; margin: 0 -16px; }
+  .pc .it { display: flex; align-items: center; gap: 8px; padding: 7px 16px; font-size: 12.5px; border-bottom: 1px solid #f0f4f4; color: #2f4a4d; }
+  .pc .it:last-child { border-bottom: 0; }
+  .pc .it .n { flex: 1; } .pc .it b { font-variant-numeric: tabular-nums; }
+  .pc .it.on { background: #eef6f6; font-weight: 700; box-shadow: inset 3px 0 0 var(--ok); }
+  .pc .it .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .pc-f { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--mute); }
+
+  /* MoM */
+  .mtg { margin-bottom: 14px; }
+  .mtg .card-h { background: #f4f9f9; border-radius: 12px 12px 0 0; }
+  .date { width: 52px; height: 54px; border-radius: 9px; background: var(--ok); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; flex: none; }
+  .date b { font-size: 20px; } .date span { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .mtg .t { flex: 1; min-width: 260px; }
+  .mtg .t b { font-size: 15.5px; } .mtg .t small { margin-top: 2px; }
+
+  /* setup progress */
+  .setup { display: grid; grid-template-columns: 260px repeat(4, minmax(0,1fr)); gap: 12px; align-items: stretch; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; }
+  .setup .intro b { display: block; font-size: 15.5px; }
+  .setup .intro .meter { height: 7px; border-radius: 4px; background: #edf2f2; margin: 10px 0 4px; overflow: hidden; }
+  .setup .intro .meter span { display: block; height: 100%; background: var(--g); }
+  .step { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid #e3cf9f; background: #fffaf0; border-radius: 10px; }
+  .step.done { border-color: #b7dcc4; background: #f2faf5; }
+  .step .no { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; background: #fff; border: 2px solid #d9a441; color: #8a5a00; }
+  .step.done .no { background: var(--g); border-color: var(--g); color: #fff; }
+  .step b { display: block; font-size: 13px; } .step small { margin: 2px 0 6px; }
+
+  /* drawers shown as panels */
+  .dpair { display: grid; grid-template-columns: repeat(2, 520px); gap: 24px; justify-content: center; }
+  .dwide { width: 1000px; margin: 0 auto; }
+  .drawer { background: #fff; border-radius: 10px; box-shadow: -8px 0 28px rgba(0,0,0,.16); display: flex; flex-direction: column; overflow: hidden; }
+  .dh { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; background: var(--dk); color: #fff; }
+  .dh .tt { flex: 1; min-width: 0; } .dh .tt b { display: block; font-size: 18px; } .dh .tt span { font-size: 12.5px; opacity: .85; }
+  .dh .x { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,.16); display: grid; place-items: center; flex: none; }
+  .db { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .df { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); background: #fafcfc; }
+  .df .left { margin-right: auto; }
+  .fs { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .fs > .fst { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--dk); text-transform: uppercase; letter-spacing: .4px; }
+  .fs > .fst .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; font-size: 11.5px; }
+  .fld { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  .fld:last-child { margin-bottom: 0; }
+  .fld .inp, .fld .sel { width: 100%; }
+  .ta { min-height: 64px; border: 1px solid #b9cdcf; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--ink); line-height: 1.4; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .help { font-size: 12px; color: var(--mute); line-height: 1.4; }
+  .opt { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border: 1px solid #c9d8d9; border-radius: 9px; font-size: 13px; }
+  .opt.on { border-color: var(--ok); background: #eef6f6; box-shadow: inset 0 0 0 1px var(--ok); }
+  .opt .rd { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #7f9799; flex: none; margin-top: 1px; }
+  .opt.on .rd { border: 5px solid var(--ok); }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ck { width: 16px; height: 16px; border-radius: 4px; border: 2px solid #7f9799; flex: none; display: grid; place-items: center; }
+  .ck.on { background: var(--ok); border-color: var(--ok); }
+  .ck.on::after { content: ""; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px,-1px); }
+  .ck.dis { background: #eef3f3; border-color: #c4d0d1; }
+  .owners { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ochip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid #c9d8d9; border-radius: 18px; font-size: 12.5px; }
+  .ochip.on { background: #eef6f6; border-color: var(--ok); }
+  .switch { width: 36px; height: 20px; border-radius: 10px; background: var(--ok); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .switch.off { background: #b9c9ca; } .switch.off::after { right: auto; left: 2px; }
+  .ragbar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; font-size: 11.5px; font-weight: 700; color: #fff; }
+  .ragbar span { display: flex; align-items: center; justify-content: center; }
+  .ragscale { display: flex; justify-content: space-between; font-size: 11px; color: var(--mute); margin-top: 3px; }
+  .tl { position: relative; padding-left: 22px; }
+  .tl::before { content: ""; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 2px; background: #d7e4e5; }
+  .tli { position: relative; padding: 0 0 14px; }
+  .tli::before { content: ""; position: absolute; left: -21px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--ok); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ok); }
+  .tli b { font-size: 13.5px; } .tli p { margin: 4px 0; font-size: 13px; line-height: 1.45; }
+  .act { margin-top: 6px; padding: 8px 10px; background: #f4f9f9; border-radius: 8px; font-size: 12.5px; }
+  .ai { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .ai.late { border-color: #f0c2bd; box-shadow: inset 4px 0 0 var(--r); }
+  .ai h6 { margin: 4px 0; font-size: 14px; }
+  .dl { display: grid; grid-template-columns: 90px minmax(0,1fr); gap: 4px 10px; font-size: 12.5px; margin-top: 8px; }
+  .dl dt { font-weight: 600; color: var(--mute); } .dl dd { margin: 0; }
+  .stepper { display: flex; gap: 0; margin-bottom: 4px; }
+  .stp { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #6f8487; padding: 10px 12px; border-bottom: 3px solid #e1e9e9; }
+  .stp .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #e1e9e9; color: #4b6064; font-size: 12px; }
+  .stp.done { color: var(--g); border-color: var(--g); } .stp.done .n { background: var(--g); color: #fff; }
+  .stp.on { color: var(--dk); border-color: var(--ok); } .stp.on .n { background: var(--ok); color: #fff; }
+  .sum { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sum span { padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; background: #f1f5f5; }
+  .drop { border: 2px dashed #9fbcbf; border-radius: 10px; padding: 16px; text-align: center; font-size: 13px; color: #3d5559; background: #f8fbfb; }
+  .confirm { width: 440px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); overflow: hidden; }
+  .confirm .cb { padding: 18px 20px; display: flex; gap: 14px; }
+  .confirm .cb .ci { width: 40px; height: 40px; border-radius: 50%; background: var(--rbg); color: var(--r); display: grid; place-items: center; flex: none; font-weight: 800; font-size: 18px; }
+  .empty { padding: 26px 16px; text-align: center; color: var(--mute); font-size: 13px; }
+  .empty .ei { width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 50%; background: #eef5f5; display: grid; place-items: center; color: var(--ok); }
+  .empty b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 2px; }
+  .hm td.c { text-align: center; font-weight: 700; font-size: 12.5px; }
+  .hm .r1 { background: #e6f2f2; } .hm .r2 { background: #bfdfe0; } .hm .r3 { background: #7fbcc0; color: #fff; } .hm .r4 { background: #2f7c83; color: #fff; }
+  .hm .z { color: #a8b8ba; font-weight: 400; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #3d5559; align-items: center; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .search { width: 260px; }
+  .grid-in { width: 100%; height: 30px; border: 1px solid #b9cdcf; border-radius: 6px; text-align: right; padding: 0 7px; font-size: 12.5px; display: flex; align-items: center; justify-content: flex-end; background: #fff; }
+  .grid-in.ch { border-color: #d9a441; background: #fffdf5; }
+  .savebar { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: #17373b; color: #fff; border-radius: 0 0 12px 12px; font-size: 13px; }
+  .savebar .grow { flex: 1; }
+  .av { width: 32px; height: 32px; border-radius: 50%; background: #d9eaeb; color: var(--dk); display: grid; place-items: center; font-weight: 700; font-size: 12.5px; flex: none; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .callout { font-size: 11.5px; font-weight: 700; color: #c26a00; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-score" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+  <symbol id="i-mom" viewBox="0 0 24 24"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-xls" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></symbol>
+  <symbol id="i-ref" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5z"/><path d="M9 9h6M9 13h4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M4 6l16 12M20 6L4 18"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+</svg>
+<div class="wrap">
+  <h1 class="doc">MIS Dashboard and MIS Targets: new design for every section and side panel</h1>
+  <p class="lead">One look for both pages: a proper tab bar (not pills), one filter bar, KPI tiles with a coloured edge, cards with clear headers, teal table heads, dark buttons in place of text links, and the History-style right side panel for every form. Nothing changes in what is counted or saved; only the layout and the empty states change. Yellow boxes say what changes and why. The same figures as on the live dashboard today are used.</p>
+  <div class="toc">
+    <a href="#d-head">1. Dashboard: head, tabs, filters</a><a href="#d-score">2. Scorecard</a><a href="#d-heat">3. By state, owners' notes</a>
+    <a href="#d-cards">4. Programme cards</a><a href="#d-mom">5. MoM / ATR</a><a href="#d-panels">6. Dashboard side panels</a>
+    <a href="#t-head">7. Targets: head, setup, tabs</a><a href="#t-ind">8. Indicators</a><a href="#t-grid">9. Targets grid</a><a href="#t-cards">10. Programme cards</a>
+    <a href="#t-goals">11. Goals</a><a href="#t-owners">12. Owners</a><a href="#t-snap">13. Monthly snapshot and mail</a><a href="#t-panels">14. Targets side panels</a>
+  </div>
+
+  <!-- ======================= DASHBOARD ======================= -->
+  <h2 class="part">MIS Dashboard (/staff/mis-dashboard)</h2>
+
+  <h3 class="sec" id="d-head">1. Page head, view tabs and the filter bar</h3>
+  <div class="why"><b>Today:</b> the three views look like the goal chips below them (same white pills), so it is not clear which is the page's tab and which is a filter; the Scorecard has a boxed filter row while Programme cards and MoM / ATR have loose selects with a different layout.
+    <ol><li>Views become a <b>tab bar</b> (white strip, teal underline, icon and a count: indicators, cards, open action items; overdue items in red).</li>
+    <li>The head shows the period, the state and the update time as small pills; buttons get icons; Targets stays first.</li>
+    <li>Every tab uses the <b>same filter bar</b> card (label above, 38 px boxes). Period is a segmented switch. The filter boxes themselves follow the app-wide filter bar; only the layout is set here.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div class="ph">
+      <div><div class="crumb">Home › <b>MIS Dashboard</b></div><h1>MIS Dashboard</h1>
+        <div class="subt"><span class="pill">FY 2026-27</span><span class="pill">All India</span><span>updated 12 Dec 2026, 6:22 AM</span></div></div>
+      <div class="btns"><span class="btn dark"><svg class="ico"><use href="#i-target"/></svg>Targets</span><span class="btn dark"><svg class="ico"><use href="#i-pdf"/></svg>Download PDF</span><span class="btn dark"><svg class="ico"><use href="#i-xls"/></svg>Export to Excel</span><span class="btn dark"><svg class="ico"><use href="#i-ref"/></svg>Refresh</span></div>
+    </div>
+    <div class="vtabs"><span class="vtab on"><svg class="ico"><use href="#i-score"/></svg>Scorecard <span class="cnt">34</span></span><span class="vtab"><svg class="ico"><use href="#i-cards"/></svg>Programme cards <span class="cnt">24</span></span><span class="vtab"><svg class="ico"><use href="#i-mom"/></svg>MoM / ATR <span class="cnt red">2 overdue</span></span></div>
+    <div class="fbar">
+      <div class="f"><label>Period</label><div class="seg"><span class="on">Financial year</span><span>Quarter</span><span>Month</span></div></div>
+      <div class="f"><label>Financial year</label><div class="sel" style="width:170px">FY 2026-27</div></div>
+      <div class="f"><label>State</label><div class="sel" style="width:200px">All</div></div>
+      <div class="f"><label>Goal</label><div class="sel" style="width:220px">All</div></div>
+      <div class="f"><label>Owner</label><div class="sel" style="width:180px">All</div></div>
+      <span class="clear">Clear filters</span>
+    </div>
+  </div></div>
+
+  <h3 class="sec" id="d-score">2. Scorecard tab: tiles, "no targets yet" banner and the table</h3>
+  <div class="why"><b>Today:</b> 34 of 34 indicators have no target, so every row reads "– – 36 – No target … No target", and the tiles read 0 0 0 34 0 with nothing to do about it.
+    <ol><li>When indicators have no target, an <b>amber banner</b> says how many and gives <b>Set targets</b> (opens MIS Targets → Targets grid; editors only).</li>
+    <li>Tiles get a coloured edge, "of 34 indicators" and a small meter.</li>
+    <li>Table: Target shows <i>Not set</i> in grey (not "–"); % gets a small bar; Status is shown once (the duplicate "No target" chip under Projected goes); Trend has month bars; <b>Notes</b> becomes a small dark button, "n open actions" a red badge.</li>
+    <li>Goal rows show a summary (indicators, on track, behind). Kind and unit become small tags under the name.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div class="ban warn"><svg class="ico" style="width:22px;height:22px"><use href="#i-target"/></svg><div class="grow"><b>34 of 34 indicators have no target for FY 2026-27</b>Without a target the status stays grey. Set the year's targets once; the dashboard then shows On track / Watch / Behind.</div><span class="btn dark sm">Set targets</span></div>
+    <div class="kpis">
+      <div class="kpi g"><div class="k">On track</div><div class="v">0</div><div class="s">of 34 indicators</div><div class="meter" style="color:#2e7d4f"><span style="width:0"></span></div></div>
+      <div class="kpi a"><div class="k">Watch</div><div class="v">0</div><div class="s">of 34 indicators</div><div class="meter" style="color:#d79a2b"><span style="width:0"></span></div></div>
+      <div class="kpi r"><div class="k">Behind</div><div class="v">0</div><div class="s">of 34 indicators</div><div class="meter" style="color:#b3261e"><span style="width:0"></span></div></div>
+      <div class="kpi"><div class="k">No target</div><div class="v">34</div><div class="s">of 34 indicators</div><div class="meter" style="color:#9fb3b5"><span style="width:100%"></span></div></div>
+      <div class="kpi r"><div class="k">Behind at this pace</div><div class="v">0</div><div class="s">by 31 Mar 2027</div><div class="meter" style="color:#b3261e"><span style="width:0"></span></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h4><svg class="ico"><use href="#i-score"/></svg>Scorecard</h4><span class="hint">FY 2026-27 · All India</span>
+        <div class="right legend"><span class="chip g">On track</span><span class="chip a">Watch</span><span class="chip r">Behind</span><span class="chip">No target</span><span><i style="background:#7d9a9d"></i>Frozen month</span></div></div>
+      <div class="card-b flush">
+      <table>
+        <thead><tr><th style="width:27%">Indicator</th><th>Owner</th><th class="num">Target</th><th class="num">Achieved</th><th class="num" style="width:120px">%</th><th>Status</th><th>Trend (Apr–Mar)</th><th class="num">Projected</th><th style="width:84px"></th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="9"><span class="gn">Grow registrations and pledges</span><span class="gs">2 indicators · 0 on track · 0 behind</span></td></tr>
+          <tr><td><b>MSME registrations</b><div style="margin-top:3px"><span class="tag sys">Counted by the portal</span> <span class="tag">Number</span></div></td><td class="notset">No owner</td><td class="num notset">Not set</td><td class="num"><b>36</b></td><td class="num muted">–</td><td><span class="chip">No target</span></td><td><div class="spark"><i style="height:20%"></i><i style="height:35%"></i><i style="height:15%"></i><i style="height:45%"></i><i style="height:30%"></i><i style="height:60%"></i><i style="height:90%"></i><i style="height:40%"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i></div></td><td class="num">51</td><td><span class="btn xs dark"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg>Notes</span></td></tr>
+          <tr><td><b>Bronze pledges</b><div style="margin-top:3px"><span class="tag sys">Counted by the portal</span> <span class="tag">Number</span></div><span class="badge-open">2 open actions</span></td><td>A. Sharma<small>Director (ZED)</small></td><td class="num">40</td><td class="num"><b>36</b></td><td class="num"><div class="pct">90%<span class="bar"><span class="bg-g" style="width:90%"></span></span></div></td><td><span class="chip g">On track</span></td><td><div class="spark"><i class="fz" style="height:20%"></i><i class="fz" style="height:35%"></i><i class="fz" style="height:15%"></i><i class="fz" style="height:45%"></i><i class="fz" style="height:30%"></i><i class="fz" style="height:60%"></i><i class="fz" style="height:90%"></i><i style="height:40%"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i></div></td><td class="num">51<small><span class="chip g">On track</span></small></td><td><span class="btn xs dark"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg>Notes</span></td></tr>
+          <tr class="grp"><td colspan="9"><span class="gn">Scale certification</span><span class="gs">5 indicators · 0 on track · 1 behind</span></td></tr>
+          <tr><td><b>Average days from application to certificate</b><div style="margin-top:3px"><span class="tag sys">Counted by the portal</span> <span class="tag">Days</span> <span class="tag">Lower is better</span></div></td><td class="notset">No owner</td><td class="num">30 days</td><td class="num"><b>41 days</b></td><td class="num"><div class="pct">137%<span class="bar"><span class="bg-r" style="width:100%"></span></span></div></td><td><span class="chip r">Behind</span></td><td><div class="spark"><i style="height:50%"></i><i style="height:55%"></i><i style="height:60%"></i><i style="height:70%"></i><i style="height:65%"></i><i style="height:80%"></i><i style="height:85%"></i><i style="height:90%"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i></div></td><td class="num">41 days<small><span class="chip r">Behind</span></small></td><td><span class="btn xs dark"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg>Notes</span></td></tr>
+          <tr><td><b>Cases closed within TAT</b><div style="margin-top:3px"><span class="tag sys">Counted by the portal</span> <span class="tag">Percent</span></div><small style="color:#8a5a00">Not counted now</small></td><td class="notset">No owner</td><td class="num notset">Not set</td><td class="num muted">No figure yet</td><td class="num muted">–</td><td><span class="chip">No target</span></td><td><div class="spark"><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i><i class="e"></i></div></td><td class="num muted">–</td><td><span class="btn xs dark"><svg class="ico" style="width:13px;height:13px"><use href="#i-note"/></svg>Notes</span></td></tr>
+        </tbody>
+      </table></div>
+      <div class="card-f">Projected: what the current pace gives by the end of the period (counted indicators by the days gone, entered ones by the months entered).</div>
+    </div>
+  </div></div>
+
+  <h3 class="sec" id="d-heat">3. By state (heat map) and Owners' notes</h3>
+  <div class="why"><b>Today:</b> the indicator picker is a plain "Indicators shown: 6 of 8" text line; "No notes yet" is one grey line.
+    <ol><li>The picker becomes a ghost button <b>Indicators: 6 of 8</b> that opens the same tick list; "Hide states with no activity" becomes a switch; the legend sits on the right of the card head.</li>
+    <li>State names in normal case, figures centred, zero shown light grey; the "20 states hidden" line moves to the card foot.</li>
+    <li>Owners' notes: each note as a row with month pill, who wrote it and the action in a tinted box; an empty state with an icon when there are none.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div class="card">
+      <div class="card-h"><h4>By state</h4><span class="hint">% of the state's target where one is set; otherwise the achieved figure</span>
+        <div class="right"><span class="btn ghost sm">Indicators: 6 of 8 ▾</span><span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600"><span class="switch"></span>Hide states with no activity</span></div></div>
+      <div class="card-b" style="padding-bottom:8px"><div class="legend"><span><i class="bg-g"></i>On track</span><span><i class="bg-a"></i>Watch</span><span><i class="bg-r"></i>Behind</span><span><i style="background:linear-gradient(90deg,#e6f2f2,#2f7c83);width:40px"></i>No target: achieved, light (less) to dark (more)</span></div></div>
+      <div class="card-b flush"><table class="hm">
+        <thead><tr><th style="width:22%">State</th><th class="num" style="text-align:center">MSME registrations</th><th style="text-align:center">Bronze pledges</th><th style="text-align:center">Bronze certificates issued</th><th style="text-align:center">Bronze conversion</th><th style="text-align:center">ZED-X certificates issued</th><th style="text-align:center">Average days to certificate</th></tr></thead>
+        <tbody>
+          <tr><td>Uttar Pradesh</td><td class="c r4">5</td><td class="c r4">5</td><td class="c r3">1</td><td class="c r2">20%</td><td class="c z">0</td><td class="c z">–</td></tr>
+          <tr><td>Gujarat</td><td class="c r3">4</td><td class="c r3">4</td><td class="c z">0</td><td class="c z">0%</td><td class="c z">0</td><td class="c r1">1 days</td></tr>
+          <tr><td>Delhi</td><td class="c r2">3</td><td class="c r2">3</td><td class="c r3">1</td><td class="c r2">33.33%</td><td class="c z">0</td><td class="c z">–</td></tr>
+          <tr><td>Kerala</td><td class="c r1">1</td><td class="c r1">1</td><td class="c r3">1</td><td class="c r4">100%</td><td class="c z">0</td><td class="c z">–</td></tr>
+        </tbody></table></div>
+      <div class="card-f">20 states with no activity are hidden.</div>
+    </div>
+    <div class="two-col">
+      <div class="card"><div class="card-h"><h4><svg class="ico"><use href="#i-note"/></svg>Owners' notes</h4><span class="hint">latest note of each indicator</span></div>
+        <div class="card-b">
+          <div style="display:grid;grid-template-columns:200px 1fr auto;gap:10px 14px;align-items:start;font-size:13px">
+            <div><b>Bronze pledges</b><small><span class="pill">Nov 2026</span> A. Sharma, 3 Dec</small></div>
+            <div>Pledges dipped in Maharashtra after the portal change.<div class="act"><b>Action:</b> State camps in Pune and Nagpur in December.</div></div>
+            <span class="btn xs ghost">All notes</span>
+          </div>
+        </div></div>
+      <div class="card"><div class="card-h"><h4><svg class="ico"><use href="#i-note"/></svg>Owners' notes</h4><span class="hint">when there are none</span></div>
+        <div class="empty"><div class="ei"><svg class="ico"><use href="#i-note"/></svg></div><b>No notes yet</b>Owners add a note and an action with each month's figures (My Targets or the e-mail link).</div></div>
+    </div>
+  </div></div>
+
+  <h3 class="sec" id="d-cards">4. Programme cards tab</h3>
+  <div class="why"><b>Today (your screenshot):</b> the goal name wraps onto two lines beside the "No target" chip; three columns of "–"; an empty grey bar; the line "– of the year-to-date target"; and a drop-down box inside the ZED Bronze card.
+    <ol><li>Goal chips carry the number of cards in each goal.</li>
+    <li>Each card: a tinted head (goal + status chip), the name, then the <b>achieved figure big</b> with "achieved this year".</li>
+    <li><b>With a target:</b> a coloured progress bar with "% of the year-to-date target", then "Target to date … · Year target …".</li>
+    <li><b>Without a target:</b> no empty bar and no dashes; a dashed box "No target set for FY 2026-27" with <b>Set target</b> (editors), and the <b>month-by-month bars</b> April to March so the card still says something.</li>
+    <li>A card of several indicators lists them under the figure (name, figure, status dot) in place of the drop-down; clicking a line makes it the big figure.</li>
+    <li>The foot shows the owner and "Lower is better" where it applies. Three cards per row at 1294 px.</li></ol>
+    <span class="callout">Needs one small server addition: the card's month-by-month figures (already counted for the scorecard's trend).</span></div>
+  <div class="frame"><div class="page">
+    <div class="vtabs"><span class="vtab"><svg class="ico"><use href="#i-score"/></svg>Scorecard <span class="cnt">34</span></span><span class="vtab on"><svg class="ico"><use href="#i-cards"/></svg>Programme cards <span class="cnt">24</span></span><span class="vtab"><svg class="ico"><use href="#i-mom"/></svg>MoM / ATR <span class="cnt red">2 overdue</span></span></div>
+    <div class="fbar"><div class="f"><label>Financial year</label><div class="sel" style="width:170px">FY 2026-27</div></div><div class="f"><label>State</label><div class="sel" style="width:220px">All</div></div><span class="asof">FY 2026-27 · year to date on 12 Dec 2026</span></div>
+    <div class="gchips"><span class="gchip on">All <i>24</i></span><span class="gchip">Grow registrations and pledges <i>2</i></span><span class="gchip">Scale certification <i>4</i></span><span class="gchip">Handholding <i>3</i></span><span class="gchip">Surveillance <i>2</i></span><span class="gchip">Incentives <i>6</i></span><span class="gchip">Finance <i>2</i></span><span class="gchip">Outreach <i>1</i></span><span class="gchip">ZED <i>2</i></span><span class="gchip">Customer Centricity <i>1</i></span></div>
+    <div class="pgrid">
+      <div class="pc"><div class="pc-top"><span class="goal">Grow registrations and pledges</span><span class="chip">No target</span></div>
+        <div class="pc-b"><h5>MSME registrations</h5><div class="big"><b>36</b><span>achieved this year</span></div>
+          <div class="nt"><span>No target set for FY 2026-27</span><span class="btn xs dark">Set target</span></div>
+          <div><div class="mon"><i style="height:20%"></i><i style="height:35%"></i><i style="height:15%"></i><i style="height:45%"></i><i style="height:30%"></i><i style="height:60%"></i><i style="height:90%"></i><i class="cur" style="height:40%"></i><i class="fut"></i><i class="fut"></i><i class="fut"></i><i class="fut"></i></div><div class="monl"><span>Apr</span><span>Dec</span><span>Mar</span></div></div></div>
+        <div class="pc-f"><span>Counted by the portal</span></div></div>
+      <div class="pc"><div class="pc-top"><span class="goal">Scale certification</span><span class="chip g">On track</span></div>
+        <div class="pc-b"><h5>ZED Bronze</h5><div class="big"><b>5</b><span>Bronze certificates issued</span></div>
+          <div><div class="prog"><span class="bg-g" style="width:83%"></span></div><div class="figs" style="margin-top:6px"><span><b>83%</b> of the year-to-date target</span></div><div class="figs"><span>Target to date <b>6</b></span><span>Year target <b>9</b></span></div></div>
+          <div class="items"><div class="it on"><span class="dot bg-g"></span><span class="n">Bronze certificates issued</span><b>5</b></div><div class="it"><span class="dot bg-n"></span><span class="n">Bronze conversion (certificates per pledge)</span><b>13.89%</b></div><div class="it"><span class="dot bg-r"></span><span class="n">Average days from application to certificate</span><b>1 days</b></div></div></div>
+        <div class="pc-f"><span>Owner: A. Sharma</span></div></div>
+      <div class="pc"><div class="pc-top"><span class="goal">Scale certification</span><span class="chip r">Behind</span></div>
+        <div class="pc-b"><h5>Cases closed within TAT</h5><div class="big"><b>71%</b><span>achieved this year</span></div>
+          <div><div class="prog"><span class="bg-r" style="width:74%"></span></div><div class="figs" style="margin-top:6px"><span><b>74%</b> of the year-to-date target</span></div><div class="figs"><span>Target to date <b>95%</b></span><span>Year target <b>95%</b></span></div></div>
+          <div><div class="mon"><i style="height:70%"></i><i style="height:75%"></i><i style="height:72%"></i><i style="height:68%"></i><i style="height:70%"></i><i style="height:74%"></i><i style="height:71%"></i><i class="cur" style="height:69%"></i><i class="fut"></i><i class="fut"></i><i class="fut"></i><i class="fut"></i></div><div class="monl"><span>Apr</span><span>Dec</span><span>Mar</span></div></div></div>
+        <div class="pc-f"><span>Counted by the portal</span><span>Owner: R. Iyer</span></div></div>
+    </div>
+    <p class="help" style="margin-top:10px">Indicators that are not counted now show "No figure yet" in place of the big figure and a grey note at the foot.</p>
+  </div></div>
+
+  <h3 class="sec" id="d-mom">5. MoM / ATR tab</h3>
+  <div class="why"><b>Today:</b> meetings are grey rows inside one long table, with Add action item / Edit / Remove as small text links, and the filters and the Add meeting button sit loose above the tiles.
+    <ol><li>Same filter bar as the other tabs, with <b>Add meeting</b> at its right.</li>
+    <li>Tiles as on the Scorecard (coloured edge); Overdue in red.</li>
+    <li>Each meeting is its <b>own card</b>: a date block, the title, attendees and notes, counts (open, overdue), and dark buttons <b>Add action item</b>, <b>Edit</b>, and a red bin.</li>
+    <li>Its action items sit in a teal-head table inside the card; an overdue row has a red edge and "Overdue by 6 days"; the linked indicator's figure shows as a tag; <b>Edit</b> is a small dark button.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div class="fbar"><div class="f"><label>Meeting month</label><div class="sel" style="width:180px">All</div></div><div class="f"><label>Owner</label><div class="sel" style="width:180px">All</div></div><div class="f"><label>Status</label><div class="sel" style="width:170px">All</div></div><span class="clear">Clear filters</span><span style="margin-left:auto" class="btn dark"><svg class="ico"><use href="#i-plus"/></svg>Add meeting</span></div>
+    <div class="kpis"><div class="kpi"><div class="k">Action items</div><div class="v">9</div></div><div class="kpi"><div class="k">Open</div><div class="v">4</div></div><div class="kpi a"><div class="k">In progress</div><div class="v">2</div></div><div class="kpi g"><div class="k">Closed</div><div class="v">3</div></div><div class="kpi r"><div class="k">Overdue</div><div class="v">2</div></div></div>
+    <div class="card mtg">
+      <div class="card-h"><div class="date"><b>05</b><span>Dec</span></div>
+        <div class="t"><b>Monthly review: ZED certification</b><small>Attendees: Joint Secretary (MSME), Director (ZED), QCI ZED team</small><small>Review of Bronze pledges and certification pace in Q3.</small></div>
+        <div class="right"><span class="chip">3 open</span><span class="chip r">1 overdue</span><span class="btn dark sm"><svg class="ico"><use href="#i-plus"/></svg>Add action item</span><span class="btn dark sm"><svg class="ico"><use href="#i-edit"/></svg>Edit</span><span class="ib red" title="Remove meeting"><svg class="ico"><use href="#i-bin"/></svg></span></div></div>
+      <div class="card-b flush"><table>
+        <thead><tr><th style="width:18%">Agenda</th><th style="width:28%">Action</th><th>Owners</th><th>Deadline</th><th style="width:20%">ATR</th><th>Status</th><th style="width:70px"></th></tr></thead>
+        <tbody>
+          <tr class="late"><td>Bronze pledges in Maharashtra</td><td>Hold state camps in Pune and Nagpur<div style="margin-top:4px"><span class="tag">Bronze pledges: 36 of 40</span> <span class="chip g">On track</span></div></td><td>A. Sharma<small>R. Iyer</small></td><td>6 Dec 2026<small style="color:#b3261e;font-weight:700">Overdue by 6 days</small></td><td class="notset">No ATR yet</td><td><span class="chip">Open</span></td><td><span class="btn xs dark">Edit</span></td></tr>
+          <tr><td>Silver onsite backlog</td><td>Allot the two pending Silver onsite assessments</td><td>R. Iyer</td><td>20 Dec 2026</td><td>One allotted on 10 Dec; the other on Monday.<small>R. Iyer, 10 Dec</small></td><td><span class="chip a">In progress</span></td><td><span class="btn xs dark">Edit</span></td></tr>
+          <tr><td>Feedback rating</td><td>Share the November rating with the agencies</td><td>A. Sharma</td><td>8 Dec 2026</td><td>Sent on 7 Dec.<small>A. Sharma, 7 Dec</small></td><td><span class="chip g">Closed</span></td><td><span class="btn xs dark">Edit</span></td></tr>
+        </tbody></table></div>
+    </div>
+    <div class="card mtg"><div class="card-h"><div class="date"><b>14</b><span>Nov</span></div><div class="t"><b>Incentives review</b><small>Attendees: Director (ZED), Finance</small></div><div class="right"><span class="btn dark sm"><svg class="ico"><use href="#i-plus"/></svg>Add action item</span><span class="btn dark sm"><svg class="ico"><use href="#i-edit"/></svg>Edit</span><span class="ib red"><svg class="ico"><use href="#i-bin"/></svg></span></div></div>
+      <div class="empty" style="padding:16px">No action items yet. <b style="display:inline;font-size:13px;color:#1f5f62">Add action item</b></div></div>
+  </div></div>
+
+  <h3 class="sec" id="d-panels">6. Dashboard side panels (right side, as History)</h3>
+  <div class="why"><b>Today:</b> the panels are plain lists with a white head and form fields stacked one after another.
+    <ol><li>Every panel gets the <b>teal head</b> (title, what it is under it, close), body in <b>numbered boxes</b> and a fixed foot with the buttons (Remove on the left in red).</li>
+    <li><b>Notes and actions</b>: a month timeline; the action in a tinted box. <b>Open action items</b>: one card per item, overdue with a red edge, and <b>Go to MoM / ATR</b> at the foot.</li>
+    <li><b>Action item</b> form: What (agenda, action, indicator), Who and when (owners as tick chips, deadline, status as a 3-way switch), ATR. Removing asks in a small confirm box.</li></ol></div>
+  <div class="frame">
+    <div class="dpair">
+      <div class="drawer"><div class="dh"><div class="tt"><b>Bronze pledges</b><span>Notes and actions · FY 2026-27</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+        <div class="db"><div class="tl">
+          <div class="tli"><b>November 2026</b> <span class="pill">A. Sharma, 3 Dec</span><p>Pledges dipped in Maharashtra after the portal change.</p><div class="act"><b>Action:</b> State camps in Pune and Nagpur in December.</div></div>
+          <div class="tli"><b>October 2026</b> <span class="pill">A. Sharma, 4 Nov</span><p>On plan; Diwali week slower.</p></div>
+        </div></div>
+        <div class="df"><span class="btn light">Close</span></div></div>
+      <div class="drawer"><div class="dh"><div class="tt"><b>Bronze pledges</b><span>Open action items · 2</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+        <div class="db">
+          <div class="ai late"><div style="display:flex;justify-content:space-between;gap:8px"><small>5 Dec 2026 · Monthly review: ZED certification</small><span class="chip">Open</span></div><h6>Bronze pledges in Maharashtra</h6><div style="font-size:13px">Hold state camps in Pune and Nagpur</div>
+            <dl class="dl"><dt>Owners</dt><dd>A. Sharma, R. Iyer</dd><dt>Deadline</dt><dd>6 Dec 2026 · <b style="color:#b3261e">Overdue by 6 days</b></dd><dt>ATR</dt><dd class="notset">No ATR yet</dd></dl></div>
+          <div class="ai"><div style="display:flex;justify-content:space-between;gap:8px"><small>14 Nov 2026 · Incentives review</small><span class="chip a">In progress</span></div><h6>Pledge drive with DICs</h6><div style="font-size:13px">Write to the DICs of the five low states</div>
+            <dl class="dl"><dt>Owners</dt><dd>A. Sharma</dd><dt>Deadline</dt><dd>31 Dec 2026</dd><dt>ATR</dt><dd>Letters sent to three DICs.</dd></dl></div>
+        </div>
+        <div class="df"><span class="left help" style="align-self:center">Items are changed on the MoM / ATR tab.</span><span class="btn dark">Go to MoM / ATR</span></div></div>
+    </div>
+    <div class="dpair" style="margin-top:24px">
+      <div class="drawer"><div class="dh"><div class="tt"><b>Add meeting</b><span>Minutes of the review meeting</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+        <div class="db"><div class="fs"><div class="fst"><span class="n">1</span>Meeting</div>
+          <div class="two"><div class="fld"><span class="lbl">Meeting date</span><div class="inp">05-12-2026</div></div><div class="fld"><span class="lbl">Title</span><div class="inp">Monthly review: ZED certification</div></div></div>
+          <div class="fld"><span class="lbl">Attendees</span><div class="ta">Joint Secretary (MSME), Director (ZED), QCI ZED team</div></div></div>
+          <div class="fs"><div class="fst"><span class="n">2</span>Notes</div><div class="fld"><div class="ta" style="min-height:90px">Review of Bronze pledges and certification pace in Q3.</div><span class="help">Up to 4,000 characters. Action items are added after saving.</span></div></div></div>
+        <div class="df"><span class="btn light">Cancel</span><span class="btn dark">Save meeting</span></div></div>
+      <div class="drawer"><div class="dh"><div class="tt"><b>Edit action item</b><span>5 Dec 2026 · Monthly review: ZED certification</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+        <div class="db">
+          <div class="fs"><div class="fst"><span class="n">1</span>What</div>
+            <div class="fld"><span class="lbl">Agenda</span><div class="ta" style="min-height:40px">Bronze pledges in Maharashtra</div></div>
+            <div class="fld"><span class="lbl">Action</span><div class="ta" style="min-height:48px">Hold state camps in Pune and Nagpur</div></div>
+            <div class="fld"><span class="lbl">Indicator it is about (optional)</span><div class="sel">Grow registrations and pledges · Bronze pledges</div></div></div>
+          <div class="fs"><div class="fst"><span class="n">2</span>Who and when</div>
+            <div class="fld"><span class="lbl">Owners</span><div class="owners"><span class="ochip on"><span class="ck on"></span>A. Sharma</span><span class="ochip on"><span class="ck on"></span>R. Iyer</span><span class="ochip"><span class="ck"></span>M. Khan</span><span class="ochip"><span class="ck"></span>Finance cell</span></div></div>
+            <div class="two"><div class="fld"><span class="lbl">Deadline</span><div class="inp">06-12-2026</div></div><div class="fld"><span class="lbl">Status</span><div class="seg"><span class="on">Open</span><span>In progress</span><span>Closed</span></div></div></div></div>
+          <div class="fs"><div class="fst"><span class="n">3</span>Action Taken Report (ATR)</div><div class="fld"><div class="ta"></div></div></div></div>
+        <div class="df"><span class="btn red left"><svg class="ico"><use href="#i-bin"/></svg>Remove</span><span class="btn light">Cancel</span><span class="btn dark">Save</span></div></div>
+    </div>
+    <div style="margin-top:24px"><div class="confirm"><div class="cb"><span class="ci">!</span><div><b style="font-size:15.5px">Remove this meeting?</b><p style="margin:6px 0 0;font-size:13px;line-height:1.45">"Monthly review: ZED certification" and its 3 action items are removed. This cannot be undone.</p></div></div><div class="df"><span class="btn light">Cancel</span><span class="btn red">Remove</span></div></div></div>
+  </div>
+
+  <!-- ======================= TARGETS ======================= -->
+  <h2 class="part">MIS Targets (/staff/mis-targets)</h2>
+
+  <h3 class="sec" id="t-head">7. Page head, set-up progress and tabs</h3>
+  <div class="why"><b>Today:</b> the set-up strip is a row of small pills with ○ marks; the tabs are the same pills as on the dashboard.
+    <ol><li>Set-up becomes a card: "0 of 4 done" with a progress bar, then <b>four numbered steps</b>, each with what is left and a button to its tab. It still hides once all four are done.</li>
+    <li>Tabs as on the dashboard (white bar, underline, counts).</li>
+    <li>Head buttons get icons; the two uploads sit together.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div class="ph"><div><div class="crumb">Home › <b>MIS Targets</b></div><h1>MIS Targets</h1><div class="subt">Goals, indicators, owners and targets of the MIS dashboard</div></div>
+      <div class="btns"><span class="btn dark"><svg class="ico"><use href="#i-up"/></svg>Upload targets (Excel)</span><span class="btn dark"><svg class="ico"><use href="#i-up"/></svg>Upload values (Excel)</span><span class="btn dark"><svg class="ico"><use href="#i-dash"/></svg>MIS Dashboard</span></div></div>
+    <div class="setup">
+      <div class="intro"><b>Set up the MIS</b><div class="meter"><span style="width:25%"></span></div><small>1 of 4 done · FY 2026-27</small></div>
+      <div class="step"><span class="no">1</span><div><b>Set the targets</b><small>0 of 34 indicators have a target</small><span class="btn xs dark">Targets grid</span></div></div>
+      <div class="step done"><span class="no">✓</span><div><b>Add the owners</b><small>3 owners added</small><span class="btn xs ghost">Owners</span></div></div>
+      <div class="step"><span class="no">3</span><div><b>Set the freeze day</b><small>The day each month is kept as it is</small><span class="btn xs dark">Snapshot settings</span></div></div>
+      <div class="step"><span class="no">4</span><div><b>Freeze the first month</b><small>No month frozen yet</small><span class="btn xs dark">Freeze a month</span></div></div>
+    </div>
+    <div class="vtabs"><span class="vtab on">Indicators <span class="cnt">34</span></span><span class="vtab">Targets grid</span><span class="vtab">Programme cards <span class="cnt">2</span></span><span class="vtab">Goals <span class="cnt">14</span></span><span class="vtab">Owners <span class="cnt">3</span></span><span class="vtab">Monthly snapshot and mail</span></div>
+  </div></div>
+
+  <h3 class="sec" id="t-ind">8. Indicators tab</h3>
+  <div class="why"><b>Today:</b> Edit / Targets / Notes are three text links squeezed in the last column; the target column only says "National"; owner shows "–"; RAG limits are a sentence; "Counted" shows odd words like "Bronze conversion" in place of a unit; empty goals (Lean, SAMAR, …) take a row each.
+    <ol><li>A toolbar: search by name or code, a goal filter, "Show off" switch and <b>Add indicator</b>.</li>
+    <li>Indicator: name with its code as a tag. How counted: a coloured tag (portal / owner) and the unit.</li>
+    <li>Target: National / Per state and <b>this year's target</b> (or <i>Not set</i> in amber). Owner: name or <i>No owner</i> in amber.</li>
+    <li>RAG limits as a small three-colour strip with the numbers, and "Higher / Lower is better".</li>
+    <li>Status as On / Off chip. Actions as small dark buttons <b>Edit</b>, <b>Targets</b>, <b>Notes</b> (or <b>Values</b> for an owner-entered one).</li>
+    <li>Goal rows carry the count and a small <b>Add indicator</b> button; goals with no indicators are listed in one line at the foot.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div class="card">
+      <div class="card-h"><h4>Indicators</h4><span class="hint">34 indicators in 10 goals</span>
+        <div class="right"><div class="inp search"><svg class="ico" style="margin-right:6px;color:#6f8487"><use href="#i-search"/></svg>Search name or code</div><div class="sel" style="width:190px">All goals</div><span class="btn dark"><svg class="ico"><use href="#i-plus"/></svg>Add indicator</span></div></div>
+      <div class="card-b flush"><table>
+        <thead><tr><th style="width:24%">Indicator</th><th>How counted</th><th>Target FY 2026-27</th><th>Owner</th><th style="width:170px">RAG limits</th><th>Status</th><th style="width:220px"></th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="7"><span class="gn">Grow registrations and pledges</span><span class="gs">2 indicators</span><span class="gr"><span class="btn xs ghost"><svg class="ico" style="width:12px;height:12px"><use href="#i-plus"/></svg>Add indicator</span></span></td></tr>
+          <tr><td><b>MSME registrations</b><div style="margin-top:3px"><span class="tag code">REG</span></div></td><td><span class="tag sys">Counted by the portal</span><small>Number</small></td><td>National<small style="color:#9a5f0b;font-weight:600">Not set</small></td><td style="color:#9a5f0b;font-weight:600">No owner</td>
+            <td><div class="ragbar" style="height:18px;font-size:11px"><span class="bg-r" style="flex:80">&lt;80</span><span class="bg-a" style="flex:20;color:#3a2600">80</span><span class="bg-g" style="flex:30">100+</span></div><small>Higher is better</small></td><td><span class="chip g">On</span></td>
+            <td><div class="row-acts"><span class="btn xs dark"><svg class="ico" style="width:12px;height:12px"><use href="#i-edit"/></svg>Edit</span><span class="btn xs dark"><svg class="ico" style="width:12px;height:12px"><use href="#i-target"/></svg>Targets</span><span class="btn xs dark"><svg class="ico" style="width:12px;height:12px"><use href="#i-note"/></svg>Notes</span></div></td></tr>
+          <tr><td><b>Bronze pledges</b><div style="margin-top:3px"><span class="tag code">PLEDGE</span></div></td><td><span class="tag sys">Counted by the portal</span><small>Number</small></td><td>National<small><b style="color:#17373b">40</b> for the year</small></td><td>A. Sharma<small>Director (ZED)</small></td>
+            <td><div class="ragbar" style="height:18px;font-size:11px"><span class="bg-r" style="flex:80">&lt;80</span><span class="bg-a" style="flex:20;color:#3a2600">80</span><span class="bg-g" style="flex:30">100+</span></div><small>Higher is better</small></td><td><span class="chip g">On</span></td>
+            <td><div class="row-acts"><span class="btn xs dark">Edit</span><span class="btn xs dark">Targets</span><span class="btn xs dark">Notes</span></div></td></tr>
+          <tr class="grp"><td colspan="7"><span class="gn">Finance</span><span class="gs">2 indicators</span><span class="gr"><span class="btn xs ghost">+ Add indicator</span></span></td></tr>
+          <tr><td><b>Expenditure (agencies and consultant organisations)</b><div style="margin-top:3px"><span class="tag code">EXPENDITURE_INR</span></div></td><td><span class="tag sys">Counted by the portal</span><small>Rupees (₹)</small></td><td>National<small style="color:#9a5f0b;font-weight:600">Not set</small></td><td style="color:#9a5f0b;font-weight:600">No owner</td>
+            <td><div class="ragbar" style="height:18px;font-size:11px"><span class="bg-g" style="flex:100">≤100</span><span class="bg-a" style="flex:20;color:#3a2600">120</span><span class="bg-r" style="flex:30">&gt;120</span></div><small>Lower is better</small></td><td><span class="chip g">On</span></td>
+            <td><div class="row-acts"><span class="btn xs dark">Edit</span><span class="btn xs dark">Targets</span><span class="btn xs dark">Notes</span></div></td></tr>
+          <tr class="grp"><td colspan="7"><span class="gn">Outreach</span><span class="gs">1 indicator</span><span class="gr"><span class="btn xs ghost">+ Add indicator</span></span></td></tr>
+          <tr><td><b>Awareness events held</b><div style="margin-top:3px"><span class="tag code">AWARENESS_EVENTS</span></div></td><td><span class="tag own">Entered by the owner</span><small>Number</small></td><td>Per state<small style="color:#9a5f0b;font-weight:600">Not set</small></td><td>M. Khan<small>No login · gets the mail link</small></td>
+            <td><div class="ragbar" style="height:18px;font-size:11px"><span class="bg-r" style="flex:80">&lt;80</span><span class="bg-a" style="flex:20;color:#3a2600">80</span><span class="bg-g" style="flex:30">100+</span></div><small>Higher is better</small></td><td><span class="chip g">On</span></td>
+            <td><div class="row-acts"><span class="btn xs dark">Edit</span><span class="btn xs dark">Targets</span><span class="btn xs dark">Values</span></div></td></tr>
+        </tbody></table></div>
+      <div class="card-f">Goals with no indicators: Lean, SAMAR, Gunvatta Pathshala, Partnerships. <b style="color:#1f5f62">Add indicator</b></div>
+    </div>
+  </div></div>
+
+  <h3 class="sec" id="t-grid">9. Targets grid tab</h3>
+  <div class="why"><b>Today:</b> heading, filters and the Save button share one line and wrap; the split is a row of radio buttons; the Save button sits far from the rows changed.
+    <ol><li>Filter bar as everywhere (year, state, split as a 3-way switch) and the hint as an info line.</li>
+    <li>Changed cells get an amber edge; a <b>dark save bar</b> sticks to the bottom of the card: "3 rows changed · Discard · Save 3 changed".</li>
+    <li>Rows of the other scope are greyed with "Set with Per state" written under the name, as today.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div class="card">
+      <div class="card-h"><h4>Targets grid</h4>
+        <div class="right"><div class="f"><label>Financial year</label><div class="sel" style="width:160px">FY 2026-27</div></div><div class="f"><label>State</label><div class="sel" style="width:240px">All India (national targets)</div></div><div class="f"><label>Split</label><div class="seg"><span>Year</span><span class="on">Quarters</span><span>Months</span></div></div></div></div>
+      <div class="ban info" style="margin:12px 18px 12px">National indicators are set with All India chosen, state-wise ones with their state chosen; the other rows are shown for reference. Empty a row to remove its target.</div>
+      <div class="card-b flush"><table>
+        <thead><tr><th style="width:32%">Indicator</th><th class="num">Year</th><th class="num">Q1 Apr–Jun</th><th class="num">Q2 Jul–Sep</th><th class="num">Q3 Oct–Dec</th><th class="num">Q4 Jan–Mar</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="6"><span class="gn">Grow registrations and pledges</span></td></tr>
+          <tr class="dirty"><td><b>MSME registrations</b><small>Number · Higher is better</small></td><td class="num"><b>120</b></td><td><div class="grid-in ch">30</div></td><td><div class="grid-in ch">30</div></td><td><div class="grid-in ch">30</div></td><td><div class="grid-in ch">30</div></td></tr>
+          <tr><td><b>Bronze pledges</b><small>Number · Higher is better</small></td><td class="num"><b>40</b></td><td><div class="grid-in">10</div></td><td><div class="grid-in">10</div></td><td><div class="grid-in">10</div></td><td><div class="grid-in">10</div></td></tr>
+          <tr class="grp"><td colspan="6"><span class="gn">Outreach</span></td></tr>
+          <tr class="off"><td><b>Awareness events held</b><small>Number · Set with a state chosen (per state)</small></td><td class="num">–</td><td colspan="4"></td></tr>
+        </tbody></table></div>
+      <div class="savebar"><span class="grow"><b>1 row changed</b> · nothing is saved until you press Save</span><span class="btn light sm">Discard</span><span class="btn sm" style="background:#fff;color:#17373b">Save 1 changed</span></div>
+    </div>
+  </div></div>
+
+  <h3 class="sec" id="t-cards">10. Programme cards tab (setting up the cards)</h3>
+  <div class="why"><b>Today:</b> a table whose Indicators column is a long comma list, and a form with a separate Headline drop-down below a long tick list.
+    <ol><li>The Indicators column shows tags (headline first, marked ★).</li>
+    <li>The card form: indicators <b>grouped by goal with a search box</b>; each ticked one has a "Headline" radio beside it (no separate drop-down); one on another card shows "on the card …" and cannot be ticked.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div class="card"><div class="card-h"><h4>Programme cards</h4><span class="hint">An indicator on no card is shown on the dashboard as a card of its own.</span><div class="right"><span class="btn dark"><svg class="ico"><use href="#i-plus"/></svg>Add card</span></div></div>
+      <div class="card-b flush"><table><thead><tr><th style="width:70px">Order</th><th>Card</th><th>Category</th><th style="width:42%">Indicators</th><th>Status</th><th style="width:80px"></th></tr></thead>
+        <tbody><tr><td>1</td><td><b>ZED Silver Assessment</b><div style="margin-top:3px"><span class="tag code">ZED_SILVER</span></div></td><td>ZED</td><td><span class="tag" style="background:#e3eff0;color:#1f5f62">★ Silver certificates issued</span> <span class="tag">Silver: new applications</span> <span class="tag">Silver: onsite scheduled</span> <span class="tag">Silver: onsite completed</span> <span class="tag">Silver: NC raised</span> <span class="tag">Silver: rejected</span></td><td><span class="chip g">On</span></td><td><span class="btn xs dark">Edit</span></td></tr></tbody></table></div></div>
+  </div></div>
+
+  <h3 class="sec" id="t-goals">11. Goals tab</h3>
+  <div class="why">Same card and table; code as a tag; the indicator count as a pill; empty goals flagged "No indicators"; actions as small dark buttons <b>Edit</b> and <b>Add indicator</b>.</div>
+  <div class="frame"><div class="page">
+    <div class="card"><div class="card-h"><h4>Goals</h4><span class="hint">Shown on the dashboard in this order; empty goals are hidden there</span><div class="right"><span class="btn dark"><svg class="ico"><use href="#i-plus"/></svg>Add goal</span></div></div>
+      <div class="card-b flush"><table><thead><tr><th style="width:70px">Order</th><th>Goal</th><th>Code</th><th>Indicators</th><th>Status</th><th style="width:220px"></th></tr></thead>
+        <tbody><tr><td>1</td><td><b>Grow registrations and pledges</b></td><td><span class="tag code">GROW</span></td><td><span class="pill">2</span></td><td><span class="chip g">On</span></td><td><div class="row-acts"><span class="btn xs dark">Edit</span><span class="btn xs dark">Add indicator</span></div></td></tr>
+        <tr><td>11</td><td><b>Lean</b></td><td><span class="tag code">LEAN</span></td><td><span class="chip a plain">No indicators</span></td><td><span class="chip g">On</span></td><td><div class="row-acts"><span class="btn xs dark">Edit</span><span class="btn xs dark">Add indicator</span></div></td></tr></tbody></table></div></div>
+  </div></div>
+
+  <h3 class="sec" id="t-owners">12. Owners tab</h3>
+  <div class="why">The note becomes an info banner; each owner gets initials, name and designation; the login column says "Portal login ZEDV4MA01 → My Targets" or "No login → monthly mail link"; e-mail and mobile in full (signed-in page); indicators as a pill; <b>Edit</b> as a dark button.</div>
+  <div class="frame"><div class="page">
+    <div class="card"><div class="card-h"><h4>Owners</h4><span class="hint">3 owners</span><div class="right"><span class="btn dark"><svg class="ico"><use href="#i-plus"/></svg>Add owner</span></div></div>
+      <div class="ban info" style="margin:12px 18px">An owner with a portal login gets My Targets; one without a login gets the monthly mail and an editor enters its values here.</div>
+      <div class="card-b flush"><table><thead><tr><th>Owner</th><th>Portal login</th><th>E-mail</th><th>Mobile</th><th>Indicators</th><th>Status</th><th style="width:80px"></th></tr></thead>
+        <tbody><tr><td><div class="who"><span class="av">AS</span><div><b>A. Sharma</b><small>Director (ZED)</small></div></div></td><td><span class="tag code">ZEDV4MA01</span><small>Uses My Targets</small></td><td>a.sharma@example.gov.in</td><td>9876543210</td><td><span class="pill">4</span></td><td><span class="chip g">On</span></td><td><span class="btn xs dark">Edit</span></td></tr>
+        <tr><td><div class="who"><span class="av">MK</span><div><b>M. Khan</b><small>State coordinator</small></div></div></td><td><span class="tag">No login</span><small>Gets the monthly mail link</small></td><td>m.khan@example.org</td><td>9123456780</td><td><span class="pill">1</span></td><td><span class="chip g">On</span></td><td><span class="btn xs dark">Edit</span></td></tr></tbody></table></div></div>
+  </div></div>
+
+  <h3 class="sec" id="t-snap">13. Monthly snapshot and mail tab</h3>
+  <div class="why"><b>Today:</b> three boxes of different heights, then two plain tables, then owner links with its own settings row.
+    <ol><li>Top row of <b>three equal cards</b>: Snapshot and mail settings, Freeze a month, Owner links settings, each with its button in the card foot.</li>
+    <li>Below, <b>Snapshots</b> and <b>Owner links</b> as cards with teal-head tables; "Sent / Not sent yet" as chips; Send now / Send again as small dark buttons; an expired link greyed.</li></ol></div>
+  <div class="frame"><div class="page">
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px">
+      <div class="card" style="margin:0;display:flex;flex-direction:column"><div class="card-h"><h4><svg class="ico"><use href="#i-snow"/></svg>Snapshot and mail</h4></div><div class="card-b" style="flex:1">
+        <div class="fld"><span class="lbl">Day of the month the previous month is frozen (1 to 28)</span><div class="inp" style="width:110px">5</div></div>
+        <label style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="switch"></span>Send the monthly mail to the owners (after the snapshot)</label>
+        <p class="help" style="margin:10px 0 0">The mail text is in Admin → Email Templates → MIS.</p></div><div class="df"><span class="btn dark sm">Save settings</span></div></div>
+      <div class="card" style="margin:0;display:flex;flex-direction:column"><div class="card-h"><h4><svg class="ico"><use href="#i-snow"/></svg>Freeze a month now</h4></div><div class="card-b" style="flex:1">
+        <p class="help" style="margin:0 0 10px">A past month without a snapshot: its figures are kept as they are now. No mail is sent.</p>
+        <div class="fld"><span class="lbl">Month</span><div class="sel">November 2026</div></div></div><div class="df"><span class="btn dark sm">Freeze now</span></div></div>
+      <div class="card" style="margin:0;display:flex;flex-direction:column"><div class="card-h"><h4><svg class="ico"><use href="#i-mail"/></svg>Owner links</h4></div><div class="card-b" style="flex:1">
+        <label style="display:flex;gap:10px;align-items:center;font-size:13px;margin-bottom:10px"><span class="switch"></span>Send the links every month</label>
+        <div class="two"><div class="fld"><span class="lbl">From day of the month</span><div class="inp">6</div></div><div class="fld"><span class="lbl">Link works for (days)</span><div class="inp">10</div></div></div></div><div class="df"><span class="btn ghost sm">Save settings</span><span class="btn dark sm">Send this month's links now</span></div></div>
+    </div>
+    <div class="two-col">
+      <div class="card"><div class="card-h"><h4>Snapshots</h4><span class="hint">frozen months</span></div><div class="card-b flush"><table><thead><tr><th>Month</th><th>Frozen on</th><th>Frozen by</th><th>Mail sent on</th></tr></thead><tbody>
+        <tr><td><b>November 2026</b></td><td>05-12-2026, 2:00 AM</td><td>System</td><td>05-12-2026, 2:05 AM</td></tr><tr><td><b>October 2026</b></td><td>05-11-2026, 2:00 AM</td><td>System</td><td class="notset">Not sent</td></tr></tbody></table></div></div>
+      <div class="card"><div class="card-h"><h4>Owners who get a link</h4><span class="hint">this month: December 2026</span></div><div class="card-b flush"><table><thead><tr><th>Owner</th><th>This month</th><th style="width:110px"></th></tr></thead><tbody>
+        <tr><td><b>M. Khan</b><small>m.khan@example.org</small></td><td><span class="chip g">Sent 6 Dec</span></td><td><span class="btn xs dark">Send again</span></td></tr><tr><td><b>Finance cell</b><small>finance@example.org</small></td><td><span class="chip">Not sent yet</span></td><td><span class="btn xs dark">Send now</span></td></tr></tbody></table></div></div>
+    </div>
+    <div class="card"><div class="card-h"><h4>Links sent</h4></div><div class="card-b flush"><table><thead><tr><th>Month</th><th>Owner</th><th>Sent on</th><th>Works until</th><th>Last used</th></tr></thead><tbody>
+      <tr><td>December 2026</td><td>M. Khan<small>m.khan@example.org</small></td><td>06-12-2026, 9:00 AM<small>System</small></td><td>16-12-2026</td><td>07-12-2026, 11:20 AM</td></tr>
+      <tr class="off"><td>November 2026</td><td>M. Khan</td><td>06-11-2026, 9:00 AM</td><td>16-11-2026 <span class="chip plain">Expired</span></td><td class="notset">Not used</td></tr></tbody></table></div></div>
+  </div></div>
+
+  <h3 class="sec" id="t-panels">14. MIS Targets side panels</h3>
+  <div class="why"><b>Today:</b> the indicator form is one long column of 14 fields; the RAG limits are two number boxes with a line of text; targets, values and uploads use plain stacked forms.
+    <ol><li><b>Edit indicator</b> in four numbered boxes: Basics · How it is counted (two option cards) · Target and owner · Status colours, with a <b>live colour strip</b> that redraws as the limits change.</li>
+    <li><b>Targets</b> panel: year picker in the head area, the targets set as a table with Change / Remove buttons, then "Set a target" in a box: split as a 3-way switch and the value boxes in a grid, the year total below.</li>
+    <li><b>Values and notes</b> (wide): two cards side by side, "Achieved per month" and "Note and action per month", each with its form on top and its list below; frozen months show a lock tag.</li>
+    <li><b>Upload</b> (targets and values): a 3-step bar (Download template → Check the file → Save), a drop box for the file, the summary as coloured counts and the row table with result chips.</li>
+    <li><b>Goal</b>, <b>Owner</b> and <b>Card</b> forms in the same boxes; On / Off as a switch.</li></ol></div>
+  <div class="frame">
+    <div class="dpair">
+      <div class="drawer"><div class="dh"><div class="tt"><b>Edit indicator</b><span>MSME registrations · REG</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+        <div class="db">
+          <div class="fs"><div class="fst"><span class="n">1</span>Basics</div><div class="fld"><span class="lbl">Goal</span><div class="sel">Grow registrations and pledges</div></div>
+            <div class="two"><div class="fld"><span class="lbl">Code (capital letters, digits and _)</span><div class="inp">REG</div></div><div class="fld"><span class="lbl">Order</span><div class="inp">1</div></div></div>
+            <div class="fld"><span class="lbl">Name</span><div class="inp">MSME registrations</div></div></div>
+          <div class="fs"><div class="fst"><span class="n">2</span>How it is counted</div><div class="opts"><div class="opt on"><span class="rd"></span><div><b>Counted by the portal</b><small>From the cases, every night</small></div></div><div class="opt"><span class="rd"></span><div><b>Entered by the owner</b><small>Each month, with a note</small></div></div></div>
+            <div class="fld" style="margin-top:10px"><span class="lbl">What the portal counts</span><div class="sel">MSME registrations</div><span class="help">Units registered in the period (by registration date).</span></div></div>
+          <div class="fs"><div class="fst"><span class="n">3</span>Target and owner</div><div class="fld"><span class="lbl">Target</span><div class="seg"><span class="on">National</span><span>Per state</span></div></div><div class="fld"><span class="lbl">Owner</span><div class="sel">A. Sharma</div></div></div>
+          <div class="fs"><div class="fst"><span class="n">4</span>Status colours (RAG)</div><div class="fld"><span class="lbl">Better when the figure is</span><div class="seg"><span class="on">Higher is better</span><span>Lower is better</span></div></div>
+            <div class="two"><div class="fld"><span class="lbl">Green from (%)</span><div class="inp">100</div></div><div class="fld"><span class="lbl">Amber from (%)</span><div class="inp">80</div></div></div>
+            <div class="ragbar"><span class="bg-r" style="flex:80">Behind</span><span class="bg-a" style="flex:20;color:#3a2600">Watch</span><span class="bg-g" style="flex:40">On track</span></div><div class="ragscale"><span>0%</span><span style="margin-left:52%">80%</span><span>100%+</span></div></div>
+          <label style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="switch"></span>On (shown on the dashboard)</label></div>
+        <div class="df"><span class="btn light">Cancel</span><span class="btn dark">Save</span></div></div>
+      <div class="drawer"><div class="dh"><div class="tt"><b>MSME registrations</b><span>Targets</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+        <div class="db">
+          <div class="fld" style="max-width:220px"><span class="lbl">Financial year</span><div class="sel">FY 2026-27</div></div>
+          <table><thead><tr><th>Scope</th><th>Split</th><th class="num">Year</th><th style="width:150px"></th></tr></thead><tbody><tr><td>All India</td><td>Quarters</td><td class="num"><b>120</b></td><td><div class="row-acts"><span class="btn xs dark">Change</span><span class="btn xs red">Remove</span></div></td></tr></tbody></table>
+          <div class="fs" style="background:#f7fbfb"><div class="fst"><span class="n">+</span>Set a target</div>
+            <div class="fld"><span class="lbl">Split</span><div class="seg"><span>Year</span><span class="on">Quarters</span><span>Months</span></div></div>
+            <div class="three" style="grid-template-columns:repeat(4,1fr)"><div class="fld"><span class="lbl">Q1 Apr–Jun</span><div class="inp">30</div></div><div class="fld"><span class="lbl">Q2 Jul–Sep</span><div class="inp">30</div></div><div class="fld"><span class="lbl">Q3 Oct–Dec</span><div class="inp">30</div></div><div class="fld"><span class="lbl">Q4 Jan–Mar</span><div class="inp">30</div></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px"><span>Year total: <b>120</b></span><span class="btn dark sm">Save target</span></div></div></div>
+        <div class="df"><span class="btn light">Close</span></div></div>
+    </div>
+    <div class="dwide" style="margin-top:24px"><div class="drawer"><div class="dh"><div class="tt"><b>Awareness events held</b><span>Values and notes · entered by the owner · per state</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+      <div class="db">
+        <div style="display:flex;gap:12px;align-items:flex-end"><div class="fld" style="width:200px;margin:0"><span class="lbl">Financial year</span><div class="sel">FY 2026-27</div></div><div class="ban info" style="margin:0;flex:1;padding:8px 12px">You are entering for the owner: the record shows your name.</div></div>
+        <div class="two-col">
+          <div class="fs"><div class="fst"><span class="n">1</span>Achieved per month</div>
+            <div class="three"><div class="fld"><span class="lbl">Month</span><div class="sel">November 2026</div></div><div class="fld"><span class="lbl">State</span><div class="sel">Kerala</div></div><div class="fld"><span class="lbl">Achieved</span><div class="inp">4</div></div></div>
+            <div class="fld"><span class="lbl">Remark</span><div class="inp">Two district camps</div></div>
+            <div class="fld"><span class="lbl">Proof (PDF, JPG or PNG, up to 5 MB; optional)</span><div class="drop" style="padding:10px">Choose a file</div></div>
+            <div style="text-align:right;margin-bottom:10px"><span class="btn dark sm">Save value</span></div>
+            <table><thead><tr><th>Month</th><th>State</th><th class="num">Achieved</th><th>Proof</th><th style="width:130px"></th></tr></thead><tbody>
+              <tr><td>Nov 2026</td><td>Kerala</td><td class="num">4</td><td><span class="tag">camps.pdf</span></td><td><div class="row-acts"><span class="btn xs dark">Change</span><span class="btn xs red">Remove</span></div></td></tr>
+              <tr class="off"><td>Oct 2026<small>🔒 Frozen</small></td><td>Kerala</td><td class="num">3</td><td>–</td><td></td></tr></tbody></table></div>
+          <div class="fs"><div class="fst"><span class="n">2</span>Note and action per month</div>
+            <div class="fld"><span class="lbl">Month</span><div class="sel" style="width:200px">November 2026</div></div>
+            <div class="fld"><span class="lbl">Note</span><div class="ta" style="min-height:44px"></div></div><div class="fld"><span class="lbl">Action</span><div class="ta" style="min-height:44px"></div></div>
+            <div style="text-align:right;margin-bottom:10px"><span class="btn dark sm">Save note</span></div>
+            <div class="tl"><div class="tli"><b>October 2026</b> <span class="pill">M. Khan, 4 Nov</span><p>Three camps held.</p><div class="act"><b>Action:</b> Two more in November.</div><span class="btn xs ghost" style="margin-top:6px">Change</span></div></div></div>
+        </div></div></div></div>
+    <div class="dwide" style="margin-top:24px"><div class="drawer"><div class="dh"><div class="tt"><b>Upload targets</b><span>Excel (.xlsx): nothing is saved while any row has an error</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+      <div class="db">
+        <div class="stepper"><div class="stp done"><span class="n">✓</span>Download the template</div><div class="stp on"><span class="n">2</span>Choose the filled-in file and check it</div><div class="stp"><span class="n">3</span>Save</div></div>
+        <div class="two-col">
+          <div class="fs"><div class="fst"><span class="n">1</span>Template</div><div style="display:flex;gap:10px"><div class="sel" style="width:170px">FY 2026-27</div><span class="btn ghost">Download template</span></div><p class="help" style="margin:8px 0 0">A row per active indicator (a state-wise one: per state) with the targets already set. Fill in the Year, or the four quarters, or the twelve months (not both); an empty row is left out.</p></div>
+          <div class="fs"><div class="fst"><span class="n">2</span>Your file</div><div class="drop"><b>mis-targets-2026-27.xlsx</b><br><span class="help">Choose another file</span></div><div style="text-align:right;margin-top:10px"><span class="btn dark sm">Check</span></div></div>
+        </div>
+        <div class="sum"><span style="background:#e3f3e9;color:#2e7d4f">12 new</span><span style="background:#fcf1dc;color:#9a5f0b">3 changed</span><span>18 the same</span><span>1 left out</span><span style="background:#fbe6e4;color:#b3261e">1 with errors</span></div>
+        <table><thead><tr><th style="width:60px">Row</th><th>Indicator</th><th>Financial year</th><th>State</th><th class="num">Year target</th><th>Result</th></tr></thead><tbody>
+          <tr><td>2</td><td><b>MSME registrations</b><small>REG</small></td><td>2026-27</td><td>–</td><td class="num">120<small>Quarters</small></td><td><span class="chip g">New</span></td></tr>
+          <tr class="late"><td>9</td><td><b>Awareness events held</b><small>AWARENESS_EVENTS</small></td><td>2026-27</td><td>–</td><td class="num">12</td><td><span class="chip r">Error</span><small style="color:#b3261e">A state-wise indicator needs a state.</small></td></tr></tbody></table></div>
+      <div class="df"><span class="left help" style="align-self:center">Fix the 1 row with an error and check again.</span><span class="btn light">Close</span><span class="btn dark" style="opacity:.5">Save all rows</span></div></div></div>
+    <div class="dpair" style="margin-top:24px">
+      <div class="drawer"><div class="dh"><div class="tt"><b>Edit card</b><span>Programme card on the dashboard</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+        <div class="db">
+          <div class="fs"><div class="fst"><span class="n">1</span>Card</div><div class="fld"><span class="lbl">Category (goal)</span><div class="sel">ZED</div></div><div class="two"><div class="fld"><span class="lbl">Code</span><div class="inp">ZED_SILVER</div></div><div class="fld"><span class="lbl">Order</span><div class="inp">1</div></div></div><div class="fld"><span class="lbl">Name</span><div class="inp">ZED Silver Assessment</div></div></div>
+          <div class="fs"><div class="fst"><span class="n">2</span>Indicators and headline</div><div class="inp" style="margin-bottom:10px"><svg class="ico" style="margin-right:6px;color:#6f8487"><use href="#i-search"/></svg>Search indicators</div>
+            <div class="lbl" style="margin-bottom:6px">ZED</div>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
+              <div style="display:flex;align-items:center;gap:10px"><span class="ck on"></span><span style="flex:1">Silver certificates issued</span><span class="opt on" style="padding:3px 9px;font-size:12px"><span class="rd" style="width:14px;height:14px"></span>Headline</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><span class="ck on"></span><span style="flex:1">Silver: new applications</span><span class="opt" style="padding:3px 9px;font-size:12px"><span class="rd" style="width:14px;height:14px"></span>Headline</span></div>
+              <div style="display:flex;align-items:center;gap:10px;color:#8a9a9c"><span class="ck dis"></span><span style="flex:1">Gold certificates issued<small>on the card ZED Gold Assessment</small></span></div></div></div>
+          <label style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="switch"></span>Shown on the dashboard</label></div>
+        <div class="df"><span class="btn red left">Remove</span><span class="btn light">Cancel</span><span class="btn dark">Save</span></div></div>
+      <div>
+        <div class="drawer"><div class="dh"><div class="tt"><b>Edit owner</b><span>A. Sharma</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+          <div class="db"><div class="fs"><div class="fst"><span class="n">1</span>Portal login</div><label style="display:flex;gap:10px;align-items:center;font-size:13px;margin-bottom:10px"><span class="switch"></span>Has a portal login (gets My Targets)</label><div class="fld"><span class="lbl">Portal login</span><div class="sel">ZEDV4MA01 · Master Admin</div></div></div>
+            <div class="fs"><div class="fst"><span class="n">2</span>Contact</div><div class="two"><div class="fld"><span class="lbl">Name</span><div class="inp">A. Sharma</div></div><div class="fld"><span class="lbl">Designation</span><div class="inp">Director (ZED)</div></div></div><div class="two"><div class="fld"><span class="lbl">E-mail</span><div class="inp">a.sharma@example.gov.in</div></div><div class="fld"><span class="lbl">Mobile</span><div class="inp">9876543210</div></div></div></div>
+            <label style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="switch"></span>On</label></div>
+          <div class="df"><span class="btn light">Cancel</span><span class="btn dark">Save</span></div></div>
+        <div class="drawer" style="margin-top:24px"><div class="dh"><div class="tt"><b>Add goal</b><span>A group of indicators on the dashboard</span></div><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></div>
+          <div class="db"><div class="fs"><div class="fst"><span class="n">1</span>Goal</div><div class="fld"><span class="lbl">Name</span><div class="inp">Lean</div></div><div class="two"><div class="fld"><span class="lbl">Code (capital letters, digits and _)</span><div class="inp">LEAN</div></div><div class="fld"><span class="lbl">Order</span><div class="inp">11</div></div></div></div>
+            <label style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="switch"></span>On (shown on the dashboard)</label></div>
+          <div class="df"><span class="btn light">Cancel</span><span class="btn dark">Save</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="why" style="margin-top:28px"><b>Also on the same look (no new design needed):</b> My Targets (the owners' page) uses the same Values and notes and Upload panels, so it picks up their new look; the PDF report is not changed. The public owner link page (/mis/enter) is not changed. All new words go to Admin → Texts.</div>
+</div>
+</body>
+</html>

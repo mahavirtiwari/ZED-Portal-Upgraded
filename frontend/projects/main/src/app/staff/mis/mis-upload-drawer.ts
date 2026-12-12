@@ -8,6 +8,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { SideDrawer } from '../side-drawer';
 import { saveBlob } from '../table-export';
 import { MisUploadApplied, MisUploadCheck, MisUploadRow, fyLabel } from './mis.api';
+import { MisUi } from './mis-ui';
 
 /**
  * 2026-12-05 (monthly Excel upload, migration 0141): the owner-entered values of many indicators and months in one .xlsx, in the right
@@ -19,16 +20,22 @@ import { MisUploadApplied, MisUploadCheck, MisUploadRow, fyLabel } from './mis.a
 @Component({
   selector: 'zed-mis-upload-drawer',
   imports: [SideDrawer, TextPipe, FormsModule],
+  hostDirectives: [MisUi],
   template: `
-    <zed-side-drawer id="mis-upload" [wide]="true"
+    <zed-side-drawer id="mis-upload" tone="teal" [wide]="true"
                      [title]="targets() ? ('Upload targets' | t: 'staff.mis.targetsUpload.title') : ('Upload monthly values' | t: 'staff.mis.upload.title')"
                      [subtitle]="'Excel (.xlsx): nothing is saved while any row has an error' | t: 'staff.mis.upload.subtitle'" (closed)="closed.emit()">
+      <ol class="mx-stepper" aria-hidden="true">
+        <li class="mx-stp" [class.done]="!!file() || !!report()" [class.on]="!file() && !report()"><span class="n">1</span>{{ 'Download the template' | t: 'staff.mis.upload.step1' }}</li>
+        <li class="mx-stp" [class.done]="!!report()" [class.on]="!!file() && !report()"><span class="n">2</span>{{ 'Check the file' | t: 'staff.mis.upload.step2Short' }}</li>
+        <li class="mx-stp" [class.done]="done()" [class.on]="!!report() && !done()"><span class="n">3</span>{{ 'Save all rows' | t: 'staff.mis.upload.saveButton' }}</li>
+      </ol>
       @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
       @if (message()) { <div class="alert" [class.alert-success]="done()" [class.alert-warning]="!done()" role="status">{{ message() }}</div> }
-      <ol class="mu-steps">
-        <li>
-          <b>{{ 'Download the template' | t: 'staff.mis.upload.step1' }}</b>
-          <div class="mu-row">
+      <div class="mx-two mu-steps">
+        <section class="mx-fs">
+          <div class="mx-fst"><span class="n">1</span>{{ 'Download the template' | t: 'staff.mis.upload.step1' }}</div>
+          <div class="mx-row">
             @if (targets()) {
               <label class="visually-hidden" for="mu-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
               <select id="mu-fy" class="form-select mu-month" [(ngModel)]="fy">
@@ -40,46 +47,52 @@ import { MisUploadApplied, MisUploadCheck, MisUploadRow, fyLabel } from './mis.a
                 @for (m of months; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
               </select>
             }
-            <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="template()">{{ 'Download template' | t: 'staff.mis.upload.templateButton' }}</button>
+            <button type="button" class="btn btn-primary mx-sm" [disabled]="busy()" (click)="template()"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>{{ 'Download template' | t: 'staff.mis.upload.templateButton' }}</button>
           </div>
           @if (targets()) {
-            <small class="mu-hint">{{ 'A row per active indicator (a state-wise one: per state) with the targets already set. Fill in the Year, or the four quarters, or the twelve months (not both); an empty row is left out.' | t: 'staff.mis.targetsUpload.templateHint' }}</small>
+            <p class="mx-help">{{ 'A row per active indicator (a state-wise one: per state) with the targets already set. Fill in the Year, or the four quarters, or the twelve months (not both); an empty row is left out.' | t: 'staff.mis.targetsUpload.templateHint' }}</p>
           } @else {
-            <small class="mu-hint">{{ 'A row per indicator (a state-wise one: per state) with the values already entered. Fill in Achieved; an empty Achieved leaves the row out.' | t: 'staff.mis.upload.templateHint' }}</small>
+            <p class="mx-help">{{ 'A row per indicator (a state-wise one: per state) with the values already entered. Fill in Achieved; an empty Achieved leaves the row out.' | t: 'staff.mis.upload.templateHint' }}</p>
           }
-        </li>
-        <li>
-          <b>{{ 'Choose the filled-in file and check it' | t: 'staff.mis.upload.step2' }}</b>
-          <div class="mu-row">
+        </section>
+        <section class="mx-fs">
+          <div class="mx-fst"><span class="n">2</span>{{ 'Choose the filled-in file and check it' | t: 'staff.mis.upload.step2' }}</div>
+          <label class="mu-drop" for="mu-file">
+            <svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6" /></svg>
+            <b>{{ file()?.name || ('Choose the .xlsx file' | t: 'staff.mis.upload.choose') }}</b>
             <input id="mu-file" type="file" class="form-control" accept=".xlsx" (change)="pick($any($event.target).files)" />
-            <button type="button" class="btn btn-outline-primary" [disabled]="!file() || busy()" (click)="check()">{{ 'Check' | t: 'staff.mis.upload.checkButton' }}</button>
-          </div>
-        </li>
-      </ol>
+          </label>
+          <div class="mx-end-row right"><button type="button" class="btn btn-primary mx-sm" [disabled]="!file() || busy()" (click)="check()">{{ 'Check' | t: 'staff.mis.upload.checkButton' }}</button></div>
+        </section>
+      </div>
       @if (report(); as r) {
-        <p class="mu-sum" data-summary>
-          {{ '{new} new, {changed} changed, {same} the same, {skipped} left out, {errors} with errors' | t: 'staff.mis.upload.summary' : { new: r.new, changed: r.changed, same: r.unchanged, skipped: r.skipped, errors: r.errors } }}
-        </p>
-        <table class="table table-zed mu-table">
+        <div class="mx-sum" data-summary role="status">
+          <span class="new"><b>{{ r.new }}</b> {{ 'new' | t: 'staff.mis.upload.sum.new' }}</span>
+          <span class="changed"><b>{{ r.changed }}</b> {{ 'changed' | t: 'staff.mis.upload.sum.changed' }}</span>
+          <span><b>{{ r.unchanged }}</b> {{ 'the same' | t: 'staff.mis.upload.sum.same' }}</span>
+          <span><b>{{ r.skipped }}</b> {{ 'left out' | t: 'staff.mis.upload.sum.skipped' }}</span>
+          <span class="error"><b>{{ r.errors }}</b> {{ 'with errors' | t: 'staff.mis.upload.sum.errors' }}</span>
+        </div>
+        <table class="table table-zed mx-table mu-table">
           <thead><tr>
-            <th>{{ 'Row' | t: 'staff.mis.upload.column.row' }}</th>
+            <th style="width: 60px">{{ 'Row' | t: 'staff.mis.upload.column.row' }}</th>
             <th>{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
             <th>{{ targets() ? ('Financial year' | t: 'staff.mis.filter.year') : ('Month' | t: 'staff.mis.column.month') }}</th>
             <th>{{ 'State' | t: 'staff.mis.column.state' }}</th>
             <th class="num">{{ targets() ? ('Year target' | t: 'staff.mis.targetsUpload.year') : ('Achieved' | t: 'staff.mis.column.achieved') }}</th>
-            <th>{{ 'Result' | t: 'staff.mis.upload.column.result' }}</th>
+            <th style="width: 30%">{{ 'Result' | t: 'staff.mis.upload.column.result' }}</th>
           </tr></thead>
           <tbody>
             @for (row of rows(); track row.row) {
-              <tr [attr.data-row]="row.row" [class.bad]="row.result === 'error'">
+              <tr [attr.data-row]="row.row" [class.late]="row.result === 'error'">
                 <td>{{ row.row }}</td>
-                <td>{{ row.values[3] || row.values[0] }}<small class="sub">{{ row.values[0] }}</small></td>
+                <td><b>{{ row.values[3] || row.values[0] }}</b><small class="sub">{{ row.values[0] }}</small></td>
                 <td>{{ row.values[1] }}</td>
                 <td>{{ row.values[4] || row.values[2] || '–' }}</td>
                 <td class="num">{{ row.values[5] || '–' }}@if (targets()) { <small class="sub">{{ splitText(row.values) }}</small> }</td>
                 <td>
-                  <span [class]="'chip ' + row.result">{{ resultText(row.result) }}</span>
-                  @for (e of row.errors; track $index) { <small class="sub bad">{{ e }}</small> }
+                  <span [class]="'mx-st chip ' + resultTone(row.result) + ' ' + row.result">{{ resultText(row.result) }}</span>
+                  @for (e of row.errors; track $index) { <small class="sub mx-late">{{ e }}</small> }
                   @for (n of row.notes; track $index) { <small class="sub">{{ n }}</small> }
                 </td>
               </tr>
@@ -87,31 +100,22 @@ import { MisUploadApplied, MisUploadCheck, MisUploadRow, fyLabel } from './mis.a
           </tbody>
         </table>
       }
-      <div drawer-foot class="mu-foot">
-        <button type="button" class="btn btn-outline-secondary" (click)="closed.emit()">{{ 'Close' | t: 'staff.mis.upload.closeButton' }}</button>
-        <button type="button" class="btn btn-primary" [disabled]="!canSave() || busy()" (click)="apply()">
+      <div drawer-foot class="mx-foot">
+        <button type="button" class="btn btn-light mx-btn" (click)="closed.emit()">{{ 'Close' | t: 'staff.mis.upload.closeButton' }}</button>
+        <button type="button" class="btn btn-primary mx-btn" [disabled]="!canSave() || busy()" (click)="apply()">
           {{ busy() ? ('Saving…' | t: 'staff.mis.mom.saving') : ('Save all rows' | t: 'staff.mis.upload.saveButton') }}</button>
       </div>
     </zed-side-drawer>
   `,
   styles: `
-    .mu-steps { margin: 0 0 12px; padding-left: 20px; font-size: 13px; color: #17373b; }
-    .mu-steps li { margin-bottom: 12px; }
-    .mu-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
-    .mu-row .form-control { flex: 1 1 260px; font-size: 13px; }
-    .mu-month { width: 180px; font-size: 13px; }
-    .mu-hint { display: block; font-size: 11.5px; color: #6f8487; }
-    .mu-sum { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #17373b; }
-    .mu-table { margin: 0; font-size: 12.5px; width: 100%; }
-    .mu-table td, .mu-table th { padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere; }
-    .mu-table .num { text-align: right; }
-    .mu-table tr.bad td { background: #fdf3f2; }
-    .sub { display: block; font-size: 11px; color: #6f8487; }
-    .sub.bad { color: #c0392b; font-weight: 600; }
-    .chip { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: #edf1f1; color: #4b6064; }
-    .chip.new, .chip.changed { background: #e3f3e9; color: #2e7d4f; }
-    .chip.error { background: #fbe6e4; color: #c0392b; }
-    .mu-foot { width: 100%; display: flex; justify-content: flex-end; gap: 10px; }
+    .mu-steps { margin: 0 0 14px; }
+    .mu-month { width: 190px; font-size: 13px; }
+    .mu-drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; padding: 16px 12px;
+      border: 2px dashed #b9cdcf; border-radius: 10px; background: #fff; font-size: 13px; color: #3d5559; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+    .mu-drop:hover, .mu-drop:focus-within { border-color: #24666b; background: #f3f9f9; }
+    .mu-drop .mx-ico { width: 26px; height: 26px; stroke: #24666b; }
+    .mu-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .mu-table { margin: 0; }
   `,
 })
 export class MisUploadDrawer implements OnInit {
@@ -168,6 +172,11 @@ export class MisUploadDrawer implements OnInit {
 
   ngOnInit(): void {
     this.fy = this.startFy() || this.fys()[0] || new Date().getFullYear();
+  }
+
+  /** 2026-12-12: the result chip's colour. */
+  protected resultTone(result: string): string {
+    return result === 'error' ? 'red' : result === 'new' || result === 'changed' ? 'green' : 'plain';
   }
 
   protected resultText(result: string): string {

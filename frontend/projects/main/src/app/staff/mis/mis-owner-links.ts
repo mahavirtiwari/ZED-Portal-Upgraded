@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { ConfirmService } from '../confirm-dialog';
 import { MIS_TARGETS_API, monthLabel } from './mis.api';
+import { MisUi } from './mis-ui';
 
 /** GET api/staff/mis-targets/owner-links (MisOwnerLinksController.LinksResponse). */
 export interface MisOwnerLinksResponse {
@@ -28,92 +29,95 @@ const API = `${MIS_TARGETS_API}/owner-links`;
 @Component({
   selector: 'zed-mis-owner-links',
   imports: [TextPipe, FormsModule, DatePipe],
+  hostDirectives: [MisUi],
   template: `
-    <section class="ol-box">
-      <div class="ol-head">
+    <section class="mx-card">
+      <div class="mx-card-h">
         <h3>{{ 'Owner links' | t: 'staff.mis.links.heading' }}</h3>
-        <button type="button" class="btn btn-primary" [disabled]="busy() || !data()?.owners?.length" (click)="send(null)">{{ "Send this month's links now" | t: 'staff.mis.links.sendAll' }}</button>
+        <div class="mx-right"><button type="button" class="btn btn-primary mx-btn" [disabled]="busy() || !data()?.owners?.length" (click)="send(null)"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6" /></svg>{{ "Send this month's links now" | t: 'staff.mis.links.sendAll' }}</button></div>
       </div>
-      <p class="ol-muted">{{ 'The owners without a portal login get a secure link by e-mail each month to enter their own values, notes and Action Taken Reports. No sign-in or PIN is needed; the link stops working after the set days. The mail is in Email Templates → MIS.' | t: 'staff.mis.links.hint' }}</p>
-      @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
-      @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+      <div class="mx-ban info">{{ 'The owners without a portal login get a secure link by e-mail each month to enter their own values, notes and Action Taken Reports. No sign-in or PIN is needed; the link stops working after the set days. The mail is in Email Templates → MIS.' | t: 'staff.mis.links.hint' }}</div>
+      @if (error()) { <div class="alert alert-danger ol-inset" role="alert">{{ error() }}</div> }
+      @if (success()) { <div class="alert alert-success ol-inset" role="status">{{ success() }}</div> }
       @if (data(); as d) {
-        <div class="ol-settings">
-          <label class="ol-check"><input type="checkbox" [(ngModel)]="form.enabled" [disabled]="!d.canChangeSettings" /> <span>{{ 'Send the links every month' | t: 'staff.mis.links.enabled' }}</span></label>
+        <div class="mx-card-b ol-settings">
+          <div class="form-check form-switch mx-check"><input id="ol-on" type="checkbox" role="switch" class="form-check-input" [(ngModel)]="form.enabled" [disabled]="!d.canChangeSettings" />
+            <label class="form-check-label" for="ol-on">{{ 'Send the links every month' | t: 'staff.mis.links.enabled' }}</label></div>
           <div>
-            <label class="form-label" for="ol-day">{{ 'From day of the month' | t: 'staff.mis.links.day' }}</label>
+            <label class="mx-lbl" for="ol-day">{{ 'From day of the month' | t: 'staff.mis.links.day' }}</label>
             <input id="ol-day" type="number" class="form-control ol-num" min="1" max="28" [(ngModel)]="form.day" [disabled]="!d.canChangeSettings" />
           </div>
           <div>
-            <label class="form-label" for="ol-days">{{ 'Link works for (days)' | t: 'staff.mis.links.days' }}</label>
+            <label class="mx-lbl" for="ol-days">{{ 'Link works for (days)' | t: 'staff.mis.links.days' }}</label>
             <input id="ol-days" type="number" class="form-control ol-num" min="1" max="60" [(ngModel)]="form.days" [disabled]="!d.canChangeSettings" />
           </div>
           @if (d.canChangeSettings) {
-            <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="saveSettings()">{{ 'Save settings' | t: 'staff.mis.links.saveSettings' }}</button>
+            <button type="button" class="btn btn-primary mx-sm" [disabled]="busy()" (click)="saveSettings()">{{ 'Save settings' | t: 'staff.mis.links.saveSettings' }}</button>
           }
         </div>
-        <h4>{{ 'Owners who get a link' | t: 'staff.mis.links.owners' }}</h4>
-        <table class="table table-zed ol-table">
-          <thead><tr>
-            <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
-            <th>{{ 'E-mail' | t: 'staff.mis.links.email' }}</th>
-            <th>{{ 'This month ({month})' | t: 'staff.mis.links.thisMonth' : { month: month(d.currentMonth) } }}</th>
-            <th></th>
-          </tr></thead>
-          <tbody>
-            @for (o of d.owners; track o.ownerId) {
-              <tr [attr.data-owner]="o.ownerId">
-                <td>{{ o.name }}</td>
-                <td>{{ o.email }}</td>
-                <td>{{ o.sentThisMonth ? ('Sent' | t: 'staff.mis.links.sent') : ('Not sent yet' | t: 'staff.mis.links.notSent') }}</td>
-                <td><button type="button" class="ol-link" [disabled]="busy()" (click)="send(o.ownerId, o.name)">{{ o.sentThisMonth ? ('Send again' | t: 'staff.mis.links.sendAgain') : ('Send now' | t: 'staff.mis.links.sendOne') }}</button></td>
-              </tr>
-            } @empty {
-              <tr><td colspan="4"><div class="no-data">{{ 'No owner without a login has an indicator to enter or an open action item' | t: 'staff.mis.links.noOwners' }}</div></td></tr>
-            }
-          </tbody>
-        </table>
-        <h4>{{ 'Links sent' | t: 'staff.mis.links.sentHeading' }}</h4>
-        <table class="table table-zed ol-table">
-          <thead><tr>
-            <th>{{ 'Month' | t: 'staff.mis.column.month' }}</th>
-            <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
-            <th>{{ 'Sent on' | t: 'staff.mis.links.sentOn' }}</th>
-            <th>{{ 'Works until' | t: 'staff.mis.links.expiresOn' }}</th>
-            <th>{{ 'Last used' | t: 'staff.mis.links.usedOn' }}</th>
-          </tr></thead>
-          <tbody>
-            @for (l of d.links; track l.linkId) {
-              <tr [attr.data-link]="l.linkId">
-                <td>{{ month(l.monthStart) }}</td>
-                <td>{{ l.ownerName }}<small class="sub">{{ l.email }}</small></td>
-                <td>{{ l.sentOn | date: 'dd-MM-yyyy, h:mm a' }}<small class="sub">{{ l.sentBy }}</small></td>
-                <td [class.ol-late]="l.expired">{{ l.expiresOn | date: 'dd-MM-yyyy' }}@if (l.expired) { <small class="sub">{{ 'expired' | t: 'staff.mis.links.expired' }}</small> }</td>
-                <td>{{ l.usedOn ? (l.usedOn | date: 'dd-MM-yyyy, h:mm a') : ('Not used' | t: 'staff.mis.links.notUsed') }}</td>
-              </tr>
-            } @empty {
-              <tr><td colspan="5"><div class="no-data">{{ 'No link sent yet' | t: 'staff.mis.links.none' }}</div></td></tr>
-            }
-          </tbody>
-        </table>
       }
     </section>
+    @if (data(); as d) {
+      <div class="mx-cols2 ol-cols">
+        <section class="mx-card">
+          <div class="mx-card-h"><h3>{{ 'Owners who get a link' | t: 'staff.mis.links.owners' }}</h3></div>
+          <div class="mx-card-b flush">
+          <table class="table table-zed mx-table">
+            <thead><tr>
+              <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
+              <th>{{ 'This month ({month})' | t: 'staff.mis.links.thisMonth' : { month: month(d.currentMonth) } }}</th>
+              <th style="width: 110px"><span class="visually-hidden">{{ 'Send now' | t: 'staff.mis.links.sendOne' }}</span></th>
+            </tr></thead>
+            <tbody>
+              @for (o of d.owners; track o.ownerId) {
+                <tr [attr.data-owner]="o.ownerId">
+                  <td><b>{{ o.name }}</b><small class="sub">{{ o.email }}</small></td>
+                  <td><span class="mx-st" [class.green]="o.sentThisMonth" [class.plain]="!o.sentThisMonth">{{ o.sentThisMonth ? ('Sent' | t: 'staff.mis.links.sent') : ('Not sent yet' | t: 'staff.mis.links.notSent') }}</span></td>
+                  <td><button type="button" class="btn btn-primary mx-xs ol-link" [disabled]="busy()" (click)="send(o.ownerId, o.name)">{{ o.sentThisMonth ? ('Send again' | t: 'staff.mis.links.sendAgain') : ('Send now' | t: 'staff.mis.links.sendOne') }}</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="3"><div class="no-data">{{ 'No owner without a login has an indicator to enter or an open action item' | t: 'staff.mis.links.noOwners' }}</div></td></tr>
+              }
+            </tbody>
+          </table>
+          </div>
+        </section>
+        <section class="mx-card">
+          <div class="mx-card-h"><h3>{{ 'Links sent' | t: 'staff.mis.links.sentHeading' }}</h3></div>
+          <div class="mx-card-b flush">
+          <table class="table table-zed mx-table">
+            <thead><tr>
+              <th>{{ 'Month' | t: 'staff.mis.column.month' }}</th>
+              <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
+              <th>{{ 'Sent on' | t: 'staff.mis.links.sentOn' }}</th>
+              <th>{{ 'Works until' | t: 'staff.mis.links.expiresOn' }}</th>
+              <th>{{ 'Last used' | t: 'staff.mis.links.usedOn' }}</th>
+            </tr></thead>
+            <tbody>
+              @for (l of d.links; track l.linkId) {
+                <tr [attr.data-link]="l.linkId">
+                  <td>{{ month(l.monthStart) }}</td>
+                  <td><b>{{ l.ownerName }}</b><small class="sub">{{ l.email }}</small></td>
+                  <td>{{ l.sentOn | date: 'dd-MM-yyyy, h:mm a' }}<small class="sub">{{ l.sentBy }}</small></td>
+                  <td [class.mx-late]="l.expired">{{ l.expiresOn | date: 'dd-MM-yyyy' }}@if (l.expired) { <small class="sub">{{ 'expired' | t: 'staff.mis.links.expired' }}</small> }</td>
+                  <td>@if (l.usedOn) { {{ l.usedOn | date: 'dd-MM-yyyy, h:mm a' }} } @else { <span class="mx-notset">{{ 'Not used' | t: 'staff.mis.links.notUsed' }}</span> }</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5"><div class="no-data">{{ 'No link sent yet' | t: 'staff.mis.links.none' }}</div></td></tr>
+              }
+            </tbody>
+          </table>
+          </div>
+        </section>
+      </div>
+    }
   `,
   styles: `
-    .ol-box { display: block; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); padding: 12px 18px 16px; margin-bottom: 18px; }
-    .ol-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-    .ol-head h3 { margin: 0; font-size: 15.5px; font-weight: 700; color: #17373b; }
-    h4 { margin: 16px 0 8px; font-size: 13.5px; font-weight: 700; color: #17373b; }
-    .ol-muted { margin: 6px 0 10px; font-size: 12.5px; color: #6f8487; }
-    .ol-settings { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; }
-    .ol-check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #17373b; }
-    .form-label { display: block; margin: 0 0 4px; font-size: 11.5px; font-weight: 600; color: #6f8487; }
-    .ol-num { width: 120px; font-size: 13px; }
-    .ol-table { margin: 0; font-size: 12.5px; width: 100%; }
-    .ol-table td, .ol-table th { padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere; }
-    .sub { display: block; font-size: 11px; color: #6f8487; }
-    .ol-late { color: #c0392b; }
-    .ol-link { border: 0; background: none; padding: 0; font-weight: 700; color: #24666b; }
+    .ol-inset { margin: 0 18px 12px; }
+    .ol-settings { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: flex-end; }
+    .ol-settings .mx-check { margin: 0 0 8px; }
+    .ol-num { width: 130px; font-size: 13px; }
+    .ol-cols { align-items: start; }
   `,
 })
 export class MisOwnerLinks {

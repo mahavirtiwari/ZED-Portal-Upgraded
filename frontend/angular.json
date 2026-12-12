@@ -30,7 +30,8 @@
               }
             ],
             "styles": [
-              "projects/main/src/styles.scss"
+              "projects/main/src/styles.scss",
+              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false }
             ],
             "outputPath": "dist/main"
           },

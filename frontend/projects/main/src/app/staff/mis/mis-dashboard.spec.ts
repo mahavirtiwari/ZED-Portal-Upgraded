@@ -74,7 +74,7 @@ describe('MIS dashboard', () => {
       expect(el.querySelector('[data-tile="green"]')!.textContent).toContain('1');
       expect(el.querySelector('[data-tile="red"]')!.textContent).toContain('1');
       expect(el.querySelector('[data-tile="none"]')!.textContent).toContain('1');
-      expect([...el.querySelectorAll('tr.goal')].map((r) => r.textContent!.trim())).toEqual(['Grow the base', 'Reach']);
+      expect([...el.querySelectorAll('tr.goal .gn')].map((r) => r.textContent!.trim())).toEqual(['Grow the base', 'Reach']);
       const reg = el.querySelector('[data-indicator="REG"]') as HTMLElement;
       expect(reg.textContent).toContain('1,100');
       expect(reg.textContent).toContain('110%');
@@ -97,9 +97,7 @@ describe('MIS dashboard', () => {
 
     it('sends the period and filters, and opens an indicator\'s notes in the right panel', async () => {
       await open();
-      const type = el.querySelector('#md-type') as HTMLSelectElement;
-      type.value = 'Quarter';
-      type.dispatchEvent(new Event('change'));
+      (el.querySelector('[data-type="Quarter"]') as HTMLButtonElement).click();
       await settle(fixture);
       const req = dashboard();
       expect(req.request.params.get('type')).toBe('Quarter');
@@ -159,7 +157,7 @@ describe('MIS dashboard', () => {
       await settle(fixture);
       expect(el.querySelector('[data-state="33"]')).not.toBeNull();
       const picker = el.querySelector('[data-heat-picker]') as HTMLElement;
-      expect(picker.textContent).toContain('Indicators shown: 1 of 8');
+      expect(picker.textContent).toContain('Indicators: 1 of 8');
       (picker.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
       await settle(fixture);
       expect(el.querySelector('.hm-table')).toBeNull();

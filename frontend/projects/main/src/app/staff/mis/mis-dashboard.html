@@ -1,129 +1,160 @@
 <zed-page-head [crumbs]="crumbs()" [title]="'MIS Dashboard' | t: 'staff.mis.dashboard.title'" [subtitle]="updated()" [level]="1">
   @if (data()?.canEdit) {
-    <a class="btn btn-primary md-btn" routerLink="/staff/mis-targets">{{ 'Targets' | t: 'staff.mis.dashboard.targetsButton' }}</a>
+    <a class="btn btn-primary mx-btn" routerLink="/staff/mis-targets"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></svg>{{ 'Targets' | t: 'staff.mis.dashboard.targetsButton' }}</a>
   }
-  <a class="btn btn-primary md-btn" [routerLink]="reportRoute" [queryParams]="pdfQuery()" target="_blank" rel="noopener" data-head="pdf">{{ 'Download PDF' | t: 'staff.mis.dashboard.pdfButton' }}</a>
-  <button type="button" class="btn btn-primary md-btn" [disabled]="exportingTab() || (tab() === 'scorecard' && !data())" (click)="exportTab()" data-head="excel">
+  <a class="btn btn-primary mx-btn" [routerLink]="reportRoute" [queryParams]="pdfQuery()" target="_blank" rel="noopener" data-head="pdf"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>{{ 'Download PDF' | t: 'staff.mis.dashboard.pdfButton' }}</a>
+  <button type="button" class="btn btn-primary mx-btn" [disabled]="exportingTab() || (tab() === 'scorecard' && !data())" (click)="exportTab()" data-head="excel">
+    <svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 8l8 8M16 8l-8 8" /></svg>
     {{ exportingTab() ? ('Exporting…' | t: 'staff.mis.dashboard.exporting') : ('Export to Excel' | t: 'staff.mis.dashboard.exportButton') }}
   </button>
-  <button type="button" class="btn btn-primary md-btn" [disabled]="busyTab()" (click)="refresh()" data-head="refresh">{{ 'Refresh' | t: 'staff.mis.dashboard.refreshButton' }}</button>
+  <button type="button" class="btn btn-primary mx-btn" [disabled]="busyTab()" (click)="refresh()" data-head="refresh"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>{{ 'Refresh' | t: 'staff.mis.dashboard.refreshButton' }}</button>
 </zed-page-head>
 
-<div class="md-tabs" role="tablist">
+<div class="mx-tabs" role="tablist">
   @for (x of tabs(); track x.key) {
-    <button type="button" role="tab" class="md-tab" [class.on]="tab() === x.key" [attr.aria-selected]="tab() === x.key" [attr.data-tab]="x.key" (click)="tab.set(x.key)">{{ x.label }}</button>
+    <button type="button" role="tab" class="mx-tab" [class.on]="tab() === x.key" [attr.aria-selected]="tab() === x.key" [attr.data-tab]="x.key" (click)="open(x.key)">
+      @switch (x.key) {
+        @case ('scorecard') { <svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg> }
+        @case ('cards') { <svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></svg> }
+        @default { <svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4" /><rect x="4" y="3" width="16" height="18" rx="2" /></svg> }
+      }
+      {{ x.label }}
+      @if (x.count !== null) { <span class="mx-cnt">{{ x.count }}</span> }
+      @if (x.overdue) { <span class="mx-cnt red">{{ '{n} overdue' | t: 'staff.mis.dashboard.overdueCount' : { n: x.overdue } }}</span> }
+    </button>
   }
 </div>
 
-@if (tab() === 'cards') {
-  <zed-mis-cards />
-} @else if (tab() === 'mom') {
-  <zed-mis-meetings />
-} @else {
+@if (visited().has('cards')) {
+  <zed-mis-cards [hidden]="tab() !== 'cards'" [canEdit]="!!data()?.canEdit" />
+}
+@if (visited().has('mom')) {
+  <zed-mis-meetings [hidden]="tab() !== 'mom'" />
+}
 
+<div [hidden]="tab() !== 'scorecard'">
 @if (error()) {
   <div class="alert alert-danger" role="alert">
     {{ error() }} <button type="button" class="btn btn-link" (click)="load()">{{ 'Try Again' | t: 'staff.mis.dashboard.tryAgainButton' }}</button>
   </div>
 }
 
-<div class="md-box md-filters">
-  <div class="filter">
-    <label class="form-label" for="md-type">{{ 'Period' | t: 'staff.mis.filter.period' }}</label>
-    <select id="md-type" class="form-select" [ngModel]="filter().type" (ngModelChange)="setType($event)">
-      <option value="Year">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</option>
-      <option value="Quarter">{{ 'Quarter' | t: 'staff.mis.filter.quarter' }}</option>
-      <option value="Month">{{ 'Month' | t: 'staff.mis.filter.month' }}</option>
-    </select>
+<div class="mx-fbar">
+  <div class="mx-f" style="flex-basis: auto">
+    <span class="form-label" id="md-type-l">{{ 'Period' | t: 'staff.mis.filter.period' }}</span>
+    <div class="mx-seg" role="radiogroup" aria-labelledby="md-type-l">
+      <button type="button" role="radio" [class.on]="filter().type === 'Year'" [attr.aria-checked]="filter().type === 'Year'" data-type="Year" (click)="setType('Year')">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</button>
+      <button type="button" role="radio" [class.on]="filter().type === 'Quarter'" [attr.aria-checked]="filter().type === 'Quarter'" data-type="Quarter" (click)="setType('Quarter')">{{ 'Quarter' | t: 'staff.mis.filter.quarter' }}</button>
+      <button type="button" role="radio" [class.on]="filter().type === 'Month'" [attr.aria-checked]="filter().type === 'Month'" data-type="Month" (click)="setType('Month')">{{ 'Month' | t: 'staff.mis.filter.month' }}</button>
+    </div>
   </div>
-  <div class="filter">
+  <div class="mx-f">
     <label class="form-label" for="md-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
     <select id="md-fy" class="form-select" [ngModel]="fy()" (ngModelChange)="set('fy', $event)">
       @for (y of data()?.options?.fys ?? []; track y) { <option [ngValue]="y">{{ fyLabel(y) }}</option> }
     </select>
   </div>
   @if (filter().type !== 'Year') {
-    <div class="filter">
+    <div class="mx-f">
       <label class="form-label" for="md-no">{{ filter().type === 'Quarter' ? ('Quarter' | t: 'staff.mis.filter.quarter') : ('Month' | t: 'staff.mis.filter.month') }}</label>
       <select id="md-no" class="form-select" [ngModel]="filter().no" (ngModelChange)="set('no', $event)">
         @for (p of periodNos(); track p.no) { <option [ngValue]="p.no">{{ p.label }}</option> }
       </select>
     </div>
   }
-  <div class="filter">
+  <div class="mx-f">
     <label class="form-label" for="md-state">{{ 'State' | t: 'staff.mis.filter.state' }}</label>
     <select id="md-state" class="form-select" [ngModel]="filter().state" (ngModelChange)="set('state', $event)">
       <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
       @for (s of data()?.options?.states ?? []; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
     </select>
   </div>
-  <div class="filter">
+  <div class="mx-f">
     <label class="form-label" for="md-goal">{{ 'Goal' | t: 'staff.mis.filter.goal' }}</label>
     <select id="md-goal" class="form-select" [ngModel]="filter().goal" (ngModelChange)="set('goal', $event)">
       <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
       @for (g of data()?.options?.goals ?? []; track g.code) { <option [value]="g.code">{{ g.name }}</option> }
     </select>
   </div>
-  <div class="filter">
+  <div class="mx-f">
     <label class="form-label" for="md-owner">{{ 'Owner' | t: 'staff.mis.filter.owner' }}</label>
     <select id="md-owner" class="form-select" [ngModel]="filter().owner" (ngModelChange)="set('owner', $event)">
       <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
       @for (o of data()?.options?.owners ?? []; track o.code) { <option [value]="o.code">{{ o.name }}</option> }
     </select>
   </div>
-  <button type="button" class="btn btn-link md-clear" [disabled]="!filtering()" (click)="clear()">{{ 'Clear filters' | t: 'staff.mis.filter.clear' }}</button>
+  <button type="button" class="btn btn-link mx-clear" [disabled]="!filtering()" (click)="clear()">{{ 'Clear filters' | t: 'staff.mis.filter.clear' }}</button>
 </div>
 
 @if (data(); as d) {
   @if (d.unavailable.length) {
-    <p class="md-note" data-unavailable>{{ 'Not counted now: {measures}. These indicators show no figure; the others are complete.' | t: 'staff.mis.dashboard.unavailable' : { measures: unavailable() } }}</p>
+    <div class="mx-ban warn" data-unavailable>{{ 'Not counted now: {measures}. These indicators show no figure; the others are complete.' | t: 'staff.mis.dashboard.unavailable' : { measures: unavailable() } }}</div>
+  }
+  @if (tiles().none && tiles().total) {
+    <div class="mx-ban warn" data-no-targets>
+      <svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></svg>
+      <div class="mx-grow"><b>{{ '{n} of {total} indicators have no target for {period}' | t: 'staff.mis.dashboard.noTargetsHeading' : { n: tiles().none, total: tiles().total, period: d.period.label } }}</b>
+        {{ 'Without a target the status stays grey. Set the targets once; the dashboard then shows On track / Watch / Behind.' | t: 'staff.mis.dashboard.noTargetsNote' }}</div>
+      @if (d.canEdit) { <a class="btn btn-primary mx-sm" routerLink="/staff/mis-targets" [queryParams]="{ tab: 'grid' }">{{ 'Set targets' | t: 'staff.mis.dashboard.setTargets' }}</a> }
+    </div>
   }
 
-  <div class="md-tiles" [class.is-busy]="loading()">
-    <div class="md-box md-tile green" data-tile="green"><b>{{ tiles().green }}</b>{{ 'On track' | t: 'staff.mis.rag.green' }}</div>
-    <div class="md-box md-tile amber" data-tile="amber"><b>{{ tiles().amber }}</b>{{ 'Watch' | t: 'staff.mis.rag.amber' }}</div>
-    <div class="md-box md-tile red" data-tile="red"><b>{{ tiles().red }}</b>{{ 'Behind' | t: 'staff.mis.rag.red' }}</div>
-    <div class="md-box md-tile" data-tile="none"><b>{{ tiles().none }}</b>{{ 'No target' | t: 'staff.mis.rag.none' }}</div>
-    <div class="md-box md-tile red" data-tile="projected"><b>{{ tiles().projectedRed }}</b>{{ 'Behind at this pace' | t: 'staff.mis.dashboard.projectedBehind' }}</div>
+  <div class="mx-kpis" [class.is-busy]="loading()">
+    @for (k of kpis(); track k.key) {
+      <div [class]="'mx-kpi ' + k.css" [attr.data-tile]="k.key">
+        <span class="k">{{ k.label }}</span><b class="v">{{ k.value }}</b><span class="s">{{ k.sub }}</span>
+        <div class="meter"><span [style.width.%]="k.share"></span></div>
+      </div>
+    }
   </div>
 
-  <section class="md-box md-card" aria-labelledby="md-score-h">
-    <div class="md-card-head">
+  <section class="mx-card" aria-labelledby="md-score-h">
+    <div class="mx-card-h">
       <h3 id="md-score-h">{{ 'Scorecard' | t: 'staff.mis.dashboard.scorecard' }}</h3>
-      <ul class="md-legend">
-        <li><span class="chip green">{{ 'On track' | t: 'staff.mis.rag.green' }}</span></li>
-        <li><span class="chip amber">{{ 'Watch' | t: 'staff.mis.rag.amber' }}</span></li>
-        <li><span class="chip red">{{ 'Behind' | t: 'staff.mis.rag.red' }}</span></li>
-        <li class="frozen-key"><span class="sw"></span>{{ 'Frozen month' | t: 'staff.mis.dashboard.frozenKey' }}</li>
+      <span class="mx-hint">{{ d.period.label }}</span>
+      <ul class="mx-legend mx-right">
+        <li><span class="mx-st green">{{ 'On track' | t: 'staff.mis.rag.green' }}</span></li>
+        <li><span class="mx-st amber">{{ 'Watch' | t: 'staff.mis.rag.amber' }}</span></li>
+        <li><span class="mx-st red">{{ 'Behind' | t: 'staff.mis.rag.red' }}</span></li>
+        <li><span class="mx-st">{{ 'No target' | t: 'staff.mis.rag.none' }}</span></li>
+        <li><span class="sw"></span>{{ 'Frozen month' | t: 'staff.mis.dashboard.frozenKey' }}</li>
       </ul>
     </div>
-    <table class="table table-zed md-table">
+    <div class="mx-card-b flush">
+    <table class="table table-zed mx-table md-table">
       <thead><tr>
-        <th>{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
+        <th style="width: 26%">{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
         <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
         <th class="num">{{ 'Target' | t: 'staff.mis.column.target' }}</th>
         <th class="num">{{ 'Achieved' | t: 'staff.mis.column.achieved' }}</th>
         <th class="num">{{ '%' | t: 'staff.mis.column.percent' }}</th>
-        <th>{{ 'RAG' | t: 'staff.mis.column.rag' }}</th>
+        <th>{{ 'Status' | t: 'staff.mis.column.status' }}</th>
         <th>{{ 'Trend' | t: 'staff.mis.column.trend' }}</th>
-        <th>{{ 'Projected' | t: 'staff.mis.column.projected' }}</th>
-        <th>{{ 'Notes' | t: 'staff.mis.column.notes' }}</th>
+        <th class="num">{{ 'Projected' | t: 'staff.mis.column.projected' }}</th>
+        <th><span class="visually-hidden">{{ 'Notes' | t: 'staff.mis.column.notes' }}</span></th>
       </tr></thead>
       <tbody>
         @for (g of goals(); track g.goalId) {
-          <tr class="goal"><td colspan="9">{{ g.goalName }}</td></tr>
+          <tr class="mx-grp goal"><td colspan="9"><span class="gn">{{ g.goalName }}</span>
+            <span class="gs">{{ '{n} indicators · {green} on track · {red} behind' | t: 'staff.mis.dashboard.goalSummary' : { n: g.rows.length, green: g.green, red: g.red } }}</span></td></tr>
           @for (r of g.rows; track r.indicatorId) {
             <tr [attr.data-indicator]="r.code">
-              <td>{{ r.name }}<small class="sub">{{ kindText(r.kind) }}@if (r.direction === 'Lower') { · {{ directionText(r.direction) }} }@if (r.unavailable) { · {{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }} }</small>
+              <td><b>{{ r.name }}</b>
+                <span class="mx-tags"><span class="mx-tag" [class.sys]="r.kind === 'System'" [class.own]="r.kind !== 'System'">{{ kindText(r.kind) }}</span><span class="mx-tag">{{ unitText(r.unit) }}</span>@if (r.direction === 'Lower') { <span class="mx-tag">{{ directionText(r.direction) }}</span> }</span>
+                @if (r.unavailable) { <small class="sub mx-warn">{{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }}</small> }
                 @if (openCount(r); as n) {
-                  <button type="button" class="md-link md-open" (click)="actionsOf.set(r)" [attr.data-open-actions]="r.code">{{ n === 1 ? ('1 open action' | t: 'staff.mis.openActions.one') : ('{n} open actions' | t: 'staff.mis.openActions.many' : { n: n }) }}</button>
+                  <button type="button" class="mx-open md-open" (click)="actionsOf.set(r)" [attr.data-open-actions]="r.code">{{ n === 1 ? ('1 open action' | t: 'staff.mis.openActions.one') : ('{n} open actions' | t: 'staff.mis.openActions.many' : { n: n }) }}</button>
                 }
               </td>
-              <td>{{ r.ownerName || '–' }}</td>
-              <td class="num">{{ amount(r.target, r.unit) }}</td>
-              <td class="num">{{ amount(r.achieved, r.unit) }}</td>
-              <td class="num">{{ percent(r.percent) }}</td>
-              <td><span [class]="'chip ' + (r.rag ?? 'none')">{{ ragText(r.rag, r.target) }}</span></td>
+              <td>@if (r.ownerName) { {{ r.ownerName }} } @else { <span class="mx-notset">{{ 'No owner' | t: 'staff.mis.targets.form.noOwner' }}</span> }</td>
+              <td class="num">@if (r.target !== null) { {{ amount(r.target, r.unit) }} } @else { <span class="mx-notset">{{ 'Not set' | t: 'staff.mis.dashboard.notSet' }}</span> }</td>
+              <td class="num"><b>{{ amount(r.achieved, r.unit) }}</b></td>
+              <td class="num">
+                @if (r.percent !== null) {
+                  <span class="mx-pct">{{ percent(r.percent) }}<span class="bar"><span [class]="'bg-' + (r.rag ?? 'none')" [style.width.%]="barWidth(r.percent)"></span></span></span>
+                } @else { – }
+              </td>
+              <td><span [class]="'mx-st chip ' + (r.rag ?? 'none')">{{ ragText(r.rag, r.target) }}</span></td>
               <td>
                 <span class="spark" role="img" [attr.aria-label]="'Month by month' | t: 'staff.mis.dashboard.trendAria'">
                   @for (b of r.bars; track b.month) {
@@ -131,13 +162,13 @@
                   }
                 </span>
               </td>
-              <td>
+              <td class="num">
                 @if (r.projected !== null) {
                   <span class="proj">{{ amount(r.projected, r.unit) }}</span>
-                  <span [class]="'chip ' + (r.projectedRag ?? 'none')">{{ ragText(r.projectedRag, r.target) }}</span>
+                  @if (r.target !== null) { <span [class]="'mx-st chip ' + (r.projectedRag ?? 'none')">{{ ragText(r.projectedRag, r.target) }}</span> }
                 } @else { – }
               </td>
-              <td><button type="button" class="md-link" (click)="notesOf.set(r)">{{ 'Notes' | t: 'staff.mis.dashboard.notesButton' }}</button></td>
+              <td><button type="button" class="btn btn-primary mx-xs md-link" (click)="notesOf.set(r)">{{ 'Notes' | t: 'staff.mis.dashboard.notesButton' }}</button></td>
             </tr>
           }
         } @empty {
@@ -145,37 +176,40 @@
         }
       </tbody>
     </table>
-    <p class="md-hint">{{ 'Projected: what the current pace gives by the end of the period (counted indicators by the days gone, entered ones by the months entered).' | t: 'staff.mis.dashboard.projectedHint' }}</p>
-  </section>
-
-  <section class="md-box md-card" aria-labelledby="md-heat-h">
-    <div class="md-card-head">
-      <h3 id="md-heat-h">{{ 'By state' | t: 'staff.mis.heat.heading' }}</h3>
-      <p class="md-hint m-0">{{ '% of the state\'s target where one is set; otherwise the achieved figure.' | t: 'staff.mis.heat.hint' }}</p>
     </div>
-    <zed-mis-heatmap [heat]="d.heat" />
+    <p class="mx-card-f">{{ 'Projected: what the current pace gives by the end of the period (counted indicators by the days gone, entered ones by the months entered).' | t: 'staff.mis.dashboard.projectedHint' }}</p>
   </section>
 
-  <section class="md-box md-card" aria-labelledby="md-notes-h">
-    <div class="md-card-head"><h3 id="md-notes-h">{{ "Owners' notes" | t: 'staff.mis.notes.heading' }}</h3></div>
+  <section class="mx-card" aria-labelledby="md-heat-h">
+    <div class="mx-card-h">
+      <h3 id="md-heat-h">{{ 'By state' | t: 'staff.mis.heat.heading' }}</h3>
+      <span class="mx-hint">{{ '% of the state\'s target where one is set; otherwise the achieved figure.' | t: 'staff.mis.heat.hint' }}</span>
+    </div>
+    <div class="mx-card-b"><zed-mis-heatmap [heat]="d.heat" /></div>
+  </section>
+
+  <section class="mx-card" aria-labelledby="md-notes-h">
+    <div class="mx-card-h"><h3 id="md-notes-h">{{ "Owners' notes" | t: 'staff.mis.notes.heading' }}</h3><span class="mx-hint">{{ 'the latest note of each indicator' | t: 'staff.mis.notes.headingHint' }}</span></div>
+    <div class="mx-card-b">
     @for (n of notes(); track n.row.indicatorId) {
       <div class="md-note-row" [attr.data-note]="n.row.code">
-        <div class="md-note-name"><b>{{ n.row.name }}</b><small class="sub">{{ monthLabel(n.note!.monthStart) }} · {{ notedBy(n.note!) }}</small></div>
-        <div>{{ n.note!.note }}@if (n.note!.action) { <span class="md-action"><b>{{ 'Action:' | t: 'staff.mis.notes.actionLabel' }}</b> {{ n.note!.action }}</span> }</div>
-        <button type="button" class="md-link" (click)="notesOf.set(n.row)">{{ 'All notes' | t: 'staff.mis.notes.allButton' }}</button>
+        <div><b>{{ n.row.name }}</b><small class="sub"><span class="mx-pill">{{ monthLabel(n.note!.monthStart) }}</span> {{ notedBy(n.note!) }}</small></div>
+        <div>{{ n.note!.note }}@if (n.note!.action) { <div class="mx-act"><b>{{ 'Action:' | t: 'staff.mis.notes.actionLabel' }}</b> {{ n.note!.action }}</div> }</div>
+        <button type="button" class="btn mx-ghost mx-xs" (click)="notesOf.set(n.row)">{{ 'All notes' | t: 'staff.mis.notes.allButton' }}</button>
       </div>
     } @empty {
-      <p class="md-none">{{ 'No notes yet' | t: 'staff.mis.notes.none' }}</p>
+      <div class="mx-empty"><div class="ei"><svg class="mx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5z" /><path d="M9 9h6M9 13h4" /></svg></div>
+        <b>{{ 'No notes yet' | t: 'staff.mis.notes.none' }}</b>{{ 'Owners add a note and an action with each month\'s figures (My Targets or the e-mail link).' | t: 'staff.mis.notes.noneHint' }}</div>
     }
+    </div>
   </section>
 } @else if (loading()) {
-  <p class="md-none">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
+  <p class="mx-empty">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
 }
-
-}
+</div>
 
 @if (actionsOf(); as r) {
-  <zed-mis-actions-drawer [title]="r.name" [actions]="openActions().get(r.indicatorId) ?? []" (closed)="actionsOf.set(null)" />
+  <zed-mis-actions-drawer [title]="r.name" [actions]="openActions().get(r.indicatorId) ?? []" (closed)="actionsOf.set(null)" (goToMom)="actionsOf.set(null); open('mom')" />
 }
 
 @if (notesOf(); as r) {

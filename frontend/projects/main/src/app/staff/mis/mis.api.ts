@@ -261,6 +261,8 @@ export interface MisCardItem {
   rag: MisRag | null;
   unavailable: boolean;
   direction?: MisDirection;
+  /** 2026-12-12: each month's figure, April to March (null after the current month). */
+  months?: (number | null)[] | null;
 }
 
 /** A programme card (MisCardView); cardId null = an indicator on no card, shown on its own. */

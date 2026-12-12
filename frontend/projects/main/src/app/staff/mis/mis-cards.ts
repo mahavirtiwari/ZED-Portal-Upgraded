@@ -1,12 +1,14 @@
 import { formatDate } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { ExportSheet } from '../table-export';
-import { MIS_DASHBOARD_API, MisCardItem, MisCardView, MisCardsResponse, cardStatusText, directionText, fyLabel, misAmount, misPercent } from './mis.api';
+import { MIS_DASHBOARD_API, MisCardItem, MisCardView, MisCardsResponse, cardStatusText, directionText, fyLabel, kindText, misAmount, misMonths, misPercent } from './mis.api';
+import { MisUi } from './mis-ui';
 
 /**
  * 2026-12-05 (programme cards, migration 0141): the dashboard's "Programme cards" tab. A card groups several indicators of a goal
@@ -16,14 +18,16 @@ import { MIS_DASHBOARD_API, MisCardItem, MisCardView, MisCardsResponse, cardStat
  */
 @Component({
   selector: 'zed-mis-cards',
-  imports: [TextPipe, FormsModule],
+  imports: [TextPipe, FormsModule, RouterLink],
   templateUrl: './mis-cards.html',
-  styleUrl: './mis-cards.scss',
+  hostDirectives: [MisUi],
 })
 export class MisCards {
   private readonly http = inject(HttpClient);
 
-  protected readonly data = signal<MisCardsResponse | null>(null);
+  /** 2026-12-12: an editor gets "Set target" on a card without a target. */
+  readonly canEdit = input(false);
+  readonly data = signal<MisCardsResponse | null>(null);
   readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly fy = signal<number | null>(null);
@@ -38,6 +42,10 @@ export class MisCards {
   protected readonly status = cardStatusText;
   protected readonly fyLabel = fyLabel;
   protected readonly directionText = directionText;
+  protected readonly kindText = kindText;
+
+  /** 2026-12-12: every card of the year (the dashboard's tab count). */
+  readonly allCards = computed(() => this.data()?.cards ?? []);
 
   /** 2026-12-09: the year and state picked, as the printable page's query (the dashboard's Download PDF). */
   readonly query = computed<Record<string, string>>(() => {
@@ -123,6 +131,30 @@ export class MisCards {
   /** The progress bar's width: the year-to-date percentage, at most 100. */
   protected width(i: MisCardItem): number {
     return i.percent === null ? 0 : Math.max(0, Math.min(100, i.percent));
+  }
+
+  /** The cards of a goal (its chip's count). */
+  protected countOf(code: string): number {
+    const id = Number(code);
+    return this.allCards().filter((c) => c.goalId === id).length;
+  }
+
+  /** 2026-12-12 (approved redesign): the month bars, April to March: the current month dark, the months to come flat. */
+  protected bars(i: MisCardItem): { height: number; current: boolean; future: boolean; label: string; short: string }[] | null {
+    const values = i.months;
+    const fy = this.data()?.fyStart;
+    if (!values?.length || !fy) return null;
+    const months = misMonths(fy);
+    const known = values.filter((v): v is number => v !== null);
+    const top = Math.max(0, ...known.map((v) => Math.abs(v)));
+    const last = values.reduce((at, v, n) => (v !== null ? n : at), -1);
+    return values.map((v, n) => ({
+      height: v === null ? 0 : top ? Math.max(4, Math.round((Math.abs(v) / top) * 100)) : 4,
+      current: n === last,
+      future: v === null,
+      label: `${months[n]?.label ?? ''}: ${misAmount(v, i.unit)}`,
+      short: (months[n]?.label ?? '').slice(0, 3),
+    }));
   }
 
   protected goalId(code: string): number {

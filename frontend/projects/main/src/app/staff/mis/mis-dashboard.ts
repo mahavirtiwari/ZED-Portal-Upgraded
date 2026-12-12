@@ -18,12 +18,13 @@ import {
   MIS_DASHBOARD_API, MIS_REPORT_ROUTE, MisDashboardResponse, MisFilter, MisOpenAction, MisPeriodType, MisRag, MisScoreRow, NO_MIS_FILTER,
   directionText, fyLabel, kindText, misAmount, misMonths, misPercent, misQuarters, misQuery, monthLabel, ragText, trendBars, unitText,
 } from './mis.api';
+import { MisUi } from './mis-ui';
 
 /** 2026-12-05 (0141): the dashboard's tabs. */
 type DashboardTab = 'scorecard' | 'cards' | 'mom';
 
 /** The goal's rows of the scorecard. */
-interface GoalRows { goalId: number; goalName: string; rows: (MisScoreRow & { bars: ReturnType<typeof trendBars> })[] }
+interface GoalRows { goalId: number; goalName: string; green: number; red: number; rows: (MisScoreRow & { bars: ReturnType<typeof trendBars> })[] }
 
 /**
  * 2026-12-03 (approved MIS module): the MIS dashboard, in the TAT dashboard's look. Filters (financial year, quarter or month; state,
@@ -40,6 +41,7 @@ interface GoalRows { goalId: number; goalName: string; rows: (MisScoreRow & { ba
   imports: [PageHead, TextPipe, FormsModule, RouterLink, MisNotesDrawer, MisCards, MisMeetings, MisHeatmap, MisActionsDrawer],
   templateUrl: './mis-dashboard.html',
   styleUrl: './mis-dashboard.scss',
+  hostDirectives: [MisUi],
 })
 export class MisDashboardPage {
   private readonly http = inject(HttpClient);
@@ -47,10 +49,12 @@ export class MisDashboardPage {
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.mis.dashboard.crumb', 'MIS Dashboard') }));
   protected readonly tab = signal<DashboardTab>('scorecard');
-  protected readonly tabs = computed<{ key: DashboardTab; label: string }[]>(() => [
-    { key: 'scorecard', label: t('staff.mis.dashboard.tab.scorecard', 'Scorecard') },
-    { key: 'cards', label: t('staff.mis.dashboard.tab.cards', 'Programme cards') },
-    { key: 'mom', label: t('staff.mis.dashboard.tab.mom', 'MoM / ATR') },
+  /** 2026-12-12 (approved redesign): a tab opened once stays on the page (hidden) so its count stays in the tab bar. */
+  protected readonly visited = signal<ReadonlySet<DashboardTab>>(new Set<DashboardTab>(['scorecard']));
+  protected readonly tabs = computed<{ key: DashboardTab; label: string; count: number | null; overdue: number }[]>(() => [
+    { key: 'scorecard', label: t('staff.mis.dashboard.tab.scorecard', 'Scorecard'), count: this.data()?.rows.length ?? null, overdue: 0 },
+    { key: 'cards', label: t('staff.mis.dashboard.tab.cards', 'Programme cards'), count: this.cardsTab()?.data() ? this.cardsTab()!.allCards().length : null, overdue: 0 },
+    { key: 'mom', label: t('staff.mis.dashboard.tab.mom', 'MoM / ATR'), count: null, overdue: this.meetingsTab()?.counts().overdue ?? 0 },
   ]);
   protected readonly data = signal<MisDashboardResponse | null>(null);
   protected readonly filter = signal<MisFilter>({ ...NO_MIS_FILTER });
@@ -71,6 +75,7 @@ export class MisDashboardPage {
   protected readonly fyLabel = fyLabel;
   protected readonly monthLabel = monthLabel;
   protected readonly directionText = directionText;
+  protected readonly unitText = unitText;
   protected readonly reportRoute = MIS_REPORT_ROUTE;
 
   /** The financial year shown (the server's current one until another is picked). */
@@ -130,12 +135,29 @@ export class MisDashboardPage {
     return { green: count('green'), amber: count('amber'), red: count('red'), none: count(null), projectedRed: rows.filter((r) => r.projectedRag === 'red').length, total: rows.length };
   });
 
+  /** 2026-12-12: the tiles with their share of the indicators (the meter). */
+  protected readonly kpis = computed(() => {
+    const x = this.tiles();
+    const of = t('staff.mis.dashboard.tileOf', 'of {n} indicators', { n: x.total });
+    const share = (n: number) => (x.total ? Math.round((n / x.total) * 100) : 0);
+    return [
+      { key: 'green', css: 'g', label: t('staff.mis.rag.green', 'On track'), value: x.green, sub: of, share: share(x.green) },
+      { key: 'amber', css: 'a', label: t('staff.mis.rag.amber', 'Watch'), value: x.amber, sub: of, share: share(x.amber) },
+      { key: 'red', css: 'r', label: t('staff.mis.rag.red', 'Behind'), value: x.red, sub: of, share: share(x.red) },
+      { key: 'none', css: '', label: t('staff.mis.rag.none', 'No target'), value: x.none, sub: of, share: share(x.none) },
+      { key: 'projected', css: 'r', label: t('staff.mis.dashboard.projectedBehind', 'Behind at this pace'), value: x.projectedRed,
+        sub: t('staff.mis.dashboard.tileEnd', 'by the end of the period'), share: share(x.projectedRed) },
+    ];
+  });
+
   protected readonly goals = computed<GoalRows[]>(() => {
     const groups: GoalRows[] = [];
     for (const r of this.data()?.rows ?? []) {
       let g = groups.find((x) => x.goalId === r.goalId);
-      if (!g) groups.push((g = { goalId: r.goalId, goalName: r.goalName, rows: [] }));
+      if (!g) groups.push((g = { goalId: r.goalId, goalName: r.goalName, rows: [], green: 0, red: 0 }));
       g.rows.push({ ...r, bars: trendBars(r.trend) });
+      if (r.rag === 'green') g.green++;
+      if (r.rag === 'red') g.red++;
     }
     return groups;
   });
@@ -236,6 +258,16 @@ export class MisDashboardPage {
     } finally {
       this.exporting.set(false);
     }
+  }
+
+  protected open(key: DashboardTab): void {
+    this.tab.set(key);
+    if (!this.visited().has(key)) this.visited.set(new Set([...this.visited(), key]));
+  }
+
+  /** The % bar's width (a share over 100 fills it). */
+  protected barWidth(percent: number | null): number {
+    return Math.max(0, Math.min(100, percent ?? 0));
   }
 
   protected openCount(r: MisScoreRow): number {

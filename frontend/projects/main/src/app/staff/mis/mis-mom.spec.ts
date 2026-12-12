@@ -69,9 +69,7 @@ describe('MIS cards, MoM / ATR, upload and owner link', () => {
       expect(silver.querySelector('.mc-status')!.textContent).toContain(cardStatusText('green'));
       expect(el.querySelector('[data-card="LEAN-BASIC"] .mc-status')!.textContent).toContain(cardStatusText('amber'));
 
-      const pick = silver.querySelector('select') as HTMLSelectElement;
-      pick.value = pick.options[1].value;
-      pick.dispatchEvent(new Event('change'));
+      (silver.querySelectorAll('[data-pick]')[1] as HTMLButtonElement).click();
       await settle(fixture);
       expect(silver.querySelector('[data-fig="achieved"]')!.textContent).toContain('40');
       expect(silver.querySelector('.mc-status')!.textContent).toContain(cardStatusText('red'));
@@ -117,14 +115,14 @@ describe('MIS cards, MoM / ATR, upload and owner link', () => {
       expect([count('total'), count('open'), count('inProgress'), count('closed'), count('overdue')]).toEqual(['3', '1', '1', '1', '1']);
       expect(el.querySelector('[data-action="11"]')!.classList).toContain('overdue');
       expect(el.querySelector('[data-action="12"]')!.classList).not.toContain('overdue');
-      expect(el.querySelectorAll('tr.meeting').length).toBe(2);
+      expect(el.querySelectorAll('.meeting').length).toBe(2);
 
       const status = el.querySelector('#mm-status') as HTMLSelectElement;
       status.value = 'Overdue';
       status.dispatchEvent(new Event('change'));
       await settle(fixture);
       expect([...el.querySelectorAll('tr[data-action]')].map((r) => r.getAttribute('data-action'))).toEqual(['11']);
-      expect(el.querySelectorAll('tr.meeting').length).toBe(1);
+      expect(el.querySelectorAll('.meeting').length).toBe(1);
 
       click(button('Clear filters'));
       await settle(fixture);

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12422,
+  "count": 12499,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -94530,9 +94530,21 @@
       ]
     },
     {
+      "key": "staff.mis.cards.achievedYear",
+      "standard": "achieved this year",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-cards.html"
+      ]
+    },
+    {
       "key": "staff.mis.cards.admin.active",
       "standard": "Shown on the dashboard",
-      "kind": "text",
+      "kind": "label",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -94614,9 +94626,9 @@
       ]
     },
     {
-      "key": "staff.mis.cards.admin.headlineLabel",
-      "standard": "Headline indicator",
-      "kind": "label",
+      "key": "staff.mis.cards.admin.headlineKey",
+      "standard": "★ the headline: the figure the card shows first.",
+      "kind": "note",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -94629,6 +94641,18 @@
       "key": "staff.mis.cards.admin.hint",
       "standard": "An indicator on no card is shown on the dashboard as a card of its own.",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-cards-admin.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.cards.admin.indicatorsBox",
+      "standard": "Indicators and headline",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -94688,6 +94712,30 @@
       ]
     },
     {
+      "key": "staff.mis.cards.admin.search",
+      "standard": "Search indicators",
+      "kind": "label",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-cards-admin.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.cards.admin.subtitle",
+      "standard": "Programme card on the dashboard",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-cards-admin.ts"
+      ]
+    },
+    {
       "key": "staff.mis.cards.admin.taken",
       "standard": "on the card {card}",
       "kind": "note",
@@ -94716,13 +94764,12 @@
     {
       "key": "staff.mis.cards.annualTarget",
       "standard": "Annual target",
-      "kind": "note",
+      "kind": "label",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
       "placeholders": [],
       "files": [
-        "staff/mis/mis-cards.html",
         "staff/mis/mis-cards.ts",
         "staff/mis/mis-report.ts"
       ]
@@ -94794,6 +94841,32 @@
       ]
     },
     {
+      "key": "staff.mis.cards.noFigure",
+      "standard": "No figure yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-cards.html"
+      ]
+    },
+    {
+      "key": "staff.mis.cards.noTarget",
+      "standard": "No target set for {fy}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "fy"
+      ],
+      "files": [
+        "staff/mis/mis-cards.html"
+      ]
+    },
+    {
       "key": "staff.mis.cards.none",
       "standard": "No cards in this category",
       "kind": "note",
@@ -94807,15 +94880,39 @@
       ]
     },
     {
+      "key": "staff.mis.cards.ofYtd",
+      "standard": "of the year-to-date target",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-cards.html"
+      ]
+    },
+    {
       "key": "staff.mis.cards.owner",
       "standard": "Owner: {name}",
-      "kind": "note",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
       "placeholders": [
         "name"
       ],
+      "files": [
+        "staff/mis/mis-cards.html"
+      ]
+    },
+    {
+      "key": "staff.mis.cards.setTarget",
+      "standard": "Set target",
+      "kind": "button",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
       "files": [
         "staff/mis/mis-cards.html"
       ]
@@ -94869,15 +94966,38 @@
       ]
     },
     {
-      "key": "staff.mis.cards.ytdAchieved",
-      "standard": "Achieved (YTD)",
-      "kind": "note",
+      "key": "staff.mis.cards.targetToDate",
+      "standard": "Target to date",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
       "placeholders": [],
       "files": [
-        "staff/mis/mis-cards.html",
+        "staff/mis/mis-cards.html"
+      ]
+    },
+    {
+      "key": "staff.mis.cards.yearTarget",
+      "standard": "Year target",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-cards.html"
+      ]
+    },
+    {
+      "key": "staff.mis.cards.ytdAchieved",
+      "standard": "Achieved (YTD)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
         "staff/mis/mis-cards.ts",
         "staff/mis/mis-report.ts"
       ]
@@ -94885,13 +95005,12 @@
     {
       "key": "staff.mis.cards.ytdTarget",
       "standard": "Target (YTD)",
-      "kind": "note",
+      "kind": "label",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
       "placeholders": [],
       "files": [
-        "staff/mis/mis-cards.html",
         "staff/mis/mis-cards.ts",
         "staff/mis/mis-report.ts"
       ]
@@ -94972,7 +95091,6 @@
       "pageName": "Mis",
       "placeholders": [],
       "files": [
-        "staff/mis/mis-cards.html",
         "staff/mis/mis-cards.ts",
         "staff/mis/mis-dashboard.html",
         "staff/mis/mis-dashboard.ts",
@@ -95104,7 +95222,6 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-cards.ts",
-        "staff/mis/mis-dashboard.html",
         "staff/mis/mis-dashboard.ts",
         "staff/mis/mis-my-targets.ts",
         "staff/mis/mis-report.ts"
@@ -95124,6 +95241,18 @@
         "staff/mis/mis-report.ts",
         "staff/mis/mis-targets-drawer.ts",
         "staff/mis/mis-upload-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.column.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-dashboard.html"
       ]
     },
     {
@@ -95216,6 +95345,22 @@
       ]
     },
     {
+      "key": "staff.mis.dashboard.goalSummary",
+      "standard": "{n} indicators · {green} on track · {red} behind",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n",
+        "green",
+        "red"
+      ],
+      "files": [
+        "staff/mis/mis-dashboard.html"
+      ]
+    },
+    {
       "key": "staff.mis.dashboard.loading",
       "standard": "Loading…",
       "kind": "note",
@@ -95256,6 +95401,34 @@
       ]
     },
     {
+      "key": "staff.mis.dashboard.noTargetsHeading",
+      "standard": "{n} of {total} indicators have no target for {period}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n",
+        "total",
+        "period"
+      ],
+      "files": [
+        "staff/mis/mis-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.mis.dashboard.noTargetsNote",
+      "standard": "Without a target the status stays grey. Set the targets once; the dashboard then shows On track / Watch / Behind.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-dashboard.html"
+      ]
+    },
+    {
       "key": "staff.mis.dashboard.notCounted",
       "standard": "not counted now",
       "kind": "note",
@@ -95270,6 +95443,19 @@
       ]
     },
     {
+      "key": "staff.mis.dashboard.notSet",
+      "standard": "Not set",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-dashboard.html",
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.dashboard.notesButton",
       "standard": "Notes",
       "kind": "button",
@@ -95279,6 +95465,21 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.mis.dashboard.overdueCount",
+      "standard": "{n} overdue",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/mis/mis-dashboard.html",
+        "staff/mis/mis-meetings.html"
       ]
     },
     {
@@ -95302,7 +95503,7 @@
       "pageName": "Mis",
       "placeholders": [],
       "files": [
-        "staff/mis/mis-dashboard.html"
+        "staff/mis/mis-dashboard.ts"
       ]
     },
     {
@@ -95340,6 +95541,18 @@
       "files": [
         "staff/mis/mis-dashboard.html",
         "staff/mis/mis-report.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.dashboard.setTargets",
+      "standard": "Set targets",
+      "kind": "button",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-dashboard.html"
       ]
     },
     {
@@ -95395,6 +95608,32 @@
       ]
     },
     {
+      "key": "staff.mis.dashboard.tileEnd",
+      "standard": "by the end of the period",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.dashboard.tileOf",
+      "standard": "of {n} indicators",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/mis/mis-dashboard.ts"
+      ]
+    },
+    {
       "key": "staff.mis.dashboard.title",
       "standard": "MIS Dashboard",
       "kind": "heading",
@@ -95415,6 +95654,7 @@
       "pageName": "Mis",
       "placeholders": [],
       "files": [
+        "staff/mis/mis-cards.html",
         "staff/mis/mis-dashboard.html"
       ]
     },
@@ -95434,7 +95674,7 @@
     {
       "key": "staff.mis.dashboard.unavailable",
       "standard": "Not counted now: {measures}. These indicators show no figure; the others are complete.",
-      "kind": "note",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -96019,6 +96259,18 @@
       ]
     },
     {
+      "key": "staff.mis.grid.discard",
+      "standard": "Discard",
+      "kind": "button",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets-grid.ts"
+      ]
+    },
+    {
       "key": "staff.mis.grid.discardButton",
       "standard": "Go on",
       "kind": "button",
@@ -96081,6 +96333,20 @@
       ]
     },
     {
+      "key": "staff.mis.grid.nChanged",
+      "standard": "{n} rows changed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/mis/mis-targets-grid.ts"
+      ]
+    },
+    {
       "key": "staff.mis.grid.national",
       "standard": "All India (national targets)",
       "kind": "label",
@@ -96108,6 +96374,30 @@
       "key": "staff.mis.grid.none",
       "standard": "No active indicators",
       "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets-grid.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.grid.notSaved",
+      "standard": "nothing is saved until you press Save",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets-grid.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.grid.oneChanged",
+      "standard": "1 row changed",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -96164,6 +96454,18 @@
       "placeholders": [
         "n"
       ],
+      "files": [
+        "staff/mis/mis-targets-grid.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.grid.saveHint",
+      "standard": "Type the targets in the boxes; the changed rows are saved together.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
       "files": [
         "staff/mis/mis-targets-grid.ts"
       ]
@@ -96303,9 +96605,9 @@
       ]
     },
     {
-      "key": "staff.mis.heat.pickSummary",
-      "standard": "Indicators shown: {n} of {max}",
-      "kind": "text",
+      "key": "staff.mis.heat.pickButton",
+      "standard": "Indicators: {n} of {max}",
+      "kind": "button",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -96332,7 +96634,7 @@
     {
       "key": "staff.mis.kind.owner",
       "standard": "Entered by the owner",
-      "kind": "label",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -96343,9 +96645,21 @@
       ]
     },
     {
+      "key": "staff.mis.kind.ownerHint",
+      "standard": "Each month, with a note",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.kind.system",
       "standard": "Counted by the portal",
-      "kind": "label",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -96353,6 +96667,18 @@
       "files": [
         "staff/mis/mis-targets.html",
         "staff/mis/mis.api.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.kind.systemHint",
+      "standard": "From the cases, every night",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
       ]
     },
     {
@@ -96410,21 +96736,9 @@
       ]
     },
     {
-      "key": "staff.mis.links.email",
-      "standard": "E-mail",
-      "kind": "label",
-      "portal": "staff",
-      "page": "mis",
-      "pageName": "Mis",
-      "placeholders": [],
-      "files": [
-        "staff/mis/mis-owner-links.ts"
-      ]
-    },
-    {
       "key": "staff.mis.links.enabled",
       "standard": "Send the links every month",
-      "kind": "text",
+      "kind": "label",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -96904,7 +97218,6 @@
       "pageName": "Mis",
       "placeholders": [],
       "files": [
-        "staff/mis/mis-actions-drawer.ts",
         "staff/mis/mis-meetings.html",
         "staff/mis/mis-meetings.ts",
         "staff/mis/mis-my-actions.ts",
@@ -97053,6 +97366,18 @@
       ]
     },
     {
+      "key": "staff.mis.mom.form.meetingBox",
+      "standard": "Meeting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-meetings.html"
+      ]
+    },
+    {
       "key": "staff.mis.mom.form.noIndicator",
       "standard": "None",
       "kind": "label",
@@ -97077,6 +97402,18 @@
       ]
     },
     {
+      "key": "staff.mis.mom.form.notesHelp",
+      "standard": "Up to 4,000 characters. Action items are added after saving.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-meetings.html"
+      ]
+    },
+    {
       "key": "staff.mis.mom.form.title",
       "standard": "Title",
       "kind": "heading",
@@ -97089,14 +97426,89 @@
       ]
     },
     {
-      "key": "staff.mis.mom.noActions",
-      "standard": "No action items yet",
+      "key": "staff.mis.mom.form.whatBox",
+      "standard": "What",
       "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
       "placeholders": [],
       "files": [
+        "staff/mis/mis-meetings.html"
+      ]
+    },
+    {
+      "key": "staff.mis.mom.form.whoBox",
+      "standard": "Who and when",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-meetings.html"
+      ]
+    },
+    {
+      "key": "staff.mis.mom.lateMany",
+      "standard": "Overdue by {n} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/mis/mis-meetings.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.mom.lateOne",
+      "standard": "Overdue by 1 day",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-meetings.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.mom.meetingSubtitle",
+      "standard": "Minutes of the review meeting",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-meetings.html"
+      ]
+    },
+    {
+      "key": "staff.mis.mom.noActions",
+      "standard": "No action items yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-meetings.html"
+      ]
+    },
+    {
+      "key": "staff.mis.mom.noAtr",
+      "standard": "No ATR yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-actions-drawer.ts",
         "staff/mis/mis-meetings.html"
       ]
     },
@@ -97123,6 +97535,32 @@
       "files": [
         "staff/mis/mis-meetings.html",
         "staff/mis/mis-report.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.mom.noneHint",
+      "standard": "Add a review meeting to record its minutes and action items.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-meetings.html"
+      ]
+    },
+    {
+      "key": "staff.mis.mom.openCount",
+      "standard": "{n} open",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/mis/mis-meetings.html"
       ]
     },
     {
@@ -97259,6 +97697,7 @@
       "files": [
         "staff/mis/mis-actions-drawer.ts",
         "staff/mis/mis-meetings.html",
+        "staff/mis/mis-meetings.ts",
         "staff/mis/mis-my-actions.ts"
       ]
     },
@@ -97442,6 +97881,20 @@
       ]
     },
     {
+      "key": "staff.mis.notes.closeButton",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-entries-drawer.html",
+        "staff/mis/mis-notes-drawer.ts",
+        "staff/mis/mis-targets-drawer.ts"
+      ]
+    },
+    {
       "key": "staff.mis.notes.drawerSubtitle",
       "standard": "Notes and actions",
       "kind": "heading",
@@ -97479,6 +97932,18 @@
       ]
     },
     {
+      "key": "staff.mis.notes.headingHint",
+      "standard": "the latest note of each indicator",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-dashboard.html"
+      ]
+    },
+    {
       "key": "staff.mis.notes.loading",
       "standard": "Loading the notes…",
       "kind": "note",
@@ -97502,6 +97967,30 @@
         "staff/mis/mis-dashboard.html",
         "staff/mis/mis-entries-drawer.html",
         "staff/mis/mis-report.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.notes.noneHint",
+      "standard": "Owners add a note and an action with each month's figures (My Targets or the e-mail link).",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.mis.openActions.goButton",
+      "standard": "Go to MoM / ATR",
+      "kind": "button",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-actions-drawer.ts"
       ]
     },
     {
@@ -97555,13 +98044,15 @@
       ]
     },
     {
-      "key": "staff.mis.openActions.subtitle",
-      "standard": "Open action items",
+      "key": "staff.mis.openActions.subtitleCount",
+      "standard": "Open action items · {n}",
       "kind": "note",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
-      "placeholders": [],
+      "placeholders": [
+        "n"
+      ],
       "files": [
         "staff/mis/mis-actions-drawer.ts"
       ]
@@ -97592,7 +98083,9 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-dashboard.html",
+        "staff/mis/mis-dashboard.ts",
         "staff/mis/mis-heatmap.ts",
+        "staff/mis/mis-targets.ts",
         "staff/mis/mis.api.ts"
       ]
     },
@@ -97606,7 +98099,9 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-dashboard.html",
+        "staff/mis/mis-dashboard.ts",
         "staff/mis/mis-heatmap.ts",
+        "staff/mis/mis-targets.ts",
         "staff/mis/mis.api.ts"
       ]
     },
@@ -97632,6 +98127,7 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-dashboard.html",
+        "staff/mis/mis-dashboard.ts",
         "staff/mis/mis.api.ts"
       ]
     },
@@ -97645,7 +98141,9 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-dashboard.html",
+        "staff/mis/mis-dashboard.ts",
         "staff/mis/mis-heatmap.ts",
+        "staff/mis/mis-targets.ts",
         "staff/mis/mis.api.ts"
       ]
     },
@@ -97765,7 +98263,7 @@
     {
       "key": "staff.mis.scope.national",
       "standard": "National",
-      "kind": "label",
+      "kind": "button",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -97778,7 +98276,7 @@
     {
       "key": "staff.mis.scope.state",
       "standard": "Per state",
-      "kind": "label",
+      "kind": "button",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -97801,9 +98299,33 @@
       ]
     },
     {
-      "key": "staff.mis.setup.freezeDay",
-      "standard": "Freeze day set",
+      "key": "staff.mis.setup.freezeDayButton",
+      "standard": "Snapshot settings",
+      "kind": "button",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.setup.freezeDayText",
+      "standard": "The day each month is kept as it is",
       "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.setup.freezeDayTitle",
+      "standard": "Set the freeze day",
+      "kind": "heading",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -97825,6 +98347,42 @@
       ]
     },
     {
+      "key": "staff.mis.setup.frozenButton",
+      "standard": "Freeze a month",
+      "kind": "button",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.setup.frozenNone",
+      "standard": "No month frozen yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.setup.frozenTitle",
+      "standard": "Freeze the first month",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
       "key": "staff.mis.setup.heading",
       "standard": "Set up the MIS",
       "kind": "heading",
@@ -97837,8 +98395,22 @@
       ]
     },
     {
-      "key": "staff.mis.setup.owners",
-      "standard": "Owners added",
+      "key": "staff.mis.setup.ownersCount",
+      "standard": "{n} owners added",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.setup.ownersNone",
+      "standard": "No owner yet",
       "kind": "text",
       "portal": "staff",
       "page": "mis",
@@ -97846,6 +98418,33 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.setup.ownersTitle",
+      "standard": "Add the owners",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.setup.progress",
+      "standard": "{n} of {total} done",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n",
+        "total"
+      ],
+      "files": [
+        "staff/mis/mis-targets.html"
       ]
     },
     {
@@ -97865,9 +98464,33 @@
       ]
     },
     {
+      "key": "staff.mis.setup.targetsTitle",
+      "standard": "Set the targets",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
       "key": "staff.mis.setup.todo",
       "standard": "to do",
       "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.allGoals",
+      "standard": "All goals",
+      "kind": "label",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -97902,8 +98525,8 @@
       ]
     },
     {
-      "key": "staff.mis.targets.column.counted",
-      "standard": "Counted",
+      "key": "staff.mis.targets.column.email",
+      "standard": "E-mail",
       "kind": "label",
       "portal": "staff",
       "page": "mis",
@@ -97914,8 +98537,8 @@
       ]
     },
     {
-      "key": "staff.mis.targets.column.email",
-      "standard": "E-mail",
+      "key": "staff.mis.targets.column.howCounted",
+      "standard": "How counted",
       "kind": "label",
       "portal": "staff",
       "page": "mis",
@@ -97988,6 +98611,20 @@
       ]
     },
     {
+      "key": "staff.mis.targets.column.targetFy",
+      "standard": "Target {fy}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "fy"
+      ],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.targets.crumb",
       "standard": "MIS Targets",
       "kind": "label",
@@ -98034,6 +98671,34 @@
       "files": [
         "staff/mis/mis-cards-admin.ts",
         "staff/mis/mis-meetings.html",
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.emptyGoals",
+      "standard": "Goals with no indicators: {names}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "names"
+      ],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.forYear",
+      "standard": "{value} for the year",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "value"
+      ],
+      "files": [
         "staff/mis/mis-targets.html"
       ]
     },
@@ -98113,6 +98778,18 @@
       ]
     },
     {
+      "key": "staff.mis.targets.form.basicsBox",
+      "standard": "Basics",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.targets.form.cancel",
       "standard": "Cancel",
       "kind": "button",
@@ -98140,6 +98817,18 @@
       "key": "staff.mis.targets.form.code",
       "standard": "Code (capital letters, digits and _)",
       "kind": "label",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.form.contactBox",
+      "standard": "Contact",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -98209,6 +98898,18 @@
       ]
     },
     {
+      "key": "staff.mis.targets.form.goalSubtitle",
+      "standard": "A group of indicators on the dashboard",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
       "key": "staff.mis.targets.form.green",
       "standard": "Green from (%)",
       "kind": "label",
@@ -98242,6 +98943,18 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.form.indicatorSubtitle",
+      "standard": "A figure on the MIS dashboard",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
       ]
     },
     {
@@ -98281,9 +98994,46 @@
       ]
     },
     {
+      "key": "staff.mis.targets.form.noLoginHelp",
+      "standard": "Without a login the owner gets the monthly mail link.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.targets.form.noOwner",
       "standard": "No owner",
       "kind": "label",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-dashboard.html",
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.form.ownerSubtitle",
+      "standard": "Gives the figures of their indicators",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.form.ragBox",
+      "standard": "Status colours (RAG)",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -98329,6 +99079,18 @@
       ]
     },
     {
+      "key": "staff.mis.targets.form.targetBox",
+      "standard": "Target and owner",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.targets.formHeading",
       "standard": "Set a target",
       "kind": "heading",
@@ -98338,6 +99100,18 @@
       "placeholders": [],
       "files": [
         "staff/mis/mis-targets-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.freeze.box",
+      "standard": "Freeze a month now",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
       ]
     },
     {
@@ -98393,18 +99167,6 @@
       ]
     },
     {
-      "key": "staff.mis.targets.freeze.heading",
-      "standard": "Freeze now",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "mis",
-      "pageName": "Mis",
-      "placeholders": [],
-      "files": [
-        "staff/mis/mis-targets.html"
-      ]
-    },
-    {
       "key": "staff.mis.targets.freeze.none",
       "standard": "Every past month of the last year is frozen.",
       "kind": "note",
@@ -98429,6 +99191,45 @@
       ]
     },
     {
+      "key": "staff.mis.targets.getsLink",
+      "standard": "Gets the monthly mail link",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.goalsHint",
+      "standard": "Shown on the dashboard in this order; empty goals are hidden there",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.indicatorsCount",
+      "standard": "{n} indicators in {goals} goals",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n",
+        "goals"
+      ],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.targets.loading",
       "standard": "Loading…",
       "kind": "note",
@@ -98439,6 +99240,20 @@
       "files": [
         "staff/mis/mis-targets-drawer.ts",
         "staff/mis/mis-targets-grid.ts",
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.nIndicators",
+      "standard": "{n} indicators",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
         "staff/mis/mis-targets.html"
       ]
     },
@@ -98455,8 +99270,8 @@
       ]
     },
     {
-      "key": "staff.mis.targets.noIndicators",
-      "standard": "No indicators in this goal",
+      "key": "staff.mis.targets.noIndicatorsChip",
+      "standard": "No indicators",
       "kind": "text",
       "portal": "staff",
       "page": "mis",
@@ -98475,6 +99290,19 @@
       "pageName": "Mis",
       "placeholders": [],
       "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.noMatch",
+      "standard": "No indicator matches",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-cards-admin.ts",
         "staff/mis/mis-targets.html"
       ]
     },
@@ -98554,6 +99382,32 @@
       ]
     },
     {
+      "key": "staff.mis.targets.oneIndicator",
+      "standard": "1 indicator",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.ownersCount",
+      "standard": "{n} owners",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.targets.ownersNote",
       "standard": "An owner with a portal login gets My Targets; one without a login gets the monthly mail and an editor enters its values here.",
       "kind": "note",
@@ -98629,8 +99483,8 @@
       ]
     },
     {
-      "key": "staff.mis.targets.settings.freezeDay",
-      "standard": "Day of the month the previous month is frozen (1 to 28)",
+      "key": "staff.mis.targets.search",
+      "standard": "Search name or code",
       "kind": "label",
       "portal": "staff",
       "page": "mis",
@@ -98641,9 +99495,21 @@
       ]
     },
     {
-      "key": "staff.mis.targets.settings.heading",
-      "standard": "Settings",
+      "key": "staff.mis.targets.settings.box",
+      "standard": "Snapshot and mail",
       "kind": "heading",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.settings.freezeDay",
+      "standard": "Day of the month the previous month is frozen (1 to 28)",
+      "kind": "label",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -98725,6 +99591,18 @@
       ]
     },
     {
+      "key": "staff.mis.targets.snapshots.hint",
+      "standard": "the months frozen",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
       "key": "staff.mis.targets.snapshots.mailedOn",
       "standard": "Mail sent on",
       "kind": "label",
@@ -98740,6 +99618,18 @@
       "key": "staff.mis.targets.snapshots.none",
       "standard": "No month frozen yet",
       "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.snapshots.notSent",
+      "standard": "Not sent",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -98940,6 +99830,18 @@
       ],
       "files": [
         "staff/mis/mis-targets-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.targets.usesMyTargets",
+      "standard": "Uses My Targets",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-targets.html"
       ]
     },
     {
@@ -99170,6 +100072,18 @@
       ]
     },
     {
+      "key": "staff.mis.upload.choose",
+      "standard": "Choose the .xlsx file",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-upload-drawer.ts"
+      ]
+    },
+    {
       "key": "staff.mis.upload.closeButton",
       "standard": "Close",
       "kind": "button",
@@ -99293,7 +100207,7 @@
     {
       "key": "staff.mis.upload.step1",
       "standard": "Download the template",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
@@ -99315,6 +100229,18 @@
       ]
     },
     {
+      "key": "staff.mis.upload.step2Short",
+      "standard": "Check the file",
+      "kind": "note",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-upload-drawer.ts"
+      ]
+    },
+    {
       "key": "staff.mis.upload.subtitle",
       "standard": "Excel (.xlsx): nothing is saved while any row has an error",
       "kind": "note",
@@ -99327,19 +100253,61 @@
       ]
     },
     {
-      "key": "staff.mis.upload.summary",
-      "standard": "{new} new, {changed} changed, {same} the same, {skipped} left out, {errors} with errors",
-      "kind": "note",
+      "key": "staff.mis.upload.sum.changed",
+      "standard": "changed",
+      "kind": "text",
       "portal": "staff",
       "page": "mis",
       "pageName": "Mis",
-      "placeholders": [
-        "new",
-        "changed",
-        "same",
-        "skipped",
-        "errors"
-      ],
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-upload-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.upload.sum.errors",
+      "standard": "with errors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-upload-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.upload.sum.new",
+      "standard": "new",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-upload-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.upload.sum.same",
+      "standard": "the same",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
+      "files": [
+        "staff/mis/mis-upload-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.mis.upload.sum.skipped",
+      "standard": "left out",
+      "kind": "text",
+      "portal": "staff",
+      "page": "mis",
+      "pageName": "Mis",
+      "placeholders": [],
       "files": [
         "staff/mis/mis-upload-drawer.ts"
       ]

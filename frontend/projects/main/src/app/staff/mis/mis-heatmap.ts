@@ -1,3 +1,4 @@
+import { TitleCasePipe } from '@angular/common';
 import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
 import { MisDashboardResponse, MisHeatCell, misAmount, misPercent, ragText } from './mis.api';
@@ -21,11 +22,11 @@ export const HEAT_MAX = 8;
  */
 @Component({
   selector: 'zed-mis-heatmap',
-  imports: [TextPipe],
+  imports: [TextPipe, TitleCasePipe],
   template: `
     <div class="hm-bar">
       <details class="hm-pick" data-heat-picker>
-        <summary>{{ 'Indicators shown: {n} of {max}' | t: 'staff.mis.heat.pickSummary' : { n: picked().length, max: max } }}</summary>
+        <summary>{{ 'Indicators: {n} of {max}' | t: 'staff.mis.heat.pickButton' : { n: picked().length, max: max } }}</summary>
         <div class="hm-list">
           @for (i of candidates(); track i.indicatorId) {
             <label [class.off]="!isPicked(i) && picked().length >= max">
@@ -35,7 +36,7 @@ export const HEAT_MAX = 8;
           }
         </div>
       </details>
-      <label class="hm-switch"><input type="checkbox" role="switch" [checked]="hideQuiet()" (change)="hideQuiet.set($any($event.target).checked)" data-heat-hide />
+      <label class="hm-switch form-check form-switch"><input type="checkbox" class="form-check-input" role="switch" [checked]="hideQuiet()" (change)="hideQuiet.set($any($event.target).checked)" data-heat-hide />
         {{ 'Hide states with no activity' | t: 'staff.mis.heat.hideQuiet' }}</label>
       <ul class="hm-legend" [attr.aria-label]="'Legend' | t: 'staff.mis.heat.legendAria'">
         <li><span class="sw green"></span>{{ 'On track' | t: 'staff.mis.rag.green' }}</li>
@@ -53,7 +54,7 @@ export const HEAT_MAX = 8;
         <tbody>
           @for (row of rows(); track row.code) {
             <tr [attr.data-state]="row.code">
-              <td class="hm-state">{{ row.name }}</td>
+              <td class="hm-state">{{ row.name | titlecase }}</td>
               @for (c of row.dots; track $index) { <td [class]="'num ' + c.css" [title]="c.title">{{ c.text }}</td> }
             </tr>
           } @empty {
@@ -70,12 +71,15 @@ export const HEAT_MAX = 8;
     :host { display: block; }
     .hm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 10px; font-size: 12.5px; color: #17373b; }
     .hm-pick { position: relative; }
-    .hm-pick summary { cursor: pointer; padding: 6px 12px; border: 1px solid #b9cdcf; border-radius: 9px; font-weight: 700; color: #24666b; list-style-position: inside; }
+    .hm-pick summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #9fbcbf; border-radius: 7px; background: #fff; font-size: 12px; font-weight: 700; color: #1f5f62; list-style: none; }
+    .hm-pick summary::-webkit-details-marker { display: none; }
+    .hm-pick summary::after { content: ''; width: 6px; height: 6px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
     .hm-list { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; width: 340px; max-height: 320px; overflow-y: auto; padding: 8px 12px;
       background: #fff; border: 1px solid #dde7e8; border-radius: 10px; box-shadow: 0 6px 18px rgba(16, 61, 64, .14); }
     .hm-list label { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; overflow-wrap: anywhere; }
     .hm-list label.off { color: #8a9a9c; }
-    .hm-switch { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; }
+    .hm-switch { display: inline-flex; gap: 8px; align-items: center; min-height: 0; margin: 0; padding: 0; font-weight: 600; }
+    .hm-switch .form-check-input { float: none; margin: 0; }
     .hm-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 0 auto; padding: 0; list-style: none; font-size: 11.5px; font-weight: 600; color: #3d5559; }
     .hm-legend li { display: inline-flex; align-items: center; gap: 6px; }
     .sw { width: 14px; height: 10px; border-radius: 2px; }
@@ -86,6 +90,7 @@ export const HEAT_MAX = 8;
     .hm-table td { padding: 6px 8px; border-radius: 4px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
     .hm-table .num { text-align: right; }
     .hm-state { width: 170px; text-align: left; }
+    .hm-table td.hm-state { font-weight: 600; }
     td.green { background: #cfead9; color: #1e5a37; font-weight: 700; }
     td.amber { background: #f8e2b4; color: #6b4708; font-weight: 700; }
     td.red { background: #f6cdc8; color: #8f2318; font-weight: 700; }

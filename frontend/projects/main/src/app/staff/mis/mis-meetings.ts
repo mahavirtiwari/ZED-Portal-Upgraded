@@ -11,6 +11,7 @@ import { ExportSheet, TableExport } from '../table-export';
 import {
   MIS_MEETINGS_API, MisActionItem, MisActionStatus, MisIndicatorFigure, MisMeeting, MisMeetingsResponse, actionStatusText, dayText, misAmount, misPercent, ragText,
 } from './mis.api';
+import { MisUi } from './mis-ui';
 
 type StatusFilter = '' | MisActionStatus | 'Overdue';
 
@@ -33,7 +34,7 @@ interface ActionForm {
   selector: 'zed-mis-meetings',
   imports: [TextPipe, FormsModule, SideDrawer],
   templateUrl: './mis-meetings.html',
-  styleUrl: './mis-meetings.scss',
+  hostDirectives: [MisUi],
 })
 export class MisMeetings {
   private readonly http = inject(HttpClient);
@@ -71,7 +72,7 @@ export class MisMeetings {
       .filter((x) => x.actions.length > 0 || !itemFilter);
   });
 
-  protected readonly counts = computed(() => {
+  readonly counts = computed(() => {
     const items = this.shown().flatMap((x) => x.actions);
     return {
       total: items.length,
@@ -142,6 +143,29 @@ export class MisMeetings {
     this.month.set('');
     this.owner.set(0);
     this.status.set('');
+  }
+
+  /** 2026-12-12 (approved redesign): a meeting's open and overdue items (its head's chips). */
+  protected openOf(items: readonly MisActionItem[]): number {
+    return items.filter((a) => a.status !== 'Closed').length;
+  }
+
+  protected lateOf(items: readonly MisActionItem[]): number {
+    return items.filter((a) => a.overdue).length;
+  }
+
+  /** "Overdue by 6 days" from the deadline to today. */
+  protected lateText(deadline: string | null): string {
+    if (!deadline) return t('staff.mis.mom.status.overdue', 'Overdue');
+    const start = new Date(`${deadline.slice(0, 10)}T00:00:00`).getTime();
+    const today = new Date();
+    const days = Math.max(1, Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() - start) / 86_400_000));
+    return days === 1 ? t('staff.mis.mom.lateOne', 'Overdue by 1 day') : t('staff.mis.mom.lateMany', 'Overdue by {n} days', { n: days });
+  }
+
+  /** "Dec" of the meeting's date (the date block). */
+  protected monthShort(date: string): string {
+    return formatDate(`${date.slice(0, 10)}T00:00:00`, 'MMM', 'en-US');
   }
 
   protected owners(a: MisActionItem): string {

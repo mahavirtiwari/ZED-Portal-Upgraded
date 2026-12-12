@@ -2,68 +2,91 @@
   <div class="alert alert-danger" role="alert">{{ error() }} <button type="button" class="btn btn-link" (click)="load()">{{ 'Try Again' | t: 'staff.mis.dashboard.tryAgainButton' }}</button></div>
 }
 
-<div class="mc-bar-top">
-  <div class="mc-filter">
+<div class="mx-fbar">
+  <div class="mx-f">
     <label class="form-label" for="mc-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
     <select id="mc-fy" class="form-select" [ngModel]="fy()" (ngModelChange)="setFy($event)">
       @for (y of data()?.fys ?? []; track y) { <option [ngValue]="y">{{ fyLabel(y) }}</option> }
     </select>
   </div>
-  <div class="mc-filter">
+  <div class="mx-f">
     <label class="form-label" for="mc-state">{{ 'State' | t: 'staff.mis.filter.state' }}</label>
     <select id="mc-state" class="form-select" [ngModel]="state()" (ngModelChange)="setState($event)">
       <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
       @for (s of data()?.states ?? []; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
     </select>
   </div>
-  @if (asOf()) { <p class="mc-asof">{{ asOf() }}</p> }
+  @if (asOf()) { <p class="mx-asof">{{ asOf() }}</p> }
 </div>
 
 @if (data(); as d) {
-  <div class="mc-chips" role="group" [attr.aria-label]="'Categories' | t: 'staff.mis.cards.categoriesAria'">
-    <button type="button" class="mc-chip" [class.on]="!goal()" (click)="goal.set(0)">{{ 'All' | t: 'staff.mis.cards.allChip' }}</button>
+  <div class="mx-chips" role="group" [attr.aria-label]="'Categories' | t: 'staff.mis.cards.categoriesAria'">
+    <button type="button" class="mx-chip mc-chip" [class.on]="!goal()" (click)="goal.set(0)">{{ 'All' | t: 'staff.mis.cards.allChip' }} <i>{{ d.cards.length }}</i></button>
     @for (g of d.goals; track g.code) {
-      <button type="button" class="mc-chip" [class.on]="goal() === goalId(g.code)" [attr.data-goal]="g.code" (click)="goal.set(goalId(g.code))">{{ g.name }}</button>
+      <button type="button" class="mx-chip mc-chip" [class.on]="goal() === goalId(g.code)" [attr.data-goal]="g.code" (click)="goal.set(goalId(g.code))">{{ g.name }} <i>{{ countOf(g.code) }}</i></button>
     }
   </div>
   @if (d.unavailable.length) {
-    <p class="mc-note">{{ 'Not counted now: {measures}. These indicators show no figure; the others are complete.' | t: 'staff.mis.dashboard.unavailable' : { measures: d.unavailable.join(', ') } }}</p>
+    <div class="mx-ban warn">{{ 'Not counted now: {measures}. These indicators show no figure; the others are complete.' | t: 'staff.mis.dashboard.unavailable' : { measures: d.unavailable.join(', ') } }}</div>
   }
 
-  <div class="mc-grid" [class.is-busy]="loading()">
+  <div class="mx-pgrid" [class.is-busy]="loading()">
     @for (c of cards(); track key(c)) {
       @let i = shown(c);
-      <article class="mc-card" [attr.data-card]="c.code">
-        <header class="mc-head">
-          <span class="mc-goal">{{ c.goalName }}</span>
-          <span [class]="'mc-status ' + (i.rag ?? 'none')">{{ status(i.rag, i.annualTarget) }}</span>
+      <article class="mx-pc" [attr.data-card]="c.code">
+        <header class="mx-pc-top">
+          <span class="goal">{{ c.goalName }}</span>
+          <span [class]="'mx-st mc-status ' + (i.rag ?? 'none')">{{ status(i.rag, i.annualTarget) }}</span>
         </header>
-        <h4>{{ c.name }}</h4>
-        @if (c.items.length > 1) {
-          <label class="visually-hidden" [for]="'mc-pick-' + key(c)">{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</label>
-          <select class="form-select mc-pick" [id]="'mc-pick-' + key(c)" [ngModel]="i.indicatorId" (ngModelChange)="pick(c, $event)">
-            @for (x of c.items; track x.indicatorId) { <option [ngValue]="x.indicatorId">{{ x.name }}</option> }
-          </select>
-        }
-        <div class="mc-figs">
-          <div><small>{{ 'Achieved (YTD)' | t: 'staff.mis.cards.ytdAchieved' }}</small><b data-fig="achieved">{{ amount(i.ytdAchieved, i.unit) }}</b></div>
-          <div><small>{{ 'Target (YTD)' | t: 'staff.mis.cards.ytdTarget' }}</small><b data-fig="target">{{ amount(i.ytdTarget, i.unit) }}</b></div>
-          <div><small>{{ 'Annual target' | t: 'staff.mis.cards.annualTarget' }}</small><b data-fig="annual">{{ amount(i.annualTarget, i.unit) }}</b></div>
+        <div class="mx-pc-b">
+          <h4>{{ c.name }}</h4>
+          <div class="mx-big">
+            @if (i.ytdAchieved !== null) { <b data-fig="achieved">{{ amount(i.ytdAchieved, i.unit) }}</b> } @else { <b class="none" data-fig="achieved">{{ 'No figure yet' | t: 'staff.mis.cards.noFigure' }}</b> }
+            <span>{{ c.items.length > 1 ? i.name : ('achieved this year' | t: 'staff.mis.cards.achievedYear') }}</span>
+          </div>
+          @if (i.ytdTarget !== null || i.annualTarget !== null) {
+            <div>
+              <div class="mx-prog" role="img" [attr.aria-label]="'{percent} of the year-to-date target' | t: 'staff.mis.cards.barAria' : { percent: percent(i.percent) }">
+                <span [class]="'bg-' + (i.rag ?? 'none')" [style.width.%]="width(i)"></span>
+              </div>
+              <div class="mx-figs"><span><b>{{ percent(i.percent) }}</b> {{ 'of the year-to-date target' | t: 'staff.mis.cards.ofYtd' }}</span></div>
+              <div class="mx-figs">
+                <span>{{ 'Target to date' | t: 'staff.mis.cards.targetToDate' }} <b data-fig="target">{{ amount(i.ytdTarget, i.unit) }}</b></span>
+                <span>{{ 'Year target' | t: 'staff.mis.cards.yearTarget' }} <b data-fig="annual">{{ amount(i.annualTarget, i.unit) }}</b></span>
+              </div>
+            </div>
+          } @else {
+            <div class="mx-nt" data-no-target>
+              <span>{{ 'No target set for {fy}' | t: 'staff.mis.cards.noTarget' : { fy: d.fyLabel } }}</span>
+              @if (canEdit()) { <a class="btn btn-primary mx-xs" routerLink="/staff/mis-targets" [queryParams]="{ tab: 'grid' }">{{ 'Set target' | t: 'staff.mis.cards.setTarget' }}</a> }
+            </div>
+          }
+          @if (c.items.length > 1) {
+            <div class="mx-items" role="list">
+              @for (x of c.items; track x.indicatorId) {
+                <button type="button" role="listitem" class="mx-it" [class.on]="x.indicatorId === i.indicatorId" [attr.aria-pressed]="x.indicatorId === i.indicatorId" [attr.data-pick]="x.code" (click)="pick(c, x.indicatorId)">
+                  <span [class]="'mx-dot bg-' + (x.rag ?? 'none')"></span><span class="n">{{ x.name }}</span><b>{{ amount(x.ytdAchieved, x.unit) }}</b>
+                </button>
+              }
+            </div>
+          } @else if (bars(i); as b) {
+            <div role="img" [attr.aria-label]="'Month by month' | t: 'staff.mis.dashboard.trendAria'">
+              <div class="mx-mon">@for (m of b; track $index) { <i [class.cur]="m.current" [class.fut]="m.future" [style.height.%]="m.height" [title]="m.label"></i> }</div>
+              <div class="mx-monl"><span>{{ b[0].short }}</span><span>{{ b[b.length - 1].short }}</span></div>
+            </div>
+          }
         </div>
-        <div class="mc-track" role="img" [attr.aria-label]="'{percent} of the year-to-date target' | t: 'staff.mis.cards.barAria' : { percent: percent(i.percent) }">
-          <span [class]="i.rag ?? 'none'" [style.width.%]="width(i)"></span>
-        </div>
-        <p class="mc-foot">
-          {{ '{percent} of the year-to-date target' | t: 'staff.mis.cards.barAria' : { percent: percent(i.percent) } }}
-          @if (i.direction === 'Lower') { · {{ directionText(i.direction) }} }
-          @if (i.ownerName) { · {{ 'Owner: {name}' | t: 'staff.mis.cards.owner' : { name: i.ownerName } }} }
-          @if (i.unavailable) { · {{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }} }
-        </p>
+        <footer class="mx-pc-f">
+          <span>{{ kindText(i.kind) }}</span>
+          @if (i.direction === 'Lower') { <span>{{ directionText(i.direction) }}</span> }
+          @if (i.ownerName) { <span>{{ 'Owner: {name}' | t: 'staff.mis.cards.owner' : { name: i.ownerName } }}</span> }
+          @if (i.unavailable) { <span class="mx-warn">{{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }}</span> }
+        </footer>
       </article>
     } @empty {
-      <p class="mc-none">{{ 'No cards in this category' | t: 'staff.mis.cards.none' }}</p>
+      <p class="mx-empty" style="grid-column: 1 / -1">{{ 'No cards in this category' | t: 'staff.mis.cards.none' }}</p>
     }
   </div>
 } @else if (loading()) {
-  <p class="mc-none">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
+  <p class="mx-empty">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
 }

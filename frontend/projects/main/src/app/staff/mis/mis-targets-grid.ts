@@ -8,6 +8,7 @@ import { ConfirmService } from '../confirm-dialog';
 import {
   MIS_TARGETS_API, MisGridResponse, MisGridRow, MisOption, MisPeriodType, directionText, fyLabel, misAmount, misMonths, misYearOf, unitText,
 } from './mis.api';
+import { MisUi } from './mis-ui';
 
 /** A grid row with its cells as typed (strings: an empty cell is no value) and the cells it started with. */
 interface GridLine { row: MisGridRow; cells: string[]; start: string }
@@ -21,40 +22,40 @@ interface GridLine { row: MisGridRow; cells: string[]; start: string }
 @Component({
   selector: 'zed-mis-targets-grid',
   imports: [TextPipe, FormsModule],
+  hostDirectives: [MisUi],
   template: `
-    <section class="mt-box" data-grid>
-      <div class="tg-head">
+    <section class="mx-card" data-grid>
+      <div class="mx-card-h">
         <h3>{{ 'Targets grid' | t: 'staff.mis.grid.heading' }}</h3>
-        <div class="tg-filters">
-          <div>
+        <div class="mx-right tg-filters">
+          <div class="mx-f">
             <label class="form-label" for="tg-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
             <select id="tg-fy" class="form-select" [ngModel]="fy()" (ngModelChange)="pickFy(+$event)">
               @for (y of fys(); track y) { <option [value]="y">{{ fyText(y) }}</option> }
             </select>
           </div>
-          <div>
+          <div class="mx-f tg-state">
             <label class="form-label" for="tg-state">{{ 'State' | t: 'staff.mis.filter.state' }}</label>
             <select id="tg-state" class="form-select" [ngModel]="state()" (ngModelChange)="pickState($event)">
               <option value="">{{ 'All India (national targets)' | t: 'staff.mis.grid.national' }}</option>
               @for (s of states(); track s.code) { <option [value]="s.code">{{ s.name }}</option> }
             </select>
           </div>
-          <div>
-            <span class="form-label">{{ 'Split' | t: 'staff.mis.targets.splitColumn' }}</span>
-            <div class="tg-splits" role="radiogroup">
+          <div class="mx-f" style="flex-basis: auto">
+            <span class="form-label" id="tg-split-l">{{ 'Split' | t: 'staff.mis.targets.splitColumn' }}</span>
+            <div class="mx-seg" role="radiogroup" aria-labelledby="tg-split-l">
               @for (sp of splits; track sp) {
-                <label><input type="radio" name="tg-split" [value]="sp" [checked]="split() === sp" (change)="pickSplit(sp)" /> {{ splitText(sp) }}</label>
+                <label><input type="radio" name="tg-split" [value]="sp" [checked]="split() === sp" (change)="pickSplit(sp)" />{{ splitText(sp) }}</label>
               }
             </div>
           </div>
-          <button type="button" class="btn btn-primary tg-save" [disabled]="busy() || !changed().length" (click)="save()">
-            {{ changed().length ? ('Save {n} changed' | t: 'staff.mis.grid.saveCount' : { n: changed().length }) : ('Save' | t: 'staff.mis.grid.save') }}</button>
         </div>
       </div>
-      <p class="mt-muted">{{ 'National indicators are set with All India chosen, state-wise ones with their state chosen; the other rows are shown for reference. Empty a row to remove its target.' | t: 'staff.mis.grid.hint' }}</p>
-      @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
-      @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
-      <table class="table table-zed tg-table" [class.months]="split() === 'Month'">
+      <div class="mx-ban info">{{ 'National indicators are set with All India chosen, state-wise ones with their state chosen; the other rows are shown for reference. Empty a row to remove its target.' | t: 'staff.mis.grid.hint' }}</div>
+      @if (error()) { <div class="alert alert-danger mx-inset" role="alert">{{ error() }}</div> }
+      @if (success()) { <div class="alert alert-success mx-inset" role="status">{{ success() }}</div> }
+      <div class="mx-card-b flush">
+      <table class="table table-zed mx-table tg-table" [class.months]="split() === 'Month'">
         <thead><tr>
           <th class="tg-name">{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
           <th class="num">{{ 'Year' | t: 'staff.mis.targets.yearColumn' }}</th>
@@ -62,19 +63,19 @@ interface GridLine { row: MisGridRow; cells: string[]; start: string }
         </tr></thead>
         <tbody>
           @for (g of byGoal(); track g.goalId) {
-            <tr class="goal"><td [attr.colspan]="2 + (split() === 'Year' ? 0 : columns().length)">{{ g.goalName }}</td></tr>
+            <tr class="mx-grp goal"><td [attr.colspan]="2 + (split() === 'Year' ? 0 : columns().length)"><span class="gn">{{ g.goalName }}</span></td></tr>
             @for (l of g.lines; track l.row.indicatorId) {
               <tr [attr.data-row]="l.row.code" [class.off]="!l.row.editable" [class.dirty]="isChanged(l)">
-                <td class="tg-name">{{ l.row.name }}<small class="sub">{{ unitText(l.row.unit) }} · {{ directionText(l.row.direction) }}@if (!l.row.editable) { · {{ readOnlyText(l.row) }} }</small></td>
+                <td class="tg-name"><b>{{ l.row.name }}</b><small class="sub">{{ unitText(l.row.unit) }} · {{ directionText(l.row.direction) }}@if (!l.row.editable) { · {{ readOnlyText(l.row) }} }</small></td>
                 @if (!l.row.editable) {
                   <td class="num">{{ amount(l.row.year, l.row.unit) }}</td>
                   @if (split() !== 'Year') { <td [attr.colspan]="columns().length"></td> }
                 } @else if (split() === 'Year') {
-                  <td class="num"><input class="form-control tg-in" type="number" min="0" step="0.01" [attr.aria-label]="l.row.name + ' ' + fyText(fy())" [(ngModel)]="l.cells[0]" (ngModelChange)="touch()" /></td>
+                  <td class="num"><input class="form-control mx-in tg-in" [class.ch]="isChanged(l)" type="number" min="0" step="0.01" [attr.aria-label]="l.row.name + ' ' + fyText(fy())" [(ngModel)]="l.cells[0]" (ngModelChange)="touch()" /></td>
                 } @else {
                   <td class="num tg-year">{{ yearText(l) }}</td>
                   @for (c of columns(); track $index) {
-                    <td class="num"><input class="form-control tg-in" type="number" min="0" step="0.01" [attr.aria-label]="l.row.name + ' ' + c" [(ngModel)]="l.cells[$index]" (ngModelChange)="touch()" /></td>
+                    <td class="num"><input class="form-control mx-in tg-in" [class.ch]="isChanged(l)" type="number" min="0" step="0.01" [attr.aria-label]="l.row.name + ' ' + c" [(ngModel)]="l.cells[$index]" (ngModelChange)="touch()" /></td>
                   }
                 }
               </tr>
@@ -84,30 +85,27 @@ interface GridLine { row: MisGridRow; cells: string[]; start: string }
           }
         </tbody>
       </table>
+      </div>
+      <div class="mx-savebar">
+        <span class="mx-grow">@if (changed().length) { <b>{{ changed().length === 1 ? ('1 row changed' | t: 'staff.mis.grid.oneChanged') : ('{n} rows changed' | t: 'staff.mis.grid.nChanged' : { n: changed().length }) }}</b> · {{ 'nothing is saved until you press Save' | t: 'staff.mis.grid.notSaved' }} }
+          @else { {{ 'Type the targets in the boxes; the changed rows are saved together.' | t: 'staff.mis.grid.saveHint' }} }</span>
+        <button type="button" class="btn btn-light mx-sm" [disabled]="busy() || !changed().length" (click)="discard()">{{ 'Discard' | t: 'staff.mis.grid.discard' }}</button>
+        <button type="button" class="btn btn-light mx-sm tg-save" [disabled]="busy() || !changed().length" (click)="save()">
+          {{ changed().length ? ('Save {n} changed' | t: 'staff.mis.grid.saveCount' : { n: changed().length }) : ('Save' | t: 'staff.mis.grid.save') }}</button>
+      </div>
     </section>
   `,
   styles: `
-    :host { display: block; }
-    .mt-box { display: block; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); padding: 12px 18px 16px; margin-bottom: 18px; min-width: 0; }
-    h3 { font-size: 15.5px; font-weight: 700; color: #17373b; }
-    .mt-muted { margin: 6px 0 10px; font-size: 12.5px; color: #6f8487; }
-    .form-label { display: block; margin: 0 0 4px; font-size: 11.5px; font-weight: 600; color: #6f8487; }
-    .sub { display: block; font-size: 11px; color: #6f8487; }
-    .tg-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 6px; }
-    .tg-head h3 { margin: 0; }
-    .tg-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
-    .tg-filters .form-select { min-width: 170px; font-size: 13px; }
-    .tg-splits { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; padding: 6px 0; }
-    .tg-save { height: 36px; }
-    .tg-table { table-layout: fixed; width: 100%; margin: 0; font-size: 12.5px; }
-    .tg-table td, .tg-table th { padding: 5px 4px; vertical-align: middle; overflow-wrap: anywhere; }
-    .tg-table .tg-name { width: 26%; }
+    .tg-filters { align-items: flex-end; }
+    .tg-filters .mx-f { flex: 0 1 170px; }
+    .tg-filters .tg-state { flex-basis: 240px; }
+    .mx-inset { margin: 0 18px 12px; }
+    .tg-table { table-layout: fixed; }
+    .tg-table td, .tg-table th { padding: 6px 6px; }
+    .tg-table .tg-name { width: 28%; }
     .tg-table.months .tg-name { width: 19%; }
-    .tg-table .num { text-align: right; }
-    .tg-table tr.goal td { background: #f2f7f7; font-size: 11.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #24666b; }
-    .tg-table tr.off td { color: #6f8487; background: #fafcfc; }
-    .tg-table tr.dirty td { background: #fff8e6; }
-    .tg-in { width: 100%; min-width: 0; padding: 3px 5px; font-size: 12px; text-align: right; }
+    .tg-table.months td, .tg-table.months th { padding: 6px 3px; }
+    .tg-table.months .tg-in { padding: 3px 4px; font-size: 12px; }
     .tg-year { font-weight: 700; color: #17373b; }
   `,
 })
@@ -252,6 +250,13 @@ export class MisTargetsGrid {
     }
     this.split.set(split);
     this.lines.update((ls) => ls.map((l) => this.line(l.row, split)));
+  }
+
+  /** 2026-12-12: the save bar's Discard: the year and state read again, the rows typed in dropped. */
+  protected async discard(): Promise<void> {
+    if (!(await this.leaveChanges())) return;
+    this.success.set('');
+    await this.load(this.fy(), this.state());
   }
 
   protected async save(): Promise<void> {
