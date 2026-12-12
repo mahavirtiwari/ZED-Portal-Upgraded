@@ -12,6 +12,7 @@ import { TableExport } from '../table-export';
 import { DaAllotmentPage } from './da-allotment';
 import { DaVerificationPage } from './da-verification';
 import { NonConformancesPage } from './non-conformances';
+import { verifyHttp } from '../login-scope.testing';
 
 describe('assessment list pages', () => {
   let http: HttpTestingController;
@@ -64,7 +65,7 @@ describe('assessment list pages', () => {
   const noCounts = { total: 0, certifiedThisMonth: 0, surveillanceDue90: 0, duplicates: 0, waitingReallot: null, reallotted: null };
   afterEach(() => {
     for (const r of http.match((r) => r.url.endsWith('/counts'))) r.flush(noCounts);
-    http.verify();
+    verifyHttp(http);
   });
 
   /** An ISO date `days` before today (the API's PaidOn). */

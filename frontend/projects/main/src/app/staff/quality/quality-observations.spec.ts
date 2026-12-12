@@ -10,6 +10,7 @@ import { QualityObservationsPage } from './quality-observations-page';
 import { QualityObservationsPanel } from './quality-observations-panel';
 import { QoButton } from './qo-button';
 import { QoObservation, QoSection, QoTarget, QoUnitView } from './quality.api';
+import { verifyHttp } from '../login-scope.testing';
 
 const API = '/api/staff/quality-observations';
 
@@ -82,7 +83,7 @@ describe('Quality observations (2026-11-16)', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => verifyHttp(http));
 
   it('lets the ZED team raise an observation on a requirement of the page', async () => {
     const f = TestBed.createComponent(Host);

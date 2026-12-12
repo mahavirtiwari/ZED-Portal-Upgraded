@@ -5,13 +5,14 @@ import { apiErrorMessage, AuthService } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { ChartItem, GroupedColumnChart, LEVEL_COLORS, RankList, StackedBar, TrendPoint, formatCount } from './charts';
 import { Analytics, AnalyticsFilter, AnalyticsView, CountItem, DashboardApi, Row } from './dashboard.api';
-import { CERTIFICATIONS, SIZES, STATE_NAMES } from './dashboard-filters';
+import { CERTIFICATIONS, SIZES, STATE_NAMES, STATES } from './dashboard-filters';
 import { KeyedSheet, sharePercent } from './dashboard-export';
 import { RankPanelInfo } from './rank-panel';
 import { PortalSystem } from '../../portal-system';
 import { levelCodes, levelName } from '../../msme/shared/levels';
 import { STAFF_SYSTEM, StaffRole } from '../staff-menu';
 import { TextPipe, t } from '../../content/page-text';
+import { LoginScopeService } from '../login-scope';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -383,10 +384,14 @@ export class StaffAnalytics {
 
   /** An agency or assessor: the status cards count its own allotments (StaffDashboardController's ownOnly). */
   protected readonly ownOnly = ([StaffRole.Agency, StaffRole.DesktopAssessor] as number[]).includes(inject(AuthService).currentUser()?.roleId ?? 0);
-  protected readonly states = STATE_NAMES;
+  private readonly loginScope = inject(LoginScopeService);
+  /** 2026-12-12: a scoped login's own states only (a getter: the names fill in place when the masters arrive). */
+  protected get states() {
+    return STATE_NAMES.filter((n) => this.loginScope.allowsState(STATES.find((s) => s.label === n)?.value));
+  }
   protected readonly sizes = SIZES;
   /** Main: every level (Administration → Certification Levels, the Admin's too; 2026-11-08); elsewhere the portal's own. */
-  protected readonly certifications = computed(() => (this.system === 'main' ? levelCodes() : this.words.certifications));
+  protected readonly certifications = computed(() => (this.system === 'main' ? levelCodes() : this.words.certifications).filter((l) => this.loginScope.allowsLevel(l)));
   protected readonly levelName = levelName;
   protected readonly socialCategories = ['General', 'OBC', 'SC', 'ST'];
   protected readonly today = new Date().toISOString().slice(0, 10);

@@ -28,6 +28,7 @@ import { dateSpan, oneVisitRange } from '../site-assessment/site-assessment.api'
 import { SamePanCount } from '../msme-profile/same-pan';
 import { NewTab } from '../new-tab';
 import { SideDrawer } from '../side-drawer';
+import { LoginScopeService } from '../login-scope';
 
 type Action = { kind: 'extend'; unit: Row; days: number } | { kind: 'stepBack'; unit: Row } | { kind: 'sendBack'; unit: Row };
 
@@ -149,7 +150,9 @@ export class MonitoringPage {
 
   // V4: ZED-X is assessed on the main portal only.
   /** Consultancy: the handholding levels; else every level (Administration → Certification Levels, the Admin's too; 2026-11-08). */
-  protected readonly levels = computed(() => (this.consultancy ? [...HANDHOLDING_LEVEL_CODES] : levelCodes()));
+  private readonly loginScope = inject(LoginScopeService);
+  /** 2026-12-12: a scoped login's own levels only. */
+  protected readonly levels = computed(() => (this.consultancy ? [...HANDHOLDING_LEVEL_CODES] : levelCodes()).filter((l) => this.loginScope.allowsLevel(l)));
   protected readonly levelName = levelName;
   protected readonly tabs: readonly { status: number; count: keyof MonitoringCounts }[] = this.consultancy
     ? [

@@ -145,7 +145,9 @@ public static class DashboardScreens
 
     /// <summary>Calls every Dashboard Admin may make (sign-in, the hand-over, the dashboard's own tiles; an MIS owner's own targets).</summary>
     // 2026-12-10: the lists' "E-mail ID" search (Staff/Search/UnitEmailSearch; the controller checks the role and the login scope).
-    private static readonly string[] Always = ["/api/staff/auth", "/api/staff/admin-portals", "/api/staff/mis-my", "/api/staff/unit-email-search"];
+    private static readonly string[] Always = ["/api/staff/auth", "/api/staff/admin-portals", "/api/staff/mis-my", "/api/staff/unit-email-search",
+        // 2026-12-12: the login's own states and levels, for the filter bars.
+        "/api/staff/login-scope"];
 
     public static string KeyOf(PortalSystem system) => system.ToString().ToLowerInvariant();
 

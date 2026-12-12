@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '@zed/shared';
 import { RegisteredMsmePage } from './registered-msme';
 import { AdminPortalService } from '../admin-portal';
+import { verifyHttp } from '../login-scope.testing';
 
 describe('RegisteredMsmePage', () => {
   let fixture: ComponentFixture<RegisteredMsmePage>;
@@ -48,7 +49,7 @@ describe('RegisteredMsmePage', () => {
   });
 
   afterEach(() => {
-    http.verify();
+    verifyHttp(http);
     sessionStorage.removeItem('zed.adminPortal');
   });
 

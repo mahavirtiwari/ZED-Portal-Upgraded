@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { searchRows } from '../pager';
 import { DashboardPortalSwitchComponent, dashboardSystemProvider } from '../dashboard-portal-switch';
+import { STAFF_SYSTEM } from '../staff-menu';
 import { ListFiltersBar } from '../dashboard/list-controls';
 import { ListFilter } from '../dashboard/dashboard.api';
 import { PageHead } from '../../msme/shared/page-head';
@@ -38,6 +39,19 @@ async function blobError(err: unknown): Promise<string> {
  * <p>2026-11-17 (approved staff redesign, "same look"): the page head, the count, one search box, the light table header and a
  * toast when a report is downloaded.</p>
  */
+/** The status words of each portal's reports (main: FN_V4_STATUS_NAME, 0149; the others: their procedures' texts). */
+const STATUS_HINTS: Record<string, readonly string[]> = {
+  main: ['Registered', 'Payment done', 'Documents submitted', 'Allocated to AA', 'Desktop verification in progress', 'NC raised',
+    'Desktop assessment done', 'Quality check', 'SA schedule is pending', 'SA scheduled', 'SA in progress', 'SA submitted', 'RA scheduled',
+    'RA in progress', 'RA submitted', 'Certified', 'Partial Rejected', 'Final Rejected', 'Suspended', 'Active', 'Success', 'Failed'],
+  consultancy: ['Payment Pending By MSME', 'Payment Done By MSME', 'Consultant Allocated', 'Consultancy Planned', 'Consultancy in progress',
+    'Submitted By Consultant', 'In Quality Check', 'Applicant Accepted the Milestone', 'Consultancy Completed', 'Not Started', 'In Progress',
+    'Completed', 'Blocked', 'Active', 'Success', 'Failed'],
+  surveillance: ['Payment Pending By MSME', 'Payment Received', '1st Surveillance', '2nd Surveillance', 'Surveillance Planned',
+    'Surveillance in progress', 'NC raised in Surveillance', 'Quality Check', 'Surveillance Completed', 'Certified', 'Partially Rejected',
+    'Rejected', 'Success', 'Failed'],
+};
+
 @Component({
   selector: 'zed-staff-reports',
   imports: [FormsModule, DashboardPortalSwitchComponent, PageHead, ListFiltersBar, DashIcon, TextPipe],
@@ -159,8 +173,11 @@ export class ReportsPage {
   protected readonly to = signal('');
   protected readonly today = new Date().toISOString().slice(0, 10);
   /** Suggestions for the Status box (the reports' own wording; any text is matched within the status columns). */
-  protected readonly statuses = ['Payment Pending By MSME', 'Payment done', 'Evidence upload done', 'DA Verification', 'SA Verification', 'In Progress',
-    'Completed', 'Certified', 'Rejected', 'Suspended', 'Active', 'Success', 'Failed'];
+  /**
+   * 2026-12-12 (the user: "the filters are corresponding to their corresponding section"): the status words of the portal shown (a
+   * Dashboard Admin's switch too), as that portal's reports write them; the match is "contains", so a part of a word also finds rows.
+   */
+  protected readonly statuses = STATUS_HINTS[inject(STAFF_SYSTEM)] ?? STATUS_HINTS['main'];
   protected readonly anyFilter = computed(() => {
     const f = this.filter();
     return !!(f.state || f.certification || f.milestone || f.size || f.gender || this.status().trim() || this.from() || this.to());

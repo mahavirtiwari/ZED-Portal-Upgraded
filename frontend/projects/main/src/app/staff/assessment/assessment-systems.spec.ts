@@ -10,6 +10,7 @@ import { AssessmentResultsPage } from './assessment-results';
 import { ASSESSMENT_SYSTEM } from './assessment-shared';
 import { DaAllotmentPage } from './da-allotment';
 import { TableExport } from '../table-export';
+import { verifyHttp } from '../login-scope.testing';
 
 /** The consultancy and surveillance variants of the assessment pages (ASSESSMENT_SYSTEM). */
 describe('assessment pages per system', () => {
@@ -46,7 +47,7 @@ describe('assessment pages per system', () => {
     for (const r of http.match((r) => r.url.endsWith('/counts'))) {
       r.flush({ total: 0, certifiedThisMonth: 0, surveillanceDue90: 0, duplicates: 0, waitingReallot: null, reallotted: null });
     }
-    http.verify();
+    verifyHttp(http);
   });
 
   const reallotTab = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('.cf-chip')].find((b) => b.textContent!.includes('To re-allot'))!;

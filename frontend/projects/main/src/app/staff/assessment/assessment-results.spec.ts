@@ -6,6 +6,7 @@ import { AuthService } from '@zed/shared';
 import { PortalSystem } from '../../portal-system';
 import { AssessmentResultsPage } from './assessment-results';
 import { ASSESSMENT_SYSTEM } from './assessment-shared';
+import { verifyHttp } from '../login-scope.testing';
 
 /** The Gender filter of "Completed Surveillance" (ZEDCS_SURVEILLANCE Assessment/Completed.cshtml). */
 describe('AssessmentResultsPage gender filter', () => {
@@ -32,7 +33,7 @@ describe('AssessmentResultsPage gender filter', () => {
     return fixture;
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => verifyHttp(http));
 
   it('surveillance Completed: the old options in their order, sent as gender', async () => {
     const fixture = await create('surveillance', 'completed');
@@ -112,7 +113,7 @@ describe('AssessmentResultsPage assessor: completed as DA / SA / both', () => {
       ScheduledOn: 'November 10, 2026', DesktopVerificationCompleted: 'October 9, 2026', CompletedOn: 'November 25, 2026', CertificationStatus: 16 },
   ];
 
-  afterEach(() => http.verify());
+  afterEach(() => verifyHttp(http));
 
   it('shows which part each case was completed as, the tile line, and filters by it', async () => {
     const fixture = await create(3);
@@ -188,7 +189,7 @@ describe('AssessmentResultsPage agency filter', () => {
     return fixture;
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => verifyHttp(http));
 
   for (const [system, label] of [['main', 'Assessment agency'], ['surveillance', 'Assessment agency'], ['consultancy', 'Consultant organisation']] as const) {
     it(`${system}: "${label}" lists the agencies of the counts and sends the chosen one to the list and the counts`, async () => {

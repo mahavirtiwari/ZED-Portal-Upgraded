@@ -151,4 +151,33 @@ public sealed class LoginScopeTests : IDisposable
         Assert.False(LoginScope.None.IsLimited);
         Assert.True(new LoginScope("Both", [], []) is { IsLimited: false, OneSector: null });
     }
+    /// <summary>2026-12-12: the filter bars read the login's own states and levels (api/staff/login-scope); no limit answers empty lists.</summary>
+    [Fact]
+    public async Task The_filter_bars_read_the_logins_own_states_and_levels()
+    {
+        ScopeMaster1();
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var scope = await master.GetFromJsonAsync<JsonElement>("/api/staff/login-scope");
+        Assert.Equal(["9"], scope.GetProperty("states").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal(["Bronze", "Silver"], scope.GetProperty("levels").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal("Manufacturing", scope.GetProperty("sector").GetString());
+
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var none = await admin.GetFromJsonAsync<JsonElement>("/api/staff/login-scope");
+        Assert.Empty(none.GetProperty("states").EnumerateArray());
+        Assert.Empty(none.GetProperty("levels").EnumerateArray());
+
+        // A milestone or surveillance name counts as its level; a level is listed once.
+        var view = LoginScopeController.View(new LoginScope(null, ["SilverMilestone1", "Silver", "BronzeSurveillance"], [" 9 ", "9"]));
+        Assert.Equal(["Silver", "Bronze"], view.Levels);
+        Assert.Equal(["9"], view.States);
+    }
+    [Fact]
+    public void Operation_admins_limited_dashboard_admins_and_incentive_admins_may_read_their_scope()
+    {
+        Assert.True(Zed.Portal.Features.Staff.SubUsers.SubUserPermissions.AlwaysReadable("GET", "/api/staff/login-scope"));
+        var dashboardAdmin = new Zed.Core.Security.ZedUser("SUPER1", "Super", (int)Zed.Core.Security.UserRole.SuperAdmin, null, null, null, null, Screens: "main:dash-registered");
+        Assert.True(Zed.Core.Security.DashboardScreens.Allows(dashboardAdmin, Zed.Core.Http.PortalSystem.Main, "/api/staff/login-scope"));
+        Assert.True(IncentivesAdmins.Allows("GET", "/api/staff/login-scope", subUser: true, Zed.Core.Http.PortalSystem.Main));
+    }
 }

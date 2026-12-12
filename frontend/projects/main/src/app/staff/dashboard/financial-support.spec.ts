@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthService } from '@zed/shared';
 import { FinancialSupportPage } from './financial-support';
 import { ADMIN_PORTAL, AdminPortalService } from '../admin-portal';
+import { verifyHttp } from '../login-scope.testing';
 
 describe('FinancialSupportPage (2026-11-26)', () => {
   let fixture: ComponentFixture<FinancialSupportPage>;
@@ -36,7 +37,7 @@ describe('FinancialSupportPage (2026-11-26)', () => {
     await settle();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => verifyHttp(http));
 
   it('reloads from the page head Refresh, keeping the search box (2026-12-01)', async () => {
     const search = el.querySelector('#fs-search') as HTMLInputElement;
@@ -87,7 +88,7 @@ describe('FinancialSupportPage on Handholding (2026-11-26)', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Handholding Fee');
     expect([...el.querySelectorAll('tbody td.amount')].map((c) => c.textContent!.trim())).toEqual(['80,000', '8,000', '72,000', '0']);
-    http.verify();
+    verifyHttp(http);
     sessionStorage.removeItem('zed.adminPortal');
   });
 });

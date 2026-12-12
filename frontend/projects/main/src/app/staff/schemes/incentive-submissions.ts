@@ -9,6 +9,7 @@ import { DashboardPortalSwitchComponent } from '../dashboard-portal-switch';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
+import { LoginScopeService } from '../login-scope';
 
 /**
  * "API Incentives Submitted" for the super admin. Port of Views/Incentive/Submissions.cshtml
@@ -117,7 +118,9 @@ export class IncentiveSubmissionsPage {
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.incentiveSubmissions.crumb', 'Incentive Submissions') }));
   protected readonly subtitle = computed(() =>
     t('staff.incentiveSubmissions.sub', 'Incentives disbursed to the units, as reported by the ministries\' APIs and technology upgradation reimbursements.'));
-  protected readonly states = STATES;
+  private readonly loginScope = inject(LoginScopeService);
+  /** 2026-12-12: a scoped login's own states only (a getter: STATES fills in place). */
+  protected get states() { return STATES.filter((s) => this.loginScope.allowsState(s.id)); }
   protected readonly filter: IncentiveFilter = { state: '', certification: '', msmeSize: '', gender: '' };
   protected readonly rows = signal<Row[]>([]);
   /** Paged as the old list pages (10 per page, back to page 1 when the list changes). */

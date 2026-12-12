@@ -77,6 +77,8 @@ public static class IncentivesAdmins
         "/api/staff/documents",
         // 2026-12-03 (Ratings): "My rating" of its Operation Admins (GET only; the controller answers the login's own card).
         "/api/staff/ratings/me",
+        // 2026-12-12: the login's own states and levels, for the filter bars.
+        "/api/staff/login-scope",
     ];
 
     internal const string ScreenAccessSql =

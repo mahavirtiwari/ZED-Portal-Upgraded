@@ -245,6 +245,8 @@ public static class SubUserPermissions
             || path.Equals("/api/staff/attention", StringComparison.OrdinalIgnoreCase)
             // 2026-12-10: the lists' "E-mail ID" search (UnitEmailSearchController: the owner's role and the login scope still apply).
             || path.Equals("/api/staff/unit-email-search", StringComparison.OrdinalIgnoreCase)
+            // 2026-12-12: the login's own states and levels, for the filter bars (Users/LoginScopeController).
+            || path.Equals("/api/staff/login-scope", StringComparison.OrdinalIgnoreCase)
             || Under(path, "/api/staff/msme-profile")
             || Under(path, "/api/staff/certification-documents"));
 

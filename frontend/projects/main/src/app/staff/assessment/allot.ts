@@ -21,6 +21,7 @@ import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
 import { SamePanCount } from '../msme-profile/same-pan';
 import { SideDrawer } from '../side-drawer';
+import { LoginScopeService } from '../login-scope';
 
 // ---------------------------------------------------------------- dates (shared with the results and monitoring pages)
 
@@ -825,7 +826,9 @@ export class AllotPage {
   private readonly newTab = inject(NewTab);
   private readonly attention = inject(AttentionService);
   protected readonly legacy = useLegacyPortal();
-  protected readonly states = STATES;
+  private readonly loginScope = inject(LoginScopeService);
+  /** 2026-12-12: a scoped login's own states only (a getter: STATES fills in place). */
+  protected get states() { return STATES.filter((s) => this.loginScope.allowsState(s[0])); }
   protected readonly col = text;
   protected readonly num = num;
   protected readonly n = num;
@@ -842,7 +845,7 @@ export class AllotPage {
     : this.surveillance ? t('staff.allot.surveillance.sub', 'Allot the surveillance assessments to assessment agencies, or re-allot the rejected and overdue ones.')
     : t('staff.allot.sub', 'Allot units to assessment agencies, or re-allot the rejected and overdue ones.'));
   /** Consultancy: the handholding levels; else every level (Administration → Certification Levels, the Admin's too; 2026-11-08). */
-  protected readonly levels = computed(() => (this.consultancy ? [...HANDHOLDING_LEVEL_CODES] : levelCodes()));
+  protected readonly levels = computed(() => (this.consultancy ? [...HANDHOLDING_LEVEL_CODES] : levelCodes()).filter((l) => this.loginScope.allowsLevel(l)));
   protected readonly levelName = levelName;
 
   /** The API's filters (the list loads both tabs at once: ALLOT/RE-ALLOT is the tab). */

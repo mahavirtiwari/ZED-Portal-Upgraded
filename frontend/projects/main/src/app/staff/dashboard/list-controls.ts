@@ -4,6 +4,7 @@ import { HANDHOLDING_LEVEL_CODES, levelOptions } from '../../msme/shared/levels'
 import { STAFF_SYSTEM } from '../staff-menu';
 import { ListFilter } from './dashboard.api';
 import { TextPipe } from '../../content/page-text';
+import { LoginScopeService } from '../login-scope';
 
 /**
  * State / Certification Level / MSME Size / Gender drop-downs of the list pages, as one filter-bar; the page's own
@@ -18,7 +19,7 @@ import { TextPipe } from '../../content/page-text';
         <label class="form-label" for="f-state">{{ 'State' | t: 'staff.listFilters.stateLabel' }}</label>
         <select class="form-select" id="f-state" (change)="set('state', $event)">
           <option value="">{{ 'Show All' | t: 'staff.listFilters.showAll' }}</option>
-          @for (s of states; track s.value) { <option [value]="s.value" [selected]="filter().state === s.value">{{ s.label }}</option> }
+          @for (s of states(); track s.value) { <option [value]="s.value" [selected]="filter().state === s.value">{{ s.label }}</option> }
         </select>
       </div>
       <div class="filter">
@@ -65,12 +66,18 @@ export class ListFiltersBar {
   readonly milestone = input(false);
   protected readonly milestones = ['1', '2', '3'];
 
-  protected readonly states = STATES;
+  private readonly scope = inject(LoginScopeService);
+  /** 2026-12-12: a scoped login (Dashboard Admin, Master Admin, Ministry, DFO, sub-user) is offered its own states only. */
+  // A method, not computed(): STATES fills in place when the masters arrive.
+  protected states(): typeof STATES {
+    return STATES.filter((s) => this.scope.allowsState(s.value));
+  }
   /** 2026-11-21 (UI audit): Consultancy offers the handholding levels only (Silver, Gold, ZED-X), named "Level". */
   protected readonly consultancy = inject(STAFF_SYSTEM) === 'consultancy';
   /** Every level, the Admin's too (Administration → Certification Levels, 2026-11-08); Consultancy: the handholding levels. */
   protected readonly certifications = computed(() =>
-    levelOptions().filter((o) => !this.consultancy || HANDHOLDING_LEVEL_CODES.some((c) => c.toLowerCase() === o.value.toLowerCase())));
+    levelOptions().filter((o) => (!this.consultancy || HANDHOLDING_LEVEL_CODES.some((c) => c.toLowerCase() === o.value.toLowerCase()))
+      && this.scope.allowsLevel(o.value)));
   protected readonly showMilestone = computed(() => this.milestone() && this.consultancy);
   protected readonly sizes = SIZES;
   protected readonly genders = GENDERS;

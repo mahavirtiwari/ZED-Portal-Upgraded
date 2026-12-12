@@ -7,7 +7,7 @@ import { ClientPager, flag, text } from './dashboard-filters';
 import { PagerComponent } from '../pager';
 import { UnitEmailMatch } from '../unit-email-search';
 import { ListFiltersBar } from './list-controls';
-import { DashboardPortalSwitchComponent } from '../dashboard-portal-switch';
+import { DashboardPortalSwitchComponent, dashboardSystemProvider } from '../dashboard-portal-switch';
 import { AdminPortal, AdminPortalService, dashboardPortals, dashboardSetting, isDashboardAdmin } from '../admin-portal';
 import { STAFF_SYSTEM } from '../staff-menu';
 import { TextPipe, t } from '../../content/page-text';
@@ -37,6 +37,9 @@ function today(): string {
   selector: 'zed-staff-failed-transactions',
   imports: [FormsModule, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
+  // 2026-12-12 (the user: the Dashboard Admin's filters must follow the portal chosen): the Level / Milestone drop-downs are those of
+  // the portal on the switch (Handholding: its levels and milestones), as Registered MSMEs and Reports.
+  providers: [dashboardSystemProvider(['failed-transactions'])],
   templateUrl: './failed-transactions.html',
   styles: `
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }

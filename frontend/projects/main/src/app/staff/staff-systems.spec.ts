@@ -11,6 +11,7 @@ import { STAFF_SYSTEM } from './staff-menu';
 import { AgenciesPage } from './users/agencies';
 import { AssessorListPage } from './users/assessor-list';
 import { MyAssessorsPage } from './users/my-assessors';
+import { verifyHttp } from './login-scope.testing';
 
 /** The Consultancy and Surveillance variants of the shared staff pages (STAFF_SYSTEM), against their live templates. */
 describe('staff pages per system', () => {
@@ -44,7 +45,7 @@ describe('staff pages per system', () => {
 
   const headers = () => [...el.querySelectorAll('thead th')].map((th) => th.textContent!.replace(/\s+/g, ' ').trim());
 
-  afterEach(() => http.verify());
+  afterEach(() => verifyHttp(http));
 
   // The figures (api/staff/dashboard/analytics) bring the status cards; their own tests are in staff-dashboard.spec.ts.
   const figures = (statusCards: Record<string, unknown>) => ({

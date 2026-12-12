@@ -23,6 +23,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
 import { EMAIL_SEARCH_BY, canSearchByEmail, emailSearchHint, emailSearchOption } from '../unit-email-search';
+import { LoginScopeService } from '../login-scope';
 
 /** Certificates and reports for staff (authorised downloads, same visibility as the DA review page). */
 const DOCUMENTS_API = withApiBase('/api/staff/certification-documents');
@@ -417,7 +418,9 @@ export class AssessmentResultsPage {
   private readonly exporter = inject(TableExport);
   private readonly user = inject(AuthService).currentUser;
   protected readonly legacy = useLegacyPortal();
-  protected readonly states = STATES;
+  private readonly loginScope = inject(LoginScopeService);
+  /** 2026-12-12: a scoped login's own states only (a getter: STATES fills in place). */
+  protected get states() { return STATES.filter((s) => this.loginScope.allowsState(s[0])); }
   protected readonly col = text;
   protected readonly n = num;
   protected readonly place = place;
@@ -426,7 +429,7 @@ export class AssessmentResultsPage {
   protected readonly consultancy = this.system === 'consultancy';
   protected readonly surveillance = this.system === 'surveillance';
   /** Consultancy: the handholding levels; else every level (Administration → Certification Levels, the Admin's too; 2026-11-08). */
-  protected readonly levels = computed(() => (this.consultancy ? [...HANDHOLDING_LEVEL_CODES] : levelCodes()));
+  protected readonly levels = computed(() => (this.consultancy ? [...HANDHOLDING_LEVEL_CODES] : levelCodes()).filter((l) => this.loginScope.allowsLevel(l)));
   protected readonly levelName = levelName;
   /** Consultancy rows open the milestone review page; the others the site assessment details page. */
   protected readonly milestoneDetailsRoute = this.system === 'consultancy' ? '/staff/consultancy/milestones' : '/staff/assessment/sa-details';

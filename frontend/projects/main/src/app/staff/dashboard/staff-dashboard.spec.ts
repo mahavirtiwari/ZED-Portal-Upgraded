@@ -9,6 +9,7 @@ import { PortalSystem } from '../../portal-system';
 import { STAFF_SYSTEM } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { flattenSheets } from './dashboard-export';
+import { verifyHttp } from '../login-scope.testing';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** The month n months before this one: yyyy-MM, "Sep" and "Sep 2026" (the trend always ends with this month, 2026-11-18). */
@@ -71,7 +72,7 @@ describe('StaffDashboardPage', () => {
   const assessorsUrl = '/api/staff/users/assessors';
   afterEach(() => {
     for (const r of http.match((x) => x.url === acceptanceUrl || x.url === agenciesUrl || x.url === assessorsUrl)) r.flush([]);
-    http.verify();
+    verifyHttp(http);
   });
 
   const text = (e: Element | null) => e!.textContent!.replace(/\s+/g, ' ').trim();

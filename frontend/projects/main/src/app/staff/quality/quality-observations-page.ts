@@ -16,6 +16,7 @@ import { ToastService } from '../toast';
 import { QualityObservationItem } from './quality-observation-item';
 import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
+import { LoginScopeService } from '../login-scope';
 
 /**
  * 2026-11-16 (approved): Quality observations. The Master Admin and its operation admins: the dashboard (open / replied /
@@ -83,9 +84,11 @@ export class QualityObservationsPage {
   /** Today, in the browser's (India) time, as the date fields hold it. */
   protected readonly today = isoDate(new Date());
   /** Consultancy: the handholding levels; else the Admin's enabled levels (Administration → Certification Levels). */
+  private readonly loginScope = inject(LoginScopeService);
+  /** 2026-12-12: a scoped login's own levels only. */
   protected readonly levels = computed(() => (this.consultancy
     ? HANDHOLDING_LEVEL_CODES.map((c) => ({ value: c, label: levelName(c) }))
-    : levelOptions(true)));
+    : levelOptions(true)).filter((l) => this.loginScope.allowsLevel(l.value)));
   protected readonly filtered = computed(() => this.period() !== 90 || !!this.level());
   protected readonly rangeError = computed(() => {
     if (this.period() !== 'custom') return '';
