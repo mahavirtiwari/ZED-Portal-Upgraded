@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff MSME profile – redesign (design, 2026-12-12, v2)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Work Sans", "Segoe UI", Roboto, Arial, sans-serif; background: #f4f7f7; color: #17373b; font-size: 14px; }
+  .shell { width: 1294px; max-width: calc(100% - 32px); margin: 0 auto; }
+
+  /* App frame (as the portal today) */
+  .top { background: #fff; height: 64px; }
+  .top .shell { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .ministry { font-size: 11px; line-height: 1.2; font-weight: 800; color: #17373b; }
+  .ministry span { display: block; font-weight: 500; }
+  .zed { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #8ad6a4, #2f9aa3 50%, #1f6d73); color: #fff; display: grid; place-items: center; font-weight: 800; font-style: italic; }
+  .nav { background: #24666b; height: 48px; }
+  .nav .shell { display: flex; align-items: center; gap: 26px; height: 48px; color: #d3e6e8; font-size: 13.5px; font-weight: 500; }
+  .nav b { color: #fff; }
+  .nav .me { margin-left: auto; font-size: 12.5px; color: #fff; font-weight: 700; }
+
+  main { padding: 18px 0 40px; }
+  .crumbs { font-size: 12.5px; color: #6f8487; margin-bottom: 8px; }
+  .crumbs b { color: #24666b; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .head h1 { margin: 0; font-size: 24px; font-weight: 700; color: #1b4f53; }
+  .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 9px; padding: 9px 16px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn.dark { background: #24666b; color: #fff; }
+  .btn.ink { background: #3d5a5e; color: #fff; }
+  .btn.light { background: #e7eeee; color: #17373b; }
+  .btn.white { background: #fff; color: #24666b; border: 1.5px solid #24666b; }
+
+  /* Hero */
+  .hero { position: relative; background: linear-gradient(120deg, #eaf7ee, #e3f3f2); border: 1px solid #d3e8e3; border-radius: 16px; box-shadow: 0 3px 10px rgba(0,0,0,.07); margin-bottom: 20px; overflow: hidden; }
+  .hero-top { display: flex; align-items: center; gap: 20px; padding: 22px 24px 18px; }
+  .medal { flex: none; width: 66px; height: 66px; border-radius: 50%; background: linear-gradient(135deg, #e9a888, #c9714f 50%, #9c4f2e); display: grid; place-items: center; color: #fff; box-shadow: inset 0 0 0 4px rgba(255,255,255,.35); }
+  .medal svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .who { flex: 1; min-width: 0; }
+  .who .kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #3f8a90; }
+  .who h2 { margin: 2px 0 4px; font-size: 22px; font-weight: 800; color: #17373b; overflow-wrap: anywhere; }
+  .who .ent { font-size: 13.5px; color: #3d5559; }
+  .who .ent b { color: #17373b; font-weight: 700; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tag { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #d3e3e4; border-radius: 8px; padding: 3px 10px 3px 4px; font-size: 13px; font-weight: 600; }
+  .tag small { background: #e6f2f3; color: #24666b; border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 700; letter-spacing: .05em; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 12px; padding: 4px 12px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .pill.size { background: #fdeccd; color: #8a5a00; }
+  .pill.cert { background: #e5f5ea; color: #2f9e58; }
+  .pill.cert svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .hero-links { display: flex; flex-direction: column; gap: 10px; flex: none; }
+  .facts-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0 24px 22px; }
+  .fs { background: #fff; border: 1px solid #dbe9e8; border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  .fs .l { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin-bottom: 6px; }
+  .fs .l svg { width: 13px; height: 13px; fill: none; stroke: #3f8a90; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .fs .v { font-size: 14px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+  .fs .v a { color: #24666b; text-decoration: none; }
+  .fs .none { font-size: 12.5px; font-weight: 700; color: #6f8487; background: #f1f5f5; border-radius: 10px; padding: 2px 9px; }
+
+  /* Cards */
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+  .card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0,0,0,.07); min-width: 0; display: flex; flex-direction: column; }
+  .ch { display: flex; align-items: center; gap: 12px; padding: 13px 20px; border-bottom: 1px solid #dde7e8; }
+  .ch h3 { margin: 0; flex: 1; font-size: 16px; font-weight: 700; }
+  .ico { width: 30px; height: 30px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; color: #24666b; flex: none; }
+  .ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .cb { padding: 18px 20px 20px; flex: 1; }
+  dl.f { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+  dl.f > div { min-width: 0; }
+  dl.f .w { grid-column: 1 / -1; }
+  dl.f dt { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin-bottom: 5px; }
+  dl.f dd { margin: 0; font-size: 14px; font-weight: 600; color: #17373b; overflow-wrap: anywhere; line-height: 1.4; }
+  dd.muted { color: #8a9a9c; font-weight: 500; font-style: italic; }
+  .sec { display: flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #24666b; margin: 0 0 14px; }
+  .sec::after { content: ""; flex: 1; height: 1px; background: #e4eded; }
+  .gap { height: 22px; }
+
+  .dates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); position: relative; }
+  .dates::before { content: ""; position: absolute; left: 16.6%; right: 16.6%; top: 9px; height: 2px; background: #cfe5e2; }
+  .dates > div { text-align: center; position: relative; }
+  .dates i { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid #3f8a90; margin: 0 auto 8px; }
+  .dates b { display: block; font-size: 14.5px; }
+  .dates span { display: block; font-size: 12px; color: #6f8487; font-weight: 600; margin-top: 2px; }
+
+  .addr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .ab { border-radius: 12px; background: #f6fafa; border: 1px solid #e1ecec; padding: 14px 16px; min-width: 0; }
+  .ab h4 { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #24666b; }
+  .ab h4 em { font-style: normal; font-size: 11px; letter-spacing: 0; text-transform: none; background: #24666b; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .ab p { margin: 0 0 10px; font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+  .ab .loc { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ab .loc span { background: #fff; border: 1px solid #d8e6e6; border-radius: 7px; padding: 2px 8px; font-size: 12px; font-weight: 600; color: #3d5559; }
+
+  .nic { list-style: none; margin: 0; padding: 0; }
+  .nic li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 14px; position: relative; padding-bottom: 16px; }
+  .nic li:last-child { padding-bottom: 0; }
+  .nic li:not(:last-child)::before { content: ""; position: absolute; left: 38px; top: 28px; bottom: 2px; width: 2px; background: #d6e9eb; }
+  .nic .c { justify-self: center; align-self: start; min-width: 62px; text-align: center; border-radius: 8px; padding: 5px 8px; background: #e6f2f3; color: #24666b; font-weight: 800; font-size: 13px; position: relative; }
+  .nic li:last-child .c { background: #24666b; color: #fff; }
+  .nic small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin-bottom: 2px; }
+  .nic span { font-size: 14px; font-weight: 600; line-height: 1.4; }
+
+  /* Edit history (as today, with a teal head) */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 20px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #dde7e8; border-radius: 16px; padding: 5px 8px 5px 14px; font-size: 12.5px; font-weight: 600; background: #fff; }
+  .chip i { font-style: normal; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #ecf0f0; color: #6f8487; }
+  .chip.on { background: #24666b; border-color: #24666b; color: #fff; }
+  .chip.on i { background: #3f8a90; color: #fff; }
+  table.eh { width: 100%; border-collapse: collapse; }
+  table.eh th { background: #24666b; color: #fff; text-align: left; font-size: 12.5px; font-weight: 600; padding: 10px 20px; }
+  table.eh td { padding: 12px 20px; border-bottom: 1px solid #e8efef; font-size: 13.5px; font-weight: 600; vertical-align: top; }
+  table.eh td.t { color: #6f8487; font-weight: 500; white-space: nowrap; width: 190px; }
+  table.eh td small { display: block; color: #6f8487; font-weight: 500; font-size: 12px; margin-top: 2px; }
+  table.eh td.m { font-weight: 500; color: #3d5559; width: 140px; }
+  table.eh td.r { width: 120px; }
+  .ok { display: inline-block; font-size: 11px; font-weight: 700; color: #2f9e58; background: #e5f5ea; border-radius: 10px; padding: 2px 9px; }
+  table.eh td.a { text-align: right; width: 140px; }
+  table.eh td.a a { color: #24666b; font-weight: 700; font-size: 12.5px; text-decoration: none; }
+  .pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px 14px; font-size: 12.5px; color: #6f8487; }
+  .pager .pg { display: flex; gap: 6px; }
+  .pager .pg span { min-width: 32px; text-align: center; border: 1px solid #dde7e8; border-radius: 8px; padding: 5px 10px; color: #17373b; font-weight: 600; background: #fff; }
+  .pager .pg span.on { background: #24666b; border-color: #24666b; color: #fff; }
+
+  /* Notes */
+  .notes { margin-top: 36px; background: #fffbea; border: 1px solid #ecd98a; border-radius: 12px; padding: 18px 22px; }
+  .notes h2 { margin: 0 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #8a6d00; }
+  .notes table { width: 100%; border-collapse: collapse; }
+  .notes th { background: #24666b; color: #fff; text-align: left; font-size: 12.5px; padding: 8px 12px; font-weight: 600; }
+  .notes td { padding: 9px 12px; border-top: 1px solid #f0e3b3; vertical-align: top; font-size: 13px; line-height: 1.45; color: #4a3f10; background: #fffdf3; }
+  .notes td:first-child { font-weight: 700; width: 170px; color: #5c4a00; }
+  .notes p { margin: 12px 0 0; font-size: 13px; color: #5c4a00; line-height: 1.5; }
+
+  .panel-row { display: flex; gap: 24px; align-items: flex-start; margin-top: 28px; flex-wrap: wrap; }
+  .stage { background: rgba(15,35,38,.56); border-radius: 12px; padding-left: 120px; overflow: hidden; }
+  .sd { width: 520px; background: #fff; display: flex; flex-direction: column; box-shadow: -12px 0 32px rgba(16,61,64,.2); }
+  .sd-h { display: flex; justify-content: space-between; gap: 12px; padding: 22px 26px 18px; border-bottom: 1px solid #dde7e8; }
+  .sd-h h3 { margin: 0; font-size: 19px; }
+  .sd-h small { display: block; margin-top: 4px; font-size: 12.5px; color: #6f8487; }
+  .sd-x { width: 32px; height: 32px; border-radius: 8px; background: #eef3f3; display: grid; place-items: center; font-size: 18px; flex: none; }
+  .sd-b { padding: 18px 26px; }
+  .sd-f { display: flex; justify-content: space-between; padding: 14px 26px; border-top: 1px solid #dde7e8; }
+  .fld { margin-bottom: 14px; }
+  .fld label { display: block; font-size: 12.5px; font-weight: 700; color: #3d5559; margin-bottom: 5px; }
+  .fld .in { border: 1px solid #b9cccc; border-radius: 8px; padding: 8px 10px; font-size: 14px; overflow-wrap: anywhere; }
+  .fld .sel::after { content: "▾"; float: right; color: #6f8487; }
+  .fld .help { font-size: 12px; color: #6f8487; margin-top: 4px; }
+  .cap { max-width: 520px; font-size: 13px; line-height: 1.5; color: #3d5559; }
+  .cap h4 { margin: 0 0 6px; font-size: 15px; color: #17373b; }
+</style>
+</head>
+<body>
+<div class="top"><div class="shell"><div class="ministry"><span>MINISTRY OF</span>MICRO, SMALL &amp; MEDIUM ENTERPRISES</div><div class="zed">Zed</div></div></div>
+<div class="nav"><div class="shell"><span>Dashboards</span><b>Certification</b><span>Agencies &amp; Assessors</span><span>Expenditure</span><span>Documents</span><span class="me">MASTER ADMIN</span></div></div>
+
+<main><div class="shell">
+  <div class="crumbs">Home › Completed Assessment › <b>MSME Profile</b></div>
+  <div class="head">
+    <h1>MSME Profile</h1>
+    <div class="acts">
+      <button class="btn light"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
+      <button class="btn light"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Back</button>
+    </div>
+  </div>
+
+  <section class="hero">
+    <div class="hero-top">
+      <div class="medal" title="Bronze"><svg viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20"/></svg></div>
+      <div class="who">
+        <div class="kicker">Selected unit</div>
+        <h2>A.N.J. METAL RECYCLING PRIVATE LIMITED</h2>
+        <div class="ent">Enterprise <b>A.N.J. METAL RECYCLING PRIVATE LIMITED</b></div>
+        <div class="tags">
+          <span class="tag"><small>ZED ID</small>ZEDM000011</span>
+          <span class="tag"><small>UDYAM</small>UDYAM-PB-05-0001069</span>
+          <span class="pill size">Medium</span>
+          <span class="pill cert"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Bronze</span>
+        </div>
+      </div>
+      <div class="hero-links">
+        <button class="btn dark">Assessment details</button>
+        <button class="btn white"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>ZED ID history</button>
+      </div>
+    </div>
+    <div class="facts-strip">
+      <div class="fs"><div class="l"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h5M7 14h8"/></svg>PAN</div><div class="v">AAECA5958Q</div></div>
+      <div class="fs"><div class="l"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>State · District</div><div class="v">PUNJAB · FATEHGARH SAHIB</div></div>
+      <div class="fs"><div class="l"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Mobile</div><div class="v"><a href="#">9779928511</a></div></div>
+      <div class="fs" style="grid-column: span 2"><div class="l"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>E-mail</div><div class="v"><a href="#">zedcs.reports@gmail.com</a></div></div>
+      <div class="fs"><div class="l"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.8-3.4 3.1-5 6-5s5.2 1.6 6 5M15 15.5c2.6-.3 4.6 1.2 5.5 4"/></svg>Same PAN</div><div class="v"><span class="none">No other unit</span></div></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20"/></svg></span><h3>Enterprise</h3></div>
+      <div class="cb">
+        <dl class="f">
+          <div class="w"><dt>Enterprise name</dt><dd>A.N.J. METAL RECYCLING PRIVATE LIMITED</dd></div>
+          <div><dt>Organisation type</dt><dd>Private Limited Company</dd></div>
+          <div><dt>Enterprise type</dt><dd>Medium</dd></div>
+          <div><dt>Major activity</dt><dd>Manufacturing</dd></div>
+          <div><dt>Total employees</dt><dd>52</dd></div>
+          <div class="w"><dt>DIC name</dt><dd>MANDI GOBINDGARH</dd></div>
+        </dl>
+        <div class="gap"></div>
+        <div class="sec">Key dates</div>
+        <div class="dates">
+          <div><i></i><b>9 Oct 2002</b><span>Incorporated</span></div>
+          <div><i></i><b>25 Nov 2020</b><span>Applied for ZED</span></div>
+          <div><i></i><b>25 Apr 2025</b><span>Production commenced</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><h3>Owner and contact person</h3></div>
+      <div class="cb">
+        <div class="sec">Owner</div>
+        <dl class="f">
+          <div class="w"><dt>Owner name</dt><dd>M/S ANJ METAL RECYCLING PRIVATE LIMITED</dd></div>
+          <div><dt>Gender</dt><dd>Male</dd></div>
+          <div><dt>Social category</dt><dd>General</dd></div>
+          <div><dt>Physically handicapped</dt><dd>No</dd></div>
+        </dl>
+        <div class="gap"></div>
+        <div class="sec">Contact person (given at registration)</div>
+        <dl class="f">
+          <div><dt>Name</dt><dd class="muted">Not given</dd></div>
+          <div><dt>Designation</dt><dd class="muted">Not given</dd></div>
+          <div><dt>Mobile number</dt><dd class="muted">Not given</dd></div>
+          <div><dt>E-mail ID</dt><dd>zedcs.reports@gmail.com</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><h3>Addresses</h3></div>
+      <div class="cb">
+        <div class="addr">
+          <div class="ab">
+            <h4>Registered office</h4>
+            <p>AMLOH ROAD, TOORAN, MANDI GOBINDGARH</p>
+            <div class="loc"><span>FATEHGARH SAHIB</span><span>PUNJAB</span><span>PIN 147301</span></div>
+          </div>
+          <div class="ab">
+            <h4>Plant <em>Selected unit</em></h4>
+            <p>AMLOH ROAD, NEAR MAHADEV COMPUTER KANDA, TOORAN, MANDI GOBINDGARH</p>
+            <div class="loc"><span>FATEHGARH SAHIB</span><span>PUNJAB</span><span>PIN 147301</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><h3>Selected unit activity (NIC)</h3></div>
+      <div class="cb">
+        <ol class="nic">
+          <li><b class="c">MFG</b><div><small>Major activity</small><span>Manufacturing</span></div></li>
+          <li><b class="c">24</b><div><small>NIC 2 digit</small><span>Manufacture of basic metals</span></div></li>
+          <li><b class="c">2410</b><div><small>NIC 4 digit</small><span>Manufacture of basic iron and steel</span></div></li>
+          <li><b class="c">24103</b><div><small>NIC 5 digit</small><span>Manufacture of steel in ingots or other primary forms, and other semi-finished products of steel</span></div></li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="ch"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3>Edit history (changes made by the applicant)</h3></div>
+    <div class="chips"><span class="chip on">All <i>5</i></span><span class="chip">Profile</span><span class="chip">Password</span><span class="chip">Certification</span><span class="chip">Payments</span></div>
+    <table class="eh">
+      <thead><tr><th>Date and time</th><th>Change</th><th>Made in</th><th>Result</th><th style="text-align:right">Details</th></tr></thead>
+      <tbody>
+        <tr><td class="t">25 Nov 2026, 08:49</td><td>Final submit</td><td class="m">MSME app</td><td class="r"><span class="ok">Saved</span></td><td class="a"><a href="#">Show details</a></td></tr>
+        <tr><td class="t">25 Nov 2026, 08:36</td><td>ESG checklist submitted<small>Data submitted Successfully.</small></td><td class="m">MSME app</td><td class="r"><span class="ok">Saved</span></td><td class="a"><a href="#">Show details</a></td></tr>
+        <tr><td class="t">25 Nov 2026, 08:35</td><td>Photos submitted</td><td class="m">MSME app</td><td class="r"><span class="ok">Saved</span></td><td class="a"><a href="#">Show details</a></td></tr>
+        <tr><td class="t">25 Nov 2026, 08:35</td><td>Photos submitted</td><td class="m">MSME app</td><td class="r"><span class="ok">Saved</span></td><td class="a"><a href="#">Show details</a></td></tr>
+        <tr><td class="t">25 Nov 2026, 08:35</td><td>Basic information submitted</td><td class="m">MSME app</td><td class="r"><span class="ok">Saved</span></td><td class="a"><a href="#">Show details</a></td></tr>
+      </tbody>
+    </table>
+    <div class="pager"><span>Showing 1 to 5 of 5 · Rows per page 10</span><div class="pg"><span>Prev</span><span class="on">1</span><span>Next</span></div></div>
+  </section>
+
+  <div class="panel-row">
+    <div class="stage">
+      <aside class="sd">
+        <div class="sd-h"><div><h3>Edit profile</h3><small>ZEDM000011 · A.N.J. METAL RECYCLING PRIVATE LIMITED</small></div><span class="sd-x">×</span></div>
+        <div class="sd-b">
+          <div class="sec">Enterprise</div>
+          <div class="fld"><label>Owner name</label><div class="in">M/S ANJ METAL RECYCLING PRIVATE LIMITED</div></div>
+          <div class="fld"><label>Enterprise name</label><div class="in">A.N.J. METAL RECYCLING PRIVATE LIMITED</div></div>
+          <div class="fld"><label>Registered e-mail</label><div class="in">zedcs.reports@gmail.com</div></div>
+          <div class="sec">Selected unit</div>
+          <div class="fld"><label>Unit name</label><div class="in">A.N.J. METAL RECYCLING PRIVATE LIMITED</div></div>
+          <div class="fld"><label>NIC 2 digit</label><div class="in sel">24-Manufacture of basic metals</div></div>
+          <div class="fld"><label>NIC 4 digit</label><div class="in">2410-Manufacture of basic iron and steel</div></div>
+          <div class="fld"><label>NIC 5 digit</label><div class="in">24103-Manufacture of steel in ingots or other primary forms, and other semi-finished products of steel</div></div>
+        </div>
+        <div class="sd-f"><button class="btn light">Cancel</button><button class="btn dark">Update</button></div>
+      </aside>
+    </div>
+    <div class="cap">
+      <h4>Edit profile (Super Admin only)</h4>
+      An "Edit profile" button joins Refresh and Back at the top right. It opens this right side panel with the same seven fields and the same save as
+      today, instead of turning the cards into input boxes with Cancel / Update at the bottom of the page. After Update the panel closes and the page shows
+      the saved values with the green message.
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>DESIGN NOTES – WHAT CHANGES FROM THE CURRENT PAGE (ZEDM000011, real data from zedv3)</h2>
+    <table>
+      <thead><tr><th>Section</th><th>Today</th><th>New</th></tr></thead>
+      <tbody>
+        <tr><td>Header</td><td>Enterprise name with a yellow letter "A"; "MEDIUM" and "BRONZE" chips look alike; PAN, state, mobile and e-mail are down in the cards.</td>
+          <td>The <b>selected unit name</b> (as chosen at registration) is the main name, the enterprise name under it. A bronze medal tile, the level as a green "Bronze" chip.
+            A row of fact tiles: PAN, State · District, Mobile, E-mail, Same PAN ("No other unit", or "2 other units" opening the existing side panel).</td></tr>
+        <tr><td>Owner and enterprise</td><td>Owner and enterprise facts mixed; organisation type, physically handicapped, employees, DIC and dates in a separate "Other registration details" card.</td>
+          <td><b>Enterprise</b> card (with its key dates as a short timeline, dates as "9 Oct 2002") and <b>Owner and contact person</b> card. "Other registration details" goes away: each field is in its own card.</td></tr>
+        <tr><td>Address and business / Selected unit</td><td>"Flat No:- AMLOH ROAD, Building:- TOORAN, City:- …"; the PIN in another card; the plant location in a third card.</td>
+          <td>One <b>Addresses</b> card: registered office and plant side by side, Udyam's "Label:-" parts removed, district, state and PIN as small tags.</td></tr>
+        <tr><td>Selected unit activity (NIC)</td><td>One run-on line "Manufacturing › 24-Manufacture of basic metals › 2410-…".</td>
+          <td>Four steps with the code in a badge; the 5-digit code (the one assessed) in dark.</td></tr>
+        <tr><td>Contact person</td><td>A full-width card with three "-".</td><td>Inside "Owner and contact person"; empty fields read "Not given".</td></tr>
+        <tr><td>Edit history</td><td>Rows without a head.</td><td>The teal table head, "Made in" and "Result" columns. <b>Show details stays as it is today.</b></td></tr>
+      </tbody>
+    </table>
+    <p>Unchanged: the data, who may open the page, which buttons each login sees (ZED ID history, Assessment details per level, the edit history), the amber
+      Same PAN strip when the PAN has other units, and the save of Edit profile. All wordings stay editable in Admin → Texts. On narrow screens the cards stack
+      and the fact tiles wrap.</p>
+  </div>
+</div></main>
+</body>
+</html>

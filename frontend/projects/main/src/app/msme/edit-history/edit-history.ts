@@ -75,27 +75,45 @@ export function submittedValues(data: string | null): string[] {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
     }
     @if (layout() === 'table') {
-      <div class="eh-table" data-eh-table>
-        @for (r of rows(); track r.id) {
-          <div class="eh-row">
-            <span class="eh-at">{{ r.at | date: 'd MMM y, HH:mm' }}</span>
-            <span class="eh-type">@if (typeOf(r.action); as ty) { <span class="eh-pill" [attr.data-type]="ty">{{ typeLabel(ty) }}</span> }</span>
-            <span class="eh-sum">{{ title(r.action) }}@if (r.result !== 'Success') {&ngsp;<span class="status-badge is-rejected">{{ 'Not saved' | t: 'common.editHistory.notSavedLabel' }}</span>}
-              @if (r.message) { <small>{{ r.message }}</small> }</span>
-            @if (values(r).length || (showOrigin() && r.ipAddress)) {
-              <button type="button" class="eh-more" [attr.aria-expanded]="open() === r.id" (click)="open.set(open() === r.id ? null : r.id)">
-                {{ open() === r.id ? ('Hide details' | t: 'common.editHistory.hideButton') : ('Show details' | t: 'common.editHistory.showButton') }}</button>
-            } @else { <span></span> }
-            @if (open() === r.id) {
-              <ul class="list-unstyled small mb-0 values eh-vals">
-                <li class="text-muted">{{ r.channel === 'Mobile' ? ('MSME app' | t: 'common.editHistory.appLabel') : ('Web' | t: 'common.editHistory.webLabel') }}@if (showOrigin() && r.ipAddress) { · {{ 'IP {ip}' | t: 'common.editHistory.ipLabel' : { ip: r.ipAddress } }} }</li>
-                @for (v of values(r); track $index) { <li>{{ v }}</li> }
-              </ul>
+      <!-- 2026-12-12 (the user, approved docs/design/msme-profile-2026-12-12.html): a table with the teal head; Made in and Result columns;
+           Show details opens the submitted values under the row, as before. Styles: styles/_msme-profile.scss. -->
+      <div class="eh-tbl-wrap">
+        <table class="eh-tbl" data-eh-table>
+          <thead><tr>
+            <th>{{ 'Date and time' | t: 'common.editHistory.col.at' }}</th>
+            <th>{{ 'Change' | t: 'common.editHistory.col.change' }}</th>
+            <th>{{ 'Made in' | t: 'common.editHistory.col.channel' }}</th>
+            <th>{{ 'Result' | t: 'common.editHistory.col.result' }}</th>
+            <th class="eh-c-act">{{ 'Details' | t: 'common.editHistory.col.details' }}</th>
+          </tr></thead>
+          <tbody>
+            @for (r of rows(); track r.id) {
+              <tr class="eh-row">
+                <td class="eh-at">{{ r.at | date: 'd MMM y, HH:mm' }}</td>
+                <td class="eh-sum">@if (typeOf(r.action); as ty) { <span class="eh-pill" [attr.data-type]="ty">{{ typeLabel(ty) }}</span>&ngsp;}{{ title(r.action) }}
+                  @if (r.message) { <small>{{ r.message }}</small> }</td>
+                <td class="eh-ch">{{ r.channel === 'Mobile' ? ('MSME app' | t: 'common.editHistory.appLabel') : ('Web' | t: 'common.editHistory.webLabel') }}</td>
+                <td><span class="eh-res" [class.bad]="r.result !== 'Success'">{{ r.result === 'Success' ? ('Saved' | t: 'common.editHistory.savedLabel') : ('Not saved' | t: 'common.editHistory.notSavedLabel') }}</span></td>
+                <td class="eh-c-act">
+                  @if (values(r).length || (showOrigin() && r.ipAddress)) {
+                    <button type="button" class="eh-more" [attr.aria-expanded]="open() === r.id" (click)="open.set(open() === r.id ? null : r.id)">
+                      {{ open() === r.id ? ('Hide details' | t: 'common.editHistory.hideButton') : ('Show details' | t: 'common.editHistory.showButton') }}</button>
+                  }
+                </td>
+              </tr>
+              @if (open() === r.id) {
+                <tr class="eh-open"><td colspan="5">
+                  <ul class="list-unstyled small mb-0 values eh-vals">
+                    <li class="text-muted">{{ r.channel === 'Mobile' ? ('MSME app' | t: 'common.editHistory.appLabel') : ('Web' | t: 'common.editHistory.webLabel') }}@if (showOrigin() && r.ipAddress) { · {{ 'IP {ip}' | t: 'common.editHistory.ipLabel' : { ip: r.ipAddress } }} }</li>
+                    @for (v of values(r); track $index) { <li>{{ v }}</li> }
+                  </ul>
+                </td></tr>
+              }
+            } @empty {
+              @if (!loading()) { <tr><td colspan="5" class="no-data">{{ 'No changes recorded yet' | t: 'common.editHistory.empty' }}</td></tr> }
             }
-          </div>
-        } @empty {
-          @if (!loading()) { <div class="no-data">{{ 'No changes recorded yet' | t: 'common.editHistory.empty' }}</div> }
-        }
+          </tbody>
+        </table>
       </div>
     } @else {
     <div class="timeline" [class.is-empty]="!rows().length">
@@ -152,8 +170,6 @@ export function submittedValues(data: string | null): string[] {
     .eh-round { margin: 0; padding: 14px 20px; border-bottom: 1px solid #edf2f2; }
     .eh-round .eh-chip { height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff; font-size: 13px; color: #17373b; }
     .eh-round .eh-chip.active { background: #24666b; border-color: #24666b; color: #fff; font-weight: 700; }
-    .eh-row { display: grid; grid-template-columns: 166px 150px minmax(0, 1fr) auto; align-items: center; gap: 4px 0; padding: 14px 24px; border-bottom: 1px solid #edf2f2; }
-    .eh-at { font-size: 12.5px; color: #6f8487; }
     .eh-pill { display: inline-block; padding: 3px 16px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
     .eh-pill[data-type='Profile'] { background: #e6f2f3; color: #24666b; }
     .eh-pill[data-type='Certification'] { background: #e5f5ea; color: #2f9e58; }
@@ -161,8 +177,6 @@ export function submittedValues(data: string | null): string[] {
     .eh-sum { font-size: 13.5px; font-weight: 500; color: #17373b; min-width: 0; overflow-wrap: anywhere; }
     .eh-sum small { display: block; font-size: 12px; color: #6f8487; }
     .eh-more { border: 0; background: none; padding: 0; font-size: 13px; font-weight: 700; color: #24666b; white-space: nowrap; }
-    .eh-vals { grid-column: 3 / -1; margin-top: 8px !important; }
-    @media (max-width: 767.98px) { .eh-row { grid-template-columns: minmax(0, 1fr) auto; } .eh-vals { grid-column: 1 / -1; } }
   `,
 })
 export class EditHistoryTable {

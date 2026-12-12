@@ -1,4 +1,5 @@
-<!-- 2026-11-17 (the user's staff design 15): the shared header, then the unit's identity with its links. -->
+<!-- 2026-12-12 (the user, approved docs/design/msme-profile-2026-12-12.html): the selected unit's header with its fact tiles, four fact
+     cards, the edit history; the Super Admin's Edit profile in the right side panel. Styles: styles/_msme-profile.scss. -->
 <zed-page-head [crumbs]="crumbs()" [title]="'MSME Profile' | t: 'staff.msmeProfile.title'">
   @if (profile() && canEdit && !editing()) {
     <button type="button" class="btn btn-primary" (click)="startEdit()">{{ 'Edit Profile' | t: 'staff.msmeProfile.editButton' }}</button>
@@ -9,7 +10,7 @@
     <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.msmeProfile.refreshButton' }}</button>
   }
 </zed-page-head>
-@if (error()) {
+@if (error() && !editing()) {
   <div class="alert alert-danger" role="alert">{{ error() }}</div>
 }
 @if (success()) {
@@ -19,99 +20,166 @@
   </div>
 }
 @if (profile(); as p) {
-  <section class="pf-card pf-identity" data-identity aria-labelledby="pf-name">
-    <span class="pf-avatar" aria-hidden="true">{{ name(p).charAt(0).toUpperCase() }}</span>
-    <div class="pf-id-text">
-      <h3 class="pf-name" id="pf-name">{{ name(p) }}</h3>
-      <div class="pf-tags">
-        @if (text(p.enterprise, 'UdyogAadharNo')) { <span class="pf-tag"><small>{{ 'Udyam' | t: 'staff.msmeProfile.udyamLabel' }}</small>&ngsp;{{ text(p.enterprise, 'UdyogAadharNo') }}</span> }
-        <span class="pf-tag"><small>{{ 'ZED ID' | t: 'staff.msmeProfile.zedIdLabel' }}</small>&ngsp;{{ zedId }}</span>
-        @if (text(p.enterprise, 'EnterpriseTypee')) { <span class="pf-chip pf-type">{{ text(p.enterprise, 'EnterpriseTypee') }}</span> }
-        @for (c of p.certifications; track $index) { <span class="pf-chip">{{ c }}</span> }
-      </div>
-    </div>
-    @if (historyLink || assessmentLinks().length) {
-      <div class="pf-links">
-        @if (historyLink) {
-          <a class="btn btn-ph" [routerLink]="historyLink" [queryParams]="{ zedId: zedId }" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg> {{ 'ZED ID history' | t: 'staff.msmeProfile.historyLink' }}</a>
-        }
-        @for (a of assessmentLinks(); track a.level) {
-          <a class="btn btn-outline-primary" [routerLink]="a.link" target="_blank" rel="noopener">{{ a.label }}</a>
-        }
-      </div>
-    }
-  </section>
-}
-
-<!-- 2026-11-17: the other ZED units of the same PAN, for tracing repeat registrations (2026-11-21: only once the unit is found). -->
-@if (profile()) { <zed-same-pan [zedId]="zedId" /> }
-
-@if (profile(); as p) {
-  <div class="pf-grid">
-    @for (s of sections.concat(fullSections); track s.title; let i = $index) {
-      <section class="pf-card" [class.pf-full]="s.full" [attr.aria-labelledby]="'pf-sec-' + i">
-        <div class="pf-card-h">
-          <span class="pf-ico" aria-hidden="true">
-            @switch (s.icon) {
-              @case ('person') { <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg> }
-              @case ('pin') { <svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z" /><circle cx="12" cy="9" r="2.5" /></svg> }
-              @case ('unit') { <svg viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20" /></svg> }
-              @default { <svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg> }
-            }
-          </span>
-          <h4 class="pf-bar" [id]="'pf-sec-' + i">{{ s.title }}</h4>
-        </div>
-        @if (s.icon === 'list' && !s.full && !editing()) {
-          <p class="pf-nic" data-nic>@let nic = nicLine(p);{{ nic.path }}@if (nic.leaf) {&ngsp;<span>{{ nic.leaf }}</span> }</p>
-        } @else {
-        <dl class="pf-facts">
-          @for (r of s.rows; track r.field) {
-            <div class="pf-fact" [class.wide]="r.wide || isLongEdit(r.edit)">
-              <dt>{{ r.label }}</dt>
-              <dd [attr.data-field]="r.field">
-                @if (editing() && r.edit === 'twoDigitActivity') {
-                  <select class="form-select" [attr.aria-label]="r.label" name="twoDigitActivity" [(ngModel)]="form.twoDigitActivity">
-                    @for (o of sectorOptions(); track o) {
-                      <option [value]="o">{{ o }}</option>
-                    }
-                  </select>
-                } @else if (editing() && r.edit) {
-                  <input type="text" class="form-control" [attr.aria-label]="r.label" [attr.name]="r.edit"
-                         [attr.maxlength]="r.edit === 'ownerName' ? 200 : 250" [(ngModel)]="form[r.edit]" />
-                } @else if (r.oneLine) {
-                  @let full = value(p, r);
-                  <span class="pf-one-line" [attr.title]="full">{{ full }}</span>
-                } @else {
-                  {{ value(p, r) }}
-                }
-              </dd>
-            </div>
+  <div class="pf-page">
+    <section class="pf-hero" data-identity aria-labelledby="pf-name">
+      <div class="pf-hero-top">
+        <span class="pf-medal" [attr.data-level]="medal()" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20" /></svg>
+        </span>
+        <div class="pf-who">
+          <div class="pf-kicker">{{ 'Selected unit' | t: 'staff.msmeProfile.unitKicker' }}</div>
+          <h3 class="pf-name" id="pf-name" data-field="PUnitName">{{ name(p) }}</h3>
+          @if (text(p.enterprise, 'EnterpriseName')) {
+            <div class="pf-ent" data-enterprise>{{ 'Enterprise' | t: 'staff.msmeProfile.enterpriseLabel' }} <b>{{ text(p.enterprise, 'EnterpriseName') }}</b></div>
           }
-        </dl>
+          <div class="pf-tags">
+            <span class="pf-tag"><small>{{ 'ZED ID' | t: 'staff.msmeProfile.zedIdLabel' }}</small>&ngsp;{{ zedId }}</span>
+            @if (text(p.enterprise, 'UdyogAadharNo')) { <span class="pf-tag"><small>{{ 'Udyam' | t: 'staff.msmeProfile.udyamLabel' }}</small>&ngsp;{{ text(p.enterprise, 'UdyogAadharNo') }}</span> }
+            @if (text(p.enterprise, 'EnterpriseTypee')) { <span class="pf-chip pf-type">{{ text(p.enterprise, 'EnterpriseTypee') }}</span> }
+            @for (c of p.certifications; track $index) {
+              <span class="pf-chip pf-level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>{{ c }}</span>
+            }
+          </div>
+        </div>
+        @if (historyLink || assessmentLinks().length) {
+          <div class="pf-links">
+            @for (a of assessmentLinks(); track a.level) {
+              <a class="btn btn-primary" [routerLink]="a.link" target="_blank" rel="noopener">{{ a.label }}</a>
+            }
+            @if (historyLink) {
+              <a class="btn pf-btn-line" [routerLink]="historyLink" [queryParams]="{ zedId: zedId }" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg> {{ 'ZED ID history' | t: 'staff.msmeProfile.historyLink' }}</a>
+            }
+          </div>
         }
+      </div>
+      <div class="pf-tiles">
+        <div class="pf-tile"><span class="pf-tl">{{ 'PAN' | t: 'staff.msmeProfile.field.panNo' }}</span><span class="pf-tv" data-field="PanNo">{{ text(p.enterprise, 'PanNo') || '-' }}</span></div>
+        <div class="pf-tile"><span class="pf-tl">{{ 'State · District' | t: 'staff.msmeProfile.tile.stateDistrict' }}</span><span class="pf-tv" data-field="StateName">{{ stateDistrict(p) }}</span></div>
+        <div class="pf-tile"><span class="pf-tl">{{ 'Mobile' | t: 'staff.msmeProfile.field.mobileNo' }}</span><span class="pf-tv" data-field="MobileNo">
+          @if (text(p.enterprise, 'MobileNo'); as m) { <a [href]="'tel:' + m">{{ m }}</a> } @else { - }</span></div>
+        <div class="pf-tile pf-tile-wide"><span class="pf-tl">{{ 'E-mail' | t: 'staff.msmeProfile.tile.email' }}</span><span class="pf-tv" data-field="EmailId">
+          @if (text(p.enterprise, 'EmailId'); as e) { <a [href]="'mailto:' + e">{{ e }}</a> } @else { - }</span></div>
+        <div class="pf-tile"><span class="pf-tl">{{ 'Same PAN' | t: 'staff.msmeProfile.samePanLabel' }}</span><span class="pf-tv"><zed-same-pan-count [zedId]="zedId" variant="chip" /></span></div>
+      </div>
+    </section>
+
+    <!-- 2026-11-17: the other ZED units of the same PAN, for tracing repeat registrations (2026-11-21: only once the unit is found). -->
+    <zed-same-pan [zedId]="zedId" />
+
+    <div class="pf-grid">
+      <section class="pf-card" aria-labelledby="pf-sec-ent">
+        <div class="pf-card-h"><span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2M2 21h20" /></svg></span>
+          <h4 class="pf-bar" id="pf-sec-ent">{{ 'Enterprise' | t: 'staff.msmeProfile.section.enterpriseTitle' }}</h4></div>
+        <div class="pf-card-b">
+          <ng-container *ngTemplateOutlet="facts; context: { $implicit: enterpriseRows, p: p }" />
+          @if (keyDates().length) {
+            <div class="pf-sub">{{ 'Key dates' | t: 'staff.msmeProfile.section.datesTitle' }}</div>
+            <ol class="pf-dates" [style.--n]="keyDates().length">
+              @for (d of keyDates(); track d.field) {
+                <li [attr.data-field]="d.field"><i aria-hidden="true"></i><b>{{ d.note || d.text }}</b><span>{{ d.label }}</span></li>
+              }
+            </ol>
+          }
+        </div>
+      </section>
+
+      <section class="pf-card" aria-labelledby="pf-sec-own">
+        <div class="pf-card-h"><span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg></span>
+          <h4 class="pf-bar" id="pf-sec-own">{{ 'Owner and contact person' | t: 'staff.msmeProfile.section.ownerContactTitle' }}</h4></div>
+        <div class="pf-card-b">
+          <div class="pf-sub pf-sub-first">{{ 'Owner' | t: 'staff.msmeProfile.section.ownerSub' }}</div>
+          <ng-container *ngTemplateOutlet="facts; context: { $implicit: ownerRows, p: p }" />
+          <div class="pf-sub">{{ 'Contact person (given at registration)' | t: 'staff.msmeProfile.section.contactTitle' }}</div>
+          <ng-container *ngTemplateOutlet="facts; context: { $implicit: contactRows, p: p }" />
+        </div>
+      </section>
+
+      <section class="pf-card" aria-labelledby="pf-sec-addr">
+        <div class="pf-card-h"><span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z" /><circle cx="12" cy="9" r="2.5" /></svg></span>
+          <h4 class="pf-bar" id="pf-sec-addr">{{ 'Addresses' | t: 'staff.msmeProfile.section.addressesTitle' }}</h4></div>
+        <div class="pf-card-b">
+          <div class="pf-addr">
+            @for (a of addresses(); track a.plant) {
+              <div class="pf-ab" [attr.data-field]="a.plant ? 'PAddress' : 'Address'">
+                <h5>@if (a.plant) { {{ 'Plant' | t: 'staff.msmeProfile.address.plant' }} <em>{{ 'Selected unit' | t: 'staff.msmeProfile.address.selectedUnit' }}</em> } @else { {{ 'Registered office' | t: 'staff.msmeProfile.address.office' }} }</h5>
+                <p>{{ a.line }}</p>
+                @if (a.tags.length || a.pin) {
+                  <div class="pf-loc">
+                    @for (x of a.tags; track $index) { <span>{{ x }}</span> }
+                    @if (a.pin) { <span>{{ 'PIN {pin}' | t: 'staff.msmeProfile.address.pin' : { pin: a.pin } }}</span> }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="pf-card" aria-labelledby="pf-sec-nic">
+        <div class="pf-card-h"><span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></span>
+          <h4 class="pf-bar" id="pf-sec-nic">{{ 'Selected unit activity (NIC)' | t: 'staff.msmeProfile.section.activityTitle' }}</h4></div>
+        <div class="pf-card-b">
+          <ol class="pf-nic" data-nic>
+            @for (n of nicSteps(); track n.field; let first = $first) {
+              <li [attr.data-field]="n.field">
+                <b class="pf-code">@if (first) { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V6h6v15z" /></svg> } @else { {{ n.code || '–' }} }</b>
+                <div><small>{{ n.label }}</small><span>{{ n.text || '-' }}</span></div>
+              </li>
+            }
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    @if (seesEditHistory) {
+      <section class="pf-card pf-history" aria-labelledby="pf-history-h">
+        <div class="pf-card-h">
+          <span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+          <h4 class="pf-bar" id="pf-history-h">{{ 'Edit history (changes made by the applicant)' | t: 'staff.msmeProfile.editHistory.title' }}</h4>
+        </div>
+        <zed-edit-history-table [url]="editHistoryUrl" [showOrigin]="true" layout="table" />
       </section>
     }
   </div>
 
   @if (editing()) {
-    <div class="form-actions mb-3">
-      <button type="button" class="btn btn-default" (click)="cancelEdit()">{{ 'Cancel' | t: 'staff.msmeProfile.cancelButton' }}</button>
-      <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="update()">{{ 'Update' | t: 'staff.msmeProfile.updateButton' }}</button>
-    </div>
-  }
-
-  @if (seesEditHistory) {
-    <section class="pf-card pf-history" aria-labelledby="pf-history-h">
-      <div class="pf-card-h">
-        <span class="pf-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
-        <h4 class="pf-bar" id="pf-history-h">{{ 'Edit history (changes made by the applicant)' | t: 'staff.msmeProfile.editHistory.title' }}</h4>
+    <zed-side-drawer id="pf-edit" [title]="'Edit profile' | t: 'staff.msmeProfile.edit.title'" [subtitle]="zedId + ' · ' + name(p)" (closed)="cancelEdit()">
+      @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+      @for (g of editRows; track g.title) {
+        <div class="pf-sub pf-sub-first">{{ g.title }}</div>
+        @for (r of g.rows; track r.field) {
+          <div class="pf-fld">
+            <label [for]="'pf-' + r.field">{{ r.label }}</label>
+            @if (r.select) {
+              <select class="form-select" [id]="'pf-' + r.field" [attr.name]="r.field" [(ngModel)]="form[r.field]">
+                @for (o of sectorOptions(); track o) { <option [value]="o">{{ o }}</option> }
+              </select>
+            } @else if (r.long) {
+              <textarea class="form-control pf-long" rows="2" [id]="'pf-' + r.field" [attr.name]="r.field" [attr.maxlength]="r.maxLength" [(ngModel)]="form[r.field]"></textarea>
+            } @else {
+              <input type="text" class="form-control" [id]="'pf-' + r.field" [attr.name]="r.field" [attr.maxlength]="r.maxLength" [(ngModel)]="form[r.field]" />
+            }
+          </div>
+        }
+      }
+      <div drawer-foot class="pf-edit-foot">
+        <button type="button" class="btn btn-default" (click)="cancelEdit()">{{ 'Cancel' | t: 'staff.msmeProfile.cancelButton' }}</button>
+        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="update()">{{ 'Update' | t: 'staff.msmeProfile.updateButton' }}</button>
       </div>
-      <div class="pf-history-body">
-        <zed-edit-history-table [url]="editHistoryUrl" [showOrigin]="true" layout="table" />
-      </div>
-    </section>
+    </zed-side-drawer>
   }
 } @else if (loading()) {
   <p role="status">{{ 'Loading…' | t: 'staff.msmeProfile.loadingText' }}</p>
 }
+
+<ng-template #facts let-rows let-p="p">
+  <dl class="pf-facts">
+    @for (r of rows; track r.field) {
+      <div class="pf-fact" [class.wide]="r.wide">
+        <dt>{{ r.label }}</dt>
+        <dd [attr.data-field]="r.field" [class.pf-none]="r.notGiven && !text(r.source === 'unit' ? p.unit : p.enterprise, r.field).trim()">{{ value(p, r) }}</dd>
+      </div>
+    }
+  </dl>
+</ng-template>

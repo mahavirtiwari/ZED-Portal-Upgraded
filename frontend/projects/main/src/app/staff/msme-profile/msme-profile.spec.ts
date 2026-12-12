@@ -52,14 +52,15 @@ describe('staff MSME profile', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const card = el.querySelector('[data-field="ContactPersonName"]')!.closest('section')!;
-    expect(card.querySelector('h4')!.textContent).toContain('Contact person');
+    expect(card.textContent).toContain('Contact person (given at registration)');
     expect(card.querySelector('[data-field="ContactPersonName"]')!.textContent!.trim()).toBe('R Sharma');
     expect(card.querySelector('[data-field="ContactPersonDesignation"]')!.textContent!.trim()).toBe('Director');
     expect(card.querySelector('[data-field="ContactPersonMobile"]')!.textContent!.trim()).toBe('9876543210');
-    expect(card.querySelector('[data-field="ContactPersonEmail"]')!.textContent!.trim()).toBe('-');
+    // 2026-12-12: an empty contact field reads "Not given".
+    expect(card.querySelector('[data-field="ContactPersonEmail"]')!.textContent!.trim()).toBe('Not given');
   });
 
-  it('opens with the identity header and its links (design 15)', async () => {
+  it('opens with the selected unit header, its links and fact tiles (2026-12-12)', async () => {
     const { fixture, http } = create('ZEDMSME000001');
     http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({
       unit: { ZedId: 'ZEDMSME000001', PUnitName: 'Pump Engineers' },
@@ -70,18 +71,21 @@ describe('staff MSME profile', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const head = el.querySelector('[data-identity]')!;
-    expect(head.querySelector('.pf-name')?.textContent?.trim()).toBe('Pump Enterprise');
+    // 2026-12-12 (the user): the unit name selected at registration, the enterprise under it.
+    expect(head.querySelector('.pf-name')?.textContent?.trim()).toBe('Pump Engineers');
+    expect(head.querySelector('[data-enterprise]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Enterprise Pump Enterprise');
+    expect(head.querySelector('.pf-medal')?.getAttribute('data-level')).toBe('bronze');
     expect(head.textContent!.replace(/\s+/g, ' ')).toContain('Udyam UDYAM-UP-16-0001476');
     expect(head.textContent).toContain('ZEDMSME000001');
     expect([...head.querySelectorAll('.pf-chip')].map((c) => c.textContent?.trim())).toEqual(['Micro', 'Bronze']);
     const links = [...head.querySelectorAll<HTMLAnchorElement>('.pf-links a')];
-    expect(links.map((a) => a.textContent?.trim())).toEqual(['ZED ID history', 'Assessment details']);
-    expect(links[0].getAttribute('href')).toBe('/staff/history?zedId=ZEDMSME000001');
-    expect(links[1].getAttribute('href')).toBe('/staff/assessment/da-details/ZEDMSME000001/Bronze');
-    const email = el.querySelector('[data-field="EmailId"] .pf-one-line')!;
+    expect(links.map((a) => a.textContent?.trim())).toEqual(['Assessment details', 'ZED ID history']);
+    expect(links[0].getAttribute('href')).toBe('/staff/assessment/da-details/ZEDMSME000001/Bronze');
+    expect(links[1].getAttribute('href')).toBe('/staff/history?zedId=ZEDMSME000001');
+    const email = head.querySelector('[data-field="EmailId"] a')!;
     expect(email.textContent?.trim()).toBe('karan@mail.test');
-    expect(email.getAttribute('title')).toBe('karan@mail.test');
-    expect(el.querySelector('[data-field="MobileNo"]')?.textContent?.trim()).toBe('9412345133');
+    expect(email.getAttribute('href')).toBe('mailto:karan@mail.test');
+    expect(head.querySelector('[data-field="MobileNo"] a')?.getAttribute('href')).toBe('tel:9412345133');
   });
 
   it('reads the profile again from the page head Refresh (2026-12-01)', async () => {
@@ -143,26 +147,36 @@ describe('staff MSME profile', () => {
     http.expectNone('/api/staff/msme-profile/ZEDM000099/same-pan');
   });
 
-  it('lays the facts out as four cards, two fields per row', async () => {
+  it('lays the facts out as four cards: enterprise with key dates, owner and contact, addresses, NIC (2026-12-12)', async () => {
     const { fixture, http } = create('ZEDMSME000001');
     http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({
-      unit: { ZedId: 'ZEDMSME000001', PUnitName: 'Unit One', PAddress: 'Plot 1', PDistrictName: 'Agra', PStateName: 'UP', PPin: '282001' },
-      enterprise: {}, certifications: [],
+      unit: { ZedId: 'ZEDMSME000001', PUnitName: 'Unit One', PAddress: 'Flat No:- Plot 1, Building:- , City:- Agra', PDistrictName: 'Agra', PStateName: 'UP', PPin: '282001',
+        IncorporationDate: '09/10/2002', Activity: 'Manufacturing', TwoDigitActivity: '24-Manufacture of basic metals', FiveDigitActivity: '24103-Steel ingots' },
+      enterprise: { AppliedDate: '25/11/2020', CommmenceDate: '25/04/2025', Address: 'Flat No:- AMLOH ROAD, City:- MANDI', DistrictName: 'Fatehgarh', StateName: 'Punjab', Pincode: '147301' },
+      certifications: [],
     });
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('zed-page-head h2')?.textContent?.trim()).toBe('MSME Profile');
     expect([...el.querySelectorAll('h4.pf-bar')].map((h) => h.textContent?.trim()).slice(0, 4))
-      .toEqual(['Owner and enterprise', 'Address and business', 'Selected unit', 'Selected unit activity (NIC)']);
+      .toEqual(['Enterprise', 'Owner and contact person', 'Addresses', 'Selected unit activity (NIC)']);
     const labels = [...el.querySelector('.pf-grid dl')!.querySelectorAll('dt')].map((dt) => dt.textContent?.trim());
-    expect(labels.slice(0, 4)).toEqual(['Owner name', 'Enterprise name', 'PAN', 'Enterprise type']);
-    expect(el.querySelector('[data-identity]')?.textContent).toContain('Unit One');
-    expect(el.querySelector('[data-field="PAddress"]')?.textContent).toContain('Plot 1, Agra, UP, 282001');
+    expect(labels.slice(0, 3)).toEqual(['Enterprise name', 'Organisation type', 'Enterprise type']);
+    expect(el.querySelector('[data-identity] .pf-medal')?.getAttribute('data-level')).toBe('none');
+    // Udyam's "Label:-" parts and the parts shown as tags are left out of the address line.
+    const plant = el.querySelector('[data-field="PAddress"]')!;
+    expect(plant.querySelector('p')?.textContent?.trim()).toBe('Plot 1');
+    expect([...plant.querySelectorAll('.pf-loc span')].map((x) => x.textContent?.trim())).toEqual(['Agra', 'UP', 'PIN 282001']);
+    expect(el.querySelector('[data-field="Address"] p')?.textContent?.trim()).toBe('AMLOH ROAD, MANDI');
+    // Key dates in order, as "9 Oct 2002".
+    expect([...el.querySelectorAll('.pf-dates li b')].map((x) => x.textContent?.trim())).toEqual(['9 Oct 2002', '25 Nov 2020', '25 Apr 2025']);
+    // The NIC as steps, each code in its badge; a step not given is a dash.
+    const nic = [...el.querySelectorAll('[data-nic] li')].map((li) => [li.querySelector('.pf-code')!.textContent!.trim(), li.querySelector('span')!.textContent!.trim()]);
+    expect(nic).toEqual([['', 'Manufacturing'], ['24', 'Manufacture of basic metals'], ['–', '-'], ['24103', 'Steel ingots']]);
     expect(el.textContent).not.toContain('Edit Profile');
     expect(el.textContent).toContain('Edit history');
-    // The other registration fields are kept, in a full-width card under the four.
-    expect([...el.querySelectorAll('h4.pf-bar')].map((h) => h.textContent?.trim())).toContain('Other registration details');
+    expect(el.textContent).not.toContain('Other registration details');
   });
 
   it('lets the SuperAdmin edit the legacy fields and saves them', async () => {
@@ -177,8 +191,6 @@ describe('staff MSME profile', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
-    // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-15's NIC line, the 5-digit code under it.
-    expect(el.querySelector('[data-nic]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('10-Food › 1010 10101');
     button('Edit Profile')!.click();
     http.expectOne('/api/staff/msme-profile/sectors').flush(['24-Basic metals']);
     await fixture.whenStable();
@@ -186,8 +198,12 @@ describe('staff MSME profile', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    // Owner Name, Enterprise Name, Email Id, unit name, NIC 4 and 5 digit; NIC 2 digit is the sector drop-down.
-    expect(el.querySelectorAll('input.form-control').length).toBe(6);
+    // 2026-12-12: in the Edit profile side panel. Owner Name, Enterprise Name, Email Id, unit name, NIC 4 and 5 digit; NIC 2 digit is the sector drop-down.
+    const panel = el.querySelector('[data-drawer="pf-edit"]')!;
+    expect(panel.querySelector('h3')?.textContent?.trim()).toBe('Edit profile');
+    expect(panel.querySelectorAll('input.form-control').length).toBe(4);
+    // The NIC 4 and 5 digit activities: two-line boxes, never cut off.
+    expect([...panel.querySelectorAll('textarea.form-control')].map((x) => x.getAttribute('name'))).toEqual(['fourDigitActivity', 'fiveDigitActivity']);
     const options = [...el.querySelectorAll('select[name="twoDigitActivity"] option')].map((o) => o.textContent?.trim());
     expect(options).toEqual(['10-Food', '24-Basic metals']);
     const owner = el.querySelector<HTMLInputElement>('input[name="ownerName"]')!;

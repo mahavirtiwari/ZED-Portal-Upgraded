@@ -1,0 +1,142 @@
+// 2026-12-12 (the user, approved docs/design/msme-profile-2026-12-12.html): the staff MSME profile (app/staff/msme-profile): the selected
+// unit's header with the level medal and the fact tiles, the four fact cards (Enterprise with its key dates, Owner and contact person,
+// Addresses, the NIC steps), the edit history card and the Edit profile side panel. Global (not the component's styles) for the 8 kB
+// component style budget; everything under the page's element (other pages have .pf-* classes of their own).
+
+zed-staff-msme-profile {
+  .pf-back { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+  .pf-back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  svg { flex: none; }
+
+  // Header: the unit, its enterprise, tags, links; the fact tiles under it.
+  .pf-hero { background: linear-gradient(120deg, #eaf7ee, #e3f3f2); border: 1px solid #d3e8e3; border-radius: 16px; box-shadow: 0 3px 10px rgba(0, 0, 0, .07);
+    margin: 0 0 20px; }
+  .pf-hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 22px 24px 18px; }
+  .pf-medal { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .35);
+    background: linear-gradient(135deg, #8ad6a4, #2f9aa3 50%, #1f6d73); }
+  .pf-medal[data-level='bronze'] { background: linear-gradient(135deg, #e9a888, #c9714f 50%, #9c4f2e); }
+  .pf-medal[data-level='silver'] { background: linear-gradient(135deg, #dfe2e4, #a5abb0 50%, #7b838a); }
+  .pf-medal[data-level='gold'] { background: linear-gradient(135deg, #f0d98a, #c9a23f 50%, #9c7a1d); }
+  .pf-medal[data-level='zedx'] { background: linear-gradient(135deg, #7fcbd2, #3c8f99 50%, #256b74); }
+  .pf-medal svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pf-who { flex: 1; min-width: 260px; }
+  .pf-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #3f8a90; }
+  .pf-hero .pf-name { margin: 2px 0 4px; font-size: 22px; font-weight: 800; color: #17373b; overflow-wrap: anywhere; }
+  .pf-ent { font-size: 13.5px; color: #3d5559; overflow-wrap: anywhere; }
+  .pf-ent b { color: #17373b; font-weight: 700; }
+  .pf-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .pf-tag { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #d3e3e4; border-radius: 8px; padding: 3px 10px 3px 4px;
+    font-size: 13px; font-weight: 600; color: #17373b; }
+  .pf-tag small { background: #e6f2f3; color: #24666b; border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 700; letter-spacing: .05em;
+    text-transform: uppercase; }
+  .pf-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 12px; padding: 4px 12px; font-size: 11.5px; font-weight: 700;
+    letter-spacing: .04em; text-transform: uppercase; }
+  .pf-chip.pf-type { background: #fdeccd; color: #8a5a00; }
+  .pf-chip.pf-level { background: #e5f5ea; color: #2f9e58; }
+  .pf-chip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .pf-links { display: flex; flex-direction: column; gap: 10px; }
+  .pf-links .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px; font-weight: 700; padding: 9px 18px; }
+  .pf-links .pf-btn-line { background: #fff; color: #24666b; border: 1.5px solid #24666b; }
+  .pf-links .pf-btn-line:hover { background: #eef6f6; }
+  .pf-links svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pf-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0 24px 22px; }
+  .pf-tile { background: #fff; border: 1px solid #dbe9e8; border-radius: 12px; padding: 12px 14px; min-width: 0; }
+  .pf-tile-wide { grid-column: span 2; }
+  .pf-tl { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin-bottom: 6px; }
+  .pf-tv { display: block; font-size: 14px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+  .pf-tv a { color: #24666b; text-decoration: none; }
+  .pf-tv a:hover { text-decoration: underline; }
+
+  // The fact cards.
+  .pf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+  .pf-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, .07); min-width: 0; display: flex;
+    flex-direction: column; }
+  .pf-card-h { display: flex; align-items: center; gap: 12px; padding: 13px 20px; border-bottom: 1px solid #dde7e8; }
+  .pf-ico { width: 30px; height: 30px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; color: #24666b; flex: none; }
+  .pf-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pf-card-h .pf-bar { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+  .pf-card-b { padding: 18px 20px 20px; flex: 1; }
+  .pf-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+  .pf-fact { min-width: 0; }
+  .pf-fact.wide { grid-column: 1 / -1; }
+  .pf-fact dt { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin: 0 0 5px; }
+  .pf-fact dd { margin: 0; font-size: 14px; font-weight: 600; color: #17373b; overflow-wrap: anywhere; line-height: 1.4; }
+  .pf-fact dd.pf-none { color: #8a9a9c; font-weight: 500; font-style: italic; }
+  .pf-sub { display: flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #24666b;
+    margin: 22px 0 14px; }
+  .pf-sub.pf-sub-first { margin-top: 0; }
+  .pf-sub::after { content: ''; flex: 1; height: 1px; background: #e4eded; }
+
+  .pf-dates { --n: 3; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); position: relative; }
+  .pf-dates::before { content: ''; position: absolute; left: calc(50% / var(--n)); right: calc(50% / var(--n)); top: 9px; height: 2px; background: #cfe5e2; }
+  .pf-dates li { text-align: center; position: relative; padding: 0 6px; }
+  .pf-dates i { display: block; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid #3f8a90; margin: 0 auto 8px; }
+  .pf-dates b { display: block; font-size: 14.5px; color: #17373b; }
+  .pf-dates span { display: block; font-size: 12px; font-weight: 600; color: #6f8487; margin-top: 2px; }
+
+  .pf-addr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .pf-ab { border-radius: 12px; background: #f6fafa; border: 1px solid #e1ecec; padding: 14px 16px; min-width: 0; }
+  .pf-addr .pf-ab h5 { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em;
+    text-transform: uppercase; color: #24666b; }
+  .pf-ab h5 em { font-style: normal; font-size: 11px; letter-spacing: 0; text-transform: none; background: #24666b; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .pf-ab p { margin: 0 0 10px; font-size: 14px; font-weight: 600; line-height: 1.5; color: #17373b; overflow-wrap: anywhere; }
+  .pf-loc { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pf-loc span { background: #fff; border: 1px solid #d8e6e6; border-radius: 7px; padding: 2px 8px; font-size: 12px; font-weight: 600; color: #3d5559; }
+
+  .pf-nic { list-style: none; margin: 0; padding: 0; }
+  .pf-nic li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 14px; position: relative; padding-bottom: 16px; }
+  .pf-nic li:last-child { padding-bottom: 0; }
+  .pf-nic li:not(:last-child)::before { content: ''; position: absolute; left: 38px; top: 28px; bottom: 2px; width: 2px; background: #d6e9eb; }
+  .pf-code { justify-self: center; align-self: start; min-width: 62px; display: grid; place-items: center; border-radius: 8px; padding: 5px 8px; background: #e6f2f3;
+    color: #24666b; font-weight: 800; font-size: 13px; position: relative; }
+  .pf-code svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .pf-nic li:last-child .pf-code { background: #24666b; color: #fff; }
+  .pf-nic small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin-bottom: 2px; }
+  .pf-nic span { font-size: 14px; font-weight: 600; color: #17373b; line-height: 1.4; overflow-wrap: anywhere; }
+
+  .pf-history { margin-bottom: 20px; overflow: hidden; }
+  .pf-history zed-edit-history-table { display: block; }
+
+  // The Edit profile side panel.
+  .pf-fld { margin-bottom: 14px; }
+  .pf-fld .pf-long { resize: vertical; min-height: 58px; }
+  .pf-fld label { display: block; font-size: 12.5px; font-weight: 700; color: #3d5559; margin-bottom: 5px; }
+  .pf-edit-foot { display: contents; }
+  .pf-edit-foot .btn { min-height: 40px; min-width: 100px; border-radius: 9px; font-weight: 700; }
+
+  @media (max-width: 1199.98px) {
+    .pf-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 991.98px) {
+    .pf-grid { grid-template-columns: minmax(0, 1fr); }
+    .pf-links { flex-direction: row; flex-wrap: wrap; }
+  }
+  @media (max-width: 575.98px) {
+    .pf-tiles, .pf-facts, .pf-addr { grid-template-columns: minmax(0, 1fr); }
+    .pf-tile-wide { grid-column: auto; }
+    .pf-hero-top { padding: 16px; }
+    .pf-tiles { padding: 0 16px 16px; }
+  }
+}
+
+// The edit history as a table (EditHistoryTable layout="table", the staff MSME profile): the teal head of every table
+// (_table-heads.scss), the date and time, the change with its type pill, made in, result, Show details at the right.
+zed-edit-history-table {
+  .eh-tbl-wrap { overflow-x: auto; }
+  .eh-tbl { width: 100%; border-collapse: collapse; }
+  .eh-tbl th { padding: 10px 20px; font-size: 12.5px; font-weight: 600; text-align: left; white-space: nowrap; }
+  // table.eh-tbl > tbody > tr > td: over .zed-legacy table tbody tr td (16px).
+  table.eh-tbl > tbody > tr > td { padding: 12px 20px; border-bottom: 1px solid #e8efef; font-size: 13.5px; vertical-align: top; color: #17373b; }
+  .eh-tbl .eh-at { width: 180px; white-space: nowrap; color: #6f8487; font-size: 12.5px; }
+  .eh-tbl .eh-sum { font-weight: 600; overflow-wrap: anywhere; }
+  .eh-tbl .eh-sum .eh-pill { margin-right: 6px; padding: 2px 10px; }
+  .eh-tbl .eh-ch { width: 140px; color: #3d5559; }
+  .eh-tbl .eh-c-act { width: 140px; text-align: right; }
+  .eh-res { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 10px; padding: 2px 9px; background: #e5f5ea; color: #2f9e58; white-space: nowrap; }
+  .eh-res.bad { background: #fdecea; color: #a32d2d; }
+  .eh-tbl tr.eh-open td { background: #f8fbfb; padding-top: 4px; }
+  .eh-tbl .eh-vals { max-width: none; margin: 0; }
+  .eh-tbl .no-data { text-align: center; color: #6f8487; }
+  .eh-round { padding: 14px 20px; }
+  .eh-tbl-wrap ~ zed-pager { padding: 12px 20px 14px; }
+}

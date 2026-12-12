@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12499,
+  "count": 12514,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -413,6 +413,66 @@
     {
       "key": "common.editHistory.chip.profile",
       "standard": "Profile",
+      "kind": "label",
+      "portal": "common",
+      "page": "editHistory",
+      "pageName": "Edit history",
+      "placeholders": [],
+      "files": [
+        "msme/edit-history/edit-history.ts"
+      ]
+    },
+    {
+      "key": "common.editHistory.col.at",
+      "standard": "Date and time",
+      "kind": "label",
+      "portal": "common",
+      "page": "editHistory",
+      "pageName": "Edit history",
+      "placeholders": [],
+      "files": [
+        "msme/edit-history/edit-history.ts"
+      ]
+    },
+    {
+      "key": "common.editHistory.col.change",
+      "standard": "Change",
+      "kind": "label",
+      "portal": "common",
+      "page": "editHistory",
+      "pageName": "Edit history",
+      "placeholders": [],
+      "files": [
+        "msme/edit-history/edit-history.ts"
+      ]
+    },
+    {
+      "key": "common.editHistory.col.channel",
+      "standard": "Made in",
+      "kind": "label",
+      "portal": "common",
+      "page": "editHistory",
+      "pageName": "Edit history",
+      "placeholders": [],
+      "files": [
+        "msme/edit-history/edit-history.ts"
+      ]
+    },
+    {
+      "key": "common.editHistory.col.details",
+      "standard": "Details",
+      "kind": "label",
+      "portal": "common",
+      "page": "editHistory",
+      "pageName": "Edit history",
+      "placeholders": [],
+      "files": [
+        "msme/edit-history/edit-history.ts"
+      ]
+    },
+    {
+      "key": "common.editHistory.col.result",
+      "standard": "Result",
       "kind": "label",
       "portal": "common",
       "page": "editHistory",
@@ -103187,6 +103247,56 @@
       ]
     },
     {
+      "key": "staff.msmeProfile.address.office",
+      "standard": "Registered office",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.address.pin",
+      "standard": "PIN {pin}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [
+        "pin"
+      ],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.address.plant",
+      "standard": "Plant",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.address.selectedUnit",
+      "standard": "Selected unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
       "key": "staff.msmeProfile.assessmentLevelLink",
       "standard": "Assessment details · {level}",
       "kind": "text",
@@ -103249,9 +103359,105 @@
       ]
     },
     {
+      "key": "staff.msmeProfile.contact.name",
+      "standard": "Name",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
       "key": "staff.msmeProfile.crumb",
       "standard": "MSME Profile",
       "kind": "label",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.date.applied",
+      "standard": "Applied for ZED",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.date.commenced",
+      "standard": "Production commenced",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.date.incorporated",
+      "standard": "Incorporated",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.date.notCommenced",
+      "standard": "Not yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.edit.enterpriseTitle",
+      "standard": "Enterprise",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.edit.title",
+      "standard": "Edit profile",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.edit.unitTitle",
+      "standard": "Selected unit",
+      "kind": "heading",
       "portal": "staff",
       "page": "msmeProfile",
       "pageName": "Msme profile",
@@ -103285,51 +103491,15 @@
       ]
     },
     {
-      "key": "staff.msmeProfile.field.activity",
-      "standard": "Activity",
+      "key": "staff.msmeProfile.enterpriseLabel",
+      "standard": "Enterprise",
       "kind": "label",
       "portal": "staff",
       "page": "msmeProfile",
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.field.address",
-      "standard": "Registered address",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.field.appliedDate",
-      "standard": "Applied date",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.field.commmenceDate",
-      "standard": "Commencement date",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
@@ -103359,18 +103529,6 @@
     {
       "key": "staff.msmeProfile.field.contactPersonMobile",
       "standard": "Mobile number",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.field.contactPersonName",
-      "standard": "Contact person name",
       "kind": "label",
       "portal": "staff",
       "page": "msmeProfile",
@@ -103465,18 +103623,6 @@
       ]
     },
     {
-      "key": "staff.msmeProfile.field.incorporationDate",
-      "standard": "Incorporation date",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
       "key": "staff.msmeProfile.field.majorActivityName",
       "standard": "Major activity",
       "kind": "label",
@@ -103497,7 +103643,7 @@
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
@@ -103515,18 +103661,6 @@
     {
       "key": "staff.msmeProfile.field.ownerName",
       "standard": "Owner name",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.field.pAddress",
-      "standard": "Location",
       "kind": "label",
       "portal": "staff",
       "page": "msmeProfile",
@@ -103569,36 +103703,12 @@
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.field.pincode",
-      "standard": "Pincode",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
       "key": "staff.msmeProfile.field.socialCategoryName",
       "standard": "Social category",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.field.stateName",
-      "standard": "State / District",
       "kind": "label",
       "portal": "staff",
       "page": "msmeProfile",
@@ -103633,18 +103743,6 @@
       ]
     },
     {
-      "key": "staff.msmeProfile.field.whetherProdCommenced",
-      "standard": "Production commenced",
-      "kind": "label",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
       "key": "staff.msmeProfile.historyLink",
       "standard": "ZED ID history",
       "kind": "button",
@@ -103666,6 +103764,18 @@
       "placeholders": [],
       "files": [
         "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.nic.majorActivity",
+      "standard": "Major activity",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
       ]
     },
     {
@@ -103695,9 +103805,33 @@
       ]
     },
     {
+      "key": "staff.msmeProfile.notGiven",
+      "standard": "Not given",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
       "key": "staff.msmeProfile.refreshButton",
       "standard": "Refresh",
       "kind": "button",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.samePanLabel",
+      "standard": "Same PAN",
+      "kind": "label",
       "portal": "staff",
       "page": "msmeProfile",
       "pageName": "Msme profile",
@@ -103715,19 +103849,19 @@
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
-      "key": "staff.msmeProfile.section.addressTitle",
-      "standard": "Address and business",
+      "key": "staff.msmeProfile.section.addressesTitle",
+      "standard": "Addresses",
       "kind": "heading",
       "portal": "staff",
       "page": "msmeProfile",
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
@@ -103739,43 +103873,79 @@
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
-      "key": "staff.msmeProfile.section.otherTitle",
-      "standard": "Other registration details",
+      "key": "staff.msmeProfile.section.datesTitle",
+      "standard": "Key dates",
       "kind": "heading",
       "portal": "staff",
       "page": "msmeProfile",
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
-      "key": "staff.msmeProfile.section.ownerTitle",
-      "standard": "Owner and enterprise",
+      "key": "staff.msmeProfile.section.enterpriseTitle",
+      "standard": "Enterprise",
       "kind": "heading",
       "portal": "staff",
       "page": "msmeProfile",
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
-      "key": "staff.msmeProfile.section.unitTitle",
-      "standard": "Selected unit",
+      "key": "staff.msmeProfile.section.ownerContactTitle",
+      "standard": "Owner and contact person",
       "kind": "heading",
       "portal": "staff",
       "page": "msmeProfile",
       "pageName": "Msme profile",
       "placeholders": [],
       "files": [
-        "staff/msme-profile/msme-profile.ts"
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.section.ownerSub",
+      "standard": "Owner",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.tile.email",
+      "standard": "E-mail",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.tile.stateDistrict",
+      "standard": "State · District",
+      "kind": "text",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
       ]
     },
     {
@@ -103806,6 +103976,18 @@
       "key": "staff.msmeProfile.udyamLabel",
       "standard": "Udyam",
       "kind": "label",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.unitKicker",
+      "standard": "Selected unit",
+      "kind": "text",
       "portal": "staff",
       "page": "msmeProfile",
       "pageName": "Msme profile",

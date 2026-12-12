@@ -13,6 +13,8 @@
 @use 'styles/fee-rounds';
 // 2026-12-08: Assessment / Surveillance Monitoring (option A): tabs, chips, the compact rows and the case panel.
 @use 'styles/monitoring';
+// 2026-12-12: the staff MSME profile (selected unit header, fact tiles, fact cards, Edit profile panel).
+@use 'styles/msme-profile';
 
 body {
   font-family: 'Work Sans', sans-serif;
