@@ -40,6 +40,9 @@ export interface TatDashboardResponse {
     states: { code: string; name: string }[];
     owners: string[];
     ageBuckets: string[];
+    /** 2026-12-12: the owner types of each module, and the module / level / state combinations with cases (filters follow their parent). */
+    ownersByModule?: Record<string, string[]>;
+    combos?: { module: string; level: string; state: string }[];
   };
   /** The state names the user's dashboard covers; null = all India. */
   scopeStates: string[] | null;

@@ -24,6 +24,14 @@ public static class TatDashboardOwners
     /// <summary>The owner types in the page's order.</summary>
     public static readonly IReadOnlyList<string> Types = [Agency, Assessor, Co, Consultant, IncentiveAgency, Officer, OperationAdmin, Dfo, Msme];
 
+    /// <summary>2026-12-12: the owner types a module's cases can have (the Owner filter offers only these for the module chosen).</summary>
+    public static IReadOnlyList<string> TypesOf(string module) => module switch
+    {
+        TatDashboardData.Handholding => [Co, Consultant, OperationAdmin, Msme],
+        TatDashboardData.Incentives => [IncentiveAgency, Officer, OperationAdmin, Dfo, Msme],
+        _ => [Agency, Assessor, OperationAdmin, Msme],
+    };
+
     /// <summary>Owner types that have a named person or organisation (the others are a team or the unit).</summary>
     public static bool IsNamed(string type) => type is Agency or Assessor or Co or Consultant or IncentiveAgency or Officer;
 

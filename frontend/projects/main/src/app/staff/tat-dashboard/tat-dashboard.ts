@@ -70,6 +70,25 @@ export class TatDashboardPage {
   protected readonly rangeInverted = computed(() => !!this.filter().from && !!this.filter().to && this.filter().from > this.filter().to);
   /** The levels / schemes of the chosen module (all, by module, otherwise). */
   protected readonly levelOptions = computed(() => (this.data()?.options.levels ?? []).filter((l) => !this.filter().module || l.module === this.filter().module));
+  /**
+   * 2026-12-12 (the user: "Filters ... correspond to their parent"): the states that have cases of the chosen module and level, and
+   * the owner types of the chosen module (all the shown modules' when none is chosen).
+   */
+  protected readonly stateOptions = computed(() => {
+    const o = this.data()?.options;
+    if (!o) return [];
+    if (!o.combos) return o.states;
+    const f = this.filter();
+    const fits = new Set(o.combos.filter((c) => (!f.module || c.module === f.module) && (!f.level || c.level.toUpperCase() === f.level.toUpperCase())).map((c) => c.state));
+    return o.states.filter((s) => fits.has(s.code));
+  });
+  protected readonly ownerOptions = computed(() => {
+    const o = this.data()?.options;
+    if (!o) return [];
+    const m = this.filter().module;
+    if (!o.ownersByModule || !m || !o.ownersByModule[m]) return o.owners;
+    return o.owners.filter((x) => o.ownersByModule![m].includes(x));
+  });
 
   protected readonly updated = computed(() => {
     const d = this.data();
@@ -113,7 +132,9 @@ export class TatDashboardPage {
 
   /** The owner types holding cases, the MSME apart (named under the bars). */
   protected readonly owners = computed(() => {
-    const list = (this.data()?.summary.owners ?? []).filter((o) => o.type !== 'msme');
+    // Only the owner types of the modules shown (a Master Admin's own module: no consultant row on the certification dashboard).
+    const shown = new Set(this.ownerOptions());
+    const list = (this.data()?.summary.owners ?? []).filter((o) => o.type !== 'msme' && (!shown.size || shown.has(o.type)));
     const max = Math.max(1, ...list.map((o) => o.cases));
     return list.map((o) => {
       const within = o.within ?? 0;
@@ -174,6 +195,11 @@ export class TatDashboardPage {
     const next = { ...this.filter(), [key]: value ?? '' };
     // A level or scheme belongs to one module.
     if (key === 'module' && next.level && !(this.data()?.options.levels ?? []).some((l) => l.code === next.level && (!value || l.module === value))) next.level = '';
+    // 2026-12-12: a state or owner that does not go with the new module / level is cleared.
+    const o = this.data()?.options;
+    if ((key === 'module' || key === 'level') && next.state && o?.combos
+      && !o.combos.some((c) => (!next.module || c.module === next.module) && (!next.level || c.level.toUpperCase() === next.level.toUpperCase()) && c.state === next.state)) next.state = '';
+    if (key === 'module' && next.owner && next.module && o?.ownersByModule?.[next.module] && !o.ownersByModule[next.module].includes(next.owner)) next.owner = '';
     this.filter.set(next);
     void this.load();
   }

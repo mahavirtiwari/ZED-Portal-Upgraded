@@ -183,6 +183,32 @@ describe('TatDashboardPage', () => {
     expect(el.querySelector('[data-drawer="tat-cases"]')).toBeNull();
   });
 
+  it('offers only the states and owners that go with the chosen module and level (2026-12-12)', async () => {
+    const d = data();
+    d.options = { ...d.options, owners: ['agency', 'assessor', 'co', 'consultant', 'incentive-agency', 'msme'],
+      ownersByModule: { Assessment: ['agency', 'assessor', 'msme'], Handholding: ['co', 'consultant', 'msme'], Surveillance: ['agency', 'assessor', 'msme'], Incentives: ['incentive-agency', 'msme'] },
+      combos: [{ module: 'Assessment', level: 'Silver', state: '9' }, { module: 'Incentives', level: 'SCH1', state: '27' }] };
+    await open(d);
+    const opts = (id: string) => [...(el.querySelector(id) as HTMLSelectElement).options].map((o) => o.value);
+    expect(opts('#td-state')).toEqual(['', '9', '27']);
+    const module = el.querySelector('#td-module') as HTMLSelectElement;
+    module.value = 'Surveillance';
+    module.dispatchEvent(new Event('change'));
+    await settle();
+    dashboard().flush(d);
+    await settle();
+    // Surveillance: no consultant or incentive owners, and no state without a surveillance case.
+    expect(opts('#td-owner')).toEqual(['', 'agency', 'assessor', 'msme']);
+    expect(opts('#td-state')).toEqual(['']);
+    module.value = 'Incentives';
+    module.dispatchEvent(new Event('change'));
+    await settle();
+    dashboard().flush(d);
+    await settle();
+    expect(opts('#td-owner')).toEqual(['', 'incentive-agency', 'msme']);
+    expect(opts('#td-state')).toEqual(['', '27']);
+  });
+
   it('sends the filters with every call, narrows the levels to the module and opens a named owner\'s cases', async () => {
     await open();
     const module = el.querySelector('#td-module') as HTMLSelectElement;

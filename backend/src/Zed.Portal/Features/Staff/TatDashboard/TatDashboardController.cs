@@ -29,7 +29,16 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     public sealed record Option(string Code, string Name, string? Module = null);
 
     public sealed record Options(IReadOnlyList<string> Modules, IReadOnlyList<Option> Levels, IReadOnlyList<Option> States, IReadOnlyList<string> Owners,
-        IReadOnlyList<string> AgeBuckets);
+        IReadOnlyList<string> AgeBuckets)
+    {
+        /// <summary>2026-12-12 (the user: "Filters ... correspond to their parent"): the owner types of each module shown.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<string>> OwnersByModule { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
+        /// <summary>The module / level / state combinations that have cases, so each filter offers only what fits the ones above it.</summary>
+        public IReadOnlyList<Combo> Combos { get; init; } = [];
+    }
+
+    public sealed record Combo(string Module, string Level, string State);
 
     /// <param name="ScopeStates">The state names the user's dashboard covers; null = all India.</param>
     /// <param name="Unavailable">Modules whose cases could not be read now (their database not reachable).</param>
@@ -62,7 +71,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         var summary = TatDashboardSummary.Build(set, f with { ScopeStates = scope }, hide, set.GeneratedAt);
         var bands = await TatAgencyBands.ReadAsync(settings, ct);
         var insights = TatDashboardInsights.Build(set, f with { ScopeStates = scope }, bands, hide, set.GeneratedAt);
-        return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope, TatDashboardData.ModulesOf(host.System)), ScopeNames(scope), hide, set.Unavailable, insights);
+        return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope, Mine()), ScopeNames(scope), hide, set.Unavailable, insights);
     }
 
     /// <summary>
@@ -77,7 +86,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         if (!TatDashboardAccess.CanView(CurrentUser)) return Refused();
         if (Filter(module, level, state, owner, from, to, out var problem) is not { } picked) return this.Problem400(problem!);
         if (Own(picked) is not { } f) return this.Problem400("Invalid module.");
-        if (Module(Blank(stageModule)) is not { } sm) return this.Problem400("Invalid module.");
+        if (Module(Blank(stageModule)) is not { } sm || !Mine().Contains(sm)) return this.Problem400("Invalid module.");
         if (Blank(stageKind) is not (TatDashboardStep.StatusKind or TatDashboardStep.RelationKind)) return this.Problem400("Invalid stage.");
         if (Blank(stage) is not { Length: <= TatStore.MaxName } key) return this.Problem400("Invalid stage.");
         var scope = await ScopeAsync(ct);
@@ -102,7 +111,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         if (Own(picked) is not { } f) return this.Problem400("Invalid module.");
         var hide = TatDashboardAccess.HidesNames(CurrentUser);
         if (Blank(kind) is { } k && !TatDashboardSummary.Kinds.Contains(k)) return this.Problem400("Invalid kind.");
-        if (Blank(pickModule) is { } pm && Module(pm) is null) return this.Problem400("Invalid module.");
+        if (Blank(pickModule) is { } pm && (Module(pm) is not { } pmod || !Mine().Contains(pmod))) return this.Problem400("Invalid module.");
         if (Blank(ownerType) is { } ot && !TatDashboardOwners.Types.Contains(ot)) return this.Problem400("Invalid owner.");
         if (Blank(age) is { } a && !TatDashboardSummary.AgeBuckets.Contains(a)) return this.Problem400("Invalid ageing.");
         if (Blank(month) is { } m && !MonthPattern().IsMatch(m)) return this.Problem400("Invalid month.");
@@ -126,10 +135,20 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
 
     private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 
+    /// <summary>
+    /// The modules this login sees: the portal's, and a main-portal Master Admin (and its Operation Admins) only its own module
+    /// (2026-12-12, the user: "certification will see the certification ... incentive with incentive"): the Certification Master
+    /// Admin the assessment, the Incentives Master Admin the incentives.
+    /// </summary>
+    private IReadOnlyList<string> Mine() =>
+        host.System == PortalSystem.Main && CurrentUser is { RoleId: (int)UserRole.MasterAdmin } u
+            ? [u.HasSubRole(IncentivesAdmins.SubRole) ? TatDashboardData.Incentives : TatDashboardData.Assessment]
+            : TatDashboardData.ModulesOf(host.System);
+
     /// <summary>The filter within this portal's modules (the Consultancy portal: the handholding only; Surveillance: the surveillance); null for another portal's module.</summary>
     private TatDashboardFilter? Own(TatDashboardFilter f)
     {
-        var mine = TatDashboardData.ModulesOf(host.System);
+        var mine = Mine();
         if (mine.Count == TatDashboardData.Modules.Count) return f;
         if (f.Module is null) return f with { Module = mine[0] };
         return mine.Contains(f.Module, StringComparer.OrdinalIgnoreCase) ? f : null;
@@ -166,13 +185,21 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     /// <summary>The filters' choices: the modules, and the levels / schemes and states that have cases in the user's states.</summary>
     private static Options OptionsOf(TatDashboardSet set, IReadOnlyList<string>? scope, IReadOnlyList<string> modules)
     {
-        var mine = set.Cases.Where(new TatDashboardFilter(null, null, null, null, null, null, scope).Matches).ToList();
+        var mine = set.Cases.Where(new TatDashboardFilter(null, null, null, null, null, null, scope).Matches)
+            .Where(c => modules.Contains(c.Module, StringComparer.OrdinalIgnoreCase)).ToList();
         var levels = mine.GroupBy(c => (c.Module, Level: c.Level.ToUpperInvariant()))
             .Select(g => new Option(g.First().Level, g.Key.Module == TatDashboardData.Incentives ? g.First().LevelName : LevelRegistry.NameOf(g.First().Level), g.Key.Module))
             .Where(o => o.Code.Length > 0)
             .OrderBy(o => TatDashboardData.Modules.ToList().IndexOf(o.Module!)).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var states = mine.Select(c => NeftController.NormaliseState(c.StateCode)).Where(c => c is not null).Select(c => c!).Distinct()
             .Select(c => new Option(c, StateName(c))).OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        return new Options(modules, levels, states, TatDashboardOwners.Types, TatDashboardSummary.AgeBuckets);
+        var owners = modules.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(m => m, TatDashboardOwners.TypesOf, StringComparer.OrdinalIgnoreCase);
+        var combos = mine.Select(c => (c.Module, Level: c.Level.Trim(), State: NeftController.NormaliseState(c.StateCode)))
+            .Where(c => c.Level.Length > 0 && c.State is not null).Distinct().Select(c => new Combo(c.Module, c.Level, c.State!)).ToList();
+        return new Options(modules, levels, states, TatDashboardOwners.Types.Where(t => owners.Values.Any(v => v.Contains(t))).ToList(), TatDashboardSummary.AgeBuckets)
+        {
+            OwnersByModule = owners,
+            Combos = combos,
+        };
     }
 }

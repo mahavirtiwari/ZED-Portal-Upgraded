@@ -29,14 +29,14 @@
     <label class="form-label" for="td-state">{{ 'State' | t: 'staff.tatDashboard.filter.state' }}</label>
     <select id="td-state" class="form-select" [ngModel]="filter().state" (ngModelChange)="set('state', $event)">
       <option value="">{{ 'All' | t: 'staff.tatDashboard.filter.all' }}</option>
-      @for (s of data()?.options?.states ?? []; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
+      @for (s of stateOptions(); track s.code) { <option [value]="s.code">{{ s.name }}</option> }
     </select>
   </div>
   <div class="filter">
     <label class="form-label" for="td-owner">{{ 'Owner' | t: 'staff.tatDashboard.filter.owner' }}</label>
     <select id="td-owner" class="form-select" [ngModel]="filter().owner" (ngModelChange)="set('owner', $event)">
       <option value="">{{ 'All' | t: 'staff.tatDashboard.filter.all' }}</option>
-      @for (o of data()?.options?.owners ?? []; track o) { <option [value]="o">{{ ownerName(o) }}</option> }
+      @for (o of ownerOptions(); track o) { <option [value]="o">{{ ownerName(o) }}</option> }
     </select>
   </div>
   <div class="filter td-range">

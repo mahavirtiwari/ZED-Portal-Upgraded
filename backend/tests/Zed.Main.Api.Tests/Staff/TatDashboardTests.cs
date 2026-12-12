@@ -266,10 +266,22 @@ public sealed class TatDashboardTests : IDisposable
         var json = JsonDocument.Parse(await client.GetStringAsync(Url)).RootElement;
         var tiles = json.GetProperty("summary").GetProperty("modules").EnumerateArray().ToDictionary(m => m.GetProperty("module").GetString()!);
         Assert.Equal(1, tiles["Assessment"].GetProperty("open").GetInt32());   // ZEDM2 (Maharashtra) only
-        Assert.Equal(0, tiles["Incentives"].GetProperty("open").GetInt32());
         Assert.Equal(["MAHARASHTRA"], json.GetProperty("scopeStates").EnumerateArray().Select(s => s.GetString()!.ToUpperInvariant()));
         var me = JsonDocument.Parse(await client.GetStringAsync("/api/auth/me")).RootElement.ToString();
         Assert.Contains(TatDashboardAccess.SubRole, me);
+
+        // 2026-12-12 (the user: "certification will see the certification"): the Certification Master Admin's own module only.
+        Assert.Equal(["Assessment"], json.GetProperty("options").GetProperty("modules").EnumerateArray().Select(m => m.GetString()));
+        Assert.All(tiles.Where(m => m.Key != "Assessment"), m => Assert.Equal(0, m.Value.GetProperty("open").GetInt32()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url + "?module=Handholding")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url + "/cases?pickModule=Incentives")).StatusCode);
+
+        // The Incentives Master Admin: the incentives only.
+        _masterScreenAccess = IncentivesAdmins.ScreenAccess;
+        client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        json = JsonDocument.Parse(await client.GetStringAsync(Url)).RootElement;
+        Assert.Equal(["Incentives"], json.GetProperty("options").GetProperty("modules").EnumerateArray().Select(m => m.GetString()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url + "?module=Assessment")).StatusCode);
     }
 
     [Fact]
