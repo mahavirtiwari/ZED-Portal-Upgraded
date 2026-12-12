@@ -53,26 +53,25 @@ describe('staff pages per system', () => {
     months: [], years: [], states: [], districts: [], activities: [], districtOptions: [], boundState: null, generatedAt: '2026-10-27T10:00:00+05:30', statusCards,
   });
 
-  it('shows Consultancy MasterAdmin the organisation and consultant tiles, without the TI card', async () => {
+  it('shows Consultancy the Silver, Gold and ZED-X cards, without the TI card', async () => {
     await create(StaffDashboardPage, 'consultancy');
-    http.expectOne('/api/staff/dashboard').flush({ AssessmentAgencies: 12, SiteAssessors: 340, SilverTotal: 5, FaTotal: 2 });
+    // 2026-12-11 (f999bf06): the dashboard no longer calls api/staff/dashboard; the organisation and consultant tiles are the
+    // people row, read from the list pages (staff-dashboard.spec.ts covers them).
     http.expectOne((r) => r.url === '/api/staff/dashboard/analytics').flush(figures({ SilverTotal: 5, FaTotal: 2 }));
     await settle();
 
-    const tiles = [...el.querySelectorAll('.dash-tile')].map((t) => `${t.querySelector('h5')!.textContent!.trim()}${t.querySelector('.dash-count')!.textContent!.trim()}`);
-    expect(tiles).toEqual(['Empanelled Consultant Organisations12', 'Consultants340']);
     // Silver, Gold, ZED-X (2026-11-16); 2026-11-26: no Technology Intervention (moved to the incentive schemes).
     expect(el.querySelectorAll('.app-card').length).toBe(3);
     expect(el.textContent).not.toContain('Technology Intervention');
     expect(el.querySelector('.registered')).toBeNull();
   });
 
-  it('leaves the tiles out when the API sends no organisation counts (not the master admin)', async () => {
+  it('leaves the people tiles out when the login opens neither list', async () => {
     await create(StaffDashboardPage, 'consultancy');
-    http.expectOne('/api/staff/dashboard').flush({ SilverTotal: 5 });
     http.expectOne((r) => r.url === '/api/staff/dashboard/analytics').flush(figures({ SilverTotal: 5 }));
     await settle();
     expect(el.querySelector('.dash-tile')).toBeNull();
+    expect(el.querySelector('zed-people-row a.pr-item')).toBeNull();
   });
 
   it('labels the Surveillance cards as the live dashboard (Bronze without NC Raised)', async () => {
