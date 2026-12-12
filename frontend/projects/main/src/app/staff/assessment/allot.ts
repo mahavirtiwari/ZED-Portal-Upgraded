@@ -141,55 +141,81 @@ export const BULK_LIMIT = 100;
         </ul>
       } @else {
         @if (one(); as u) {
+          <!-- 2026-12-12 (approved allot-panel-2026-12-12.html): tags, a Location / Paid on / Waiting strip and the SPOC lines. -->
           <div class="ad-unit">
-            <b class="ad-uname">{{ col(u, 'PUnitName') }}</b>
-            <div class="ad-meta">
-              <span class="ad-id">{{ col(u, 'ZedId') }}</span><zed-level-medal [level]="col(u, 'Certification')" />
-              @if (consultancy) { <span>{{ 'Milestone {milestone}' | t: 'staff.allot.dialog.milestoneLabel' : { milestone: col(u, 'NcCount') } }}</span> }
-              @if (col(u, 'EnterpriseTypee')) { <span>{{ col(u, 'EnterpriseTypee') }}</span> }
-              @if (flow(u)) { <span data-flow>{{ flow(u) }}</span> }
+            <div class="ad-top">
+              <b class="ad-uname">{{ col(u, 'PUnitName') }}</b>
+              <div class="ad-tags">
+                <span class="ad-tag ad-tid">{{ col(u, 'ZedId') }}</span><zed-level-medal [level]="col(u, 'Certification')" />
+                @if (consultancy) { <span class="ad-tag">{{ 'Milestone {milestone}' | t: 'staff.allot.dialog.milestoneLabel' : { milestone: col(u, 'NcCount') } }}</span> }
+                @if (col(u, 'EnterpriseTypee')) { <span class="ad-tag">{{ col(u, 'EnterpriseTypee') }}</span> }
+                @if (flow(u)) { <span class="ad-tag ad-mode" data-flow>{{ flow(u) }}</span> }
+              </div>
             </div>
-            @if (place(u) || since(u)) {
-              <div class="ad-meta ad-mute">@if (place(u)) { <span>{{ place(u) }}</span> } @if (since(u)) { <span>{{ since(u) }}</span> }</div>
+            @let f = fact(u);
+            @if (place(u) || f) {
+              <div class="ad-facts">
+                @if (place(u)) { <div><span>{{ 'Location' | t: 'staff.allot.dialog.fact.location' }}</span><b>{{ place(u) }}</b></div> }
+                @if (f) {
+                  <div><span>{{ f.label }}</span><b>{{ f.date }}</b></div>
+                  @if (f.wait !== null) { <div><span>{{ 'Waiting' | t: 'staff.allot.dialog.fact.waiting' }}</span><b [class.ad-late]="f.wait > 7" data-wait>{{ dayCount(f.wait) }}</b></div> }
+                }
+              </div>
             }
             @if (consultancy && num(u, 'SamePanCount') > 0) {
-              <div class="ad-meta"><zed-same-pan-count variant="pan" [zedId]="col(u, 'ZedId')" [count]="num(u, 'SamePanCount')" /></div>
+              <div class="ad-pan"><zed-same-pan-count variant="pan" [zedId]="col(u, 'ZedId')" [count]="num(u, 'SamePanCount')" /></div>
             }
             @if (col(u, 'UnitSpocName') || col(u, 'UnitSpocMobileNo') || col(u, 'UnitSpocEmailId')) {
               <div class="ad-spoc" data-spoc>
-                <span><b>{{ 'SPOC' | t: 'staff.allot.dialog.spocLabel' }}</b>@if (col(u, 'UnitSpocName')) { · {{ col(u, 'UnitSpocName') }} }</span>
-                @if (col(u, 'UnitSpocMobileNo')) { <span>{{ col(u, 'UnitSpocMobileNo') }}</span> }
-                @if (col(u, 'UnitSpocEmailId')) { <span>{{ col(u, 'UnitSpocEmailId') }}</span> }
+                <span class="ad-sl">{{ 'SPOC' | t: 'staff.allot.dialog.spocLabel' }}</span>
+                @if (col(u, 'UnitSpocName')) { <span class="ad-sp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>{{ col(u, 'UnitSpocName') }}</span> }
+                @if (col(u, 'UnitSpocMobileNo')) { <span class="ad-sp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>{{ col(u, 'UnitSpocMobileNo') }}</span> }
+                @if (col(u, 'UnitSpocEmailId')) { <span class="ad-sp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>{{ col(u, 'UnitSpocEmailId') }}</span> }
               </div>
             }
           </div>
         } @else {
-          <p class="ad-lab">{{ 'Units ({count})' | t: 'staff.allot.dialog.unitsCountHeading' : { count: units().length } }}</p>
-          <ul class="ad-units">
-            @for (u of units(); track col(u, 'ZedId') + col(u, 'Certification')) { <li><b>{{ col(u, 'ZedId') }}</b> {{ levelName(col(u, 'Certification')) }}<small>{{ col(u, 'PUnitName') }}</small></li> }
-          </ul>
+          <div class="ad-units">
+            <div class="ad-uh">{{ 'Units ({count})' | t: 'staff.allot.dialog.unitsCountHeading' : { count: units().length } }}</div>
+            @for (u of units(); track col(u, 'ZedId') + col(u, 'Certification')) {
+              <div class="ad-ur"><b>{{ col(u, 'ZedId') }}</b><span>{{ col(u, 'PUnitName') }}</span><small>{{ levelName(col(u, 'Certification')) }}</small></div>
+            }
+          </div>
         }
 
-        <!-- 2026-12-11 (the user: "more than 50 agencies … a lot of scroll"): one "Select agency" drop-down with its own search. -->
-        <span class="ad-lab" id="adSelectLabel">{{ selectLabel() }}</span>
-        <div class="ad-dd" #dd>
-          <button type="button" class="ad-box" [class.open]="menuOpen()" aria-haspopup="listbox" [attr.aria-expanded]="menuOpen()" aria-labelledby="adSelectLabel"
-                  [disabled]="loading()" (click)="toggleMenu()" data-select>
-            @if (picked(); as a) { <span class="ad-val"><b>{{ a.userName }}</b> <small>{{ a.userId }}</small></span> }
-            @else { <span class="ad-ph">{{ loading() ? ('Loading…' | t: 'staff.allot.dialog.loading.text') : selectLabel() }}</span> }
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-          </button>
-          @if (menuOpen()) {
-            <div class="ad-menu" data-menu>
-              <div class="ad-q">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-                <input #adSearch id="adSearch" type="search" class="form-control" maxlength="60" autocomplete="off" role="combobox" aria-controls="adItems" aria-expanded="true"
-                       [placeholder]="consultancy ? ('Search CO name or ID' | t: 'staff.allot.dialog.searchCoPlaceholder') : ('Search agency name or ID' | t: 'staff.allot.dialog.searchAgencyPlaceholder')"
-                       [ngModel]="q()" (ngModelChange)="search($event)" (keydown)="menuKey($event)" />
-              </div>
-              <div class="ad-items" id="adItems" role="listbox" [attr.aria-labelledby]="'adSelectLabel'">
-                @if (open().length) {
-                  <div class="ad-grp" role="presentation">{{ 'Can be allotted ({count})' | t: 'staff.allot.dialog.openHeading' : { count: open().length } }}</div>
+        <div class="ad-step">
+          <span class="ad-n" aria-hidden="true">1</span><b id="adSelectLabel">{{ stepLabel() }}</b>
+          @if (!loading()) {
+            <span class="ad-count" [class.none]="!okCount()" data-note>{{ '{count} can be allotted' | t: 'staff.allot.dialog.canCount' : { count: okCount() } }}</span>
+          }
+        </div>
+        @if (!loading() && !okCount()) {
+          <!-- 2026-12-12 (the user: "If there is no PO located, why you are showing in this?"): no list, the reason instead. -->
+          <div class="ad-empty" data-empty>
+            <b>{{ noneText() }}</b>
+            {{ agencies().length
+              ? (consultancy ? ('None of the COs that cover this unit has a purchase order with cases left. Add or extend a purchase order in Expenditure → Purchase orders, then open this panel again.' | t: 'staff.allot.dialog.empty.coPoDetail')
+                : ('None of the agencies that cover this unit has a purchase order with cases left. Add or extend a purchase order in Expenditure → Purchase orders, then open this panel again.' | t: 'staff.allot.dialog.empty.poDetail'))
+              : (consultancy ? ('No active CO covers the state, sector and level of this unit.' | t: 'staff.allot.dialog.empty.coCoverDetail')
+                : ('No active agency covers the state, sector and level of this unit.' | t: 'staff.allot.dialog.empty.coverDetail')) }}
+          </div>
+        } @else {
+          <div class="ad-dd" #dd>
+            <button type="button" class="ad-box" [class.open]="menuOpen()" aria-haspopup="listbox" [attr.aria-expanded]="menuOpen()" aria-labelledby="adSelectLabel"
+                    [disabled]="loading()" (click)="toggleMenu()" data-select>
+              @if (picked(); as a) { <span class="ad-val"><b>{{ a.userName }}</b> <small>{{ a.userId }}</small></span> }
+              @else { <span class="ad-ph">{{ loading() ? ('Loading…' | t: 'staff.allot.dialog.loading.text') : selectLabel() }}</span> }
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="menuOpen() ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'" /></svg>
+            </button>
+            @if (menuOpen()) {
+              <div class="ad-menu" data-menu>
+                <div class="ad-q">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                  <input #adSearch id="adSearch" type="search" class="form-control" maxlength="60" autocomplete="off" role="combobox" aria-controls="adItems" aria-expanded="true"
+                         [placeholder]="consultancy ? ('Search CO name or ID' | t: 'staff.allot.dialog.searchCoPlaceholder') : ('Search agency name or ID' | t: 'staff.allot.dialog.searchAgencyPlaceholder')"
+                         [ngModel]="q()" (ngModelChange)="search($event)" (keydown)="menuKey($event)" />
+                </div>
+                <div class="ad-items" id="adItems" role="listbox" [attr.aria-labelledby]="'adSelectLabel'">
                   @for (a of open(); track a.userId; let i = $index) {
                     <div class="ad-it" role="option" [class.hi]="i === active()" [class.sel]="choice() === a.userId" [attr.aria-selected]="choice() === a.userId"
                          (click)="pick(a)" (mouseenter)="active.set(i)" data-option>
@@ -202,39 +228,37 @@ export const BULK_LIMIT = 100;
                         <span class="chip" [class.is-warn]="a.poLeft <= 10" [class.is-good]="a.poLeft > 10">{{ 'PO: {count} left' | t: 'staff.allot.dialog.chip.poLeft' : { count: a.poLeft } }}</span>
                       }
                     </div>
+                  } @empty {
+                    <p class="ad-mute ad-none">{{ consultancy ? ('No CO matches.' | t: 'staff.allot.dialog.noMatchCo') : ('No agency matches.' | t: 'staff.allot.dialog.noMatchAgency') }}</p>
                   }
-                }
-                @if (blocked().length) {
-                  <div class="ad-grp" role="presentation">{{ 'Cannot be allotted ({count})' | t: 'staff.allot.dialog.blockedHeading' : { count: blocked().length } }}</div>
-                  @for (a of blocked(); track a.userId) {
-                    <div class="ad-it off" role="option" aria-disabled="true" aria-selected="false" data-blocked>
-                      @let n = parts(a.userName);
-                      <span class="ad-name"><b>{{ n[0] }}<mark>{{ n[1] }}</mark>{{ n[2] }}</b><small>{{ a.userId }}@if (isCurrent(a)) { · {{ current() }} }</small>
-                        @if (a.poMessage) { <span class="ad-msg">{{ a.poMessage }}</span> }</span>
-                      <span class="chip is-bad">{{ a.poLeft === null ? ('No PO' | t: 'staff.allot.dialog.chip.noPo') : ('PO used up' | t: 'staff.allot.dialog.chip.poUsedUp') }}</span>
-                    </div>
-                  }
-                }
-                @if (!open().length && !blocked().length) {
-                  <p class="ad-mute ad-none">{{ agencies().length ? (consultancy ? ('No CO matches.' | t: 'staff.allot.dialog.noMatchCo') : ('No agency matches.' | t: 'staff.allot.dialog.noMatchAgency')) : noneText() }}</p>
-                }
+                </div>
+                <div class="ad-cnt">{{ q().trim() ? ('{count} of {total} match' | t: 'staff.allot.dialog.matchCount' : { count: open().length, total: okCount() })
+                  : (consultancy ? ('{total} COs' | t: 'staff.allot.dialog.coCount' : { total: okCount() }) : ('{total} agencies' | t: 'staff.allot.dialog.agencyCount' : { total: okCount() })) }}</div>
               </div>
-              <div class="ad-cnt">{{ q().trim() ? ('{count} of {total} match' | t: 'staff.allot.dialog.matchCount' : { count: open().length + blocked().length, total: agencies().length })
-                : ('{total} in all' | t: 'staff.allot.dialog.allCount' : { total: agencies().length }) }}</div>
+            }
+          </div>
+          @if (!loading() && hiddenCount()) {
+            <p class="ad-hint" data-hidden-note>{{ consultancy ? ('COs without a purchase order for this level are not listed.' | t: 'staff.allot.dialog.hiddenCoNote')
+              : ('Agencies without a purchase order for this level are not listed.' | t: 'staff.allot.dialog.hiddenNote') }}</p>
+          }
+          @if (picked(); as a) {
+            <div class="ad-chosen" data-chosen>
+              <div class="ad-ctop"><b>{{ a.userName }}</b>
+                @if (units().length > 1) { <span class="chip" [class.is-good]="a.takes === units().length" [class.is-warn]="a.takes < units().length">{{ 'May take {count} of {total}' | t: 'staff.allot.dialog.chip.mayTake' : { count: a.takes, total: units().length } }}</span> }
+                @else if (a.poLeft !== null) { <span class="chip" [class.is-warn]="a.poLeft <= 10" [class.is-good]="a.poLeft > 10">{{ 'PO: {count} cases left' | t: 'staff.allot.dialog.chip.poCasesLeft' : { count: a.poLeft } }}</span> }
+              </div>
+              <div class="ad-csub">{{ a.userId }}@if (isCurrent(a)) { · {{ current() }} }@if (units().length > 1 && a.poLeft !== null) { · {{ 'PO: {count} cases left' | t: 'staff.allot.dialog.chip.poCasesLeft' : { count: a.poLeft } }} }</div>
+              <ul class="ad-next">
+                @if (units().length > 1) {
+                  @if (a.takes < units().length) { <li>{{ '{count} units are allotted. The others stay in the list, and the result shows why.' | t: 'staff.allot.dialog.next.partial' : { count: a.takes } }}</li> }
+                  @else { <li>{{ 'All {count} units are allotted.' | t: 'staff.allot.dialog.next.all' : { count: a.takes } }}</li> }
+                } @else {
+                  <li>{{ consultancy ? ('The CO SPOC gets an e-mail.' | t: 'staff.allot.dialog.next.coMail') : ('The agency SPOC gets an e-mail.' | t: 'staff.allot.dialog.next.mail') }}</li>
+                  <li>{{ consultancy ? ('The unit moves to the allotment list of the CO.' | t: 'staff.allot.dialog.next.coList') : ('The unit moves to the allotment list of the agency.' | t: 'staff.allot.dialog.next.list') }}</li>
+                }
+              </ul>
             </div>
           }
-        </div>
-        @if (picked(); as a) {
-          <div class="ad-chosen" data-chosen>
-            <b>{{ a.userName }}</b> <span class="ad-mute">{{ a.userId }}</span>
-            <div class="ad-meta">
-              @if (units().length > 1) { <span class="chip" [class.is-good]="a.takes === units().length" [class.is-warn]="a.takes < units().length">{{ 'May take {count} of {total}' | t: 'staff.allot.dialog.chip.mayTake' : { count: a.takes, total: units().length } }}</span> }
-              @if (a.poLeft !== null) { <span class="chip" [class.is-warn]="a.poLeft <= 10" [class.is-good]="a.poLeft > 10">{{ 'PO: {count} cases left' | t: 'staff.allot.dialog.chip.poCasesLeft' : { count: a.poLeft } }}</span> }
-            </div>
-          </div>
-        }
-        @if (!loading()) {
-          <p class="ad-note" data-note>{{ agencies().length ? note() : noneText() }}</p>
         }
         @if (error()) { <div class="alert alert-danger mt-3" role="alert">{{ error() }}</div> }
       }
@@ -244,61 +268,89 @@ export const BULK_LIMIT = 100;
         } @else {
           <small class="ad-mute">{{ consultancy ? ('The CO SPOC is told by e-mail.' | t: 'staff.allot.dialog.coMailNote') : ('The agency SPOC is told by e-mail.' | t: 'staff.allot.dialog.agencyMailNote') }}</small>
           <button type="button" class="btn ad-cancel" (click)="close()">{{ 'Cancel' | t: 'staff.allot.dialog.cancelButton' }}</button>
-          <button type="button" class="btn btn-primary" [disabled]="busy() || loading()" (click)="allot()">{{ allotLabel() }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy() || loading() || !picked()" (click)="allot()">{{ allotLabel() }}</button>
         }
       </div>
     </zed-side-drawer>
   `,
+  // 2026-12-12 (approved allot-panel-2026-12-12.html).
   styles: `
-    .ad-unit { margin-bottom: 18px; padding: 14px 16px; border: 1px solid #dfe9ea; border-radius: 12px; background: #f8fbfb; }
-    .ad-uname { display: block; font-size: 15px; color: #17373b; overflow-wrap: anywhere; }
-    .ad-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; font-size: 13px; color: #3d5559; }
-    .ad-meta span { overflow-wrap: anywhere; }
-    .ad-id { font-weight: 700; color: #24666b; }
-    .ad-mute { color: #6f8487; }
-    .ad-spoc { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e3ecec; font-size: 13px; line-height: 1.6; }
-    .ad-spoc span { display: block; overflow-wrap: anywhere; }
-    .ad-lab { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #3d5559; }
+    .ad-unit { border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; background: #fff; }
+    .ad-top { padding: 14px 16px 12px; background: linear-gradient(180deg, #f3f9f8, #fff); }
+    .ad-uname { display: block; font-size: 15.5px; color: #17373b; overflow-wrap: anywhere; }
+    .ad-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+    .ad-tag { padding: 2px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; background: #e8f1f1; color: #24666b; overflow-wrap: anywhere; }
+    .ad-tid { background: var(--zt-dark, #1f5c61); color: #fff; }
+    .ad-mode { background: #e8eefb; color: #2f4f9a; }
+    .ad-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); border-top: 1px solid #dfe9ea; }
+    .ad-facts > div { padding: 9px 12px; border-right: 1px solid #dfe9ea; }
+    .ad-facts > div:last-child { border-right: 0; }
+    .ad-facts span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: #5f6f70; }
+    .ad-facts b { display: block; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
+    .ad-facts b.ad-late { display: inline-block; padding: 0 6px; border-radius: 4px; background: #fdf1dc; color: #a85d05; }
+    .ad-pan { padding: 8px 16px; border-top: 1px solid #dfe9ea; }
+    .ad-spoc { padding: 10px 16px 12px; border-top: 1px solid #dfe9ea; font-size: 13px; }
+    .ad-sl { display: block; font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: #5f6f70; }
+    .ad-sp { display: flex; align-items: flex-start; gap: 8px; margin-top: 5px; color: #17373b; overflow-wrap: anywhere; }
+    .ad-sp svg { flex: none; width: 15px; height: 15px; margin-top: 2px; fill: none; stroke: var(--zt-dark, #1f5c61); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .ad-units { border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; }
+    .ad-uh { padding: 9px 14px; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+    .ad-ur { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid #eef3f3; font-size: 13px; }
+    .ad-ur b { flex: none; color: #24666b; }
+    .ad-ur span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .ad-ur small { flex: none; font-size: 12px; color: #5f6f70; }
+    .ad-step { display: flex; align-items: center; gap: 10px; margin: 20px 0 8px; }
+    .ad-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 12px; font-weight: 700; }
+    .ad-step b { font-size: 14px; color: #17373b; }
+    .ad-count { margin-left: auto; padding: 2px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; background: #e3f4ea; color: #1f7a45; }
+    .ad-count.none { background: #fbe7e5; color: #a8372c; }
+    .ad-empty { padding: 14px 16px; border: 1px solid #f0d49a; border-radius: 12px; background: #fff8e8; font-size: 13px; color: #3d4a4b; }
+    .ad-empty b { display: block; margin-bottom: 4px; color: #7a4f05; }
     .ad-dd { position: relative; }
-    .ad-box { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #cfdcdd; border-radius: 8px; background: #fff; text-align: left; color: #17373b; }
+    .ad-box { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #cfdcdd; border-radius: 9px; background: #fff; text-align: left; color: #17373b; }
     .ad-box.open { border-color: var(--zt-dark, #1f5c61); box-shadow: 0 0 0 3px rgba(31, 92, 97, .15); }
     .ad-box svg { flex: none; width: 16px; fill: none; stroke: #3d5559; stroke-width: 2; stroke-linecap: round; }
     .ad-ph { flex: 1; color: #6f8487; }
-    .ad-val { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ad-val small, .ad-chosen > .ad-mute { margin-left: 8px; color: #6f8487; font-size: 12px; }
+    .ad-val { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .ad-val small { margin-left: 8px; color: #6f8487; font-size: 12px; }
     .ad-menu { margin-top: 6px; background: #fff; border: 1px solid #cfdcdd; border-radius: 10px; box-shadow: 0 12px 28px rgba(16, 61, 64, .18); overflow: hidden; }
     .ad-q { position: relative; padding: 10px; border-bottom: 1px solid #e3ecec; }
     .ad-q svg { position: absolute; left: 22px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; stroke-linecap: round; }
     .ad-q input { padding-left: 36px; background-image: none !important; }
     .ad-items { max-height: min(300px, 42vh); overflow: auto; }
-    .ad-grp { position: sticky; top: 0; padding: 7px 14px 5px; background: #f4f8f8; font-size: 11.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #5f6f70; }
-    .ad-it { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #eef3f3; cursor: pointer; }
-    .ad-it.hi { background: #eef7f6; } .ad-it.sel { background: #e3f1ef; }
-    .ad-it.off { cursor: not-allowed; color: #7d8b8c; } .ad-it.off .ad-name b { color: #6f7d7e; font-weight: 600; }
+    .ad-it { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #eef3f3; cursor: pointer; }
+    .ad-it.hi { background: #eef7f6; }
+    .ad-it.sel { background: #e3f1ef; }
     .ad-it mark { padding: 0; background: #fff1c2; color: inherit; }
     .ad-it mark:empty { display: none; }
+    .ad-name { flex: 1; min-width: 0; }
+    .ad-name b, .ad-name small { display: block; overflow-wrap: anywhere; }
+    .ad-name b { color: var(--zt-ink, #173f44); font-weight: 600; }
+    .ad-name small { color: #5f6f70; font-size: 12px; }
+    .ad-none { margin: 0; padding: 12px 14px; }
     .ad-cnt { padding: 7px 14px; border-top: 1px solid #e3ecec; background: #fbfdfd; font-size: 12px; color: #6f8487; }
-    .ad-chosen { margin-top: 12px; padding: 11px 14px; border: 2px solid var(--zt-dark, #1f5c61); border-radius: 12px; background: #f4faf9; font-size: 13px; overflow-wrap: anywhere; }
-    .ad-note { margin: 8px 0 0; font-size: 12.5px; color: #5f6f70; }
+    .ad-hint { margin: 8px 0 0; font-size: 12.5px; color: #5f6f70; }
+    .ad-chosen { margin-top: 12px; padding: 12px 14px; border: 2px solid var(--zt-dark, #1f5c61); border-radius: 12px; background: #f4faf9; font-size: 13px; overflow-wrap: anywhere; }
+    .ad-ctop { display: flex; align-items: center; gap: 10px; }
+    .ad-ctop b { flex: 1; min-width: 0; font-size: 14.5px; color: #17373b; }
+    .ad-csub { margin-top: 2px; font-size: 12.5px; color: #5f6f70; }
+    .ad-next { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: #3d5559; }
+    .ad-mute { color: #6f8487; }
     .chip { flex: none; padding: 3px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; }
     .chip.is-good { background: #e3f4ea; color: #1f7a45; }
     .chip.is-warn { background: #fdf1dc; color: #7a4f05; }
     .chip.is-bad { background: #fbe7e5; color: #a8372c; }
-    .ad-name { flex: 1; min-width: 0; }
-    .ad-name b, .ad-name small, .ad-units small, .ad-res small { display: block; overflow-wrap: anywhere; }
-    .ad-name b { color: var(--zt-ink, #173f44); font-weight: 600; }
-    .ad-name small, .ad-units small { color: #5f6f70; font-size: 12px; }
-    .ad-msg { display: block; margin-top: 3px; font-size: 12px; color: #a8372c; overflow-wrap: anywhere; }
-    .ad-none { margin: 0; padding: 12px 14px; }
     .ad-sum { font-weight: 700; }
-    .ad-units, .ad-res { list-style: none; margin: 0 0 18px; padding: 0; font-size: 13px; }
-    .ad-units li, .ad-res li { padding: 6px 0; border-bottom: 1px solid #eef3f3; }
+    .ad-res { list-style: none; margin: 0 0 18px; padding: 0; font-size: 13px; }
+    .ad-res li { padding: 6px 0; border-bottom: 1px solid #eef3f3; }
+    .ad-res small { display: block; overflow-wrap: anywhere; color: #5f6f70; font-size: 12px; }
     .ad-res li::before { content: '✓ '; color: #1e8a4c; font-weight: 700; }
     .ad-res li.no::before { content: '✕ '; color: #c0392b; }
     .ad-res li.no small { color: #c0392b; }
     .ad-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; }
     .ad-foot small { flex: 1 1 0; min-width: 120px; font-size: 12px; }
     .ad-foot .btn { min-height: 40px; padding: 0 22px; font-weight: 700; }
-    .ad-foot .ad-cancel { background: #e7eeee; border-color: #e7eeee; color: #17373b; }
+    .ad-foot .ad-cancel { background: #fff; border: 1px solid #b9cccd; color: #17373b; }
   `,
 })
 export class AllotDialog {
@@ -366,19 +418,10 @@ export class AllotDialog {
   });
   /** The agencies that may take at least one of the units. */
   protected readonly open = computed(() => this.matching().filter((a) => a.takes > 0));
-  /** 2026-12-11: those that may take none (no PO, or a used-up one), with the PO message. */
-  protected readonly blocked = computed(() => this.matching().filter((a) => a.takes === 0));
-  /** "4 agencies offered for this unit · 2 can be allotted." (the API offers only agencies of the unit's state, sector and level). */
-  protected readonly note = computed(() => {
-    const all = this.agencies().length;
-    const ok = this.agencies().filter((a) => a.takes > 0).length;
-    const state = text(this.one(), 'PStateName');
-    return this.consultancy
-      ? t('staff.allot.dialog.note.co', '{total} COs offered · {count} can be allotted.', { total: all, count: ok })
-      : state
-        ? t('staff.allot.dialog.note.agencyState', '{total} agencies cover {state} for this level · {count} can be allotted.', { total: all, state, count: ok })
-        : t('staff.allot.dialog.note.agency', '{total} agencies offered · {count} can be allotted.', { total: all, count: ok });
-  });
+  /** 2026-12-12: how many agencies / COs may take the unit(s); those that may not (no PO, or a used-up one) are not listed. */
+  protected readonly okCount = computed(() => this.agencies().filter((a) => a.takes > 0).length);
+  protected readonly hiddenCount = computed(() => this.agencies().length - this.okCount());
+  protected readonly stepLabel = computed(() => this.consultancy ? t('staff.allot.dialog.chooseCo', 'Choose CO') : t('staff.allot.dialog.chooseAgency', 'Choose agency'));
   protected readonly allotLabel = computed(() => {
     const a = this.agencies().find((x) => x.userId === this.choice());
     if (a) return t('staff.allot.dialog.allotToButton', 'Allot to {name}', { name: a.userName });
@@ -465,14 +508,16 @@ export class AllotDialog {
     return !!this.currentId() && a.userId.trim().toUpperCase() === this.currentId();
   }
 
-  /** "Allotted on 30 Nov 2026 · 11 days" (re-allotment) or "Paid on … · 3 days"; '' without the date. */
-  protected since(u: Row): string {
+  protected readonly dayCount = dayCount;
+
+  /** 2026-12-12: "Allotted on" (re-allotment) or "Paid on", its date and the days waited since; null without the date. */
+  protected fact(u: Row): { label: string; date: string; wait: number | null } | null {
     const field = this.currentId() ? 'AllottedOn' : 'PaidOn';
     const date = shortDate(u[field]);
-    if (!date) return '';
+    if (!date) return null;
     const d = daysUntil(u[field]);
-    const wait = d === null ? '' : ' · ' + dayCount(Math.max(0, -d));
-    return (field === 'AllottedOn' ? t('staff.allot.dialog.allottedOn', 'Allotted on {date}', { date }) : t('staff.allot.dialog.paidOn', 'Paid on {date}', { date })) + wait;
+    const label = field === 'AllottedOn' ? t('staff.allot.dialog.fact.allottedOn', 'Allotted on') : t('staff.allot.dialog.fact.paidOn', 'Paid on');
+    return { label, date, wait: d === null ? null : Math.max(0, -d) };
   }
 
   protected count(r: BulkResult[], allotted: boolean): number {

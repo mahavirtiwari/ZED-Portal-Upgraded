@@ -98,20 +98,17 @@ describe('assessment list pages', () => {
       { userId: 'AGENCY2', userName: 'Agency Two', poStopped: false, poLeft: 4 },
     ]);
     await settle(fixture);
-    // 2026-12-11 (side panel, option A): the stopped agency is grouped under "Cannot be allotted" with its PO message, no radio.
+    // 2026-12-12 (the user: "Only show the active agency in drop down"): the stopped agency is not listed at all; a note says why.
     const panel = el.querySelector<HTMLElement>('[data-drawer="allot-drawer"]')!;
+    expect(panel.querySelector('[data-note]')!.textContent).toContain('1 can be allotted');
+    expect(panel.querySelector('[data-hidden-note]')!.textContent).toContain('Agencies without a purchase order for this level are not listed.');
+    expect((buttons(el, 'Allot to agency')[0] as HTMLButtonElement).disabled).toBe(true);
     await openMenu(fixture, el);
     const opts = [...panel.querySelectorAll<HTMLElement>('[data-option]')];
     expect(opts.length).toBe(1);
     expect(opts[0].textContent).toContain('Agency Two');
     expect(opts[0].textContent).toContain('PO: 4 left');
-    expect(panel.textContent).toContain('Cannot be allotted (1)');
-    const blocked = panel.querySelector<HTMLElement>('[data-blocked]')!;
-    expect(blocked.textContent).toContain('Agency One');
-    expect(blocked.textContent).toContain('PO used up');
-    expect(blocked.textContent).toContain('has stopped');
-    blocked.click();
-    await settle(fixture);
+    expect(panel.textContent).not.toContain('Agency One');
     expect(panel.querySelector('[data-chosen]')).toBeNull();
     // Search narrows the list and marks the match; Enter picks the highlighted agency.
     const box = panel.querySelector<HTMLInputElement>('#adSearch')!;
@@ -119,14 +116,33 @@ describe('assessment list pages', () => {
     box.dispatchEvent(new Event('input'));
     await settle(fixture);
     expect(panel.querySelectorAll('[data-option]').length).toBe(1);
-    expect(panel.querySelectorAll('[data-blocked]').length).toBe(0);
     expect(panel.querySelector('[data-option] mark')!.textContent).toBe('Two');
-    expect(panel.querySelector('[data-menu]')!.textContent).toContain('1 of 2 match');
+    expect(panel.querySelector('[data-menu]')!.textContent).toContain('1 of 1 match');
     box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await settle(fixture);
     expect(panel.querySelector('[data-menu]')).toBeNull();
     expect(buttons(el, 'Allot to Agency Two').length).toBe(1);
-    expect(panel.querySelector('[data-note]')!.textContent).toContain('1 can be allotted');
+    expect(panel.querySelector('[data-chosen]')!.textContent).toContain('The unit moves to the allotment list of the agency.');
+  });
+
+  it('Allot: when no agency has a purchase order the panel says so and offers no list (2026-12-12)', async () => {
+    const fixture = await create(AllotPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: allotRows() });
+    await settle(fixture);
+    (el.querySelectorAll('tbody tr')[1].querySelector('.al-act') as HTMLButtonElement).click();
+    await settle(fixture);
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot/agencies').flush([
+      { userId: 'AGENCY1', userName: 'Agency One', poStopped: true, poMessage: 'No purchase order for Bronze.', poLeft: null },
+    ]);
+    await settle(fixture);
+    const panel = el.querySelector<HTMLElement>('[data-drawer="allot-drawer"]')!;
+    expect(panel.querySelector('[data-note]')!.textContent!.trim()).toBe('0 can be allotted');
+    expect(panel.querySelector('[data-empty]')!.textContent).toContain('No agency may take this unit.');
+    expect(panel.querySelector('[data-empty]')!.textContent).toContain('Expenditure → Purchase orders');
+    expect(panel.querySelector('[data-select]')).toBeNull();
+    expect(panel.textContent).not.toContain('Agency One');
+    expect((buttons(el, 'Allot to agency')[0] as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('Allot: two tabs with counts, oldest payment first, the eligible agencies and the single allotment', async () => {
@@ -310,15 +326,13 @@ describe('assessment list pages', () => {
     expect(panel.querySelector('h3')!.textContent!.trim()).toBe('Re-allot assessment');
     expect(panel.querySelector('.sd-head small')!.textContent).toContain('Current agency: WTC Agency (ZEDAA0083) · Desktop done · remote assessor to be allotted');
     expect(panel.querySelector('[data-flow]')!.textContent!.trim()).toBe('Desktop + Remote');
-    expect(panel.textContent).toContain('11 days');
+    expect(panel.querySelector('[data-wait]')!.textContent!.trim()).toBe('11 days');
     expect([...panel.querySelectorAll('[data-spoc] span')].map((s) => s.textContent!.trim())).toContain('owner.mail@example.com');
-    expect(panel.querySelector('[data-note]')!.textContent).toContain('3 agencies cover Karnataka for this level · 1 can be allotted.');
+    expect(panel.querySelector('[data-note]')!.textContent!.trim()).toBe('1 can be allotted');
     await openMenu(fixture, el);
-    const blocked = [...panel.querySelectorAll<HTMLElement>('[data-blocked]')].map((b) => b.textContent!.replace(/\s+/g, ' '));
-    expect(blocked[0]).toContain('Mahavir Agency');
-    expect(blocked[0]).toContain('No PO');
-    expect(blocked[1]).toContain('current agency');
-    expect(blocked[1]).toContain('PO used up');
+    // 2026-12-12: only the agency with a purchase order is offered (no greyed-out rows).
+    expect([...panel.querySelectorAll<HTMLElement>('[data-option]')].map((o) => o.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['QCIZEDAA0081PO: 40 left']);
+    expect(panel.querySelector('[data-menu]')!.textContent).not.toContain('Mahavir Agency');
     expect(panel.textContent).not.toContain('Covers Karnataka');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle(fixture);
