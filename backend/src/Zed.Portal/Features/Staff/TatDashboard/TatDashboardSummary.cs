@@ -15,9 +15,13 @@ public sealed record TatDashboardFilter(string? Module, string? Level, string? S
             && codes.Any(k => DashboardFilters.States.TryGetValue(k, out var n) && string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>2026-12-12 (approved Dashboards panel): the cases an agency or a person may see (its team's, or its own); null = no limit.</summary>
+    public Func<TatDashboardCase, bool>? Reach { get; init; }
+
     /// <summary>Inside the user's states and the page's module, level, state and dates (the owner applies to open cases).</summary>
     public bool Matches(TatDashboardCase c)
     {
+        if (Reach is not null && !Reach(c)) return false;
         if (ScopeStates is not null && !InStates(c, ScopeStates)) return false;
         if (Module is not null && !string.Equals(c.Module, Module, StringComparison.OrdinalIgnoreCase)) return false;
         if (Level is not null && !string.Equals(c.Level, Level, StringComparison.OrdinalIgnoreCase)) return false;

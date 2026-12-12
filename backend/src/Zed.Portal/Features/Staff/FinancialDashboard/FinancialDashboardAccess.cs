@@ -16,9 +16,9 @@ namespace Zed.Portal.Features.Staff.FinancialDashboard;
 /// <item>A Dashboard Admin (RoleId 10, main portal): the tabs ticked in User Management (dbo.Users.ScreenAccess 'main:financial-{tab}';
 /// NULL = every screen; the single 'main:financial' of before the split = every tab); its dashboard states within its login scope, as
 /// the TAT dashboard; "Hide agency and assessor names" hides the payouts' agencies.</item>
-/// <item>A Ministry login and an MSME DFO (main portal): the tabs the Admin ticked for it (2026-12-11, the user: "the tabs clicked and
-/// ticked should be there, like dashboard admin"; dbo.Users.DashboardAccess 'main:financial-{tab}', NULL = never set = every tab), their
-/// own states only.</item>
+/// <item>A Ministry login and an MSME DFO (main portal): the tabs the Admin ticked for its type (2026-12-12, User Management → Dashboards,
+/// Users/DashboardTypeAccess; before, per login), their own states only.</item>
+/// <item>2026-12-12: an assessment agency or a consultant organisation the Admin ticked: its own payouts on its module's tab.</item>
 /// <item>A Master Admin (RoleId 7): when the Admin ticked "Financial dashboard" for it (dbo.Users.DashboardAccess 'main:financial'), the tab
 /// of its module only: on main the certification Master Admin Certification, the Incentives Master Admin Incentives and schemes; the
 /// Consultancy portal's Master Admin Handholding, the Surveillance portal's Surveillance (on their own portals). The sign-in then carries
@@ -41,36 +41,6 @@ public static class FinancialDashboardAccess
     /// <summary>The Ministry and MSME DFO logins, whose tabs the Admin ticks (dbo.Users.DashboardAccess).</summary>
     public static bool HasTabTicks(int roleId) => roleId is (int)UserRole.Ministry or (int)UserRole.StateCoordinator;
 
-    /// <summary>A Ministry login's or an MSME DFO's stored ticks (null: never set, or before migration 0127). Never fails.</summary>
-    public static async Task<string?> StoredTicksAsync(ISqlExecutor db, string userId, int roleId, ILogger log, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(userId) || !HasTabTicks(roleId)) return null;
-        try
-        {
-            return (await db.QuerySqlAsync<TatDashboardAccess.AccessRow>(TatDashboardAccess.AccessSql, new { UserId = userId.Trim(), RoleId = roleId }, ct))
-                .FirstOrDefault()?.DashboardAccess;
-        }
-        catch (DbException ex)
-        {
-            log.LogWarning(ex, "Financial dashboard tabs of {UserId} not read (is migration 0127 applied?)", userId);
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// The sign-in's sub-role: a Master Admin the Admin gave the dashboard (on every portal: the tick names the dashboard, the portal
-    /// its tab), a Ministry login or an MSME DFO with a tab ticked (main portal; the menu shows the page only then).
-    /// </summary>
-    public static async Task<IReadOnlyList<string>> SubRolesAsync(ISqlExecutor db, PortalSystem system, string userId, int roleId, ILogger log, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(userId)) return [];
-        if (roleId == (int)UserRole.MasterAdmin)
-            return HasTick((await TatDashboardAccess.ReadAsync(db, userId, roleId, log, ct))?.DashboardAccess) ? [SubRole] : [];
-        if (system == PortalSystem.Main && HasTabTicks(roleId))
-            return T.FromStored(await StoredTicksAsync(db, userId, roleId, log, ct)).Count > 0 ? [SubRole] : [];
-        return [];
-    }
-
     private static bool HasSubRole(ZedUser user) =>
         (user.SubRoles ?? []).Contains(SubRole, StringComparer.OrdinalIgnoreCase)
         && (!user.IsSubUser || (user.PermissionRoutes ?? []).Contains(Route, StringComparer.OrdinalIgnoreCase));
@@ -83,7 +53,16 @@ public static class FinancialDashboardAccess
     {
         (int)UserRole.Admin => system == PortalSystem.Main ? T.All : [],
         (int)UserRole.SuperAdmin => system == PortalSystem.Main ? T.FromStored(user.Screens) : [],
-        (int)UserRole.Ministry or (int)UserRole.StateCoordinator => system == PortalSystem.Main ? T.FromStored(storedTicks) : [],
+        (int)UserRole.Ministry or (int)UserRole.StateCoordinator => system == PortalSystem.Main && HasSubRole(user) ? T.FromStored(storedTicks) : [],
+        // 2026-12-12 (approved Dashboards panel): an assessment agency (Certification; on the Surveillance portal, Surveillance) or a
+        // consultant organisation (Handholding), its own payouts only (FinancialDashboardController.ScopeAsync).
+        (int)UserRole.Agency when HasSubRole(user) && !user.IsSubUser => system switch
+        {
+            PortalSystem.Main => [T.Certification],
+            PortalSystem.Consultancy => [T.Handholding],
+            PortalSystem.Surveillance => [T.Surveillance],
+            _ => [],
+        },
         (int)UserRole.MasterAdmin when HasSubRole(user) => system switch
         {
             PortalSystem.Main => IncentivesAdmins.Is(user) ? [T.Incentives] : [T.Certification],

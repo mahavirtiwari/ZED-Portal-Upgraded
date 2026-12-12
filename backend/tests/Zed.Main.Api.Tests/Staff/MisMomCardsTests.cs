@@ -46,6 +46,8 @@ public sealed class MisMomCardsTests : IDisposable
             ? [new { DashboardAccess = _masterAccess, DashboardStates = (string?)null }]
             : [new { DashboardAccess = (string?)null, DashboardStates = (string?)null }];
         q[DashboardAdmins.ScreensSql] = _ => [new { ScreenAccess = (string?)null }];
+        // 2026-12-12 (approved Dashboards panel): the dashboards come from the login types; the panel starts from the logins' own ticks.
+        q[DashboardTypeAccess.StartSql] = _ => [new { RoleId = 7, ScreenAccess = (string?)null, DashboardAccess = _masterAccess }, new { RoleId = 10, ScreenAccess = (string?)null, DashboardAccess = (string?)null }];
         q[MisAccess.OwnerSql] = args => _ownerOf is { } id && FakeSql.Arg(args, "UserId") == "MASTER1" ? [new { OwnerId = id }] : [];
         q[MisStore.GoalsSql] = _ =>
         [

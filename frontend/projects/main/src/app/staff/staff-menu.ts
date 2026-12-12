@@ -22,7 +22,7 @@ export const STAFF_ROLE_IDS: number[] = Object.values(StaffRole);
 
 export type SubRole = 'DesktopVerification' | 'SiteVerification' | 'FinancialVerification' | typeof TAT_DASHBOARD_SUB_ROLE
   | typeof MIS_DASHBOARD_SUB_ROLE | typeof MIS_EDIT_SUB_ROLE | typeof MIS_OWNER_SUB_ROLE | typeof FEEDBACK_VIEW_SUB_ROLE | typeof RATINGS_VIEW_SUB_ROLE
-  | typeof FINANCIAL_DASHBOARD_SUB_ROLE;
+  | typeof FINANCIAL_DASHBOARD_SUB_ROLE | typeof INCENTIVES_DASHBOARD_SUB_ROLE;
 
 /**
  * 2026-12-03 (approved TAT dashboard): the pseudo sub-role of a Master Admin or an Incentives Master Admin the Admin gave the TAT
@@ -43,6 +43,8 @@ export const FINANCIAL_DASHBOARD_ROUTE = '/staff/financial-dashboard';
  * with a portal login ("My Targets", whatever its role; never an Operation Admin).
  */
 export const MIS_DASHBOARD_SUB_ROLE = 'MisDashboard';
+/** 2026-12-12 (approved Dashboards panel): a Ministry login's / an MSME DFO's Incentives dashboard (DashboardTypeAccess.IncentivesSubRole). */
+export const INCENTIVES_DASHBOARD_SUB_ROLE = 'IncentivesDashboard';
 export const MIS_EDIT_SUB_ROLE = 'MisEdit';
 export const MIS_OWNER_SUB_ROLE = 'MisOwner';
 export const MIS_MY_TARGETS_ROUTE = '/staff/mis-my-targets';
@@ -179,6 +181,12 @@ export function menuEntries(items: readonly StaffMenuItem[]): StaffMenuEntry[] {
 }
 
 const R = StaffRole;
+
+/** 2026-12-12 (approved Dashboards panel): the TAT dashboard of an agency (its team or own cases) or an assessor (its own), and an agency's payouts, on Consultancy and Surveillance. */
+const PEOPLE_DASHBOARDS: StaffMenuItem[] = [
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.Agency, R.DesktopAssessor], subRoles: [TAT_DASHBOARD_SUB_ROLE], group: 'Dashboards' },
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.Agency], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE], group: 'Dashboards' },
+];
 const ALL_KINDS: readonly AgencyKind[] = ['assessment', 'desktop', 'onsite'];
 /** 2026-11-26: every login kind, the Incentives Master Admin too (Documents: each kind has its own audience). */
 const EVERY_KIND: readonly AgencyKind[] = ['assessment', 'desktop', 'onsite', 'incentives'];
@@ -229,6 +237,10 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // 2026-12-09 (approved Financial dashboard): a Ministry login and an MSME DFO, their own states (the API keeps them to them).
   // 2026-12-11: with at least one tab ticked in User Management (the sign-in's sub-role).
   { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.Ministry, R.StateCoordinator], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE] },
+  // 2026-12-12 (approved Dashboards panel, User Management → Dashboards): their TAT, MIS and Incentives dashboards when the Admin ticked their type.
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.Ministry, R.StateCoordinator], subRoles: [TAT_DASHBOARD_SUB_ROLE] },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.Ministry, R.StateCoordinator], subRoles: [MIS_DASHBOARD_SUB_ROLE] },
+  { label: 'Incentives dashboard', route: INCENTIVES_DASHBOARD_ROUTE, roles: [R.Ministry, R.StateCoordinator], subRoles: [INCENTIVES_DASHBOARD_SUB_ROLE] },
   // 2026-12-08 (approved design docs/design/master-admin-menu-regroup-2026-12-08.html): the Master Admin of ZED Certification has
   // three drop-downs (Dashboards, Certification, Agencies & Assessors) and two links (Expenditure, Documents), nothing under "More";
   // the Incentives Master Admin's entries (INCENTIVES_ONLY) stay as they were.
@@ -281,6 +293,10 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Monitoring', legacyPath: '/Monitoring/Index', route: '/staff/monitoring', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Assessment' },
   // 2026-12-05 (agency audit, approved): its own open cases against the Admin's TAT (main only; surveillance left out).
   { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Assessment' },
+  // 2026-12-12 (approved Dashboards panel): the TAT dashboard of an agency's team (or its own cases) and an assessor's or verification
+  // officer's own cases; an assessment agency's own payouts on the Financial dashboard. When the Admin ticked their type.
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.Agency, R.DesktopAssessor], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: ALL_KINDS, group: 'Dashboards' },
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.Agency], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE], group: 'Dashboards' },
   // 2026-11-26: an incentive verification agency's home too (the applications allotted to it).
   { label: 'Incentives Dashboard', route: INCENTIVES_DASHBOARD_ROUTE, roles: [R.MasterAdmin, R.Agency], agencyKinds: ['incentives', 'desktop', 'onsite'] },
   { label: 'Assessors', legacyPath: '/User/Assessors', route: '/staff/users/my-assessors', roles: [R.Agency] },
@@ -502,6 +518,8 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'Consultancy Monitoring', route: '/staff/monitoring', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Consultancy' },
   // 2026-12-06 (the product owner, after the Consultant Organisation audit): its handholding milestones against the TAT, as on main.
   { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Consultancy' },
+  // 2026-12-12 (approved Dashboards panel): the TAT dashboard of its team (or its own cases) and its own payouts, when the Admin ticked the type.
+  ...PEOPLE_DASHBOARDS,
   { label: 'Consultants/Experts', route: '/staff/users/my-assessors', roles: [R.Agency] },
   { label: 'Reports', route: '/staff/reports', roles: [R.Agency] },
   { label: 'Old TU Applications', route: '/staff/consultancy/technology', roles: [R.Agency], subRoles: ['FinancialVerification'], whileOldTu: true },
@@ -616,6 +634,8 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Surveillance Rejected', route: '/staff/assessment/rejected', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
   // 2026-12-06 (the product owner, after the Surveillance audit): its surveillance cases against the TAT, as on main and Consultancy.
   { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
+  // 2026-12-12 (approved Dashboards panel): the TAT dashboard of its team (or its own cases) and its own payouts, when the Admin ticked the type.
+  ...PEOPLE_DASHBOARDS,
   { label: 'Reports', route: '/staff/reports', roles: [R.Agency] },
 
   // Assessor

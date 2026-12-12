@@ -70,10 +70,11 @@ public sealed class StaffAccountsController(
         // 2026-11-24 (approved design): a Master Admin of the incentive screens only; the incentives are on the main portal only.
         new((int)UserRole.MasterAdmin, IncentivesAdmins.Label, false, [PortalSystem.Main], HasScope: true, HasStateScope: true, IncentivesOnly: true,
             HasTatDashboard: true, HasDashboardStates: true),
-        new((int)UserRole.Ministry, "Ministry", false, All, HasScope: true, HasFinancialTabs: true),
+        // 2026-12-12 (approved Dashboards panel): the Financial tabs of a Ministry login and an MSME DFO are given per type there.
+        new((int)UserRole.Ministry, "Ministry", false, All, HasScope: true),
         // One MSME DFO for Financial Assistance and Handholding (2026-11-07): category, states and districts; added on main.
         new((int)UserRole.StateCoordinator, "MSME DFO", false, [PortalSystem.Main, PortalSystem.Consultancy],
-            HasScope: true, HasStateScope: true, HasLevels: false, HasDistricts: true, HasNeftLists: true, HasFinancialTabs: true),
+            HasScope: true, HasStateScope: true, HasLevels: false, HasDistricts: true, HasNeftLists: true),
         // One Dashboard Admin (2026-11-07) instead of Super Admin, Citizen Feedback and QC (migration 0058 turned those into it).
         new((int)UserRole.SuperAdmin, "Dashboard Admin", false, All, HasScope: true, HasStateScope: true, HasScreens: true, HasDashboardStates: true),
     ];
@@ -174,20 +175,19 @@ public sealed class StaffAccountsController(
         // 2026-12-06: the Consultancy portal's too (its Master Admin's TAT / MIS dashboard ticks, migration 0145).
         // 2026-12-06 (Surveillance audit): and the Surveillance portal's (migration 0147).
         var dashboards = host.System is PortalSystem.Main or PortalSystem.Consultancy or PortalSystem.Surveillance ? await DashboardsAsync(ct) : [];
+        // 2026-12-12 (approved Dashboards panel): the panel starts from the logins' own dashboard ticks; work that out (once) before a
+        // login form is saved again, which no longer keeps them.
+        if (host.System is PortalSystem.Main or PortalSystem.Consultancy or PortalSystem.Surveillance)
+            await DashboardTypeAccess.ReadAsync(HttpContext.RequestServices, host.System, log, ct);
         return new AccountsResponse(Mine, States, rows.Select(r => WithScope(r, scopes) with
         {
             TypeId = TypeIdOf(r.RoleId, screens.GetValueOrDefault(r.UserId)),
-            TatDashboard = r.RoleId == (int)UserRole.MasterAdmin && TatAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess),
+            // 2026-12-12 (approved Dashboards panel): the TAT, MIS and Financial dashboards are given per login type (DashboardTypeAccess).
             DashboardStates = LoginScope.Split(dashboards.GetValueOrDefault(r.UserId)?.DashboardStates),
-            MisDashboard = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.MisDashboard),
-            MisEdit = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.MisEdit),
             FeedbackView = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Feedback),
             RatingsView = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Ratings),
-            FinancialDashboard = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Financial),
-            FinancialTabs = host.System == PortalSystem.Main && FinAccess.HasTabTicks(r.RoleId)
-                ? FinTabs.FromStored(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess) : null,
             Screens = r.RoleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator && screens.TryGetValue(r.UserId, out var sc)
-                ? DashboardScreens.Parse(sc)!.Where(k => !string.Equals(k, DashboardScreens.LegacyFinancial, StringComparison.OrdinalIgnoreCase)).ToList() : null,
+                ? DashboardScreens.Parse(sc)!.Where(k => !string.Equals(k, DashboardScreens.LegacyFinancial, StringComparison.OrdinalIgnoreCase) && !DashboardTypeAccess.IsPanelScreen(k)).ToList() : null,
             Districts = r.RoleId == (int)UserRole.StateCoordinator && scopes.TryGetValue(r.UserId, out var sd) ? LoginScope.Split(sd.ScopeDistricts) : [],
         }).ToList()) { Levels = LevelOptions, Screens = ScreenOptions, BlockEnds = await StaffBlockStore.UntilAsync(db, log, ct) };
     }
@@ -231,7 +231,8 @@ public sealed class StaffAccountsController(
     /// <summary>The screens of the portals a Dashboard Admin of this portal opens (main: all three; the others: their own).</summary>
     private IReadOnlyList<ScreenOption> ScreenOptions =>
         (host.System == PortalSystem.Main ? [PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance] : new[] { host.System })
-        .SelectMany(p => DashboardScreens.Screens.Where(s => s.Systems.Contains(p))
+        // 2026-12-12 (approved Dashboards panel): without the dashboards the panel gives per type (TAT, Financial tabs, MIS, Edit targets, Incentives).
+        .SelectMany(p => DashboardScreens.Screens.Where(s => s.Systems.Contains(p) && !DashboardTypeAccess.IsPanelScreen("main:" + s.Key))
             .Select(s => new ScreenOption(DashboardScreens.KeyOf(p), PortalNames[p], s.Key, s.Label, s.Group, s.Hint)))
         .ToList();
 
@@ -261,8 +262,7 @@ public sealed class StaffAccountsController(
             if (!offered.Contains(key)) return (null, "Please choose the screens from the list.");
             if (!chosen.Contains(key)) chosen.Add(key);
         }
-        if (!chosen.Any(c => !DashboardScreens.IsSetting(c[(c.IndexOf(':') + 1)..])))
-            return (null, "Please tick at least one screen for the Dashboard Admin.");
+        // 2026-12-12: no screen is allowed: the Dashboard Admin may have only the dashboards of its type (User Management → Dashboards).
         return (string.Join(',', chosen), null);
     }
 

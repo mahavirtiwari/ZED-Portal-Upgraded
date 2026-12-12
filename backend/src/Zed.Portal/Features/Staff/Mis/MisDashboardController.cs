@@ -17,7 +17,7 @@ namespace Zed.Portal.Features.Staff.Mis;
 /// it covers: <see cref="MisAccess"/>.
 /// </summary>
 [Route(MisAccess.DashboardApi)]
-[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
+[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin, UserRole.Ministry, UserRole.StateCoordinator)]
 // 2026-12-06 (Consultancy Master Admin audit): on the Consultancy portal too, its Master Admin's MIS dashboard (read only): the MIS tables are
 // read from the main database (MisData.Main); `db` is this portal's (the login's own dashboard states).
 // 2026-12-06 (Surveillance audit): and its Master Admin's on the Surveillance portal.

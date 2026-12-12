@@ -28,6 +28,8 @@ public sealed class TatInsightsTests : IDisposable
         UsersMastersLogin.Setup(_host);
         var q = _host.Sql.Queries;
         q[TatDashboardAccess.AccessSql] = _ => [new { DashboardAccess = _masterAccess, DashboardStates = (string?)null }];
+        // 2026-12-12 (approved Dashboards panel): the dashboards come from the login types; the panel starts from the logins' own ticks.
+        q[DashboardTypeAccess.StartSql] = _ => [new { RoleId = 7, ScreenAccess = (string?)null, DashboardAccess = _masterAccess }];
         q[TatStore.StatusDaysSql] = _ => [new { Certification = "Silver", StatusCode = "8", Days = 7 }];
         q[TatStore.RelationsSql] = _ => [new { Id = 1, Name = "Registration to certification", Certification = (string?)null, FromStatus = "registered", ToStatus = "16", Days = 90, IsActive = true, SortOrder = 1 }];
         q[TatDashboardData.CasesSql(PortalSystem.Main)] = _ =>

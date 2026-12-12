@@ -13,8 +13,9 @@ namespace Zed.Portal.Features.Staff.TatDashboard;
 /// <item>The Admin: always, all India.</item>
 /// <item>A Dashboard Admin (RoleId 10): with the "TAT dashboard" tick of User Management (dbo.Users.ScreenAccess 'main:tat-dashboard';
 /// NULL = every screen, as for its other screens); its "Hide agency and assessor names" tick hides the named owners.</item>
-/// <item>A Master Admin or an Incentives Master Admin (RoleId 7): when the Admin ticked "TAT dashboard" for it (dbo.Users.DashboardAccess,
-/// migration 0127). The sign-in then carries the pseudo sub-role <see cref="SubRole"/> (the staff menu shows the page by it).</item>
+/// <item>A Master Admin or an Incentives Master Admin (RoleId 7), a Ministry login, an MSME DFO, an agency and its people: when the Admin
+/// ticked their type in User Management → Dashboards (2026-12-12, Users/DashboardTypeAccess; before, per login in dbo.Users.DashboardAccess).
+/// The sign-in then carries the pseudo sub-role <see cref="SubRole"/> (the staff menu shows the page by it).</item>
 /// <item>An Operation Admin (sub-user of a Master Admin): when its owner has it and the owner ticked the "TAT dashboard" screen for it
 /// (the Operation Admins' catalogue, SubUserPermissions "tat-dashboard"; checked by SubUserAccessFilter).</item>
 /// </list>
@@ -58,16 +59,6 @@ public static class TatDashboardAccess
         }
     }
 
-    /// <summary>
-    /// The sign-in's extra sub-role of a Master Admin the Admin gave the TAT dashboard (main portal; 2026-12-06 the Consultancy portal
-    /// too, its handholding cases; the Surveillance portal, its surveillance cases). The tick is stored as <see cref="Stored"/> on every portal: it names the dashboard, not the portal.
-    /// </summary>
-    public static async Task<IReadOnlyList<string>> SubRolesAsync(ISqlExecutor db, PortalSystem system, string userId, int roleId, ILogger log, CancellationToken ct)
-    {
-        if (system is not (PortalSystem.Main or PortalSystem.Consultancy or PortalSystem.Surveillance) || roleId != (int)UserRole.MasterAdmin) return [];
-        return HasTick((await ReadAsync(db, userId, roleId, log, ct))?.DashboardAccess) ? [SubRole] : [];
-    }
-
     /// <summary>Whether the signed-in user may open the page (and call its API).</summary>
     public static bool CanView(ZedUser user) => user.RoleId switch
     {
@@ -75,6 +66,10 @@ public static class TatDashboardAccess
         (int)UserRole.SuperAdmin => DashboardScreens.Has(user, PortalSystem.Main, DashboardScreens.TatDashboard),
         (int)UserRole.MasterAdmin => (user.SubRoles ?? []).Contains(SubRole, StringComparer.OrdinalIgnoreCase)
             && (!user.IsSubUser || (user.PermissionRoutes ?? []).Contains(Route, StringComparer.OrdinalIgnoreCase)),
+        // 2026-12-12 (approved Dashboards panel): a Ministry login and an MSME DFO (their states), an agency or organisation (its team's
+        // or its own cases) and an assessor, consultant or verification officer (its own cases), when the Admin ticked their type.
+        (int)UserRole.Ministry or (int)UserRole.StateCoordinator or (int)UserRole.Agency or (int)UserRole.DesktopAssessor =>
+            !user.IsSubUser && (user.SubRoles ?? []).Contains(SubRole, StringComparer.OrdinalIgnoreCase),
         _ => false,
     };
 

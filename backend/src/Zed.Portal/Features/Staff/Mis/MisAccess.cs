@@ -55,27 +55,15 @@ public static class MisAccess
         public int OwnerId { get; init; }
     }
 
-    /// <summary>The sign-in's MIS sub-roles (main portal): a Master Admin's ticks, and an owner's "My Targets".</summary>
-    /// <remarks>2026-12-06 (Consultancy Master Admin audit): on the Consultancy portal, its Master Admin's "MIS dashboard" tick only (the
-    /// dashboard read only, from the main database; the targets and the owners' pages stay on main). The same day (Surveillance
-    /// audit) on the Surveillance portal too.</remarks>
+    /// <summary>
+    /// The sign-in's "My Targets" (main portal): an owner signing in with its own login. 2026-12-12 (approved Dashboards panel): the MIS
+    /// dashboard and its targets come from the login's type (Users/DashboardTypeAccess), no longer from per-login ticks.
+    /// </summary>
     public static async Task<IReadOnlyList<string>> SubRolesAsync(ISqlExecutor db, PortalSystem system, string userId, int roleId, bool subUser,
         ILogger log, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(userId)) return [];
-        if (system is PortalSystem.Consultancy or PortalSystem.Surveillance)
-            return roleId == (int)UserRole.MasterAdmin && HasTick((await TatDashboardAccess.ReadAsync(db, userId, roleId, log, ct))?.DashboardAccess,
-                DashboardScreens.MisDashboard) ? [ViewSubRole] : [];
-        if (system != PortalSystem.Main) return [];
-        var roles = new List<string>();
-        if (roleId == (int)UserRole.MasterAdmin)
-        {
-            var access = (await TatDashboardAccess.ReadAsync(db, userId, roleId, log, ct))?.DashboardAccess;
-            if (HasTick(access, DashboardScreens.MisDashboard)) roles.Add(ViewSubRole);
-            if (HasTick(access, DashboardScreens.MisEdit)) roles.Add(EditSubRole);
-        }
-        if (!subUser && await OwnerIdAsync(db, userId, log, ct) is not null) roles.Add(OwnerSubRole);
-        return roles;
+        if (string.IsNullOrWhiteSpace(userId) || system != PortalSystem.Main || subUser) return [];
+        return await OwnerIdAsync(db, userId, log, ct) is not null ? [OwnerSubRole] : [];
     }
 
     /// <summary>The login's active owner record (null when none, or before migration 0129).</summary>
@@ -102,6 +90,8 @@ public static class MisAccess
         (int)UserRole.Admin => true,
         (int)UserRole.SuperAdmin => DashboardScreens.Has(user, PortalSystem.Main, DashboardScreens.MisDashboard),
         (int)UserRole.MasterAdmin => Sub(user, ViewSubRole, DashboardRoute),
+        // 2026-12-12 (approved Dashboards panel): a Ministry login and an MSME DFO, view only, their states.
+        (int)UserRole.Ministry or (int)UserRole.StateCoordinator => !user.IsSubUser && user.HasSubRole(ViewSubRole),
         _ => false,
     };
 

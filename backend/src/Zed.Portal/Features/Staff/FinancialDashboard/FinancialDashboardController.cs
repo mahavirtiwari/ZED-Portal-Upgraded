@@ -21,7 +21,8 @@ namespace Zed.Portal.Features.Staff.FinancialDashboard;
 /// are then read from the main database (its read-only connection, as the MIS dashboard there).</para>
 /// </summary>
 [Route(FinancialDashboardAccess.Api)]
-[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin, UserRole.Ministry, UserRole.StateCoordinator)]
+// 2026-12-12 (approved Dashboards panel): an assessment agency or a consultant organisation too, its own payouts.
+[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin, UserRole.Ministry, UserRole.StateCoordinator, UserRole.Agency)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashboardData data, IPortalSettings portalSettings, SchemeStore schemes,
     PortalHost host, ILogger<FinancialDashboardController> log) : StaffApiController
@@ -191,10 +192,18 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
         return tabs.Contains(t) ? (t, [t]) : null;
     }
 
-    /// <summary>The login's tabs on this portal (a Ministry login's and an MSME DFO's ticks read from dbo.Users).</summary>
-    private async Task<IReadOnlyList<string>> TabsAsync(CancellationToken ct) =>
-        FinancialDashboardAccess.Tabs(CurrentUser, host.System,
-            FinancialDashboardAccess.HasTabTicks(RoleId) ? await FinancialDashboardAccess.StoredTicksAsync(db, UserId, RoleId, log, ct) : null);
+    /// <summary>
+    /// The login's tabs on this portal. 2026-12-12 (approved Dashboards panel): a Ministry login's and an MSME DFO's tabs, and whether an
+    /// agency's type still has the dashboard, read live from its type's ticks (Users/DashboardTypeAccess).
+    /// </summary>
+    private async Task<IReadOnlyList<string>> TabsAsync(CancellationToken ct)
+    {
+        if (!FinancialDashboardAccess.HasTabTicks(RoleId) && !IsRole(UserRole.Agency)) return FinancialDashboardAccess.Tabs(CurrentUser, host.System);
+        var type = DashboardTypeAccess.TypeOf(CurrentUser, host.System);
+        var ticks = await DashboardTypeAccess.ReadAsync(HttpContext.RequestServices, host.System, log, ct);
+        if (IsRole(UserRole.Agency)) return ticks.Has(type, DashboardTypeAccess.Financial) ? FinancialDashboardAccess.Tabs(CurrentUser, host.System) : [];
+        return FinancialDashboardAccess.Tabs(CurrentUser, host.System, DashboardTypeAccess.FinancialTicksOf(ticks, type));
+    }
 
     private static int? DefaultFy(FinSettings s)
     {
@@ -213,6 +222,8 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
     private async Task<FinScope> ScopeAsync(IReadOnlyList<string> tabs, CancellationToken ct)
     {
         if (IsRole(UserRole.Admin)) return new FinScope(null, [], tabs);
+        // 2026-12-12 (approved Dashboards panel): an agency's or organisation's own payouts, wherever its units are.
+        if (IsRole(UserRole.Agency)) return new FinScope(null, [], tabs) { Party = UserId.Trim() };
         var scope = await HttpContext.LoginScopeAsync(ct);
         IReadOnlyList<string>? states;
         if (IsRole(UserRole.SuperAdmin, UserRole.MasterAdmin))

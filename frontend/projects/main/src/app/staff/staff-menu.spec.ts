@@ -542,7 +542,13 @@ describe('staff menu', () => {
       // An Operation Admin: only when its owner has it and gave it the screen.
       expect(tat(StaffRole.MasterAdmin, [TAT_DASHBOARD_SUB_ROLE], ['/staff/monitoring'])).toBe(false);
       expect(tat(StaffRole.MasterAdmin, [TAT_DASHBOARD_SUB_ROLE], ['/staff/tat-dashboard'])).toBe(true);
-      expect(tat(StaffRole.Agency, [TAT_DASHBOARD_SUB_ROLE])).toBe(false);
+      // 2026-12-12 (approved Dashboards panel): an agency, an assessor and a Ministry login when the Admin ticked their type.
+      expect(tat(StaffRole.Agency, [])).toBe(false);
+      expect(tat(StaffRole.Agency, [TAT_DASHBOARD_SUB_ROLE])).toBe(true);
+      expect(tat(StaffRole.DesktopAssessor, [TAT_DASHBOARD_SUB_ROLE])).toBe(true);
+      expect(tat(StaffRole.Ministry, [])).toBe(false);
+      expect(tat(StaffRole.Ministry, [TAT_DASHBOARD_SUB_ROLE])).toBe(true);
+      expect(menuFor(StaffRole.Agency, [TAT_DASHBOARD_SUB_ROLE], 'consultancy').some((i) => i.route === '/staff/tat-dashboard')).toBe(true);
       expect(menuScreenAllows('/staff/tat-dashboard', StaffRole.MasterAdmin, [], 'main')).toBe(false);
       expect(menuScreenAllows('/staff/tat-dashboard', StaffRole.MasterAdmin, [TAT_DASHBOARD_SUB_ROLE], 'main')).toBe(true);
       expect(menuFor(StaffRole.Admin, [], 'consultancy').some((i) => i.route === '/staff/tat-dashboard')).toBe(false);

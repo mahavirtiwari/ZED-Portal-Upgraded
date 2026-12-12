@@ -187,13 +187,13 @@ describe('User management', () => {
       await settle();
     });
 
-    it('gives a Master Admin the TAT dashboard and the dashboards\' states, and edits them (2026-12-03)', async () => {
+    it('keeps the dashboards\' states and the feedback/ratings ticks on a Master Admin form; the dashboards are in the panel (2026-12-12)', async () => {
       const dash = {
         ...list,
         types: [{ roleId: 7, label: 'Master Admin', needsState: false, hasScope: true, hasStateScope: true, hasTatDashboard: true, hasDashboardStates: true }],
         states: [{ code: '9', name: 'UTTAR PRADESH' }, { code: '7', name: 'DELHI' }],
         accounts: [{ userId: 'MASTER2', userName: 'Master North', roleId: 7, email: 'm@zed.test', mobileNo: '9999999999', stateCode: null, isActive: true,
-          tatDashboard: true, dashboardStates: ['9'], misDashboard: false, misEdit: true, feedbackView: false, ratingsView: true }],
+          dashboardStates: ['9'], feedbackView: false, ratingsView: true }],
       };
       await create(AccountsPage);
       http.expectOne('/api/staff/accounts').flush(dash);
@@ -203,12 +203,11 @@ describe('User management', () => {
       await settle();
       const box = () => el.querySelector('[data-dashboards]') as HTMLElement;
       expect(box()).not.toBeNull();
-      const tick = () => box().querySelector('input[name="acc-tat-dashboard"]') as HTMLInputElement;
-      expect(tick().checked).toBe(false);
-      tick().click();
-      // 2026-12-03 (approved MIS module): the MIS dashboard and "edit targets" ticks beside it.
-      (box().querySelector('input[name="acc-mis-dashboard"]') as HTMLInputElement).click();
-      // 2026-12-09: the Feedback and Ratings view ticks.
+      // 2026-12-12 (approved Dashboards panel): no TAT, MIS or Financial tick here, a note pointing to the Dashboards button.
+      expect(box().querySelector('input[name="acc-tat-dashboard"]')).toBeNull();
+      expect(box().querySelector('input[name="acc-mis-dashboard"]')).toBeNull();
+      expect(box().querySelector('input[name="acc-financial-dashboard"]')).toBeNull();
+      expect(box().querySelector('[data-dashboards-panel-note]')!.textContent).toContain('Dashboards button');
       (box().querySelector('input[name="acc-feedback-view"]') as HTMLInputElement).click();
       const delhi = [...box().querySelectorAll('.acc-scope-states label')].find((l) => l.textContent!.trim() === 'DELHI')!;
       (delhi.querySelector('input') as HTMLInputElement).click();
@@ -220,32 +219,30 @@ describe('User management', () => {
       submit();
       await settle();
       const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/accounts');
-      expect(post.request.body).toMatchObject({ userId: 'MASTER08', roleId: 7, tatDashboard: true, dashboardStates: ['7'], states: [], misDashboard: true, misEdit: false,
-        feedbackView: true, ratingsView: false });
+      expect(post.request.body).toMatchObject({ userId: 'MASTER08', roleId: 7, dashboardStates: ['7'], states: [], feedbackView: true, ratingsView: false });
+      expect(post.request.body.tatDashboard).toBeUndefined();
+      expect(post.request.body.misDashboard).toBeUndefined();
+      expect(post.request.body.financialDashboard).toBeUndefined();
       post.flush({ message: 'Master Admin login MASTER08 created.' });
       await settle();
       http.expectOne('/api/staff/accounts').flush(dash);
       await settle();
 
-      // Edit: the stored tick and states; untick and save.
+      // Edit: the stored states and ticks.
       button('Edit').click();
       await settle();
-      expect(tick().checked).toBe(true);
-      expect((box().querySelector('input[name="acc-mis-edit"]') as HTMLInputElement).checked).toBe(true);
       expect((box().querySelector('input[name="acc-ratings-view"]') as HTMLInputElement).checked).toBe(true);
-      tick().click();
-      await settle();
       submit();
       await settle();
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/accounts/MASTER2');
-      expect(put.request.body).toMatchObject({ tatDashboard: false, dashboardStates: ['9'], misDashboard: false, misEdit: true, feedbackView: false, ratingsView: true });
+      expect(put.request.body).toMatchObject({ dashboardStates: ['9'], feedbackView: false, ratingsView: true });
       put.flush({ message: 'Login updated.' });
       await settle();
       http.expectOne('/api/staff/accounts').flush(dash);
       await settle();
     });
 
-    it('gives the Consultancy Master Admin the TAT and MIS dashboards but not the MIS targets (2026-12-06)', async () => {
+    it('keeps the Consultancy Master Admin\'s feedback and ratings ticks on its form (2026-12-12)', async () => {
       const dash = {
         ...list,
         types: [{ roleId: 7, label: 'Master Admin', needsState: false, hasScope: true, hasStateScope: true, hasTatDashboard: true, hasDashboardStates: true, noMisEdit: true, noFeedbackViews: true }],
@@ -258,15 +255,8 @@ describe('User management', () => {
       button('+ Add Login').click();
       await settle();
       const box = el.querySelector('[data-dashboards]') as HTMLElement;
-      expect(box.querySelector('input[name="acc-tat-dashboard"]')).not.toBeNull();
-      expect(box.querySelector('input[name="acc-mis-dashboard"]')).not.toBeNull();
-      expect(box.querySelector('input[name="acc-mis-edit"]')).toBeNull();
-      // 2026-12-11: Feedback and Ratings of its own module (Handholding).
+      expect(box.querySelector('input[name="acc-tat-dashboard"]')).toBeNull();
       expect(box.querySelector('[data-feedback-ticks]')).not.toBeNull();
-      (box.querySelector('input[name="acc-tat-dashboard"]') as HTMLInputElement).click();
-      (box.querySelector('input[name="acc-mis-dashboard"]') as HTMLInputElement).click();
-      // 2026-12-11 (module tabs): the Financial dashboard's Handholding tab, on this portal too.
-      (box.querySelector('input[name="acc-financial-dashboard"]') as HTMLInputElement).click();
       (box.querySelector('input[name="acc-ratings-view"]') as HTMLInputElement).click();
       type('#acc-id', 'MASTERC2');
       type('#acc-name', 'Master Consultancy');
@@ -276,46 +266,74 @@ describe('User management', () => {
       submit();
       await settle();
       const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/accounts');
-      expect(post.request.body).toMatchObject({ tatDashboard: true, misDashboard: true, misEdit: false, financialDashboard: true, feedbackView: false, ratingsView: true });
+      expect(post.request.body).toMatchObject({ feedbackView: false, ratingsView: true });
+      expect(post.request.body.tatDashboard).toBeUndefined();
       post.flush({ message: 'Master Admin login MASTERC2 created.' });
       await settle();
       http.expectOne('/api/staff/accounts').flush(dash);
       await settle();
     });
 
-    // 2026-12-11 (the user: "In case of ministry, MSME DFO. The tabs clicked and ticked should be there, like dashboard admin").
-    it('ticks the Financial dashboard tabs of a Ministry login', async () => {
-      const dash = {
-        ...list,
-        types: [{ roleId: 8, label: 'Ministry', needsState: false, hasScope: true, hasFinancialTabs: true }],
-        accounts: [
-          { userId: 'MIN1', userName: 'Ministry One', roleId: 8, email: 'min@zed.test', mobileNo: '9999999999', stateCode: null, isActive: true, financialTabs: ['incentives'] },
-          { userId: 'MIN2', userName: 'Ministry Two', roleId: 8, email: 'min2@zed.test', mobileNo: '9999999998', stateCode: null, isActive: true, financialTabs: null },
-        ],
-      };
+    it('gives each user type its dashboards in the Dashboards side panel (2026-12-12)', async () => {
       await create(AccountsPage);
-      http.expectOne('/api/staff/accounts').flush(dash);
+      http.expectOne('/api/staff/accounts').flush(list);
       await settle();
-      const ticks = () => [...el.querySelectorAll('[data-financial-tabs] input')] as HTMLInputElement[];
-      [...el.querySelectorAll('button')].filter((b) => b.textContent!.trim() === 'Edit')[0].click();
+      button('Dashboards').click();
       await settle();
-      expect(el.querySelector('[data-financial-tick]')).toBeNull();
-      expect(ticks().map((i) => i.checked)).toEqual([false, false, false, true]);
-      ticks()[0].click();
+      const cell = (dashboard: string, kind: string, options: string[], on: boolean, chosen: string[] = [], what: string | null = null) =>
+        ({ dashboard, kind, options, what, on, chosen });
+      http.expectOne('/api/staff/accounts/dashboard-access').flush({
+        portal: 'main',
+        dashboards: ['tat', 'financial', 'mis', 'incentives'],
+        rows: [
+          { type: 'Ministry', group: 'admin', module: 'all', organisation: false, cells: [
+            cell('tat', 'tick', [], false, [], 'all-india'),
+            cell('financial', 'multi', ['certification', 'handholding', 'surveillance', 'incentives'], true, ['incentives']),
+            cell('mis', 'tick', [], false, [], 'view'), cell('incentives', 'tick', [], false, [], 'all-india')] },
+          { type: 'AssessmentAgency', group: 'people', module: 'Certification', organisation: true, cells: [
+            cell('tat', 'choice', ['team', 'own'], false, ['team']), cell('financial', 'tick', [], false, [], 'payouts'),
+            cell('mis', 'none', [], false), cell('incentives', 'none', [], false)] },
+          { type: 'IncentiveAgency', group: 'people', module: 'Incentives', organisation: true, cells: [
+            cell('tat', 'choice', ['team', 'own'], false, ['team']), cell('financial', 'none', [], false),
+            cell('mis', 'none', [], false), cell('incentives', 'always', [], true)] },
+        ],
+      });
       await settle();
-      submit();
+      const panel = document.querySelector('zed-dashboard-access') as HTMLElement;
+      const groups = [...panel.querySelectorAll('tr.dx-group')].map((r) => r.textContent!.trim());
+      expect(groups).toEqual(['Admin logins', 'Agencies and their people']);
+      const row = (t: string) => panel.querySelector(`tr[data-type="${t}"]`) as HTMLElement;
+      expect(row('Ministry').querySelector('b')!.textContent).toBe('Ministry');
+      expect(row('AssessmentAgency').textContent).toContain('Not for this type');
+      expect(row('IncentiveAgency').textContent).toContain('Always (its home page)');
+      expect(row('AssessmentAgency').querySelector('[data-cell="AssessmentAgency:financial"]')!.textContent).toContain('Its own payouts');
+
+      // The agency's TAT: on, own cases; its payouts; the Ministry's Certification tab too.
+      const tat = row('AssessmentAgency').querySelector('[data-cell="AssessmentAgency:tat"]') as HTMLElement;
+      const select = tat.querySelector('select') as HTMLSelectElement;
+      expect(select.disabled).toBe(true);
+      (tat.querySelector('input[type=checkbox]') as HTMLInputElement).click();
       await settle();
-      const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/accounts/MIN1');
-      expect(put.request.body).toMatchObject({ financialTabs: ['certification', 'incentives'] });
-      expect(put.request.body.tatDashboard).toBeUndefined();
-      put.flush({ message: 'Login updated.' });
+      expect(select.disabled).toBe(false);
+      select.value = 'own';
+      select.dispatchEvent(new Event('change'));
+      (row('AssessmentAgency').querySelector('[data-cell="AssessmentAgency:financial"] input') as HTMLInputElement).click();
+      const tabs = [...row('Ministry').querySelectorAll('[data-cell="Ministry:financial"] .dx-chips input')] as HTMLInputElement[];
+      expect(tabs.map((i) => i.checked)).toEqual([false, false, false, true]);
+      tabs[0].click();
       await settle();
-      http.expectOne('/api/staff/accounts').flush(dash);
+      ([...panel.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Save') as HTMLButtonElement).click();
       await settle();
-      // Never set: every tab ticked.
-      [...el.querySelectorAll('button')].filter((b) => b.textContent!.trim() === 'Edit')[1].click();
+      const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/accounts/dashboard-access');
+      const sent = (put.request.body as { types: { type: string; cells: { dashboard: string; on: boolean; chosen: string[] }[] }[] }).types;
+      const of = (t: string, d: string) => sent.find((x) => x.type === t)!.cells.find((c) => c.dashboard === d)!;
+      expect(of('AssessmentAgency', 'tat')).toEqual({ dashboard: 'tat', on: true, chosen: ['own'] });
+      expect(of('AssessmentAgency', 'financial').on).toBe(true);
+      expect(of('Ministry', 'financial')).toEqual({ dashboard: 'financial', on: true, chosen: ['certification', 'incentives'] });
+      expect(of('Ministry', 'tat').on).toBe(false);
+      put.flush({ portal: 'main', dashboards: ['tat'], rows: [] });
       await settle();
-      expect(ticks().map((i) => i.checked)).toEqual([true, true, true, true]);
+      expect(panel.textContent).toContain('Saved.');
     });
 
     it('switches the feedback and ratings of each user type in a side panel (2026-12-11)', async () => {

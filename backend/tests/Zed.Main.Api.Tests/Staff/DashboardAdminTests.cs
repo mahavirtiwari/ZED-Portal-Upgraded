@@ -61,8 +61,10 @@ public sealed class DashboardAdminTests : IDisposable
         Assert.Contains("surveillance:reports", options);
         Assert.Contains("main:incentive-submissions", options);
         Assert.DoesNotContain("consultancy:incentive-submissions", options);
-        // 2026-12-09: the Incentives dashboard, a dashboard tab of the main portal only.
-        Assert.Contains("main:incentives-dashboard", options);
+        // 2026-12-12 (approved Dashboards panel): the TAT, Financial, MIS and Incentives dashboards are given per type there, not on the form.
+        Assert.DoesNotContain("main:incentives-dashboard", options);
+        Assert.DoesNotContain("main:tat-dashboard", options);
+        Assert.DoesNotContain("main:mis-dashboard", options);
         Assert.DoesNotContain("consultancy:incentives-dashboard", options);
 
         var created = await admin.PostAsJsonAsync("/api/staff/accounts", new
@@ -74,8 +76,9 @@ public sealed class DashboardAdminTests : IDisposable
         var save = Assert.Single(_host.Sql.Calls, c => c.Name == StaffAccountsController.SaveScreensSql);
         Assert.Equal("main:dash-registered,surveillance:reports,main:hide-names", FakeSql.Arg(save.Args, "ScreenAccess"));
 
+        // 2026-12-12: a Dashboard Admin may have no screen of its own (only its type's dashboards from the panel).
         var none = await admin.PostAsJsonAsync("/api/staff/accounts", new { userId = "DASH02", roleId = 10, userName = "D", email = "d@zed.test", mobileNo = "9876543210", screens = new[] { "main:hide-names" } });
-        Assert.Equal("Please tick at least one screen for the Dashboard Admin.", await none.ProblemTitle());
+        Assert.True(none.IsSuccessStatusCode, await none.Content.ReadAsStringAsync());
         var bad = await admin.PostAsJsonAsync("/api/staff/accounts", new { userId = "DASH03", roleId = 10, userName = "D", email = "d@zed.test", mobileNo = "9876543210", screens = new[] { "consultancy:incentive-submissions" } });
         Assert.Equal("Please choose the screens from the list.", await bad.ProblemTitle());
     }

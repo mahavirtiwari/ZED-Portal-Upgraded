@@ -17,6 +17,12 @@ public sealed record FinFilter(int? Fy, string? Period, string Measure, string? 
 /// <param name="Tabs">2026-12-11: the module tabs (<see cref="FinancialDashboardTabs"/>) the login may see, or the one tab it opened.</param>
 public sealed record FinScope(IReadOnlyList<string>? States, IReadOnlyList<string> Levels, IReadOnlyList<string> Tabs)
 {
+    /// <summary>2026-12-12 (approved Dashboards panel): an agency's or organisation's user ID: only its own payouts (null = no limit).</summary>
+    public string? Party { get; init; }
+
+    /// <summary>A module the login sees at all (an agency: the payouts only).</summary>
+    public bool Allows(string kind) => Party is null || kind == FinancialDashboardSettings.Payout;
+
     /// <summary>The kinds of module (chart colours) of the tabs.</summary>
     public IReadOnlyList<string> Kinds => FinancialDashboardTabs.KindsOf(Tabs);
 
@@ -139,6 +145,7 @@ public static partial class FinancialDashboardSummary
         {
             if (!kinds.TryGetValue(e.Module, out var kind) || s.Of(e.Module) is not { On: true }) continue;
             if (!scope.Tabs.Contains(FinancialDashboardTabs.Of(e))) continue;
+            if (scope.Party is { } party && (!scope.Allows(kind) || !string.Equals(e.PartyId?.Trim(), party, StringComparison.OrdinalIgnoreCase))) continue;
             if (scope.States is { } states && (e.StateCode is null || !states.Contains(e.StateCode))) continue;
             if (scope.Levels.Count > 0 && (e.Level is null || !scope.Levels.Any(l => Zed.Portal.Features.Staff.Users.LoginScope.BaseLevel(e.Level) is { } b
                 && string.Equals(b, l, StringComparison.OrdinalIgnoreCase)))) continue;
@@ -175,7 +182,7 @@ public static partial class FinancialDashboardSummary
             pending.Sum(p => p.Amount), pending.Count);
 
         var labels = catalogue.ToDictionary(d => d.Key, d => s.Of(d.Key)?.Label ?? d.DefaultLabel);
-        var modules = s.Modules.Where(m => m.On).Select(m => catalogue.FirstOrDefault(d => d.Key == m.Key)).Where(d => d is not null && scope.Shows(d.Key))
+        var modules = s.Modules.Where(m => m.On).Select(m => catalogue.FirstOrDefault(d => d.Key == m.Key)).Where(d => d is not null && scope.Shows(d.Key) && scope.Allows(d.Kind))
             .Where(d => f.Module is null || string.Equals(d!.Key, f.Module, StringComparison.OrdinalIgnoreCase))
             .Select(d => new ModuleBar(d!.Key, labels[d.Key], d.Kind, counted.Where(c => c.Entry.Module == d.Key).Sum(c => c.Amount),
                 counted.Count(c => c.Entry.Module == d.Key), pending.Where(p => p.Entry.Module == d.Key).Sum(p => p.Amount)))

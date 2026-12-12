@@ -22,7 +22,8 @@ namespace Zed.Portal.Features.Incentives.Staff;
 /// Management (DashboardScreens.IncentivesDashboard; NULL ScreenAccess = every screen) reads it too, as the Master Admins do, within
 /// its state scope (ScopeFilter); view only (this controller only reads) and it names no agency or assessor (counts only).
 [Route(IncentivesAdmins.DashboardApi)]
-[StaffRoles(UserRole.MasterAdmin, UserRole.Agency, UserRole.SuperAdmin)]
+// 2026-12-12 (approved Dashboards panel): a Ministry login and an MSME DFO the Admin ticked (their states, ScopeFilter).
+[StaffRoles(UserRole.MasterAdmin, UserRole.Agency, UserRole.SuperAdmin, UserRole.Ministry, UserRole.StateCoordinator)]
 [PortalSystems(PortalSystem.Main)]
 public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore store, ILogger<IncentivesDashboardController> log) : StaffApiController
 {
@@ -83,8 +84,12 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
         string? Agency = null);
 
     /// <summary>2026-12-09: a Dashboard Admin opens it with the "Incentives dashboard" tick (DashboardScreens).</summary>
-    public static bool CanView(ZedUser user) =>
-        user.RoleId != (int)UserRole.SuperAdmin || DashboardScreens.Has(user, PortalSystem.Main, DashboardScreens.IncentivesDashboard);
+    public static bool CanView(ZedUser user) => user.RoleId switch
+    {
+        (int)UserRole.SuperAdmin => DashboardScreens.Has(user, PortalSystem.Main, DashboardScreens.IncentivesDashboard),
+        (int)UserRole.Ministry or (int)UserRole.StateCoordinator => !user.IsSubUser && user.HasSubRole(DashboardTypeAccess.IncentivesSubRole),
+        _ => true,
+    };
 
     /// <summary>The signed-in incentive verification agency's kind ("Desktop" / "Onsite"); null for a Master Admin, "" for another agency.</summary>
     private string? AgencyKind()
@@ -101,7 +106,7 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
         [FromQuery] DateOnly? to, CancellationToken ct)
     {
         if (SchemeReview.Filter(scheme, null, state, from, to, out var problem) is not { } filter) return this.Problem400(problem!);
-        if (IsRole(UserRole.SuperAdmin) && !CanView(CurrentUser)) return StatusCode(StatusCodes.Status403Forbidden);
+        if (!CanView(CurrentUser)) return StatusCode(StatusCodes.Status403Forbidden);
         var kind = AgencyKind();
         // An assessment agency has the certification dashboard (this one is the incentive agencies' and the Master Admins').
         if (kind == "") return StatusCode(StatusCodes.Status403Forbidden);

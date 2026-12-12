@@ -28,10 +28,15 @@ public sealed class ConsultancyMasterAdminTests : IDisposable
 
     public void Dispose() => _host.Dispose();
 
-    private void GiveDashboards(string? access) =>
+    private void GiveDashboards(string? access)
+    {
         _host.Sql.Queries[TatDashboardAccess.AccessSql] = a => FakeSql.Arg(a, "UserId") == "MASTER1" && access is not null
             ? [new { DashboardAccess = access, DashboardStates = (string?)null }]
             : [];
+        // 2026-12-12 (approved Dashboards panel): the Master Admin type's dashboards, started from its logins' ticks.
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.DashboardTypeAccess.StartSql] = _ =>
+            access is null ? [] : [new { RoleId = 7, ScreenAccess = (string?)null, DashboardAccess = access }];
+    }
 
     private async Task<HttpClient> OperationAdminAsync(string permissions, string? agencies)
     {

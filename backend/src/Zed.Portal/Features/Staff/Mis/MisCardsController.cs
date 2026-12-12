@@ -17,7 +17,7 @@ namespace Zed.Portal.Features.Staff.Mis;
 /// An indicator is on one card at most; an indicator on no card is shown as a card of its own.
 /// </summary>
 [Route(MisAccess.TargetsApi + "/cards")]
-[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
+[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin, UserRole.Ministry, UserRole.StateCoordinator)]
 [PortalSystems(PortalSystem.Main)]
 public sealed partial class MisCardsController(ISqlExecutor db, ILogger<MisCardsController> log) : StaffApiController
 {

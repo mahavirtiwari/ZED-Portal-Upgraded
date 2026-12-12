@@ -108,10 +108,12 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
             return this.Problem400("This login is for the incentives on the main ZED portal. Please sign in there.");
         }
         subRoles.AddRange(incentivesOnly);
-        // 2026-12-03 (approved TAT dashboard): a Master Admin / Incentives Master Admin the Admin gave the TAT dashboard.
-        var tatDashboard = await TatDashboard.TatDashboardAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, userId, roleId, log, ct);
-        subRoles.AddRange(tatDashboard);
-        // 2026-12-03 (approved MIS module): the MIS dashboard / targets the Admin gave a Master Admin, and an owner's "My Targets".
+        // 2026-12-12 (approved Dashboards panel, User Management → Dashboards): the TAT, Financial, MIS and Incentives dashboards of the
+        // login's type (a Dashboard Admin's are merged into its screens below).
+        var dashboards = await Users.DashboardTypeAccess.SubRolesAsync(HttpContext.RequestServices, HttpContext.RequestServices.GetRequiredService<PortalHost>().System,
+            roleId, subRoles, false, log, ct);
+        subRoles.AddRange(dashboards);
+        // 2026-12-03 (approved MIS module): an owner's "My Targets".
         var mis = await Mis.MisAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, userId, roleId, false, log, ct);
         subRoles.AddRange(mis);
         // 2026-12-09: the feedback answers / ratings (view only) the Admin gave a Master Admin.
@@ -122,17 +124,18 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
             subRoles.AddRange(Feedback.FeedbackViewAccess.PeopleSubRoles(
                 await HttpContext.RequestServices.GetRequiredService<IPortalSettings>().GetAsync(Feedback.FeedbackViewAccess.PeopleSetting, ct),
                 Feedback.FeedbackViewAccess.PeopleTypeOf(roleId, subRoles, HttpContext.RequestServices.GetRequiredService<PortalHost>().System)));
-        // 2026-12-09 (approved Financial dashboard): the Financial dashboard the Admin gave a Master Admin.
-        var financial = await FinancialDashboard.FinancialDashboardAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, userId, roleId, log, ct);
-        subRoles.AddRange(financial);
 
         await db.ExecuteProcAsync("SP_UPDATE_LOGIN",
             new { UserId = userId, IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(), RoleId = roleId.ToString() }, ct);
 
         var user = new ZedUser(userId, row.Text("UserName"), roleId, row.Text("Email"), row.Text("MobileNo"),
             row.Text("StateCode"), row.Text("DistrictCode"), SubRoles: subRoles,
-            PermissionRoutes: incentivesOnly.Count > 0 ? Users.IncentivesAdmins.Routes(PortalSystem.Main, tatDashboard.Count > 0, [.. Mis.MisAccess.Routes(mis), .. Feedback.FeedbackViewAccess.Routes(feedbackViews), .. FinancialDashboard.FinancialDashboardAccess.Routes(financial)]) : null,
-            Screens: roleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator ? await Users.DashboardAdmins.ScreensAsync(db, userId, log, ct) : null);
+            PermissionRoutes: incentivesOnly.Count > 0 ? Users.IncentivesAdmins.Routes(PortalSystem.Main, dashboards.Contains(TatDashboard.TatDashboardAccess.SubRole),
+                [.. Mis.MisAccess.Routes([.. dashboards, .. mis]), .. Feedback.FeedbackViewAccess.Routes(feedbackViews), .. FinancialDashboard.FinancialDashboardAccess.Routes(dashboards)]) : null,
+            Screens: roleId == (int)UserRole.SuperAdmin
+                ? Users.DashboardTypeAccess.ScreensOf(await Users.DashboardAdmins.ScreensAsync(db, userId, log, ct),
+                    await Users.DashboardTypeAccess.ReadAsync(HttpContext.RequestServices, PortalSystem.Main, log, ct))
+                : roleId == (int)UserRole.StateCoordinator ? await Users.DashboardAdmins.ScreensAsync(db, userId, log, ct) : null);
         await HttpContext.SignInZedUserAsync(user);
         return CurrentUserResponse.From(user);
     }
@@ -237,14 +240,12 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         if (incentivesOnly.Count > 0 && HttpContext.RequestServices.GetRequiredService<PortalHost>().System != PortalSystem.Main)
             return this.Problem400("This login is for the incentives on the main ZED portal. Please sign in there.");
         subRoles.AddRange(incentivesOnly);
-        // 2026-12-03: the owner's TAT dashboard, which it can pass on (the "TAT dashboard" screen of the Operation Admins' catalogue).
-        subRoles.AddRange(await TatDashboard.TatDashboardAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, ownerId, roleId, log, ct));
-        // 2026-12-03: the owner's MIS dashboard / targets, which it can pass on (never its own "My Targets").
-        subRoles.AddRange(await Mis.MisAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, ownerId, roleId, true, log, ct));
+        // 2026-12-12 (approved Dashboards panel): the owner's type's TAT, Financial and MIS dashboards, which it can pass on (the screens of
+        // the Operation Admins' catalogue); an agency's sub-users get none.
+        subRoles.AddRange(await Users.DashboardTypeAccess.SubRolesAsync(HttpContext.RequestServices, HttpContext.RequestServices.GetRequiredService<PortalHost>().System,
+            roleId, subRoles, true, log, ct));
         // 2026-12-09: the owner's feedback answers / ratings views, which it can pass on.
         subRoles.AddRange(await Feedback.FeedbackViewAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, ownerId, roleId, log, ct));
-        // 2026-12-09: the owner's Financial dashboard, which it can pass on.
-        subRoles.AddRange(await FinancialDashboard.FinancialDashboardAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, ownerId, roleId, log, ct));
         var routes = SubUserPermissions.Granted(sub.Permissions, roleId, subRoles, HttpContext.RequestServices.GetRequiredService<PortalHost>().System)
             .SelectMany(p => p.Routes).Distinct().ToList();
         if (incentivesOnly.Count > 0) routes.Insert(0, Users.IncentivesAdmins.DashboardRoute);

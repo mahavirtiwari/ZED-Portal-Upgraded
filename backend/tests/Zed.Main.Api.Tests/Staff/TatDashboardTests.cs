@@ -33,6 +33,8 @@ public sealed class TatDashboardTests : IDisposable
             ? [new { DashboardAccess = _masterAccess, DashboardStates = _masterStates }]
             : [new { DashboardAccess = (string?)null, DashboardStates = (string?)null }];
         q[DashboardAdmins.ScreensSql] = _ => [new { ScreenAccess = _superScreens }];
+        // 2026-12-12 (approved Dashboards panel): the dashboards come from the login types; the panel starts from the logins' own ticks.
+        q[DashboardTypeAccess.StartSql] = _ => [new { RoleId = 7, ScreenAccess = _masterScreenAccess, DashboardAccess = _masterAccess }, new { RoleId = 10, ScreenAccess = _superScreens, DashboardAccess = (string?)null }];
         q[IncentivesAdmins.ScreenAccessSql] = _ => [new IncentivesAdmins.ScreenRow(_masterScreenAccess)];
         // Main: one desktop case with its assessor (late), one site NC waiting on the unit, one certified within the end-to-end TAT.
         q[TatStore.StatusDaysSql] = _ => [new { Certification = "Silver", StatusCode = "3", Days = 5 }, new { Certification = "Silver", StatusCode = "14", Days = 30 }];
@@ -300,6 +302,53 @@ public sealed class TatDashboardTests : IDisposable
         Assert.All(cases.GetProperty("rows").EnumerateArray(), x => Assert.Equal(JsonValueKind.Null, x.GetProperty("ownerName").ValueKind));
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url + "/cases?ownerId=ASR1")).StatusCode);
     }
+
+    [Fact]
+    public async Task Agencies_and_assessors_given_their_type_see_their_team_or_own_cases()
+    {
+        // 2026-12-12 (approved Dashboards panel): AGENCY1's two open cases (one with its assessor), and another agency's.
+        string? ticks = null;
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+            ticks is null ? [] : [new { SettingKey = DashboardTypeAccess.Setting, SettingValue = ticks }];
+        _host.Sql.Queries[TatDashboardData.CasesSql(PortalSystem.Main)] = _ =>
+        [
+            new { Id = 1L, ZedId = "ZEDM1", Certification = "Silver", CertificationStatus = 3, CertificationStatusDate = DateTime.Now.AddDays(-12), CreatedDate = DateTime.Now.AddDays(-40),
+                  CertificationBodyUserId = "AGENCY1", DesktopAssessorId = "ASSESSOR1", StateCode = "9", StateName = "UTTAR PRADESH", UnitName = "Acme Unit",
+                  ApplicationReceived = DateTime.Now.AddDays(-40), BasicInfoStatus = DateTime.Now.AddDays(-35) },
+            new { Id = 2L, ZedId = "ZEDM2", Certification = "Silver", CertificationStatus = 14, CertificationStatusDate = DateTime.Now.AddDays(-3), CreatedDate = DateTime.Now.AddDays(-60),
+                  CertificationBodyUserId = "AGENCY1", SiteAssessorId = "ASR2", NcCount = 1, NcRoundStatus = 1, StateCode = "27", StateName = "MAHARASHTRA",
+                  ApplicationReceived = DateTime.Now.AddDays(-60), BasicInfoStatus = DateTime.Now.AddDays(-58) },
+            new { Id = 5L, ZedId = "ZEDM5", Certification = "Silver", CertificationStatus = 3, CertificationStatusDate = DateTime.Now.AddDays(-2), CreatedDate = DateTime.Now.AddDays(-20),
+                  CertificationBodyUserId = "AGENCY2", DesktopAssessorId = "ASR9", StateCode = "9", StateName = "UTTAR PRADESH",
+                  ApplicationReceived = DateTime.Now.AddDays(-20), BasicInfoStatus = DateTime.Now.AddDays(-19) },
+        ];
+        static int Open(JsonElement json) => json.GetProperty("summary").GetProperty("modules").EnumerateArray()
+            .Single(m => m.GetProperty("module").GetString() == "Assessment").GetProperty("open").GetInt32();
+
+        // Not ticked: neither opens it.
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await UsersMastersLogin.SignInAsync(_host, "AGENCY1")).GetAsync(Url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1")).GetAsync(Url)).StatusCode);
+
+        ticks = "AssessmentAgency:tat=team,Assessor:tat";
+        await ForgetSettingsAsync();
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Contains(TatDashboardAccess.SubRole, JsonDocument.Parse(await agency.GetStringAsync("/api/auth/me")).RootElement.ToString());
+        Assert.Equal(2, Open(JsonDocument.Parse(await agency.GetStringAsync(Url)).RootElement));
+        var assessor = await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1");
+        Assert.Equal(1, Open(JsonDocument.Parse(await assessor.GetStringAsync(Url)).RootElement));
+        var rows = JsonDocument.Parse(await assessor.GetStringAsync(Url + "/cases?kind=open")).RootElement.GetProperty("rows").EnumerateArray();
+        Assert.Equal(["ZEDM1"], rows.Select(r => r.GetProperty("zedId").GetString()));
+
+        // "Own cases": only the open cases waiting on the agency itself (neither is), read live.
+        ticks = "AssessmentAgency:tat=own,Assessor:tat";
+        await ForgetSettingsAsync();
+        Assert.Equal(0, Open(JsonDocument.Parse(await agency.GetStringAsync(Url)).RootElement));
+    }
+
+    /// <summary>Empties the settings' 30-second cache.</summary>
+    private Task ForgetSettingsAsync() =>
+        Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Zed.Core.Data.IPortalSettings>(_host.Services)
+            .SetAsync("Test.Unused", null, "TEST");
 
     [Fact]
     public async Task Other_staff_cannot_open_it()

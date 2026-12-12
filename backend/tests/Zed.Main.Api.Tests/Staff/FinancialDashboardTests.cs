@@ -49,6 +49,12 @@ public sealed class FinancialDashboardTests : IDisposable
         };
         q[DashboardAdmins.ScreensSql] = _ => [new { ScreenAccess = _superScreens }];
         q[IncentivesAdmins.ScreenAccessSql] = _ => [new IncentivesAdmins.ScreenRow(_masterScreenAccess)];
+        // 2026-12-12 (approved Dashboards panel): the dashboards come from the login types; the panel starts from the logins' own ticks.
+        q[DashboardTypeAccess.StartSql] = _ =>
+        [
+            new { RoleId = 7, ScreenAccess = _masterScreenAccess, DashboardAccess = _masterAccess }, new { RoleId = 8, ScreenAccess = (string?)null, DashboardAccess = _ministryAccess },
+            new { RoleId = 10, ScreenAccess = _superScreens, DashboardAccess = (string?)null },
+        ];
         q["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
             _settings.Select(kv => (object)new Zed.Core.Data.PortalSettings.SettingRow(kv.Key, kv.Value)).ToList();
         q[SchemeStore.AllSql] = _ =>
@@ -171,6 +177,18 @@ public sealed class FinancialDashboardTests : IDisposable
         // A filter: the module, the state.
         Assert.Equal(40000, S.Build(Set(), Catalogue, Defaults(), F(module: Fa), All, Now).Cards.Total);
         Assert.Equal(20000, S.Build(Set(), Catalogue, Defaults(), F(state: "27"), All, Now).Cards.Total);
+    }
+
+    [Fact]
+    public void An_agency_sees_only_its_own_payouts()
+    {
+        // 2026-12-12 (approved Dashboards panel): an agency given the Financial dashboard: its own payouts, nothing of the subsidies.
+        var payouts = Defaults(change: m => m.Key == PayoutAgency ? m with { On = true } : m);
+        var mine = S.Build(Set(), Catalogue, payouts, F(measure: "sanctioned"), new FinScope(null, [], [Tabs.Certification]) { Party = "AGY1" }, Now);
+        Assert.Equal((0m, 5000m), (mine.Cards.Total, mine.Cards.Payouts));
+        Assert.All(mine.Modules, m => Assert.Equal(PayoutAgency, m.Key));
+        var other = S.Build(Set(), Catalogue, payouts, F(measure: "sanctioned"), new FinScope(null, [], [Tabs.Certification]) { Party = "AGY2" }, Now);
+        Assert.Equal(0m, other.Cards.Payouts);
     }
 
     [Fact]
@@ -506,11 +524,16 @@ public sealed class FinancialDashboardTests : IDisposable
         Assert.Equal([Tabs.Handholding, Tabs.Incentives], FinancialDashboardAccess.Tabs(User((int)UserRole.SuperAdmin,
             screens: "main:financial-incentives,main:financial-handholding"), PortalSystem.Main));
         Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.SuperAdmin, screens: "main:reports"), PortalSystem.Main));
-        // Ministry and MSME DFO: their ticks (never set = every tab; none ticked = none).
-        Assert.Equal(Tabs.All, FinancialDashboardAccess.Tabs(User((int)UserRole.Ministry), PortalSystem.Main));
-        Assert.Equal([Tabs.Surveillance], FinancialDashboardAccess.Tabs(User((int)UserRole.StateCoordinator), PortalSystem.Main, "main:financial-surveillance"));
-        Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.Ministry), PortalSystem.Main, Tabs.StoredNone));
+        // Ministry and MSME DFO: their type's tabs (2026-12-12, the Dashboards panel), with the sign-in's sub-role.
+        var given = new[] { FinancialDashboardAccess.SubRole };
+        Assert.Equal(Tabs.All, FinancialDashboardAccess.Tabs(User((int)UserRole.Ministry, given), PortalSystem.Main));
+        Assert.Equal([Tabs.Surveillance], FinancialDashboardAccess.Tabs(User((int)UserRole.StateCoordinator, given), PortalSystem.Main, "main:financial-surveillance"));
+        Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.Ministry, given), PortalSystem.Main, Tabs.StoredNone));
+        Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.Ministry), PortalSystem.Main));
+        // An agency given its type's Financial dashboard: its own module's tab (its payouts).
         Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.Agency), PortalSystem.Main));
+        Assert.Equal([Tabs.Certification], FinancialDashboardAccess.Tabs(User((int)UserRole.Agency, given), PortalSystem.Main));
+        Assert.Equal([Tabs.Handholding], FinancialDashboardAccess.Tabs(User((int)UserRole.Agency, given), PortalSystem.Consultancy));
 
         Assert.Equal("main:financial-certification,main:financial-incentives", Tabs.ToStored(["incentives", " Certification ", "nonsense"]));
         Assert.Equal(Tabs.StoredNone, Tabs.ToStored([]));

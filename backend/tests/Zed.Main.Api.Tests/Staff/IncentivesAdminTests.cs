@@ -175,6 +175,8 @@ public sealed class IncentivesAdminTests : IDisposable
         // 2026-12-09 (the user: "Incentive dashboard is missing"): the "Incentives dashboard" tick of a Dashboard Admin (RoleId 10).
         var ticks = "main:dash-registered,main:incentives-dashboard";
         _host.Sql.Queries[DashboardAdmins.ScreensSql] = args => FakeSql.Arg(args, "UserId") == "SUPER1" ? [new DashboardAdmins.ScreensRow(ticks)] : [];
+        // 2026-12-12 (approved Dashboards panel): the Dashboard Admin type's dashboards, started from its logins' screens.
+        _host.Sql.Queries[DashboardTypeAccess.StartSql] = _ => [new { RoleId = 10, ScreenAccess = ticks, DashboardAccess = (string?)null }];
         var dash = await UsersMastersLogin.SignInAsync(_host, "SUPER1");
         var me = await dash.GetFromJsonAsync<JsonElement>("/api/auth/me");
         Assert.Contains(IncentivesAdmins.DashboardRoute, me.GetProperty("permissionRoutes").EnumerateArray().Select(s => s.GetString()));

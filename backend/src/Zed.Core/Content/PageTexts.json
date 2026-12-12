@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12536,
+  "count": 12582,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -71737,8 +71737,7 @@
       "pageName": "Fin dashboard",
       "placeholders": [],
       "files": [
-        "staff/financial-dashboard/financial-dashboard.api.ts",
-        "staff/user-management/accounts.ts"
+        "staff/financial-dashboard/financial-dashboard.api.ts"
       ]
     },
     {
@@ -71750,8 +71749,7 @@
       "pageName": "Fin dashboard",
       "placeholders": [],
       "files": [
-        "staff/financial-dashboard/financial-dashboard.api.ts",
-        "staff/user-management/accounts.ts"
+        "staff/financial-dashboard/financial-dashboard.api.ts"
       ]
     },
     {
@@ -71763,8 +71761,7 @@
       "pageName": "Fin dashboard",
       "placeholders": [],
       "files": [
-        "staff/financial-dashboard/financial-dashboard.api.ts",
-        "staff/user-management/accounts.ts"
+        "staff/financial-dashboard/financial-dashboard.api.ts"
       ]
     },
     {
@@ -71776,8 +71773,7 @@
       "pageName": "Fin dashboard",
       "placeholders": [],
       "files": [
-        "staff/financial-dashboard/financial-dashboard.api.ts",
-        "staff/user-management/accounts.ts"
+        "staff/financial-dashboard/financial-dashboard.api.ts"
       ]
     },
     {
@@ -153629,6 +153625,666 @@
       ]
     },
     {
+      "key": "staff.userManagement.dashboardAccess.always",
+      "standard": "Always (its home page)",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.button",
+      "standard": "Dashboards",
+      "kind": "button",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.close",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.colType",
+      "standard": "User type",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.dash.financial",
+      "standard": "Financial",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.dash.incentives",
+      "standard": "Incentives",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.dash.mis",
+      "standard": "MIS",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.dash.tat",
+      "standard": "TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.dashSub.financial",
+      "standard": "Subsidies and payouts",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.dashSub.incentives",
+      "standard": "Scheme dashboard",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.dashSub.mis",
+      "standard": "Targets and progress",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.dashSub.tat",
+      "standard": "Delays of the cases in reach",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.groupAdmin",
+      "standard": "Admin logins",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.groupAgencies",
+      "standard": "Agencies and their people",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.groupOrganisations",
+      "standard": "Organisations and their people",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.legend",
+      "standard": "s own payouts. MIS is view only unless \"View and edit targets\" is chosen. Unit names are shown in full on every dashboard.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.loading",
+      "standard": "Loading…",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.mainNote",
+      "standard": "Ministry, MSME DFO and Dashboard Admin logins work on ZED Certification: set their dashboards on its panel, for every module.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.module.all",
+      "standard": "Every module",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.module.certification",
+      "standard": "Certification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.module.handholding",
+      "standard": "Handholding",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.module.incentives",
+      "standard": "Incentives",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.module.surveillance",
+      "standard": "Surveillance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.none",
+      "standard": "Not for this type",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.note",
+      "standard": "For every login of the type on this portal. The Admin always has every dashboard.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.option.edit",
+      "standard": "View and edit targets",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.option.own",
+      "standard": "Own cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.option.team",
+      "standard": "Whole team",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.option.view",
+      "standard": "View only",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.reach.allIndia",
+      "standard": "All India",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.reach.ownState",
+      "standard": "each its own state",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.reach.self",
+      "standard": "only itself",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.reach.states",
+      "standard": "its states",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.reach.team",
+      "standard": "itself and its team",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.save",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.saved",
+      "standard": "Saved. Logins see the change in their menu when they sign in next.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.sub",
+      "standard": "Who opens which dashboard, and what it shows them, by user type",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.tab.certification",
+      "standard": "Certification",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.tab.handholding",
+      "standard": "Handholding",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.tab.incentives",
+      "standard": "Incentives",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.tab.surveillance",
+      "standard": "Surveillance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.title",
+      "standard": "Dashboards",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.type.dashboardAdmin",
+      "standard": "Dashboard Admin",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.type.dfo",
+      "standard": "MSME DFO",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.type.incentivesMasterAdmin",
+      "standard": "Incentives Master Admin",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.type.masterAdmin",
+      "standard": "Master Admin",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.type.ministry",
+      "standard": "Ministry",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.what.allIndia",
+      "standard": "All India",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.what.certification",
+      "standard": "Certification tab",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.what.handholding",
+      "standard": "Handholding tab",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.what.incentives",
+      "standard": "Incentives tab",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.what.ownState",
+      "standard": "Its state",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.what.payouts",
+      "standard": "Its own payouts",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.what.states",
+      "standard": "Its states",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.dashboardAccess.what.surveillance",
+      "standard": "Surveillance tab",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/dashboard-access.ts"
+      ]
+    },
+    {
       "key": "staff.userManagement.empty",
       "standard": "No logins yet.",
       "kind": "note",
@@ -153877,6 +154533,7 @@
       "pageName": "User management",
       "placeholders": [],
       "files": [
+        "staff/user-management/dashboard-access.ts",
         "staff/user-management/feedback-access.ts"
       ]
     },
@@ -153889,6 +154546,7 @@
       "pageName": "User management",
       "placeholders": [],
       "files": [
+        "staff/user-management/dashboard-access.ts",
         "staff/user-management/feedback-access.ts"
       ]
     },
@@ -153901,6 +154559,7 @@
       "pageName": "User management",
       "placeholders": [],
       "files": [
+        "staff/user-management/dashboard-access.ts",
         "staff/user-management/feedback-access.ts"
       ]
     },
@@ -153913,6 +154572,7 @@
       "pageName": "User management",
       "placeholders": [],
       "files": [
+        "staff/user-management/dashboard-access.ts",
         "staff/user-management/feedback-access.ts"
       ]
     },
@@ -153925,6 +154585,7 @@
       "pageName": "User management",
       "placeholders": [],
       "files": [
+        "staff/user-management/dashboard-access.ts",
         "staff/user-management/feedback-access.ts"
       ]
     },
@@ -153937,6 +154598,7 @@
       "pageName": "User management",
       "placeholders": [],
       "files": [
+        "staff/user-management/dashboard-access.ts",
         "staff/user-management/feedback-access.ts"
       ]
     },
@@ -153949,6 +154611,7 @@
       "pageName": "User management",
       "placeholders": [],
       "files": [
+        "staff/user-management/dashboard-access.ts",
         "staff/user-management/feedback-access.ts"
       ]
     },
@@ -153961,6 +154624,7 @@
       "pageName": "User management",
       "placeholders": [],
       "files": [
+        "staff/user-management/dashboard-access.ts",
         "staff/user-management/feedback-access.ts"
       ]
     },
@@ -154075,6 +154739,18 @@
     {
       "key": "staff.userManagement.form.dashboardsNote",
       "standard": "The dashboards show only these states' cases, within the login's own scope. The Operation Admins it gives the TAT or MIS dashboard see the same.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.form.dashboardsPanelNote",
+      "standard": "The TAT, Financial, MIS and Incentives dashboards are given to every login of a type: use the Dashboards button at the top of this page.",
       "kind": "note",
       "portal": "staff",
       "page": "userManagement",
@@ -154221,104 +154897,8 @@
       ]
     },
     {
-      "key": "staff.userManagement.form.financialLabel",
-      "standard": "Financial dashboard",
-      "kind": "label",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.financialTabsLabel",
-      "standard": "Financial dashboard tabs",
-      "kind": "label",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.financialTabsNote",
-      "standard": "None ticked = no Financial dashboard",
-      "kind": "note",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.financialTabsScopeNote",
-      "standard": "The Financial dashboard shows only the login's own states. A change applies at the user's next sign-in.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.financialTick",
-      "standard": "Can open the Financial dashboard (its own module)",
-      "kind": "label",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
       "key": "staff.userManagement.form.levelsLabel",
       "standard": "Certification levels",
-      "kind": "label",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.misDashboardTick",
-      "standard": "Can open the MIS dashboard",
-      "kind": "label",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.misEditTick",
-      "standard": "Can edit the MIS targets",
-      "kind": "label",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.misLabel",
-      "standard": "MIS dashboard",
       "kind": "label",
       "portal": "staff",
       "page": "userManagement",
@@ -154572,30 +155152,6 @@
       "key": "staff.userManagement.form.statesNote",
       "standard": "At least one",
       "kind": "note",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.tatDashboardLabel",
-      "standard": "TAT dashboard",
-      "kind": "label",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.form.tatDashboardTick",
-      "standard": "Can open the TAT dashboard",
-      "kind": "label",
       "portal": "staff",
       "page": "userManagement",
       "pageName": "User management",

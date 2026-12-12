@@ -14,7 +14,7 @@ namespace Zed.Portal.Features.Staff.Mis;
 /// monthly e-mail link (<see cref="MisLinkController"/>). See <see cref="MisMeetings"/>.
 /// </summary>
 [Route(MisAccess.MeetingsApi)]
-[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
+[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin, UserRole.Ministry, UserRole.StateCoordinator)]
 // 2026-12-06: read on the Consultancy portal too (its Master Admin's MIS dashboard, from the main database); the changes stay on main (CanEdit).
 // 2026-12-06 (Surveillance audit): and on the Surveillance portal.
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]

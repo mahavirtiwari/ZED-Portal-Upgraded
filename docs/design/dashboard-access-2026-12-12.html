@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Design · Dashboards panel in User Management (2026-12-12)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: #17373b; background: #eef3f3; font-size: 14px; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 24px; }
+  .note { background: #fff8e6; border: 1px solid #f0d99a; border-radius: 10px; padding: 12px 16px; line-height: 1.55; margin: 0 0 18px; }
+  .note b { color: #6b4a00; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 760px; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,.12); min-height: 760px; }
+  .page { background: #7f8f8f; padding: 26px 30px; color: #fff; }
+  .page h1 { font-size: 26px; margin: 0 0 6px; color: #e9f2f2; }
+  .page p { margin: 0 0 18px; color: #dbe6e6; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { border: 0; border-radius: 8px; padding: 9px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+  .btn.dark { background: #1d4a4e; color: #fff; }
+  .btn.ghost { background: #c9d6d6; color: #1d4a4e; }
+  .btn.ring { outline: 3px solid #ffd54a; outline-offset: 2px; }
+  .portal { display: flex; gap: 8px; margin: 18px 0 0; align-items: center; }
+  .portal span { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: #dbe6e6; margin-right: 6px; }
+  .drawer { background: #fff; display: flex; flex-direction: column; }
+  .dh { padding: 26px 28px 14px; border-bottom: 1px solid #e3ecec; position: relative; }
+  .dh h2 { margin: 0; font-size: 22px; }
+  .dh small { display: block; margin-top: 6px; font-size: 14px; color: #5c7072; }
+  .x { position: absolute; right: 24px; top: 24px; width: 38px; height: 38px; border-radius: 8px; background: #eef4f4; display: grid; place-items: center; font-size: 18px; }
+  .db { padding: 16px 28px; flex: 1; }
+  .db p { margin: 0 0 12px; color: #3d5559; font-size: 13.5px; line-height: 1.5; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+  .tabs button { border: 1px solid #cfdede; background: #fff; border-radius: 16px; padding: 5px 14px; font: inherit; font-size: 13px; font-weight: 600; color: #23474a; cursor: pointer; }
+  .tabs button.on { background: #24666b; border-color: #24666b; color: #fff; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #dbe6e6; border-radius: 12px; overflow: hidden; }
+  th { background: #24666b; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 12px 10px; text-align: center; vertical-align: bottom; }
+  th:first-child { text-align: left; padding-left: 16px; }
+  th small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11px; opacity: .9; margin-top: 3px; }
+  td { border-top: 1px solid #e6eeee; padding: 12px 10px; text-align: center; vertical-align: top; }
+  td:first-child { text-align: left; padding-left: 16px; }
+  td b { font-size: 15px; }
+  td small { display: block; color: #5f6f70; font-size: 12px; margin-top: 3px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .cb { width: 18px; height: 18px; border: 1.5px solid #8aa1a3; border-radius: 4px; display: inline-block; }
+  .cb.on { background: #24666b; border-color: #24666b; position: relative; }
+  .cb.on::after { content: "✓"; color: #fff; font-size: 13px; position: absolute; left: 3px; top: -2px; }
+  select { font: inherit; font-size: 12px; border: 1px solid #c9d8d9; border-radius: 6px; padding: 3px 4px; color: #17373b; background: #fff; max-width: 118px; }
+  select:disabled { color: #9aabac; background: #f3f6f6; }
+  .na { color: #9aabac; font-size: 12px; }
+  .df { padding: 16px 28px; border-top: 1px solid #e3ecec; display: flex; gap: 8px; }
+  .legend { margin-top: 14px; font-size: 13px; color: #3d5559; line-height: 1.6; }
+  .legend b { color: #17373b; }
+  .q { margin-top: 18px; background: #fff; border: 1px solid #dbe6e6; border-radius: 12px; padding: 14px 18px; line-height: 1.6; }
+  .q h3 { margin: 0 0 8px; font-size: 16px; }
+  .q ol { margin: 0; padding-left: 20px; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="note"><b>Dashboards panel (design, 2026-12-12).</b> In Admin → User Management, a "Dashboards" button next to "Feedback and ratings" opens this side panel for the chosen portal.
+    One row per user type: the admin logins (Master Admin, Ministry, MSME DFO, Dashboard Admin) and the agencies and their people. One column per dashboard of that portal. A tick lets every login of that type open the dashboard;
+    the box under it says <b>what</b> it sees. An agency or organisation can see its own cases or its whole team's; an assessor or consultant only its own.
+    The admin logins no longer get dashboards on their login form: this panel decides for every login of the type. Use the portal chips below to see each portal.</p>
+
+  <div class="stage">
+    <div class="page">
+      <h1>User Management</h1>
+      <p>Master Admin, Ministry, MSME DFO and dashboard logins; the password is generated and e-mailed to the user.</p>
+      <div class="btns"><button class="btn dark">+ Add login</button><button class="btn ghost">Feedback and ratings</button><button class="btn ghost ring">Dashboards</button></div>
+      <div class="portal"><span>PORTAL</span>
+        <button class="btn dark" data-p="main" onclick="show('main')">ZED Certification</button>
+        <button class="btn ghost" data-p="cons" onclick="show('cons')">Consultancy</button>
+        <button class="btn ghost" data-p="surv" onclick="show('surv')">Surveillance</button>
+      </div>
+    </div>
+
+    <aside class="drawer">
+      <div class="dh"><h2>Dashboards</h2><small>Who opens which dashboard, and what it shows them, by user type</small><span class="x">✕</span></div>
+      <div class="db">
+        <p>For every login of the type on this portal. The Admin always has every dashboard.</p>
+
+        <table id="grid"></table>
+
+        <div class="legend">
+          <b>What each tick opens:</b> TAT shows the delays of the cases in the login's reach; Financial shows only the tabs given, read only;
+          MIS is view only unless "View and edit targets" is chosen (targets are edited on ZED Certification only); Incentives is the scheme dashboard.
+          The box under a tick is greyed until the tick is on. Unit names are shown in full on every dashboard. A login sees the change in its menu when it signs in next.
+        </div>
+      </div>
+      <div class="df"><button class="btn dark">Close</button><button class="btn dark">Save</button></div>
+    </aside>
+  </div>
+
+  <div class="q">
+    <h3>What changes, and one choice to confirm</h3>
+    <ol>
+      <li><b>Admin logins in the panel (your "yes").</b> Master Admin, Incentives Master Admin, Ministry, MSME DFO and Dashboard Admin get their dashboards from this panel, per type.
+        The dashboard ticks (TAT, Financial tabs, MIS, Edit targets) leave their login forms. Their other screens, their states and "Hide agency and assessor names" stay on the form.</li>
+      <li><b>No MIS for agencies and their people (your answer).</b> Assessment agencies, assessors, consultant organisations, consultants, incentive agencies and verification officers have no MIS column.</li>
+      <li><b>Unit names in full (your answer)</b> on every dashboard, also for agencies and their people.</li>
+      <li><b>Incentives dashboard.</b> It stays the home page of the Incentives Master Admin and the incentive agencies, so those rows show it as always on.</li>
+      <li><b>To confirm: the starting ticks.</b> Today each Master Admin, Ministry, DFO and Dashboard Admin login has its own ticks. Recommended: the panel starts with a type ticked where
+        <i>any</i> login of that type has it today, so nobody loses a dashboard on the day of the change; you then untick in the panel what a type should not have.
+        The other way is to start with everything off for those types and tick them yourself.</li>
+    </ol>
+  </div>
+<script>
+  const T = { tat: 'TAT<small>Delays of the cases in reach</small>', fin: 'Financial<small>Payouts and invoices</small>', mis: 'MIS<small>Targets and progress</small>', inc: 'Incentives<small>Scheme dashboard</small>' };
+  const sel = (opts, on) => '<select' + (on ? '' : ' disabled') + '>' + opts.map((o) => '<option>' + o + '</option>').join('') + '</select>';
+  const chips = (list, on) => '<span style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:150px">' + list.map((c, i) => '<label style="font-size:12px;display:flex;gap:3px;align-items:center;white-space:nowrap;color:' + (on ? '#17373b' : '#9aabac') + '"><span class="cb' + (on && i < 2 ? ' on' : '') + '" style="width:14px;height:14px"></span>' + c + '</label>').join('') + '</span>';
+  const cell = (on, what) => '<td><div class="cell"><span class="cb' + (on ? ' on' : '') + '"></span>' + what(on) + '</div></td>';
+  const na = (text) => '<td><span class="na">' + (text || 'Not for this type') + '</span></td>';
+  const always = '<td><div class="cell"><span class="cb on" style="opacity:.55"></span><small class="na">Always (its home page)</small></div></td>';
+  const four = ['Certification', 'Handholding', 'Surveillance', 'Incentives'];
+  const misW = (edit) => (on) => sel(edit ? ['View only', 'View and edit targets'] : ['View only'], on && edit);
+  const P = {
+    main: { cols: ['tat', 'fin', 'mis', 'inc'], groups: [
+      ['Admin logins', [
+        ['Master Admin', 'Certification · its states', [cell(true, (o) => sel(['Its states'], false)), cell(true, (o) => '<small class="na">Certification tab</small>'), cell(true, misW(true)), na()]],
+        ['Incentives Master Admin', 'Incentives · its states', [cell(true, (o) => sel(['Its states'], false)), cell(true, (o) => '<small class="na">Incentives tab</small>'), cell(false, misW(true)), always]],
+        ['Ministry', 'All India', [cell(false, (o) => sel(['All India'], false)), cell(true, (o) => chips(four, o)), cell(false, misW(false)), cell(false, (o) => sel(['All India'], false))]],
+        ['MSME DFO', 'Each its own state', [cell(false, (o) => sel(['Its state'], false)), cell(true, (o) => chips(four, o)), cell(false, misW(false)), cell(false, (o) => sel(['Its state'], false))]],
+        ['Dashboard Admin', 'Its states', [cell(true, (o) => sel(['Its states'], false)), cell(true, (o) => chips(four, o)), cell(true, misW(true)), cell(true, (o) => sel(['Its states'], false))]],
+      ]],
+      ['Agencies and their people', [
+        ['Assessment agencies', 'Certification · itself and its team', [cell(true, (o) => sel(['Whole team', 'Own cases'], o)), cell(true, (o) => sel(['Whole team', 'Own cases'], o)), na(), na()]],
+        ['Assessors', 'Certification · only itself', [cell(true, (o) => sel(['Own cases'], false)), cell(false, (o) => sel(['Own cases'], false)), na(), na()]],
+        ['Incentive agencies', 'Incentives · itself and its team', [cell(false, (o) => sel(['Whole team', 'Own cases'], o)), cell(true, (o) => sel(['Whole team', 'Own cases'], o)), na(), always]],
+        ['Verification officers', 'Incentives · only itself', [cell(false, (o) => sel(['Own cases'], false)), cell(false, (o) => sel(['Own cases'], false)), na(), always]],
+      ]],
+    ] },
+    cons: { cols: ['tat', 'fin', 'mis'], groups: [
+      ['Admin logins', [
+        ['Master Admin', 'Handholding · its states', [cell(true, (o) => sel(['Its states'], false)), cell(true, (o) => '<small class="na">Handholding tab</small>'), cell(false, misW(false))]],
+        ['Ministry', 'All India', [cell(false, (o) => sel(['All India'], false)), cell(true, (o) => '<small class="na">Handholding tab</small>'), cell(false, misW(false))]],
+        ['MSME DFO', 'Each its own state', [cell(false, (o) => sel(['Its state'], false)), cell(false, (o) => '<small class="na">Handholding tab</small>'), cell(false, misW(false))]],
+        ['Dashboard Admin', 'Its states', [cell(false, (o) => sel(['Its states'], false)), cell(false, (o) => '<small class="na">Handholding tab</small>'), cell(false, misW(false))]],
+      ]],
+      ['Organisations and their people', [
+        ['Consultant organisations', 'Handholding · itself and its team', [cell(true, (o) => sel(['Whole team', 'Own cases'], o)), cell(true, (o) => sel(['Whole team', 'Own cases'], o)), na()]],
+        ['Consultants', 'Handholding · only itself', [cell(true, (o) => sel(['Own cases'], false)), cell(false, (o) => sel(['Own cases'], false)), na()]],
+      ]],
+    ] },
+    surv: { cols: ['tat', 'fin', 'mis'], groups: [
+      ['Admin logins', [
+        ['Master Admin', 'Surveillance · its states', [cell(true, (o) => sel(['Its states'], false)), cell(true, (o) => '<small class="na">Surveillance tab</small>'), cell(false, misW(false))]],
+        ['Ministry', 'All India', [cell(false, (o) => sel(['All India'], false)), cell(true, (o) => '<small class="na">Surveillance tab</small>'), cell(false, misW(false))]],
+        ['MSME DFO', 'Each its own state', [cell(false, (o) => sel(['Its state'], false)), cell(false, (o) => '<small class="na">Surveillance tab</small>'), cell(false, misW(false))]],
+        ['Dashboard Admin', 'Its states', [cell(false, (o) => sel(['Its states'], false)), cell(false, (o) => '<small class="na">Surveillance tab</small>'), cell(false, misW(false))]],
+      ]],
+      ['Agencies and their people', [
+        ['Surveillance agencies', 'Surveillance · itself and its team', [cell(true, (o) => sel(['Whole team', 'Own cases'], o)), cell(false, (o) => sel(['Whole team', 'Own cases'], o)), na()]],
+        ['Surveillance assessors', 'Surveillance · only itself', [cell(false, (o) => sel(['Own cases'], false)), cell(false, (o) => sel(['Own cases'], false)), na()]],
+      ]],
+    ] },
+  };
+  function show(p) {
+    const d = P[p];
+    let h = '<thead><tr><th>User type</th>' + d.cols.map((c) => '<th>' + T[c] + '</th>').join('') + '</tr></thead><tbody>';
+    for (const [g, rows] of d.groups) {
+      h += '<tr><td colspan="' + (d.cols.length + 1) + '" style="background:#e3f1f1;color:#1d5257;font-weight:700;font-size:13px;padding:8px 16px">' + g + '</td></tr>';
+      for (const [name, sub, cells] of rows) h += '<tr><td><b>' + name + '</b><small>' + sub + '</small></td>' + cells.join('') + '</tr>';
+    }
+    document.getElementById('grid').innerHTML = h + '</tbody>';
+    for (const b of document.querySelectorAll('[data-p]')) b.className = 'btn ' + (b.dataset.p === p ? 'dark' : 'ghost');
+  }
+  show('main');
+</script>
+</body>
+</html>
