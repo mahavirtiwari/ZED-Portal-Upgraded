@@ -115,7 +115,7 @@ describe('TatDashboardPage', () => {
     expect(el.querySelector('[data-msme] .td-big')!.textContent).toContain('1');
     // Named owners of the first type; the chips switch the type.
     expect(el.querySelector('[data-named="ASR1"]')!.textContent).toContain('Asha Rao');
-    [...el.querySelectorAll<HTMLButtonElement>('.td-chip')].find((b) => b.textContent!.trim() === 'Incentive agency')!.click();
+    (el.querySelector('[data-tab="incentive-agency"]') as HTMLButtonElement).click();
     await settle();
     expect(el.querySelector('[data-named="INC1"]')).not.toBeNull();
     expect(el.querySelector('[data-named="ASR1"]')).toBeNull();
@@ -231,6 +231,48 @@ describe('TatDashboardPage', () => {
     c.flush({ rows: [], total: 0, shown: 0, hideNames: false });
     await settle();
     expect(el.querySelector('[data-drawer="tat-cases"]')!.textContent).toContain('No cases');
+  });
+
+  it('By name: tabs with counts, most delayed first, the share and days-late tags, search and Show all (2026-12-12)', async () => {
+    const d = data();
+    const agencies = Array.from({ length: 12 }, (_, i) => ({ type: 'agency', id: `AG${i + 1}`, name: `Agency ${i + 1}`, cases: 4, delayed: 0, averageLateDays: null as number | null }));
+    agencies[5] = { ...agencies[5], delayed: 3, averageLateDays: 12 };
+    agencies[8] = { ...agencies[8], delayed: 1, averageLateDays: 2 };
+    d.summary.namedOwners = [...agencies, ...d.summary.namedOwners];
+    await open(d);
+    const tab = el.querySelector('[data-tab="agency"]')!;
+    expect([...tab.querySelectorAll('span')].map((x) => x.textContent!.trim())).toEqual(['Agencies', '12', '2 delayed']);
+    const rows = () => [...el.querySelectorAll<HTMLElement>('[data-named]')];
+    // Most delayed first, 10 rows, then Show all.
+    expect(rows().map((r) => r.getAttribute('data-named')).slice(0, 2)).toEqual(['AG6', 'AG9']);
+    expect(rows().length).toBe(10);
+    expect(rows()[0].querySelector('[data-share]')!.textContent).toBe('75%');
+    expect(rows()[0].querySelector('[data-late]')!.classList).toContain('l2');
+    expect(rows()[0].querySelector('[data-late]')!.textContent!.trim()).toBe('12 days');
+    expect(rows()[1].querySelector('[data-late]')!.classList).toContain('l1');
+    expect(rows()[2].querySelector('[data-late]')!.textContent!.trim()).toBe('On time');
+    expect(el.querySelector('[data-named-foot]')!.textContent).toContain('12 agencies · 48 open cases · 4 delayed');
+    (el.querySelector('[data-show-all]') as HTMLButtonElement).click();
+    await settle();
+    expect(rows().length).toBe(12);
+    expect(el.querySelector('[data-show-all]')).toBeNull();
+    // Search by name or ID.
+    const q = el.querySelector('[data-named-search]') as HTMLInputElement;
+    q.value = 'ag1';
+    q.dispatchEvent(new Event('input'));
+    await settle();
+    expect(rows().map((r) => r.getAttribute('data-named'))).toEqual(['AG1', 'AG10', 'AG11', 'AG12']);
+    expect(el.querySelector('[data-named-foot]')!.textContent).toContain('4 of 12 match');
+    // Sort by name; another tab clears the search.
+    const sort = el.querySelector('[data-named-sort]') as HTMLSelectElement;
+    sort.value = 'name';
+    sort.dispatchEvent(new Event('change'));
+    await settle();
+    expect(rows()[0].getAttribute('data-named')).toBe('AG1');
+    (el.querySelector('[data-tab="assessor"]') as HTMLButtonElement).click();
+    await settle();
+    expect(rows().map((r) => r.getAttribute('data-named'))).toEqual(['ASR1']);
+    expect((el.querySelector('[data-named-search]') as HTMLInputElement).value).toBe('');
   });
 
   it('refreshes on demand and shows no names when they are hidden for the login', async () => {

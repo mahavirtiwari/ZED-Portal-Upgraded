@@ -239,34 +239,69 @@
         <p class="td-hint" data-msme-modules>{{ 'Waiting on MSME (not shown above): {list}' | t: 'staff.tatDashboard.owners.msmeList' : { list: msmeList() } }}</p>
       }
 
-      <h4 class="td-sub">{{ 'By name' | t: 'staff.tatDashboard.owners.byName' }}</h4>
+      <!-- 2026-12-12 (approved tat-by-name-2026-12-12.html): tabs with counts, ranked compact rows, delayed share, days-late tag. -->
+      <div class="bn-head">
+        <h4 class="td-sub">{{ 'By name' | t: 'staff.tatDashboard.owners.byName' }}</h4>
+        @if (!d.hideNames && namedTypes().length) {
+          <div class="bn-tools">
+            <ul class="bn-legend"><li class="a">{{ 'Delayed' | t: 'staff.tatDashboard.tile.delayed' }}</li><li class="b">{{ 'Within TAT or no TAT' | t: 'staff.tatDashboard.owners.legendRest' }}</li></ul>
+            <input type="search" class="form-control bn-search" maxlength="60" autocomplete="off" data-named-search
+                   [placeholder]="'Search name or ID' | t: 'staff.tatDashboard.owners.search'" [attr.aria-label]="'Search name or ID' | t: 'staff.tatDashboard.owners.search'"
+                   [ngModel]="namedQuery()" (ngModelChange)="namedQuery.set($event)" />
+            <select class="form-select bn-sort" data-named-sort [attr.aria-label]="'Sort' | t: 'staff.tatDashboard.owners.sortAria'" [ngModel]="namedSort()" (ngModelChange)="namedSort.set($event)">
+              <option value="delayed">{{ 'Sort: Most delayed' | t: 'staff.tatDashboard.owners.sort.delayed' }}</option>
+              <option value="open">{{ 'Sort: Most open cases' | t: 'staff.tatDashboard.owners.sort.open' }}</option>
+              <option value="late">{{ 'Sort: Most days late' | t: 'staff.tatDashboard.owners.sort.late' }}</option>
+              <option value="name">{{ 'Sort: Name A–Z' | t: 'staff.tatDashboard.owners.sort.name' }}</option>
+            </select>
+          </div>
+        }
+      </div>
       @if (d.hideNames) {
-        <p class="td-none" data-hidden-names>{{ 'Names are hidden for your login.' | t: 'staff.tatDashboard.owners.hidden' }}</p>
+        <p class="bn-hidden" data-hidden-names>{{ 'Names are hidden for your login. The owner bars above still show the totals.' | t: 'staff.tatDashboard.owners.hiddenTotals' }}</p>
       } @else if (namedTypes().length) {
-        <div class="td-chips" role="group" [attr.aria-label]="'Owner type' | t: 'staff.tatDashboard.owners.typeAria'">
-          @for (ty of namedTypes(); track ty) {
-            <button type="button" class="td-chip" [class.on]="ty === shownType()" [attr.aria-pressed]="ty === shownType()" (click)="ownerType.set(ty)">{{ ownerName(ty) }}</button>
+        <div class="bn-tabs" role="group" [attr.aria-label]="'Owner type' | t: 'staff.tatDashboard.owners.typeAria'">
+          @for (tb of namedTabs(); track tb.type) {
+            <button type="button" class="bn-tab" [class.on]="tb.type === shownType()" [attr.aria-pressed]="tb.type === shownType()" (click)="pickNamedType(tb.type)" [attr.data-tab]="tb.type">
+              <span class="bn-tl">{{ ownerPlural(tb.type) }}</span><span class="bn-n">{{ tb.count }}</span>
+              @if (tb.delayedPeople) { <span class="bn-d">{{ '{count} delayed' | t: 'staff.tatDashboard.owners.tabDelayed' : { count: tb.delayedPeople } }}</span> }
+            </button>
           }
         </div>
         <div class="table-responsive">
-          <table class="table table-zed td-table">
+          <table class="table table-zed td-table bn-table">
             <thead><tr>
+              <th class="bn-rk">#</th>
               <th>{{ 'Name' | t: 'staff.tatDashboard.owners.column.name' }}</th>
               <th class="num">{{ 'Open' | t: 'staff.tatDashboard.owners.column.open' }}</th>
               <th class="num">{{ 'Delayed' | t: 'staff.tatDashboard.owners.column.delayed' }}</th>
+              <th class="bn-sh">{{ 'Delayed share' | t: 'staff.tatDashboard.owners.column.share' }}</th>
               <th class="num">{{ 'Average days late' | t: 'staff.tatDashboard.owners.column.late' }}</th>
             </tr></thead>
             <tbody>
-              @for (n of named(); track n.id) {
+              @for (n of namedShown(); track n.id; let i = $index) {
                 <tr [attr.data-named]="n.id">
-                  <td>{{ n.name ?? n.id }}@if (n.name) { <small class="sub">{{ n.id }}</small> }</td>
+                  <td><span class="bn-rank">{{ i + 1 }}</span></td>
+                  <td><span class="bn-who"><b>{{ n.name ?? n.id }}</b>@if (n.name) { <span class="bn-id">{{ n.id }}</span> }</span></td>
                   <td class="num"><button type="button" class="td-link" (click)="open(namedTitle(n), { kind: 'open', ownerType: n.type, ownerId: n.id }, n.cases)">{{ n.cases }}</button></td>
                   <td class="num"><button type="button" class="td-link bad" [disabled]="!n.delayed" (click)="open(namedTitle(n), { kind: 'delayed', ownerType: n.type, ownerId: n.id }, n.delayed)">{{ n.delayed }}</button></td>
-                  <td class="num">{{ days(n.averageLateDays) }}</td>
+                  <td><span class="bn-share" [attr.aria-label]="'{pct}% delayed' | t: 'staff.tatDashboard.owners.shareAria' : { pct: delayedShare(n) }">
+                    <span class="bn-bar"><i [style.width.%]="delayedShare(n)"></i></span><b [class.bad]="n.delayed" data-share>{{ delayedShare(n) }}%</b></span></td>
+                  <td class="num"><span [class]="'bn-late ' + lateTone(n)" data-late>{{ lateTone(n) === 'l0' ? ('On time' | t: 'staff.tatDashboard.owners.onTime') : ('{days} days' | t: 'staff.tatDashboard.owners.lateDays' : { days: days(n.averageLateDays) }) }}</span></td>
                 </tr>
+              } @empty {
+                <tr><td colspan="6" class="bn-none">{{ 'No name matches.' | t: 'staff.tatDashboard.owners.noMatch' }}</td></tr>
               }
             </tbody>
           </table>
+        </div>
+        <div class="bn-foot" data-named-foot>
+          <span>{{ namedQuery().trim()
+            ? ('{count} of {total} match' | t: 'staff.tatDashboard.owners.matchCount' : { count: namedShown().length, total: namedSums().people })
+            : ('{people} · {open} open cases · {delayed} delayed' | t: 'staff.tatDashboard.owners.sums' : { people: namedSums().people + ' ' + ownerPlural(shownType()).toLowerCase(), open: namedSums().open, delayed: namedSums().delayed }) }}</span>
+          @if (namedHidden() > 0) {
+            <button type="button" class="btn bn-more" (click)="namedAll.set(true)" data-show-all>{{ 'Show all {count}' | t: 'staff.tatDashboard.owners.showAll' : { count: namedMatching().length } }}</button>
+          }
         </div>
       } @else {
         <p class="td-none">{{ 'No open cases' | t: 'staff.tatDashboard.none' }}</p>

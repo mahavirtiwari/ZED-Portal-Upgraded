@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TAT dashboard · By name – design, 12 Dec 2026</title>
+<style>
+  :root { --dark:#1f5c61; --ink:#173f44; --mute:#5f6f70; --line:#dfe9ea; --soft:#f4f8f8; --bad:#c0392b; --ok:#1e8a6e; --amber:#b86e00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 32px 60px; font: 14px/1.5 "Segoe UI", Inter, Arial, sans-serif; color: var(--ink); background: #eef2f2; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  .lead { margin: 0 0 16px; color: var(--mute); max-width: 1180px; }
+  .changes { margin: 0 0 24px; padding: 14px 18px; max-width: 1294px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+  .changes h2 { margin: 0 0 6px; font-size: 15px; }
+  .changes ol { margin: 0; padding-left: 20px; } .changes li { margin: 3px 0; }
+  .state-h { margin: 22px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--mute); }
+  .card { max-width: 1294px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px 20px; }
+  .head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .head h3 { margin: 0; font-size: 17px; }
+  .head .sub { color: var(--mute); font-size: 13px; }
+  .tools { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .search { width: 260px; padding: 8px 12px 8px 34px; border: 1px solid #cfdcdd; border-radius: 8px; color: #6f8487; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f8487' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center / 16px; }
+  .sort { padding: 8px 12px; border: 1px solid #cfdcdd; border-radius: 8px; background: #fff; color: var(--ink); }
+  .tabs { display: flex; gap: 0; margin: 14px 0 0; border-bottom: 2px solid var(--line); }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 9px 16px; font-weight: 600; color: var(--mute); border-bottom: 3px solid transparent; margin-bottom: -2px; }
+  .tab.on { color: var(--dark); border-bottom-color: var(--dark); }
+  .tab .n { padding: 0 8px; border-radius: 10px; background: #e8f1f1; font-size: 12px; color: #24666b; }
+  .tab.on .n { background: var(--dark); color: #fff; }
+  .tab .d { padding: 0 8px; border-radius: 10px; background: #fbe7e5; font-size: 12px; color: #a8372c; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 12px; }
+  thead th { background: var(--dark); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 10px 14px; text-align: left; }
+  thead th:first-child { border-radius: 8px 0 0 0; } thead th:last-child { border-radius: 0 8px 0 0; }
+  thead th.num, td.num { text-align: right; }
+  td { padding: 9px 14px; border-bottom: 1px solid #eef3f3; vertical-align: middle; }
+  tbody tr:hover { background: #f6fbfa; }
+  .rank { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--soft); font-size: 12px; font-weight: 700; color: var(--mute); }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .who b { font-weight: 600; }
+  .id { padding: 1px 8px; border-radius: 10px; background: #e8f1f1; font-size: 12px; font-weight: 600; color: #24666b; }
+  .lnk { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--dark); text-decoration: underline; text-underline-offset: 3px; }
+  .lnk.bad { color: var(--bad); }
+  .lnk.zero { color: #9aa9aa; text-decoration: none; font-weight: 600; }
+  .share { display: flex; align-items: center; gap: 10px; min-width: 210px; }
+  .bar { flex: 1; height: 10px; border-radius: 5px; background: #dcefe9; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; background: var(--bad); }
+  .pct { width: 40px; text-align: right; font-size: 12.5px; font-weight: 700; }
+  .pct.bad { color: var(--bad); } .pct.ok { color: var(--ok); }
+  .late { display: inline-block; min-width: 64px; padding: 2px 10px; border-radius: 11px; font-size: 12.5px; font-weight: 700; text-align: center; }
+  .late.l0 { background: #e3f4ea; color: #1f7a45; }
+  .late.l1 { background: #fdf1dc; color: #7a4f05; }
+  .late.l2 { background: #fbe7e5; color: #a8372c; }
+  .foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--mute); }
+  .more { margin-left: auto; padding: 7px 16px; border-radius: 8px; border: 1px solid #b9cccd; background: #fff; font-weight: 700; color: var(--ink); }
+  .hidden { padding: 14px 16px; border: 1px dashed #cfdcdd; border-radius: 10px; color: var(--mute); background: #fbfdfd; margin-top: 12px; }
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--mute); }
+  .legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .a::before { background: var(--bad); } .legend .b::before { background: #dcefe9; }
+  .note { margin-top: 26px; max-width: 1294px; padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+  .note h2 { margin: 0 0 6px; font-size: 15px; }
+</style>
+</head>
+<body>
+<h1>TAT dashboard: "By name" redesign</h1>
+<p class="lead">Open cases tab → "Who is holding the case" card → "By name". Same data as today (name, ID, open, delayed, average days late), with clicks opening the same case lists. The figures below are samples; the agency names are from your screenshot.</p>
+
+<div class="changes">
+  <h2>What changes</h2>
+  <ol>
+    <li><b>Underlined tabs instead of pill chips:</b> each owner type shows how many people it has and, in red, how many of them have delayed cases.</li>
+    <li><b>Compact rows:</b> the name and its ID on one line (the ID as a small tag), so a row is about half as tall as today.</li>
+    <li><b>Most delayed first,</b> with a rank number. A sort box switches to Most open cases, Most days late, or Name A–Z.</li>
+    <li><b>Delayed share bar:</b> how much of the person's open work is past its TAT, as a red bar and a percentage.</li>
+    <li><b>Average days late as a coloured tag:</b> green when on time, amber up to 7 days late, red beyond 7.</li>
+    <li><b>Search</b> by name or ID. The list shows the first 10 rows, then "Show all 34". A zero delayed count is grey and does not open anything.</li>
+    <li>Only the owner types of the module you can see are offered (fixed today: no Consultant tab on the certification dashboard).</li>
+  </ol>
+</div>
+
+<div class="state-h">A · Agencies (Certification)</div>
+<div class="card">
+  <div class="head">
+    <h3>By name</h3><span class="sub">Who holds the open cases, person by person</span>
+    <div class="tools">
+      <div class="legend"><span class="a">Delayed</span><span class="b">Within TAT or no TAT</span></div>
+      <div class="search">Search name or ID</div>
+      <div class="sort">Sort: Most delayed ⌄</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab on">Agencies <span class="n">4</span><span class="d">2 delayed</span></div>
+    <div class="tab">Assessors <span class="n">34</span><span class="d">9 delayed</span></div>
+  </div>
+  <table>
+    <thead><tr><th style="width:44px">#</th><th>Name</th><th class="num" style="width:110px">Open</th><th class="num" style="width:110px">Delayed</th><th style="width:260px">Delayed share</th><th class="num" style="width:170px">Average days late</th></tr></thead>
+    <tbody>
+      <tr><td><span class="rank">1</span></td><td><div class="who"><b>QCI</b><span class="id">ZEDAA0081</span></div></td><td class="num"><button class="lnk">14</button></td><td class="num"><button class="lnk bad">6</button></td><td><div class="share"><div class="bar"><i style="width:43%"></i></div><span class="pct bad">43%</span></div></td><td class="num"><span class="late l2">12 days</span></td></tr>
+      <tr><td><span class="rank">2</span></td><td><div class="who"><b>Mahavir Agency</b><span class="id">ZEDAA0080</span></div></td><td class="num"><button class="lnk">9</button></td><td class="num"><button class="lnk bad">2</button></td><td><div class="share"><div class="bar"><i style="width:22%"></i></div><span class="pct bad">22%</span></div></td><td class="num"><span class="late l1">4 days</span></td></tr>
+      <tr><td><span class="rank">3</span></td><td><div class="who"><b>WTC Agency</b><span class="id">ZEDAA0083</span></div></td><td class="num"><button class="lnk">7</button></td><td class="num"><span class="lnk zero">0</span></td><td><div class="share"><div class="bar"></div><span class="pct ok">0%</span></div></td><td class="num"><span class="late l0">On time</span></td></tr>
+      <tr><td><span class="rank">4</span></td><td><div class="who"><b>QCI Agency</b><span class="id">ZEDAA0082</span></div></td><td class="num"><button class="lnk">3</button></td><td class="num"><span class="lnk zero">0</span></td><td><div class="share"><div class="bar"></div><span class="pct ok">0%</span></div></td><td class="num"><span class="late l0">On time</span></td></tr>
+    </tbody>
+  </table>
+  <div class="foot">4 agencies · 33 open cases · 8 delayed</div>
+</div>
+
+<div class="state-h">B · Assessors, after a search and with "Show all"</div>
+<div class="card">
+  <div class="head">
+    <h3>By name</h3><span class="sub">Who holds the open cases, person by person</span>
+    <div class="tools">
+      <div class="legend"><span class="a">Delayed</span><span class="b">Within TAT or no TAT</span></div>
+      <div class="search" style="color:var(--ink)">ram</div>
+      <div class="sort">Sort: Most delayed ⌄</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab">Agencies <span class="n">4</span><span class="d">2 delayed</span></div>
+    <div class="tab on">Assessors <span class="n">34</span><span class="d">9 delayed</span></div>
+  </div>
+  <table>
+    <thead><tr><th style="width:44px">#</th><th>Name</th><th class="num" style="width:110px">Open</th><th class="num" style="width:110px">Delayed</th><th style="width:260px">Delayed share</th><th class="num" style="width:170px">Average days late</th></tr></thead>
+    <tbody>
+      <tr><td><span class="rank">1</span></td><td><div class="who"><b>Ram Prakash Sharma</b><span class="id">ZEDAS0412</span></div></td><td class="num"><button class="lnk">5</button></td><td class="num"><button class="lnk bad">4</button></td><td><div class="share"><div class="bar"><i style="width:80%"></i></div><span class="pct bad">80%</span></div></td><td class="num"><span class="late l2">18 days</span></td></tr>
+      <tr><td><span class="rank">2</span></td><td><div class="who"><b>Ramesh Kumar Venkataraman Iyer</b><span class="id">ZEDAS0207</span></div></td><td class="num"><button class="lnk">3</button></td><td class="num"><button class="lnk bad">1</button></td><td><div class="share"><div class="bar"><i style="width:33%"></i></div><span class="pct bad">33%</span></div></td><td class="num"><span class="late l1">2 days</span></td></tr>
+      <tr><td><span class="rank">3</span></td><td><div class="who"><b>Shriram Joshi</b><span class="id">ZEDAS0118</span></div></td><td class="num"><button class="lnk">2</button></td><td class="num"><span class="lnk zero">0</span></td><td><div class="share"><div class="bar"></div><span class="pct ok">0%</span></div></td><td class="num"><span class="late l0">On time</span></td></tr>
+    </tbody>
+  </table>
+  <div class="foot">3 of 34 assessors match "ram"<button class="more">Show all 34</button></div>
+</div>
+
+<div class="state-h">C · A login with "Hide agency and assessor names"</div>
+<div class="card">
+  <div class="head"><h3>By name</h3></div>
+  <div class="hidden">Names are hidden for your login. The owner bars above still show the totals.</div>
+</div>
+
+<div class="note">
+  <h2>Where it applies</h2>
+  The same section on all three portals: Agencies and Assessors on ZED Certification and Surveillance, Consultant organisations and Consultants on Consultancy, and Incentive agencies and Verification officers on the Incentives dashboard of the Incentives Master Admin. Average days late counts only the delayed cases. Every wording is editable in Admin → Texts.
+</div>
+</body>
+</html>

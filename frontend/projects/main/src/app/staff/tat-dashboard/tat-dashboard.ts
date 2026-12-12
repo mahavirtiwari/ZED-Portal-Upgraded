@@ -35,7 +35,7 @@ export type TatView = 'open' | 'steps' | 'stage' | 'concerns';
   selector: 'zed-tat-dashboard',
   imports: [PageHead, TextPipe, FormsModule, DashIcon, TatCasesDrawer, TatConcerns, TatSteps, TatStageReview],
   templateUrl: './tat-dashboard.html',
-  styleUrls: ['./tat-dashboard.scss', './tat-dashboard-tabs.scss', './tat-charts.scss'],
+  styleUrls: ['./tat-dashboard.scss', './tat-dashboard-tabs.scss', './tat-charts.scss', './tat-by-name.scss'],
 })
 export class TatDashboardPage {
   private readonly http = inject(HttpClient);
@@ -152,6 +152,64 @@ export class TatDashboardPage {
     return (this.data()?.summary.namedOwners ?? []).filter((n) => n.type === type);
   });
   protected readonly shownType = computed(() => (this.namedTypes().includes(this.ownerType()) ? this.ownerType() : (this.namedTypes()[0] ?? '')));
+
+  /** 2026-12-12 (approved tat-by-name-2026-12-12.html): tabs with counts, search, sort, the first 10 rows and "Show all". */
+  protected readonly namedQuery = signal('');
+  protected readonly namedSort = signal<'delayed' | 'open' | 'late' | 'name'>('delayed');
+  protected readonly namedAll = signal(false);
+  protected readonly namedTabs = computed(() => this.namedTypes().map((type) => {
+    const list = (this.data()?.summary.namedOwners ?? []).filter((n) => n.type === type);
+    return { type, count: list.length, delayedPeople: list.filter((n) => n.delayed > 0).length };
+  }));
+  protected readonly namedMatching = computed(() => {
+    const q = this.namedQuery().trim().toLowerCase();
+    const list = q ? this.named().filter((n) => `${n.name ?? ''} ${n.id}`.toLowerCase().includes(q)) : [...this.named()];
+    const name = (n: TatNamedOwner) => (n.name ?? n.id).toLowerCase();
+    const by: Record<string, (a: TatNamedOwner, b: TatNamedOwner) => number> = {
+      delayed: (a, b) => b.delayed - a.delayed || (b.averageLateDays ?? 0) - (a.averageLateDays ?? 0) || b.cases - a.cases,
+      open: (a, b) => b.cases - a.cases || b.delayed - a.delayed,
+      late: (a, b) => (b.averageLateDays ?? 0) - (a.averageLateDays ?? 0) || b.delayed - a.delayed,
+      name: () => 0,
+    };
+    return list.sort((a, b) => by[this.namedSort()](a, b) || name(a).localeCompare(name(b)));
+  });
+  protected readonly namedShown = computed(() => (this.namedAll() || this.namedQuery().trim() ? this.namedMatching() : this.namedMatching().slice(0, 10)));
+  protected readonly namedHidden = computed(() => this.namedMatching().length - this.namedShown().length);
+  protected readonly namedSums = computed(() => ({
+    people: this.named().length,
+    open: this.named().reduce((s, n) => s + n.cases, 0),
+    delayed: this.named().reduce((s, n) => s + n.delayed, 0),
+  }));
+
+  protected pickNamedType(type: string): void {
+    this.ownerType.set(type);
+    this.namedQuery.set('');
+    this.namedAll.set(false);
+  }
+
+  /** The share of the owner's open cases past their TAT, 0–100. */
+  protected delayedShare(n: TatNamedOwner): number {
+    return n.cases ? Math.round((100 * n.delayed) / n.cases) : 0;
+  }
+
+  /** On time (green), up to 7 days late (amber), more (red). */
+  protected lateTone(n: TatNamedOwner): 'l0' | 'l1' | 'l2' {
+    const d = n.delayed ? (n.averageLateDays ?? 0) : 0;
+    return d <= 0 ? 'l0' : d <= 7 ? 'l1' : 'l2';
+  }
+
+  /** The owner types as plural tab names. */
+  protected ownerPlural(type: string): string {
+    switch (type) {
+      case 'agency': return t('staff.tatDashboard.owners.plural.agency', 'Agencies');
+      case 'assessor': return t('staff.tatDashboard.owners.plural.assessor', 'Assessors');
+      case 'co': return t('staff.tatDashboard.owners.plural.co', 'Consultant organisations');
+      case 'consultant': return t('staff.tatDashboard.owners.plural.consultant', 'Consultants');
+      case 'incentive-agency': return t('staff.tatDashboard.owners.plural.incentiveAgency', 'Incentive agencies');
+      case 'verification-officer': return t('staff.tatDashboard.owners.plural.officer', 'Verification officers');
+      default: return tatOwnerName(type);
+    }
+  }
 
   protected readonly ageing = computed(() => {
     const list = this.data()?.summary.ageing ?? [];
