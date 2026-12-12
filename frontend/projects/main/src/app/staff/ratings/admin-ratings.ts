@@ -129,6 +129,13 @@ export class AdminRatingsPage {
       this.board.set(b);
       this.module.set(b.module ?? this.module());
       this.type.set(b.type);
+      // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the State list is the type's and
+      // month's; a state it no longer lists is cleared and the board read again.
+      const state = this.state();
+      if (state && b.states && !b.states.some((s) => s.toLowerCase() === state.toLowerCase())) {
+        this.state.set('');
+        await this.loadBoard();
+      }
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }

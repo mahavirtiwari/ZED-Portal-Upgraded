@@ -78,10 +78,28 @@ public sealed class ExpenditureController(
         var cards = new Cards(rows.Sum(r => r.PoCases), rows.Sum(r => r.Completed), rows.Sum(r => r.Rejected), rows.Sum(r => r.Surveillance),
             rows.Sum(r => r.Milestones), rows.Sum(r => r.Payable), approved, rows.Sum(r => r.Invoiced), rows.Sum(r => r.Outstanding));
         IEnumerable<string> levels = host.System == PortalSystem.Consultancy ? LevelRegistry.Handholding : LevelRegistry.All.Select(l => l.Code);
+        if (f.PartyId is not null) levels = await PartyLevelsAsync(f, levels, counts, po, visible, ct);
         return new SummaryResponse(Expenditure.KindOf(host), parties.Select(p => new Option(p.Id, p.Name)).ToList(),
             levels.Select(l => new Option(l, LevelRegistry.NameOf(l))).ToList(),
             Dashboard.DashboardFilters.StateNames.Where(n => !Masters.StateMaster.FormerNames.Contains(n, StringComparer.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase).ToList(), cards, rows,
             f.PartyId is null ? null : await ExpenditureTax.ViewAsync(db, visible[f.PartyId].Id, log, ct));
+    }
+
+    /// <summary>
+    /// 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): with an agency (organisation) chosen,
+    /// the Level list holds its levels only: those with a counted case (any state, any date) or a purchase order. The figures already
+    /// read are reused when no level, state or date narrowed them.
+    /// </summary>
+    private async Task<IEnumerable<string>> PartyLevelsAsync(ExpenditureFilter f, IEnumerable<string> levels, IReadOnlyList<ExpenditureCount> counts,
+        IReadOnlyList<PoLevelStatus> po, IReadOnlyDictionary<string, ExpenditureParty> visible, CancellationToken ct)
+    {
+        var wide = f with { Level = null, State = null, From = ExpenditureFilter.Start, To = ExpenditureFilter.End };
+        var partyCounts = wide == f ? counts
+            : (await ExpenditureQueries.CountsAsync(db, host, wide, log, ct)).Where(c => c.PartyId is not null && visible.ContainsKey(c.PartyId.Trim())).ToList();
+        var partyPo = f.Level is null ? po : await PoLimits.StatusAsync(db, host, f.PartyId, null, log, ct);
+        var own = partyCounts.Where(c => Expenditure.Same(c.PartyId, f.PartyId)).Select(c => c.Level?.Trim() ?? "")
+            .Concat(partyPo.Where(x => Expenditure.Same(x.PartyId, f.PartyId)).Select(x => x.Level)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return levels.Where(own.Contains).ToList();
     }
 
     public sealed record CaseView(string ZedId, string? UnitName, string? State, string Level, string Kind, int? Milestone, string? CountedOn, decimal? Rate);

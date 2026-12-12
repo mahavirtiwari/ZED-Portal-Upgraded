@@ -110,7 +110,9 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
         all = all with { Rows = mine };
         var rows = all.Rows.Where(filter.MatchesBase).ToList();
         // The Financial Assistance (Bronze / Silver / Gold) is verified by assessment agencies: not on an incentive agency's dashboard.
-        var fa = (kind is not null ? [] : await FaRowsAsync(ct)).Where(r => (filter.State is null || string.Equals(r.PStateName?.Trim(), filter.State, StringComparison.OrdinalIgnoreCase))
+        var faAll = kind is not null ? [] : await FaRowsAsync(ct);
+        var faStates = faAll.Select(r => r.PStateName?.Trim());
+        var fa = faAll.Where(r => (filter.State is null || string.Equals(r.PStateName?.Trim(), filter.State, StringComparison.OrdinalIgnoreCase))
             && (filter.From is null || (r.CreatedDate is { } c && DateOnly.FromDateTime(c) >= filter.From))
             && (filter.To is null || (r.CreatedDate is { } d && DateOnly.FromDateTime(d) <= filter.To))).ToList();
         var agencies = kind is null ? await AgenciesAsync(ct) : [];
@@ -148,11 +150,19 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
             fa.Count(r => r.VerificationStatus == FaStatus.Approved), fa.Count(r => r.VerificationStatus == FaStatus.Reimbursed),
             fa.Count(r => r.VerificationStatus == FaStatus.Rejected));
 
-        var stateOptions = all.Rows.Select(r => r.State).Concat(fa.Select(r => r.PStateName?.Trim())).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).ToList();
+        var stateOptions = StateOptionsOf(all.Rows, filter.Scheme, faStates);
         return new DashboardResponse(DateTime.Now, headline, cards, faCard, months, states,
             all.Schemes.Select(s => new Option(s.Code, s.Name)).ToList(), stateOptions, kind);
     }
+
+    /// <summary>
+    /// The State filter's choices. 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): with a
+    /// scheme chosen, the states of its applications only; else every application's and the Financial Assistance's.
+    /// </summary>
+    internal static List<string> StateOptionsOf(IEnumerable<SchemeReview.ListItem> rows, string? scheme, IEnumerable<string?> faStates) =>
+        rows.Where(r => scheme is null || string.Equals(r.SchemeCode, scheme, StringComparison.OrdinalIgnoreCase)).Select(r => r.State)
+            .Concat(scheme is null ? faStates : []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal).ToList();
 
     /// <summary>
     /// 2026-11-27 (incentive workflow check: a DFO paid Rs. 31,000 on Rs. 2,50,000 approved and the dashboard showed 2,50,000 paid): the

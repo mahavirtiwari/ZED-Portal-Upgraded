@@ -131,14 +131,19 @@ public static class SchemeReview
                 r.OnsiteAllotmentType, r.VisitStartedOn, r.ApproverAmount))
             .ToList();
         if (scope is not null) rows = await scope(rows);
-        var states = rows.Select(r => r.State).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToList();
+        // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the State list is the chosen
+        // scheme's, the Agency list the chosen scheme's and state's (a state not in its list does not narrow the agencies: the page clears it).
+        static bool Same(string? a, string? b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+        var ofScheme = rows.Where(r => filter.Scheme is null || Same(r.SchemeCode, filter.Scheme)).ToList();
+        var states = ofScheme.Select(r => r.State).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToList();
+        var ofState = filter.State is { } st && states.Any(x => Same(x, st)) ? ofScheme.Where(r => Same(r.State, st)).ToList() : ofScheme;
         var basic = rows.Where(filter.MatchesBase).ToList();
         var counts = Statuses.ToDictionary(s => s, s => basic.Count(r => r.Status == s));
         var shown = filter.Status is null ? basic : basic.Where(r => r.Status == filter.Status).ToList();
         var options = schemes.Select(s => new Option(s.Code, s.Name))
             .Concat(rows.Select(r => r.SchemeCode).Distinct(StringComparer.OrdinalIgnoreCase).Where(c => !names.ContainsKey(c)).Select(c => new Option(c, c)))
             .ToList();
-        var agencies = rows.Select(r => (Id: r.Agency, Name: r.AgencyName)).Concat(rows.Select(r => (Id: r.OnsiteAgency, Name: r.OnsiteAgencyName)))
+        var agencies = ofState.Select(r => (Id: r.Agency, Name: r.AgencyName)).Concat(ofState.Select(r => (Id: r.OnsiteAgency, Name: r.OnsiteAgencyName)))
             .Where(a => !string.IsNullOrWhiteSpace(a.Id)).GroupBy(a => a.Id!.Trim(), StringComparer.OrdinalIgnoreCase)
             .Select(g => new Option(g.Key, g.Select(a => a.Name?.Trim()).FirstOrDefault(n => !string.IsNullOrEmpty(n)) ?? g.Key))
             .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();

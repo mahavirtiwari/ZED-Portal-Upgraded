@@ -11,7 +11,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { FinCasesDrawer } from './fin-cases-drawer';
 import {
   FIN_DASHBOARD_API, FIN_KINDS, FinColumn, FinDashboardResponse, FinFilter, FinKind, FinMeasure, FinPick, NO_FIN_FILTER,
-  finAmount, finAmountText, finKindName, finQuery, finTabName, finUnitName,
+  finAmount, finAmountText, finFitted, finKindName, finQuery, finTabName, finUnitName,
 } from './financial-dashboard.api';
 
 /** The drill-down open now: its title and query. */
@@ -160,14 +160,21 @@ export class FinancialDashboardPage {
   protected async load(fresh = false): Promise<void> {
     this.loading.set(true);
     this.error.set('');
+    let again = false;
     try {
       const params = { ...finQuery(this.filter()), ...(this.tab() ? { tab: this.tab() } : {}), ...(fresh ? { fresh: 'true' } : {}) };
-      this.data.set(await firstValueFrom(this.http.get<FinDashboardResponse>(FIN_DASHBOARD_API, { params })));
+      const data = await firstValueFrom(this.http.get<FinDashboardResponse>(FIN_DASHBOARD_API, { params }));
+      this.data.set(data);
+      // A value that no longer fits the filters above it (their lists come from the server) is cleared, and the figures read again.
+      const fitted = data?.options ? finFitted(this.filter(), data.options) : null;
+      if (fitted) this.filter.set(fitted);
+      again = !!fitted;
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loading.set(false);
     }
+    if (again) await this.load(fresh);
   }
 
   protected set(key: keyof FinFilter, value: string): void {

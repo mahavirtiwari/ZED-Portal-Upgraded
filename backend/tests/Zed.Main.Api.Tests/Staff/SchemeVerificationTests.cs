@@ -296,6 +296,33 @@ public sealed class SchemeVerificationTests : IDisposable
     }
 
     [Fact]
+    public async Task The_state_list_follows_the_scheme_and_the_agency_list_the_scheme_and_state()
+    {
+        // 2026-12-12 (the user: "Only the respective fields should be visible from the above one").
+        _host.Sql.Queries[SchemeReview.ListAllSql] = _ =>
+        [
+            new { Id = 900, ZedId = Zed, SchemeCode = Code, SchemeLevel = "Bronze", SchemeStatus = "WithAgency", VerificationStatus = 2, PStateName = "UTTAR PRADESH", CertificationBodyUserId = "AGENCY1", AgencyName = "Agency One", SubmittedOn = new DateTime(2026, 11, 18) },
+            new { Id = 901, ZedId = "ZEDMSME000021", SchemeCode = Code, SchemeLevel = "Bronze", SchemeStatus = "WithAgency", VerificationStatus = 2, PStateName = "GOA", CertificationBodyUserId = "AGENCY2", AgencyName = "Agency Two", SubmittedOn = new DateTime(2026, 10, 1) },
+            new { Id = 902, ZedId = "ZEDMSME000022", SchemeCode = "OTHER", SchemeLevel = "Bronze", SchemeStatus = "WithAgency", VerificationStatus = 2, PStateName = "KERALA", CertificationBodyUserId = "AGENCY6", AgencyName = "Agency Six", SubmittedOn = new DateTime(2026, 11, 1) },
+        ];
+        var admin = await SignIn("MADMIN");
+        static string[] Of(JsonElement list, string name, string? field = null) =>
+            list.GetProperty(name).EnumerateArray().Select(e => (field is null ? e : e.GetProperty(field)).GetString()!).ToArray();
+        var all = await admin.GetFromJsonAsync<JsonElement>("/api/staff/scheme-applications");
+        Assert.Equal(["GOA", "KERALA", "UTTAR PRADESH"], Of(all, "states"));
+        Assert.Equal(["AGENCY1", "AGENCY6", "AGENCY2"], Of(all, "agencies", "code"));
+        var scheme = await admin.GetFromJsonAsync<JsonElement>($"/api/staff/scheme-applications?scheme={Code}");
+        Assert.Equal(["GOA", "UTTAR PRADESH"], Of(scheme, "states"));
+        Assert.Equal(["AGENCY1", "AGENCY2"], Of(scheme, "agencies", "code"));
+        var goa = await admin.GetFromJsonAsync<JsonElement>($"/api/staff/scheme-applications?scheme={Code}&state=GOA");
+        Assert.Equal(["GOA", "UTTAR PRADESH"], Of(goa, "states"));
+        Assert.Equal(["AGENCY2"], Of(goa, "agencies", "code"));
+        // A state the scheme does not have does not narrow the agencies (the page clears it).
+        var kerala = await admin.GetFromJsonAsync<JsonElement>($"/api/staff/scheme-applications?scheme={Code}&state=KERALA");
+        Assert.Equal(["AGENCY1", "AGENCY2"], Of(kerala, "agencies", "code"));
+    }
+
+    [Fact]
     public async Task Detail_shows_answers_documents_totals_and_serves_only_the_applications_files()
     {
         At("Verifying", "AGENCY1", "DA1", accepted: true);

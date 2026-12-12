@@ -209,7 +209,14 @@ export class MonitoringPage {
   });
   /** Agencies and modes of the loaded list, for the filters. */
   protected readonly agencies = computed(() => distinct(this.units().map((u) => [text(u, 'CertificationBodyUserId'), text(u, 'AgencyName') || text(u, 'CertificationBodyUserId')])));
-  protected readonly modes = computed(() => distinct(this.units().map((u) => [text(u, 'ModeOfAssessment'), text(u, 'ModeOfAssessment')])));
+  /** 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the modes of the chosen agency's units. */
+  protected readonly modes = computed(() => distinct(this.units().filter((u) => !this.agency() || text(u, 'CertificationBodyUserId') === this.agency())
+    .map((u) => [text(u, 'ModeOfAssessment'), text(u, 'ModeOfAssessment')])));
+  /** Another agency: a mode it has no unit in is cleared. */
+  protected setAgency(value: string): void {
+    this.agency.set(value ?? '');
+    if (this.modeFilter() && !this.modes().some((m) => m[0] === this.modeFilter())) this.modeFilter.set('');
+  }
   /** The list searched and limited to the agency (before the sub-section). */
   private readonly base = computed(() => {
     const q = this.search().trim().toLowerCase();

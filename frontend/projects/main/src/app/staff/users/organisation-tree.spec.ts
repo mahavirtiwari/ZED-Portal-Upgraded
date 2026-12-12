@@ -56,6 +56,21 @@ describe('OrganisationTreePage', () => {
     expect(el.querySelector('[data-org="AGY001"] thead')).not.toBeNull();
   });
 
+  it('lists the states of the chosen level only and clears a state the level does not have', async () => {
+    const f = create();
+    await settle(f);
+    const page = f.componentInstance as unknown as { states(): string[]; state: { (): string; set(v: string): void }; setLevel(v: string): void };
+    expect(page.states()).toEqual(['Kerala', 'Goa']);
+    page.state.set('Goa');
+    page.setLevel('Silver');
+    expect(page.states()).toEqual(['Kerala']);
+    expect(page.state()).toBe('');
+    page.state.set('Kerala');
+    page.setLevel('Bronze');
+    expect(page.states()).toEqual(['Kerala', 'Goa']);
+    expect(page.state()).toBe('Kerala');
+  });
+
   it('filters by level, state, status and text', async () => {
     const f = create();
     await settle(f);

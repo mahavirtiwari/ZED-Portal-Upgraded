@@ -166,14 +166,24 @@ export class MisDashboardPage {
   protected async load(fresh = false): Promise<void> {
     this.loading.set(true);
     this.error.set('');
+    let again = false;
     try {
       const params = { ...misQuery(this.filter()), ...(fresh ? { fresh: 'true' } : {}) };
-      this.data.set(await firstValueFrom(this.http.get<MisDashboardResponse>(MIS_DASHBOARD_API, { params })));
+      const data = await firstValueFrom(this.http.get<MisDashboardResponse>(MIS_DASHBOARD_API, { params }));
+      this.data.set(data);
+      // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the Owner list is the chosen
+      // goal's; an owner it no longer lists is cleared and the scorecard read again.
+      const owner = this.filter().owner;
+      if (owner && data?.options?.owners && !data.options.owners.some((o) => o.code === String(owner))) {
+        this.filter.set({ ...this.filter(), owner: '' });
+        again = true;
+      }
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loading.set(false);
     }
+    if (again) await this.load(fresh);
   }
 
   protected setType(type: MisPeriodType): void {

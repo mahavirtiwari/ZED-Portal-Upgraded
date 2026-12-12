@@ -159,6 +159,7 @@ export class ExpenditurePage {
     this.loading.set(true);
     this.error.set('');
     void this.loadEarly();
+    let again = false;
     try {
       const [summary, invoices] = await Promise.all([
         firstValueFrom(this.api.summary(this.filter(), this.portal())),
@@ -166,11 +167,19 @@ export class ExpenditurePage {
       ]);
       this.data.set(summary);
       this.invoices.set(invoices);
+      // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the Level list is the chosen
+      // agency's (organisation's); a level it no longer lists is cleared and the figures read again.
+      const level = this.level();
+      if (level && summary?.levels && !summary.levels.some((l) => l.code.toLowerCase() === level.toLowerCase())) {
+        this.level.set('');
+        again = true;
+      }
     } catch (e) {
       this.error.set(apiErrorMessage(e));
     } finally {
       this.loading.set(false);
     }
+    if (again) await this.load();
   }
 
   protected pill(r: ExpenditureRow) {

@@ -244,6 +244,33 @@ public sealed class FinancialDashboardTests : IDisposable
         Assert.Equal(("2026-27", 2025), (FyName(2026), FyOf(new DateTime(2026, 3, 31))));
     }
 
+    [Fact]
+    public void Each_drop_down_lists_only_the_values_of_the_filters_above_it()
+    {
+        // 2026-12-12 (the user: "Only the respective fields should be visible from the above one").
+        FinancialDashboardController.Options O(string? module = null, string? state = null, string? level = null) =>
+            FinancialDashboardController.OptionsOf(Set(), Catalogue, Defaults(), new FinFilter(null, null, Paid, module, state, null, level, null, null, null, null), All);
+        var all = O();
+        Assert.Equal(["27", "9"], all.States.Select(o => o.Code).Order());
+        Assert.Equal(["Bronze", "Silver"], all.Levels);
+        Assert.Equal([Scheme], all.Schemes.Select(o => o.Code));
+        // The handholding fees: Maharashtra, its Bronze fee, no scheme.
+        var handholding = O(FeeHandholding);
+        Assert.Equal(["27"], handholding.States.Select(o => o.Code));
+        Assert.Equal(["Bronze"], handholding.Levels);
+        Assert.Equal(["Micro"], handholding.Sizes);
+        Assert.Empty(handholding.Schemes);
+        // A state the module does not have (the Financial Assistance's claims are in state 9) is left out of its own list and does not
+        // narrow the lists below it: the page clears it.
+        var fa = O(Fa, "27");
+        Assert.Equal(["9"], fa.States.Select(o => o.Code));
+        Assert.Equal(["Silver"], fa.Levels);
+        // The scheme's own module lists its scheme; a level narrows the sizes.
+        Assert.Equal([Scheme], O("scheme:" + Scheme).Schemes.Select(o => o.Code));
+        Assert.Equal(["Micro"], O(level: "Bronze").Sizes);
+        Assert.Equal(["Small"], O(level: "Silver").Sizes);
+    }
+
     // ------------------------------------------------------------------ the Admin's settings
 
     [Fact]

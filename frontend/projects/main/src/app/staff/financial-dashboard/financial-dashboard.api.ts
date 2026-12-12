@@ -81,6 +81,24 @@ export const NO_FIN_FILTER: FinFilter = { fy: '', period: '', measure: 'paid', m
 /** A figure clicked (FinancialDashboardController.Cases). */
 export interface FinPick { pickModule?: string; kind?: FinKind | 'total' | 'pending'; month?: string; pickState?: string; age?: string }
 
+/**
+ * 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the server lists each drop-down's choices
+ * for the filters above it; a chosen value no longer listed (its parent changed) is cleared. Null when every value fits.
+ */
+export function finFitted(f: FinFilter, o: FinDashboardResponse['options']): FinFilter | null {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const lists: [keyof FinFilter, string[]][] = [
+    ['module', o.modules.map((m) => m.key)], ['state', o.states.map((s) => s.code)], ['district', o.districts], ['level', o.levels],
+    ['size', o.sizes], ['gender', o.genders], ['category', o.categories], ['scheme', o.schemes.map((s) => s.code)],
+  ];
+  let next: FinFilter | null = null;
+  for (const [key, list] of lists) {
+    const value = f[key] as string;
+    if (value && !list.some((x) => same(x, value))) next = { ...(next ?? f), [key]: '' } as FinFilter;
+  }
+  return next;
+}
+
 export function finQuery(f: FinFilter, pick: FinPick = {}): Record<string, string> {
   const q: Record<string, string> = {};
   for (const [k, v] of Object.entries(f)) if (v && !(k === 'measure' && v === 'paid')) q[k] = v;

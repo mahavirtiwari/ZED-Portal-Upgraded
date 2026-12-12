@@ -476,6 +476,13 @@ public sealed class ExpenditureTests : IDisposable
         var admin = await SignIn("ADMIN1");
         var all = await admin.GetFromJsonAsync<ExpenditureController.SummaryResponse>("/api/staff/expenditure/summary", Web);
         Assert.Equal(2, all!.Rows.Count);
+        // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): with an agency chosen, the Level
+        // list holds its levels only (a counted case or a PO), whatever level, state or dates are chosen below it.
+        Assert.Contains(all.Levels, l => l.Code == "Gold");
+        var two = await admin.GetFromJsonAsync<ExpenditureController.SummaryResponse>("/api/staff/expenditure/summary?partyId=AGENCY2", Web);
+        Assert.Equal(["Silver"], two!.Levels.Select(l => l.Code));
+        var one = await admin.GetFromJsonAsync<ExpenditureController.SummaryResponse>("/api/staff/expenditure/summary?partyId=AGENCY1&level=Silver&from=2026-04-01", Web);
+        Assert.Equal(["Bronze"], one!.Levels.Select(l => l.Code));
         // 2026-11-18: the agency reads its own figures only.
         var own = await (await SignIn("AGENCY1")).GetFromJsonAsync<ExpenditureController.SummaryResponse>("/api/staff/expenditure/summary", Web);
         Assert.Equal(["AGENCY1"], own!.Rows.Select(r => r.PartyId).Distinct());

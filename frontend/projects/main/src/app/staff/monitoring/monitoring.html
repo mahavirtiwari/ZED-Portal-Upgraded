@@ -48,7 +48,7 @@
   <!-- 2026-11-21 (audit item 7): an agency login only ever sees its own units: no agency filter, no Agency column. -->
   @if (!ownUnitsOnly) {
   <label class="mo-sel mo-ag"><span class="mo-pre">{{ consultancy ? ('Organisation:' | t: 'staff.monitoring.co.prefix') : ('Agency:' | t: 'staff.monitoring.agency.prefix') }}</span>
-  <select id="monitoringAgency" class="form-select" [attr.aria-label]="consultancy ? ('Consultant Organisation' | t: 'staff.monitoring.co.ariaLabel') : ('Agency' | t: 'staff.monitoring.agency.aria')" [title]="consultancy ? ('Consultant Organisation' | t: 'staff.monitoring.co.ariaLabel') : ''" [ngModel]="agency()" (ngModelChange)="agency.set($event)">
+  <select id="monitoringAgency" class="form-select" [attr.aria-label]="consultancy ? ('Consultant Organisation' | t: 'staff.monitoring.co.ariaLabel') : ('Agency' | t: 'staff.monitoring.agency.aria')" [title]="consultancy ? ('Consultant Organisation' | t: 'staff.monitoring.co.ariaLabel') : ''" [ngModel]="agency()" (ngModelChange)="setAgency($event)">
     <option value="">{{ consultancy ? ('All consultant organisations' | t: 'staff.monitoring.co.allOrganisations.label') : ('All agencies' | t: 'staff.monitoring.agency.all.label') }}</option>
     @for (a of agencies(); track a[0]) { <option [value]="a[0]">{{ a[1] }}</option> }
   </select></label>

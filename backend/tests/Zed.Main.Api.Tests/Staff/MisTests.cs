@@ -345,6 +345,11 @@ public sealed class MisTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Dash + "?type=Quarter&fy=2026&no=9")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Dash + "/notes/2")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Targets)).StatusCode);
+        // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the Owner list is the goal's.
+        static string[] Owners(JsonElement x) => x.GetProperty("options").GetProperty("owners").EnumerateArray().Select(o => o.GetProperty("code").GetString()!).ToArray();
+        Assert.Equal(["5"], Owners(json));
+        Assert.Equal(["5"], Owners(JsonDocument.Parse(await client.GetStringAsync(Dash + "?goal=1")).RootElement));
+        Assert.Empty(Owners(JsonDocument.Parse(await client.GetStringAsync(Dash + "?goal=2")).RootElement));
     }
 
     [Fact]

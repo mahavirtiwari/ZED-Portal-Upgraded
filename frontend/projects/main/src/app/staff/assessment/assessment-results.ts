@@ -589,11 +589,16 @@ export class AssessmentResultsPage {
     }
   }
 
-  /** The Agency filter's choices; the chosen agency stays listed even when no row is left for it. */
+  /**
+   * The Agency filter's choices. 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the agencies
+   * of the rows for the other filters; a chosen agency no longer among them is cleared and the list searched again.
+   */
   private setAgencies(list: { id: string; name: string }[]): void {
-    const chosen = this.agency && !list.some((a) => a.id.toLowerCase() === this.agency.toLowerCase())
-      ? this.agencyList().find((a) => a.id === this.agency) ?? { id: this.agency, name: this.agency } : null;
-    this.agencyList.set(chosen ? [...list, chosen] : list);
+    this.agencyList.set(list);
+    if (this.agency && !list.some((a) => a.id.toLowerCase() === this.agency.toLowerCase())) {
+      this.agency = '';
+      this.search();
+    }
   }
 
   /** Consultancy: the report of each milestone up to the row's (Milestone 1 Report, Progress Review 1, Progress Review 2). */

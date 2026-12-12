@@ -916,8 +916,13 @@ describe('AssessorListPage', () => {
     await pickOption('Sector type', 'none');
     expect(rows()).toEqual(['ZEDAS0003']);
 
-    await pickOption('Sector type', 'Manufacturing');
+    // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the Agency list is the sector
+    // type's; an agency with no assessor of the new sector type is cleared (its drop-down hidden with one agency left).
+    await pickOption('Sector type', '');
     await pickOption('Assessment Agency', 'ZEDAA0002');
+    expect(rows()).toEqual(['ZEDAS0003']);
+    await pickOption('Sector type', 'Services');
+    expect(el.querySelector('select[aria-label="Assessment Agency"]')).toBeNull();
     expect(el.querySelector('tbody .no-data')!.textContent).toContain('No assessor matches the filters.');
     ([...el.querySelectorAll('tbody button')].find((b) => b.textContent!.trim() === 'Show all') as HTMLButtonElement).click();
     await settle(fixture);

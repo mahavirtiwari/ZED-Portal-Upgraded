@@ -110,7 +110,9 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
             .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var options = new OptionsView(MisTargetsController.FysAround(today), MisPeriod.FyOf(today),
             activeGoals.Select(g => new Option(g.GoalId.ToString(CultureInfo.InvariantCulture), g.Name)).ToList(),
-            defs.Owners.Where(o => o.IsActive && defs.Indicators.Any(i => i.IsActive && i.OwnerId == o.OwnerId))
+            // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): with a goal chosen, the
+            // owners of its indicators only.
+            defs.Owners.Where(o => o.IsActive && defs.Indicators.Any(i => i.IsActive && i.OwnerId == o.OwnerId && (goal is null || i.GoalId == goal)))
                 .Select(o => new Option(o.OwnerId.ToString(CultureInfo.InvariantCulture), o.Name)).ToList(),
             mineStates);
         return new DashboardResponse(DateTime.Now, new PeriodView(period.Type, period.FyStart, period.No, period.Label, period.From, period.To, period.Months),

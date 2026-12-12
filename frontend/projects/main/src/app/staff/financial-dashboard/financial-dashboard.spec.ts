@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EXPORT_XLSX_API } from '../table-export';
 import { FinancialDashboardPage } from './financial-dashboard';
-import { FIN_DASHBOARD_API, FinCasesResponse, FinDashboardResponse, NO_FIN_FILTER, finAmount, finQuery } from './financial-dashboard.api';
+import { FIN_DASHBOARD_API, FinCasesResponse, FinDashboardResponse, NO_FIN_FILTER, finAmount, finFitted, finQuery } from './financial-dashboard.api';
 
 /** 2026-12-09 (approved Financial dashboard). */
 describe('FinancialDashboardPage', () => {
@@ -216,6 +216,16 @@ describe('FinancialDashboardPage', () => {
     await open(data({ tabs: ['handholding'], tab: 'handholding' }));
     expect(el.querySelector('[data-fin-tabs]')).toBeNull();
     expect(el.querySelector('h1')!.textContent).toContain('Financial Dashboard · Handholding fees and subsidy');
+  });
+
+  it('clears a chosen value the filters above it no longer list', () => {
+    const options: FinDashboardResponse['options'] = {
+      years: [], modules: [{ key: 'fee-handholding', label: 'Handholding fees', kind: 'subsidy' }], states: [{ code: '27', name: 'Maharashtra' }],
+      districts: ['Pune'], levels: ['Silver'], sizes: ['Micro'], genders: [], categories: [], schemes: [],
+    };
+    expect(finFitted({ ...NO_FIN_FILTER, module: 'fee-handholding', state: '27', level: 'silver' }, options)).toBeNull();
+    expect(finFitted({ ...NO_FIN_FILTER, module: 'fee-handholding', state: '9', district: 'Pune', level: 'Bronze', scheme: 'PLANTUP' }, options))
+      .toEqual({ ...NO_FIN_FILTER, module: 'fee-handholding', state: '', district: 'Pune', level: '', scheme: '' });
   });
 
   it('formats the amounts in each unit', () => {

@@ -172,7 +172,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
           @for (s of sectorOptions(); track s.value) { <option [value]="s.value">{{ s.label }} ({{ s.count }})</option> }
         </select>
       }
-      @if (agencies().length > 1) {
+      @if (agencies().length > 1 || agency()) {
         <select class="form-select as-select as-agency" [attr.aria-label]="labels.agency" [ngModel]="agency()" (ngModelChange)="setAgency($event)">
           <option value="">{{ 'All {agencies}' | t: 'staff.assessors.filter.allAgencies' : { agencies: labels.agencies.toLowerCase() } }}</option>
           @for (a of agencies(); track a.id) { <option [value]="a.id">{{ a.name }} ({{ a.count }})</option> }
@@ -506,10 +506,15 @@ export class AssessorListPage {
     return options;
   });
 
-  /** The agencies of the listed assessors, by name. */
+  /**
+   * The agencies of the listed assessors, by name. 2026-12-12 (the user: "Only the respective fields should be visible from the above
+   * one"): those of the chosen sector type's assessors, with their counts.
+   */
   protected readonly agencies = computed(() => {
     const map = new Map<string, { id: string; name: string; count: number }>();
+    const sector = this.sector();
     for (const r of this.rows()) {
+      if (sector && !(sector === 'none' ? !r.SectorActivity : r.SectorActivity === sector)) continue;
       if (!r.AgencyUserId) continue;
       const a = map.get(r.AgencyUserId) ?? { id: r.AgencyUserId, name: r.AgencyUserName || r.AgencyUserId, count: 0 };
       a.count++;
@@ -549,6 +554,8 @@ export class AssessorListPage {
 
   protected setSector(value: SectorFilter): void {
     this.sector.set(value);
+    // An agency with no assessor of the sector type is no longer listed: cleared.
+    if (this.agency() && !this.agencies().some((a) => a.id === this.agency())) this.agency.set('');
     this.pager.set(this.filtered());
   }
 

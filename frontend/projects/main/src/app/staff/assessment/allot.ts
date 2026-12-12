@@ -595,7 +595,7 @@ type StageKey = (typeof STAGE_ORDER)[number];
         @for (l of levels(); track l) { <option [value]="l">{{ levelName(l) }}</option> }
       </select>
       @if (consultancy) {
-        <select class="form-select" id="allotMilestone" [attr.aria-label]="'Milestone' | t: 'staff.allot.filter.milestoneAria'" [ngModel]="milestone()" (ngModelChange)="milestone.set($event)">
+        <select class="form-select" id="allotMilestone" [attr.aria-label]="'Milestone' | t: 'staff.allot.filter.milestoneAria'" [ngModel]="milestone()" (ngModelChange)="setMilestone($event)">
           <option value="">{{ 'All milestones' | t: 'staff.allot.filter.allMilestonesLabel' }}</option>
           @for (m of milestones; track m) { <option [value]="m">{{ 'Milestone {number}' | t: 'staff.allot.filter.milestoneOption' : { number: m } }}</option> }
         </select>
@@ -876,6 +876,7 @@ export class AllotPage {
       const res = await firstValueFrom(this.api.allotList(this.filter));
       if (request !== this.request) return;
       this.rows.set(res.rows ?? []);
+      this.fitStage();
       const keys = new Set(this.rows().map(this.key));
       this.selected.update((s) => new Set([...s].filter((k) => keys.has(k))));
       if (keepPage) this.view.goTo(page);
@@ -884,6 +885,19 @@ export class AllotPage {
     } finally {
       if (request === this.request) this.loading.set(false);
     }
+  }
+
+  /**
+   * 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the Status list holds the statuses of the
+   * rows for the filters above it (state, level, milestone, ...); a status no longer listed is cleared.
+   */
+  private fitStage(): void {
+    if (this.stage() && !this.stages().some((o) => o.key === this.stage())) this.stage.set('');
+  }
+
+  protected setMilestone(value: string): void {
+    this.milestone.set(value ?? '');
+    this.fitStage();
   }
 
   protected setTab(tab: Tab): void {

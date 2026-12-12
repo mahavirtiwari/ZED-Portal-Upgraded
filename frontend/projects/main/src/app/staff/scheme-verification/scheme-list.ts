@@ -254,13 +254,26 @@ export class SchemeListPage {
   protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
+    let again = false;
     try {
-      this.data.set(await firstValueFrom(this.api.list(this.role(), this.filter())));
+      const data = await firstValueFrom(this.api.list(this.role(), this.filter()));
+      this.data.set(data);
+      // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the State list is the chosen
+      // scheme's and the Agency list the scheme's and state's; a value no longer listed is cleared and the list read again.
+      const f = this.filter();
+      const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+      const state = f.state && data?.states && !data.states.some((s) => same(s, f.state)) ? '' : f.state;
+      const agency = f.agency && data?.agencies && !data.agencies.some((a) => same(a.code, f.agency)) ? '' : f.agency;
+      if (state !== f.state || agency !== f.agency) {
+        this.filter.set({ ...f, state, agency });
+        again = true;
+      }
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loading.set(false);
     }
+    if (again) await this.load();
   }
 
   protected pickStatus(c: ListCount): void {

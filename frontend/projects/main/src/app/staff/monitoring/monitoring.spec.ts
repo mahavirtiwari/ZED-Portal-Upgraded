@@ -156,9 +156,12 @@ describe('MonitoringPage', () => {
     await settle();
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
     expect(el.querySelector('tbody')!.textContent).toContain('Remote');
+    // 2026-12-12: the Mode list is the chosen agency's (Agency Two: remote only).
+    const mode = el.querySelector('#monitoringMode') as HTMLSelectElement;
+    expect([...mode.options].map((o) => o.value)).toEqual(['', 'Remote Assessment']);
     agency.value = '';
     agency.dispatchEvent(new Event('change'));
-    const mode = el.querySelector('#monitoringMode') as HTMLSelectElement;
+    await settle();
     mode.value = 'Onsite Assessment';
     mode.dispatchEvent(new Event('change'));
     await settle();

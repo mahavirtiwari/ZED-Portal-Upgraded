@@ -217,13 +217,23 @@ export class IncentivesDashboardPage {
     this.error.set('');
     let params = new HttpParams();
     for (const [k, v] of Object.entries(this.filter())) if (v) params = params.set(k, v);
+    let again = false;
     try {
-      this.data.set(await firstValueFrom(this.http.get<IncentivesDashboard>(INCENTIVES_DASHBOARD_API, { params })));
+      const data = await firstValueFrom(this.http.get<IncentivesDashboard>(INCENTIVES_DASHBOARD_API, { params }));
+      this.data.set(data);
+      // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the State list is the chosen
+      // scheme's; a state it no longer lists is cleared and the figures read again.
+      const state = this.filter().state;
+      if (state && data?.stateOptions && !data.stateOptions.some((s) => s.toLowerCase() === state.toLowerCase())) {
+        this.filter.set({ ...this.filter(), state: '' });
+        again = true;
+      }
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loading.set(false);
     }
+    if (again) await this.load();
   }
 
   /** 2026-11-26 (the user: "dynamic as per incentive scheme"): a desktop-only scheme's card has no onsite stage. */

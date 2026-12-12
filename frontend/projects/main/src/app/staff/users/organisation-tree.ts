@@ -32,7 +32,7 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
     <div class="ot-bar">
       @if (levels().length) {
         <label class="ot-field"><span>{{ 'Level' | t: 'staff.orgTree.filter.level' }}</span>
-          <select class="form-select" [ngModel]="level()" (ngModelChange)="level.set($event)">
+          <select class="form-select" [ngModel]="level()" (ngModelChange)="setLevel($event)">
             <option value="">{{ 'All levels' | t: 'staff.orgTree.filter.allLevels' }}</option>
             @for (l of levels(); track l) { <option [value]="l">{{ l }}</option> }
           </select>
@@ -178,7 +178,26 @@ export class OrganisationTreePage {
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
 
   protected readonly levels = computed(() => this.tree()?.levels ?? []);
-  protected readonly states = computed(() => this.tree()?.states ?? []);
+  /**
+   * 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): with a level chosen, the states of the
+   * organisations and people of that level.
+   */
+  protected readonly states = computed(() => {
+    const tree = this.tree();
+    const level = this.level();
+    if (!tree || !level) return tree?.states ?? [];
+    const seen = new Set<string>();
+    const add = (x: { states: string[]; levels: string[] }) => { if (x.levels.includes(level)) x.states.forEach((st) => seen.add(st)); };
+    for (const org of tree.organisations) { add(org); org.members.forEach(add); }
+    tree.unlinked.forEach(add);
+    return tree.states.filter((st) => seen.has(st));
+  });
+
+  /** Another level: a state none of its organisations or people covers is cleared. */
+  protected setLevel(value: string): void {
+    this.level.set(value ?? '');
+    if (this.state() && !this.states().includes(this.state())) this.state.set('');
+  }
 
   /**
    * 2026-12-11 (Consultancy Master Admin audit): an organisation or person covering every state and UT showed all 36 names in

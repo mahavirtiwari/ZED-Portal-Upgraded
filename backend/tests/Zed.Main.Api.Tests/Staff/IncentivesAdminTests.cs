@@ -159,6 +159,14 @@ public sealed class IncentivesAdminTests : IDisposable
         Assert.Equal(1, kerala.GetProperty("headline").GetProperty("applications").GetInt32());
         Assert.Equal(1, kerala.GetProperty("fa").GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.BadRequest, (await inc.GetAsync("/api/staff/incentives-dashboard?from=2026-11-10&to=2026-11-01")).StatusCode);
+
+        // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the State list is the chosen
+        // scheme's (the Financial Assistance's states only with no scheme chosen); the state chosen does not narrow its own list.
+        static List<string?> States(JsonElement x) => x.GetProperty("stateOptions").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Equal(["GOA", "KERALA"], States(d));
+        Assert.Equal(["GOA", "KERALA"], States(kerala));
+        Assert.Equal(["GOA", "KERALA"], States(await inc.GetFromJsonAsync<JsonElement>($"/api/staff/incentives-dashboard?scheme={Code}")));
+        Assert.Empty(States(await inc.GetFromJsonAsync<JsonElement>("/api/staff/incentives-dashboard?scheme=OTHER")));
     }
 
     [Fact]

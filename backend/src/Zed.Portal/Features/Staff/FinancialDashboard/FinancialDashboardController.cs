@@ -229,26 +229,45 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
         return new FinScope(states, levels, tabs);
     }
 
-    private static Options OptionsOf(FinSet set, IReadOnlyList<ModuleDef> catalogue, FinSettings s, FinFilter f, FinScope scope)
+    /// <summary>
+    /// The drop-downs' choices. 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): each list holds
+    /// the values of the entries that fit the filters chosen above it on the page (Module, State, District, Level, Size, Gender, Category,
+    /// then Scheme), so a module's levels and schemes only; the page clears a chosen value that is no longer listed.
+    /// </summary>
+    internal static Options OptionsOf(FinSet set, IReadOnlyList<ModuleDef> catalogue, FinSettings s, FinFilter f, FinScope scope)
     {
         var none = new FinFilter(null, null, f.Measure, null, null, null, null, null, null, null, null);
         var mine = FinancialDashboardSummary.Visible(set, catalogue, s, none, scope).Select(v => v.Entry).ToList();
+        List<FinEntry> Under(FinFilter parents) => FinancialDashboardSummary.Visible(set, catalogue, s, parents, scope).Select(v => v.Entry).ToList();
+        static List<string> Distinct(IEnumerable<string?> values) =>
+            values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        // A chosen value that is not in its own list (its parent changed) does not narrow the lists below it: the page clears it.
+        static string? Fits(string? value, IEnumerable<string> list) =>
+            value is not null && list.Any(x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase)) ? value : null;
         var thisFy = FyOf(DateTime.Today);
         var years = mine.SelectMany(e => new[] { e.SanctionedOn, e.PaidOn }).Where(d => d is not null).Select(d => FyOf(d!.Value))
             .Append(thisFy).Append(thisFy - 1).Distinct().OrderByDescending(y => y).Select(y => new Option(FyName(y), FyName(y))).ToList();
         var labels = catalogue.ToDictionary(d => d.Key, d => s.Of(d.Key)?.Label ?? d.DefaultLabel);
         var modules = s.Modules.Where(m => m.On).Select(m => catalogue.First(d => d.Key == m.Key)).Where(d => scope.Shows(d.Key))
             .Select(d => new ModuleOption(d.Key, labels[d.Key], d.Kind)).ToList();
-        var states = mine.Select(e => e.StateCode).Where(c => c is not null).Select(c => c!).Distinct()
+        var p = none with { Module = Fits(f.Module, modules.Select(m => m.Key)) };
+        var states = Under(p).Select(e => e.StateCode).Where(c => c is not null).Select(c => c!).Distinct()
             .Select(c => new Option(c, FinancialDashboardSummary.StateName(c))).OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        static List<string> Distinct(IEnumerable<string?> values) =>
-            values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
-        var districts = Distinct(mine.Where(e => f.State is null || e.StateCode == f.State).Select(e => e.District));
+        p = p with { State = Fits(f.State, states.Select(o => o.Code)) };
+        var districts = Distinct(Under(p).Select(e => e.District));
+        p = p with { District = Fits(f.District, districts) };
+        var levels = Distinct(Under(p).Select(e => e.Level));
+        p = p with { Level = Fits(f.Level, levels) };
+        var sizes = Distinct(Under(p).Select(e => e.Size));
+        p = p with { Size = Fits(f.Size, sizes) };
+        var genders = Distinct(Under(p).Select(e => e.Gender));
+        p = p with { Gender = Fits(f.Gender, genders) };
+        var categories = Distinct(Under(p).Select(e => e.Category));
+        p = p with { Category = Fits(f.Category, categories) };
         var schemeNames = catalogue.Where(d => d.Scheme is not null).ToDictionary(d => d.Scheme!.ToUpperInvariant(), d => labels[d.Key]);
-        var schemeOptions = mine.Select(e => e.Scheme).Where(c => c is not null).Select(c => c!).Distinct()
+        var schemeOptions = Under(p).Select(e => e.Scheme).Where(c => c is not null).Select(c => c!).Distinct()
             .Select(c => new Option(c, schemeNames.GetValueOrDefault(c) ?? (BuiltInOf(c) is { } b ? labels[b] : c))).OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        return new Options(years, modules, states, districts, Distinct(mine.Select(e => e.Level)), Distinct(mine.Select(e => e.Size)),
-            Distinct(mine.Select(e => e.Gender)), Distinct(mine.Select(e => e.Category)), schemeOptions);
+        return new Options(years, modules, states, districts, levels, sizes, genders, categories, schemeOptions);
     }
 
     private ObjectResult Refused(string? tab = null)
