@@ -74,7 +74,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
             @for (s of view.page(); track s['ZedId'] + '|' + s['Certification']) {
               <tr>
                 <td class="unit unit-cell">
-                  <b>{{ s['EnterpriseName'] }}</b>
+                  <b>{{ s['PUnitName'] || s['EnterpriseName'] }}</b>
                   <span class="dash-text-clr ra-id">{{ s['ZedId'] }}</span>
                   <small class="ra-addr" [title]="str(s['UnitAddress'])">{{ s['UnitAddress'] }}</small>
                 </td>
@@ -123,7 +123,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
             @for (s of view.page(); track s['ZedId'] + '|' + s['Certification']) {
               <tr>
                 <td class="unit unit-cell">
-                  <b>{{ surveillance ? s['PUnitName'] : s['EnterpriseName'] }}</b>
+                  <b>{{ s['PUnitName'] || s['EnterpriseName'] }}</b>
                   <span class="dash-text-clr ra-id">{{ s['ZedId'] }}</span>
                   <small class="ra-addr" [title]="str(s['UnitAddress'])">{{ s['UnitAddress'] }}</small>
                 </td>

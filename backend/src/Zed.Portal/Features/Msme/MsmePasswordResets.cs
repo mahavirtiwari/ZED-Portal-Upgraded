@@ -132,14 +132,15 @@ public sealed class MsmePasswordResets(
         {
             try
             {
+                var unitName = await UnitNames.OfAsync(db, account.ZedId, account.EnterpriseName, ct);
                 var html = await templates.RenderAsync<PasswordChangedEmail>(EmailTemplateVariants.PasswordChangedMsme, new Dictionary<string, object?>
                 {
-                    [nameof(PasswordChangedEmail.UserName)] = account.EnterpriseName,
+                    [nameof(PasswordChangedEmail.UserName)] = unitName,
                     [nameof(PasswordChangedEmail.UserId)] = account.ZedId,
                     [nameof(PasswordChangedEmail.IsMsme)] = true,
                     [nameof(PasswordChangedEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
                 });
-                await email.SendAsync(new EmailMessage(to, "New Login Details - " + account.EnterpriseName, html, EmailProfiles.Login), ct);
+                await email.SendAsync(new EmailMessage(to, "New Login Details - " + unitName, html, EmailProfiles.Login), ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -153,7 +154,7 @@ public sealed class MsmePasswordResets(
     {
         var html = await templates.RenderAsync<ResetPasswordEmail>(new Dictionary<string, object?>
         {
-            [nameof(ResetPasswordEmail.EnterpriseName)] = account.EnterpriseName,
+            [nameof(ResetPasswordEmail.EnterpriseName)] = await UnitNames.OfAsync(db, account.ZedId, account.EnterpriseName, ct),
             [nameof(ResetPasswordEmail.ZedId)] = account.ZedId,
             [nameof(ResetPasswordEmail.ResetUrl)] = PasswordResetTokens.MsmeResetUrl(portal.Value.PublicBaseUrl, token),
             [nameof(ResetPasswordEmail.ValidMinutes)] = Math.Clamp(Options.ValidMinutes, 1, 1440),

@@ -267,9 +267,9 @@ public sealed class SchemeVerificationTests : IDisposable
     {
         _host.Sql.Queries[SchemeReview.ListAllSql] = _ =>
         [
-            new { Id = 900, ZedId = Zed, SchemeCode = Code, SchemeLevel = "Bronze", SchemeStatus = "Submitted", VerificationStatus = 1, EnterpriseName = "Acme", PStateName = "UTTAR PRADESH", SubmittedOn = new DateTime(2026, 11, 18) },
-            new { Id = 901, ZedId = "ZEDMSME000021", SchemeCode = Code, SchemeLevel = "Bronze", SchemeStatus = "Approved", VerificationStatus = 6, EnterpriseName = "Beta", PStateName = "GOA", SubmittedOn = new DateTime(2026, 10, 1) },
-            new { Id = 902, ZedId = "ZEDMSME000022", SchemeCode = Code, SchemeLevel = "Bronze", SchemeStatus = "Verifying", VerificationStatus = 2, EnterpriseName = "Gamma", PStateName = "UTTAR PRADESH", SubmittedOn = new DateTime(2026, 11, 1) },
+            new { Id = 900, ZedId = Zed, SchemeCode = Code, SchemeLevel = "Bronze", SchemeStatus = "Submitted", VerificationStatus = 1, UnitName = "Acme", PStateName = "UTTAR PRADESH", SubmittedOn = new DateTime(2026, 11, 18) },
+            new { Id = 901, ZedId = "ZEDMSME000021", SchemeCode = Code, SchemeLevel = "Bronze", SchemeStatus = "Approved", VerificationStatus = 6, UnitName = "Beta", PStateName = "GOA", SubmittedOn = new DateTime(2026, 10, 1) },
+            new { Id = 902, ZedId = "ZEDMSME000022", SchemeCode = Code, SchemeLevel = "Bronze", SchemeStatus = "Verifying", VerificationStatus = 2, UnitName = "Gamma", PStateName = "UTTAR PRADESH", SubmittedOn = new DateTime(2026, 11, 1) },
         ];
         var admin = await SignIn("MADMIN");
         var list = await admin.GetFromJsonAsync<JsonElement>("/api/staff/scheme-applications?state=UTTAR%20PRADESH");

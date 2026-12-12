@@ -58,7 +58,7 @@ public sealed class AgencyAcceptanceTests : IDisposable
         {
             Id = _waiting.Count + 1, ZedId = zedId, Certification = level, Agency = agency, CertificationStatus = (int?)status,
             AgencyWindowFrom = (DateTime?)from, AgencyWindowAuto = (bool?)auto, AgencyWindowReminders = (byte?)reminders,
-            EnterpriseName = "Acme " + zedId, PStateName = "UTTAR PRADESH", AgencyName = "Agency One",
+            UnitName = "Acme " + zedId, PStateName = "UTTAR PRADESH", AgencyName = "Agency One",
         });
 
     private IEnumerable<(string Name, object? Args)> Calls(string name) => _host.Sql.Calls.Where(c => c.Name == name);

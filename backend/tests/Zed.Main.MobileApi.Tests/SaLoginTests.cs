@@ -50,6 +50,16 @@ public sealed class SaLoginTests : IDisposable
         _t.Json("/SA/Login", new { zedId, assessorId = "ZEDAS0001", password, version, deviceInfo = new { deviceId = "sa-phone" } });
 
     [Fact]
+    public async Task The_company_profile_names_the_unit_chosen_at_registration()
+    {
+        // 2026-12-12: the plant (unit) name of dbo.Msme, not the procedure's enterprise name.
+        _t.Fake.Queries[Zed.Core.Data.UnitNames.ByZedIdSql] = _ => [new { UnitName = "Acme Unit 2" }];
+        var e = await Login(Password);
+        Assert.Equal("Acme Unit 2", e.GetProperty("companyProfile").GetProperty("msmeName").GetString());
+        Assert.Contains(_t.Fake.Calls, c => c.Name == Zed.Core.Data.UnitNames.ByZedIdSql);
+    }
+
+    [Fact]
     public async Task Successful_login_returns_the_legacy_shape_and_remembers_the_device()
     {
         var e = await Login(Password);

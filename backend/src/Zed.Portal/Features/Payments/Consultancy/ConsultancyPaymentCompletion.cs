@@ -71,7 +71,7 @@ public sealed class ConsultancyPaymentCompletion(
                 {
                     [nameof(ConsultancyAllocationEmail.ZedId)] = zedId,
                     [nameof(ConsultancyAllocationEmail.Milestone)] = milestone ?? "",
-                    [nameof(ConsultancyAllocationEmail.UnitName)] = msme?.Text("EnterpriseName") ?? "",
+                    [nameof(ConsultancyAllocationEmail.UnitName)] = msme?.UnitName() ?? "",
                     [nameof(ConsultancyAllocationEmail.UnitAddress)] = msme?.Text("Address") ?? "",
                     [nameof(ConsultancyAllocationEmail.LoginUrl)] = portal.Value.LegacyBaseUrl.TrimEnd('/') + "/Consultancy/User/Login",
                     [nameof(ConsultancyAllocationEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,

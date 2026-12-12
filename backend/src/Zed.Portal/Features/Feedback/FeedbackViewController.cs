@@ -29,12 +29,12 @@ public sealed class FeedbackViewController(ISqlExecutor db, PortalHost host, ISe
         byte? Stars, string? Reasons, string? Comment, string? Channel, DateTime? AnsweredOn, string? Answers, string? Subjects);
 
     public const string ResponsesHead =
-        "SELECT TOP (20000) d.Id, d.ZedId, u.EnterpriseName AS UnitName, u.StateName, d.StepKey, d.SourceSystem, d.Level, d.Milestone, d.SchemeCode, d.Topic, " +
+        "SELECT TOP (20000) d.Id, d.ZedId, u.UnitName, u.StateName, d.StepKey, d.SourceSystem, d.Level, d.Milestone, d.SchemeCode, d.Topic, " +
         "d.Status, d.CreatedOn, d.MailedOn, d.ClosedOn, r.Stars, r.Reasons, r.Comment, r.Channel, r.AnsweredOn, r.Answers, " +
         "(SELECT STRING_AGG(CAST(s.SubjectKind + '|' + s.SubjectSystem + '|' + s.UserId + '|' + ISNULL(s.UserName, N'') AS nvarchar(max)), CHAR(10)) " +
         "FROM dbo.FeedbackSubjects s WHERE s.DueId = d.Id) AS Subjects " +
         "FROM dbo.FeedbackDue d LEFT JOIN dbo.FeedbackResponses r ON r.DueId = d.Id " +
-        "OUTER APPLY (SELECT TOP (1) m.EnterpriseName, m.StateName, m.StateId FROM dbo.Msme m WHERE m.ZedId = d.ZedId) u WHERE 1 = 1";
+        "OUTER APPLY (SELECT TOP (1) COALESCE(NULLIF(LTRIM(RTRIM(m.PUnitName)), ''), m.EnterpriseName) AS UnitName, m.StateName, m.StateId FROM dbo.Msme m WHERE m.ZedId = d.ZedId) u WHERE 1 = 1";
 
     /// <summary>2026-12-11: the module's forms (its standard and added forms, deleted ones too).</summary>
     public const string ModuleFilter = " AND d.StepKey IN @Steps";

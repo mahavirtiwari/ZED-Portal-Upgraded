@@ -215,7 +215,7 @@ export class DashboardPage {
   protected readonly crumbs = computed(() => [{ label: t('msme.dashboard.crumb.home', 'Home') }, { label: t('msme.dashboard.crumb.dashboard', 'Dashboard') }]);
   /** "Welcome, <unit>" (the page head's title). */
   protected readonly welcome = computed(() => {
-    const name = this.msme()['EnterpriseName'];
+    const name = String(this.msme()['PUnitName'] ?? '').trim() || this.msme()['EnterpriseName'];
     return name ? t('msme.dashboard.welcome', 'Welcome, {name}', { name }) : t('msme.dashboard.welcomeNoName', 'Welcome');
   });
 
@@ -881,7 +881,7 @@ export class DashboardPage {
     const order = ['fee', 'valid', 'surveillance'];
     return {
       code: level, name: this.levelName(level), logo: this.levelLogo(level),
-      unitName: String(this.msme()['EnterpriseName'] ?? ''), zedId: String(this.msme()['ZedId'] ?? ''),
+      unitName: String(this.msme()['PUnitName'] ?? '').trim() || String(this.msme()['EnterpriseName'] ?? ''), zedId: String(this.msme()['ZedId'] ?? ''),
       facts: order.map((id) => fees.find((f) => f.id === id)).filter((f): f is LevelFact => !!f)
         .map((f) => (f.id === 'valid' ? { ...f, label: t('msme.apply.fact.validityLabel', 'Validity') } : f)),
       assessment: this.steps(level).some((r) => r.label === 'Site visit') ? t('msme.apply.assessment.site', 'Desktop check and site visit')
@@ -898,7 +898,7 @@ export class DashboardPage {
     const f = (k: string) => String(m[k] ?? '').trim();
     const address = [f('PUnitName'), f('PAddress'), f('PDistrictName'), [f('PStateName'), f('PPin')].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     return { name: f('EnterpriseName') || null, address: address || null, zedId: f('ZedId') || null,
-      unit: [f('EnterpriseName'), f('ZedId')].filter(Boolean).join(' · ') || null };
+      unit: [f('PUnitName') || f('EnterpriseName'), f('ZedId')].filter(Boolean).join(' · ') || null };
   });
 
   protected goStep(step: 'home' | 'disclaimer' | 'instructions' | 'payment'): void {

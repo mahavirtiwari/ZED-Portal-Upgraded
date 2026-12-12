@@ -117,7 +117,7 @@ public sealed partial class MsmeController
         var portal = sp.GetRequiredService<IOptions<PortalOptions>>().Value;
         var html = await sp.GetRequiredService<IHtmlTemplateRenderer>().RenderAsync<MsmeResetPasswordEmail>(new Dictionary<string, object?>
         {
-            [nameof(MsmeResetPasswordEmail.EnterpriseName)] = account.EnterpriseName,
+            [nameof(MsmeResetPasswordEmail.EnterpriseName)] = await UnitNames.OfAsync(db, account.ZedId, account.EnterpriseName, ct),
             [nameof(MsmeResetPasswordEmail.ZedId)] = account.ZedId,
             [nameof(MsmeResetPasswordEmail.ResetUrl)] = PasswordResetTokens.MsmeResetUrl(portal.PublicBaseUrl, token),
             [nameof(MsmeResetPasswordEmail.ValidMinutes)] = Math.Clamp(o.ValidMinutes, 1, 1440),

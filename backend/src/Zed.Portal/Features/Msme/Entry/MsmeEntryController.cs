@@ -637,7 +637,7 @@ public sealed partial class MsmeEntryController(
             // Only these columns are read: the procedure also returns assessor and MSME passwords.
             var html = await services.GetRequiredService<IHtmlTemplateRenderer>().RenderAsync<MsmeWebSubmissionEmail>(new Dictionary<string, object?>
             {
-                [nameof(MsmeWebSubmissionEmail.EnterpriseName)] = row.Text("EnterpriseName"),
+                [nameof(MsmeWebSubmissionEmail.EnterpriseName)] = row.UnitName(),
                 [nameof(MsmeWebSubmissionEmail.ZedId)] = ZedId,
                 [nameof(MsmeWebSubmissionEmail.Certification)] = Zed.Core.Data.LevelRegistry.NameOf(level),
                 [nameof(MsmeWebSubmissionEmail.NcCount)] = ncCount,

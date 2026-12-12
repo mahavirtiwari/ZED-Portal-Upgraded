@@ -23,9 +23,9 @@ public sealed class FeedbackMailer(
     IOptions<PortalOptions> portal,
     ILogger<FeedbackMailer> log)
 {
-    public sealed record UnitRow(string? EnterpriseName, string? EmailId, string? MobileNo, string? StateName);
+    public sealed record UnitRow(string? UnitName, string? EmailId, string? MobileNo, string? StateName);
 
-    public const string UnitSql = "SELECT TOP (1) EnterpriseName, EmailId, MobileNo, StateName FROM dbo.Msme WHERE ZedId = @ZedId;";
+    public const string UnitSql = "SELECT TOP (1) COALESCE(NULLIF(LTRIM(RTRIM(PUnitName)), ''), EnterpriseName) AS UnitName, EmailId, MobileNo, StateName FROM dbo.Msme WHERE ZedId = @ZedId;";
 
     /// <summary>
     /// Items of steps that are on whose request mail has not gone out (recorded in the last three days); 2026-12-09 (migration 0153):
@@ -64,7 +64,7 @@ public sealed class FeedbackMailer(
         var parameters = new Dictionary<string, object?>
         {
             ["ZedId"] = d.ZedId,
-            ["UnitName"] = unit?.EnterpriseName ?? "",
+            ["UnitName"] = unit?.UnitName ?? "",
             ["About"] = About(d, step),
             ["Question"] = step.Question,
             ["FeedbackUrl"] = links.PageUrl(d.Id, days),

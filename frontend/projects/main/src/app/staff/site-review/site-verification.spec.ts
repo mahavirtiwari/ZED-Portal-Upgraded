@@ -15,7 +15,7 @@ describe('SiteVerificationPage', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/staff/site-review/site-verification').flush({
-      rows: [{ ZedId: 'ZEDMSME000001', Certification: 'Gold', CertificationBodyUserId: 'AGENCYSV', AssessorName: 'A Assessor', EnterpriseName: 'Acme', UnitAddress: 'Plot 4', StateName: 'Delhi' }],
+      rows: [{ ZedId: 'ZEDMSME000001', Certification: 'Gold', CertificationBodyUserId: 'AGENCYSV', AssessorName: 'A Assessor', EnterpriseName: 'Acme Enterprise', PUnitName: 'Acme', UnitAddress: 'Plot 4', StateName: 'Delhi' }],
     });
     await fixture.whenStable();
     fixture.detectChanges();

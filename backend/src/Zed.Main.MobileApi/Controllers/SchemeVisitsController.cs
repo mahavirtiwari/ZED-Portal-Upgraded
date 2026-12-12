@@ -151,9 +151,10 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         public string? PStateName { get; init; }
         public string? PPin { get; init; }
 
-        public string Name => (EnterpriseName ?? PUnitName ?? "").Trim();
+        /// <summary>2026-12-12: the unit (plant) name chosen at registration, else the enterprise name.</summary>
+        public string Name => UnitNames.Pick(PUnitName, EnterpriseName);
 
-        public string Address => string.Join(", ", new[] { PUnitName != EnterpriseName ? PUnitName : null, PAddress, PCity, PDistrictName, PStateName, PPin }
+        public string Address => string.Join(", ", new[] { PAddress, PCity, PDistrictName, PStateName, PPin }
             .Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
     }
 

@@ -118,7 +118,7 @@ public sealed class CertificationCompletion(
                 [nameof(StaffMonitoringCertificateEmail.ReportUrl)] = MsmeReportUrl(portal.Value, host, ReportKind, certification),
                 [nameof(StaffMonitoringCertificateEmail.ZedId)] = zedId,
                 [nameof(StaffMonitoringCertificateEmail.Certification)] = certification,
-                [nameof(StaffMonitoringCertificateEmail.EnterpriseName)] = row!.Text("EstablishmentName"),
+                [nameof(StaffMonitoringCertificateEmail.EnterpriseName)] = row!.UnitName(),
                 [nameof(StaffMonitoringCertificateEmail.LoginUrl)] = MsmeLogin,
                 [nameof(StaffMonitoringCertificateEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
             });
@@ -188,7 +188,7 @@ public sealed class CertificationCompletion(
                 [nameof(StaffMonitoringRejectionEmail.ReportUrl)] = reportUrl,
                 [nameof(StaffMonitoringRejectionEmail.ZedId)] = zedId,
                 [nameof(StaffMonitoringRejectionEmail.Certification)] = certification,
-                [nameof(StaffMonitoringRejectionEmail.EnterpriseName)] = row!.Text("EstablishmentName"),
+                [nameof(StaffMonitoringRejectionEmail.EnterpriseName)] = row!.UnitName(),
                 [nameof(StaffMonitoringRejectionEmail.LoginUrl)] = MsmeLogin,
                 [nameof(StaffMonitoringRejectionEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
             });

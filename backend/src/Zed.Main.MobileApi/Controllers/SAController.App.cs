@@ -288,13 +288,14 @@ public static class SaAppData
     /// location, and whether the open meeting is in. The two allotment columns are searched separately (UNION), so each can use
     /// an index; the per-unit look-ups seek by ZED ID. A rejected or reset copy (ZedId with "_") is matched to its unit by
     /// its base ZED ID.
+    /// 2026-12-12: the EnterpriseName column, the apps' title of the unit, is the unit (plant) name chosen at registration, else the enterprise name.
     /// </summary>
     private const string Select = """
          C.ZedId, K.BaseZedId, C.Certification, C.CertificationStatus, C.CertificationStatusDate, C.AssessmentDate, C.ModeOfAssessment,
                C.NcCount, C.Nc1Status, C.Nc2Status, C.Nc3Status, C.Nc4Status, C.Nc5Status, C.JoinRoomStatus,
                C.SiteAssessorId, L.UserName AS LeadName, L.Email AS LeadEmail, L.MobileNo AS LeadMobile,
                C.CoAssessorId, O.UserName AS CoName, O.Email AS CoEmail, O.MobileNo AS CoMobile,
-               ISNULL(B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
+               COALESCE(NULLIF(LTRIM(RTRIM(M.PUnitName)), ''), B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
                M.PDistrictName AS District, M.PStateName AS State, M.PPin AS Pincode, M.OwnerName, M.MobileNo AS UnitMobile,
                B.EmailId AS UnitEmail, R.RepresentativeName, R.Designation AS RepresentativeDesignation,
                ISNULL(G.Latitude, OM.Latitude) AS Latitude, ISNULL(G.Longitude, OM.Longitude) AS Longitude,

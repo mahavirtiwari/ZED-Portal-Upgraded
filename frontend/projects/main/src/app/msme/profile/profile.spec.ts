@@ -154,7 +154,8 @@ describe('ProfilePage', () => {
   it('shows the header chips from the dashboard, the menu counts and the pledge link', async () => {
     await loaded();
     const hero = el.querySelector('.hero')!;
-    expect(hero.textContent).toContain('Acme Castings');
+    // 2026-12-12: the hero names the unit (plant) chosen at registration.
+    expect(hero.querySelector('h3')!.textContent).toBe('Acme Unit 1');
     expect(hero.textContent).toContain('Bronze certified');
     // 2026-11-18 (the user's applicant designs): the procedure's "November 13, 2026" as 13 Nov 2026.
     expect(hero.textContent).toContain('Pledge taken 13 Nov 2026');

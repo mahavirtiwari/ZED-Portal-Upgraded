@@ -17,11 +17,12 @@
         <p>{{ completeness().hint }}</p>
       </section>
     }
-    @if (enterpriseName()) {
+    @if (unitName()) {
       <section class="pc hero" [attr.aria-label]="'Your enterprise' | t: 'msme.profile.hero.aria'">
         @if (entType()) { <span class="ent ent-{{ entType().toLowerCase() }}" aria-hidden="true">{{ entType().charAt(0) }}</span> }
         <div class="hero-text">
-          <h3>{{ enterpriseName() }}</h3>
+          <h3>{{ unitName() }}</h3>
+          @if (enterpriseName() && enterpriseName() !== unitName()) { <p class="hero-ent">{{ enterpriseName() }}</p> }
           <div class="chips">
             @if (entType()) { <span class="chip chip-size">{{ entType() }}</span> }
             @if (level(); as l) { <span class="chip chip-cert"><span aria-hidden="true">✓</span> {{ '{level} certified' | t: 'msme.profile.hero.chip.certified' : { level: l.name } }}</span> }

@@ -106,7 +106,7 @@ public sealed class SiteAllotmentEmails(
                 {
                     [nameof(SurveillanceSiteAllotmentAssessorEmail.Role)] = role,
                     [nameof(SurveillanceSiteAllotmentAssessorEmail.ZedId)] = zedId,
-                    [nameof(SurveillanceSiteAllotmentAssessorEmail.UnitName)] = row.Text("PUnitName") is { Length: > 0 } u ? u : row.Text("EnterpriseName"),
+                    [nameof(SurveillanceSiteAllotmentAssessorEmail.UnitName)] = row.UnitName(),
                     [nameof(SurveillanceSiteAllotmentAssessorEmail.UnitAddress)] = row.Text("Address"),
                     [nameof(SurveillanceSiteAllotmentAssessorEmail.AssessmentDate)] = row.Text("FinalSaDate"),
                     [nameof(SurveillanceSiteAllotmentAssessorEmail.MeetingLink)] = link,
@@ -207,7 +207,7 @@ public sealed class SiteAllotmentEmails(
         P(sb, $"You have been allocated an assessment as {role} under \"MSME Sustainable (ZED) Certification\" Scheme. The details are as follows:");
         Table(sb, [
             ("MSME ZED ID", zedId),
-            ("Unit Name", row.Text("EnterpriseName")),
+            ("Unit Name", row.UnitName()),
             ("Unit Address", row.Text("Address")),
             ("Mode Of Assessment", meetingLink is null ? "Onsite Assessment" : "Remote Assessment"),
             ("Assessor ID", assessorId),

@@ -117,7 +117,7 @@ public sealed class MonitoringReviewTests : IDisposable
 
         var details = (Func<object?, Zed.Core.Data.ResultSets>)(_ => FakeSql.Sets([new
         {
-            EnterpriseName = "ACME UNIT", EmailId = "unit@x.test", EstablishmentName = "Acme <Castings>", PUnitName = "ACME UNIT",
+            EnterpriseName = "ACME ENTERPRISE", EmailId = "unit@x.test", EstablishmentName = "ACME ENTERPRISE", PUnitName = "Acme <Castings>",
             RejectedZedId = Zed + "_D_45", MobileNo = "9999999999", AgencyEmailId = "agency@x.test", Password = "Secret#1",
         }]));
         _host.Sql.Procs["SP_DA_GET_CERTIFICATE_DETAILS"] = details;

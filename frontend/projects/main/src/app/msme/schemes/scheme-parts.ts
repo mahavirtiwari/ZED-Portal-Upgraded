@@ -23,7 +23,7 @@ import { SchemeDocument, UnitPanel } from './schemes.api';
             }
             <p class="entp-type-title">{{ u['RegistrationType'] === 'UAM' ? u['EnterpriseTypee'] : u['EnterpriseType'] }}</p>
           </div>
-          <div class="entrp-title"><h4>{{ u['EnterpriseName'] }}</h4></div>
+          <div class="entrp-title"><h4>{{ u['PUnitName'] || u['EnterpriseName'] }}</h4></div>
           <div class="entp-details"><small>{{ 'UDYAM Number' | t: 'msme.schemeParts.unit.udyamLabel' }}</small><p>{{ u['UdyogAadharNo'] }}</p></div>
           <div class="entp-details"><small>{{ 'ZED ID' | t: 'msme.schemeParts.unit.zedIdLabel' }}</small><p>{{ u['ZedId'] }}</p></div>
         </div>

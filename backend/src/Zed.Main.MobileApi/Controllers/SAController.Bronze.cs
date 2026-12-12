@@ -146,6 +146,7 @@ public static class BronzeSurveillanceData
     /// The ZED Surveillance app's login rule for a unit (SP_APP_SURVEILLANCE_CHECK_LOGIN set 4: MsmeCertifications with
     /// DesktopAssessorId = the assessor and CertificationStatus = 1; set 1: the unit's Msme row, without which the login was
     /// refused) for every unit at once, Bronze only (the only level the app had steps for).
+    /// 2026-12-12: the EnterpriseName column, the apps' title of the unit, is the unit (plant) name chosen at registration, else the enterprise name.
     /// </summary>
     public const string CasesSql = "SELECT TOP (200)" + Select + "\n" + Where + "\nORDER BY C.ZedId;";
 
@@ -154,7 +155,7 @@ public static class BronzeSurveillanceData
 
     private const string Select = """
          C.ZedId, C.Certification, C.CertificationStatus, ISNULL(C.CertificationStatusDate, C.CreatedDate) AS StatusDate,
-               ISNULL(B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
+               COALESCE(NULLIF(LTRIM(RTRIM(M.PUnitName)), ''), B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
                M.PDistrictName AS District, M.PStateName AS State, M.PPin AS Pincode,
                C.NcCount, C.Nc1Status, C.Nc2Status, C.Nc3Status, C.Nc4Status, C.Nc5Status,
                CASE WHEN C.CertificationStatus IN (4, 14) AND C.NcCount BETWEEN 1 AND 5 THEN C.NcCount END AS NcRound

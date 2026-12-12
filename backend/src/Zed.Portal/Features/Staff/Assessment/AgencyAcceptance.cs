@@ -94,9 +94,9 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
 
     private const string WaitingHead = """
         SELECT C.Id, C.ZedId, C.Certification, LTRIM(RTRIM(C.CertificationBodyUserId)) AS Agency, C.CertificationStatus,
-            C.AgencyWindowFrom, C.AgencyWindowAuto, C.AgencyWindowReminders, M.EnterpriseName, M.PStateName, U.UserName AS AgencyName
+            C.AgencyWindowFrom, C.AgencyWindowAuto, C.AgencyWindowReminders, M.UnitName, M.PStateName, U.UserName AS AgencyName
         FROM dbo.MsmeCertifications C
-        OUTER APPLY (SELECT TOP (1) EnterpriseName, PStateName FROM dbo.Msme WHERE ZedId = C.ZedId) M
+        OUTER APPLY (SELECT TOP (1) COALESCE(NULLIF(LTRIM(RTRIM(PUnitName)), ''), EnterpriseName) AS UnitName, PStateName FROM dbo.Msme WHERE ZedId = C.ZedId) M
         OUTER APPLY (SELECT TOP (1) UserName FROM dbo.Users WHERE RoleId = 2 AND UserId = LTRIM(RTRIM(C.CertificationBodyUserId))) U
         WHERE C.AgencyWindowFrom IS NOT NULL AND C.AgencyWindowAgency = LTRIM(RTRIM(C.CertificationBodyUserId)) AND
         """;
@@ -156,7 +156,7 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
         public DateTime? AgencyWindowFrom { get; init; }
         public bool? AgencyWindowAuto { get; init; }
         public byte? AgencyWindowReminders { get; init; }
-        public string? EnterpriseName { get; init; }
+        public string? UnitName { get; init; }
         public string? PStateName { get; init; }
         public string? AgencyName { get; init; }
     }
@@ -294,7 +294,7 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     }
 
     public static Item ItemOf(WaitingRow r, Window w, DateTime now) => new(
-        r.ZedId!.Trim(), r.Certification?.Trim() ?? "", LevelRegistry.NameOf(r.Certification?.Trim()), r.EnterpriseName?.Trim(), r.PStateName?.Trim(),
+        r.ZedId!.Trim(), r.Certification?.Trim() ?? "", LevelRegistry.NameOf(r.Certification?.Trim()), r.UnitName?.Trim(), r.PStateName?.Trim(),
         r.Agency!.Trim(), r.AgencyName?.Trim(), StageOf(r.CertificationStatus), w.From, w.Days, w.Due, w.DaysPending(now), w.Overdue(now), w.Auto, w.Reminders);
 
     /// <summary>"Desktop" before the site step (status 6), else "Site".</summary>

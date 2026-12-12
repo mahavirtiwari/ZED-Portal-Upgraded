@@ -343,11 +343,12 @@ public static class ConsultancyAppData
     /// <summary>
     /// One row per milestone of the consultant, with the unit, the lead, the unit's representative and location, whether the
     /// milestone's open meeting is in, and the status of each of the unit's milestones (for the progress).
+    /// 2026-12-12: the EnterpriseName column, the apps' title of the unit, is the unit (plant) name chosen at registration, else the enterprise name.
     /// </summary>
     private const string Select = """
          C.ZedId, C.Certification, C.NcCount, C.CertificationStatus, C.CertificationStatusDate, C.AssessmentDate, C.BdsFromDate, C.BdsToDate, C.SendBackStatus,
                C.SiteAssessorId, L.UserName AS LeadName, L.Email AS LeadEmail, L.MobileNo AS LeadMobile,
-               ISNULL(B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
+               COALESCE(NULLIF(LTRIM(RTRIM(M.PUnitName)), ''), B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
                M.PDistrictName AS District, M.PStateName AS State, M.PPin AS Pincode, M.OwnerName, M.MobileNo AS UnitMobile,
                B.EmailId AS UnitEmail, R.RepresentativeName, R.Designation AS RepresentativeDesignation,
                ISNULL(G.Latitude, OM.Latitude) AS Latitude, ISNULL(G.Longitude, OM.Longitude) AS Longitude,

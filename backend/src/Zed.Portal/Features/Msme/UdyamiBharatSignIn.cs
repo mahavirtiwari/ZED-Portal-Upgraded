@@ -167,8 +167,10 @@ public sealed partial class UdyamiBharatSignInController(
 
         await db.ExecuteProcAsync("SP_UPDATE_LOGIN",
             new { UserId = row.Text("UserId"), IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(), RoleId = ((int)UserRole.Msme).ToString() }, ct);
+        // 2026-12-12: the header names the unit (plant) chosen at registration, not the enterprise.
+        var unitName = await UnitNames.OfAsync(db, row.Text("UserId"), null, ct);
         var user = new ZedUser(row.Text("UserId"), row.Text("UserName"), (int)UserRole.Msme, row.Text("Email"),
-            row.Text("MobileNo"), row.Text("StateCode"), row.Text("DistrictCode"));
+            row.Text("MobileNo"), row.Text("StateCode"), row.Text("DistrictCode"), unitName.Length > 0 ? unitName : null);
         await HttpContext.SignInZedUserAsync(user);
         return new SignInResponse(CurrentUserResponse.From(user), SafeReturnUrl(result.ReturnUrl));
     }

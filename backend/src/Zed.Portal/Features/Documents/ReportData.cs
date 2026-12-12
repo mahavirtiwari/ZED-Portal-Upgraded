@@ -48,7 +48,7 @@ public sealed record ReportUnit(IDictionary<string, object?> Row)
 {
     public string ZedId => Row.Text("ZedId");
     public string Level => Row.Text("Certification");
-    public string Name => Row.Text("PUnitName");
+    public string Name => Row.UnitName();
     public string Place => $"{Row.Text("PDistrictName")}, {Row.Text("PStateName")}";
     public bool Rejected => Row.Text("CertificationStatus") == DocumentLevels.Rejected.ToString(CultureInfo.InvariantCulture);
     public string Text(string column) => Row.Text(column);

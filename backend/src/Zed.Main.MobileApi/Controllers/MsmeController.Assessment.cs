@@ -469,7 +469,7 @@ public sealed partial class MsmeController
         var ncCount = row.Int("NcCount");
         var parameters = new Dictionary<string, object?>
         {
-            [nameof(MsmeSubmissionEmail.EnterpriseName)] = row.Text("EnterpriseName"),
+            [nameof(MsmeSubmissionEmail.EnterpriseName)] = row.UnitName(),
             [nameof(MsmeSubmissionEmail.ZedId)] = zedId,
             [nameof(MsmeSubmissionEmail.Certification)] = certification,
             [nameof(MsmeSubmissionEmail.NcCount)] = ncCount,

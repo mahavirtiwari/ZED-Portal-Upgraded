@@ -22,7 +22,7 @@
             <div class="uc-main">
               <span class="ent ent-{{ entType().toLowerCase() }}" aria-hidden="true"><b>{{ entType().charAt(0) || '?' }}</b><small>{{ entType().toUpperCase() }}</small></span>
               <div class="uc-name">
-                <h3>{{ msme()['EnterpriseName'] }}</h3>
+                <h3>{{ msme()['PUnitName'] || msme()['EnterpriseName'] }}</h3>
                 <div class="uc-ids">
                   @if (basic()['UdyogAadharNo']) { <span class="id-tag"><i>{{ 'UDYAM' | t: 'msme.dashboard.unit.udyamLabel' }}</i>{{ basic()['UdyogAadharNo'] }}</span> }
                   <span class="id-tag"><i>{{ 'ZED ID' | t: 'msme.dashboard.unit.zedIdLabel' }}</i>{{ msme()['ZedId'] }}</span>

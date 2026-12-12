@@ -155,6 +155,8 @@ export class ProfilePage {
   protected readonly fullAddress = signal(false);
 
   protected readonly enterpriseName = computed(() => this.text(this.basicInfo(), 'EnterpriseName') || this.text(this.msme(), 'EnterpriseName'));
+  /** 2026-12-12: the page names the unit (plant) chosen at registration, else the enterprise. */
+  protected readonly unitName = computed(() => this.text(this.msme(), 'PUnitName') || this.enterpriseName());
   protected readonly entType = computed(() =>
     this.text(this.basicInfo(), 'EnterpriseTypee') || this.text(this.dash()?.msme ?? {}, 'EnterpriseType') || this.text(this.msme(), 'EnterpriseTypee'));
   protected readonly zedId = computed(() => this.text(this.msme(), 'ZedId'));

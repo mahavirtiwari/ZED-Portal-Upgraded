@@ -100,7 +100,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
 
     /// <summary>One row per unit: its plant state (code and name) and name.</summary>
     private const string Units =
-        "(SELECT ZedId, MAX(CAST(StateId AS varchar(10))) AS StateCode, MAX(PStateName) AS StateName, MAX(EnterpriseName) AS UnitName " +
+        "(SELECT ZedId, MAX(CAST(StateId AS varchar(10))) AS StateCode, MAX(PStateName) AS StateName, MAX(COALESCE(NULLIF(LTRIM(RTRIM(PUnitName)), ''), EnterpriseName)) AS UnitName " +
         "FROM dbo.Msme WITH (NOLOCK) GROUP BY ZedId)";
 
     /// <summary>

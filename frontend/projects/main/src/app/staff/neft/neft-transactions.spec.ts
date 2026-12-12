@@ -153,12 +153,12 @@ describe('NeftTransactionsPage', () => {
     });
     await settle();
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toEqual([
-      'ZED ID', 'Enterprise Name', 'UAM / Udyam Number', 'Total Employees', 'Gender and Social category', 'Coupon', 'GSTIN / TAN', 'Amount Paid',
+      'ZED ID', 'Unit Name', 'UAM / Udyam Number', 'Total Employees', 'Gender and Social category', 'Coupon', 'GSTIN / TAN', 'Amount Paid',
       'UTR Number', 'Reason for Rejection',
     ]);
     const cells = [...el.querySelectorAll('tbody td')].map((td) => td.textContent!.replace(/\s+/g, ' ').trim());
     expect(cells).toEqual([
-      'ZEDMSME000015', 'Acme', 'UDYAM-UP-01', '12', 'MaleGeneral', 'Yes', '09ABCDE1234F1Z5 DELA12345B', '50000', 'UTR42', 'Bank details mismatch',
+      'ZEDMSME000015', 'Unit 15', 'UDYAM-UP-01', '12', 'MaleGeneral', 'Yes', '09ABCDE1234F1Z5 DELA12345B', '50000', 'UTR42', 'Bank details mismatch',
     ]);
     expect(button('Approve')).toBeUndefined();
   });

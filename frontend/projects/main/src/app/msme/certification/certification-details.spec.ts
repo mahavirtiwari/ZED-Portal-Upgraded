@@ -75,7 +75,8 @@ describe('CertificationDetailsPage', () => {
 
     expect(el.querySelector('zed-page-head .ph-title')!.textContent).toBe('Bronze Certification');
     expect(Array.from(el.querySelectorAll('zed-page-head .ph-crumb > *:not(.ph-sep)')).map((c) => c.textContent!.trim())).toEqual(['Home', 'Certifications', 'Bronze']);
-    expect(el.querySelector('.cd-hero h3')!.textContent).toBe('Acme Castings');
+    // 2026-12-12: the unit (plant) chosen at registration, not the enterprise.
+    expect(el.querySelector('.cd-hero h3')!.textContent).toBe('Unit 1');
     expect(text()).toContain('UDYAM-UP-29-0003915');
     expect(text()).toContain('ZED ID ZEDMSME000001');
     expect(text()).toContain('Plant: Unit 1');

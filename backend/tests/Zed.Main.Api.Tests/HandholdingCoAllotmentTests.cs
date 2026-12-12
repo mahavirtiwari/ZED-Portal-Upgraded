@@ -72,7 +72,7 @@ public sealed class HandholdingCoAllotmentTests : IDisposable
             return _offered.Where(o => ids.Contains(o.Id)).Select(o => (object)new { UserId = o.Id, Id = o.UsersId }).ToList();
         };
         _host.Sql.Queries[HandholdingAutoAllotment.LastSql] = _ => _lastRoundRobin is null ? [] : [new { AgencyId = _lastRoundRobin }];
-        _host.Sql.Queries[HandholdingAutoAllotment.UnitSql] = _ => [new { EnterpriseName = "Acme Castings" }];
+        _host.Sql.Queries[HandholdingAutoAllotment.UnitSql] = _ => [new { UnitName = "Acme Castings" }];
         // The allotment mail's details (the procedure answers after SP_ASSESSMENT_ALLOT_TO_AGENCY: the organisation now allotted).
         _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ =>
         {

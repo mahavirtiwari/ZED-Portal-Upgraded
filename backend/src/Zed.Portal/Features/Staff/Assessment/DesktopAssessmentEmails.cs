@@ -131,7 +131,7 @@ public sealed class DesktopAssessmentEmails(
             var level = Zed.Core.Data.LevelRegistry.NameOf(certification);
             var values = new Dictionary<string, object?>
             {
-                ["ZedId"] = zedId, ["Certification"] = certification, ["UnitName"] = row.Text("EnterpriseName"), ["AgencyId"] = info.AgencyId,
+                ["ZedId"] = zedId, ["Certification"] = certification, ["UnitName"] = row.UnitName(), ["AgencyId"] = info.AgencyId,
                 ["AgencyName"] = info.AgencyName ?? info.AgencyId, ["AllottedOn"] = When(info.AllottedOn), ["DueOn"] = When(info.DueOn),
                 ["Days"] = info.Days, ["NewAgency"] = NewAgency(info),
             };
@@ -192,7 +192,7 @@ public sealed class DesktopAssessmentEmails(
             : "The MSME unit allocated to your agency for ZED Assessment has not been accepted or rejected yet. The details are as follows:");
         Table(sb,
             ("MSME ZED ID", zedId),
-            ("Unit Name", row.Text("EnterpriseName")),
+            ("Unit Name", row.UnitName()),
             ("Certification Level", level),
             ("Allocated on", When(info.AllottedOn)),
             ("Accept or reject by", When(info.DueOn)));
@@ -213,7 +213,7 @@ public sealed class DesktopAssessmentEmails(
         P(sb, info.NewAgencyId is not null
             ? "Your assessment has been allotted to another assessment agency, which will contact you shortly."
             : "The ZED team will allot your assessment to another assessment agency shortly.");
-        Table(sb, ("Enterprise Name", row.Text("EnterpriseName")), ("ZED ID", zedId), ("Certification Level", level));
+        Table(sb, ("Unit Name", row.UnitName()), ("ZED ID", zedId), ("Certification Level", level));
         P(sb, "No action is needed from you. In case of any query, please mail us at: zed.support@qcin.org.");
         Closing(sb);
         return sb.ToString();
@@ -227,7 +227,7 @@ public sealed class DesktopAssessmentEmails(
         var agency = string.IsNullOrWhiteSpace(info.AgencyName) ? info.AgencyId : $"{info.AgencyName.Trim()} ({info.AgencyId})";
         Table(sb,
             ("MSME ZED ID", zedId),
-            ("Unit Name", row.Text("EnterpriseName")),
+            ("Unit Name", row.UnitName()),
             ("Certification Level", level),
             ("Registered Assessment Agency", agency),
             ("Allocated on", When(info.AllottedOn)),
@@ -248,7 +248,7 @@ public sealed class DesktopAssessmentEmails(
         {
             [nameof(ConsultancyAllocationEmail.ZedId)] = zedId,
             [nameof(ConsultancyAllocationEmail.Milestone)] = milestone,
-            [nameof(ConsultancyAllocationEmail.UnitName)] = row.Text("EnterpriseName"),
+            [nameof(ConsultancyAllocationEmail.UnitName)] = row.UnitName(),
             [nameof(ConsultancyAllocationEmail.UnitAddress)] = row.Text("Address"),
             [nameof(ConsultancyAllocationEmail.LoginUrl)] = StaffLogin,
             [nameof(ConsultancyAllocationEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
@@ -268,7 +268,7 @@ public sealed class DesktopAssessmentEmails(
         P(sb, "An MSME Unit has been allocated to you for ZED Assessment. The details are as follows:");
         Table(sb,
             ("MSME ZED ID", zedId),
-            ("Unit Name", row.Text("EnterpriseName")),
+            ("Unit Name", row.UnitName()),
             ("Unit Address", row.Text("Address")),
             ("Mode of Assessment", Zed.Core.Data.LevelRegistry.IsDesktop(certification) ? "Desktop Verification" : "Desktop or/and Remote/Site Verification"));
         P(sb, "Please log-in to your account in order to Accept or Reject this allocation within 48 hrs.");
@@ -286,7 +286,7 @@ public sealed class DesktopAssessmentEmails(
         P(sb, "You have been allocated a Desktop Verification under \"MSME Sustainable (ZED) Certification\" Scheme. The details of the MSME are as follows:");
         Table(sb,
             ("MSME ZED ID", zedId),
-            ("Unit Name", row.Text("PUnitName")),
+            ("Unit Name", row.UnitName()),
             ("Unit Address", row.Text("Address")),
             ("Mode of Assessment", "Desktop Verification"),
             ("Assessor ID", row.Text("AssessorUserId")));
@@ -304,7 +304,7 @@ public sealed class DesktopAssessmentEmails(
         P(sb, "The assessment allocated to this Agency is being returned as rejected. The details are as follows:");
         Table(sb,
             ("MSME ZED ID", zedId),
-            ("Unit Name", row.Text("EnterpriseName")),
+            ("Unit Name", row.UnitName()),
             ("Registered Assessment Agency Name", row.Text("AgencyName")),
             ("Registered Assessment Agency ID", row.Text("AgencyUserId")),
             ("Reason for Rejection", reason));
@@ -319,7 +319,7 @@ public sealed class DesktopAssessmentEmails(
         P(sb, "The assessment allocated to this Assessor is being returned as rejected. The details are as follows:");
         Table(sb,
             ("MSME ZED ID", zedId),
-            ("Unit Name", row.Text("EnterpriseName")),
+            ("Unit Name", row.UnitName()),
             ("Assessor Name", row.Text("AssessorName")),
             ("Assessor ID", row.Text("AssessorUserId")),
             ("Reason for Rejection", reason));
@@ -350,13 +350,13 @@ public sealed class DesktopAssessmentEmails(
         if (surveillance)
         {
             // No MSME accounts on the surveillance portal: the assessor answers the NCs with the unit in the Surveillance app.
-            Table(sb, ("Enterprise Name", row.Text("EnterpriseName")), ("ZED ID", zedId));
+            Table(sb, ("Unit Name", row.UnitName()), ("ZED ID", zedId));
             P(sb, "(Remember to use your ZED ID in all future correspondence with the ZED Team at QCI)");
         }
         else
         {
             P(sb, "Your login details are as follows:");
-            Table(sb, ("Enterprise Name", row.Text("EnterpriseName")), ("ZED ID", zedId));
+            Table(sb, ("Unit Name", row.UnitName()), ("ZED ID", zedId));
             P(sb, "Sign in with your ZED ID and your existing password. (Remember to use your ZED ID in all future correspondence with the ZED Team at QCI)");
             Button(sb, MsmeLogin, "Go to Login");
         }

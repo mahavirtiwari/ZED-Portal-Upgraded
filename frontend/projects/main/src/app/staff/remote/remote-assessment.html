@@ -150,7 +150,7 @@
                 <table class="table table-zed table-bordered kv">
                   <tbody>
                     <tr><th>{{ 'ZED ID' | t: 'staff.remote.overview.zedId.label' }}</th><td>{{ t(msme(), 'ZedId') }}</td></tr>
-                    <tr><th>{{ 'Unit Name' | t: 'staff.remote.overview.unitName.label' }}</th><td>{{ t(msme(), 'EnterpriseName') }}</td></tr>
+                    <tr><th>{{ 'Unit Name' | t: 'staff.remote.overview.unitName.label' }}</th><td>{{ t(msme(), 'PUnitName') || t(msme(), 'EnterpriseName') }}</td></tr>
                     <tr><th>{{ 'UDYAM Number' | t: 'staff.remote.overview.udyam.label' }}</th><td>{{ t(msme(), 'UdyogAadharNo') }}</td></tr>
                     <tr><th>{{ 'Unit Address' | t: 'staff.remote.overview.address.label' }}</th><td>{{ t(msme(), 'PlantAddress') }}</td></tr>
                     <tr><th>{{ 'Document Verification Allocation Date' | t: 'staff.remote.overview.daAllocation.label' }}</th><td>{{ t(msme(), 'DaAllocationDate') }}</td></tr>

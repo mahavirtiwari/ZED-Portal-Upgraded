@@ -217,7 +217,7 @@ public sealed class FinancialAssistanceController(
                 new()
                 {
                     [nameof(StaffSchemeFaAllotAgencyEmail.ZedId)] = zedId,
-                    [nameof(StaffSchemeFaAllotAgencyEmail.UnitName)] = d?.Text("EnterpriseName") ?? "",
+                    [nameof(StaffSchemeFaAllotAgencyEmail.UnitName)] = d?.UnitName() ?? "",
                     [nameof(StaffSchemeFaAllotAgencyEmail.Address)] = d?.Text("Address") ?? "",
                     [nameof(StaffSchemeFaAllotAgencyEmail.CategoryOfCertificate)] = d?.Text("CategoryOfCertificate") ?? "",
                 }, ct);
@@ -259,7 +259,7 @@ public sealed class FinancialAssistanceController(
                 new()
                 {
                     [nameof(StaffSchemeFaAllotAssessorEmail.ZedId)] = zedId,
-                    [nameof(StaffSchemeFaAllotAssessorEmail.UnitName)] = d?.Text("EnterpriseName") ?? "",
+                    [nameof(StaffSchemeFaAllotAssessorEmail.UnitName)] = d?.UnitName() ?? "",
                     [nameof(StaffSchemeFaAllotAssessorEmail.Address)] = d?.Text("Address") ?? "",
                     [nameof(StaffSchemeFaAllotAssessorEmail.CategoryOfCertificate)] = d?.Text("CategoryOfCertificate") ?? "",
                     [nameof(StaffSchemeFaAllotAssessorEmail.AssessorUserId)] = assessor.UserId,
@@ -300,7 +300,7 @@ public sealed class FinancialAssistanceController(
                 new()
                 {
                     [nameof(StaffSchemeFaAgencyRejectedEmail.ZedId)] = zedId,
-                    [nameof(StaffSchemeFaAgencyRejectedEmail.UnitName)] = d?.Text("EnterpriseName") ?? "",
+                    [nameof(StaffSchemeFaAgencyRejectedEmail.UnitName)] = d?.UnitName() ?? "",
                     [nameof(StaffSchemeFaAgencyRejectedEmail.AgencyName)] = d?.Text("AgencyName") ?? "",
                     [nameof(StaffSchemeFaAgencyRejectedEmail.AgencyUserId)] = UserId,
                     [nameof(StaffSchemeFaAgencyRejectedEmail.Reason)] = reason,

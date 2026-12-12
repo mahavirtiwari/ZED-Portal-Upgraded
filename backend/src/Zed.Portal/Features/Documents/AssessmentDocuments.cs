@@ -312,7 +312,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         var (issuedOn, surveillance1, surveillance2, validUntil) = NewDesignDates(row.Text("DateOfCertification"), settings);
         List<CertificateText> texts =
         [
-            new("Name", row.Text("EnterpriseName"), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
+            new("Name", row.UnitName(), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
             new("Address", row.Text("Address"), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
             new("Category", CategoryText(fresh?.Category), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
             new("NicCode", row.Text("NicCode"), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
@@ -369,7 +369,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         // the address box is centred and top aligned, the NIC box centred and bottom aligned.
         List<CertificateText> texts =
         [
-            new("Name", row.Text("EnterpriseName"), Bold: true),
+            new("Name", row.UnitName(), Bold: true),
             new("CertificateNo", row.Text(atDesktop ? "DaCertificateNo" : "SaCertificateNo"), Anchor: TextAnchor.TopLeft),
             new("DateOfPledge", row.Text("DateOfCertification"), Anchor: TextAnchor.TopLeft),
             new("Address", row.Text("Address"), Bold: true, Anchor: TextAnchor.BoxTopCenter),

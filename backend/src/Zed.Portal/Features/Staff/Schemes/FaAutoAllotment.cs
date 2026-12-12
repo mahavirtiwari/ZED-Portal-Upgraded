@@ -201,7 +201,7 @@ public sealed class FaAutoAllotment(
             new()
             {
                 [nameof(StaffSchemeFaAllotAgencyEmail.ZedId)] = zedId,
-                [nameof(StaffSchemeFaAllotAgencyEmail.UnitName)] = d?.Text("EnterpriseName") ?? "",
+                [nameof(StaffSchemeFaAllotAgencyEmail.UnitName)] = d?.UnitName() ?? "",
                 [nameof(StaffSchemeFaAllotAgencyEmail.Address)] = d?.Text("Address") ?? "",
                 [nameof(StaffSchemeFaAllotAgencyEmail.CategoryOfCertificate)] = d?.Text("CategoryOfCertificate") ?? "",
             }, ct);

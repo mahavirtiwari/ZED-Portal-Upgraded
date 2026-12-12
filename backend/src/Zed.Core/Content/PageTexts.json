@@ -106625,18 +106625,6 @@
       ]
     },
     {
-      "key": "staff.neft.column.enterprise",
-      "standard": "Enterprise Name",
-      "kind": "label",
-      "portal": "staff",
-      "page": "neft",
-      "pageName": "Neft",
-      "placeholders": [],
-      "files": [
-        "staff/neft/neft-transactions.html"
-      ]
-    },
-    {
       "key": "staff.neft.column.expenditureCertificate",
       "standard": "Expenditure Certificate",
       "kind": "label",
@@ -106807,6 +106795,18 @@
     {
       "key": "staff.neft.column.udyam",
       "standard": "UAM / Udyam Number",
+      "kind": "label",
+      "portal": "staff",
+      "page": "neft",
+      "pageName": "Neft",
+      "placeholders": [],
+      "files": [
+        "staff/neft/neft-transactions.html"
+      ]
+    },
+    {
+      "key": "staff.neft.column.unitName",
+      "standard": "Unit Name",
       "kind": "label",
       "portal": "staff",
       "page": "neft",
@@ -107045,8 +107045,8 @@
       ]
     },
     {
-      "key": "staff.neft.rejected.column.enterprise",
-      "standard": "Enterprise Name",
+      "key": "staff.neft.rejected.column.unitName",
+      "standard": "Unit Name",
       "kind": "label",
       "portal": "staff",
       "page": "neft",

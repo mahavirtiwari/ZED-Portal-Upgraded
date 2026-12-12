@@ -85,7 +85,7 @@ public sealed class SiteReviewController(
     private static readonly string[] SubOptionFields = ["SectionCode", "RequirementCode", "OptionCode", "SubOptionCode", "SubOptionName"];
     private static readonly string[] EvidenceFields = ["Id", "SectionCode", "RequirementCode", "EvidenceName", "NcCount", "SyncedDate"];
     private static readonly string[] SiteVerificationFields =
-        ["ZedId", "Certification", "CertificationBodyUserId", "AssessorName", "EnterpriseName", "UnitAddress", "StateName", "DesktopReasonForRejection"];
+        ["ZedId", "Certification", "CertificationBodyUserId", "AssessorName", "PUnitName", "EnterpriseName", "UnitAddress", "StateName", "DesktopReasonForRejection"];
 
     /// <summary>
     /// The "Assessment Agency" column is CertificationBodyUserId and AssessorName (the agency's name). The SA branch of

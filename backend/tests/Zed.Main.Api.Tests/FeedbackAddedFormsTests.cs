@@ -52,7 +52,7 @@ public sealed class FeedbackAddedFormsTests : IDisposable
         [
             new { Id = 1, StepKey = "form_1", FieldKey = "overall", Label = "How was the quality check?", FieldType = "rating", Options = (string?)null, Required = true, Enabled = true, SortOrder = 1 },
         ];
-        _host.Sql.Queries[FeedbackMailer.UnitSql] = _ => [new { EnterpriseName = "Acme Unit", EmailId = "unit@acme.test", MobileNo = "9876543210", StateName = "Delhi" }];
+        _host.Sql.Queries[FeedbackMailer.UnitSql] = _ => [new { UnitName = "Acme Unit", EmailId = "unit@acme.test", MobileNo = "9876543210", StateName = "Delhi" }];
     }
 
     public void Dispose() => _host.Dispose();

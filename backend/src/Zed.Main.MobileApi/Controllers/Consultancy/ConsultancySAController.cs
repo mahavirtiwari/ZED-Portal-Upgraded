@@ -337,7 +337,7 @@ public sealed partial class ConsultancySAController(
                 hapToDate = unit.Text("HapToDate"),
                 saDate = unit.Text("AssessmentDate"),
                 zedId = unit.Text("ZedId"),
-                msmeName = unit.Text("EnterpriseName"),
+                msmeName = await UnitNames.OfAsync(db, unit.Text("ZedId"), unit.Text("EnterpriseName"), ct),
                 sectorName = unit.Text("Sector"),
                 unitAddress = unit.Text("UnitAddress"),
                 email = unit.Text("Email"),

@@ -330,7 +330,7 @@ export class RemoteAssessmentPage {
   /** 2026-11-14 (frame A): "Shree Castings · Silver surveillance" (the ZED ID until loaded). */
   protected readonly headTitle = computed(() => {
     const m = this.msme();
-    const unit = text(m, this.meetingMode() ? 'PUnitName' : 'EnterpriseName') || text(m, 'PUnitName') || text(m, 'ZedId') || this.zedId;
+    const unit = text(m, 'PUnitName') || text(m, 'EnterpriseName') || text(m, 'ZedId') || this.zedId;
     return this.meetingMode() ? t('staff.remote.head.surveillanceTitle', '{unit} · {level} surveillance', { unit, level: this.certification })
       : `${unit} · ${this.certification}`;
   });
@@ -341,10 +341,10 @@ export class RemoteAssessmentPage {
   ));
   /** 2026-11-17 (approved staff redesign): the photo whose removal is being confirmed (the confirmation pop-up, not window.confirm). */
   protected readonly photoToRemove = signal<RemotePhoto | null>(null);
-  /** The facts strip's unit: the plant (surveillance) or the enterprise. */
+  /** The facts strip's unit (the plant chosen at registration, else the enterprise: zed-unit-facts picks it). */
   protected readonly factsRow = computed(() => {
     const m = this.msme();
-    return { ...m, EnterpriseName: text(m, 'EnterpriseName') || text(m, 'PUnitName'), ZedId: text(m, 'ZedId') || this.zedId };
+    return { ...m, ZedId: text(m, 'ZedId') || this.zedId };
   });
   /** 2026-12-02: an onsite visit (the SA app's review, or no meeting): the page says "Onsite" where it said "Remote". */
   protected readonly onsiteMode = computed(() => {

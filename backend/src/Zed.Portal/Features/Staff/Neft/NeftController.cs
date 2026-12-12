@@ -248,7 +248,7 @@ public sealed partial class NeftController(
                 category = level.Length == 0 ? "" : LevelRegistry.Find(level)?.Name ?? level;
                 certification = category;
                 if (string.IsNullOrWhiteSpace(details?.Text("EmailId")) && await Features.Incentives.Staff.SchemeCases.UnitAsync(db, zedId, ct) is { } unit)
-                    details = new Dictionary<string, object?> { ["EmailId"] = unit.EmailId, ["EnterpriseName"] = unit.Name };
+                    details = new Dictionary<string, object?> { ["EmailId"] = unit.EmailId, ["PUnitName"] = unit.Name };
             }
             // 2026-12-03 (Feedback module): the unit is asked how the incentive went (its request mail goes with the main sweep).
             await Features.Feedback.FeedbackRecorder.IncentivePaidAsync(db, host.System, id, scheme, log, ct);
@@ -260,7 +260,7 @@ public sealed partial class NeftController(
                 {
                     [nameof(StaffNeftReimbursementEmail.Scheme)] = scheme,
                     [nameof(StaffNeftReimbursementEmail.ZedId)] = zedId,
-                    [nameof(StaffNeftReimbursementEmail.UnitName)] = details?.Text("EnterpriseName") ?? "",
+                    [nameof(StaffNeftReimbursementEmail.UnitName)] = details?.UnitName() ?? "",
                     [nameof(StaffNeftReimbursementEmail.CategoryOfCertificate)] = category,
                     [nameof(StaffNeftReimbursementEmail.Certification)] = certification,
                     [nameof(StaffNeftReimbursementEmail.Amount)] = amount.ToString("0.00", CultureInfo.InvariantCulture),

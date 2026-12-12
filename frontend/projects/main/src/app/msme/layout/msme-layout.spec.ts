@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '@zed/shared';
 import { BHASHINI_PLUGIN_SRC, BhashiniMenu } from './bhashini-menu';
 import { MsmeLayout, sectionOf } from './msme-layout';
 import { NOTIFICATIONS_API, NotificationBell } from './notification-bell';
@@ -42,6 +43,21 @@ describe('MsmeLayout (2026-11-17 applicant designs)', () => {
     expect(el.querySelector('.msme-footer')!.textContent).toContain('All Rights Reserved');
     // 2026-11-23 (the user: "remove it from applicant page also"): no links in the footer.
     expect(el.querySelectorAll('.msme-footer a').length).toBe(0);
+  });
+
+  it('names the signed-in unit by the plant chosen at registration, else the account name (2026-12-12)', async () => {
+    const auth = TestBed.inject(AuthService);
+    auth.setUser({ userId: 'ZEDMSME000001', userName: 'Acme Enterprise', roleId: 5, role: 'Msme', unitName: 'Acme Unit 2' });
+    const fixture = TestBed.createComponent(MsmeLayout);
+    const http = TestBed.inject(HttpTestingController);
+    await settle(fixture);
+    for (const r of http.match(() => true)) r.flush(r.request.url === NOTIFICATIONS_API ? { unread: 0, items: [] } : null);
+    await settle(fixture);
+    const menu = () => (fixture.nativeElement as HTMLElement).querySelector('.user-menu > button')!.textContent!.trim();
+    expect(menu()).toBe('AAcme Unit 2');
+    auth.setUser({ userId: 'ZEDMSME000001', userName: 'Acme Enterprise', roleId: 5, role: 'Msme' });
+    await settle(fixture);
+    expect(menu()).toBe('AAcme Enterprise');
   });
 
   it('marks the menu item of each page', () => {

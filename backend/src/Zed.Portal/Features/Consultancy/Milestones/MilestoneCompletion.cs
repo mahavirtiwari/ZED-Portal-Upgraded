@@ -92,7 +92,7 @@ public sealed class MilestoneCompletion(
             ["Milestone"] = milestone,
             ["ZedId"] = zedId,
             ["Certification"] = level,
-            ["EnterpriseName"] = row?.Text("EstablishmentName"),
+            ["EnterpriseName"] = row?.UnitName(),
             ["LoginUrl"] = CertificationCompletion.MsmeLoginUrl(portal.Value, host),
             ["PublicBaseUrl"] = portal.Value.PublicBaseUrl,
         };

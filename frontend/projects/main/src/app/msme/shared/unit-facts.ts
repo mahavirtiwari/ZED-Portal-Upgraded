@@ -21,8 +21,8 @@ export interface Fact {
     <div class="uf">
       <div class="uf-unit">
         <span class="uf-label">{{ 'Unit' | t: 'common.unitFacts.unitLabel' }}</span>
-        <b>{{ msme()['EnterpriseName'] }}</b>
-        @if (msme()['PUnitName']) { <small>{{ msme()['PUnitName'] }}</small> }
+        <b>{{ msme()['PUnitName'] || msme()['EnterpriseName'] }}</b>
+        @if (msme()['PUnitName'] && msme()['EnterpriseName'] && msme()['EnterpriseName'] !== msme()['PUnitName']) { <small>{{ msme()['EnterpriseName'] }}</small> }
       </div>
       <div><span class="uf-label">{{ 'UDYAM' | t: 'common.unitFacts.udyamLabel' }}</span><b>{{ udyam() || '—' }}</b></div>
       <div><span class="uf-label">{{ 'ZED ID' | t: 'common.unitFacts.zedIdLabel' }}</span><b>{{ msme()['ZedId'] }}</b></div>

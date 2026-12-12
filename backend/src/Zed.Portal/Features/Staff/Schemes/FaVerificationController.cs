@@ -277,7 +277,7 @@ public sealed partial class FaVerificationController(
                 new()
                 {
                     [nameof(StaffSchemeFaRejectedEmail.ZedId)] = app.ZedId,
-                    [nameof(StaffSchemeFaRejectedEmail.UnitName)] = d?.Text("EnterpriseName") ?? "",
+                    [nameof(StaffSchemeFaRejectedEmail.UnitName)] = d?.UnitName() ?? "",
                     [nameof(StaffSchemeFaRejectedEmail.CategoryOfCertificate)] = d?.Text("CategoryOfCertificate") ?? "",
                     [nameof(StaffSchemeFaRejectedEmail.Reason)] = comments ?? "",
                 }, ct);

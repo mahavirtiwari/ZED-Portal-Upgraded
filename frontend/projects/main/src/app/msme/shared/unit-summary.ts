@@ -24,7 +24,7 @@ type Row = Record<string, unknown>;
             @case ('Small') { <span class="entp-label small">S</span> }
             @case ('Medium') { <span class="entp-label medium">M</span> }
           }
-          <b>{{ m['EnterpriseName'] }}</b>
+          <b>{{ m['PUnitName'] || m['EnterpriseName'] }}</b>
         </div>
         <dl>
           <div><dt>{{ 'UDYAM' | t: 'common.unitSummary.udyamLabel' }}</dt><dd>{{ udyam() }}</dd></div>
@@ -47,7 +47,7 @@ type Row = Record<string, unknown>;
           }
           @if (m['OldEnterpriseType']) { <span class="old-type">{{ '(Old Type: {type})' | t: 'common.unitSummary.oldTypeText' : { type: m['OldEnterpriseType'] } }}</span> }
         </div>
-        <div class="entrp-title"><h4>{{ m['EnterpriseName'] }}</h4></div>
+        <div class="entrp-title"><h4>{{ m['PUnitName'] || m['EnterpriseName'] }}</h4></div>
         <div class="entp-details"><small>{{ 'UDYAM Number' | t: 'common.unitSummary.udyamNumberLabel' }}</small><p>{{ udyam() }}</p></div>
         <div class="entp-details"><small>{{ 'ZED ID' | t: 'common.unitSummary.zedIdLabel' }}</small><p>{{ m['ZedId'] }}</p></div>
       </div>

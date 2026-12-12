@@ -251,7 +251,7 @@ public sealed class HandholdingAutoAllotment(
         "UPDATE dbo.MsmeCertifications SET CoAllotType = @Type WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = 1 AND IdDisabled IS NULL; " +
         "INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType, NcCount) VALUES (@ZedId, @Descrip, GETDATE(), @Certification, NULL, 1);";
 
-    internal const string UnitSql = "SELECT TOP 1 EnterpriseName FROM dbo.Msme WHERE ZedId = @ZedId;";
+    internal const string UnitSql = "SELECT TOP 1 COALESCE(NULLIF(LTRIM(RTRIM(PUnitName)), ''), EnterpriseName) AS UnitName FROM dbo.Msme WHERE ZedId = @ZedId;";
 
     private sealed class MilestoneRow
     {
@@ -279,7 +279,7 @@ public sealed class HandholdingAutoAllotment(
 
     private sealed class UnitRow
     {
-        public string? EnterpriseName { get; init; }
+        public string? UnitName { get; init; }
     }
 
     /// <summary>After a recorded handholding payment of the level. Null when there was nothing to do (or it failed, logged).</summary>
@@ -394,7 +394,7 @@ public sealed class HandholdingAutoAllotment(
         await MarkAsync(db, zedId, level, "NoEligible", "Milestone 1 waits for the Master Admin's allotment: " + reason, ct);
         try
         {
-            var unitName = (await db.QuerySqlAsync<UnitRow>(UnitSql, new { ZedId = AssessmentInput.Ansi(zedId) }, ct)).FirstOrDefault()?.EnterpriseName ?? "";
+            var unitName = (await db.QuerySqlAsync<UnitRow>(UnitSql, new { ZedId = AssessmentInput.Ansi(zedId) }, ct)).FirstOrDefault()?.UnitName ?? "";
             var to = await addresses.GetAsync(EmailAddresses.ZedTeamInbox, ct) ?? EmailAddresses.LegacyTeamInbox;
             var html = await templates.RenderAsync<ConsultancyNoEligibleCoEmail>(new Dictionary<string, object?>
             {

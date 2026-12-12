@@ -99,6 +99,7 @@ public static class ConsultancyCompletedData
     /// <summary>
     /// One page, newest completed first: the page's ids first (OFFSET / FETCH on the lean filtered rows), then the unit, the
     /// lead and the unit's milestone statuses for those rows only.
+    /// 2026-12-12: the EnterpriseName column, the apps' title of the unit, is the unit (plant) name chosen at registration, else the enterprise name.
     /// </summary>
     public const string PageSql = "WITH P AS (SELECT C.Id, " + CompletedOn + " AS CompletedDate" + Filtered + """
 
@@ -107,7 +108,7 @@ public static class ConsultancyCompletedData
         SELECT C.Id, C.ZedId, C.Certification, C.NcCount, C.CertificationStatus, C.CertificationStatusDate, C.AssessmentDate,
                C.BdsFromDate, C.BdsToDate, C.SendBackStatus, P.CompletedDate,
                C.SiteAssessorId, L.UserName AS LeadName, L.Email AS LeadEmail, L.MobileNo AS LeadMobile,
-               ISNULL(B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
+               COALESCE(NULLIF(LTRIM(RTRIM(M.PUnitName)), ''), B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
                M.PDistrictName AS District, M.PStateName AS State,
                S.Milestone1Status, S.Milestone2Status, S.Milestone3Status, S.LatestMilestone
         FROM P

@@ -78,7 +78,7 @@ public sealed class FeedbackTests : IDisposable
         _host.Sql.Queries[TatDashboardAccess.AccessSql] = args => FakeSql.Arg(args, "RoleId") == "7"
             ? [new { DashboardAccess = _masterAccess, DashboardStates = (string?)null }]
             : [];
-        _host.Sql.Queries[FeedbackMailer.UnitSql] = _ => [new { EnterpriseName = "Acme Unit", EmailId = "unit@acme.test", MobileNo = "9876543210", StateName = "Delhi" }];
+        _host.Sql.Queries[FeedbackMailer.UnitSql] = _ => [new { UnitName = "Acme Unit", EmailId = "unit@acme.test", MobileNo = "9876543210", StateName = "Delhi" }];
     }
 
     public void Dispose() => _host.Dispose();

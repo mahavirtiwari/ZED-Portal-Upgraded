@@ -51,7 +51,7 @@ import { TextPipe } from '../../content/page-text';
               <li class="nav-item dropdown user-menu">
                 <button type="button" class="nav-link dropdown-toggle btn btn-link" [attr.aria-expanded]="userMenuOpen()"
                         (click)="toggleUserMenu($event)">
-                  <span class="avatar" aria-hidden="true">{{ (user()?.userName || '?').charAt(0) }}</span>{{ user()?.userName }}
+                  <span class="avatar" aria-hidden="true">{{ (user()?.unitName || user()?.userName || '?').charAt(0) }}</span>{{ user()?.unitName || user()?.userName }}
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end" [class.show]="userMenuOpen()">
                   <li><a class="dropdown-item" routerLink="/msme/profile">{{ 'View Profile' | t: 'msme.layout.user.profileLink' }}</a></li>

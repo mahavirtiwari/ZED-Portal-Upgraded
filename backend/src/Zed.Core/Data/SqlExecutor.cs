@@ -251,6 +251,54 @@ public static class RowExtensions
 {
     public static string Text(this IDictionary<string, object?> row, string column) =>
         row.TryGetValue(column, out var v) && v is not null and not DBNull ? v.ToString() ?? "" : "";
+
+    /// <summary>The unit's name as shown everywhere (2026-12-12): the plant name the MSME chose at registration
+    /// (<c>PUnitName</c>), or the Udyam enterprise name when the row has no plant name.</summary>
+    public static string UnitName(this IDictionary<string, object?> row) => UnitNames.Pick(row.Text("PUnitName"), row.Text("EnterpriseName"));
+}
+
+/// <summary>2026-12-12: a unit is named by the plant (unit) the MSME selected at registration, <c>dbo.Msme.PUnitName</c>,
+/// not by the Udyam enterprise name. <c>EnterpriseName</c> is used only when the plant name is blank.</summary>
+public static class UnitNames
+{
+    /// <summary>The SQL expression for an alias of <c>dbo.Msme</c> (or any row with both columns), e.g. <c>Sql("M")</c>.</summary>
+    public static string Sql(string alias) =>
+        $"COALESCE(NULLIF(LTRIM(RTRIM({alias}.PUnitName)), ''), {alias}.EnterpriseName)";
+
+    /// <summary>The plant name when it is not blank, otherwise the enterprise name (trimmed; "" when both are blank).</summary>
+    public static string Pick(string? unitName, string? enterpriseName) =>
+        string.IsNullOrWhiteSpace(unitName) ? (enterpriseName ?? "").Trim() : unitName.Trim();
+
+    /// <summary>Reads one unit's name, for code whose row (often a legacy procedure's) has only the enterprise name.</summary>
+    public const string ByZedIdSql =
+        "SELECT TOP (1) COALESCE(NULLIF(LTRIM(RTRIM(PUnitName)), ''), EnterpriseName) AS UnitName FROM dbo.Msme WHERE ZedId = @ZedId;";
+
+    public sealed class Row
+    {
+        public string? UnitName { get; init; }
+    }
+
+    /// <summary>
+    /// The name of the unit of a ZED ID (a surveillance, reset or rejected copy's "_" suffix is dropped), else
+    /// <paramref name="fallback"/> (no row, or the database failed: the caller's answer or mail still goes out).
+    /// </summary>
+    public static async Task<string> OfAsync(ISqlExecutor db, string? zedId, string? fallback, CancellationToken ct)
+    {
+        var id = (zedId ?? "").Trim();
+        var cut = id.IndexOf('_');
+        if (cut > 0) id = id[..cut];
+        if (id.Length is 0 or > 50) return (fallback ?? "").Trim();
+        try
+        {
+            var name = (await db.QuerySqlAsync<Row>(ByZedIdSql, new { ZedId = new DbString { Value = id, IsAnsi = true, Length = 50 } }, ct))
+                .FirstOrDefault()?.UnitName;
+            return Pick(name, fallback);
+        }
+        catch (System.Data.Common.DbException)
+        {
+            return (fallback ?? "").Trim();
+        }
+    }
 }
 
 /// <summary>Names of the three databases. Their procedures reference each other by these names.</summary>

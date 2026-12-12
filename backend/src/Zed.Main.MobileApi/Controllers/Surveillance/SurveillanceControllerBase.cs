@@ -446,7 +446,7 @@ public abstract class SurveillanceControllerBase : LegacyMobileController
         // Only these columns are read: the procedure also returns passwords.
         var parameters = new Dictionary<string, object?>
         {
-            [nameof(MsmeSubmissionEmail.EnterpriseName)] = row.Text("EnterpriseName"),
+            [nameof(MsmeSubmissionEmail.EnterpriseName)] = row.UnitName(),
             [nameof(MsmeSubmissionEmail.ZedId)] = zedId,
             [nameof(MsmeSubmissionEmail.Certification)] = certification,
             [nameof(MsmeSubmissionEmail.NcCount)] = row.Int("NcCount"),

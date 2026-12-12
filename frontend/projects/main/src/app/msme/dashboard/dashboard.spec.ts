@@ -113,6 +113,12 @@ describe('DashboardPage', () => {
     expect(el.textContent).toContain('Disclaimer / declaration');
   });
 
+  it('names the unit by the plant chosen at registration, not the enterprise (2026-12-12)', async () => {
+    await render({}, { PUnitName: 'Acme Unit 2' });
+    expect(el.querySelector('zed-page-head .ph-title')!.textContent).toBe('Welcome, Acme Unit 2');
+    expect(el.querySelector('.unit-card h3')!.textContent).toBe('Acme Unit 2');
+  });
+
   it('shows the next step of the first paid level that is not completed', async () => {
     await render({ BronzeStatus: 1 }, { IsBronzePaymentDone: 1 });
     const next = el.querySelector('.next-step') as HTMLElement;

@@ -41,7 +41,7 @@
         <!-- Frontend/Neft/RejectedTransactions.cshtml -->
         <tr>
           <th class="text-center">{{ 'ZED ID' | t: 'staff.neft.column.zedId' }}</th>
-          <th>{{ 'Enterprise Name' | t: 'staff.neft.rejected.column.enterprise' }}</th>
+          <th>{{ 'Unit Name' | t: 'staff.neft.rejected.column.unitName' }}</th>
           <th class="text-center">{{ 'UAM / Udyam Number' | t: 'staff.neft.column.udyam' }}</th>
           <th class="text-center">{{ 'Total Employees' | t: 'staff.neft.column.employees' }}</th>
           <th class="text-center">{{ 'Gender and Social category' | t: 'staff.neft.column.gender' }}</th>
@@ -54,7 +54,7 @@
       } @else {
         <tr>
           <th>{{ 'ZED ID' | t: 'staff.neft.column.zedId' }}</th>
-          <th>{{ 'Enterprise Name' | t: 'staff.neft.column.enterprise' }}</th>
+          <th>{{ 'Unit Name' | t: 'staff.neft.column.unitName' }}</th>
           <th>{{ 'Certificate Category' | t: 'staff.neft.column.certificateCategory' }}</th>
           <th>{{ 'Name of the Certificate' | t: 'staff.neft.column.certificateName' }}<br />{{ 'Certification Agency' | t: 'staff.neft.column.certificationAgency' }}</th>
           <th class="text-center">{{ 'Certificate Number' | t: 'staff.neft.column.certificateNumber' }}<br />{{ 'Date of Issue' | t: 'staff.neft.column.issueDate' }}<br />{{ 'Validity' | t: 'staff.neft.column.validity' }}</th>
@@ -105,7 +105,7 @@
         } @else if (list === 'rejected') {
           <tr>
             <td><strong class="dash-text-clr">{{ t.ZedId }}</strong></td>
-            <td>{{ t.EnterpriseName }}</td>
+            <td>{{ t.PUnitName || t.EnterpriseName }}</td>
             <td class="text-center">{{ t.UdyogAadharNo }}</td>
             <td class="text-center">{{ t.TotalEmp }}</td>
             <td class="cell-lines text-center"><span>{{ t.Gender }}</span><span>{{ t.SocialCategoryName }}</span></td>

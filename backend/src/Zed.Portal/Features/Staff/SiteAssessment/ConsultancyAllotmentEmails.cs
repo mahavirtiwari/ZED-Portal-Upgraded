@@ -67,7 +67,7 @@ public sealed class ConsultancyAllotmentEmails(
                 var p = Dates();
                 p[nameof(ConsultancyCoAllotmentConsultantEmail.Role)] = role;
                 p[nameof(ConsultancyCoAllotmentConsultantEmail.ZedId)] = zedId;
-                p[nameof(ConsultancyCoAllotmentConsultantEmail.UnitName)] = row.Text("EnterpriseName");
+                p[nameof(ConsultancyCoAllotmentConsultantEmail.UnitName)] = row.UnitName();
                 p[nameof(ConsultancyCoAllotmentConsultantEmail.UnitAddress)] = row.Text("Address");
                 p[nameof(ConsultancyCoAllotmentConsultantEmail.ConsultantId)] = id;
                 await SendAsync<ConsultancyCoAllotmentConsultantEmail>(to, subject, p, ct);
@@ -93,7 +93,7 @@ public sealed class ConsultancyAllotmentEmails(
                 $"Rejection by Consultant Organization under {Scheme} - {zedId}", new()
                 {
                     [nameof(ConsultancyCoAllotmentRejectionEmail.ZedId)] = zedId,
-                    [nameof(ConsultancyCoAllotmentRejectionEmail.UnitName)] = row?.Text("EnterpriseName"),
+                    [nameof(ConsultancyCoAllotmentRejectionEmail.UnitName)] = row?.UnitName(),
                     [nameof(ConsultancyCoAllotmentRejectionEmail.Milestone)] = milestone,
                     [nameof(ConsultancyCoAllotmentRejectionEmail.AgencyName)] = row?.Text("AgencyName"),
                     [nameof(ConsultancyCoAllotmentRejectionEmail.AgencyUserId)] = row?.Text("AgencyUserId") is { Length: > 0 } a ? a : agencyUserId,

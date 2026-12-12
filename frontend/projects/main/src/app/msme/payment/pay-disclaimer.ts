@@ -152,6 +152,6 @@ export function billingOf(row: Record<string, string | number | null> | null | u
   const v = (k: string) => String(row[k] ?? '').trim();
   const address = [v('PUnitName'), v('PAddress'), v('PDistrictName'), [v('PStateName'), v('PPin')].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   const b: PaymentBilling = { name: v('EnterpriseName') || null, address: address || null, zedId: v('ZedId') || null,
-    unit: [v('EnterpriseName'), v('ZedId')].filter(Boolean).join(' · ') || null };
+    unit: [v('PUnitName') || v('EnterpriseName'), v('ZedId')].filter(Boolean).join(' · ') || null };
   return b.name || b.address || b.zedId ? b : null;
 }

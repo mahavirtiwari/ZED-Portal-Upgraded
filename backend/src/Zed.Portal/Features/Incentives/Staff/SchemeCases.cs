@@ -144,7 +144,7 @@ internal static class SchemeCases
         public string? PCity { get; init; }
         public string? PStateName { get; init; }
 
-        public string Name => (EnterpriseName ?? PUnitName ?? "").Trim();
+        public string Name => UnitNames.Pick(PUnitName, EnterpriseName);
         public string Address => string.Join(", ", new[] { PAddress, PCity, PStateName }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
     }
 

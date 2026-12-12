@@ -22,7 +22,7 @@
     <section class="cd-hero" [attr.aria-label]="'Your unit' | t: 'msme.certification.unitAria'">
       <img class="cd-badge" [src]="logo()" [alt]="levelTitle()" />
       <div class="cd-unit">
-        <h3>{{ m['EnterpriseName'] }}</h3>
+        <h3>{{ m['PUnitName'] || m['EnterpriseName'] }}</h3>
         <div class="cd-chips">
           @if (statusChip(); as chip) {
             <span class="chip chip-status" [class.chip-done]="chip.done">@if (chip.done) {<span aria-hidden="true">✓ </span>}{{ chip.label }}</span>

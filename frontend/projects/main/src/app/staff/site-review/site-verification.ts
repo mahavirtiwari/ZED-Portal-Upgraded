@@ -42,7 +42,7 @@ import { TextPipe } from '../../content/page-text';
               <td class="text-center"><strong class="dash-text-clr">{{ col(s, 'ZedId') }}</strong></td>
               <td class="text-center"><strong>{{ col(s, 'Certification') }}</strong></td>
               <td>{{ col(s, 'CertificationBodyUserId') }}<br />{{ col(s, 'AssessorName') }}</td>
-              <td><strong>{{ col(s, 'EnterpriseName') }}</strong></td>
+              <td><strong>{{ col(s, 'PUnitName') || col(s, 'EnterpriseName') }}</strong></td>
               <td>{{ col(s, 'UnitAddress') }}</td>
               <td class="text-center">{{ col(s, 'StateName') }}</td>
               <td>{{ col(s, 'DesktopReasonForRejection') }}</td>

@@ -30,10 +30,10 @@ public static class SchemeReview
             F.SubmittedOn, F.DecidedOn, F.CorrectionRound, F.CorrectionDueOn, F.HoldReason, F.CertificationBodyUserId, F.FinancialAssessorId,
             F.AllotmentType, F.ReasonForRejection, F.ReasonForRejectionAgency, F.AssessorAcceptedOn,
             F.OnsiteAgencyId, F.OnsiteAssessorId, F.OnsiteAllotmentType, F.VisitStartedOn, F.ApproverAmount,
-            M.EnterpriseName, M.PStateName, M.PDistrictName, A.UserName AS AgencyName, S.UserName AS AssessorName,
+            M.UnitName, M.PStateName, M.PDistrictName, A.UserName AS AgencyName, S.UserName AS AssessorName,
             OA.UserName AS OnsiteAgencyName, OS.UserName AS OnsiteAssessorName
         FROM dbo.FinancialAssistance F
-        OUTER APPLY (SELECT TOP 1 X.EnterpriseName, X.PStateName, X.PDistrictName FROM dbo.Msme X WHERE X.ZedId = F.ZedId) M
+        OUTER APPLY (SELECT TOP 1 COALESCE(NULLIF(LTRIM(RTRIM(X.PUnitName)), ''), X.EnterpriseName) AS UnitName, X.PStateName, X.PDistrictName FROM dbo.Msme X WHERE X.ZedId = F.ZedId) M
         LEFT JOIN dbo.Users A ON A.UserId = F.CertificationBodyUserId AND A.RoleId = 2
         LEFT JOIN dbo.Users S ON S.UserId = F.FinancialAssessorId AND S.RoleId = 3
         LEFT JOIN dbo.Users OA ON OA.UserId = F.OnsiteAgencyId AND OA.RoleId = 2
@@ -72,7 +72,7 @@ public static class SchemeReview
         public string? ReasonForRejection { get; init; }
         public string? ReasonForRejectionAgency { get; init; }
         public DateTime? AssessorAcceptedOn { get; init; }
-        public string? EnterpriseName { get; init; }
+        public string? UnitName { get; init; }
         public string? PStateName { get; init; }
         public string? AgencyName { get; init; }
         public string? AssessorName { get; init; }
@@ -122,7 +122,7 @@ public static class SchemeReview
         var schemes = await store.AllAsync(ct);
         var names = schemes.ToDictionary(s => s.Code, s => s.Name, StringComparer.OrdinalIgnoreCase);
         var rows = (await db.QuerySqlAsync<ListRow>(sql, new { UserId = Ansi(userId, 50) }, ct))
-            .Select(r => new ListItem(r.Id, r.ZedId?.Trim() ?? "", r.EnterpriseName?.Trim(), r.PStateName?.Trim(), r.SchemeCode?.Trim() ?? "",
+            .Select(r => new ListItem(r.Id, r.ZedId?.Trim() ?? "", r.UnitName?.Trim(), r.PStateName?.Trim(), r.SchemeCode?.Trim() ?? "",
                 names.GetValueOrDefault(r.SchemeCode?.Trim() ?? "") ?? r.SchemeCode?.Trim() ?? "", r.SchemeLevel, LevelName(r.SchemeLevel), r.Status,
                 r.ClaimAmount, SchemeCases.ParseMoney(r.EligibleAmount), r.ApprovedAmount, r.SubmittedOn, r.DecidedOn, r.CorrectionRound ?? 0, r.CorrectionDueOn,
                 r.HoldReason, SchemeCase.Blank(r.CertificationBodyUserId), r.AgencyName?.Trim(), SchemeCase.Blank(r.FinancialAssessorId), r.AssessorName?.Trim(),
