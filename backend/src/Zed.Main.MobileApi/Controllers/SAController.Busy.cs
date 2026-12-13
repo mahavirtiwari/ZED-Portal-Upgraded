@@ -12,11 +12,14 @@ namespace Zed.Main.MobileApi.Controllers;
 /// </summary>
 public sealed partial class SAController
 {
-    /// <summary>The refusal when another onsite assessment of <paramref name="saId"/> covers today; null when free.</summary>
-    private async Task<IActionResult?> BusyElsewhereAsync(string? saId, string? zedId, string? level, CancellationToken ct)
+    /// <summary>
+    /// The refusal when another onsite assessment of <paramref name="saId"/> covers <paramref name="day"/> (today when not given);
+    /// null when free.
+    /// </summary>
+    private async Task<IActionResult?> BusyElsewhereAsync(string? saId, string? zedId, string? level, CancellationToken ct, DateTime? day = null)
     {
         if (string.IsNullOrWhiteSpace(saId)) return null;
-        var today = DateTime.Today;
+        var today = day ?? DateTime.Today;
         var source = portal.System == PortalSystem.Surveillance ? AssessorBusyDays.SurveillanceSource : AssessorBusyDays.MainSource;
         var busy = await AssessorBusyDays.ForAsync(db, saId, today, today, source, zedId, level, log, ct);
         if (busy.Count == 0) return null;
@@ -24,4 +27,17 @@ public sealed partial class SAController
             saId, zedId, level, busy[0].ZedId, busy[0].Certification, busy[0].Source, busy[0].Days);
         return Fail(AssessorBusyDays.StartRefusal(busy[0]));
     }
+
+    /// <summary>The punch selfie's day (the app stamps "MMM dd, yyyy h:mm a"); today when it cannot be read or lies ahead.</summary>
+    public static DateTime PunchDay(string? timeStamp)
+    {
+        var today = DateTime.Today;
+        if (string.IsNullOrWhiteSpace(timeStamp)) return today;
+        string[] formats = ["MMM dd, yyyy h:mm tt", "MMM d, yyyy h:mm tt", "MMM dd, yyyy hh:mm tt"];
+        return DateTime.TryParseExact(timeStamp.Trim(), formats, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AllowInnerWhite, out var taken) && taken.Date <= today ? taken.Date : today;
+    }
+
+    private static bool IsPunchOut(string? attendanceType) =>
+        string.Equals(attendanceType?.Trim(), "LOGOUT", StringComparison.OrdinalIgnoreCase);
 }

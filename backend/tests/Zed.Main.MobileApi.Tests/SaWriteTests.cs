@@ -700,6 +700,34 @@ public sealed class SaWriteTests : IDisposable
             "SP_SA_APP_INSERT_OPEN_MEETING");
     }
 
+    /// <summary>
+    /// 2026-12-13 (code review): a meeting sent again by the app's queue (its first answer lost) is answered as saved when this
+    /// assessor's row of the current round is already recorded; nothing is saved twice.
+    /// </summary>
+    [Fact]
+    public async Task A_retried_meeting_or_final_submit_is_answered_as_saved()
+    {
+        var recorded = new HashSet<string>();
+        _t.Fake.Queries[SAController.MeetingRecordedSql] = args =>
+            [recorded.Contains(FakeSql.Arg(args, "AssessorId") + "|" + FakeSql.Arg(args, "MeetingType")) ? 1 : 0];
+        // Without a recorded row the old message stays.
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver" }),
+            "MSME SA Open Meeting Submitted for the ZEDID: " + Zed);
+        recorded.Add(Lead + "|Open Meeting");
+        AssertOk(await _t.Json("/SA/SubmitStartAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver" }));
+        // Another assessor's row does not count.
+        recorded.Add(Lead + "|Final Submit");
+        _flags["FinalSubmissionDone"] = true;
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { userType = 2, saId = Co, zedId = Zed, certificationType = "Silver", endComment = "done" }),
+            "MSME SA Final Submission done for the ZEDID: " + Zed);
+        recorded.Add(Co + "|Final Submit");
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { userType = 2, saId = Co, zedId = Zed, certificationType = "Silver", endComment = "done" }));
+        _flags["ClosingMeetingSubmitted"] = true;
+        recorded.Add(Lead + "|Close Meeting");
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", endComment = "closed" }));
+        Assert.DoesNotContain(_t.Fake.Calls, c => c.Name == "SP_SA_APP_INSERT_OPEN_MEETING");
+    }
+
     [Fact]
     public async Task Co_assessor_final_submit_and_lead_closing_meeting()
     {

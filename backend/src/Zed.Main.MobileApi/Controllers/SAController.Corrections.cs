@@ -36,7 +36,7 @@ public sealed partial class SAController
     /// assessment's local data is gone) of every unit the assessor is lead or co-assessor of under the agency's review.
     /// </summary>
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> FormCorrections(SaAssessmentRequest request, CancellationToken ct) => Guarded(nameof(FormCorrections), async () =>
     {
         if (portal.System != PortalSystem.Main) return LegacyJson(new SaFormCorrectionsResponse { status = "1" });
@@ -61,7 +61,7 @@ public sealed partial class SAController
 
     /// <summary>The corrected answer (checked against the field's type and choices); the agency checks it again.</summary>
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitFormCorrection(SaFormCorrectionRequest request, CancellationToken ct) => Guarded(nameof(SubmitFormCorrection), async () =>
     {
         if (await CheckNamedAssessorAsync(nameof(SubmitFormCorrection), request.saId, request.zedId, request.certificationType, ct) is { } refused) return refused;

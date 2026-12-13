@@ -7,10 +7,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenCvSharp;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Faces;
 using Zed.Core.Maintenance;
 using Zed.Core.Mobile;
+using Zed.Main.MobileApi.Controllers;
 
 namespace Zed.Main.MobileApi.Tests;
 
@@ -237,6 +239,47 @@ public sealed class FaceCheckTests : IDisposable
         Assert.Equal("1", (await Post("/SA/SubmitAttendance", AttendanceForm(Lead, 1))).GetProperty("status").GetString());
         Assert.Equal("NoReference", FakeSql.Arg(FaceUpdate(FacePunch.AssessorTable)!.Value.Args, "FaceStatus"));
         Assert.Empty(_matcher.Calls);
+    }
+
+    /// <summary>2026-12-13 (code review): a retried upload of a stored punch (same selfie) is answered as saved, with no second row.</summary>
+    [Fact]
+    public async Task A_retried_punch_is_answered_as_saved_without_a_second_row()
+    {
+        _t.Fake.Queries[SAController.PunchRecordedSql] = args => FakeSql.Arg(args, "PhotoId") == "att1" && FakeSql.Arg(args, "AttendanceType") == "LOGIN" ? [1] : [0];
+        var again = await Post("/SA/SubmitAttendance", AttendanceForm(Lead, 1));
+        Assert.Equal("1", again.GetProperty("status").GetString());
+        Assert.Equal("LOGIN ATTENDANCE SUBMITTED SUCCESSFULLY", again.GetProperty("errorMessage").GetString());
+        Assert.DoesNotContain(_t.Fake.Calls, c => c.Name == "SP_APP_SA_INSERT_DAILY_ATTENDANCE");
+        Assert.Null(FaceUpdate(FacePunch.AssessorTable));
+    }
+
+    /// <summary>2026-12-13 (code review): the retakes are counted on the server, so an app that always sends 1 is still flagged.</summary>
+    [Fact]
+    public async Task The_server_counts_the_retakes_of_the_punch()
+    {
+        _matcher.Next = new(FaceStatus.Mismatch, 0.2);
+        for (var i = 0; i < 3; i++) await Post("/SA/CheckFace", CheckForm(Lead, 1));
+        _matcher.Next = new(FaceStatus.Mismatch, 0.2);
+        Assert.Equal("1", (await Post("/SA/SubmitAttendance", AttendanceForm(Lead, 1))).GetProperty("status").GetString());
+        Assert.Equal("3", FakeSql.Arg(FaceUpdate(FacePunch.AssessorTable)!.Value.Args, "FaceAttempts"));
+    }
+
+    /// <summary>
+    /// 2026-12-13 (code review): an offline punch synced later is checked against the day it was taken, and a punch-out is never
+    /// refused as "busy elsewhere".
+    /// </summary>
+    [Fact]
+    public async Task An_offline_punch_is_checked_against_the_day_it_was_taken()
+    {
+        // Another onsite assessment covers only today.
+        _t.Fake.Queries[AssessorBusyDays.Sql] = args => args?.GetType().GetProperty("From")?.GetValue(args) is DateTime from && from.Date == DateTime.Today
+            ? [new { Source = AssessorBusyDays.MainSource, ZedId = "ZEDMSME000777", Certification = "Gold", AssessmentDate = DateTime.Today, Days = 1 }]
+            : [];
+        // The form's punch was taken on 4 Dec 2026, before today's other assessment: stored.
+        Assert.Equal("1", (await Post("/SA/SubmitAttendance", AttendanceForm(Lead, 1))).GetProperty("status").GetString());
+        Assert.Equal(DateTime.Today.AddDays(-1), SAController.PunchDay(DateTime.Today.AddDays(-1).ToString("MMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(DateTime.Today, SAController.PunchDay("t"));
+        Assert.Equal(DateTime.Today, SAController.PunchDay(DateTime.Today.AddDays(2).ToString("MMM dd, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     [Fact]

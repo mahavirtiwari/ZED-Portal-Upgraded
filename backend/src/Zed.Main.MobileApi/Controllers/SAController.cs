@@ -42,6 +42,7 @@ public sealed partial class SAController(
     MobileStorage storage,
     PortalHost portal,
     IPortalSettings settings,
+    Microsoft.Extensions.Caching.Memory.IMemoryCache cache,
     ILogger<SAController> log) : LegacyMobileController
 {
     internal const string UpdateAppMessage = "Download new app from store.";
@@ -594,8 +595,6 @@ public sealed partial class SAController(
         RequireCertification(request.certificationType);
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
             return NotAllotted(nameof(SubmitAttendance), request.saId, request.zedId);
-        // 2026-11-21: one onsite assessment at a time (AssessorBusyDays).
-        if (await BusyElsewhereAsync(request.saId, request.zedId, request.certificationType, ct) is { } busyAttendance) return busyAttendance;
         if (files is null || files.Length <= 0) return Fail("Assessor selfie data not found.");
         if (request.attendanceType?.Length > 50 || request.comments?.Length > 4000) return Fail("Invalid Data.");
 
@@ -610,6 +609,14 @@ public sealed partial class SAController(
             selfie = null;
         }
         if (selfie is null || string.IsNullOrWhiteSpace(selfie.photoId)) return Fail(ErrorText);
+        // 2026-12-13 (code review): a retry of a punch already stored (same selfie) is answered as saved; no second row.
+        if (await PunchRecordedAsync(request, selfie.photoId, ct))
+            return LegacyJson(new ServiceResponse { status = "1", errorMessage = request.attendanceType + " ATTENDANCE SUBMITTED SUCCESSFULLY" });
+        // 2026-11-21: one onsite assessment at a time (AssessorBusyDays), checked on the day the punch was taken (an offline
+        // punch synced later is not judged by the day it arrived); a punch-out never starts an assessment.
+        if (!IsPunchOut(request.attendanceType)
+            && await BusyElsewhereAsync(request.saId, request.zedId, request.certificationType, ct, PunchDay(selfie.timeStamp)) is { } busyAttendance)
+            return busyAttendance;
 
         var folder = storage.Folder("Attendance", request.zedId, request.certificationType);
         await storage.SaveAsync(files, folder, MobileStorage.FileName(selfie.photoId, ".jpg"), ct);
@@ -644,10 +651,15 @@ public sealed partial class SAController(
             status = values.Count > 0 ? Convert.ToString(values[0], System.Globalization.CultureInfo.InvariantCulture) : null,
             errorMessage = values.Count > 1 ? Convert.ToString(values[1], System.Globalization.CultureInfo.InvariantCulture) : null,
         };
-        // 2026-12-04: the selfie's face check stored on the punch (never refuses it; see FaceChecks).
+        // 2026-12-04: the selfie's face check stored on the punch (never refuses it; see FaceChecks). 2026-12-13 (code review): the
+        // attempts are the higher of the app's number and the server's count of this assessor's CheckFace calls, counted afresh after.
         if (answer.status == "1")
+        {
+            var attempts = Math.Max(request.faceAttempts ?? 0, FaceChecksCounted(request.saId));
             await FaceChecks.RecordPunchAsync(HttpContext, db, Zed.Core.Faces.FacePunch.AssessorTable, files, storage.MaxFileBytes, request.zedId,
-                request.certificationType, request.saId?.Trim(), selfie.photoId, request.faceAttempts, log, ct);
+                request.certificationType, request.saId?.Trim(), selfie.photoId, attempts > 0 ? attempts : request.faceAttempts, log, ct);
+            ResetFaceChecks(request.saId);
+        }
         return LegacyJson(answer);
     });
 
@@ -907,8 +919,13 @@ public sealed partial class SAController(
         RequireCertification(request.certificationType);
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
             return NotAllotted(nameof(SubmitStartAssessment), request.saId, request.zedId);
-        // 2026-11-21: one onsite assessment at a time (AssessorBusyDays).
-        if (await BusyElsewhereAsync(request.saId, request.zedId, request.certificationType, ct) is { } busyStart) return busyStart;
+        // 2026-12-13 (code review): a retry (the app's queue sends the meeting again when the first answer was lost) succeeds when
+        // this assessor's opening meeting of the current round is already recorded; nothing is saved twice.
+        if (await MeetingRecordedAsync(nameof(SubmitStartAssessment), request, "Open Meeting", ct)) return LegacyJson(new ServiceResponse { status = "1" });
+        // 2026-11-21: one onsite assessment at a time (AssessorBusyDays), on the day the meeting photo was taken (2026-12-13).
+        if (await BusyElsewhereAsync(request.saId, request.zedId, request.certificationType, ct,
+                PunchDay(request.assessmentPhotos?.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.timeStamp))?.timeStamp)) is { } busyStart)
+            return busyStart;
 
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
@@ -932,6 +949,9 @@ public sealed partial class SAController(
         var coAssessor = request.userType == 2;
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, coAssessor ? Role.Co : Role.Lead, ct))
             return NotAllotted(nameof(SubmitEndAssessment), request.saId, request.zedId);
+        // 2026-12-13 (code review): a retried final submit (co-assessor) or closing meeting (lead) succeeds when it is already recorded.
+        if (await MeetingRecordedAsync(nameof(SubmitEndAssessment), request, coAssessor ? "Final Submit" : "Close Meeting", ct))
+            return LegacyJson(new ServiceResponse { status = "1" });
 
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         // 2026-11-17 (approved): every item of the Admin's assessor final submit checklist (Onsite) ticked; an older app (no list
@@ -1265,6 +1285,30 @@ public sealed partial class SAController(
     /// </summary>
     private string MeetingPhotoName(PhotoInformation p) =>
         portal.System == PortalSystem.Surveillance ? p.name ?? "" : p.name + "_" + p.photoId;
+
+    /// <summary>
+    /// 1 when the assessor's meeting row of a type (Open Meeting, Close Meeting, Final Submit) is already recorded for the unit's
+    /// current round: SP_ADD_CERTIFICATION_ID sets MeetCertId on a round's rows when it ends (main and surveillance).
+    /// </summary>
+    public const string MeetingRecordedSql =
+        "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.Meetings WHERE ZedId = @ZedId AND CertificationType = @Certification " +
+        "AND AssessorId = @AssessorId AND MeetingType = @MeetingType AND MeetCertId IS NULL) THEN 1 ELSE 0 END;";
+
+    private async Task<bool> MeetingRecordedAsync(string action, SubmitAssessmentRequest request, string meetingType, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.zedId) || string.IsNullOrWhiteSpace(request.saId) || string.IsNullOrWhiteSpace(request.certificationType))
+            return false;
+        static DbString Ansi(string v) => new() { Value = v, IsAnsi = true, Length = 50 };
+        var recorded = (await db.QuerySqlAsync<int>(MeetingRecordedSql, new
+        {
+            ZedId = Ansi(request.zedId.Trim()), Certification = Ansi(request.certificationType.Trim()), AssessorId = Ansi(request.saId.Trim()),
+            MeetingType = Ansi(meetingType),
+        }, ct)).FirstOrDefault() == 1;
+        if (recorded)
+            log.LogInformation("SA/{Action}: {ZedId} {SaId} sent the {MeetingType} again; already recorded, answered as saved",
+                action, request.zedId, request.saId, meetingType);
+        return recorded;
+    }
 
     private Task<ServiceResponse> SaveMeetingAsync(SubmitAssessmentRequest request, DataTable? participants, DataTable? photos,
         string photoType, string? comments, CancellationToken ct)
