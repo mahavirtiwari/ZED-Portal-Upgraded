@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService, MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EditHistoryTable } from '../../msme/edit-history/edit-history';
 import { PORTAL_SYSTEM } from '../../portal-system';
 import { dashboardSetting } from '../admin-portal';
@@ -174,7 +175,15 @@ export class StaffMsmeProfilePage {
   private mayOpen(route: string): boolean {
     return !this.permissionRoutes || this.permissionRoutes.some((r) => r === route || route.startsWith(r + '/'));
   }
-  protected readonly zedId = inject(ActivatedRoute).snapshot.paramMap.get('zedId') ?? '';
+  private readonly route = inject(ActivatedRoute);
+  /**
+   * 2026-12-13 (code review): the unit of the address, followed when it changes (the header's ZED ID search and the linkage panel
+   * open another unit in this same page, which Angular reuses): the page then loads that unit, not the one opened first.
+   */
+  private readonly id = signal(this.route.snapshot.paramMap.get('zedId') ?? '');
+  protected get zedId(): string {
+    return this.id();
+  }
   protected readonly enterpriseRows = ENTERPRISE_ROWS;
   protected readonly ownerRows = OWNER_ROWS;
   protected readonly contactRows = CONTACT_ROWS;
@@ -195,7 +204,9 @@ export class StaffMsmeProfilePage {
   protected readonly success = signal('');
   /** The applicant's change history: MasterAdmin, SuperAdmin, Ministry, CitizenFeedback and QC (as the API allows). */
   protected readonly seesEditHistory = [7, 10, 8, 11, 17].includes(this.roleId);
-  protected readonly editHistoryUrl = `/api/staff/msme-edit-history/${encodeURIComponent(this.zedId)}`;
+  protected get editHistoryUrl(): string {
+    return `/api/staff/msme-edit-history/${encodeURIComponent(this.zedId)}`;
+  }
 
   /** EDIT PROFILE: SuperAdmin only, and only the main portal's procedure updates the unit. */
   protected readonly canEdit = this.roleId === 10 && PORTAL_SYSTEM === 'main' && dashboardSetting(inject(AuthService).currentUser(), 'main', 'edits');
@@ -259,20 +270,36 @@ export class StaffMsmeProfilePage {
   });
 
   constructor() {
-    void this.load();
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const next = params.get('zedId') ?? '';
+      if (this.loads > 0 && next === this.id()) return;
+      this.id.set(next);
+      this.profile.set(null);
+      this.error.set('');
+      this.success.set('');
+      this.editing.set(false);
+      this.loading.set(true);
+      void this.load();
+    });
   }
 
+  /** Each load's number: only the latest one's answer is shown (an older unit's late answer is dropped). */
+  private loads = 0;
+
   private async load(): Promise<void> {
+    const mine = ++this.loads;
     try {
-      this.profile.set(await firstValueFrom(this.http.get<StaffMsmeProfile>(this.url)));
+      const profile = await firstValueFrom(this.http.get<StaffMsmeProfile>(this.url));
+      if (mine === this.loads) this.profile.set(profile);
     } catch (err) {
+      if (mine !== this.loads) return;
       // 2026-11-21 (UI audit W6): a 404 (the API's bare "Not Found") says which ZED ID was not found.
       this.error.set(err instanceof HttpErrorResponse && err.status === 404
         ? t('staff.msmeProfile.notFoundIdError', 'No unit with ZED ID {zedId} was found, or it is not allotted to you.', { zedId: this.zedId })
         : apiErrorMessage(err) === 'Unexpected error occurred. Please try after some time.'
           ? t('staff.msmeProfile.notFoundError', 'This unit was not found or is not allotted to you.') : apiErrorMessage(err));
     } finally {
-      this.loading.set(false);
+      if (mine === this.loads) this.loading.set(false);
     }
   }
 

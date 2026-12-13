@@ -39,7 +39,50 @@ public sealed class AssessorTestHost : IDisposable
     {
         s.RemoveAll<ISqlExecutor>();
         s.AddSingleton<ISqlExecutor>(Sql);
-    }))).CreateClient();
+    }))).CreateDefaultClient(new SaTokenHandler(this));
+
+    /// <summary>
+    /// 2026-12-13 (code review): the site assessor app's writes need its app token (TokenRequired). A call to /SA/ without one
+    /// carries the token of the assessor it names (saId, else userName), as the signed-in app does; false sends none.
+    /// </summary>
+    public bool AutoToken { get; set; } = true;
+
+    private sealed class SaTokenHandler(AssessorTestHost t) : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (t.AutoToken && !request.Headers.Contains(global::Zed.Core.Mobile.AppTokens.Header) &&
+                request.RequestUri?.AbsolutePath.Contains("/SA/", StringComparison.OrdinalIgnoreCase) == true &&
+                await UserOfAsync(request.Content) is { } user)
+                request.Headers.Add(global::Zed.Core.Mobile.AppTokens.Header, await t._factory!.Services
+                    .GetRequiredService<global::Zed.Core.Mobile.AppTokens>().IssueAsync(global::Zed.Core.Mobile.MobileApps.SiteAssessor, user, null));
+            return await base.SendAsync(request, ct);
+        }
+
+        private static async Task<string?> UserOfAsync(HttpContent? content)
+        {
+            string? Pick(Func<string, string?> value) => value("saId") is { Length: > 0 } sa ? sa : value("userName") is { Length: > 0 } u ? u : null;
+            if (content is MultipartFormDataContent form)
+            {
+                var parts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var part in form)
+                    if (part is StringContent && part.Headers.ContentDisposition?.Name?.Trim('"') is { } name)
+                        parts[name] = await part.ReadAsStringAsync();
+                return Pick(k => parts.GetValueOrDefault(k));
+            }
+            if (content is null || content.Headers.ContentType?.MediaType != "application/json") return null;
+            try
+            {
+                using var doc = JsonDocument.Parse(await content.ReadAsStringAsync());
+                if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+                return Pick(k => doc.RootElement.EnumerateObject().FirstOrDefault(p => string.Equals(p.Name, k, StringComparison.OrdinalIgnoreCase)) is { Value.ValueKind: JsonValueKind.String } p ? p.Value.GetString() : null);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+    }
 
     public async Task<(JsonElement Body, string ContentType, int Status)> Post(string path, object body)
     {

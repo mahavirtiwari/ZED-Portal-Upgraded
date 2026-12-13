@@ -127,8 +127,16 @@ public sealed class SaAppTests : IDisposable
             Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"),
         };
         if (token is not null) request.Headers.Add(AppTokens.Header, token);
-        var r = await _t.Client.SendAsync(request);
-        return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.Clone();
+        _t.AutoToken = false;   // exactly the token given, or none
+        try
+        {
+            var r = await _t.Client.SendAsync(request);
+            return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.Clone();
+        }
+        finally
+        {
+            _t.AutoToken = true;
+        }
     }
 
     private Task<JsonElement> SignIn(string password = Password, string? version = "1.0") =>

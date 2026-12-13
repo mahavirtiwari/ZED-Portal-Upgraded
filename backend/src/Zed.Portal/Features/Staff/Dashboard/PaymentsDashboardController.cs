@@ -394,6 +394,16 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
             Userid = UserId, RoleId = ((int)UserRole.SuperAdmin).ToString(CultureInfo.InvariantCulture), Certification = cert, PaymentRemarks = req.PaymentRemarks!.Trim(),
             TrackingId = req.TrackingId, GstNumber = gst,
         }, ct);
+        // Only a payment the procedure really recorded (no longer a failed transaction) gets the paid steps and "updated".
+        var still = (await LoadFailed(new ListFilters(null, cert, null, null), ct)).Any(r =>
+            string.Equals(r.Text("ZedId"), zedId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(r.Text("TransactionId"), transactionId, StringComparison.Ordinal));
+        if (still)
+        {
+            log.LogError("{UserId}: manual payment update of {TransactionId} ({ZedId}/{Certification}) was not recorded by the procedure",
+                UserId, transactionId, zedId, cert);
+            return this.Problem400("The payment status could not be updated. Please try again or contact the Admin.");
+        }
         log.LogWarning("{UserId} manually marked payment {TransactionId} of {ZedId}/{Certification} as successful",
             UserId, transactionId, zedId, cert);
         if (host.System == PortalSystem.Main) await Payments.CertificationPaid.RunAsync(db, row.Text("ZedId"), cert, log, ct);

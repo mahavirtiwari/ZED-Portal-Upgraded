@@ -24,7 +24,11 @@ public sealed class SaWriteTests : IDisposable
         _t.Fake.Procs["SP_SA_APP_CHECK_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?>(_flags)]);
         // The team's site tour: every standard section has its minimum of photos (the closing meeting checks it).
         _t.Fake.Queries[SiteTourSections.PhotosSql] = _ => _tour;
+        // The parameters the tests save as the co-assessor are allotted to the co-assessor (SAController.ParameterOwnerSql).
+        _t.Fake.Queries[SAController.ParameterOwnerSql] = _ => [_parameterOwner];
     }
+
+    private string _parameterOwner = Co;
 
     private IReadOnlyList<object> _tour = FullTour();
 
@@ -49,6 +53,14 @@ public sealed class SaWriteTests : IDisposable
     }
 
     private static void AssertOk(JsonElement e) => Assert.Equal("1", e.GetProperty("status").GetString());
+
+    /// <summary>2026-12-13 (code review): a write naming no assessor has no app token to match, so it is refused as a lapsed sign-in.</summary>
+    private void AssertNoAssessorRefused(JsonElement e, string proc)
+    {
+        AssertFail(e, AppTokens.ExpiredMessage);
+        Assert.Empty(_t.CallsTo(proc));
+        Assert.Empty(_t.AllFiles());
+    }
 
     private void AssertNotAllotted(JsonElement e, string proc)
     {
@@ -355,6 +367,27 @@ public sealed class SaWriteTests : IDisposable
     }
 
     // ---------------------------------------------------------------- SubmitParameter / SubmitOfiComments
+
+    /// <summary>2026-12-13 (code review): the co-assessor saves only its own parameters, and nothing after its final submit.</summary>
+    [Fact]
+    public async Task A_co_assessor_cannot_save_the_leads_parameter_or_save_after_its_final_submit()
+    {
+        object Request(string saId) => new
+        {
+            saId, zedId = Zed, certificationType = "Silver",
+            allottedParameterObj = new { parameterId = "1", parameterCode = "A1", requirements = new object[] { new { id = 21, code = "R1", conformance = "True" } } },
+        };
+        _parameterOwner = Lead;
+        AssertFail(await _t.Json("/SA/SubmitParameter", Request(Co)), SAController.NotYourParameter);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
+        // The lead saves any parameter of the unit (it re-allots them).
+        AssertOk(await _t.Json("/SA/SubmitParameter", Request(Lead)));
+
+        _parameterOwner = Co;
+        _flags["FinalSubmissionDone"] = true;
+        AssertFail(await _t.Json("/SA/SubmitParameter", Request(Co)), "MSME SA Final Submit done for the ZEDID: " + Zed);
+        Assert.Single(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
+    }
 
     [Fact]
     public async Task Parameter_passes_requirements_and_linked_evidence_ids()
@@ -789,7 +822,7 @@ public sealed class SaWriteTests : IDisposable
         }), "SP_APP_SA_INSERT_BASIC_INFO");
         AssertFail(await _t.Json("/SA/SubmitBasicInformation", new { saId = Lead, zedId = Zed, certificationType = "Silver" }), "No data found.");
         // No assessor named (neither saId nor userName): refused, it cannot be checked (H2).
-        AssertNotAllotted(await _t.Json("/SA/SubmitBasicInformation", new { zedId = Zed, certificationType = "Silver", basicInformation = new { energySources = new[] { "x" } } }),
+        AssertNoAssessorRefused(await _t.Json("/SA/SubmitBasicInformation", new { zedId = Zed, certificationType = "Silver", basicInformation = new { energySources = new[] { "x" } } }),
             "SP_APP_SA_INSERT_BASIC_INFO");
         AssertOk(await _t.Json("/SA/SubmitBasicInformation", new { userName = Lead, zedId = Zed, certificationType = "Silver", basicInformation = new { energySources = new[] { "x" } } }));
     }
@@ -817,7 +850,7 @@ public sealed class SaWriteTests : IDisposable
     [Fact]
     public async Task Basic_info_photos_naming_no_assessor_or_another_one_are_refused()
     {
-        AssertNotAllotted(await _t.Json("/SA/SubmitBasicInfoPhotos", new { zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b1") } }),
+        AssertNoAssessorRefused(await _t.Json("/SA/SubmitBasicInfoPhotos", new { zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b1") } }),
             "SP_SA_APP_CHECK_STATUS");
         AssertNotAllotted(await _t.Json("/SA/SubmitBasicInfoPhotos", new { saId = Other, userName = Lead, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b1") } }),
             "SP_SA_APP_CHECK_STATUS");

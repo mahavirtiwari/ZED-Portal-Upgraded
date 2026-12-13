@@ -420,7 +420,7 @@ public sealed partial class SAController(
     // ------------------------------------------------------------------ Writes from the app
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitAllocation(SubmitAllocationRequest request, CancellationToken ct) => Guarded(nameof(SubmitAllocation), async () =>
     {
         // Only the lead assessor allots parameters, and only to the unit's lead or co-assessor.
@@ -557,7 +557,7 @@ public sealed partial class SAController(
     }
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitSelfie(SubmitSelfieImageRequest request, CancellationToken ct) => Guarded(nameof(SubmitSelfie), async () =>
     {
         RequireCertification(request.certificationType);
@@ -588,7 +588,7 @@ public sealed partial class SAController(
     /// Status / Message answered as status / errorMessage.
     /// </summary>
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitAttendance(SubmitAttendanceRequest request, IFormFile? files, CancellationToken ct) => Guarded(nameof(SubmitAttendance), async () =>
     {
         RequireCertification(request.certificationType);
@@ -652,7 +652,7 @@ public sealed partial class SAController(
     });
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitSiteTour(SubmitSiteTourRequest request, CancellationToken ct) => Guarded(nameof(SubmitSiteTour), async () =>
     {
         RequireCertification(request.certificationType);
@@ -723,7 +723,7 @@ public sealed partial class SAController(
     });
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitParameter(SubmitParameterRequest request, CancellationToken ct) => Guarded(nameof(SubmitParameter), async () =>
     {
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
@@ -733,6 +733,7 @@ public sealed partial class SAController(
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
         if (!st.OpenMeetingSubmitted) return Fail(OpenNotSubmitted + request.zedId);
         if (request.allottedParameterObj is not { requirements: { } requirements } parameter) return Fail(ErrorText);
+        if (await RefuseCoParameterAsync(request, parameter.parameterCode, st.FinalSubmissionDone, ct) is { } others) return others;
 
         // V4: a requirement with checkpoints is answered checkpoint by checkpoint, with the web's rules (CheckpointAnswers);
         // its conformance and remarks follow from the answers, not from the app's Yes / No.
@@ -878,7 +879,7 @@ public sealed partial class SAController(
         "Please update the ZED SA app to answer this requirement checkpoint by checkpoint.";
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitOfiComments(SubmitOfiCommentsRequest request, CancellationToken ct) => Guarded(nameof(SubmitOfiComments), async () =>
     {
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
@@ -900,7 +901,7 @@ public sealed partial class SAController(
     });
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitStartAssessment(SubmitAssessmentRequest request, CancellationToken ct) => Guarded(nameof(SubmitStartAssessment), async () =>
     {
         RequireCertification(request.certificationType);
@@ -922,7 +923,7 @@ public sealed partial class SAController(
     });
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitEndAssessment(SubmitAssessmentRequest request, CancellationToken ct) => Guarded(nameof(SubmitEndAssessment), async () =>
     {
         RequireCertification(request.certificationType);
@@ -982,7 +983,7 @@ public sealed partial class SAController(
     }
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId", "userName")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", "userName", TokenRequired = true)]
     public Task<IActionResult> SubmitBasicInformation(BasicInformationRequest request, CancellationToken ct) => Guarded(nameof(SubmitBasicInformation), async () =>
     {
         if (await CheckNamedAssessorAsync(nameof(SubmitBasicInformation), First(request.saId, request.userName), request.zedId, request.certificationType, ct) is { } refused)
@@ -1054,7 +1055,7 @@ public sealed partial class SAController(
 
     /// <summary>The app names the assessor in saId (the old model read userName, so nothing was checked); either is taken.</summary>
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId", "userName")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", "userName", TokenRequired = true)]
     public Task<IActionResult> SubmitBasicInfoPhotos(SubmitPhotosRequest request, CancellationToken ct) => Guarded(nameof(SubmitBasicInfoPhotos), async () =>
     {
         RequireCertification(request.certificationType);
@@ -1076,7 +1077,7 @@ public sealed partial class SAController(
     });
 
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitEvidences(SubmitAssessmentRequest request, CancellationToken ct) => Guarded(nameof(SubmitEvidences), async () =>
     {
         RequireCertification(request.certificationType);
@@ -1170,6 +1171,34 @@ public sealed partial class SAController(
         // The old code passed an empty SqlDataRecord list here, which SqlClient rejects.
         log.LogInformation("SA/{Action} sent an empty list; refused as the old service did", action);
         return Fail(ErrorText);
+    }
+
+    public const string NotYourParameter = "This parameter is allotted to the other assessor.";
+
+    /// <summary>The assessor a parameter of the unit's level is allotted to (its newest row, the current round).</summary>
+    public const string ParameterOwnerSql =
+        "SELECT TOP (1) AssessorId FROM dbo.MsmeSections WHERE ZedId = @ZedId AND SectionType = @Level AND SectionCode = @Code " +
+        "ORDER BY ISNULL(NcCount, 0) DESC, Id DESC;";
+
+    /// <summary>
+    /// 2026-12-13 (code review): a co-assessor (not also the lead) saves only the parameters allotted to it, and not after its own
+    /// final submit (as SubmitEvidences; the consultancy SubmitParameter's RefuseOthersParameterAsync). The lead saves any parameter.
+    /// </summary>
+    private async Task<IActionResult?> RefuseCoParameterAsync(SubmitParameterRequest request, string? parameterCode, bool finalSubmitted, CancellationToken ct)
+    {
+        if (await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.Lead, ct)) return null;
+        if (finalSubmitted) return Fail("MSME SA Final Submit done for the ZEDID: " + request.zedId);
+        var code = parameterCode?.Trim() ?? "";
+        var owner = code.Length == 0 ? null : (await db.QuerySqlAsync<string?>(ParameterOwnerSql, new
+        {
+            ZedId = new DbString { Value = request.zedId?.Trim(), IsAnsi = true, Length = 50 },
+            Level = new DbString { Value = request.certificationType?.Trim(), IsAnsi = true, Length = 50 },
+            Code = new DbString { Value = code, IsAnsi = true, Length = 50 },
+        }, ct)).FirstOrDefault();
+        if (owner is not null && string.Equals(owner.Trim(), request.saId?.Trim(), StringComparison.OrdinalIgnoreCase)) return null;
+        log.LogWarning("Refused SA/SubmitParameter: co-assessor {SaId} sent parameter {Code} of {ZedId} {Level}, allotted to {Owner}",
+            request.saId, code, request.zedId, request.certificationType, owner);
+        return Fail(NotYourParameter);
     }
 
     private sealed record SaStatus(bool OpenMeetingSubmitted, bool AllParametersSyncedByLead, bool AllParametersSyncedByCo,

@@ -164,8 +164,9 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         var (asked, unticked) = await SubmissionChecklists.CheckAsync(settings, checklist, checkStage, req.Checklist, ct);
         if (unticked is not null) return this.Problem400(unticked);
         // 2026-11-16 (approved): the ZED team's open major / critical observations wait for the agency's reply.
-        if (await Quality.QualityObservations.BlockingAsync(db, zedId, level!, log, ct) is > 0 and var open)
-            return this.Problem400(Quality.QualityObservations.BlockingMessage(open));
+        var blocking = await Quality.QualityObservations.BlockingAsync(db, zedId, level!, log, ct);
+        if (blocking is null) return this.Problem400(Quality.QualityObservations.NotChecked);
+        if (blocking > 0) return this.Problem400(Quality.QualityObservations.BlockingMessage(blocking.Value));
         // 2026-11-16 (the user): the site assessor's "Validation required" answers checked, none sent back uncorrected.
         if (!desktop && AgencyChecks)
         {

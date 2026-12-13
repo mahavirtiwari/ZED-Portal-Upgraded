@@ -39,7 +39,8 @@ IF OBJECT_ID(N'dbo.CK_FeedbackFormFields_Type', N'C') IS NULL
     ALTER TABLE dbo.FeedbackFormFields WITH CHECK ADD CONSTRAINT CK_FeedbackFormFields_Type
         CHECK (FieldType IN ('rating', 'yesno', 'choice', 'multichoice', 'comment'));
 GO
-IF OBJECT_ID(N'dbo.CK_FeedbackFormFields_StepKey', N'C') IS NULL
+-- 2026-12-13 (code review): not again once 0153 replaced it with CK_FeedbackFormFields_Key (the Admin's added forms, 'form_n', fail it).
+IF OBJECT_ID(N'dbo.CK_FeedbackFormFields_StepKey', N'C') IS NULL AND OBJECT_ID(N'dbo.CK_FeedbackFormFields_Key', N'C') IS NULL
     ALTER TABLE dbo.FeedbackFormFields WITH CHECK ADD CONSTRAINT CK_FeedbackFormFields_StepKey
         CHECK (StepKey IN ('assessment', 'certificate', 'milestone', 'surveillance', 'incentive'));
 GO

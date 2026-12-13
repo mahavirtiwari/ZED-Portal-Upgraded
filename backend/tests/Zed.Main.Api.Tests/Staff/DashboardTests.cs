@@ -326,7 +326,10 @@ public sealed class DashboardTests : IDisposable
     {
         var allow = 1;
         var coupon = 0;
-        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => FakeSql.Sets([FailedRow(allow, coupon)]);
+        var records = false;   // whether the update procedure records the payment (it then leaves the failed list)
+        var recorded = false;
+        _host.Sql.Procs["SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO"] = _ => { recorded |= records; return FakeSql.Sets(); };
+        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => recorded ? FakeSql.Sets(Array.Empty<object>()) : FakeSql.Sets([FailedRow(allow, coupon)]);
         const string url = "/api/staff/dashboard/failed-transactions/update-payment";
 
         var cfb = await _host.SignInAsync("CFB1");
@@ -342,6 +345,9 @@ public sealed class DashboardTests : IDisposable
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
 
         coupon = 0;
+        // 2026-12-13 (code review): a payment the procedure did not record is not reported as updated.
+        Assert.Equal(HttpStatusCode.BadRequest, (await super.PostAsJsonAsync(url, UpdateBody())).StatusCode);
+        records = true;
         (await super.PostAsJsonAsync(url, UpdateBody())).EnsureSuccessStatusCode();
         var call = _host.LastCall("SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
         Assert.Equal("10", FakeSql.Arg(call.Args, "RoleId"));

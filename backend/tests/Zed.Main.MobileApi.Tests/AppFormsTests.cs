@@ -329,12 +329,12 @@ public sealed class AppFormsTests : IDisposable
         };
 
         const string Error = "An error has occurred, please try again later.";
-        AssertFail(await Post("/SA/SubmitBasicInformation", Request(), t.Sql, t.Host), Error);
+        AssertFail(await Post("/SA/SubmitBasicInformation", Request(), t.Sql, t.Host, tokenFor: "ZEDAS0001"), Error);
         _store.Field(AppFormCatalogue.AssessorBasicInfo, "energySources", required: false);
-        AssertFail(await Post("/SA/SubmitBasicInformation", Request(), t.Sql, t.Host), Error); // the description photo list is still empty
+        AssertFail(await Post("/SA/SubmitBasicInformation", Request(), t.Sql, t.Host, tokenFor: "ZEDAS0001"), Error); // the description photo list is still empty
         _store.Field(AppFormCatalogue.AssessorBasicInfo, "productDetailsList/productDescriptionPhoto", enabled: false);
         _store.Field(AppFormCatalogue.AssessorBasicInfo, "cf_rating", custom: true, label: "Rating", type: AppFieldTypes.Decimal);
-        AssertOk(await Post("/SA/SubmitBasicInformation", Request(new { cf_rating = "4.5" }), t.Sql, t.Host));
+        AssertOk(await Post("/SA/SubmitBasicInformation", Request(new { cf_rating = "4.5" }), t.Sql, t.Host, tokenFor: "ZEDAS0001"));
 
         var args = t.LastArgs("SP_APP_SA_INSERT_BASIC_INFO");
         Assert.Equal("", AssessorTestHost.Arg(args, "EnergySources"));

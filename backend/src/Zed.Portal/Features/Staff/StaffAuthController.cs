@@ -101,7 +101,8 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         if (HttpContext.RequestServices.GetRequiredService<PortalHost>().System == PortalSystem.Main)
             subRoles.AddRange(await Incentives.Agencies.IncentiveAgencies.SubRolesAsync(db, userId, roleId, log, ct));
         // 2026-11-24 (approved design): an Incentives Master Admin has only the incentive screens (and works on the main portal only).
-        var incentivesOnly = await Users.IncentivesAdmins.SubRolesAsync(db, userId, roleId, log, ct);
+        if (await Users.IncentivesAdmins.SubRolesAsync(db, userId, roleId, log, ct) is not { } incentivesOnly)
+            return Problem(title: Users.IncentivesAdmins.NotChecked, statusCode: StatusCodes.Status503ServiceUnavailable);
         if (incentivesOnly.Count > 0 && HttpContext.RequestServices.GetRequiredService<PortalHost>().System != PortalSystem.Main)
         {
             log.LogWarning("Incentives Master Admin {UserId} refused on the {System} portal", userId, HttpContext.RequestServices.GetRequiredService<PortalHost>().System);
@@ -236,7 +237,8 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         if (HttpContext.RequestServices.GetRequiredService<PortalHost>().System == PortalSystem.Main)
             subRoles.AddRange(await Incentives.Agencies.IncentiveAgencies.SubRolesAsync(db, ownerId, roleId, log, ct));
         // 2026-11-24: an Operation Admin of an Incentives Master Admin has its owner's limit (and the incentives dashboard as home).
-        var incentivesOnly = await Users.IncentivesAdmins.SubRolesAsync(db, ownerId, roleId, log, ct);
+        if (await Users.IncentivesAdmins.SubRolesAsync(db, ownerId, roleId, log, ct) is not { } incentivesOnly)
+            return Problem(title: Users.IncentivesAdmins.NotChecked, statusCode: StatusCodes.Status503ServiceUnavailable);
         if (incentivesOnly.Count > 0 && HttpContext.RequestServices.GetRequiredService<PortalHost>().System != PortalSystem.Main)
             return this.Problem400("This login is for the incentives on the main ZED portal. Please sign in there.");
         subRoles.AddRange(incentivesOnly);

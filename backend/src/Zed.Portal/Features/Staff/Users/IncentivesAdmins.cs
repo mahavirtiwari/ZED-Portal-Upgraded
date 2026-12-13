@@ -96,8 +96,14 @@ public static class IncentivesAdmins
     public static bool Is(int roleId, IReadOnlyCollection<string> subRoles) =>
         roleId == (int)UserRole.MasterAdmin && subRoles.Contains(SubRole, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The sign-in's extra sub-role of a Master Admin (none for the others). Never fails the sign-in.</summary>
-    public static async Task<IReadOnlyList<string>> SubRolesAsync(ISqlExecutor db, string userId, int roleId, ILogger log, CancellationToken ct)
+    /// <summary>
+    /// The sign-in's extra sub-role of a Master Admin (none for the others); null when a Master Admin's ScreenAccess could not be
+    /// read. 2026-12-13 (code review): the sign-in is then refused ("try again"): without the sub-role an Incentives Master Admin
+    /// would work as the main Master Admin for its whole session.
+    /// </summary>
+    public const string NotChecked = "Your access could not be checked just now. Please try again in a moment.";
+
+    public static async Task<IReadOnlyList<string>?> SubRolesAsync(ISqlExecutor db, string userId, int roleId, ILogger log, CancellationToken ct)
     {
         if (roleId != (int)UserRole.MasterAdmin || string.IsNullOrWhiteSpace(userId)) return [];
         try
@@ -107,8 +113,8 @@ public static class IncentivesAdmins
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Screens of Master Admin {UserId} not read (is migration 0058 applied?)", userId);
-            return [];
+            log.LogWarning(ex, "Screens of Master Admin {UserId} not read (is migration 0058 applied?); sign-in refused", userId);
+            return null;
         }
     }
 

@@ -119,8 +119,11 @@ public static class QualityObservations
         _ => r.CertificationBodyUserId?.Trim(),
     };
 
-    /// <summary>Open major / critical observations hold the agency's final submit until it replies; 0 before migration 0088.</summary>
-    public static async Task<int> BlockingAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct)
+    /// <summary>
+    /// Open major / critical observations hold the agency's final submit until it replies. 2026-12-13 (code review): null when
+    /// they could not be counted; the final submit is then refused (<see cref="NotChecked"/>), never let through.
+    /// </summary>
+    public static async Task<int?> BlockingAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct)
     {
         try
         {
@@ -128,10 +131,12 @@ public static class QualityObservations
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Quality observations of {ZedId} {Level} not readable (is migration 0088 applied?)", zedId, level);
-            return 0;
+            log.LogWarning(ex, "Quality observations of {ZedId} {Level} not readable (is migration 0088 applied?); final submit refused", zedId, level);
+            return null;
         }
     }
+
+    public const string NotChecked = "The quality observations could not be checked just now. Please try again in a moment.";
 
     public static string BlockingMessage(int n) =>
         $"There {(n == 1 ? "is 1 major / critical observation" : $"are {n} major / critical observations")} of the ZED team waiting for your reply. Please reply first.";

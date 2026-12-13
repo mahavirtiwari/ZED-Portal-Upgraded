@@ -40,7 +40,8 @@ IF OBJECT_ID(N'dbo.FeedbackSteps', N'U') IS NULL
         UpdatedOn datetime2(0)   NULL
     );
 GO
-IF OBJECT_ID(N'dbo.CK_FeedbackSteps_StepKey', N'C') IS NULL
+-- 2026-12-13 (code review): not again once 0153 replaced it with CK_FeedbackSteps_Key (the Admin's added forms, 'form_n', fail it).
+IF OBJECT_ID(N'dbo.CK_FeedbackSteps_StepKey', N'C') IS NULL AND OBJECT_ID(N'dbo.CK_FeedbackSteps_Key', N'C') IS NULL
     ALTER TABLE dbo.FeedbackSteps WITH CHECK ADD CONSTRAINT CK_FeedbackSteps_StepKey
         CHECK (StepKey IN ('assessment', 'certificate', 'milestone', 'surveillance', 'incentive'));
 GO

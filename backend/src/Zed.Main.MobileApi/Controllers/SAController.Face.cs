@@ -14,7 +14,7 @@ public sealed partial class SAController
     /// lead or co-assessor allotted to the unit. A punch sent offline skips this and is checked when it arrives.
     /// </summary>
     [HttpPost]
-    [DeviceBound(MobileApps.SiteAssessor, "saId")]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> CheckFace(CheckFaceRequest request, IFormFile? files, CancellationToken ct) => Guarded(nameof(CheckFace), async () =>
     {
         RequireCertification(request.certificationType);

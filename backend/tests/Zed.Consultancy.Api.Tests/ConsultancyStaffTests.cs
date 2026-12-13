@@ -754,10 +754,13 @@ public sealed class ConsultancyStaffTests : IDisposable
         Assert.Null(Assert.Single(notApplied).Column);
     }
 
+    /// <summary>2026-12-13 (code review): a recorded payment leaves the failed list (the update is checked by reading it again).</summary>
+    private bool PaymentRecorded() => _host.Sql.Calls.Any(c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+
     [Fact]
     public async Task Master_admin_may_fix_a_failed_payment_and_nothing_is_posted_to_the_erp()
     {
-        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => FakeSql.Sets([new
+        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => PaymentRecorded() ? FakeSql.Sets(Array.Empty<object>()) : FakeSql.Sets([new
         {
             ZedId = "ZEDMSME1", TransactionId = "T1", Certification = "Silver", AllowManualUpdate = 1, IsCouponUsed = 0, MileStoneNumber = 2,
         }]);
@@ -796,7 +799,7 @@ public sealed class ConsultancyStaffTests : IDisposable
     public async Task A_milestone_1_payment_fixed_by_the_master_admin_is_allotted_to_the_organisation_the_unit_named()
     {
         // 2026-11-21 (the product owner's rule): the staff "update payment status" is a recorded payment like the gateway's.
-        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => FakeSql.Sets([new
+        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => PaymentRecorded() ? FakeSql.Sets(Array.Empty<object>()) : FakeSql.Sets([new
         {
             ZedId = "ZEDMSME1", TransactionId = "T1", Certification = "Silver", AllowManualUpdate = 1, IsCouponUsed = 0, MileStoneNumber = 1,
         }]);

@@ -113,9 +113,17 @@ public sealed class FaceCheckTests : IDisposable
         return form;
     }
 
+    /// <summary>2026-12-13 (code review: every SA write needs the app token): sent with the token of the form's assessor.</summary>
     private async Task<JsonElement> Post(string path, MultipartFormDataContent form)
     {
-        var r = await Client.PostAsync(path, form);
+        string? saId = null;
+        foreach (var part in form)
+            if (part is StringContent && part.Headers.ContentDisposition?.Name?.Trim('"') == "saId") saId = await part.ReadAsStringAsync();
+        var client = Client;
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = form };
+        if (!string.IsNullOrEmpty(saId))
+            request.Headers.Add(AppTokens.Header, await _factory!.Services.GetRequiredService<AppTokens>().IssueAsync(MobileApps.SiteAssessor, saId, null));
+        var r = await client.SendAsync(request);
         return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
     }
 

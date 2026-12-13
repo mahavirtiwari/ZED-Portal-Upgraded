@@ -202,10 +202,13 @@ public sealed class SurveillanceStaffTests : IDisposable
         Assert.DoesNotContain(names, n => n!.Contains("KAWACH"));
     }
 
+    /// <summary>2026-12-13 (code review): a recorded payment leaves the failed list (the update is checked by reading it again).</summary>
+    private bool PaymentRecorded() => _host.Sql.Calls.Any(c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+
     [Fact]
     public async Task A_manual_zedx_payment_update_runs_the_surveillance_paid_steps()
     {
-        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => FakeSql.Sets([new
+        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => PaymentRecorded() ? FakeSql.Sets(Array.Empty<object>()) : FakeSql.Sets([new
         {
             ZedId = "ZEDMSME1", TransactionId = "T1", Certification = "ZEDX", AllowManualUpdate = 1, IsCouponUsed = 0,
         }]);

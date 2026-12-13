@@ -1,4 +1,4 @@
--- database\migrations\0118_expenditure_recount.sql  (ZEDCS_V2_LIVE only; after 0098). Data only, safe to re-run.
+-- database\migrations\0118_expenditure_recount.sql  (ZEDCS_V2_LIVE only; after 0098). Data only, runs once (later runs change nothing).
 --
 -- 2026-11-27 (the owner: "reset un-invoiced ones"): until today's fix (ExpenditureSweep.MainCertified, commit a8b3daa6) the
 -- expenditure sweep counted a case at status 6 as 'Completed' in every flow, but a Desktop + Onsite / Remote case is at 6 after its
@@ -19,6 +19,14 @@ IF DB_NAME() <> N'ZEDCS_V2_LIVE'
 IF COL_LENGTH('dbo.MsmeCertifications', 'ExpCountedOn') IS NULL OR OBJECT_ID(N'dbo.ExpenditureInvoices', N'U') IS NULL
     THROW 50118, 'Run 0098 first.', 1;
 GO
+-- 2026-12-13 (code review): once only. A later run would un-count the cases the sweep counted since under the Admin's count rules
+-- (statuses other than 16) and move them between draft invoices; V4_0118_ExpenditureRecount records the first run.
+IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND minor_id = 0 AND major_id = OBJECT_ID(N'dbo.MsmeCertifications')
+           AND name = N'V4_0118_ExpenditureRecount')
+BEGIN
+    PRINT N'0118: ran before; nothing changed.';
+    RETURN;
+END
 DECLARE @reset int;
 UPDATE C SET ExpCountedOn = NULL, ExpCaseKind = NULL, ExpAgencyId = NULL, ExpRate = NULL
 FROM dbo.MsmeCertifications C

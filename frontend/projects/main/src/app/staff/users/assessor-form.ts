@@ -108,6 +108,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
+  /** Read once: another user's address gives a new page (data freshOnParams, fresh-on-params.ts). */
   protected readonly userId: string | null = inject(ActivatedRoute).snapshot.paramMap.get('userId');
   protected readonly isAgency = this.auth.currentUser()?.roleId === StaffRole.Agency;
   /** 2026-11-20: the signed-in agency is an incentive verification agency (desktop / onsite): its assessors are ticked for schemes. */

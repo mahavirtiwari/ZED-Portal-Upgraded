@@ -48,10 +48,12 @@ public static class ZedHostingExtensions
     /// The Sensitive rate limit's bucket. Not signed in (sign-in, reset, verification): one bucket per address for all
     /// those endpoints together, so guesses cannot be spread over the apps' login endpoints. Signed in: per user and
     /// endpoint, so one user's payments or uploads never use up another's, or the sign-ins of their office.
+    /// 2026-12-13 (code review): keyed by the user id and role claims (a user id can have several roles), and the limiter runs
+    /// after the authentication (UseZedPlatform), which it did not before: every signed-in call was counted by address.
     /// </summary>
-    internal static string SensitivePartition(HttpContext ctx) =>
-        ctx.User.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(ctx.User.Identity.Name)
-            ? "u:" + ctx.User.Identity.Name + "|" + ctx.Request.Path.Value?.ToLowerInvariant()
+    public static string SensitivePartition(HttpContext ctx) =>
+        ctx.User.Identity?.IsAuthenticated == true && ctx.User.FindFirst(Zed.Core.Security.ZedClaims.UserId)?.Value is { Length: > 0 } user
+            ? "u:" + user + "#" + ctx.User.FindFirst(Zed.Core.Security.ZedClaims.RoleId)?.Value + "|" + ctx.Request.Path.Value?.ToLowerInvariant()
             : "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown");
 
     /// <summary>A mobile limit a minute: <c>RateLimits:{policy}</c> when set (1 or more), else <paramref name="usual"/>.</summary>
@@ -236,8 +238,8 @@ public static class ZedHostingExtensions
         // 2026-11-15: Admin → Branding: the e-mails' logo address answers with the saved e-mail logo.
         Zed.Core.Maintenance.Branding.UseZedBrandedEmailLogo(app);
         app.UseStaticFiles(SpaFiles);
-        app.UseRateLimiter();
         app.UseAuthentication();
+        app.UseRateLimiter();   // after the authentication: the Sensitive limit is per signed-in user (SensitivePartition)
         app.UseZedLogUser();
         app.UseAuthorization();
         app.UseXsrfCookie();

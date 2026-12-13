@@ -78,6 +78,8 @@ export class IncentiveSchemePage {
   protected readonly cheque = signal<string[]>([]);
   /** Correction round: the items being corrected ("section/index" → values). */
   protected readonly fixes = signal<Record<string, Editor>>({});
+  /** 2026-12-13 (code review): the correction items changed here and not saved yet ("section/index"). */
+  private readonly unsaved = new Set<string>();
   protected account: SchemeAccount = { accountNo: '', confirmAccountNo: '', ifscCode: '', branchAddress: '', bankName: '' };
   protected readonly chequeField = computed<FormField>(() => ({
     key: CHEQUE_FIELD, label: t('msme.incentiveScheme.bank.chequeLabel', 'Cancelled cheque copy'), type: 'document', required: true, maxFiles: 3,
@@ -173,12 +175,17 @@ export class IncentiveSchemePage {
     }
     if (a?.status === 'Correction') {
       const fixes: Record<string, Editor> = {};
+      const local = this.fixes();
       for (const key of this.flaggedItems()) {
         const [section, index] = key.split('/');
         const item = a.answers.sections[section]?.[Number(index)];
-        if (item) fixes[key] = { section, index: Number(index), pick: item.pick ?? null, values: { ...item.values } };
+        // An item changed here and not saved keeps its edits (saving another item answers the whole application).
+        if (this.unsaved.has(key) && local[key]) fixes[key] = local[key];
+        else if (item) fixes[key] = { section, index: Number(index), pick: item.pick ?? null, values: { ...item.values } };
       }
       this.fixes.set(fixes);
+    } else {
+      this.unsaved.clear();
     }
   }
 
@@ -419,20 +426,28 @@ export class IncentiveSchemePage {
 
   protected setFix(key: string, field: string, value: string | null): void {
     this.fixes.update((all) => ({ ...all, [key]: { ...all[key], values: { ...all[key].values, [field]: value } } }));
+    this.unsaved.add(key);
   }
 
-  protected async saveFix(key: string): Promise<void> {
+  protected async saveFix(key: string): Promise<boolean> {
     const e = this.fixes()[key];
     const s = this.sectionOf(key);
-    if (!e || !s) return;
+    if (!e || !s) return true;
     const p = await this.run(() => firstValueFrom(s.repeating
       ? this.api.saveItem(this.code, s.key, e.index, e.pick, e.values)
       : this.api.saveSection(this.code, s.key, e.values)));
-    if (p) this.apply(p);
+    if (!p) return false;
+    this.unsaved.delete(key);
+    this.apply(p);
+    return true;
   }
 
   protected async submitCorrections(): Promise<void> {
     if (this.bankFlagged() && !this.bankValid()) return;
+    // 2026-12-13 (code review): the corrected items not saved with their own Save first, so the round sends the new answers.
+    for (const key of [...this.unsaved]) {
+      if (!(await this.saveFix(key))) return;
+    }
     const p = await this.run(() => firstValueFrom(this.api.correction(this.code, {
       account: this.bankFlagged() ? { ...this.account, ifscCode: this.account.ifscCode.trim().toUpperCase() } : null,
       cheque: this.chequeFlagged() ? this.cheque() : null,
