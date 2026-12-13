@@ -202,7 +202,14 @@ public static class MisStore
     public static bool MonthlyMail(string? value) => value?.Trim() == "1";
 
     /// <summary>The snapshots, or none when 0129 is not applied yet (logged).</summary>
-    public static async Task<IReadOnlyList<SnapshotRow>> SnapshotsAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
+    public static async Task<IReadOnlyList<SnapshotRow>> SnapshotsAsync(ISqlExecutor db, ILogger log, CancellationToken ct) =>
+        await SnapshotsOrNullAsync(db, log, ct) ?? [];
+
+    /// <summary>
+    /// The snapshots, or null when they could not be read (logged). 2026-12-13 (code review): a write must not treat an unread list as
+    /// "nothing frozen", so the write paths refuse on null instead.
+    /// </summary>
+    public static async Task<IReadOnlyList<SnapshotRow>?> SnapshotsOrNullAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
     {
         try
         {
@@ -211,7 +218,7 @@ public static class MisStore
         catch (DbException ex)
         {
             log.LogWarning(ex, "MIS snapshots not read (is migration 0129 applied?)");
-            return [];
+            return null;
         }
     }
 }

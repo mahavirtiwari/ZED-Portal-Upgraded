@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -132,5 +133,27 @@ describe('Edit guard (2026-12-04: one editing window per case, stale saves, subm
     expect(guard.editing()).toBe(true);
     expect(changed).toBe(1);
     expect((fixture.nativeElement as HTMLElement).querySelector('.lease-banner')).toBeNull();
+  });
+
+  it('starts no heartbeat when the page closed while its first claim was on its way, and gives the lease back', async () => {
+    // 2026-12-13 (code review): leaving a case page at once left a heartbeat running for the life of the tab.
+    vi.useFakeTimers();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null));
+    try {
+      guard.start(true);
+      const req = mock.expectOne(`${BASE}/lease`);
+      guard.close();
+      fetchSpy.mockClear();
+      req.flush({ editing: true, token: guard.token, heartbeatSeconds: 15 });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(String(fetchSpy.mock.calls[0][0])).toContain('/lease/release');
+      await vi.advanceTimersByTimeAsync(60_000);
+      mock.expectNone(`${BASE}/lease`);
+      expect(changed).toBe(0);
+    } finally {
+      fetchSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

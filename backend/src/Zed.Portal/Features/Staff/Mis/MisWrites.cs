@@ -94,10 +94,25 @@ public static class MisWrites
         : month.Value > MisPeriod.MonthStart(today) ? "A month after the current one cannot be entered yet."
         : null;
 
+    /// <summary>True when the month is frozen, or when the snapshots could not be read (shown read-only then).</summary>
     public static async Task<bool> FrozenAsync(ISqlExecutor db, DateTime month, ILogger log, CancellationToken ct) =>
-        (await MisStore.SnapshotsAsync(db, log, ct)).Any(s => s.MonthStart.Date == month.Date);
+        await FrozenProblemAsync(db, month, log, ct) is not null;
+
+    /// <summary>
+    /// Why the month's values cannot be changed: frozen, or (2026-12-13, code review) the snapshots could not be read, so whether it is
+    /// frozen is unknown; null when it may be changed.
+    /// </summary>
+    public static async Task<string?> FrozenProblemAsync(ISqlExecutor db, DateTime month, ILogger log, CancellationToken ct) =>
+        await MisStore.SnapshotsOrNullAsync(db, log, ct) switch
+        {
+            null => NotCheckedProblem,
+            var snapshots when snapshots.Any(s => s.MonthStart.Date == month.Date) => FrozenProblem,
+            _ => null,
+        };
 
     public const string FrozenProblem = "This month's figures are frozen (its monthly snapshot was taken): the value cannot be changed any more.";
+
+    public const string NotCheckedProblem = "Whether this month's figures are frozen could not be checked. Please try again in a moment.";
 
     /// <summary>Saves an owner-entered value (and its proof). Returns the problem, or null when saved.</summary>
     public static async Task<string?> SaveEntryAsync(ISqlExecutor db, string storageRoot, MisStore.IndicatorRow ind, EntryForm form, string by, string? byName,
@@ -113,7 +128,7 @@ public static class MisWrites
         if (achieved != decimal.Round(achieved, 2)) return "Please enter the number with at most 2 decimals.";
         var remark = form.Remark?.Trim();
         if (remark is { Length: > 1000 }) return "The remark can have at most 1000 characters.";
-        if (await FrozenAsync(db, month!.Value, log, ct)) return FrozenProblem;
+        if (await FrozenProblemAsync(db, month!.Value, log, ct) is { } frozen) return frozen;
 
         string? path = null, name = null;
         if (form.Proof is { Length: > 0 } file)
@@ -142,7 +157,7 @@ public static class MisWrites
         if (MonthProblem(month, today) is { } mp) return mp;
         var (state, sp) = State(ind, stateValue);
         if (sp is not null) return sp;
-        if (await FrozenAsync(db, month!.Value, log, ct)) return FrozenProblem;
+        if (await FrozenProblemAsync(db, month!.Value, log, ct) is { } frozen) return frozen;
         await db.ExecuteSqlAsync(DeleteEntrySql, new { ind.IndicatorId, MonthStart = month.Value, StateCode = state! }, ct);
         log.LogInformation("MIS value of indicator {Indicator} for {Month:yyyy-MM} {State} removed by {By}", ind.IndicatorId, month, state, by);
         return null;

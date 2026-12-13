@@ -36,7 +36,9 @@ GO
 IF DB_NAME() = N'ZEDCS_V2_LIVE' AND (OBJECT_ID(N'dbo.FN_V4_AGENCY_ELIGIBLE') IS NULL OR OBJECT_ID(N'dbo.FN_V4_CASE_DESKTOP') IS NULL)
     THROW 50140, '0140 on ZEDCS_V2_LIVE needs migrations 0116 and 0117.', 1;
 GO
+-- 2026-12-13 (code review): not over 0161's version (its "no PO = stopped" rule) on a re-run.
 IF DB_NAME() = N'ZEDCS_V2_LIVE'
+   AND ISNULL(OBJECT_DEFINITION(OBJECT_ID(N'dbo.FN_V4_AGENCY_PO_STOPPED')), N'') NOT LIKE N'%V4 0161%'
     EXEC sys.sp_executesql N'CREATE OR ALTER FUNCTION dbo.FN_V4_AGENCY_PO_STOPPED (@AgencyId varchar(50), @Level varchar(50))
 RETURNS bit
 AS

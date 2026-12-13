@@ -56,7 +56,12 @@ public sealed class AgencyAcceptanceController(AgencyAcceptance acceptance, ILog
     }
 
     /// <summary>Per agency: the units it let lapse, those waiting for it now and overdue (the staff dashboard).</summary>
+    /// 2026-12-13 (code review): a Master Admin scoped to some agencies sees only those agencies' rows, as the list and the linkage do.
     [HttpGet("agencies")]
-    public async Task<IReadOnlyList<AgencyAcceptance.AgencyStats>> Agencies(CancellationToken ct) =>
-        await acceptance.AgencyStatsAsync(DateTime.Now, ct) ?? [];
+    public async Task<IReadOnlyList<AgencyAcceptance.AgencyStats>> Agencies(CancellationToken ct)
+    {
+        var stats = await acceptance.AgencyStatsAsync(DateTime.Now, ct) ?? [];
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        return scope.Agencies.Count == 0 ? stats : stats.Where(s => scope.AllowsAgency(s.AgencyId)).ToList();
+    }
 }

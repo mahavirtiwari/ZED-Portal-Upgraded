@@ -113,8 +113,9 @@ export class DocumentsPage {
     else if (c.Silver) add('Silver', c.Silver);
     else if (c.Bronze) add('Bronze', c.Bronze);
     // ZED-X and the levels the Admin added (2026-11-08): a separate track each, besides the highest of Bronze/Silver/Gold.
+    // 2026-12-13 (code review): only a file link; the procedure's own ZedId column (the unit's ZED ID, no path) is not a certificate.
     for (const [code, url] of Object.entries(c)) {
-      if (url && typeof url === 'string' && !['Pledge', 'Bronze', 'Silver', 'Gold'].includes(code)) add(code, url);
+      if (url && typeof url === 'string' && url.includes('/') && !['Pledge', 'Bronze', 'Silver', 'Gold'].includes(code)) add(code, url);
     }
     return items;
   });

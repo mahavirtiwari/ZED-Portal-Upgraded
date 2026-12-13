@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
@@ -142,13 +142,18 @@ export class TaxDetailsCard {
   }));
 
   constructor() {
-    // Pre-fill the GSTIN of the agency form (and its PAN) once, while nothing was typed.
+    // Pre-fill the GSTIN of the agency form (and its PAN) once, while nothing was typed. 2026-12-13 (code review): only once, so a
+    // GSTIN the user clears to retype is not put back.
+    let prefilled = false;
     effect(() => {
       const s = this.tax()?.suggestedGstin;
-      if (s && !this.gstin()) {
+      if (!s || prefilled) return;
+      prefilled = true;
+      untracked(() => {
+        if (this.gstin()) return;
         this.gstin.set(s);
         if (!this.pan()) this.pan.set(s.slice(2, 12));
-      }
+      });
     });
   }
 

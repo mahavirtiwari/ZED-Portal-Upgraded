@@ -1,4 +1,5 @@
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, PortalLinksService } from '@zed/shared';
 import { BrandingService } from '../../branding';
@@ -144,7 +145,7 @@ export class MsmeLayout {
   protected readonly section = signal(sectionOf(this.router.url));
 
   constructor() {
-    this.router.events.subscribe((e) => {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       this.menuOpen.set(false);
       this.userMenuOpen.set(false);
       if (e instanceof NavigationEnd) {

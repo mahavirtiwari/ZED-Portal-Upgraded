@@ -1,4 +1,5 @@
 import { Component, DestroyRef, ElementRef, HostListener, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, ClientConfigService, PortalLinksService } from '@zed/shared';
 import { BrandingService } from '../branding';
@@ -394,7 +395,7 @@ export class StaffLayout {
 
   constructor() {
     inject(ClientConfigService).get().then((c) => this.legacyUrl.set(c.legacyPortalUrl)).catch(() => undefined);
-    this.router.events.subscribe(() => {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(() => {
       this.menuOpen.set(false);
       this.userMenuOpen.set(false);
       this.openGroup.set(null);

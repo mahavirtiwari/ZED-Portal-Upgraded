@@ -262,6 +262,18 @@ public sealed class StaffPasswordResets(
     /// Sends a reset link to <paramref name="userId"/>'s registered e-mail on behalf of <paramref name="actor"/> (who has
     /// already been checked to manage that user). The administrator never sees or sets the password.
     /// </summary>
+    public const string OnlyMasterAdmin = "Only a MasterAdmin can send a reset link to this account.";
+
+    /// <summary>
+    /// Whether the signed-in staff may send a reset link to an account of this role: the Master Admin / Dashboard Admin accounts only
+    /// by a Master Admin itself; 2026-12-13 (code review) an Operation Admin (a Master Admin's sub-user) never to the Admin, Master
+    /// Admin or Dashboard Admin accounts.
+    /// </summary>
+    public static bool MaySendTo(StaffPasswordResetOptions o, int roleId, ZedUser actor) =>
+        actor.IsSubUser
+            ? !(o.ExcludedRoleIds.Contains(roleId) || roleId is (int)UserRole.Admin or (int)UserRole.MasterAdmin or (int)UserRole.SuperAdmin)
+            : !o.ExcludedRoleIds.Contains(roleId) || actor.RoleId == (int)UserRole.MasterAdmin;
+
     public async Task<AdminResult> SendByAdminAsync(string userId, ZedUser actor, string? ip, CancellationToken ct)
     {
         var o = Options;
@@ -271,8 +283,7 @@ public sealed class StaffPasswordResets(
         if (string.Equals(account.UserId, actor.UserId, StringComparison.OrdinalIgnoreCase))
             return new(null, "Please use Change Password for your own account.");
         if (!account.IsActive) return new(null, "This user is blocked. Unblock the account first.");
-        if (o.ExcludedRoleIds.Contains(account.RoleId) && actor.RoleId != (int)UserRole.MasterAdmin)
-            return new(null, "Only a MasterAdmin can send a reset link to this account.");
+        if (!MaySendTo(o, account.RoleId, actor)) return new(null, OnlyMasterAdmin);
         if (MailAddress(account) is not { } to) return new(null, "This user has no valid registered e-mail address. Update it first.");
         if (await PasswordStore.For(db, services).IsManagedByMainAsync(account.UserId, ct))
             return new(null, "This account's password is managed on the main ZED portal. Send the link from there.");

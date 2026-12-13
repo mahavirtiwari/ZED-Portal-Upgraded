@@ -176,6 +176,17 @@ GO
 -- ---------------------------------------------------------------------------------------------------------
 SET XACT_ABORT ON;
 DECLARE @n int, @total int;
+-- 2026-12-13 (code review): once only (marker V4_0108_TextsRepaired on dbo.MsmeRequirements): on a re-run the loops would rewrite
+-- a unit's text again after the Admin edits one level's questionnaire while another level still holds the old text. A database
+-- that already ran 0114 had this repair then: it only gets the marker.
+DECLARE @repair bit = CASE
+    WHEN EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND minor_id = 0
+                 AND major_id = OBJECT_ID(N'dbo.MsmeRequirements') AND name = N'V4_0108_TextsRepaired') THEN 0
+    WHEN EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND minor_id = 0
+                 AND major_id = OBJECT_ID(N'dbo.V4SubUsers') AND name = N'V4_0114_IncentiveScreens') THEN 0
+    ELSE 1 END;
+IF @repair = 1
+BEGIN
 
 -- 3a. Requirement texts (MsmeRequirements.RequirementName) from dbo.Requirements.
 SELECT @n = 1, @total = 0;
@@ -250,4 +261,12 @@ BEGIN
     SET @n = @@ROWCOUNT; SET @total += @n;
 END
 PRINT CONCAT(DB_NAME(), N': sub-point texts repaired: ', @total);
+END
+ELSE
+    PRINT CONCAT(DB_NAME(), N': 0108 texts repaired before; nothing changed.');
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND minor_id = 0
+               AND major_id = OBJECT_ID(N'dbo.MsmeRequirements') AND name = N'V4_0108_TextsRepaired')
+    EXEC sys.sp_addextendedproperty @name = N'V4_0108_TextsRepaired',
+        @value = N'0108: the units'' questionnaire texts were repaired from their own level once',
+        @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N'MsmeRequirements';
 GO

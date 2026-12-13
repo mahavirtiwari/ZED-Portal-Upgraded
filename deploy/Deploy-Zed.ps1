@@ -127,7 +127,10 @@ try {
 
     # ---------------------------------------------------------------- 2. Dry run
     Step '2. Dry run (nothing changes)'
+    $global:LASTEXITCODE = 0
     & $update @common
+    # 2026-12-13 (code review): a failing dry run (a pre-check, the package, the migration list) stops here, before the confirmation.
+    if (-not $? -or $LASTEXITCODE -ne 0) { throw "The dry run reported a failure (exit code $LASTEXITCODE): nothing was changed. Read its output above, fix it, then run again." }
     if ($DryRunOnly) { Write-Host ''; Write-Host 'Dry run only: stopped here.' -ForegroundColor Yellow; return }
 
     # ---------------------------------------------------------------- 3. Confirm

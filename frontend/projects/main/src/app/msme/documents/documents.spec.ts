@@ -177,6 +177,20 @@ describe('DocumentsPage', () => {
     expect(cards[1].querySelector('a')!.classList).toContain('btn-primary');
   });
 
+  it('shows no card for the procedure\'s own ZedId column (the unit\'s ZED ID, not a file)', async () => {
+    // 2026-12-13 (code review): SP_MSME_GET_MY_DOCUMENTS always returns "ZedId" = the unit's ZED ID in the certificates row.
+    http.expectOne('/api/msme/documents').flush({
+      Guidelines: [],
+      Certificates: [{ Pledge: null, Bronze: '/api/msme/files/Certificates/DA/ZEDM000005/Bronze.pdf', Silver: null, Gold: null, ZedId: 'ZEDM000005' }],
+      Invoices: [],
+      Unit: [{ ZedId: 'ZEDM000005', PledgeOn: '2026-11-13' }],
+      Certified: [{ Level: 'Bronze', CertifiedOn: '2026-11-14', ValidTill: '2999-11-14' }],
+    } satisfies MyDocuments);
+    await settle();
+
+    expect(titles()).toEqual(['Pledge Certificate', 'Bronze Certificate', 'Bronze Assessment Report']);
+  });
+
   it('writes dates as d MMM yyyy and the ZedId level as ZED ID', () => {
     http.expectOne('/api/msme/documents').flush({ Guidelines: [], Certificates: [], Invoices: [] });
     expect(shortDate('2026-11-13')).toBe('13 Nov 2026');

@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { TextPipe, t } from '../../content/page-text';
@@ -93,7 +94,7 @@ export class LinkagePanel {
       untracked(() => { this.expanded.set(new Set()); void this.load(target); });
     });
     // Following a link (a case's details page, a full profile) closes the panel.
-    inject(Router).events.subscribe((e) => { if (e instanceof NavigationStart) this.linkage.close(); });
+    inject(Router).events.pipe(takeUntilDestroyed()).subscribe((e) => { if (e instanceof NavigationStart) this.linkage.close(); });
   }
 
   private async load(target: ReturnType<LinkageService['current']>): Promise<void> {

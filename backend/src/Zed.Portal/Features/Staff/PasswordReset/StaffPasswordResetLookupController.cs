@@ -45,7 +45,7 @@ public sealed class StaffPasswordResetLookupController(StaffPasswordResets reset
         string? reason = null;
         if (string.Equals(accountId, actor.UserId, StringComparison.OrdinalIgnoreCase)) reason = "Please use Change Password for your own account.";
         else if (!active) reason = "This user is blocked. Unblock the account first.";
-        else if (o.ExcludedRoleIds.Contains(roleId) && actor.RoleId != (int)UserRole.MasterAdmin) reason = "Only a MasterAdmin can send a reset link to this account.";
+        else if (!StaffPasswordResets.MaySendTo(o, roleId, actor)) reason = StaffPasswordResets.OnlyMasterAdmin;
         else if (email is null) reason = "This user has no valid registered e-mail address. Update it first.";
         else if (await PasswordStore.For(db, services).IsManagedByMainAsync(accountId, ct))
             reason = "This account's password is managed on the main ZED portal. Send the link from there.";

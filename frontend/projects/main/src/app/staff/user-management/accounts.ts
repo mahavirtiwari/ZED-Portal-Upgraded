@@ -924,12 +924,17 @@ export class AccountsPage {
     this.patch('districts', [...f.districts.filter((d) => !mine.has(d)), ...value.filter((d) => mine.has(d))]);
   }
 
+  /** 2026-12-13 (code review): only the answer of the latest ticks is applied (an older, slower one is dropped). */
+  private districtLoads = 0;
+
   private async loadDistricts(states: string[]): Promise<void> {
+    const load = ++this.districtLoads;
     if (!this.types().find((t) => t.roleId === this.form()?.roleId)?.hasDistricts || !states.length) return;
     try {
-      this.districtGroups.set(await firstValueFrom(this.http.get<StateDistricts[]>(`${API}/districts`, { params: { states: states.join(',') } })));
+      const groups = await firstValueFrom(this.http.get<StateDistricts[]>(`${API}/districts`, { params: { states: states.join(',') } }));
+      if (load === this.districtLoads) this.districtGroups.set(groups);
     } catch (err) {
-      this.formError.set(apiErrorMessage(err));
+      if (load === this.districtLoads) this.formError.set(apiErrorMessage(err));
     }
   }
 

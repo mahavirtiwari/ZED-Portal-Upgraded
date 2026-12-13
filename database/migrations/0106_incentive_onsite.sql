@@ -67,7 +67,19 @@ IF OBJECT_ID('ZED_SURVEILLANCE.dbo.Users') IS NOT NULL
 GO
 -- An onsite agency's assessors ticked for onsite visits sign in to the assessor app (SP_APP_SA_CHECK_LOGIN needs SiteVerification);
 -- they inherit the agency's cleared flags at creation. Normal assessments never reach an onsite agency, so they never get those.
-UPDATE A SET SiteVerification = 1 FROM dbo.Users AS A
-WHERE A.RoleId = 3 AND ISNULL(A.SiteVerification, 0) = 0 AND A.SchemeVerification LIKE '%:O%'
-  AND A.CreatedBy IN (SELECT UserId FROM dbo.Users WHERE RoleId = 2 AND AgencyKind = 'SchemeOnsite');
+-- 2026-12-13 (code review): once only (marker V4_0106_OnsiteAssessorsApp), so a re-run never gives the app back to an assessor the
+-- Admin later took it from; the portal ticks it itself when an onsite scheme is ticked (SchemeTicksController). A database that
+-- already ran 0107 had this backfill then: it only gets the marker.
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND minor_id = 0
+               AND major_id = OBJECT_ID(N'dbo.Users') AND name = N'V4_0106_OnsiteAssessorsApp')
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 1 AND minor_id = 0
+                   AND major_id = OBJECT_ID(N'dbo.Users') AND name = N'V4_0107_SchemeDesktop')
+        UPDATE A SET SiteVerification = 1 FROM dbo.Users AS A
+        WHERE A.RoleId = 3 AND ISNULL(A.SiteVerification, 0) = 0 AND A.SchemeVerification LIKE '%:O%'
+          AND A.CreatedBy IN (SELECT UserId FROM dbo.Users WHERE RoleId = 2 AND AgencyKind = 'SchemeOnsite');
+    EXEC sys.sp_addextendedproperty @name = N'V4_0106_OnsiteAssessorsApp',
+        @value = N'0106: the onsite agencies'' assessors were given the assessor app once',
+        @level0type = N'SCHEMA', @level0name = N'dbo', @level1type = N'TABLE', @level1name = N'Users';
+END
 GO

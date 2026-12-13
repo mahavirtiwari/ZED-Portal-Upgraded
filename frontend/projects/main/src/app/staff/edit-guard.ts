@@ -75,6 +75,8 @@ export class CaseGuard {
   readonly token: string;
   private versions = new Map<string, string>();
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** Set by close(): a claim still on its way then starts no heartbeat. */
+  private closed = false;
   private readonly storageKey: string;
   private readonly onPageHide = () => this.hide();
 
@@ -110,9 +112,15 @@ export class CaseGuard {
   }
 
   private async claim(takeover: boolean): Promise<void> {
+    if (this.closed) return;
     const before = this.editing();
     try {
       const res = await firstValueFrom(this.http.post<LeaseResponse>(`${this.base}/lease`, { token: this.token, takeover }));
+      // Closed while the claim was on its way (the page was left at once): no heartbeat, and the lease it got goes back.
+      if (this.closed) {
+        if (res.editing) this.release();
+        return;
+      }
       this.editing.set(res.editing);
       if (!this.timer) this.timer = setInterval(() => void this.claim(false), Math.max(15, res.heartbeatSeconds || 60) * 1000);
       // Editing again (taken over, or the other window closed): the page reloads what the other window may have changed.
@@ -145,6 +153,7 @@ export class CaseGuard {
 
   /** The page closes (another route): the lease ends now. */
   close(): void {
+    this.closed = true;
     this.stopTimer();
     if (typeof window !== 'undefined') window.removeEventListener('pagehide', this.onPageHide);
     if (this.claimed()) this.release();

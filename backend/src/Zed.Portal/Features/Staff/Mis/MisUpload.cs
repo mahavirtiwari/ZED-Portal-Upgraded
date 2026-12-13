@@ -205,7 +205,9 @@ public static class MisUpload
         DateTime today, string by, string? byName, bool onBehalf, ILogger log, CancellationToken ct)
     {
         await using var _ = await db.LockAsync("mis-upload", ct);
-        var ctx = ContextOf(allowed, await MisStore.SnapshotsAsync(db, log, ct), today);
+        // 2026-12-13 (code review): unread snapshots would let a frozen month be overwritten, so nothing is saved then.
+        if (await MisStore.SnapshotsOrNullAsync(db, log, ct) is not { } snapshots) return (null, MisWrites.NotCheckedProblem);
+        var ctx = ContextOf(allowed, snapshots, today);
         var (rows, error) = await CheckAsync(file, allowed, await EntriesAsync(db, ct), ctx, ct);
         if (error is not null) return (null, error);
         var check = Report(rows!);

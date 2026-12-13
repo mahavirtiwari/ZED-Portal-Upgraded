@@ -17,8 +17,8 @@ namespace Zed.Portal.Features.Staff.Mis;
 /// <item>A Master Admin or an Incentives Master Admin (RoleId 7): when the Admin ticked them (dbo.Users.DashboardAccess); the sign-in
 /// then carries the pseudo sub-roles <see cref="ViewSubRole"/> / <see cref="EditSubRole"/>.</item>
 /// <item>An Operation Admin: when its owner has it and ticked the "MIS dashboard" / "MIS targets" screen for it.</item>
-/// <item>An owner of indicators with a portal login (dbo.MisOwners.UserId): "My Targets", whatever its role (sub-role
-/// <see cref="OwnerSubRole"/>, given at sign-in; not to Operation Admins).</item>
+/// <item>An owner of indicators with a portal login (dbo.MisOwners.UserId): "My Targets", for the roles in <see cref="OwnerRoles"/> (sub-role
+/// <see cref="OwnerSubRole"/>, given at sign-in; not to Operation Admins, agencies or their people).</item>
 /// </list>
 /// The data scope is the TAT dashboard's: the owner login's DashboardStates within its login scope.
 /// </summary>
@@ -48,6 +48,12 @@ public static class MisAccess
 
     public static bool HasTick(string? dashboardAccess, string key) => DashboardScreens.Parse(dashboardAccess)?.Contains(StoredOf(key)) ?? false;
 
+    /// <summary>The roles an indicator owner can sign in with (MisTargetsController.UsersSql, MisMyController's StaffRoles).</summary>
+    public static readonly IReadOnlySet<int> OwnerRoles = new HashSet<int>
+    {
+        (int)UserRole.Admin, (int)UserRole.StateCoordinator, (int)UserRole.MasterAdmin, (int)UserRole.Ministry, (int)UserRole.SuperAdmin,
+    };
+
     internal const string OwnerSql = "SELECT TOP (1) OwnerId FROM dbo.MisOwners WHERE UserId = @UserId AND IsActive = 1;";
 
     public sealed class OwnerIdRow
@@ -63,6 +69,9 @@ public static class MisAccess
         ILogger log, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(userId) || system != PortalSystem.Main || subUser) return [];
+        // 2026-12-13 (code review; approved 2026-12-12: no MIS for agencies and their people): only the logins the Admin can name as an
+        // owner (MisTargetsController.UsersSql) and My Targets lets in get it, so an agency or assessor sign-in never sees a menu it cannot open.
+        if (!OwnerRoles.Contains(roleId)) return [];
         return await OwnerIdAsync(db, userId, log, ct) is not null ? [OwnerSubRole] : [];
     }
 

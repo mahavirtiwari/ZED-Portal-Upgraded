@@ -122,16 +122,23 @@ export class PublicIncentiveSubmissionsPage {
     void this.router.navigate([], { relativeTo: this.route, queryParams: change, queryParamsHandling: 'merge' });
   }
 
+  /** 2026-12-13 (code review): only the answer of the latest filters is shown (an older, slower one is dropped). */
+  private loads = 0;
+
   private async load(state: string, ct: string, size: string): Promise<void> {
+    const load = ++this.loads;
     this.error.set('');
     try {
-      this.rows.set(await firstValueFrom(this.api.incentiveSubmissions(state, ct, size)));
+      const rows = await firstValueFrom(this.api.incentiveSubmissions(state, ct, size));
+      if (load !== this.loads) return;
+      this.rows.set(rows);
       this.pageNo.set(1);
     } catch (err) {
+      if (load !== this.loads) return;
       this.rows.set([]);
       this.error.set(apiErrorMessage(err));
     } finally {
-      this.loaded.set(true);
+      if (load === this.loads) this.loaded.set(true);
     }
   }
 }

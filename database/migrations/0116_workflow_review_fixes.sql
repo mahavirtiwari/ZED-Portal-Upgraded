@@ -28,25 +28,29 @@ GO
 -- 1. Who may receive a unit automatically: the Master Admin's Allot page's rules (AllotmentAgencies.ForAsync), in SQL so every
 --    final submit (web, ZED MSME app, old app) applies them.
 -- ---------------------------------------------------------------------------------------------------------
-CREATE OR ALTER FUNCTION dbo.FN_V4_AGENCY_PO_STOPPED (@AgencyId varchar(50), @Level varchar(50))
+-- 2026-12-13 (code review): created only while no later migration (0140, 0161) has replaced it, so a re-run never brings back
+-- the old "no PO = no limit" rule between this file and 0161.
+IF OBJECT_ID(N'dbo.FN_V4_AGENCY_PO_STOPPED') IS NULL
+   OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.FN_V4_AGENCY_PO_STOPPED')) NOT LIKE N'%V4 0140%'
+    EXEC sys.sp_executesql N'CREATE OR ALTER FUNCTION dbo.FN_V4_AGENCY_PO_STOPPED (@AgencyId varchar(50), @Level varchar(50))
 RETURNS bit
 AS
 BEGIN
-    -- V4 0116: the agency's purchase orders for the level are used up (PoLimits: cases counted since the first PO, surveillance
+    -- V4 0116: the agency''s purchase orders for the level are used up (PoLimits: cases counted since the first PO, surveillance
     -- visits left out, plus the cases allotted and not finished). No PO = no limit.
     DECLARE @Agency varchar(50) = LTRIM(RTRIM(@AgencyId)), @Cases int, @FirstPo datetime;
     SELECT @Cases = SUM(Cases), @FirstPo = MIN(PoDate) FROM dbo.PurchaseOrders WHERE PartyId = @Agency AND Level = @Level;
     IF @FirstPo IS NULL RETURN 0;
     DECLARE @Used int = (SELECT COUNT(*) FROM dbo.MsmeCertifications C
                          WHERE LTRIM(RTRIM(C.ExpAgencyId)) = @Agency AND C.Certification = @Level AND C.ExpCountedOn >= @FirstPo
-                           AND ISNULL(C.ExpCaseKind, '') <> 'Surveillance');
+                           AND ISNULL(C.ExpCaseKind, '''') <> ''Surveillance'');
     DECLARE @Open int = (SELECT COUNT(*) FROM dbo.MsmeCertifications C
                          WHERE LTRIM(RTRIM(C.CertificationBodyUserId)) = @Agency AND C.Certification = @Level AND C.ExpCountedOn IS NULL
                            AND C.CertificationStatus BETWEEN 2 AND 98 AND C.CertificationStatus <> 16
-                           AND NOT (C.CertificationStatus = 6 AND (NULLIF(LTRIM(RTRIM(C.DaCertificateNo)), '') IS NOT NULL
-                                    OR ISNULL(C.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))));
+                           AND NOT (C.CertificationStatus = 6 AND (NULLIF(LTRIM(RTRIM(C.DaCertificateNo)), '''') IS NOT NULL
+                                    OR ISNULL(C.CertificationPhase, ''PENDING'') NOT IN (''PENDING'', ''REJECTED''))));
     RETURN CASE WHEN @Used + @Open >= ISNULL(@Cases, 0) THEN 1 ELSE 0 END;
-END
+END';
 GO
 CREATE OR ALTER FUNCTION dbo.FN_V4_AGENCY_ELIGIBLE (@AgencyId varchar(50), @ZedId varchar(50), @Level varchar(50))
 RETURNS bit

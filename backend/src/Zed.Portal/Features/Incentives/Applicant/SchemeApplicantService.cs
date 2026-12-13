@@ -71,6 +71,7 @@ public sealed class SchemeApplicantService(
     public const string CorrectionSql =
         "SET XACT_ABORT ON;\nBEGIN TRAN;\n" +
         "UPDATE dbo.FinancialAssistance SET FormAnswers = @FormAnswers, SchemeStatus = 'Verifying', VerificationStatus = 2, " +
+        "ClaimAmount = @ClaimAmount, AmountPaid = @AmountPaid, EligibleAmount = ISNULL(@EligibleAmount, EligibleAmount), " +
         "AccountNo = @AccountNo, IfscCode = @IfscCode, BranchAddress = @BranchAddress, BankName = @BankName " +
         "WHERE Id = @Id AND ZedId = @ZedId AND SchemeStatus = 'Correction';\n" +
         "DECLARE @Updated int = @@ROWCOUNT;\nIF @Updated = 1\nBEGIN\n" + PhotosSql + "\nEND\nCOMMIT;\nSELECT @Updated;";
@@ -439,9 +440,15 @@ public sealed class SchemeApplicantService(
 
             var (clean, problem) = Check(c.Def.Form, answers, ctx);
             if (problem is not null) return Fail(problem);
+            // 2026-12-13 (code review): a corrected amount changes the stored claim and eligible amounts too, as at the submission
+            // (the grade stored then); the dashboards, the mails and the page read them.
+            var claim = clean!.Claim(c.Def.Form);
+            var grade = app.SharePercent is { } share ? new SchemeGrade(app.SchemeLevel ?? "", share, app.MaxAmount ?? SchemeRules.AmountCeiling) : null;
             var updated = (await db.QuerySqlAsync<int>(CorrectionSql, new
             {
-                app.Id, ZedId = SchemeApplications.Ansi(zedId, 50), SchemeCode = SchemeApplications.Ansi(c.Def.Code, 40), FormAnswers = clean!.Serialize(),
+                app.Id, ZedId = SchemeApplications.Ansi(zedId, 50), SchemeCode = SchemeApplications.Ansi(c.Def.Code, 40), FormAnswers = clean.Serialize(),
+                ClaimAmount = claim, AmountPaid = SchemeApplications.Ansi(Money(claim), 50),
+                EligibleAmount = SchemeApplications.Ansi(grade is null ? null : Money(Eligible(claim, grade)), 50),
                 AccountNo = SchemeApplications.Ansi(account.AccountNo?.Trim(), 50), IfscCode = SchemeApplications.Ansi(account.IfscCode?.Trim().ToUpperInvariant(), 50),
                 BranchAddress = SchemeApplications.Ansi(account.BranchAddress?.Trim(), 2000), BankName = SchemeApplications.Ansi(account.BankName?.Trim(), 200),
                 Documents = DocumentsJson(c, clean),

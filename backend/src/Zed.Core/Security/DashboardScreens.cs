@@ -147,7 +147,10 @@ public static class DashboardScreens
     // 2026-12-10: the lists' "E-mail ID" search (Staff/Search/UnitEmailSearch; the controller checks the role and the login scope).
     private static readonly string[] Always = ["/api/staff/auth", "/api/staff/admin-portals", "/api/staff/mis-my", "/api/staff/unit-email-search",
         // 2026-12-12: the login's own states and levels, for the filter bars.
-        "/api/staff/login-scope"];
+        "/api/staff/login-scope",
+        // 2026-12-13: the header's bell asks on every page (a Dashboard Admin's is always empty); since the Dashboards panel a
+        // Dashboard Admin with every screen is limited too, and the bell answered 403 on each page.
+        "/api/staff/attention"];
 
     public static string KeyOf(PortalSystem system) => system.ToString().ToLowerInvariant();
 

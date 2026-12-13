@@ -256,7 +256,8 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
     {
         var level = AssessmentInput.Level(req.Certification);
         if (!AssessmentInput.IsId(req.ZedId) || level is null) return this.Problem400("Invalid request.");
-        if (Reason(req.ReasonForRejection) is not { } reason) return this.Problem400("Please enter reason for rejection.");
+        if (AssessmentInput.Text(req.ReasonForRejection) is not { } typed) return this.Problem400("Please enter reason for rejection.");
+        if (Reason(typed) is not { } reason) return this.Problem400(ReasonTooLong);
         if (!await PendingForAssessor(req.ZedId!, level, ct)) return this.Problem400("This assessment is not allotted to you or was already answered.");
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_REJECT_UNIT_FOR_DA_VERIFICATION", new { ZedId = req.ZedId, Certification = level, ReasonForRejection = reason }, ct);
@@ -277,6 +278,13 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
 
     private DesktopAssessmentEmails Emails() => DesktopAssessmentEmails.Create(HttpContext.RequestServices);
 
-    /// <summary>Reason for rejection: required; the old pop-ups allowed 2000 characters.</summary>
-    private static string? Reason(string? value) => AssessmentInput.Text(value) is { Length: <= 2000 } r ? r : null;
+    /// <summary>
+    /// Reason for rejection: required; at most <see cref="ReasonMax"/> characters, what SP_ASSESSMENT_REJECT_UNIT_FOR_DA_VERIFICATION keeps
+    /// (migration 0163; it cut the reason to 100 characters without a word before).
+    /// </summary>
+    private static string? Reason(string? value) => AssessmentInput.Text(value) is { Length: <= ReasonMax } r ? r : null;
+
+    public const int ReasonMax = 1900;
+
+    public const string ReasonTooLong = "The reason for rejection can have at most 1900 characters.";
 }
