@@ -16,19 +16,19 @@ public sealed partial class StaffMastersController
     internal static readonly SheetSpec SectorSheet = new("Sectors", "sectors",
     [
         new("Code", "The NIC 2-digit code, e.g. 24 (up to 50 characters, no comma). Required."),
-        new("Name", "The sector name (up to 200 characters). Required."),
+        new("Name", "The sector name (up to 200 characters, no comma). Required."),
         new("Type", "Manufacturing or Services. Required."),
     ], 1, ByCode);
 
     internal static readonly SheetSpec CategorySheet = new("Categories", "categories",
     [
         new("Code", "The category code (up to 50 characters, no comma). Required."),
-        new("Name", "The category name (up to 200 characters). Required."),
+        new("Name", "The category name (up to 200 characters, no comma). Required."),
     ], 1, ByCode);
 
     internal static readonly SheetSpec TechnologySheet = new("Technologies", "technologies",
     [
-        new("Code", "The technology code (up to 200 characters). Required."),
+        new("Code", "The technology code (up to 50 characters, no comma). Required."),
         new("Technology", "The technology name (up to 200 characters). Required."),
         new("Description", "Optional (up to 2000 characters)."),
         new("NIC sectors", "Codes of the sectors it applies to, separated by commas, e.g. 10, 13 (Master → Sectors). Optional."),
@@ -67,15 +67,22 @@ public sealed partial class StaffMastersController
     [RequestFormLimits(MultipartBodyLengthLimit = MasterSheet.MaxFileBytes + 64 * 1024)]
     public async Task<ActionResult<SheetApplied>> SectorsApply(IFormFile? file, CancellationToken ct)
     {
-        var ids = (await LoadSectorsAsync(ct)).GroupBy(s => s.Code.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
-        return await MasterSheet.ApplyAsync(this, SectorSheet, file, () => SectorRulesAsync(ct), async row => row.Current is null
+        // 2026-12-13 (Admin audit follow-up): the ids come from the same read as the rows the file is matched against (all
+        // sectors, the disabled ones included), taken inside the upload lock; a changed row of a disabled sector crashed with
+        // KeyNotFoundException (HTTP 500) after the earlier rows were saved. Every row is checked before any is saved.
+        Dictionary<string, int> ids = new(StringComparer.OrdinalIgnoreCase);
+        return await MasterSheet.ApplyAsync(this, SectorSheet, file, () => SectorRulesAsync(ct, all => ids = all), async row => row.Current is null
             ? MasterSheet.Refusal((await AddSector(new SectorRequest(row.Cell(0), row.Cell(1), row.Cell(2)), ct)).Result)
-            : MasterSheet.Refusal((await UpdateSector(ids[row.Cell(0)], new SectorUpdateRequest(row.Cell(1), row.Cell(2)), ct)).Result), ct);
+            : ids.TryGetValue(row.Cell(0), out var id)
+                ? MasterSheet.Refusal((await UpdateSector(id, new SectorUpdateRequest(row.Cell(1), row.Cell(2)), ct)).Result)
+                : "It could not be saved (it may have been changed meanwhile).", ct);
     }
 
-    private async Task<(IEnumerable<string?[]>, Action<SheetRowContext>)> SectorRulesAsync(CancellationToken ct)
+    private async Task<(IEnumerable<string?[]>, Action<SheetRowContext>)> SectorRulesAsync(CancellationToken ct, Action<Dictionary<string, int>>? ids = null)
     {
-        var current = (await Sectors(ct)).Select(s => new[] { s.Code.Trim(), s.Name, s.Activity ?? "" }).ToList();
+        var sectors = await Sectors(ct);
+        ids?.Invoke(sectors.GroupBy(s => s.Code.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase));
+        var current = sectors.Select(s => new[] { s.Code.Trim(), s.Name, s.Activity ?? "" }).ToList();
         return (current, row =>
         {
             CodeNameErrors(row, "Sector", "Name");
@@ -122,7 +129,7 @@ public sealed partial class StaffMastersController
 
     private static void CodeNameErrors(SheetRowContext row, string label, string nameColumn)
     {
-        if (ValidateCodeName(new CodeNameRequest(row.Cell(0), row.Cell(1)), label).Error is { } error)
+        if (ValidateCodeName(new CodeNameRequest(row.Cell(0), row.Cell(1)), label, row.Current?[1]).Error is { } error)
             row.Errors.Add(error.Replace($"{label} Code", "Code", StringComparison.Ordinal).Replace($"{label} Name", nameColumn, StringComparison.Ordinal));
     }
 
@@ -181,7 +188,10 @@ public sealed partial class StaffMastersController
     private static (IEnumerable<string?[]>, Action<SheetRowContext>) TechnologyRules(TechnologyData data) =>
         (data.Technologies.Select(t => (string?[])TechnologyCells(t)), row =>
         {
-            if (!StaffUserRules.TryText(row.Cell(0), 200, true, false, out _)) row.Errors.Add("Code is required (up to 200 characters).");
+            // 2026-12-13 (Admin audit follow-up): a new code has no comma and at most 50 characters (TechnologyCodeMax); existing ones match as they are.
+            if (!StaffUserRules.TryText(row.Cell(0), 200, true, false, out _)) row.Errors.Add($"Code is required (up to {TechnologyCodeMax} characters).");
+            else if (row.Current is null && row.Cell(0).Contains(',')) row.Errors.Add("Code cannot contain a comma.");
+            else if (row.Current is null && row.Cell(0).Length > TechnologyCodeMax) row.Errors.Add($"Code can be up to {TechnologyCodeMax} characters.");
             if (!StaffUserRules.TryText(row.Cell(1), 200, true, false, out _)) row.Errors.Add("Technology is required (up to 200 characters).");
             if (!StaffUserRules.TryText(row.Cell(2), 2000, false, true, out _)) row.Errors.Add("Description can be up to 2000 characters.");
             var existing = row.Current is null ? null : data.Technologies.First(t => SameCode(t.TechnologyCode, row.Cell(0)));
@@ -263,7 +273,8 @@ public sealed partial class StaffMastersController
     private async Task<(IEnumerable<string?[]>, Action<SheetRowContext>)> ParameterRulesAsync(string type, CancellationToken ct)
     {
         var current = (await LoadParametersAsync(type, ct)).Select(p => (string?[])ParameterCells(p)).ToList();
-        var sectors = (await LoadSectorsAsync(ct)).Select(s => s.Code.Trim()).ToList();
+        // 2026-12-13 (Admin audit follow-up): a disabled sector's code is accepted, as by the Edit pop-up (NicSectorsAsync).
+        var sectors = (await LoadSectorsAsync(ct, includeDisabled: true)).Select(s => s.Code.Trim()).ToList();
         var keepsFlag = KeepsSurveillanceFlag;
         return (current, row =>
         {

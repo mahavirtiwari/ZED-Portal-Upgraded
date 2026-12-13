@@ -116,7 +116,9 @@ public sealed class MasterSheetsTests : IDisposable
         Assert.Contains("Name required (up to 200 characters).", errors);
         Assert.Contains("Type must be Manufacturing or Services.", errors);
         Assert.Equal("Row 2 has the same Code.", rows[4].GetProperty("errors")[0].GetString());
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("SP_MASTER_INSERT", StringComparison.Ordinal) || c.Name.StartsWith("UPDATE", StringComparison.Ordinal));
+        // 2026-12-13: the sign-in's own writes (the block-period sweep updates dbo.V4SubUsers) are not the master's.
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("SP_MASTER_INSERT", StringComparison.Ordinal) || c.Name.StartsWith("SP_MASTER_UPDATE", StringComparison.Ordinal)
+            || c.Name.StartsWith("UPDATE dbo.Sectors", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -132,6 +134,48 @@ public sealed class MasterSheetsTests : IDisposable
         Assert.Equal("26", FakeSql.Arg(Assert.Single(Calls("SP_MASTER_INSERT_SECTOR")).Args, "SectorCode"));
         var update = Assert.Single(Calls("SP_MASTER_UPDATE_SECTOR"));
         Assert.Equal(("1", "24", "Metals"), (FakeSql.Arg(update.Args, "Id"), FakeSql.Arg(update.Args, "SectorCode"), FakeSql.Arg(update.Args, "SectorName")));
+    }
+
+    [Fact]
+    public async Task Applying_sectors_updates_a_disabled_sector_and_parameters_accept_its_code()
+    {
+        // 2026-12-13 (Admin audit follow-up): a changed row of a disabled sector answered HTTP 500 after the earlier rows were
+        // saved; the parameters' upload refused a disabled sector's code the Edit pop-up accepts.
+        _host.Sql.Procs["SP_MASTER_GET_SECTORS"] = _ => FakeSql.Sets(
+            [new { Id = 1, SectorCode = "24", SectorName = "Basic metals", OrderNo = 1, SectorType = "Manufacturing", IsDisabled = (bool?)null },
+             new { Id = 2, SectorCode = "12", SectorName = "Tobacco products", OrderNo = 2, SectorType = "Manufacturing", IsDisabled = (bool?)true }]);
+        var admin = await Admin();
+        var r = await admin.PostAsync("/api/staff/masters/sectors/excel/apply", Xlsx(["Code", "Name", "Type"],
+            Row("24", "Metals", "Manufacturing"), Row("12", "Tobacco", "Manufacturing")));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(2, (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("updated").GetInt32());
+        Assert.Equal(["1", "2"], Calls("SP_MASTER_UPDATE_SECTOR").Select(c => FakeSql.Arg(c.Args, "Id")));
+
+        r = await admin.PostAsync("/api/staff/masters/parameters/Bronze/excel/apply", Xlsx(["Code", "Name", "Description", "NIC sectors", "In surveillance"],
+            Row("2", "Safety", "", "12, 24", "no")));
+        var applied = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal((1, 0), (applied.GetProperty("added").GetInt32(), applied.GetProperty("failed").GetInt32()));
+        Assert.Equal("12,24", FakeSql.Arg(Assert.Single(Calls(StaffMastersController.NicSectorsByCodeSql)).Args, "NicSectors"));
+    }
+
+    [Fact]
+    public async Task Uploaded_names_and_technology_codes_follow_the_comma_and_length_rules()
+    {
+        // 2026-12-13 (Admin audit follow-up): no comma in a new or renamed sector name; a new technology code without a comma, up to 50.
+        var admin = await Admin();
+        var rows = (await (await admin.PostAsync("/api/staff/masters/sectors/excel/check", Xlsx(["Code", "Name", "Type"],
+            Row("24", "Basic, metals", "Manufacturing"), Row("26", "Computer, electronic", "Manufacturing"), Row("10", "Food products", "Manufacturing")))).Content
+            .ReadFromJsonAsync<JsonElement>()).GetProperty("rows");
+        Assert.Equal(["error", "error", "same"], rows.EnumerateArray().Select(x => x.GetProperty("result").GetString()));
+        Assert.Contains("comma", rows[0].GetProperty("errors")[0].GetString());
+
+        var columns = StaffMastersController.TechnologySheet.Columns.Select(c => c.Name).ToList();
+        rows = (await (await admin.PostAsync("/api/staff/masters/technologies/excel/check", Xlsx(columns,
+            Row("T2,T3", "Wind", "", "", "", ""), Row(new string('T', 51), "Heat", "", "", "", ""), Row("T1", "Solar", "", "24", "C1", "")))).Content
+            .ReadFromJsonAsync<JsonElement>()).GetProperty("rows");
+        Assert.Equal("Code cannot contain a comma.", rows[0].GetProperty("errors")[0].GetString());
+        Assert.Equal("Code can be up to 50 characters.", rows[1].GetProperty("errors")[0].GetString());
+        Assert.Equal("same", rows[2].GetProperty("result").GetString());
     }
 
     [Fact]

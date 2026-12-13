@@ -102,6 +102,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         var sector = (await LoadSectorsAsync(ct, includeDisabled: true)).FirstOrDefault(s => s.Id == id);
         if (sector is null) return NotFound();
         if (!StaffUserRules.TryText(req.Name, 200, true, false, out var name)) return this.Problem400("Sector Name required (up to 200 characters).");
+        if (NameCommaError(name!, sector.Name, "Sector") is { } comma) return this.Problem400(comma);
         if (Activity(req.Activity) is not { } activity) return this.Problem400("Please select whether the sector is Manufacturing or Services.");
         await db.ExecuteProcAsync("SP_MASTER_UPDATE_SECTOR", new { Id = id.ToString(), SectorCode = sector.Code, SectorName = name }, ct);
         await db.ExecuteSqlAsync("UPDATE dbo.Sectors SET SectorType = @SectorType WHERE Id = @Id;", new { SectorType = activity, Id = id }, ct);
@@ -139,6 +140,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         var category = (await LoadCategoriesAsync(ct)).FirstOrDefault(s => s.Id == id);
         if (category is null) return NotFound();
         if (!StaffUserRules.TryText(req.Name, 200, true, false, out var name)) return this.Problem400("Category Name required (up to 200 characters).");
+        if (NameCommaError(name!, category.Name, "Category") is { } comma) return this.Problem400(comma);
         await db.ExecuteProcAsync("SP_MASTER_UPDATE_CATEGORY", new { Id = id.ToString(), CategoryCode = category.Code, CategoryName = name }, ct);
         log.LogInformation("Category {Id} renamed by {Actor}", id, UserId);
         return new MessageResponse("Category data updated.");
@@ -482,26 +484,54 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
                 Zed.Core.Assessment.ParameterNumbers.Valid(r.Text("ShownAs"))))
             .Where(p => p.Id > 0);
 
-    private static (string? Code, string? Name, string? Error) ValidateCodeName(CodeNameRequest req, string label)
+    /// <param name="currentName">The name saved now (an Excel row of an existing sector / category): kept as it is, it is not refused.</param>
+    private static (string? Code, string? Name, string? Error) ValidateCodeName(CodeNameRequest req, string label, string? currentName = null)
     {
         if (!StaffUserRules.TryText(req.Code, 50, true, false, out var code)) return (null, null, $"{label} Code required (up to 50 characters).");
         if (code!.Contains(',')) return (null, null, $"{label} Code cannot contain a comma.");
         if (!StaffUserRules.TryText(req.Name, 200, true, false, out var name)) return (null, null, $"{label} Name required (up to 200 characters).");
+        if (NameCommaError(name!, currentName, label) is { } comma) return (null, null, comma);
         return (code, name, null);
     }
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): a technology keeps its sectors and categories as one comma list of "{code}-{name}"
+    /// labels, split on every comma when read, so a name with a comma broke the technology's list. A new or changed name may
+    /// not have one; a name saved before (unchanged) is accepted, so its other fields can still be edited.
+    /// </summary>
+    internal static string? NameCommaError(string name, string? currentName, string label) =>
+        name.Contains(',') && !string.Equals(name, currentName?.Trim(), StringComparison.Ordinal)
+            ? $"{label} Name cannot contain a comma (a technology keeps its sectors and categories as a comma-separated list)."
+            : null;
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): the consultancy recommendation (ZED_CONSULTANT SP_TECHNOLOGIES_INSERT_TECHNOLOGIES_FOR_UNIT)
+    /// splits the chosen codes on commas into a varchar(50), so a technology code has no comma and at most 50 characters.
+    /// </summary>
+    internal const int TechnologyCodeMax = 50;
 
     private sealed record TechnologyValues(string Code, string Name, string? Description, List<string> Sectors, List<string> Categories);
 
     /// <summary>Sectors/categories must be current labels, or ones the technology already has (a sector renamed since keeps its old label).</summary>
     private async Task<(TechnologyValues? Values, string? Error)> ValidateTechnologyAsync(TechnologyRequest req, Technology? current, CancellationToken ct)
     {
-        if (!StaffUserRules.TryText(req.TechnologyCode, 200, true, false, out var code)) return (null, "Technology Code required (up to 200 characters).");
+        if (!StaffUserRules.TryText(req.TechnologyCode, 200, true, false, out var code)) return (null, $"Technology Code required (up to {TechnologyCodeMax} characters).");
+        // 2026-12-13 (Admin audit follow-up): a new or changed code fits the consultancy recommendation (see TechnologyCodeMax);
+        // an existing code kept as it is still saves, so the technology's other fields can be edited.
+        if (!string.Equals(code, current?.TechnologyCode?.Trim(), StringComparison.Ordinal))
+        {
+            if (code!.Contains(',')) return (null, "Technology Code cannot contain a comma.");
+            if (code.Length > TechnologyCodeMax) return (null, $"Technology Code can be up to {TechnologyCodeMax} characters.");
+        }
         if (!StaffUserRules.TryText(req.TechnologyName, 200, true, false, out var name)) return (null, "Technology Name required (up to 200 characters).");
         if (!StaffUserRules.TryText(req.Description, 2000, false, true, out var description)) return (null, "The description can be up to 2000 characters.");
         var sectors = StaffUserRules.OnlyAllowed(req.Sectors, (await LoadSectorsAsync(ct)).Select(SectorLabel).Concat(current?.Sectors ?? []));
         if (sectors is null) return (null, "Please select valid NIC sectors.");
         var categories = StaffUserRules.OnlyAllowed(req.Categories, (await LoadCategoriesAsync(ct)).Select(CategoryLabel).Concat(current?.Categories ?? []));
         if (categories is null) return (null, "Please select valid categories.");
+        // 2026-12-13 (Admin audit follow-up): a sector or category whose name has a comma would be split apart when read back.
+        if (sectors.Concat(categories).FirstOrDefault(l => l.Contains(',')) is { } broken)
+            return (null, $"\"{broken}\" has a comma in its name: please rename it in Masters (Sectors or Categories) first.");
         if (string.Join(",", sectors).Length > 2000 || string.Join(",", categories).Length > 2000) return (null, "Too many sectors or categories selected.");
         return (new TechnologyValues(code!, name!, description, sectors, categories), null);
     }

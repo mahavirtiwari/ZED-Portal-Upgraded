@@ -190,6 +190,34 @@ public sealed class MastersTests : IDisposable
     }
 
     [Fact]
+    public async Task Technology_codes_fit_the_consultancy_recommendation_and_names_have_no_comma()
+    {
+        // 2026-12-13 (Admin audit follow-up): the consultancy recommendation splits the codes on commas into a varchar(50), and
+        // a technology keeps its sectors and categories as a comma list of "{code}-{name}" labels.
+        _host.Sql.Procs["SP_MASTER_GET_SECTORS"] = _ => FakeSql.Sets(
+            [new { Id = 1, SectorCode = "24", SectorName = "Basic metals", OrderNo = 1, SectorType = "Manufacturing" },
+             new { Id = 2, SectorCode = "26", SectorName = "Computer, electronic and optical products", OrderNo = 2, SectorType = "Manufacturing" }]);
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        object Tech(string code, params string[] sectors) => new { technologyCode = code, technologyName = "Wind", sectors, categories = Array.Empty<string>() };
+        Assert.Equal("Technology Code cannot contain a comma.", await (await client.PostAsJsonAsync("/api/staff/masters/technologies", Tech("T2,T3"))).ProblemTitle());
+        Assert.Equal("Technology Code can be up to 50 characters.", await (await client.PostAsJsonAsync("/api/staff/masters/technologies", Tech(new string('T', 51)))).ProblemTitle());
+        Assert.Equal("Technology Code cannot contain a comma.", await (await client.PutAsJsonAsync("/api/staff/masters/technologies/9", Tech("T1,X", "24-Basic metals"))).ProblemTitle());
+        var broken = await client.PostAsJsonAsync("/api/staff/masters/technologies", Tech("T2", "26-Computer, electronic and optical products"));
+        Assert.Equal("\"26-Computer, electronic and optical products\" has a comma in its name: please rename it in Masters (Sectors or Categories) first.", await broken.ProblemTitle());
+        Assert.Empty(_host.Sql.Calls.Where(c => c.Name == "SP_MASTER_INSERT_TECHNOLOGY" || c.Name == "SP_MASTER_UPDATE_TECHNOLOGY"));
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/staff/masters/technologies", Tech(new string('T', 50), "24-Basic metals"))).StatusCode);
+
+        // A sector or category name: no comma when added or renamed; a saved one kept as it is still saves (its type changes).
+        const string comma = "Sector Name cannot contain a comma (a technology keeps its sectors and categories as a comma-separated list).";
+        Assert.Equal(comma, await (await client.PostAsJsonAsync("/api/staff/masters/sectors", new { code = "27", name = "Electrical, equipment", activity = "Manufacturing" })).ProblemTitle());
+        Assert.Equal(comma, await (await client.PutAsJsonAsync("/api/staff/masters/sectors/1", new { name = "Basic, metals", activity = "Manufacturing" })).ProblemTitle());
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/staff/masters/sectors/2", new { name = "Computer, electronic and optical products", activity = "Services" })).StatusCode);
+        Assert.Equal("Category Name cannot contain a comma (a technology keeps its sectors and categories as a comma-separated list).",
+            await (await client.PostAsJsonAsync("/api/staff/masters/categories", new { code = "C2", name = "Energy, water" })).ProblemTitle());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/staff/masters/categories/5", new { name = "Energy, water" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Parameters_are_per_level_and_unknown_levels_are_404()
     {
         var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
