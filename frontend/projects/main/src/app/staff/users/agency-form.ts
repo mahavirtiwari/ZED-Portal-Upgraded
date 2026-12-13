@@ -67,7 +67,7 @@ export class AgencyFormPage {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
-  /** Read once: another user's address gives a new page (data freshOnParams, fresh-on-params.ts). */
+  /** Read once: another user's address gives a new page (data fresh, fresh-on-params.ts). */
   protected readonly userId: string | null = inject(ActivatedRoute).snapshot.paramMap.get('userId');
   protected readonly isEdit = !!this.userId;
   protected readonly consultancy = PORTAL_SYSTEM === 'consultancy';

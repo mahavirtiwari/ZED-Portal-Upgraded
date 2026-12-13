@@ -225,6 +225,37 @@ describe('IncentiveSchemePage', () => {
     expect(el.querySelector('#isStatus')).not.toBeNull();
   });
 
+  // 2026-12-13 (code review): a fixed answer not saved with its own Save is saved by Submit corrections, and saving one item
+  // keeps the other items' unsaved edits.
+  it('saves the unsaved fixes before Submit corrections and keeps the other items edits when one is saved', async () => {
+    const flagged = {
+      status: 'Correction' as const, correctionRound: 1, correctionDueOn: '2026-12-05', correctionOpen: true,
+      answers: { sections: { technologies: [item('T1', '100000'), item('T2', '50000')] } },
+      checks: [{ path: 'technologies/0/amount_paid', remarks: 'A' }, { path: 'technologies/1/amount_paid', remarks: 'B' }],
+    };
+    await open(page(flagged, { state: 'progress', canApply: false }));
+    const input = (i: number) => el.querySelector(`#isf-technologies-${i}-amount_paid`) as HTMLInputElement;
+    for (const [i, v] of [[0, '90000'], [1, '45000']] as const) {
+      input(i).value = v;
+      input(i).dispatchEvent(new Event('input'));
+    }
+    (el.querySelectorAll('.is-fix')[0].querySelector('.is-editor-actions button') as HTMLButtonElement).click();
+    await settle();
+    http.expectOne({ method: 'PUT', url: `${URL}/sections/technologies/items/0` }).flush(page(
+      { ...flagged, answers: { sections: { technologies: [item('T1', '90000'), item('T2', '50000')] } } }, { state: 'progress', canApply: false }));
+    await settle();
+    expect(input(1).value).toBe('45000');
+
+    button('isSubmitCorrections').click();
+    await settle();
+    const save = http.expectOne({ method: 'PUT', url: `${URL}/sections/technologies/items/1` });
+    expect(save.request.body.values.amount_paid).toBe('45000');
+    save.flush(page({ ...flagged, answers: { sections: { technologies: [item('T1', '90000'), item('T2', '45000')] } } }, { state: 'progress', canApply: false }));
+    await settle();
+    http.expectOne({ method: 'POST', url: `${URL}/correction` }).flush(page({ status: 'Verifying' }, { state: 'progress', canApply: false }));
+    await settle();
+  });
+
   it('after a rejection shows the reason and applies again', async () => {
     await open(page({ status: 'Rejected', reason: 'Invoice before the certification.' }, {
       history: [{ id: 90, date: '2026-10-01', status: 'Rejected', level: 'Bronze', amount: 1000, reason: 'Duplicate' }],

@@ -23,24 +23,19 @@ export const appConfig: ApplicationConfig = {
     { provide: RouteReuseStrategy, useClass: FreshOnParamsReuse },
     // 2026-12-04: the edit guard first (it reads the case's addresses before the base path is added; staff/edit-guard.ts).
     provideZedHttp([editGuardInterceptor, adminPortalInterceptor, apiBaseInterceptor, xsrfRetryInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
-    // 2026-11-15: Maintenance mode: whether this portal is down, without holding up the start.
+    // None of these holds up the start (2026-12-13: one initializer, in the same order, to keep the main bundle under 1 MB).
     provideAppInitializer(() => {
+      // 2026-11-15: Maintenance mode: whether this portal is down.
       void inject(MaintenanceService).check();
-    }),
-    // 2026-11-15: the Admin's logos and colour theme (Branding), without holding up the start.
-    provideAppInitializer(() => {
+      // 2026-11-15: the Admin's logos and colour theme (Branding).
       void inject(BrandingService).load();
-    }),
-    // The Admin's level names and logos (Certification Levels), without holding up the start.
-    // 2026-11-08: also every level, enabled or not (staff filters, menus and tables; levels the Admin added).
-    provideAppInitializer(() => {
+      // The Admin's level names and logos (Certification Levels).
+      // 2026-11-08: also every level, enabled or not (staff filters, menus and tables; levels the Admin added).
       const levels = inject(PublicLevels);
       void levels.load();
       void levels.loadAll();
-    }),
-    // 2026-11-19: the Admin's Texts and page wording (one api/content call), without holding up the start: pages show their
-    // own wording until it arrives (content/page-text.ts).
-    provideAppInitializer(() => {
+      // 2026-11-19: the Admin's Texts and page wording (one api/content call): pages show their own wording until it arrives
+      // (content/page-text.ts).
       inject(ContentService).preload();
     }),
     // The states of the LG Directory masters for the state drop-downs (waits at most 3 seconds, else the built-in list).

@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, ParamMap, convertToParamMap } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '@zed/shared';
 import { StaffMsmeProfilePage, staffProfileLink } from './msme-profile';
 import { apiBasePath, withApiBase } from '../../api-base';
@@ -9,17 +10,33 @@ import { systemLegacyTarget } from '../../app.routes';
 
 describe('staff MSME profile', () => {
   function create(zedId: string, roleId = 7, permissionRoutes: string[] | null = null) {
+    const params = new BehaviorSubject<ParamMap>(convertToParamMap({ zedId }));
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ zedId }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: params.value }, paramMap: params } },
       ],
     });
     TestBed.inject(AuthService).setUser({ userId: 'U1', userName: 'U1', roleId, role: '', permissionRoutes });
     const fixture = TestBed.createComponent(StaffMsmeProfilePage);
-    return { fixture, http: TestBed.inject(HttpTestingController) };
+    return { fixture, http: TestBed.inject(HttpTestingController), params };
   }
+
+  // 2026-12-13 (code review): the page is reused for another unit (header ZED ID search, linkage panel): it loads that unit.
+  it('loads the unit of a new address in the same page and drops the late answer of the first', async () => {
+    const { fixture, http, params } = create('ZEDMSME000005');
+    const first = http.expectOne('/api/staff/msme-profile/ZEDMSME000005');
+    params.next(convertToParamMap({ zedId: 'ZEDMSME000006' }));
+    http.expectOne('/api/staff/msme-profile/ZEDMSME000006').flush({ unit: { ZedId: 'ZEDMSME000006', PUnitName: 'Unit Six' }, enterprise: {}, certifications: [] });
+    first.flush({ unit: { ZedId: 'ZEDMSME000005', PUnitName: 'Unit Five' }, enterprise: {}, certifications: [] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-field="PUnitName"]')?.textContent).toContain('Unit Six');
+    expect(el.textContent).toContain('ZEDMSME000006');
+    expect(el.textContent).not.toContain('Unit Five');
+  });
 
   it('shows the unit and enterprise fields of the API', async () => {
     const { fixture, http } = create('ZEDMSME000001');
