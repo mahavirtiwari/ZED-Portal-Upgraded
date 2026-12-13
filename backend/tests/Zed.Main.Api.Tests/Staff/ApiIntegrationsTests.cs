@@ -26,7 +26,9 @@ public sealed class ApiIntegrationsTests : IDisposable
     public void Dispose() => _host.Dispose();
 
     private List<(string Name, object? Args)> SettingWrites() =>
-        _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings")).ToList();
+        _host.Sql.Calls.Where(c => (c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings"))
+            // 2026-12-13: the sign-in stores the Dashboards panel's start once (DashboardTypeAccess), not an integration write.
+            && FakeSql.Arg(c.Args, "SettingKey") != Zed.Portal.Features.Staff.Users.DashboardTypeAccess.Setting).ToList();
 
     [Fact]
     public async Task Only_the_admin_sees_and_switches_the_integrations()
@@ -99,6 +101,9 @@ public sealed class ApiIntegrationsTests : IDisposable
         })
             Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync($"{Url}/clients/3/details", bad)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync($"{Url}/clients/99/details", new { name = "X", baseUrl = "", maySubmitIncentives = false })).StatusCode);
+        // 2026-12-13 (Admin audit follow-up): not renamed onto another partner's name.
+        Assert.Equal("A partner named ramp is already registered.",
+            await (await admin.PutAsJsonAsync($"{Url}/clients/3/details", new { name = " ramp ", baseUrl = "", maySubmitIncentives = false })).ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == ApiIntegrationsController.EditSql);
 
         var r = await admin.PutAsJsonAsync($"{Url}/clients/3/details", new { name = " State portal ", baseUrl = " https://state.example.in ", maySubmitIncentives = false });

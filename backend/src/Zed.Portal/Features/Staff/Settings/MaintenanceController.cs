@@ -38,6 +38,10 @@ public sealed partial class MaintenanceController(IPortalSettings settings, Main
     public async Task<IActionResult> Save(IReadOnlyList<MaintenanceRequest> rows, CancellationToken ct)
     {
         var values = new List<(string Key, string? Value)>();
+        // 2026-12-13 (Admin audit follow-up): an end already past was "saved" while the portal stayed up. Refused when it is new
+        // (an end that has passed since it was saved is the row as stored, and does not stop the other rows' save).
+        var now = DateTime.Now;
+        var stored = (await state.AllAsync(ct)).ToDictionary(e => e.Target, e => e.Until);
         foreach (var row in rows ?? [])
         {
             if (!MaintenanceTargets.IsKnown(row.Key)) return this.Problem400("Unknown portal or app.");
@@ -49,6 +53,8 @@ public sealed partial class MaintenanceController(IPortalSettings settings, Main
             if (badFrom || badUntil) return this.Problem400($"{name}: please enter the window's times as date and time.");
             if (from is not null && until is null) return this.Problem400($"{name}: please enter when the window ends.");
             if (from is not null && until <= from) return this.Problem400($"{name}: the window must end after it starts.");
+            if (until is { } end && end <= now && (row.Down || from is not null) && stored.GetValueOrDefault(row.Key) != end)
+                return this.Problem400($"{name}: the end time has already passed, so nothing would change. Please choose a later end time, or none.");
             values.Add((MaintenanceTargets.Key(row.Key, "Down"), row.Down ? "true" : null));
             values.Add((MaintenanceTargets.Key(row.Key, "Message"), message));
             values.Add((MaintenanceTargets.Key(row.Key, "From"), from?.ToString(MaintenanceEntry.TimeFormat)));

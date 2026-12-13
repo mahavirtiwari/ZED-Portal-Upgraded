@@ -20,7 +20,9 @@ public sealed class EmailSettingsTests : IDisposable
         _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => rows.Select(r => new { SettingKey = r.Key, SettingValue = r.Value });
 
     private List<(string Name, object? Args)> Writes() =>
-        _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings")).ToList();
+        _host.Sql.Calls.Where(c => (c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings"))
+            // 2026-12-13: the sign-in stores the Dashboards panel's start once (DashboardTypeAccess), not an address write.
+            && FakeSql.Arg(c.Args, "SettingKey") != Zed.Portal.Features.Staff.Users.DashboardTypeAccess.Setting).ToList();
 
     [Fact]
     public async Task Only_the_Admin_sees_and_changes_the_addresses()
@@ -213,8 +215,26 @@ public sealed class EmailSettingsTests : IDisposable
         Assert.Equal("Registration", FakeSql.Arg(ServerWrites()[^1].Args, "Module"));
 
         // Another mail server may take any sign-in name.
-        (await admin.PutAsJsonAsync("/api/staff/settings/email/servers/Payment", new { host = "smtp.zed.test", from = "pay@zed.test", userName = "zedsender" }))
+        (await admin.PutAsJsonAsync("/api/staff/settings/email/servers/Payment", new { host = "smtp.zed.test", from = "pay@zed.test", userName = "zedsender", password = "Pass#Word2" }))
             .EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task A_sign_in_name_needs_its_password_typed_or_kept()
+    {
+        // 2026-12-13 (Admin audit follow-up): checked only on the page before. Registration has a saved password, Payment none.
+        Servers(new SmtpServerRow("Registration", "smtp.zed.test", 587, true, "reg@zed.test", "zedsender", SmtpSecret.Protect("Secret#1")));
+        var admin = await ReviewTestHost.SignInAsync(WithMailServer(), "ADMIN1");
+        const string Refused = ": please enter the password of this sign-in name (or leave the sign-in name empty for a server without sign-in).";
+        Assert.Equal("Payment confirmation" + Refused, await (await admin.PutAsJsonAsync("/api/staff/settings/email/servers/Payment",
+            new { host = "smtp.zed.test", from = "pay@zed.test", userName = "zedsender" })).ProblemTitle());
+        // Cleared at the same time: refused; edited without retyping the saved password: kept.
+        Assert.Equal("Registration" + Refused, await (await admin.PutAsJsonAsync("/api/staff/settings/email/servers/Registration",
+            new { host = "smtp.zed.test", from = "reg@zed.test", userName = "zedsender", clearPassword = true })).ProblemTitle());
+        Assert.Empty(ServerWrites());
+        (await admin.PutAsJsonAsync("/api/staff/settings/email/servers/Registration", new { host = "smtp.zed.test", port = 465, from = "reg@zed.test", userName = "zedsender" }))
+            .EnsureSuccessStatusCode();
+        Assert.Equal("True", FakeSql.Arg(Assert.Single(ServerWrites()).Args, "KeepPassword"));
     }
 
     [Fact]

@@ -50,13 +50,49 @@ public sealed class MaintenanceTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(Url, new[]
         {
-            new { key = "consultancy", down = false, message = "Upgrade. Back by 6 pm.", from = "2026-11-20T14:00", until = "2026-11-20T18:00:00" },
+            new { key = "consultancy", down = false, message = "Upgrade. Back by 6 pm.", from = "2099-11-20T14:00", until = "2099-11-20T18:00:00" },
             new { key = "app-msme", down = true, message = "", from = "", until = "" },
         })).StatusCode);
         var merges = Merges();
         Assert.Contains(("Maintenance.consultancy.Message", "Upgrade. Back by 6 pm."), merges);
-        Assert.Contains(("Maintenance.consultancy.Until", "2026-11-20T18:00"), merges);
+        Assert.Contains(("Maintenance.consultancy.Until", "2099-11-20T18:00"), merges);
         Assert.Contains(("Maintenance.app-msme.Down", "true"), merges);
+    }
+
+    [Fact]
+    public async Task An_end_time_already_past_is_refused_unless_it_is_the_one_saved()
+    {
+        // 2026-12-13 (Admin audit follow-up): "Down" until a past time was saved while the portal stayed up.
+        const string Url = "/api/staff/settings/maintenance";
+        var past = DateTime.Now.AddHours(-1).ToString(MaintenanceEntry.TimeFormat);
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Assert.Equal("Consultancy portal: the end time has already passed, so nothing would change. Please choose a later end time, or none.",
+            await (await admin.PutAsJsonAsync(Url, new[] { new { key = "consultancy", down = true, until = past } })).ProblemTitle());
+        Assert.Empty(Merges());
+
+        // As stored (it passed since): the other rows are saved.
+        await StoredAsync(("Maintenance.consultancy.Down", "true"), ("Maintenance.consultancy.Until", past));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(Url, new[]
+        {
+            new { key = "consultancy", down = true, until = past },
+            new { key = "main", down = false, until = "" },
+        })).StatusCode);
+    }
+
+    [Fact]
+    public void The_main_admin_switched_to_another_portal_passes_its_maintenance()
+    {
+        // 2026-12-13 (Admin audit follow-up): its calls there (the main portal's hand-over) were refused with 503.
+        static System.Security.Claims.ClaimsPrincipal User(string role, bool fromMain) => new(new System.Security.Claims.ClaimsIdentity(
+            [new(System.Security.Claims.ClaimTypes.Role, role), .. fromMain ? new[] { new System.Security.Claims.Claim(Zed.Core.Security.ZedClaims.SessionStampSource, Zed.Core.Security.SessionStampValidator.MainSource) } : []],
+            "test"));
+        Assert.True(MaintenanceFilter.AdminPasses(MaintenanceTargets.Main, User("Admin", false)));
+        Assert.True(MaintenanceFilter.AdminPasses(MaintenanceTargets.Of(PortalSystem.Consultancy)!, User("Admin", true)));
+        Assert.False(MaintenanceFilter.AdminPasses(MaintenanceTargets.Of(PortalSystem.Consultancy)!, User("Admin", false)));
+        Assert.False(MaintenanceFilter.AdminPasses(MaintenanceTargets.Of(PortalSystem.Surveillance)!, User("SuperAdmin", true)));
+        Assert.False(MaintenanceFilter.AdminPasses(MaintenanceTargets.AssessorApp, User("Admin", true)));
+        var handoff = typeof(Zed.Portal.Features.Staff.AdminPortals.AdminPortalsController).GetMethod("Accept")!;
+        Assert.NotNull(handoff.GetCustomAttribute<AllowDuringMaintenanceAttribute>());
     }
 
     [Fact]

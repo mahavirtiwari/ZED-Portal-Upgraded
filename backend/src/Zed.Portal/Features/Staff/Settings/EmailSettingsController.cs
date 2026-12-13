@@ -145,6 +145,22 @@ public sealed class EmailSettingsController(
         if (userName is not null && NeedsAddressSignIn(hostName) && !(MailboxAddress.TryParse(userName, out var signIn) && signIn.Name.Length == 0 && signIn.Address == userName && userName.Contains('@')))
             return this.Problem400($"{m.Label}: {hostName} only accepts the full mailbox address as the sign-in name (e.g. {parsed.Address}).");
         if (req.Password is { Length: > 256 }) return this.Problem400($"{m.Label}: the password is too long.");
+        // 2026-12-13 (Admin audit follow-up): as the page, a sign-in name needs its password: typed now, or the saved one kept
+        // (editing without retyping it, and not cleared).
+        if (userName is not null && string.IsNullOrEmpty(req.Password))
+        {
+            SmtpServerRow? saved = null;
+            try
+            {
+                saved = (await servers.ListAsync(ct)).FirstOrDefault(r => r.Module.Equals(m.Key, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (System.Data.Common.DbException ex)
+            {
+                log.LogWarning(ex, "The saved mail server of {Module} could not be read", m.Key);
+            }
+            if (req.ClearPassword || string.IsNullOrEmpty(saved?.PasswordProtected))
+                return this.Problem400($"{m.Label}: please enter the password of this sign-in name (or leave the sign-in name empty for a server without sign-in).");
+        }
 
         var newPassword = req.ClearPassword ? "" : string.IsNullOrEmpty(req.Password) ? null : req.Password;
         try

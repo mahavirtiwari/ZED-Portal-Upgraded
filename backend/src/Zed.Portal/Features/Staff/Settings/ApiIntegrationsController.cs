@@ -139,13 +139,17 @@ public sealed class ApiIntegrationsController(ISqlExecutor db, IPortalSettings s
     [HttpPut("clients/{id:long}/details")]
     public async Task<ActionResult<MessageResponse>> EditClient(long id, ClientEditRequest req, CancellationToken ct)
     {
-        var row = (await db.QuerySqlAsync<ClientRow>(ClientsSql, null, ct)).FirstOrDefault(r => r.Id == id);
+        var clients = await db.QuerySqlAsync<ClientRow>(ClientsSql, null, ct);
+        var row = clients.FirstOrDefault(r => r.Id == id);
         if (row is null) return NotFound();
         var name = req.Name?.Trim() ?? "";
         var baseUrl = req.BaseUrl?.Trim() ?? "";
         if (name.Length == 0) return this.Problem400("Please enter the partner's name.");
         if (name.Length > 200) return this.Problem400("The name can be up to 200 characters.");
         if (name.Any(char.IsControl) || baseUrl.Any(char.IsControl)) return this.Problem400("The name or address contains invalid characters.");
+        // 2026-12-13 (Admin audit follow-up): as Add, no two partners of one name (the edit could rename one onto another's).
+        if (clients.Any(r => r.Id != id && string.Equals(r.Client?.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+            return this.Problem400($"A partner named {name} is already registered.");
         // The page shows the stored address masked; sent back unchanged, it keeps the stored one.
         if (baseUrl == MaskUrl(row.BaseUrl)) baseUrl = row.BaseUrl ?? "";
         else if (CheckAddress(baseUrl) is { } addressProblem) return this.Problem400(addressProblem);

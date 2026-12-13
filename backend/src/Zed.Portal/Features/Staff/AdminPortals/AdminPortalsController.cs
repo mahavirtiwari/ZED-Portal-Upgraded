@@ -147,6 +147,8 @@ public sealed class AdminPortalsController(ISqlExecutor db, PortalHost host, ILo
     /// </summary>
     [HttpPost("handoff")]
     [AllowAnonymous]
+    // 2026-12-13 (Admin audit follow-up): the main Admin opens a portal in maintenance to end it (MaintenanceFilter.AdminPasses).
+    [Zed.Core.Maintenance.AllowDuringMaintenance]
     [IgnoreAntiforgeryToken]
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<HandoffAccepted>> Accept(HandoffRequest req, CancellationToken ct)

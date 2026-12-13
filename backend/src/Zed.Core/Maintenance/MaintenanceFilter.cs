@@ -18,6 +18,9 @@ public sealed class AllowDuringMaintenanceAttribute : Attribute;
 /// maintenance message instead of running. App calls (the controllers of <see cref="LegacyMobileController"/>) get the
 /// apps' usual failure body, which every app already shows; web calls get 503 with the message (the pages then show the
 /// maintenance page). The Admin, signed in on the main portal, always passes.
+/// 2026-12-13 (Admin audit follow-up): so do the main Admin's calls on the Consultancy / Surveillance portal it switched to (its
+/// session there is the main portal's hand-over, <see cref="SessionStampValidator.MainSource"/>), else it could not end that
+/// portal's maintenance; the hand-over itself is <see cref="AllowDuringMaintenanceAttribute"/>.
 /// </summary>
 public sealed class MaintenanceFilter(MaintenanceState state, PortalHost host, ILogger<MaintenanceFilter> log) : IAsyncResourceFilter
 {
@@ -41,8 +44,7 @@ public sealed class MaintenanceFilter(MaintenanceState state, PortalHost host, I
             await next();
             return;
         }
-        if (!entry.IsDownAt(DateTime.Now)
-            || (target == MaintenanceTargets.Main && context.HttpContext.User.IsInRole(nameof(UserRole.Admin))))
+        if (!entry.IsDownAt(DateTime.Now) || AdminPasses(target, context.HttpContext.User))
         {
             await next();
             return;
@@ -63,6 +65,12 @@ public sealed class MaintenanceFilter(MaintenanceState state, PortalHost host, I
         if (entry.Until is { } until) problem.Extensions["until"] = until.ToString(MaintenanceEntry.TimeFormat);
         context.Result = new ObjectResult(problem) { StatusCode = StatusCodes.Status503ServiceUnavailable };
     }
+
+    /// <summary>The Admin on main, or the main Admin switched to another portal's web pages (not an app).</summary>
+    public static bool AdminPasses(string target, System.Security.Claims.ClaimsPrincipal user) =>
+        user.IsInRole(nameof(UserRole.Admin))
+        && (target == MaintenanceTargets.Main
+            || (!target.StartsWith("app-", StringComparison.Ordinal) && user.FindFirst(ZedClaims.SessionStampSource)?.Value == SessionStampValidator.MainSource));
 
     /// <summary>Which portal or app a call belongs to: the app by its controller, a web call by its host.</summary>
     public static string? Target(ControllerActionDescriptor action, PortalSystem system)
