@@ -45,14 +45,18 @@ export class CardSettingsState {
     this.busy.set(true);
     this.message.set(null);
     try {
+      // 2026-12-13 (Admin audit follow-up): each "Save setting" sends only its own card; the other card's unsaved change stays
+      // on the page, unsaved.
+      const fa = card === 'FINANCIAL_ASSISTANCE';
       const ticked = s.financialAssistance.activatesAfter.map((l) => l.toLowerCase());
-      const body: CardSettings = {
-        financialAssistance: { activatesAfter: this.levels().map((l) => l.code).filter((c) => ticked.includes(c.toLowerCase())) },
-        technologyUpgradation: { recommendationRequired: s.technologyUpgradation.recommendationRequired, directSchemeCode: s.technologyUpgradation.directSchemeCode || null },
-      };
+      const body: Partial<CardSettings> = fa
+        ? { financialAssistance: { activatesAfter: this.levels().map((l) => l.code).filter((c) => ticked.includes(c.toLowerCase())) } }
+        : { technologyUpgradation: { recommendationRequired: s.technologyUpgradation.recommendationRequired, directSchemeCode: s.technologyUpgradation.directSchemeCode || null } };
       this.message.set({ ok: true, text: (await firstValueFrom(this.api.saveCards(body))).message, card });
       // The server may have switched the direct scheme on or added grading rows: show the settings as saved.
       await this.load();
+      const now = this.settings();
+      if (now) this.settings.set(fa ? { ...now, technologyUpgradation: s.technologyUpgradation } : { ...now, financialAssistance: s.financialAssistance });
     } catch (err) {
       this.message.set({ ok: false, text: apiErrorMessage(err), card });
     } finally {

@@ -237,7 +237,7 @@ public sealed partial class IncentiveMasterController(
 
     /// <summary>PUT api/staff/schemes/incentive-master/dashboard/{card} — a built-in card's title, coloured line, text, and whether it is shown.</summary>
     [HttpPut("dashboard/{card}")]
-    public async Task<ActionResult<MessageResponse>> SaveBuiltIn(string card, BuiltInCardRequest req, CancellationToken ct)
+    public async Task<ActionResult<MessageResponse>> SaveBuiltIn(string card, BuiltInCardRequest req, [FromServices] IPortalSettings settings, CancellationToken ct)
     {
         if (BuiltInCards.FirstOrDefault(c => string.Equals(c, card, StringComparison.OrdinalIgnoreCase)) is not { } key) return NotFound();
         (string? Value, string Label, int Max, bool Required)[] fields =
@@ -263,6 +263,12 @@ public sealed partial class IncentiveMasterController(
             return this.Problem400("The card could not be saved. Please ask the administrator to apply database migration 0026.");
         }
         log.LogInformation("Dashboard card {Card} saved ({State}) by {UserId}", key, req.Active ? "shown" : "hidden", UserId);
+        // 2026-12-13 (Admin audit follow-up): the MSME dashboard hides the Joining Reward card while the joining reward is
+        // switched off (MsmeDashboardController.WithJoiningRewardSwitch), whatever "Show" says: the message says so.
+        if (req.Active && string.Equals(key, MsmeDashboardController.JoiningRewardCard, StringComparison.OrdinalIgnoreCase)
+            && !await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct))
+            return new MessageResponse("Card saved, but MSMEs do not see it yet: the card shows only while the joining reward is switched on " +
+                "(Admin → Master → Payments), and it is off now.");
         return new MessageResponse(req.Active ? "Card saved. MSMEs see it on their dashboard." : "Card saved. It is hidden from the MSME dashboard.");
     }
 

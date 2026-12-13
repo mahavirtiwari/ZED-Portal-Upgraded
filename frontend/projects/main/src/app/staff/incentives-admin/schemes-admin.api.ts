@@ -189,7 +189,7 @@ export class SchemesAdminApi {
     return this.http.get<CardSettings>(`${SchemesAdminApi.url}/cards`);
   }
 
-  saveCards(s: CardSettings): Observable<MessageResponse> {
+  saveCards(s: Partial<CardSettings>): Observable<MessageResponse> {
     return this.http.put<MessageResponse>(`${SchemesAdminApi.url}/cards`, s);
   }
 }

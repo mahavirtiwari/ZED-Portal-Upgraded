@@ -260,6 +260,88 @@ public sealed class SchemesAdminTests : IDisposable
     }
 
     [Fact]
+    public async Task Each_card_saves_only_its_own_setting()
+    {
+        // 2026-12-13 (Admin audit follow-up): the Financial Assistance "Save setting" no longer saves (and switches on) an unsaved
+        // Technology Upgradation change, and the reverse.
+        Seed(SchemeTemplates.TechnologyUpgradation());
+        Seed(SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode) with { Active = true });
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+
+        var faOnly = await client.PutAsJsonAsync($"{Url}/cards", new { financialAssistance = new { activatesAfter = new[] { "Silver" } } });
+        Assert.Equal(HttpStatusCode.OK, faOnly.StatusCode);
+        Assert.Equal("FINANCIAL_ASSISTANCE", FakeSql.Arg(Assert.Single(Calls(SchemeStore.SaveCardSettingsSql)).Args, "Card"));
+        Assert.False(_rows[SchemeTemplates.DirectTuCode].Active);
+
+        var tuOnly = await client.PutAsJsonAsync($"{Url}/cards", new { technologyUpgradation = new { recommendationRequired = false, directSchemeCode = "TU_DIRECT" } });
+        Assert.Equal(HttpStatusCode.OK, tuOnly.StatusCode);
+        var writes = Calls(SchemeStore.SaveCardSettingsSql);
+        Assert.Equal(2, writes.Count);
+        Assert.Equal("TECHNOLOGY_UPGRADATION", FakeSql.Arg(writes[1].Args, "Card"));
+        Assert.True(_rows[SchemeTemplates.DirectTuCode].Active);
+        // The Financial Assistance scheme is not rewritten by the Technology Upgradation save.
+        Assert.Equal(["Silver"], SchemeRules.Parse(_rows[SchemeTemplates.FaCode].Json)!.Activation.Levels);
+
+        Assert.Equal("Choose the card to save.", await (await client.PutAsJsonAsync($"{Url}/cards", new { })).ProblemTitle());
+    }
+
+    [Fact]
+    public async Task The_direct_scheme_is_not_switched_off_while_the_card_opens_it()
+    {
+        // 2026-12-13 (Admin audit follow-up): else every unit's Technology Upgradation card says "Not yet available".
+        var tu = SchemeTemplates.TechnologyUpgradation() with { Active = true };
+        Seed(tu);
+        _cards[1] = new("TECHNOLOGY_UPGRADATION", null, false, SchemeTemplates.DirectTuCode);
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+
+        var off = await client.PostAsJsonAsync($"{Url}/{tu.Code}/active", new { active = false });
+        Assert.Contains("cannot be switched off", await off.ProblemTitle());
+        var edited = await client.PutAsJsonAsync($"{Url}/{tu.Code}", tu with { Active = false }, SchemeRules.Json);
+        Assert.Contains("cannot be switched off", await edited.ProblemTitle());
+        Assert.Empty(Calls(SchemeStore.UpdateSql));
+        Assert.True(_rows[tu.Code].Active);
+
+        // Saving it while on is fine; once the card needs the recommendation again, it can be switched off.
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"{Url}/{tu.Code}", tu, SchemeRules.Json)).StatusCode);
+        _cards[1] = new("TECHNOLOGY_UPGRADATION", null, true, SchemeTemplates.DirectTuCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"{Url}/{tu.Code}/active", new { active = false })).StatusCode);
+        Assert.False(_rows[tu.Code].Active);
+    }
+
+    [Fact]
+    public async Task The_page_limits_are_checked_on_the_server_and_a_share_is_not_rounded()
+    {
+        // 2026-12-13 (Admin audit follow-up): icon, help, labels, messages and share decimals were checked on the page only.
+        var tu = SchemeTemplates.TechnologyUpgradation();
+        Seed(tu);
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        async Task<string> Refused(SchemeDefinition d) => await (await client.PutAsJsonAsync($"{Url}/{tu.Code}", d, SchemeRules.Json)).ProblemTitle();
+        var s = tu.Form.Sections[0];
+        var long301 = new string('x', 301);
+
+        Assert.Equal("The card icon: choose one of the list.", await Refused(tu with { Card = tu.Card with { Icon = "rocket" } }));
+        Assert.Contains("the share can have at most 2 decimals", await Refused(tu with { Grading = tu.Grading with { Rows = tu.Grading.Rows.Select((r, i) => i == 0 ? r with { SharePercent = 33.333m } : r).ToList() } }));
+        Assert.Contains("the help is up to 300 characters", await Refused(tu with { Form = tu.Form with { Sections = [s with { Help = long301 }] } }));
+        Assert.Contains("the help is up to 300 characters", await Refused(tu with { Form = tu.Form with { Sections = [s with { Fields = s.Fields.Select((f, i) => i == 0 ? f with { Help = long301 } : f).ToList() }] } }));
+        Assert.Empty(Calls(SchemeStore.UpdateSql));
+
+        // Two decimals are kept as they are.
+        var ok = tu with { Grading = tu.Grading with { Rows = tu.Grading.Rows.Select((r, i) => i == 0 ? r with { SharePercent = 33.33m } : r).ToList() } };
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"{Url}/{tu.Code}", ok, SchemeRules.Json)).StatusCode);
+        Assert.Equal(33.33m, SchemeRules.Parse(_rows[tu.Code].Json)!.Grading.Rows[0].SharePercent);
+    }
+
+    [Fact]
+    public void A_document_rule_message_and_count_follow_the_page_limits()
+    {
+        var fa = SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode);
+        var rule = fa.Form.Rules[0];
+        Assert.Null(SchemeRules.Problem(fa, Zed.Core.Data.LevelRegistry.Codes));
+        Assert.Equal("A document rule's count is 1 to 20.", SchemeRules.Problem(fa with { Form = fa.Form with { Rules = [rule with { Count = 21 }] } }, Zed.Core.Data.LevelRegistry.Codes));
+        Assert.Equal("A document rule's message is up to 300 characters.", SchemeRules.Problem(fa with { Form = fa.Form with { Rules = [rule with { Message = new string('m', 301) }] } }, Zed.Core.Data.LevelRegistry.Codes));
+    }
+
+    [Fact]
     public async Task The_editor_saves_the_scheme_texts_and_the_unique_mark()
     {
         var tu = SchemeTemplates.TechnologyUpgradation();

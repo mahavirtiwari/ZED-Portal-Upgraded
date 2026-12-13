@@ -116,9 +116,10 @@ public sealed class MasterSheetsTests : IDisposable
         Assert.Contains("Name required (up to 200 characters).", errors);
         Assert.Contains("Type must be Manufacturing or Services.", errors);
         Assert.Equal("Row 2 has the same Code.", rows[4].GetProperty("errors")[0].GetString());
-        // 2026-12-13: the sign-in's own writes (the block-period sweep updates dbo.V4SubUsers) are not the master's.
+        // 2026-12-13: the sign-in's own block-expiry sweep (UPDATE dbo.V4SubUsers / dbo.UserBlockHistory) is not a master write.
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("SP_MASTER_INSERT", StringComparison.Ordinal) || c.Name.StartsWith("SP_MASTER_UPDATE", StringComparison.Ordinal)
-            || c.Name.StartsWith("UPDATE dbo.Sectors", StringComparison.Ordinal));
+            || (c.Name.StartsWith("UPDATE", StringComparison.Ordinal) && !c.Name.StartsWith("UPDATE dbo.V4SubUsers", StringComparison.Ordinal)
+                && !c.Name.StartsWith("UPDATE dbo.UserBlockHistory", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -344,5 +345,8 @@ public sealed class MasterSheetsTests : IDisposable
         var update = Assert.Single(Calls("SP_MASTER_UPDATE_INCENTIVE"));
         Assert.Equal(("41", "False"), (FakeSql.Arg(update.Args, "Id"), FakeSql.Arg(update.Args, "ActiveStatus")));
         Assert.Equal("UTTAR PRADESH", FakeSql.Arg(Assert.Single(Calls("SP_MASTER_INSERT_INCENTIVE")).Args, "IncentiveType"));
+        // 2026-12-13 (Admin audit follow-up): the template's note says so (it said the levels stayed as they were).
+        Assert.Contains("its levels too", IncentiveMasterController.Sheet.MatchRule);
+        Assert.DoesNotContain("stay as they are", IncentiveMasterController.Sheet.MatchRule);
     }
 }

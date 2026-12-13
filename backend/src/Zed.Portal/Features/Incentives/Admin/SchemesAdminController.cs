@@ -132,6 +132,7 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
         if (fa && d.Activation.Mode != SchemeRules.Levels) return this.Problem400("Financial Assistance opens after certification levels only.");
         if (SchemeRules.Problem(d, LevelRegistry.Codes) is { } problem) return this.Problem400(problem);
         if (d.Active && NoBenefit(d)) return this.Problem400("Set the share and maximum of the grading before switching the scheme on.");
+        if (existing.Active && !d.Active && await DirectCardProblemAsync(existing, ct) is { } direct) return this.Problem400(direct);
         if (await SaveAsync(d, ct) is { } failed) return failed;
         if (fa) await SyncFaCardAsync(d.Activation.Levels, ct);
         log.LogInformation("Scheme {Code} saved ({State}) by {UserId}", d.Code, d.Active ? "on" : "off", UserId);
@@ -144,6 +145,7 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
     {
         if (await store.FindAsync(code, ct) is not { } d) return NotFound();
         if (req.Active && ActivationProblem(d) is { } problem) return this.Problem400(problem);
+        if (d.Active && !req.Active && await DirectCardProblemAsync(d, ct) is { } direct) return this.Problem400(direct);
         if (await SaveAsync(d with { Active = req.Active }, ct) is { } failed) return failed;
         log.LogInformation("Scheme {Code} switched {State} by {UserId}", d.Code, req.Active ? "on" : "off", UserId);
         return new MessageResponse(req.Active ? "Scheme switched on. Eligible units see its card." : "Scheme switched off. Applications already made continue.");
@@ -175,31 +177,45 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
     /// Assistance scheme's activation too (a level without a grading row gets a copy of the first row, said in the message).
     /// Technology Upgradation without the recommendation: the chosen scheme is switched on when it is off (refused, with the
     /// reason, when it cannot be), so the card never ends up at "Not yet available".
+    /// 2026-12-13 (Admin audit follow-up): each card's "Save setting" sends only its own card; a card left out (null) is kept as
+    /// stored, so an unsaved change of the other card (e.g. one switching the direct scheme on) is not saved with it.
     /// </summary>
     [HttpPut("cards")]
     public async Task<ActionResult<MessageResponse>> SaveCards(CardSettingsDto req, CancellationToken ct)
     {
-        var fa = LevelList(req.FinancialAssistance?.ActivatesAfter ?? []);
-        if (fa is null) return this.Problem400("Financial Assistance: choose among the certification levels.");
-        if (fa.Count == 0) return this.Problem400("Financial Assistance: tick at least one level it opens after.");
+        if (req.FinancialAssistance is null && req.TechnologyUpgradation is null) return this.Problem400("Choose the card to save.");
+        List<string>? fa = null;
+        if (req.FinancialAssistance is not null)
+        {
+            fa = LevelList(req.FinancialAssistance.ActivatesAfter ?? []);
+            if (fa is null) return this.Problem400("Financial Assistance: choose among the certification levels.");
+            if (fa.Count == 0) return this.Problem400("Financial Assistance: tick at least one level it opens after.");
+        }
 
-        var tuReq = req.TechnologyUpgradation ?? new TuCardSettings(true, null);
+        var tuReq = req.TechnologyUpgradation;
         var schemes = await store.AllAsync(ct);
-        var direct = string.IsNullOrWhiteSpace(tuReq.DirectSchemeCode) ? null
-            : schemes.FirstOrDefault(s => string.Equals(s.Code, tuReq.DirectSchemeCode.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (!string.IsNullOrWhiteSpace(tuReq.DirectSchemeCode) && (direct is null || IsFa(direct.Code))) return this.Problem400("The direct scheme was not found.");
-        if (!tuReq.RecommendationRequired && direct is null) return this.Problem400("Choose the scheme Technology Upgradation opens without the recommendation.");
-        var activate = !tuReq.RecommendationRequired && !direct!.Active;
-        if (activate && ActivationProblem(direct!) is { } cannot)
-            return this.Problem400($"{direct!.Name} is off and cannot be switched on: {cannot} Fix it in Incentive Schemes, then save again.");
+        SchemeDefinition? direct = null;
+        var activate = false;
+        if (tuReq is not null)
+        {
+            direct = string.IsNullOrWhiteSpace(tuReq.DirectSchemeCode) ? null
+                : schemes.FirstOrDefault(s => string.Equals(s.Code, tuReq.DirectSchemeCode.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(tuReq.DirectSchemeCode) && (direct is null || IsFa(direct.Code))) return this.Problem400("The direct scheme was not found.");
+            if (!tuReq.RecommendationRequired && direct is null) return this.Problem400("Choose the scheme Technology Upgradation opens without the recommendation.");
+            activate = !tuReq.RecommendationRequired && !direct!.Active;
+            if (activate && ActivationProblem(direct!) is { } cannot)
+                return this.Problem400($"{direct!.Name} is off and cannot be switched on: {cannot} Fix it in Incentive Schemes, then save again.");
+        }
 
         var settings = await store.CardSettingsAsync(ct);
         settings.TryGetValue(FaCard, out var faOld);
         settings.TryGetValue(TuCard, out var tuOld);
         try
         {
-            await store.SaveCardSettingsAsync(new SchemeStore.CardSettings(FaCard, string.Join(',', fa), faOld?.RecommendationRequired, faOld?.DirectSchemeCode), ct);
-            await store.SaveCardSettingsAsync(new SchemeStore.CardSettings(TuCard, tuOld?.ActivatesAfter, tuReq.RecommendationRequired, direct?.Code), ct);
+            if (fa is not null)
+                await store.SaveCardSettingsAsync(new SchemeStore.CardSettings(FaCard, string.Join(',', fa), faOld?.RecommendationRequired, faOld?.DirectSchemeCode), ct);
+            if (tuReq is not null)
+                await store.SaveCardSettingsAsync(new SchemeStore.CardSettings(TuCard, tuOld?.ActivatesAfter, tuReq.RecommendationRequired, direct?.Code), ct);
         }
         catch (DbException ex)
         {
@@ -208,7 +224,7 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
         }
 
         var notes = new List<string>();
-        if (schemes.FirstOrDefault(s => IsFa(s.Code)) is { } faScheme)
+        if (fa is not null && schemes.FirstOrDefault(s => IsFa(s.Code)) is { } faScheme)
         {
             var (grading, added) = SchemeTemplates.GradingFor(faScheme.Grading, fa);
             var updated = faScheme with { Activation = new() { Mode = SchemeRules.Levels, Levels = fa }, Grading = grading };
@@ -223,7 +239,8 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
             notes.Add($"{direct!.Name} was off and is now switched on, so units can apply.");
         }
         log.LogInformation("Card settings saved by {UserId}: Financial Assistance after {Levels}; Technology Upgradation {Mode}",
-            UserId, string.Join(',', fa), tuReq.RecommendationRequired ? "after the recommendation" : $"direct ({direct!.Code})");
+            UserId, fa is null ? "(unchanged)" : string.Join(',', fa),
+            tuReq is null ? "(unchanged)" : tuReq.RecommendationRequired ? "after the recommendation" : $"direct ({direct!.Code})");
         return new MessageResponse(string.Join(" ", ["Card settings saved.", .. notes]));
     }
 
@@ -249,6 +266,16 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
     private static string? ActivationProblem(SchemeDefinition d) =>
         SchemeRules.Problem(d, LevelRegistry.Codes)
         ?? (NoBenefit(d) ? "Set the share and maximum of the grading before switching the scheme on." : null);
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): the scheme the Technology Upgradation card opens directly (no recommendation) cannot be
+    /// switched off while the card does so, else every unit's card says "Not yet available". Null when it can be switched off.
+    /// </summary>
+    private async Task<string?> DirectCardProblemAsync(SchemeDefinition d, CancellationToken ct) =>
+        (await store.CardSettingsAsync(ct)).TryGetValue(TuCard, out var tu) && tu.Direct && SchemeStore.Same(d.Code, tu.DirectCode)
+            ? $"{d.Name} cannot be switched off: the Technology Upgradation card opens it without the consultant's recommendation. " +
+              "In Main Dashboard Cards, require the recommendation or choose another scheme first."
+            : null;
 
     private static bool NoBenefit(SchemeDefinition d) => d.Grading.Rows.All(r => r.SharePercent <= 0 || r.MaxAmount <= 0);
 

@@ -237,7 +237,8 @@ const MAIN_STAFF_CHILDREN: Routes = [
     loadComponent: () => import('./staff/incentives-dashboard/incentives-dashboard').then((m) => m.IncentivesDashboardPage),
   },
   // New in V4: the cards of "My Incentives" on the MSME dashboard (before :group, which would take the name).
-  { path: 'incentives/dashboard-cards', title: 'ZED | Main Dashboard Cards', loadComponent: () => import('./staff/schemes/dashboard-cards').then((m) => m.DashboardCardsPage) },
+  // 2026-12-13 (Admin audit follow-up): the Admin's only, as its API and the neighbouring incentive pages.
+  { path: 'incentives/dashboard-cards', title: 'ZED | Main Dashboard Cards', canActivate: [staffScreenGuard([R.Admin])], loadComponent: () => import('./staff/schemes/dashboard-cards').then((m) => m.DashboardCardsPage) },
   // 2026-11-20: the incentive schemes' verification (Master Admin, agency, assessor).
   { path: 'schemes-verify', loadChildren: () => import('./staff/scheme-verification/scheme-verification.routes').then((m) => m.SCHEME_VERIFICATION_ROUTES) },
   // 2026-11-20 (phase 2): onsite verification — the Master Admin's onsite agencies, the onsite agency's onsite allotment and QC.

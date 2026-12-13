@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { routes } from '../../app.routes';
 import { DashboardCardsPage } from './dashboard-cards';
 
 describe('DashboardCardsPage', () => {
@@ -152,8 +153,8 @@ describe('DashboardCardsPage', () => {
     button(tu, 'Save setting').click();
     await settle();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === settingsApi);
+    // 2026-12-13 (Admin audit follow-up): only the Technology Upgradation card is sent; the unsaved Financial Assistance change is not.
     expect(put.request.body).toEqual({
-      financialAssistance: { activatesAfter: ['Silver', 'Gold'] },
       technologyUpgradation: { recommendationRequired: false, directSchemeCode: 'TU_DIRECT' },
     });
     put.flush({ message: 'Card settings saved. Technology Upgradation (direct) was off and is now switched on, so units can apply.' });
@@ -161,13 +162,23 @@ describe('DashboardCardsPage', () => {
     // The settings are read again as saved (the scheme now on).
     const s = settings();
     http.expectOne((r) => r.method === 'GET' && r.url === settingsApi).flush({
-      financialAssistance: { activatesAfter: ['Silver', 'Gold'] },
+      financialAssistance: { activatesAfter: ['Bronze', 'Silver', 'Gold'] },
       technologyUpgradation: { recommendationRequired: false, directSchemeCode: 'TU_DIRECT', schemes: [{ ...s.technologyUpgradation.schemes[0], active: true }] },
     });
     await settle();
     expect(tu.textContent).toContain('now switched on');
     expect(fa.textContent).not.toContain('now switched on');
     expect(tu.querySelector('#cs-direct-off')).toBeNull();
+    // The Financial Assistance change stays on the page, unsaved, until its own "Save setting".
+    expect((fa.querySelector('[data-level="Bronze"]') as HTMLInputElement).checked).toBe(false);
+    button(fa, 'Save setting').click();
+    await settle();
+    const faPut = http.expectOne((r) => r.method === 'PUT' && r.url === settingsApi);
+    expect(faPut.request.body).toEqual({ financialAssistance: { activatesAfter: ['Silver', 'Gold'] } });
+    faPut.flush({ message: 'Card settings saved.' });
+    await settle();
+    http.expectOne(settingsApi).flush(settings());
+    await settle();
   });
 
   it('offers every certification level to Financial Assistance', async () => {
@@ -195,5 +206,13 @@ describe('DashboardCardsPage', () => {
     await settle();
     http.expectOne(settingsApi).flush(settings());
     await settle();
+  });
+});
+
+describe('Main Dashboard Cards route', () => {
+  // 2026-12-13 (Admin audit follow-up): any staff login opened it and got 403 banners; now guarded like the incentive pages.
+  it('is guarded', () => {
+    const staff = routes.find((r) => r.path === 'staff')!.children!;
+    expect(staff.find((r) => r.path === 'incentives/dashboard-cards')!.canActivate?.length).toBe(1);
   });
 });

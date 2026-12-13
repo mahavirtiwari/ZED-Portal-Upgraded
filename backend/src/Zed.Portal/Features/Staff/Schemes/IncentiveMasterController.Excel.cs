@@ -28,7 +28,7 @@ public sealed partial class IncentiveMasterController
         new("Mobile / Phone", "Digits, + - and spaces (up to 15). Required."),
         new("Web link", "A full http(s):// address, or --- for none. Required."),
         new("Video link", "A full http(s):// address. Optional."),
-        new("Bronze", "Yes if it applies to Bronze-certified units (a new incentive needs at least one level)."),
+        new("Bronze", "Yes if it applies to Bronze-certified units (every incentive needs at least one level)."),
         new("Silver", "Yes if it applies to Silver-certified units."),
         new("Gold", "Yes if it applies to Gold-certified units."),
         new("Status", "Active or Inactive (empty = Active)."),
@@ -36,8 +36,10 @@ public sealed partial class IncentiveMasterController
         new("Card highlight", "The coloured line of its dashboard card (up to 300 characters). Optional."),
         new("ZED-X", "Yes if it applies to ZED-X (Export) certified units (empty = No).", MayBeAbsent: true),
         new("Applies to", "Manufacturing, Services or Both: the MSMEs by their Udyam activity (empty = Both).", MayBeAbsent: true),
-    ], 2, "Rows are matched by Type + Title: a new title is added to its type, an existing one is updated. Nothing is deleted; to hide an " +
-        "incentive, set Status to Inactive. The levels of an existing incentive stay as they are.",
+    // 2026-12-13 (Admin audit follow-up): the note said an existing incentive's levels were kept, but Apply saves the row's
+    // Bronze / Silver / Gold (and ZED-X when filled in) over them, as the page's Update does.
+    ], 2, "Rows are matched by Type + Title: a new title is added to its type, an existing one is updated with every column of its row, " +
+        "its levels too (Bronze, Silver, Gold, and ZED-X when filled in). Nothing is deleted; to hide an incentive, set Status to Inactive.",
         (column, value) => column == 0 ? CanonicalType(value) ?? value : value);
 
     [HttpGet("excel")]

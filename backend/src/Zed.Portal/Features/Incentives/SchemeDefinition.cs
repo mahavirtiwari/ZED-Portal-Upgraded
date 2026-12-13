@@ -247,6 +247,13 @@ public static partial class SchemeRules
     /// <summary>The scheme's own disclaimer, instructions or declaration (characters).</summary>
     public const int MaxSchemeTextLength = 10000;
 
+    /// <summary>2026-12-13 (Admin audit follow-up): a section's or field's help and a document rule's message (characters), as the page.</summary>
+    public const int MaxHelpLength = 300;
+    /// <summary>A document rule's count of files, as the page (1–20).</summary>
+    public const int MaxRuleCount = 20;
+    /// <summary>The dashboard's card icons (the page's CARD_ICONS).</summary>
+    public static readonly IReadOnlyList<string> CardIcons = ["star", "rupee", "zap", "award", "users", "building", "bank", "trend", "pin"];
+
     /// <summary>The field types that can be unique (<see cref="FormField.Unique"/>).</summary>
     public static readonly IReadOnlyList<string> UniqueTypes = ["text", "number", "amount", "date"];
 
@@ -281,6 +288,8 @@ public static partial class SchemeRules
         if (string.IsNullOrWhiteSpace(d.Name) || d.Name.Length > 200) return "The name is required (up to 200 characters).";
         if (string.IsNullOrWhiteSpace(d.Card?.Title) || d.Card.Title.Length > 200) return "The card title is required (up to 200 characters).";
         if ((d.Card.Highlight?.Length ?? 0) > 300 || (d.Card.Details?.Length ?? 0) > 2000) return "The card's highlight (300) or details (2000) are too long.";
+        // 2026-12-13 (Admin audit follow-up): the page's icon list, help, label and message limits were checked on the page only.
+        if (!string.IsNullOrWhiteSpace(d.Card.Icon) && !CardIcons.Contains(d.Card.Icon)) return "The card icon: choose one of the list.";
 
         if (!ActivationModes.Contains(d.Activation?.Mode)) return "Choose when the scheme opens.";
         if (d.Activation!.Mode == Levels)
@@ -298,6 +307,9 @@ public static partial class SchemeRules
                 : levelCodes.Contains(g.Key, StringComparer.OrdinalIgnoreCase) || g.Key is "All" or Registration or Handholding;
             if (!known) return $"Grading: unknown row {g.Key}.";
             if (g.SharePercent is < 0 or > 100) return $"Grading {g.Key}: the share is 0–100 %.";
+            // 2026-12-13 (Admin audit follow-up): an application keeps the share with 2 decimals while the amount used every decimal.
+            if (g.SharePercent != decimal.Round(g.SharePercent, 2)) return $"Grading {g.Key}: the share can have at most 2 decimals.";
+            if (g.MaxAmount != decimal.Round(g.MaxAmount, 2)) return $"Grading {g.Key}: the maximum can have at most 2 decimals.";
             if (g.MaxAmount is < 0 || g.MaxAmount > AmountCeiling) return $"Grading {g.Key}: the maximum is 0 to 10 crore.";
         }
         if (d.Grading.Rows.GroupBy(g => g.Key, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1)) return "Grading: a row is listed twice.";
@@ -351,12 +363,14 @@ public static partial class SchemeRules
         {
             if (!KeyPattern().IsMatch(s.Key ?? "") || !sectionKeys.Add(s.Key!)) return $"Section \"{s.Title}\": invalid or repeated key.";
             if (string.IsNullOrWhiteSpace(s.Title) || s.Title.Length > 200) return "Every section needs a title (up to 200 characters).";
+            if ((s.Help?.Length ?? 0) > MaxHelpLength) return $"Section \"{s.Title}\": the help is up to {MaxHelpLength} characters.";
             if (s.Repeating && (s.MinItems < 0 || s.MaxItems < 1 || s.MaxItems > MaxItemsLimit || s.MinItems > s.MaxItems))
                 return $"Section \"{s.Title}\": items between 0 and {MaxItemsLimit}, the minimum not above the maximum.";
             if (s.Pick is { } p)
             {
                 if (!s.Repeating) return $"Section \"{s.Title}\": a pick list belongs to an \"Add more\" section.";
                 if (p.Kind is not (PickTechnologies or PickOptions)) return $"Section \"{s.Title}\": choose what an item picks.";
+                if ((p.Label?.Length ?? 0) > 100) return $"Section \"{s.Title}\": the pick label is up to 100 characters.";
                 if (p.Kind == PickOptions && (p.Options.Count == 0 || p.Options.Count > MaxOptions)) return $"Section \"{s.Title}\": 1–{MaxOptions} options to pick from.";
             }
             if (s.Fields.Count == 0) return $"Section \"{s.Title}\": add at least one field.";
@@ -366,6 +380,7 @@ public static partial class SchemeRules
             {
                 if (!KeyPattern().IsMatch(x.Key ?? "") || !keys.Add(x.Key!)) return $"\"{x.Label}\": invalid or repeated field key.";
                 if (string.IsNullOrWhiteSpace(x.Label) || x.Label.Length > 200) return "Every field needs a label (up to 200 characters).";
+                if ((x.Help?.Length ?? 0) > MaxHelpLength) return $"\"{x.Label}\": the help is up to {MaxHelpLength} characters.";
                 if (!FieldTypes.Contains(x.Type)) return $"\"{x.Label}\": unknown type.";
                 if (x.MaxLength is < 1 or > MaxTextLength) return $"\"{x.Label}\": the length is 1–{MaxTextLength}.";
                 if (x.Min is { } mn && x.Max is { } mx && mn > mx) return $"\"{x.Label}\": the minimum is above the maximum.";
@@ -390,6 +405,8 @@ public static partial class SchemeRules
         foreach (var r in f.Rules)
         {
             if (r.Kind != "AtLeast" || r.Count < 1 || r.Fields.Count == 0) return "A document rule needs a count and its documents.";
+            if (r.Count > MaxRuleCount) return $"A document rule's count is 1 to {MaxRuleCount}.";
+            if ((r.Message?.Length ?? 0) > MaxHelpLength) return $"A document rule's message is up to {MaxHelpLength} characters.";
             var all = f.Sections.SelectMany(s => s.Fields).Where(x => x.Type is "document" or "photo").Select(x => x.Key).ToHashSet();
             if (r.Fields.Any(k => !all.Contains(k))) return "A document rule names a field that is not a document.";
             // 2026-12-09: a rule is checked when one item of a section is saved, so its documents are of one section (others were ignored).

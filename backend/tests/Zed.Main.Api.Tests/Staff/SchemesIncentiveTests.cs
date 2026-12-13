@@ -503,5 +503,16 @@ public sealed class SchemesIncentiveTests : IDisposable
         var update = Assert.Single(_host.Sql.Calls, c => c.Name == IncentiveMasterController.BuiltInUpdateSql);
         Assert.Equal(("HANDHOLDING", "Handholding Support", null, "False"),
             (FakeSql.Arg(update.Args, "Card"), FakeSql.Arg(update.Args, "Title"), FakeSql.Arg(update.Args, "Highlight"), FakeSql.Arg(update.Args, "Active")));
+
+        // 2026-12-13 (Admin audit follow-up): "Show" on the Joining Reward card while the joining reward is off says it stays hidden.
+        var shown = await admin.PutAsJsonAsync("/api/staff/schemes/incentive-master/dashboard/JOINING_REWARD", new { title = "Joining Reward", details = "D", active = true });
+        Assert.Contains("MSMEs see it on their dashboard", await shown.Content.ReadAsStringAsync());
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+            [new { SettingKey = Zed.Core.Payments.JoiningRewardSwitch.EnabledKey, SettingValue = "0" }];
+        await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Zed.Core.Data.IPortalSettings>(_host.Services)
+            .SetAsync("Test.Unused", null, "TEST");
+        var hidden = await admin.PutAsJsonAsync("/api/staff/schemes/incentive-master/dashboard/JOINING_REWARD", new { title = "Joining Reward", details = "D", active = true });
+        Assert.Equal(HttpStatusCode.OK, hidden.StatusCode);
+        Assert.Contains("the card shows only while the joining reward is switched on", await hidden.Content.ReadAsStringAsync());
     }
 }
