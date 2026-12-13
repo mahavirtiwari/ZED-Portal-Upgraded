@@ -80,7 +80,8 @@ function chipOf(state: IncentiveState): string {
     h4 { margin: 0 0 3px; font-size: 15.5px; font-weight: 700; color: #17373b; }
     .inc-hl { margin: 0 0 3px; font-size: 12.5px; font-weight: 700; color: var(--zt-dark, #24666b); }
     .inc-txt { margin: 0 0 12px; font-size: 12px; font-weight: 500; line-height: 16px; color: #6f8487; white-space: pre-line; }
-    .inc-txt.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    /* 2026-12-13 (UI audit): the whole text, wrapped (it was cut after three lines with an ellipsis). */
+    .inc-txt.clamp { overflow-wrap: break-word; }
     .inc-note { margin: 0 0 10px; font-size: 12px; color: #6f8487; }
     .inc-foot { margin: auto -16px 0; border-top: 1px solid #dde7e8; padding: 11px 16px 13px; }
     .inc-foot .inc-note { margin: 0; font-size: 12.5px; font-weight: 600; }

@@ -36,7 +36,7 @@ export const ZED_ID_PATTERN = /^ZED[A-Z0-9_]{2,47}$/;
       border-radius: 8px; background: rgba(0, 0, 0, 0.2); color: #bcd8da; }
     .zs-box:focus-within { border-color: rgba(255, 255, 255, 0.45); background: rgba(0, 0, 0, 0.28); }
     .zs-icon { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-    .zs-input { flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 0; border: 0; text-overflow: ellipsis; outline: none; background: transparent; color: #fff; font-size: 12px; font-weight: 500; }
+    .zs-input { flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 0; border: 0; outline: none; background: transparent; color: #fff; font-size: 12px; font-weight: 500; }
     .zs-input::placeholder { color: #bcd8da; opacity: 1; }
     .zs-input::-webkit-search-cancel-button { display: none; }
     .zs-key { flex: none; display: grid; place-items: center; height: 20px; padding: 0 5px; border-radius: 5px;

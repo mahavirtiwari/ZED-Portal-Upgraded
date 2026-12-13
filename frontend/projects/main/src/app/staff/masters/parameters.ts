@@ -124,7 +124,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
                 <td [attr.data-label]="'Parameter' | t: 'staff.parameters.column.parameter'">
                   <div class="param-name">{{ s.sectionName }} @if (s.disabled) { <span class="off-badge" [title]="onConsultancy ? ('Left out of handholding milestones paid from now on; the ones already paid keep it' | t: 'staff.parameters.consultancy.row.disabled.tooltip') : ('Left out of new applications; the ones already paid keep it' | t: 'staff.parameters.row.disabled.tooltip')">{{ 'Disabled' | t: 'staff.parameters.row.disabled.label' }}</span> }</div>
                   @if (s.description) {
-                    <pre [class.clamp-2]="!expanded().has(s.id)" [title]="s.description">{{ s.description }}</pre>
+                    <pre [class.clamp-2]="isLong(s.description) && !expanded().has(s.id)" [title]="s.description">{{ s.description }}</pre>
                     @if (isLong(s.description)) {
                       <button type="button" class="btn btn-link btn-sm p-0 more" (click)="toggle(s.id)">{{ expanded().has(s.id) ? ('Show less' | t: 'staff.parameters.row.less.button') : ('Show more' | t: 'staff.parameters.row.more.button') }}</button>
                     }

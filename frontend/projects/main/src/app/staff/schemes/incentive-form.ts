@@ -204,7 +204,7 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
                 </div>
                 <div class="pv-card-body">
                   <div class="pv-title">{{ form().incentive.trim() || ('Incentive title' | t: 'staff.incentiveForm.preview.emptyTitle') }}</div>
-                  <p class="pv-text">@if (form().cardHighlight.trim()) { <span class="pv-spot">{{ form().cardHighlight }}</span> } {{ form().details.trim() || ('The first lines of the description show here.' | t: 'staff.incentiveForm.preview.emptyDetailsNote') }}</p>
+                  <p class="pv-text">@if (form().cardHighlight.trim()) { <span class="pv-spot">{{ form().cardHighlight }}</span> } {{ form().details.trim() || ('The description shows here.' | t: 'staff.incentiveForm.preview.emptyDetailsNote') }}</p>
                 </div>
               </div>
             } @else {
@@ -312,7 +312,7 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .pv-avail { background: #45a5ad; color: #fff; font-size: 12px; font-weight: 600; border-radius: 4px; padding: 4px 10px; text-transform: uppercase; }
     .pv-card-body { padding: 10px 16px 16px; }
     .pv-title { font-weight: 700; font-size: 17px; color: #232527; margin-bottom: 6px; overflow-wrap: break-word; }
-    .pv-text { margin: 0; font-size: 14px; color: #232527; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .pv-text { margin: 0; font-size: 14px; color: #232527; overflow-wrap: break-word; }
     .pv-spot { color: #27aae1; font-weight: 700; }
     .pv-row { background: #fff; border: 1px solid #dfe9ea; border-radius: 8px; padding: 10px 12px; overflow-wrap: break-word; }
     .pv-facts { margin: 14px 0 6px; font-size: 13px; }

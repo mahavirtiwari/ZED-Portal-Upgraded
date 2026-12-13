@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12609,
+  "count": 12611,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -348,6 +348,30 @@
       "placeholders": [],
       "files": [
         "staff/confirm-dialog.ts"
+      ]
+    },
+    {
+      "key": "common.contentText.failed",
+      "standard": "This text could not be loaded.",
+      "kind": "message",
+      "portal": "common",
+      "page": "contentText",
+      "pageName": "Content text",
+      "placeholders": [],
+      "files": [
+        "content/content-text.ts"
+      ]
+    },
+    {
+      "key": "common.contentText.retry",
+      "standard": "Try again",
+      "kind": "text",
+      "portal": "common",
+      "page": "contentText",
+      "pageName": "Content text",
+      "placeholders": [],
+      "files": [
+        "content/content-text.ts"
       ]
     },
     {
@@ -76104,7 +76128,7 @@
     },
     {
       "key": "staff.incentiveForm.preview.emptyDetailsNote",
-      "standard": "The first lines of the description show here.",
+      "standard": "The description shows here.",
       "kind": "note",
       "portal": "staff",
       "page": "incentiveForm",

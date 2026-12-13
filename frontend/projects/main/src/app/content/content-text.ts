@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, Injectable, computed, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { setPageTexts } from './page-text';
+import { setPageTexts, t } from '../content/page-text'; // this path: the texts catalogue (npm run texts) reads t() here
 
 export interface ContentText {
   key: string;
@@ -92,7 +92,7 @@ export class ContentService {
       }
     } @else if (required() && failed()) {
       <div class="alert alert-warning zed-text-failed" role="alert">
-        This text could not be loaded. <button type="button" class="btn btn-link zed-text-retry" (click)="retry()">Try again</button>
+        {{ t('common.contentText.failed', 'This text could not be loaded.') }} <button type="button" class="btn btn-link zed-text-retry" (click)="retry()">{{ t('common.contentText.retry', 'Try again') }}</button>
       </div>
     } @else {
       <ng-content />
@@ -102,6 +102,7 @@ export class ContentService {
     .zed-text-retry { padding: 0; vertical-align: baseline; border: 0; }`,
 })
 export class ContentTextComponent {
+  protected readonly t = t;
   private readonly content = inject(ContentService);
 
   readonly key = input.required<string>();
