@@ -1027,11 +1027,8 @@ export class AccountsPage {
       revealError(document.querySelector('.modal .acc-content'), '.alert-danger');
       return;
     }
-    if (this.screensType() && !f.screens.some((x) => !x.endsWith(':hide-names'))) {
-      this.formError.set(t('staff.userManagement.error.noScreen', 'Please tick at least one screen for the Dashboard Admin.'));
-      revealError(document.querySelector('.modal .acc-content'), '.alert-danger');
-      return;
-    }
+    // 2026-12-13 (Admin audit follow-up): no screen is allowed, as on the server (StaffAccountsController.ValidateScreens): a
+    // Dashboard Admin may have only the dashboards of its type (the Dashboards button).
     const dfo = this.types().find((t) => t.roleId === f.roleId)?.hasDistricts;
     if (dfo && !f.states.length) {
       this.formError.set(t('staff.userManagement.error.noStates', "Please choose the MSME DFO's states."));

@@ -454,6 +454,9 @@ public sealed class StaffAccountsController(
             sector = UserSectorActivity.Canonical(req.SectorActivity);
             if (sector is null) return (null, "Please choose Manufacturing, Services or Both.");
         }
+        // 2026-12-13 (Admin audit follow-up): as the page, at least one level; none ticked was saved as every level. (No list at
+        // all, from a caller that does not send the levels, still means every level.)
+        if (type.HasLevels && req.Levels is { Count: 0 } && LevelOptions.Count > 0) return (null, "Please choose at least one certification level.");
         var levels = new List<string>();
         foreach (var l in type.HasLevels ? req.Levels ?? [] : [])
         {
@@ -542,6 +545,7 @@ public sealed class StaffAccountsController(
     public async Task<ActionResult<MessageResponse>> Update(string userId, AccountRequest req, CancellationToken ct)
     {
         if (await FindAsync(userId, ct) is not { } row) return NotFound();
+        if (DashboardAdminOffMain(row) is { } offMain) return offMain;
         // The type is kept (a Master Admin and an Incentives Master Admin are not changed into each other).
         var (type, values, error) = Validate(req, await TypeIdOfAsync(row, ct));
         if (error is not null) return this.Problem400(error);
@@ -588,6 +592,7 @@ public sealed class StaffAccountsController(
     public async Task<ActionResult<MessageResponse>> ResetPassword(string userId, CancellationToken ct)
     {
         if (await FindAsync(userId, ct) is not { } row) return NotFound();
+        if (DashboardAdminOffMain(row) is { } offMain) return offMain;
         if (row.Email is not { Length: > 0 } to) return this.Problem400("Please add the e-mail address first.");
         var passwords = PasswordStore.For(db, HttpContext.RequestServices);
         if (await passwords.IsManagedByMainAsync(row.UserId, ct))
@@ -612,6 +617,18 @@ public sealed class StaffAccountsController(
     private static IReadOnlyList<StateOption> States =>
         DashboardFilters.States.OrderBy(s => s.Value, StringComparer.Ordinal).Select(s => new StateOption(s.Key, s.Value)).ToList();
 
+    public const string DashboardAdminOnMainMessage =
+        "A Dashboard Admin signs in on the main ZED portal and its screens are kept there: please edit, block or reset it in " +
+        "User Management on the main portal.";
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): a Dashboard Admin's sign-in and screens are main's (StaffAuthController.AdminOnMain), so
+    /// an edit, block or password reset on the Consultancy / Surveillance portal changed a row nobody reads while saying it was
+    /// done. Refused there with the way to the main portal (the main portal's own row is the one used).
+    /// </summary>
+    private ObjectResult? DashboardAdminOffMain(AccountRow row) =>
+        row.RoleId == (int)UserRole.SuperAdmin && host.System != PortalSystem.Main ? this.Problem400(DashboardAdminOnMainMessage) : null;
+
     private async Task<AccountRow?> FindAsync(string userId, CancellationToken ct)
     {
         if (!StaffUserRules.IsUserId(userId)) return null;
@@ -625,6 +642,7 @@ public sealed class StaffAccountsController(
     private async Task<ActionResult<MessageResponse>> SetActiveAsync(string userId, bool active, string? rawReason, CancellationToken ct, ReasonRequest? req = null)
     {
         if (await FindAsync(userId, ct) is not { } row) return NotFound();
+        if (DashboardAdminOffMain(row) is { } offMain) return offMain;
         if (StaffUserActions.ReasonError(rawReason, block: !active, out var reason) is { } error) return this.Problem400(error);
         if (StaffUserActions.PeriodError(active ? null : req?.Period, req?.Until, out var period) is { } periodError) return this.Problem400(periodError);
         await db.ExecuteSqlAsync("UPDATE Users SET IsActive = @IsActive WHERE UserId = @UserId AND RoleId = @RoleId;",

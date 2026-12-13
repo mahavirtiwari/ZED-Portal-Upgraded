@@ -84,6 +84,8 @@ public sealed class LoginScopeTests : IDisposable
             (new { roleId = 7, userName = "M", email = "m@zed.test", mobileNo = "9876543210", levels = new[] { "Platinum" } }, "Please choose the certification levels from the list."),
             (new { roleId = 7, userName = "M", email = "m@zed.test", mobileNo = "9876543210", states = new[] { "99" } }, "Please choose the applicable states from the list."),
             (new { roleId = 7, userName = "M", email = "m@zed.test", mobileNo = "9876543210", sectorActivity = "Mining" }, "Please choose Manufacturing, Services or Both."),
+            // 2026-12-13 (Admin audit follow-up): no level ticked was saved as "every level"; the page already refused it.
+            (new { roleId = 7, userName = "M", email = "m@zed.test", mobileNo = "9876543210", levels = Array.Empty<string>() }, "Please choose at least one certification level."),
         })
         {
             var bad = await admin.PutAsJsonAsync("/api/staff/accounts/MASTER2", body);

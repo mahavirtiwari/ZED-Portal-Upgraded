@@ -56,4 +56,23 @@ public sealed class UserManagementTests : IDisposable
         var agency = await _staff.SignInAsync("AGENCY1", 2);
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await agency.GetAsync("/api/staff/history/ZEDMSME000001")).StatusCode);
     }
+
+    [Fact]
+    public async Task A_dashboard_admin_is_not_changed_here_but_on_the_main_portal()
+    {
+        // 2026-12-13 (Admin audit follow-up): its sign-in and screens are main's; a change here was saved where nobody reads it.
+        _staff.Sql.Queries["SELECT TOP (1) UserId, UserName, RoleId, Email"] = args => Zed.Main.Api.Tests.FakeSql.Arg(args, "UserId") == "DASHC1"
+            ? [new { UserId = "DASHC1", UserName = "Desk", RoleId = 10, Email = "d@zed.test", MobileNo = "9876543210", StateCode = (string?)null, IsActive = true, CreatedBy = "ADMIN1", CreatedDate = DateTime.Today }]
+            : [];
+        var admin = await _staff.SignInAsync("ADMIN1", 1);
+        var edit = await admin.PutAsJsonAsync("/api/staff/accounts/DASHC1", new { roleId = 10, userName = "Desk", email = "d@zed.test", mobileNo = "9876543210" });
+        var block = await admin.PostAsJsonAsync("/api/staff/accounts/DASHC1/block", new { reason = "Left the office" });
+        var reset = await admin.PostAsync("/api/staff/accounts/DASHC1/reset-password", null);
+        foreach (var r in new[] { edit, block, reset })
+        {
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, r.StatusCode);
+            Assert.Contains("main ZED portal", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
+        }
+        Assert.DoesNotContain(_staff.Sql.Calls, c => c.Name.StartsWith("UPDATE Users SET IsActive", StringComparison.Ordinal) || c.Name.StartsWith("UPDATE Users SET Password", StringComparison.Ordinal));
+    }
 }

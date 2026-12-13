@@ -408,6 +408,36 @@ describe('User management', () => {
       await settle();
     });
 
+    it('saves a Dashboard Admin with no screen: its dashboards only (2026-12-13)', async () => {
+      const dash = {
+        ...list,
+        types: [{ roleId: 10, label: 'Dashboard Admin', needsState: false, hasScope: true, hasStateScope: true, hasScreens: true }],
+        states: [{ code: '9', name: 'UTTAR PRADESH' }],
+        levels: [{ code: 'Bronze', name: 'Bronze' }],
+        screens: [{ portal: 'main', portalName: 'ZED Certification', key: 'reports', label: 'Reports', group: 'Modules', hint: null }],
+        accounts: [],
+      };
+      await create(AccountsPage);
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+      button('+ Add Login').click();
+      await settle();
+      (el.querySelector('input[name="acc-screen-main-reports"]') as HTMLInputElement).click();
+      type('#acc-id', 'DASH02');
+      type('#acc-name', 'Dashboards Desk');
+      type('#acc-email', 'd2@zed.test');
+      type('#acc-mobile', '9876543210');
+      await settle();
+      submit();
+      await settle();
+      const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/accounts');
+      expect(post.request.body.screens).toEqual([]);
+      post.flush({ message: 'Dashboard Admin login DASH02 created.' });
+      await settle();
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+    });
+
     it('blocks a login with a reason and shows refusals in the pop-up (2026-11-16)', async () => {
       await create(AccountsPage);
       http.expectOne('/api/staff/accounts').flush(list);
