@@ -243,19 +243,35 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
 
     public static int DaysOf(int? stored) => stored is >= 1 and <= MaxDays ? stored.Value : DefaultDays;
 
-    /// <summary>Saves a level's window (null = the default); false before migration 0136.</summary>
-    public async Task<bool> SaveDaysAsync(string code, int? days, CancellationToken ct)
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): every level's window (null = the default) and the automatic switch (null = unchanged) in
+    /// one transaction: all saved or none (it stopped at the first failure, earlier levels saved, the switch not). Returns the level
+    /// not found on this portal's database (nothing saved; its UPDATE changed no row), else null; throws a DbException when the
+    /// save failed (before migration 0136).
+    /// </summary>
+    public async Task<string?> SaveAllAsync(IReadOnlyList<(string Code, int? Days)> levels, bool? auto, string userId, CancellationToken ct)
     {
         try
         {
-            await db.ExecuteSqlAsync(SaveDaysSql, new { Code = AssessmentInput.Ansi(code, 100), Days = days }, ct);
-            return true;
+            await db.InTransactionAsync(async tx =>
+            {
+                foreach (var (code, days) in levels)
+                    if (await tx.ExecuteSqlAsync(SaveDaysSql, new { Code = AssessmentInput.Ansi(code, 100), Days = days }, ct) == 0)
+                        throw new LevelNotFound(code);
+                if (auto is { } on) await settings.SetAsync(tx, AutoKey, on ? "true" : "false", userId, ct);
+            }, ct);
+            return null;
         }
-        catch (DbException ex)
+        catch (LevelNotFound missing)
         {
-            log.LogError(ex, "Agency acceptance days of {Level} not saved (is migration 0136 applied?)", code);
-            return false;
+            log.LogWarning("Agency acceptance window not saved: level {Level} not found ({System})", missing.Code, host.System);
+            return missing.Code;
         }
+    }
+
+    private sealed class LevelNotFound(string code) : Exception($"Level {code} not found.")
+    {
+        public string Code { get; } = code;
     }
 
     // ------------------------------------------------------------------ the waiting units

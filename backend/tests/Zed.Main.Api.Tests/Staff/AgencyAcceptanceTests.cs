@@ -273,6 +273,39 @@ public sealed class AgencyAcceptanceTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync(SettingsUrl)).StatusCode);
     }
 
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): the levels and the switch are one transaction (it stopped at the first failure with the
+    /// earlier levels saved and the switch not), and a level whose UPDATE changed no row is named (it said "saved").
+    /// </summary>
+    [Fact]
+    public async Task The_window_is_saved_all_or_nothing_and_a_level_not_found_is_named()
+    {
+        _host.Sql.Executes[AgencyAcceptance.SaveDaysSql] = (_, args) => FakeSql.Arg(args, "Code") == "Silver" ? 0 : 1;
+        var client = await DaTestUsers.SignInAsync(_host, "ADMIN1");
+        object Body() => new { autoReallot = false, levels = new[] { new { code = "Bronze", days = (int?)2 }, new { code = "Silver", days = (int?)4 } } };
+        var r = await client.PutAsJsonAsync(SettingsUrl, Body());
+        Assert.Equal("The level Silver was not found on this portal, so nothing was saved. Please reload the page and try again.", await r.ProblemTitle());
+        var missing = Assert.Single(_host.Sql.Transactions);
+        Assert.False(missing.Committed);
+        Assert.Equal([AgencyAcceptance.SaveDaysSql, AgencyAcceptance.SaveDaysSql], missing.Calls.Where(c => c.Contains("SectionTypes")));
+        Assert.DoesNotContain(missing.Calls, c => c.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal));
+
+        // A write that fails: undone as a whole, with the migration message.
+        _host.Sql.Executes[AgencyAcceptance.SaveDaysSql] = (_, args) => FakeSql.Arg(args, "Code") == "Silver"
+            ? throw (Microsoft.Data.SqlClient.SqlException)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Microsoft.Data.SqlClient.SqlException))
+            : 1;
+        Assert.Equal(AgencyAcceptanceSettingsController.NotSaved, await (await client.PutAsJsonAsync(SettingsUrl, Body())).ProblemTitle());
+        Assert.False(_host.Sql.Transactions.Last().Committed);
+
+        // Every level found: the levels and the switch in one committed transaction.
+        _host.Sql.Executes.TryRemove(AgencyAcceptance.SaveDaysSql, out _);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(SettingsUrl, Body())).StatusCode);
+        var saved = _host.Sql.Transactions.Last();
+        Assert.True(saved.Committed);
+        Assert.Equal(2, saved.Calls.Count(c => c == AgencyAcceptance.SaveDaysSql));
+        Assert.Single(saved.Calls, c => c.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Before_migration_0136_the_setting_is_not_saved()
     {

@@ -17,7 +17,7 @@ namespace Zed.Portal.Features.Staff.Assessment;
 [Route("api/staff/settings/tat/acceptance")]
 [StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
-public sealed class AgencyAcceptanceSettingsController(AgencyAcceptance acceptance, IPortalSettings settings, PortalHost host,
+public sealed class AgencyAcceptanceSettingsController(AgencyAcceptance acceptance, PortalHost host,
     ILogger<AgencyAcceptanceSettingsController> log) : StaffApiController
 {
     /// <param name="Days">The level's window; null = the default.</param>
@@ -54,9 +54,19 @@ public sealed class AgencyAcceptanceSettingsController(AgencyAcceptance acceptan
             return this.Problem400("Each level can be given once.");
         if (await acceptance.StartAsync(ct) is null) return this.Problem400(NotSaved);
 
-        foreach (var i in items)
-            if (!await acceptance.SaveDaysAsync(TatStore.Level(host.System, i.Code)!, i.Days, ct)) return this.Problem400(NotSaved);
-        if (req.AutoReallot is { } auto) await settings.SetAsync(AgencyAcceptance.AutoKey, auto ? "true" : "false", ActorId, ct);
+        // 2026-12-13 (Admin audit follow-up): all levels and the switch in one transaction; a level missing here is named.
+        string? missing;
+        try
+        {
+            missing = await acceptance.SaveAllAsync(items.Select(i => (TatStore.Level(host.System, i.Code)!, i.Days)).ToList(), req.AutoReallot, ActorId, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogError(ex, "Agency acceptance window ({System}) not saved (is migration 0136 applied?)", host.System);
+            return this.Problem400(NotSaved);
+        }
+        if (missing is not null)
+            return this.Problem400($"The level {LevelRegistry.NameOf(missing)} was not found on this portal, so nothing was saved. Please reload the page and try again.");
         log.LogInformation("Agency acceptance window ({System}) saved by {UserId}: automatic re-allotment {Auto}, {Levels} level(s)", host.System, ActorId,
             req.AutoReallot?.ToString() ?? "unchanged", items.Count);
         return new MessageResponse("Agency acceptance window saved.");

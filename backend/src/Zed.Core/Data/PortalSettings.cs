@@ -14,6 +14,12 @@ public interface IPortalSettings
 
     /// <summary>Saves the value; null or blank removes the row (back to the configuration).</summary>
     Task SetAsync(string key, string? value, string userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): saves the value through <paramref name="via"/> (the executor of a transaction,
+    /// <see cref="ISqlExecutor.InTransactionAsync{T}"/>), so it is saved or undone with the rest of the work.
+    /// </summary>
+    Task SetAsync(ISqlExecutor via, string key, string? value, string userId, CancellationToken ct = default) => SetAsync(key, value, userId, ct);
 }
 
 public sealed class PortalSettings(ISqlExecutor db, ILogger<PortalSettings> log) : IPortalSettings
@@ -42,12 +48,14 @@ public sealed class PortalSettings(ISqlExecutor db, ILogger<PortalSettings> log)
         return c.Values.GetValueOrDefault(key);
     }
 
-    public async Task SetAsync(string key, string? value, string userId, CancellationToken ct = default)
+    public Task SetAsync(string key, string? value, string userId, CancellationToken ct = default) => SetAsync(db, key, value, userId, ct);
+
+    public async Task SetAsync(ISqlExecutor via, string key, string? value, string userId, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(value))
-            await db.ExecuteSqlAsync("DELETE FROM dbo.V4Settings WHERE SettingKey = @SettingKey;", new { SettingKey = key }, ct);
+            await via.ExecuteSqlAsync("DELETE FROM dbo.V4Settings WHERE SettingKey = @SettingKey;", new { SettingKey = key }, ct);
         else
-            await db.ExecuteSqlAsync(
+            await via.ExecuteSqlAsync(
                 "MERGE dbo.V4Settings AS t USING (SELECT @SettingKey AS SettingKey) AS s ON t.SettingKey = s.SettingKey " +
                 "WHEN MATCHED THEN UPDATE SET SettingValue = @SettingValue, UpdatedBy = @UpdatedBy, UpdatedOn = SYSUTCDATETIME() " +
                 "WHEN NOT MATCHED THEN INSERT (SettingKey, SettingValue, UpdatedBy) VALUES (@SettingKey, @SettingValue, @UpdatedBy);",
