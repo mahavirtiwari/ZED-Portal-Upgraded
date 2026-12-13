@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12583,
+  "count": 12587,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -56901,6 +56901,20 @@
       ]
     },
     {
+      "key": "staff.esgChecklist.error.partlyReset",
+      "standard": "ZED Certification uses the standard checklist again, but Surveillance was not reset: {error} Please reset again.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [
+        "error"
+      ],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
       "key": "staff.esgChecklist.error.partlySaved",
       "standard": "The checklist was saved for ZED Certification, but not for Surveillance: {error} Please save again.",
       "kind": "message",
@@ -64700,6 +64714,21 @@
       ]
     },
     {
+      "key": "staff.faceCheck.attempts.error",
+      "standard": "Please enter the selfies allowed per punch, from {min} to {max}.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [
+        "min",
+        "max"
+      ],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
       "key": "staff.faceCheck.attempts.help",
       "standard": "From {min} to {max}; default {def}.",
       "kind": "note",
@@ -64819,6 +64848,21 @@
       "page": "faceCheck",
       "pageName": "Face check",
       "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.threshold.error",
+      "standard": "Please enter a match threshold from {min} to {max}.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [
+        "min",
+        "max"
+      ],
       "files": [
         "staff/settings/face-check.ts"
       ]
@@ -110732,8 +110776,8 @@
       ]
     },
     {
-      "key": "staff.parameters.sub",
-      "standard": "The {level} questionnaire: each parameter, the NIC sectors it applies to, whether surveillance assesses it again. Requirements opens its questions.",
+      "key": "staff.parameters.surveillance.sub",
+      "standard": "The {level} surveillance questionnaire: each parameter and the NIC sectors it applies to. Which parameters surveillance assesses again is set in the ZED Certification questionnaire. Requirements opens its questions.",
       "kind": "note",
       "portal": "staff",
       "page": "parameters",
@@ -135920,6 +135964,20 @@
       ]
     },
     {
+      "key": "staff.sectorsAndCategories.sync.notSent.message",
+      "standard": "{message} Not sent to the other portals: set its type (Manufacturing or Services) first.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "sectorsAndCategories",
+      "pageName": "Sectors and categories",
+      "placeholders": [
+        "message"
+      ],
+      "files": [
+        "staff/masters/code-names.ts"
+      ]
+    },
+    {
       "key": "staff.sectorsAndCategories.sync.onlyOn.note",
       "standard": "Only on the {portal} portal (kept there): {codes}",
       "kind": "note",
@@ -148336,7 +148394,7 @@
     },
     {
       "key": "staff.technologyForm.added.toast",
-      "standard": "Sector saved.",
+      "standard": "Technology saved.",
       "kind": "message",
       "portal": "staff",
       "page": "technologyForm",
@@ -148393,6 +148451,18 @@
         "chosen",
         "total"
       ],
+      "files": [
+        "staff/masters/technology-form.ts"
+      ]
+    },
+    {
+      "key": "staff.technologyForm.code.comma.error",
+      "standard": "Technology Code cannot contain a comma.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "technologyForm",
+      "pageName": "Technology form",
+      "placeholders": [],
       "files": [
         "staff/masters/technology-form.ts"
       ]
@@ -154335,18 +154405,6 @@
     {
       "key": "staff.userManagement.error.noNeftList",
       "standard": "Please tick Financial Assistance and / or Handholding.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.error.noScreen",
-      "standard": "Please tick at least one screen for the Dashboard Admin.",
       "kind": "message",
       "portal": "staff",
       "page": "userManagement",

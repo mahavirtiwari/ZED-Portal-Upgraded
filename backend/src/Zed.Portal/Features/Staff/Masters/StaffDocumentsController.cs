@@ -243,12 +243,23 @@ public sealed class StaffDocumentsController(
         if (error is not null) return this.Problem400(error);
 
         var fileName = MasterUploads.NewFileName("Banner", type!.Extension);
-        await MasterUploads.SaveAsync(file!, StorageRoot, BannerFolder, fileName, ct);
+        var stored = await MasterUploads.SaveAsync(file!, StorageRoot, BannerFolder, fileName, ct);
         // The procedure prefixes https://loginzed.msme.gov.in/ and turns '\' into '/'.
-        await db.ExecuteProcAsync("SP_MASTER_INSERT_HOME_PAGE_SETTINGS",
-            new { FileName = BannerSetting, FilePath = BannerFolder.Replace('/', '\\') + "\\" + fileName }, ct);
+        try
+        {
+            await db.ExecuteProcAsync("SP_MASTER_INSERT_HOME_PAGE_SETTINGS",
+                new { FileName = BannerSetting, FilePath = BannerFolder.Replace('/', '\\') + "\\" + fileName }, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            // 2026-12-13 (Admin audit follow-up C5): the stored file is removed; the page keeps showing the banner it had.
+            log.LogError(ex, "Home page banner {FileName} not saved", fileName);
+            try { System.IO.File.Delete(stored); } catch (IOException) { }
+            return this.Problem400("The banner could not be saved (database error); the home page keeps its banner. Please try again.");
+        }
         log.LogInformation("Home page banner {FileName} saved by {Actor}", fileName, UserId);
-        return new MessageResponse("Document saved.");
+        // 2026-12-13 (Admin audit follow-up C5): it said "Document saved.".
+        return new MessageResponse("Banner saved. The home page shows it from now on.");
     }
 
     private async Task<IDictionary<string, object?>?> FindDocumentAsync(int id, CancellationToken ct) =>

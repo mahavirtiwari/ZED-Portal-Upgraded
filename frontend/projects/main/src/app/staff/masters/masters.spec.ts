@@ -472,7 +472,7 @@ describe('PageSettingsPage', () => {
     await settle(fixture);
     const req = http.expectOne('/api/staff/masters/page-settings/banner');
     expect(((req.request.body as FormData).get('file') as File).name).toBe('banner.png');
-    req.flush({ message: 'Document saved.' });
+    req.flush({ message: 'Banner saved. The home page shows it from now on.' });
     await settle(fixture);
     http.expectOne('/api/staff/masters/page-settings').flush({ hasBanner: true, fileName: 'Banner_2.png', updatedOn: null, imageUrl: '/api/staff/masters/page-settings/banner?v=2' });
     http.verify();
