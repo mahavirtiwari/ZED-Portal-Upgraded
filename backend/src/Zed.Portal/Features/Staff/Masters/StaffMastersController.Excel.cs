@@ -129,7 +129,7 @@ public sealed partial class StaffMastersController
 
     private static void CodeNameErrors(SheetRowContext row, string label, string nameColumn)
     {
-        if (ValidateCodeName(new CodeNameRequest(row.Cell(0), row.Cell(1)), label, row.Current?[1]).Error is { } error)
+        if (ValidateCodeName(new CodeNameRequest(row.Cell(0), row.Cell(1)), label).Error is { } error)
             row.Errors.Add(error.Replace($"{label} Code", "Code", StringComparison.Ordinal).Replace($"{label} Name", nameColumn, StringComparison.Ordinal));
     }
 

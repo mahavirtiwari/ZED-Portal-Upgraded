@@ -160,15 +160,16 @@ public sealed class MasterSheetsTests : IDisposable
     }
 
     [Fact]
-    public async Task Uploaded_names_and_technology_codes_follow_the_comma_and_length_rules()
+    public async Task Uploaded_names_keep_their_commas_and_technology_codes_follow_the_comma_and_length_rules()
     {
-        // 2026-12-13 (Admin audit follow-up): no comma in a new or renamed sector name; a new technology code without a comma, up to 50.
+        // 2026-12-13: a sector name may have a comma (the user: "The sector name will store with comma"); a new technology code
+        // without a comma, up to 50 (Admin audit follow-up).
         var admin = await Admin();
         var rows = (await (await admin.PostAsync("/api/staff/masters/sectors/excel/check", Xlsx(["Code", "Name", "Type"],
             Row("24", "Basic, metals", "Manufacturing"), Row("26", "Computer, electronic", "Manufacturing"), Row("10", "Food products", "Manufacturing")))).Content
             .ReadFromJsonAsync<JsonElement>()).GetProperty("rows");
-        Assert.Equal(["error", "error", "same"], rows.EnumerateArray().Select(x => x.GetProperty("result").GetString()));
-        Assert.Contains("comma", rows[0].GetProperty("errors")[0].GetString());
+        Assert.DoesNotContain("error", rows.EnumerateArray().Select(x => x.GetProperty("result").GetString()));
+        Assert.Equal("same", rows[2].GetProperty("result").GetString());
 
         var columns = StaffMastersController.TechnologySheet.Columns.Select(c => c.Name).ToList();
         rows = (await (await admin.PostAsync("/api/staff/masters/technologies/excel/check", Xlsx(columns,
