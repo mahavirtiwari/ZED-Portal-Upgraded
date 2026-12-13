@@ -67,6 +67,8 @@ export const SWITCHED_APIS: readonly { prefix: string; portals: readonly AdminPo
   // Links (contact, app stores): main only (2026-11-08: the Consultancy and Surveillance builds have no page that shows them).
   { prefix: '/api/staff/settings/links', portals: ['main'] },
   { prefix: '/api/staff/masters/parameters', portals: QUESTIONNAIRE_PORTALS },
+  // 2026-12-13 (Admin audit follow-up): the levels of the chosen portal's questionnaire ("parameters" matches only "parameters/...").
+  { prefix: '/api/staff/masters/parameter-levels', portals: QUESTIONNAIRE_PORTALS },
   { prefix: '/api/staff/questionnaire', portals: QUESTIONNAIRE_PORTALS },
   { prefix: '/api/staff/accounts', portals: ALL_PORTALS },
   { prefix: '/api/staff/fees', portals: ALL_PORTALS },

@@ -87,6 +87,14 @@ describe('One Admin: portal switch and calls to the chosen portal', () => {
     // A screen the Consultancy portal does not have stays on main.
     expect(portals.effective(['main', 'surveillance'])).toBe('main');
   });
+
+  it("sends the Parameters page's level list to the chosen portal (2026-12-13)", async () => {
+    portals.select('surveillance');
+    const call = firstValueFrom(http.get('/api/staff/masters/parameter-levels'));
+    await handOver('surveillance', 'surv-xsrf');
+    backend.expectOne('/surveillance/api/staff/masters/parameter-levels').flush([]);
+    expect(await call).toEqual([]);
+  });
 });
 
 @Component({

@@ -731,6 +731,30 @@ describe('CodeNamesPage (sectors)', () => {
     http.verify();
   });
 
+  it('does not claim the other portals saved a sector without its type (2026-12-13)', async () => {
+    const { fixture, http, el } = await setup(CodeNamesPage, { snapshot: { data: { kind: 'sectors' } } });
+    const on = (portal: string | null) => (r: { url: string; method: string; context: { get: (t: typeof ADMIN_PORTAL) => string | null } }) =>
+      r.method === 'GET' && r.url === '/api/staff/masters/sectors' && r.context.get(ADMIN_PORTAL) === portal;
+    const row = { id: 1, code: '12', name: 'Tobacco products', activity: null };
+    http.expectOne(on(null)).flush([row]);
+    http.expectOne(on('consultancy')).flush([{ ...row, id: 7 }]);
+    http.expectOne(on('surveillance')).flush([{ ...row, id: 9 }]);
+    await settle(fixture);
+    (el.querySelector('button[aria-label="Disable 12"]') as HTMLButtonElement).click();
+    await settle(fixture);
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/masters/sectors/1/disable').flush({ message: 'Sector 12 disabled.' });
+    await settle(fixture);
+    http.expectOne(on(null)).flush([{ ...row, disabled: true }]);
+    http.expectOne(on('consultancy')).flush([{ ...row, id: 7 }]);
+    http.expectOne(on('surveillance')).flush([{ ...row, id: 9 }]);
+    await settle(fixture);
+    const text = el.querySelector('.alert-success')!.textContent!;
+    expect(text).toContain('Sector 12 disabled. Not sent to the other portals: set its type (Manufacturing or Services) first.');
+    expect(text).not.toContain('Saved on all three portals');
+    http.expectNone((r) => r.method === 'POST' && (r.url.endsWith('/7/disable') || r.url.endsWith('/9/disable')));
+    http.verify();
+  });
+
   it('keeps the sectors the same on the consultancy and surveillance portals', async () => {
     const { fixture, http, el } = await setup(CodeNamesPage, { snapshot: { data: { kind: 'sectors' } } });
     const on = (portal: string | null) => (r: { url: string; method: string; context: { get: (t: typeof ADMIN_PORTAL) => string | null } }) =>
@@ -921,6 +945,36 @@ describe('ParametersPage', () => {
     expect([...el.querySelectorAll('.portal-switch .ps-tab')].map((b) => b.textContent!.trim())).toEqual(['ZED Certification', 'Consultancy', 'Surveillance']);
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).not.toContain('Surveillance');
     expect([...el.querySelectorAll('.seg button')].map((b) => b.textContent!.trim())).not.toContain('In surveillance');
+    ([...el.querySelectorAll('tbody button')].find((b) => b.textContent!.trim() === 'Edit') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(el.querySelector('#edit-inSurveillance')).toBeNull();
+    (el.querySelector('.modal form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/masters/parameters/Bronze/3');
+    expect(put.request.body.inSurveillance).toBeUndefined();
+    put.flush({ message: 'Parameter data updated.' });
+    await settle(fixture);
+    http.expectOne('/api/staff/masters/parameters/Bronze').flush([]);
+    http.verify();
+  });
+
+  it('shows the Surveillance questionnaire without the surveillance tick, which only ZED Certification keeps (2026-12-13)', async () => {
+    const surveillance = [{ provide: AdminPortalService, useValue: { enabled: true, effective: () => 'surveillance', select: () => undefined } }];
+    const { fixture, http, el } = await setup(ParametersPage, { snapshot: { paramMap: convertToParamMap({ sectionType: 'Bronze' }) } }, surveillance);
+    http.expectOne('/api/config').flush({ legacyPortalUrl: '' });
+    http.expectOne('/api/staff/masters/parameter-levels').flush([{ code: 'Bronze', name: 'Bronze', isEnabled: true }]);
+    // The surveillance portal's own sectors (its parameters are checked against them).
+    const sectors = http.expectOne('/api/staff/masters/sectors');
+    expect(sectors.request.context.get(ADMIN_PORTAL)).toBe('surveillance');
+    sectors.flush([{ id: 1, code: '24', name: 'Basic metals' }]);
+    http.expectOne('/api/staff/masters/parameters/Bronze').flush([
+      { id: 3, sectionType: 'Bronze', sectionCode: '1', sectionName: 'Leadership', description: '', inSurveillance: false },
+    ]);
+    await settle(fixture);
+    expect(el.querySelector('.page-sub')!.textContent).not.toContain('whether surveillance assesses it again');
+    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).not.toContain('Surveillance');
+    expect([...el.querySelectorAll('.seg button')].map((b) => b.textContent!.trim())).not.toContain('In surveillance');
+    expect([...el.querySelectorAll('.stat-label')].map((x) => x.textContent!.trim())).not.toContain('Assessed again in surveillance');
     ([...el.querySelectorAll('tbody button')].find((b) => b.textContent!.trim() === 'Edit') as HTMLButtonElement).click();
     await settle(fixture);
     expect(el.querySelector('#edit-inSurveillance')).toBeNull();

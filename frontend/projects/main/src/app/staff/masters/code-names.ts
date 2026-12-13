@@ -462,9 +462,13 @@ export class CodeNamesPage {
     return (this.others()[portal].rows ?? []).filter((r) => !mine.has(r.code.trim().toLowerCase())).map((r) => r.code.trim());
   }
 
-  /** Saves main's sector on the other portals that lack it or differ; returns what failed ("Consultancy: ..."). */
-  private async pushToOthers(code: string, name: string, activity: SectorActivity | null, disabled = false): Promise<string[]> {
-    if (!this.syncing() || !activity) return [];
+  /**
+   * Saves main's sector on the other portals that lack it or differ; returns what failed ("Consultancy: ..."). 2026-12-13
+   * (Admin audit follow-up): null when nothing was sent (a sector without its type), so the page does not say it was saved there.
+   */
+  private async pushToOthers(code: string, name: string, activity: SectorActivity | null, disabled = false): Promise<string[] | null> {
+    if (!this.syncing()) return [];
+    if (!activity) return null;
     const failed: string[] = [];
     for (const o of OTHER_PORTALS) {
       if (!this.others()[o.key].rows) {
@@ -505,8 +509,9 @@ export class CodeNamesPage {
     }
   }
 
-  private withOthers(message: string, failed: string[]): string {
+  private withOthers(message: string, failed: string[] | null): string {
     if (!this.syncing()) return message;
+    if (!failed) return t('staff.sectorsAndCategories.sync.notSent.message', '{message} Not sent to the other portals: set its type (Manufacturing or Services) first.', { message });
     return failed.length ? t('staff.sectorsAndCategories.sync.partly.message', '{message} Not saved on every portal: {failed}', { message, failed: failed.join('; ') })
       : t('staff.sectorsAndCategories.sync.allSaved.message', '{message} Saved on all three portals.', { message });
   }
@@ -526,7 +531,7 @@ export class CodeNamesPage {
           continue;
         }
         const f = await this.pushToOthers(row.code, row.name.trim(), row.activity, !!row.disabled);
-        if (f.length) failed.push(...f.map((x) => `${row.code} ${x}`));
+        if (f?.length) failed.push(...f.map((x) => `${row.code} ${x}`));
         else done++;
       }
       await this.loadOthers();

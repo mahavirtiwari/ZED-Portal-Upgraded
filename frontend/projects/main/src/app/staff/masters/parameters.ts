@@ -40,7 +40,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
           ? ('The {level} handholding questionnaire of Consultancy: each parameter and the NIC sectors it applies to. It started as a copy of the ZED Certification questionnaire and is edited separately. Requirements opens its questions.' | t: 'staff.parameters.consultancy.sub' : { level: levelName() })
           : onMain
           ? ('The {level} questionnaire: each parameter, the NIC sectors it applies to and whether surveillance assesses it again. Consultancy has its own questionnaire. Requirements opens its questions.' | t: 'staff.parameters.main.sub' : { level: levelName() })
-          : ('The {level} questionnaire: each parameter, the NIC sectors it applies to, whether surveillance assesses it again. Requirements opens its questions.' | t: 'staff.parameters.sub' : { level: levelName() }) }}</p>
+          : ('The {level} surveillance questionnaire: each parameter and the NIC sectors it applies to. Which parameters surveillance assesses again is set in the ZED Certification questionnaire. Requirements opens its questions.' | t: 'staff.parameters.surveillance.sub' : { level: levelName() }) }}</p>
       </div>
       <div class="page-actions">
         <span class="xl-group"><span class="xl-group-label">{{ 'Parameters' | t: 'staff.parameters.excel.parameters.label' }}</span>
@@ -70,7 +70,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
 
     <div class="param-stats">
       <div class="stat"><span class="stat-value">{{ stats().total }}</span><span class="stat-label">{{ 'Parameters' | t: 'staff.parameters.count.total' }}</span></div>
-      @if (!onConsultancy) {
+      @if (keepsSurveillance) {
         <div class="stat"><span class="stat-value">{{ stats().surveillance }}</span><span class="stat-label">{{ 'Assessed again in surveillance' | t: 'staff.parameters.count.surveillance' }}</span></div>
       }
       <div class="stat"><span class="stat-value">{{ stats().sectorSpecific }}</span><span class="stat-label">{{ 'Limited to NIC sectors' | t: 'staff.parameters.count.sectors' }}</span></div>
@@ -102,7 +102,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
             <col style="width: 84px" />
             <col />
             <col style="width: 170px" />
-            @if (!onConsultancy) { <col style="width: 116px" /> }
+            @if (keepsSurveillance) { <col style="width: 116px" /> }
             <col style="width: 290px" />
           </colgroup>
           <thead>
@@ -110,7 +110,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
               <th class="text-center">{{ 'Code' | t: 'staff.parameters.column.code' }}</th>
               <th>{{ 'Parameter' | t: 'staff.parameters.column.parameter' }}</th>
               <th>{{ 'NIC Sectors' | t: 'staff.parameters.column.sectors' }}</th>
-              @if (!onConsultancy) { <th class="text-center">{{ 'Surveillance' | t: 'staff.parameters.column.surveillance' }}</th> }
+              @if (keepsSurveillance) { <th class="text-center">{{ 'Surveillance' | t: 'staff.parameters.column.surveillance' }}</th> }
               <th class="text-center">{{ 'Actions' | t: 'staff.parameters.column.actions' }}</th>
             </tr>
           </thead>
@@ -137,7 +137,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
                     <span class="muted all-sectors">{{ 'All sectors' | t: 'staff.parameters.row.allSectors.label' }}</span>
                   }
                 </td>
-                @if (!onConsultancy) {
+                @if (keepsSurveillance) {
                   <td class="text-center" [attr.data-label]="'Surveillance' | t: 'staff.parameters.column.surveillance'">
                     <span class="status-badge" [class.is-success]="s.inSurveillance" [class.is-inactive]="!s.inSurveillance">{{ s.inSurveillance ? ('Yes' | t: 'staff.parameters.row.yes.label') : ('No' | t: 'staff.parameters.row.no.label') }}</span>
                   </td>
@@ -153,7 +153,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
                 </td>
               </tr>
             } @empty {
-              <tr class="empty-row"><td [attr.colspan]="onConsultancy ? 4 : 5" style="padding: 0"><div class="no-data">{{ pager.search() || filter() !== 'all' ? ('No parameter matches the search' | t: 'staff.parameters.noMatch.empty') : ('No Data' | t: 'staff.parameters.empty') }}</div></td></tr>
+              <tr class="empty-row"><td [attr.colspan]="keepsSurveillance ? 5 : 4" style="padding: 0"><div class="no-data">{{ pager.search() || filter() !== 'all' ? ('No parameter matches the search' | t: 'staff.parameters.noMatch.empty') : ('No Data' | t: 'staff.parameters.empty') }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -204,7 +204,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
                     <zed-multi-select inputId="nicSectors" [label]="'NIC Sectors' | t: 'staff.parameters.form.sectors.label'" [options]="sectorOptions()" [(value)]="nicSectors" />
                     <small class="muted d-block mt-1">{{ 'None chosen: the parameter applies to every sector.' | t: 'staff.parameters.addDialog.sectors.note' }}</small>
                   </div>
-                  @if (!onConsultancy) {
+                  @if (keepsSurveillance) {
                     <span class="label-like">{{ 'Surveillance' | t: 'staff.parameters.form.surveillance.label' }}</span>
                     <div class="form-check">
                       <input id="inSurveillance" name="inSurveillance" type="checkbox" class="form-check-input" [(ngModel)]="inSurveillance" />
@@ -253,7 +253,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
                     <zed-multi-select inputId="edit-nicSectors" [label]="'NIC Sectors' | t: 'staff.parameters.form.sectors.label'" [options]="sectorOptions()" [(value)]="e.nicSectors" />
                     <small class="muted d-block mt-1">{{ 'None chosen: every sector.' | t: 'staff.parameters.editDialog.sectors.note' }}</small>
                   </div>
-                  @if (!onConsultancy) {
+                  @if (keepsSurveillance) {
                     <span class="label-like">{{ 'Surveillance' | t: 'staff.parameters.form.surveillance.label' }}</span>
                     <div class="form-check">
                       <input id="edit-inSurveillance" name="editInSurveillance" type="checkbox" class="form-check-input" [(ngModel)]="e.inSurveillance" />
@@ -354,7 +354,7 @@ export class ParametersPage {
   private readonly rows = signal<Parameter[]>([]);
   protected readonly filters = computed((): readonly { key: ParameterFilter; label: string }[] => [
     { key: 'all', label: t('staff.parameters.filter.all', 'All') },
-    ...(this.onConsultancy ? [] : [
+    ...(!this.keepsSurveillance ? [] : [
       { key: 'surveillance' as const, label: t('staff.parameters.filter.surveillance', 'In surveillance') },
       { key: 'notSurveillance' as const, label: t('staff.parameters.filter.notSurveillance', 'Not in surveillance') },
     ]),
@@ -383,6 +383,12 @@ export class ParametersPage {
   protected readonly showPdfs = signal(false);
   /** Consultancy's own questionnaire (migration 0113): no surveillance there. */
   protected readonly onConsultancy = this.portal === 'consultancy';
+  /**
+   * 2026-12-13 (Admin audit follow-up): "Assessed again in surveillance" (Sections.SurveMandatories) is kept in ZED Certification's
+   * questionnaire only (the surveillance payment copies those parameters); ZED_SURVEILLANCE has no such column and the server does
+   * not save it there, so the tick, column, count and filters are shown on ZED Certification only.
+   */
+  protected readonly keepsSurveillance = this.onMain;
   protected readonly expanded = signal<ReadonlySet<number>>(new Set());
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
@@ -401,7 +407,8 @@ export class ParametersPage {
   constructor() {
     inject(ClientConfigService).get().then((c) => this.legacyUrl.set(c.legacyPortalUrl)).catch(() => undefined);
     firstValueFrom(this.api.parameterLevels()).then((l) => this.levels.set(l)).catch(() => undefined);
-    firstValueFrom(this.api.list('sectors'))
+    // 2026-12-13 (Admin audit follow-up): the chosen portal's sectors (its parameters are checked against its own Sectors master).
+    firstValueFrom(this.api.list('sectors', this.onMain ? undefined : this.portal))
       // 2026-11-16: a disabled sector is not offered (a parameter that has it keeps it).
       .then((list) => this.sectorOptions.set(list.filter((s) => !s.disabled).map((s) => ({ value: s.code, label: `${s.code} - ${s.name}` }))))
       .catch(() => undefined);
@@ -503,7 +510,7 @@ export class ParametersPage {
     }
     this.saving.set(true);
     try {
-      this.success.set((await firstValueFrom(this.api.addParameter(this.sectionType(), this.code.trim(), this.name.trim(), this.description, this.nicSectors, this.onConsultancy ? undefined : this.inSurveillance, this.shownAs.trim()))).message);
+      this.success.set((await firstValueFrom(this.api.addParameter(this.sectionType(), this.code.trim(), this.name.trim(), this.description, this.nicSectors, this.keepsSurveillance ? this.inSurveillance : undefined, this.shownAs.trim()))).message);
       this.adding.set(false);
       await this.load();
     } catch (err) {
@@ -549,7 +556,7 @@ export class ParametersPage {
     }
     this.saving.set(true);
     try {
-      this.success.set((await firstValueFrom(this.api.updateParameter(this.sectionType(), e.id, e.sectionName.trim(), e.description, e.nicSectors, this.onConsultancy ? undefined : e.inSurveillance, e.shownAs.trim()))).message);
+      this.success.set((await firstValueFrom(this.api.updateParameter(this.sectionType(), e.id, e.sectionName.trim(), e.description, e.nicSectors, this.keepsSurveillance ? e.inSurveillance : undefined, e.shownAs.trim()))).message);
       this.editing.set(null);
       await this.load();
     } catch (err) {
