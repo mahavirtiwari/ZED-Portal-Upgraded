@@ -784,7 +784,9 @@ public sealed class ConsultancyStaffTests : IDisposable
         milestone = new { OrderMilestone = (int?)2, DueMilestone = 2, Payments = 0 };
         var r = await master.PostAsJsonAsync("/api/staff/dashboard/failed-transactions/update-payment", update);
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Contains(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+        var proc = Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+        // 2026-12-13 (Admin audit): the procedure records the payment only for RoleId 10; a Master Admin's update did nothing.
+        Assert.Equal("10", FakeSql.Arg(proc.Args, "RoleId"));
         Assert.Contains(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.Consultancy.ConsultancyParameters.RemoveSql);
         await Task.Delay(200);
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("SP_API_FINANCE", StringComparison.Ordinal));

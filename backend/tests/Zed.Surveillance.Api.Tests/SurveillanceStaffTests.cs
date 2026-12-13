@@ -216,7 +216,9 @@ public sealed class SurveillanceStaffTests : IDisposable
             bankRefNumber = "B1", paymentReceivedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), paymentRemarks = "Bank confirmed",
         });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Contains(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+        var update = Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+        // 2026-12-13 (Admin audit): the procedure records the payment only for RoleId 10; a Master Admin's update did nothing.
+        Assert.Equal("10", FakeSql.Arg(update.Args, "RoleId"));
         // As after a gateway payment (SurveillancePaymentCompletion): ZED-X's flags, questionnaire and minimum parameters.
         var paid = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.LevelSurveillance.PaidSql);
         Assert.Equal(("ZEDMSME1", "ZEDX"), (FakeSql.Arg(paid.Args, "ZedId"), FakeSql.Arg(paid.Args, "Certification")));

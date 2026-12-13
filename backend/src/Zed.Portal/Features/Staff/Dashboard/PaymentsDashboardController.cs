@@ -388,7 +388,10 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
             // The procedure adds 5h30 ("incoming UTC date to IST"), as the AngularJS page sent the date picker's
             // local midnight in UTC. Send the same instant so the stored date is the day that was picked.
             PaymentReceivedDate = date.ToDateTime(TimeOnly.MinValue).AddMinutes(-330),
-            Userid = UserId, RoleId = RoleId.ToString(), Certification = cert, PaymentRemarks = req.PaymentRemarks!.Trim(),
+            // 2026-12-13 (Admin audit): the procedure records the payment only for @RoleId = 10 (on all three databases); a Master
+            // Admin (7) got "Payment status updated." with nothing updated (and, on main, the paid steps ran on an unpaid case). Who
+            // may update is decided above (StaffRoles, MayUseFailedTransactions); the procedure gets its own gate value.
+            Userid = UserId, RoleId = ((int)UserRole.SuperAdmin).ToString(CultureInfo.InvariantCulture), Certification = cert, PaymentRemarks = req.PaymentRemarks!.Trim(),
             TrackingId = req.TrackingId, GstNumber = gst,
         }, ct);
         log.LogWarning("{UserId} manually marked payment {TransactionId} of {ZedId}/{Certification} as successful",
