@@ -335,8 +335,15 @@ public sealed class FinancialDashboardTests : IDisposable
     [Fact]
     public async Task The_admin_reads_and_saves_the_settings_and_others_cannot()
     {
+        // 2026-12-13 (Admin audit follow-up): the five values in one transaction (SettingKey0..4 / SettingValue0..4).
         var saved = new List<(string Key, string? Value)>();
-        _host.Sql.Executes["MERGE dbo.V4Settings"] = (_, args) => { saved.Add((FakeSql.Arg(args, "SettingKey")!, FakeSql.Arg(args, "SettingValue"))); return 1; };
+        var batches = 0;
+        _host.Sql.Executes["SET XACT_ABORT ON; BEGIN TRANSACTION; MERGE dbo.V4Settings"] = (_, args) =>
+        {
+            batches++;
+            for (var i = 0; FakeSql.Arg(args, $"SettingKey{i}") is { } key; i++) saved.Add((key, FakeSql.Arg(args, $"SettingValue{i}")));
+            return 5;
+        };
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var json = JsonDocument.Parse(await admin.GetStringAsync(Url + "/settings")).RootElement;
         var modules = json.GetProperty("modules").EnumerateArray().ToList();
@@ -349,6 +356,14 @@ public sealed class FinancialDashboardTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Contains(saved, x => x.Key == ModulesKey && x.Value!.Contains("FA paid"));
         Assert.Contains((UnitKey, Crore), saved);
+        Assert.Equal((1, 5), (batches, saved.Count));
+
+        // A database error: a clear refusal, not a 500.
+        _host.Sql.Executes["SET XACT_ABORT ON; BEGIN TRANSACTION; MERGE dbo.V4Settings"] = (_, _) => throw new TestDbException("Deadlock");
+        var failed = await admin.PutAsJsonAsync(Url + "/settings", new { modules = new[] { new { key = Fa, on = true, label = "FA paid", amounts = new[] { Paid } } },
+            panels = new[] { CardTotal }, unit = Crore, period = PreviousFy, paidWhen = WhenReference });
+        Assert.Equal(HttpStatusCode.BadRequest, failed.StatusCode);
+        Assert.Contains("nothing was changed", await failed.ProblemTitle());
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(Url + "/settings", new { modules = Array.Empty<object>(), panels = Array.Empty<string>(),
             unit = "dollars", period = CurrentFy, paidWhen = WhenStatus })).StatusCode);
 
@@ -600,4 +615,6 @@ public sealed class FinancialDashboardTests : IDisposable
         Assert.DoesNotContain(FinancialDashboardAccess.SubRole, JsonDocument.Parse(await client.GetStringAsync("/api/auth/me")).RootElement.ToString());
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url)).StatusCode);
     }
+
+    private sealed class TestDbException(string message) : System.Data.Common.DbException(message);
 }

@@ -361,6 +361,22 @@ public sealed class FeesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_cleared_additional_share_box_is_no_additional_share()
+    {
+        // 2026-12-13 (Admin audit follow-up): "0 if none" — a cleared box comes as null and was refused with "category 4".
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var r = await admin.PostAsync("/api/staff/fees/Micro/add", new StringContent(
+            "{\"certification\":\"Gold\",\"assessmentFee\":10000,\"generalShare\":80,\"additionalShares\":{\"4\":null,\"5\":10}}", System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var batch = Assert.Single(Inserts());
+        var n = System.Text.RegularExpressions.Regex.Matches(batch.Name, "INSERT INTO AssessmentFee").Count;
+        var shares = Enumerable.Range(0, n).Select(i => (Cat: FakeSql.Arg(batch.Args, $"SpecialCategory{i}"), Share: Dec(batch.Args, $"SubsidyPercentage{i}"))).ToList();
+        Assert.Contains(shares, s => s.Cat == "4");
+        Assert.All(shares.Where(s => s.Cat == "4"), s => Assert.Equal(80m, s.Share));
+        Assert.All(shares.Where(s => s.Cat == "5"), s => Assert.Equal(90m, s.Share));
+    }
+
+    [Fact]
     public async Task Rejected_units_get_one_row_at_the_full_fee()
     {
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
@@ -373,7 +389,9 @@ public sealed class FeesTests : IDisposable
     }
 
     [Theory]
-    [InlineData("{\"certification\":\"Gold\",\"assessmentFee\":10000,\"generalShare\":95,\"additionalShares\":{\"1\":10}}", "The subsidy of category 1 would be 105%: it must be at most 100%.")]
+    // 2026-12-13 (Admin audit follow-up): the category by its name.
+    [InlineData("{\"certification\":\"Gold\",\"assessmentFee\":10000,\"generalShare\":95,\"additionalShares\":{\"1\":10}}", "The subsidy of SC-owned would be 105%: it must be at most 100%.")]
+    [InlineData("{\"certification\":\"Gold\",\"assessmentFee\":10000,\"generalShare\":80,\"additionalShares\":{\"4\":10.555}}", "The additional share of Aspirational district can have at most 2 decimals.")]
     [InlineData("{\"certification\":\"Gold\",\"assessmentFee\":1000,\"reward\":2000,\"generalShare\":80}", "The joining reward cannot be more than the fee with GST.")]
     [InlineData("{\"certification\":\"Platinum\",\"assessmentFee\":1000,\"generalShare\":80}", "Please select a valid certification level.")]
     [InlineData("{\"certification\":\"Gold\",\"generalShare\":80}", "Please enter the fee.")]
@@ -518,7 +536,9 @@ public sealed class FeesTests : IDisposable
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/staff/fees/joining-reward")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync("/api/staff/fees/joining-reward", new { enabled = false })).StatusCode);
         }
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal));
+        // 2026-12-13: the sign-in stores the Dashboards panel's start once (DashboardTypeAccess), not a switch write.
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal)
+            && FakeSql.Arg(c.Args, "SettingKey") != Zed.Portal.Features.Staff.Users.DashboardTypeAccess.Setting);
     }
 
     [Fact]

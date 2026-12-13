@@ -228,7 +228,7 @@ public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host,
         var namer = await Tat.CaseStatusNames.LoadAsync(texts, ct);
         var flows = LevelFlows.Flows.Select(f => new FlowChoices(f, LevelFlows.Label(f),
             levelFlows.Where(l => l.Value == f).Select(l => LevelRegistry.NameOf(l.Key)).ToList(), ExpenditureCountRules.CertifiedCode(f),
-            f is LevelFlows.DesktopOnsite or LevelFlows.DesktopRemote,
+            ExpenditureCountRules.HasDesktopStep(f),
             ExpenditureCountRules.CaseFlowCodes(f).Select(c => new StatusOption(c, namer.Name(c, f))).ToList())).ToList();
         var surveillance = Tat.TatCatalog.Surveillance
             .Where(p => p.IsStatus && int.TryParse(p.Code, NumberStyles.None, CultureInfo.InvariantCulture, out var c) && ExpenditureCountRules.SurveillanceCodes.Contains(c))

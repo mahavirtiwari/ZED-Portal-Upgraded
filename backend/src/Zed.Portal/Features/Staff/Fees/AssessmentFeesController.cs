@@ -616,12 +616,14 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
             var additional = 0m;
             if (category != 0)
             {
-                var value = req.AdditionalShares is { } a && a.TryGetValue(category, out var v) ? v : 0m;
-                if (ShareError(value, $"additional share of category {category}") is { } addError) return (null, addError);
-                additional = value!.Value;
+                // 2026-12-13 (Admin audit follow-up): a cleared box ("0 if none") comes as null: no additional share, as the
+                // placeholder says; the messages name the category, not its number.
+                var value = (req.AdditionalShares is { } a && a.TryGetValue(category, out var v) ? v : null) ?? 0m;
+                if (ShareError(value, $"additional share of {CategoryName(category)}") is { } addError) return (null, addError);
+                additional = value;
             }
             var share = req.GeneralShare!.Value + additional;
-            if (share > 100) return (null, $"The subsidy of category {category} would be {share:0.##}%: it must be at most 100%.");
+            if (share > 100) return (null, $"The subsidy of {CategoryName(category)} would be {share:0.##}%: it must be at most 100%.");
             foreach (var level in levels!)
                 foreach (var coupon in new decimal?[] { null, reward })
                 {
@@ -892,6 +894,10 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
         return (result, null);
     }
 
+
+    /// <summary>A category's name in messages: General, or the special category's name (SC-owned, LWE district, …).</summary>
+    private static string CategoryName(int category) =>
+        category == 0 ? "General" : SubsidySwitchController.Categories.TryGetValue(category, out var name) ? name : $"category {category}";
 
     private static string? ShareError(decimal? value, string label)
     {

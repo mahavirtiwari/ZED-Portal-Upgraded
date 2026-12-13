@@ -266,15 +266,17 @@ public static class FinancialDashboardSettings
         return (new FinSettings(modules, Panels.Where(req.Panels.Contains).ToList(), req.Unit!, req.Period!, req.PaidWhen!), null);
     }
 
-    public static async Task SaveAsync(IPortalSettings settings, FinSettings s, string userId, CancellationToken ct)
-    {
-        await settings.SetAsync(ModulesKey, Serialise(s.Modules), userId, ct);
-        // Nothing ticked is stored as "none" (an empty value would remove the row: back to every panel).
-        await settings.SetAsync(PanelsKey, s.Panels.Count == 0 ? "none" : string.Join(',', s.Panels), userId, ct);
-        await settings.SetAsync(UnitKey, s.Unit, userId, ct);
-        await settings.SetAsync(PeriodKey, s.Period, userId, ct);
-        await settings.SetAsync(PaidWhenKey, s.PaidWhen, userId, ct);
-    }
+    /// <summary>2026-12-13 (Admin audit follow-up): the five values in one transaction (all or none), no longer five separate writes.</summary>
+    public static Task SaveAsync(IPortalSettings settings, FinSettings s, string userId, CancellationToken ct) =>
+        settings.SetManyAsync(
+        [
+            new(ModulesKey, Serialise(s.Modules)),
+            // Nothing ticked is stored as "none" (an empty value would remove the row: back to every panel).
+            new(PanelsKey, s.Panels.Count == 0 ? "none" : string.Join(',', s.Panels)),
+            new(UnitKey, s.Unit),
+            new(PeriodKey, s.Period),
+            new(PaidWhenKey, s.PaidWhen),
+        ], userId, ct);
 
     /// <summary>The first year of the financial year a date falls in (April to March).</summary>
     public static int FyOf(DateTime d) => d.Month >= 4 ? d.Year : d.Year - 1;

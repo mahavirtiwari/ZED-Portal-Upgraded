@@ -134,7 +134,17 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
         var catalogue = await CatalogueAsync(ct);
         var (s, problem) = Validate(catalogue, req);
         if (s is null) return this.Problem400(problem!);
-        await SaveAsync(portalSettings, s, ActorId, ct);
+        try
+        {
+            await SaveAsync(portalSettings, s, ActorId, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            // 2026-12-13 (Admin audit follow-up): a clear answer, not a generic 500; the transaction saved nothing.
+            log.LogError(ex, "Financial dashboard settings not saved by {UserId}", ActorId);
+            return this.Problem400("The financial dashboard settings could not be saved (database error); nothing was changed. " +
+                "Please try again, or report it with the time.");
+        }
         log.LogInformation("Financial dashboard settings saved by {UserId}: {On} of {Count} modules on, {Panels} panels, unit {Unit}, period {Period}, paid when {PaidWhen}",
             ActorId, s.Modules.Count(m => m.On), s.Modules.Count, s.Panels.Count, s.Unit, s.Period, s.PaidWhen);
         return new MessageResponse("Financial dashboard settings saved.");

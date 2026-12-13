@@ -61,6 +61,9 @@ public sealed record ExpenditureCountRules
     public static IReadOnlyList<int> CaseFlowCodes(string flow) =>
         Tat.CaseStatusNames.CodesOf(flow).Where(c => c > 1 && !Rejections.Contains(c)).ToList();
 
+    /// <summary>The flow has a desktop step before its remote / onsite one (the page offers "after the desktop assessment" only then).</summary>
+    public static bool HasDesktopStep(string flow) => flow is LevelFlows.DesktopOnsite or LevelFlows.DesktopRemote;
+
     /// <summary>The flow's certified status (6 for Desktop only, else 16).</summary>
     public static int CertifiedCode(string flow) => flow == LevelFlows.Desktop ? 6 : 16;
 
@@ -100,6 +103,9 @@ public sealed record ExpenditureCountRules
         {
             if (!LevelFlows.Flows.Contains(flow)) return "Unknown assessment flow.";
             if (!RejectOptions.Contains(r)) return $"{LevelFlows.Label(flow)}: please choose when a rejection counts.";
+            // 2026-12-13 (Admin audit follow-up): as the page, "after the desktop assessment" only for a flow with a desktop step.
+            if (r == RejectDesktop && !HasDesktopStep(flow))
+                return $"{LevelFlows.Label(flow)}: it has no desktop step; please choose after the last step or any rejection.";
             if (r != RejectLast) rejected[flow] = r;
         }
         if (input.SurveillanceAt is { } s && s is not (6 or 16) && !SurveillanceCodes.Contains(s)) return "Please choose a surveillance status.";
@@ -127,6 +133,10 @@ public sealed record ExpenditureCountRules
         try
         {
             var r = JsonSerializer.Deserialize<ExpenditureCountRules>(stored, Json);
+            // 2026-12-13: a stored "desktop" of a flow without a desktop step (saved before the check) reads as the standard rule,
+            // without dropping the rest of the setting.
+            if (r?.Rejected is { } stale && stale.Any(x => x.Value == RejectDesktop && !HasDesktopStep(x.Key)))
+                r = r with { Rejected = stale.Where(x => x.Value != RejectDesktop || HasDesktopStep(x.Key)).ToDictionary(x => x.Key, x => x.Value) };
             return r is null || Problem(r, out var clean) is not null ? Defaults : clean;
         }
         catch (JsonException)

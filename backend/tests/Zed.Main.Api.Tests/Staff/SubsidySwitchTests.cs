@@ -16,7 +16,7 @@ public sealed class SubsidySwitchTests : IDisposable
     public void Dispose() => _host.Dispose();
 
     private List<(string Name, object? Args)> Switches() =>
-        _host.Sql.Calls.Where(c => c.Name.StartsWith("UPDATE ", StringComparison.Ordinal) && c.Name.Contains(".dbo.AssessmentFee SET SubsidyOff", StringComparison.Ordinal)).ToList();
+        _host.Sql.Calls.Where(c => c.Name.Contains(".dbo.AssessmentFee SET SubsidyOff", StringComparison.Ordinal)).ToList();
 
     [Fact]
     public async Task Only_the_admin_switches_a_subsidy()
@@ -43,8 +43,13 @@ public sealed class SubsidySwitchTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal("The LWE district subsidy is switched off on ZED Certification, Handholding and Surveillance.",
             (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        // 2026-12-13 (Admin audit follow-up): the three databases in one transaction.
         var calls = Switches();
-        Assert.Equal(["ZEDCS_V2_LIVE", "ZED_CONSULTANT", "ZED_SURVEILLANCE"], calls.Select(c => c.Name.Split(' ')[1].Split('.')[0]));
+        var batch = Assert.Single(calls).Name;
+        Assert.Equal(SubsidySwitchController.AllSql, batch);
+        Assert.StartsWith("SET XACT_ABORT ON; BEGIN TRANSACTION;", batch);
+        Assert.Equal(["ZEDCS_V2_LIVE", "ZED_CONSULTANT", "ZED_SURVEILLANCE"],
+            batch.Split("UPDATE ")[1..].Select(u => u.Split('.')[0]));
         Assert.All(calls, c =>
         {
             Assert.Equal("5", FakeSql.Arg(c.Args, "Category"));
@@ -71,4 +76,22 @@ public sealed class SubsidySwitchTests : IDisposable
         Assert.Equal(5, off.GetProperty("category").GetInt32());
         Assert.Equal("Scheme closed", off.GetProperty("reason").GetString());
     }
+
+    [Fact]
+    public async Task A_portal_left_unchanged_is_named_and_not_a_success()
+    {
+        // 2026-12-13 (Admin audit follow-up): the batch fails (here: Surveillance's table refuses), each database is tried on its
+        // own, and the answer is a refusal naming the portal, without claiming the cause.
+        _host.Sql.Procs[SubsidySwitchController.AllSql] = _ => throw new TestDbException("Invalid column name 'SubsidyOff'.");
+        _host.Sql.Procs[SubsidySwitchController.SwitchSql("ZED_SURVEILLANCE")] = _ => throw new TestDbException("Invalid column name 'SubsidyOff'.");
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var r = await client.PutAsJsonAsync(Url + "/5", new { off = true, reason = "Closed" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var title = await r.ProblemTitle();
+        Assert.StartsWith("The LWE district subsidy is switched off on ZED Certification and Handholding only: it could not be changed on Surveillance", title);
+        Assert.Contains("the portals now differ", title);
+        Assert.Equal(4, Switches().Count);
+    }
+
+    private sealed class TestDbException(string message) : System.Data.Common.DbException(message);
 }

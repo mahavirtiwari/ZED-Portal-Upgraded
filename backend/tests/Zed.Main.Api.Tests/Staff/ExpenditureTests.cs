@@ -139,6 +139,13 @@ public sealed class ExpenditureTests : IDisposable
         Assert.NotNull(ExpenditureCountRules.Problem(input with { Completed = new() { ["DesktopOnsite"] = 4 } }, out _));   // not a status of that flow
         Assert.NotNull(ExpenditureCountRules.Problem(input with { Milestone = "later" }, out _));
         Assert.Null(ExpenditureCountRules.Parse("{not json").ReachedCodes("DesktopOnsite"));
+        // 2026-12-13 (Admin audit follow-up): "after the desktop assessment" only for a flow with a desktop step, as the page.
+        Assert.Contains("no desktop step", ExpenditureCountRules.Problem(input with { Rejected = new() { ["Onsite"] = ExpenditureCountRules.RejectDesktop } }, out _));
+        Assert.Contains("no desktop step", ExpenditureCountRules.Problem(input with { Rejected = new() { ["Desktop"] = ExpenditureCountRules.RejectDesktop } }, out _));
+        Assert.Null(ExpenditureCountRules.Problem(input with { Rejected = new() { ["DesktopRemote"] = ExpenditureCountRules.RejectDesktop } }, out _));
+        // One stored before the check reads as the standard rule for that flow, the rest of the setting kept.
+        var stale = ExpenditureCountRules.Parse((input with { Rejected = new() { ["Onsite"] = ExpenditureCountRules.RejectDesktop } }).Serialize());
+        Assert.Equal((ExpenditureCountRules.RejectLast, ExpenditureCountRules.OwnPaid), (stale.RejectedOf("Onsite"), stale.Milestone));
     }
 
     [Fact]
