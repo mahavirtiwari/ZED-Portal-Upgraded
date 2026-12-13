@@ -88,6 +88,8 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
     {
         (int)UserRole.SuperAdmin => DashboardScreens.Has(user, PortalSystem.Main, DashboardScreens.IncentivesDashboard),
         (int)UserRole.Ministry or (int)UserRole.StateCoordinator => !user.IsSubUser && user.HasSubRole(DashboardTypeAccess.IncentivesSubRole),
+        // 2026-12-13 (code review): the Incentives Master Admin and its Operation Admins only, not the main Master Admin.
+        (int)UserRole.MasterAdmin => IncentivesAdmins.Is(user),
         _ => true,
     };
 

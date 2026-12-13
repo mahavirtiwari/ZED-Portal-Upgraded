@@ -89,27 +89,35 @@ public static class PoLimits
         " GROUP BY LTRIM(RTRIM(C.CertificationBodyUserId)), C.Certification;";
 
     /// <summary>The PO status of every party and level with a PO (filtered by party and level when given).</summary>
-    public static async Task<List<PoLevelStatus>> StatusAsync(ISqlExecutor db, PortalHost host, string? partyId, string? level, ILogger log, CancellationToken ct)
+    public static async Task<List<PoLevelStatus>> StatusAsync(ISqlExecutor db, PortalHost host, string? partyId, string? level, ILogger log, CancellationToken ct) =>
+        (await ReadStatusAsync(db, host, partyId, level, log, ct)).Rows;
+
+    /// <summary>
+    /// <see cref="StatusAsync"/> with whether the purchase orders could be read at all. 2026-12-13 (code review): a failed read is not
+    /// "no purchase orders": while the Admin's rule is on, the allotment then says the POs could not be checked, not that a party has none.
+    /// </summary>
+    public static async Task<(List<PoLevelStatus> Rows, bool Failed)> ReadStatusAsync(ISqlExecutor db, PortalHost host, string? partyId, string? level,
+        ILogger log, CancellationToken ct)
     {
-        if (host.System == PortalSystem.Surveillance) return [];
+        if (host.System == PortalSystem.Surveillance) return ([], false);
         await ExpenditureSweep.RunAsync(db, host, log, ct);
         var args = new { PartyId = partyId, Level = level };
         var consultancy = host.System == PortalSystem.Consultancy;
         try
         {
             var totals = await db.QuerySqlAsync<TotalRow>(TotalsSql, args, ct);
-            if (totals.Count == 0) return [];
+            if (totals.Count == 0) return ([], false);
             var used = await db.QuerySqlAsync<CountRow>(consultancy ? ConsultancyUsedSql : MainUsedSql, args, ct);
             var open = await db.QuerySqlAsync<CountRow>(consultancy ? ConsultancyInProgressSql : MainInProgressSql, args, ct);
             int Of(IEnumerable<CountRow> rows, TotalRow t) =>
                 rows.Where(r => Expenditure.Same(r.PartyId, t.PartyId) && Expenditure.Same(r.Level, t.Level)).Sum(r => r.Cases);
-            return totals.Where(t => !string.IsNullOrWhiteSpace(t.PartyId) && !string.IsNullOrWhiteSpace(t.Level))
-                .Select(t => new PoLevelStatus(t.PartyId!.Trim(), t.Level!.Trim(), t.Cases, Of(used, t), Of(open, t), t.FirstPo)).ToList();
+            return (totals.Where(t => !string.IsNullOrWhiteSpace(t.PartyId) && !string.IsNullOrWhiteSpace(t.Level))
+                .Select(t => new PoLevelStatus(t.PartyId!.Trim(), t.Level!.Trim(), t.Cases, Of(used, t), Of(open, t), t.FirstPo)).ToList(), false);
         }
         catch (DbException ex)
         {
             log.LogWarning(ex, "Purchase orders not read (is migration 0098 applied?)");
-            return [];
+            return ([], true);
         }
     }
 
@@ -150,6 +158,9 @@ public static class PoLimits
     /// <summary>Why the party cannot be allotted the level: it has no PO for it (while <see cref="RequiredAsync"/>).</summary>
     public static string NoPoMessage(string partyName, string levelName) =>
         $"{partyName} has no purchase order for {levelName}, so it cannot be allotted. The master admin who created it adds the purchase order first.";
+
+    /// <summary>2026-12-13: the purchase orders could not be read while the rule is on (not "no PO": try again).</summary>
+    public const string NotCheckedMessage = "The purchase orders could not be checked just now, so this agency cannot be allotted yet. Please try again in a moment.";
 
     /// <summary>Why allotment of <paramref name="level"/> to the party has stopped.</summary>
     public static string StoppedMessage(PoLevelStatus s, string partyName, string levelName) =>

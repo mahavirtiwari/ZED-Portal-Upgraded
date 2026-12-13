@@ -103,7 +103,7 @@ export const DASHBOARD_ACCESS_API = '/api/staff/accounts/dashboard-access';
           </tbody>
         </table>
       </div>
-      <p class="dx-legend">{{ 'TAT shows the delays of the cases in the login\\'s reach. Financial is read only: the tabs given, or an agency\\'s own payouts. MIS is view only unless "View and edit targets" is chosen. Unit names are shown in full on every dashboard.' | t: 'staff.userManagement.dashboardAccess.legend' }}</p>
+      <p class="dx-legend">{{ 'TAT shows the delays of the cases within the reach of the login. Financial is read only: the tabs given, or the own payouts of an agency. MIS is view only unless "View and edit targets" is chosen. Unit names are shown in full on every dashboard.' | t: 'staff.userManagement.dashboardAccess.legend' }}</p>
       <div drawer-foot class="dx-foot">
         <button type="button" class="btn btn-secondary" (click)="closed.emit()">{{ 'Close' | t: 'staff.userManagement.dashboardAccess.close' }}</button>
         <button type="button" class="btn btn-primary" [disabled]="busy() || !rows().length" (click)="save()" data-save>{{ 'Save' | t: 'staff.userManagement.dashboardAccess.save' }}</button>

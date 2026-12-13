@@ -419,13 +419,16 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var desk = (Text(r.CertificationBodyUserId), Text(r.AgencyName));
         var onsite = Text(r.OnsiteAgencyId) is null ? desk : (Text(r.OnsiteAgencyId), Text(r.OnsiteAgencyName));
         (string?, string?) agency(string? track) => track == TatCatalog.Site ? onsite : desk;
+        // 2026-12-13 (code review): the verification officers who handled it (desktop, onsite), so an officer's "own cases" keep the
+        // applications it verified after they moved on, closed ones too (ReachAsync). Incentive applications raise no NCs.
+        var people = new TatCasePeople(Text(r.FinancialAssessorId), Text(r.OfficerName), Text(r.OnsiteAssessorId), Text(r.OnsiteOfficerName), 0);
 
         if (point.Final)
         {
             var closedOn = reached.TryGetValue(point.Code, out var c) ? c : since;
             return Measured(new TatDashboardCase(Incentives, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), scheme, schemeName,
                 point.Code, point.Name, point.Order, "", null, null, r.SubmittedOn, false, 0, null, null, null, closedOn, ClosedWithin(rules, tatCase, point.Code, closedOn)),
-                TatCatalog.Incentives, tatCase, rules, now, agency);
+                TatCatalog.Incentives, tatCase, rules, now, agency) with { People = people };
         }
 
         if (TatDashboardOwners.Incentive(point.Code, r.CertificationBodyUserId, r.FinancialAssessorId, r.OnsiteAgencyId, r.OnsiteAssessorId) is not { } o) return null;
@@ -435,7 +438,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             : string.Equals(o.Id, r.OnsiteAgencyId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.OnsiteAgencyName
             : r.OnsiteOfficerName;
         return Measured(Open(Incentives, r.Id, r.ZedId, unit, r.StateCode, r.StateName, scheme, schemeName, point, o, ownerName, r.SubmittedOn, since, tatCase, rules, now),
-            TatCatalog.Incentives, tatCase, rules, now, agency);
+            TatCatalog.Incentives, tatCase, rules, now, agency) with { People = people };
     }
 
     private static TatDashboardCase Open(string module, long id, string? zedId, string unit, string? stateCode, string? stateName, string level, string levelName,

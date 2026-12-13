@@ -57,7 +57,7 @@ export const FEEDBACK_ACCESS_API = '/api/staff/accounts/feedback-access';
           }
         </tbody>
       </table>
-      <p class="fx-note">{{ 'The units\\' names, ZED IDs and states are never shown to them.' | t: 'staff.userManagement.feedbackAccess.anonymous' }}</p>
+      <p class="fx-note">{{ 'Names, ZED IDs and states of the units are never shown to them.' | t: 'staff.userManagement.feedbackAccess.anonymous' }}</p>
       <div drawer-foot class="fx-foot">
         <button type="button" class="btn btn-secondary" (click)="closed.emit()">{{ 'Close' | t: 'staff.userManagement.feedbackAccess.close' }}</button>
         <button type="button" class="btn btn-primary" [disabled]="busy() || !types().length" (click)="save()">{{ 'Save' | t: 'staff.userManagement.feedbackAccess.save' }}</button>

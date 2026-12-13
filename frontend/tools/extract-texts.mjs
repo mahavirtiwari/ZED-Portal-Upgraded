@@ -122,7 +122,9 @@ function templatesOf(file, src) {
     const start = m.index + m[0].length;
     let end = start;
     while (end < src.length && !(src[end] === '`' && src[end - 1] !== '\\')) end++;
-    out.push({ text: src.slice(start, end), start });
+    // 2026-12-13 (code review): the template is a TS template literal, so the source's \\' is the \' Angular reads (an escaped
+    // quote, the string goes on). \\ becomes \0\ (same length, so lines stay right): LIT then sees \' as the escape; \0 is dropped.
+    out.push({ text: src.slice(start, end).replace(/\\\\/g, '\0\\'), start });
     re.lastIndex = end + 1;
   }
   return out;
@@ -141,7 +143,7 @@ export function extractFromSource(file, src) {
       const pipeAt = m.index + m[0].search(/\|\s*t\s*:/);
       ok.add(pipeAt);
       const key = m[4];
-      found.push({ key, standard: unescape(m[2]), kind: kindOf(key, text, m.index), file, line: lineOf(src, start + m.index) });
+      found.push({ key, standard: unescape(m[2]).replaceAll('\0', ''), kind: kindOf(key, text, m.index), file, line: lineOf(src, start + m.index) });
     }
     for (const m of text.matchAll(ANY_PIPE)) {
       if (!ok.has(m.index)) problems.push(`${file}:${lineOf(src, start + m.index)}: the t pipe needs a quoted standard wording before it and a quoted key after it`);

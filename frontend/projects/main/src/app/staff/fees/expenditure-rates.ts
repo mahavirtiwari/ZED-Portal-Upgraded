@@ -165,7 +165,7 @@ const NEW = '';
                 <small>{{ kind === 'Agency'
                   ? (poOn ? ('On: an agency without a purchase order for a level is not allotted that level, by hand or automatically.' | t: 'staff.expenditureRates.po.agencyOn')
                           : ('Off: an agency without a purchase order for a level is allotted it without a limit.' | t: 'staff.expenditureRates.po.agencyOff'))
-                  : (poOn ? ('On: a consultant organisation without a purchase order for a level is not allotted that level, by hand, by the unit's choice or by round robin.' | t: 'staff.expenditureRates.po.consultantOn')
+                  : (poOn ? ('On: a consultant organisation without a purchase order for a level is not allotted that level, by hand, by the choice of the unit or by round robin.' | t: 'staff.expenditureRates.po.consultantOn')
                           : ('Off: a consultant organisation without a purchase order for a level is allotted it without a limit.' | t: 'staff.expenditureRates.po.consultantOff')) }}</small>
               </div>
             }

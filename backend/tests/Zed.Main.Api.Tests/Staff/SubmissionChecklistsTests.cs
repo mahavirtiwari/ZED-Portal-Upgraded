@@ -20,7 +20,9 @@ public sealed class SubmissionChecklistsTests : IDisposable
     public void Dispose() => _host.Dispose();
 
     private List<(string Name, object? Args)> SettingWrites() =>
-        _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings")).ToList();
+        _host.Sql.Calls.Where(c => (c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings"))
+            // 2026-12-12: the sign-in stores the Dashboards panel's start once (DashboardTypeAccess), not a checklist write.
+            && FakeSql.Arg(c.Args, "SettingKey") != Zed.Portal.Features.Staff.Users.DashboardTypeAccess.Setting).ToList();
 
     private static string Value(object? args) => (string)args!.GetType().GetProperty("SettingValue")!.GetValue(args)!;
 

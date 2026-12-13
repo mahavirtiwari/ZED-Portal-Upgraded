@@ -1,4 +1,6 @@
+using System.Data.Common;
 using System.Net;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Core.Http;
@@ -139,5 +141,35 @@ public sealed class DashboardTypeAccessTests : IDisposable
         // Only the Admin.
         foreach (var user in new[] { "MASTER1", "AGENCY1", "SUPER1" })
             Assert.Equal(HttpStatusCode.Forbidden, (await (await UsersMastersLogin.SignInAsync(_host, user)).GetAsync(Url)).StatusCode);
+    }
+
+    private sealed class BrokenDb() : DbException("Timeout expired.");
+
+    /// <summary>2026-12-13 (code review): a failed settings read must not put the start over the Admin's saved ticks.</summary>
+    [Fact]
+    public async Task A_failed_settings_read_keeps_the_saved_ticks()
+    {
+        // The settings' cached read gives nothing (as when dbo.V4Settings could not be read); the row itself is there.
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => [];
+        _host.Sql.Queries[D.RowSql] = a => FakeSql.Arg(a, "Key") == D.Setting ? ["AssessmentAgency:tat=own"] : FakeSql.PoRuleOff(a);
+        var ticks = await D.ReadAsync(_host.Services, PortalSystem.Main, NullLogger.Instance, default);
+        Assert.True(ticks.Has("AssessmentAgency", D.Tat));
+        Assert.False(ticks.Has(D.MasterAdmin, D.Tat));
+        Assert.Null(_stored);   // nothing written
+    }
+
+    /// <summary>2026-12-13 (code review): the logins' ticks not read: no dashboards on this request, and nothing stored (tried again).</summary>
+    [Fact]
+    public async Task A_failed_start_is_not_stored()
+    {
+        _host.Sql.Queries[D.StartSql] = _ => throw new BrokenDb();
+        var ticks = await D.ReadAsync(_host.Services, PortalSystem.Main, NullLogger.Instance, default);
+        Assert.Equal("-", ticks.Store());
+        Assert.Null(_stored);
+
+        _host.Sql.Queries[D.StartSql] = _ => [new { RoleId = 7, ScreenAccess = (string?)null, DashboardAccess = (string?)"main:tat-dashboard" }];
+        ticks = await D.ReadAsync(_host.Services, PortalSystem.Main, NullLogger.Instance, default);
+        Assert.True(ticks.Has(D.MasterAdmin, D.Tat));
+        Assert.Equal("MasterAdmin:tat", _stored);
     }
 }

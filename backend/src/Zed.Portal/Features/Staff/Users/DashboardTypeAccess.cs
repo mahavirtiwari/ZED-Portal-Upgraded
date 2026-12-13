@@ -167,24 +167,33 @@ public static class DashboardTypeAccess
     /// <summary>
     /// The portal's ticks, read live (a change applies to the APIs at once, to the menus at the next sign-in). Never set: the start
     /// (<see cref="StartAsync"/>), stored so it stays as it was on the day of the change. Never fails (no ticks on a database error).
+    /// 2026-12-13 (code review): the start is stored only when the row itself is read and is not there. The settings' cached read
+    /// gives nothing when dbo.V4Settings could not be read, and that must not put the start over the Admin's saved ticks; nor is a
+    /// start stored when the logins' ticks could not be read (it would leave every type without its dashboards for good).
     /// </summary>
     public static async Task<Ticks> ReadAsync(IServiceProvider services, PortalSystem system, ILogger log, CancellationToken ct)
     {
         var settings = services.GetRequiredService<IPortalSettings>();
+        if (await settings.GetAsync(Setting, ct) is { } stored) return Ticks.Parse(stored);
+        var db = services.GetRequiredService<ISqlExecutor>();
         try
         {
-            if (await settings.GetAsync(Setting, ct) is { } stored) return Ticks.Parse(stored);
-            var start = await StartAsync(services.GetRequiredService<ISqlExecutor>(), system, log, ct);
+            var row = await db.QuerySqlAsync<string?>(RowSql, new { Key = Setting }, ct);
+            if (row.Count > 0) return Ticks.Parse(row[0]);
+            var start = await StartAsync(db, system, ct);
             await settings.SetAsync(Setting, start.Store(), "system", ct);
             log.LogInformation("Dashboards panel of {System} started from the logins' own ticks: {Value}", system, start.Store());
             return start;
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Dashboards panel of {System} not read", system);
+            log.LogWarning(ex, "Dashboards panel of {System} not read; no dashboards for the types on this request", system);
             return new Ticks();
         }
     }
+
+    /// <summary>The panel's own row, read past the settings' cache (an empty result = never set).</summary>
+    internal const string RowSql = "SELECT SettingValue FROM dbo.V4Settings WHERE SettingKey = @Key;";
 
     internal const string StartSql =
         "SELECT RoleId, ScreenAccess, DashboardAccess FROM dbo.Users WHERE RoleId IN (6, 7, 8, 10) AND IsActive = 1;";
@@ -201,20 +210,8 @@ public static class DashboardTypeAccess
     /// (dbo.Users.DashboardAccess; a Dashboard Admin's dbo.Users.ScreenAccess, NULL = every screen; a Ministry login's or a DFO's
     /// Financial tabs never set = every tab). Agencies and their people had no dashboards: they start off.
     /// </summary>
-    public static async Task<Ticks> StartAsync(ISqlExecutor db, PortalSystem system, ILogger log, CancellationToken ct)
-    {
-        IReadOnlyList<StartRow> rows;
-        try
-        {
-            rows = await db.QuerySqlAsync<StartRow>(StartSql, null, ct);
-        }
-        catch (DbException ex)
-        {
-            log.LogWarning(ex, "Dashboards panel of {System}: the logins' ticks could not be read; it starts with none", system);
-            rows = [];
-        }
-        return Start(rows, system);
-    }
+    public static async Task<Ticks> StartAsync(ISqlExecutor db, PortalSystem system, CancellationToken ct) =>
+        Start(await db.QuerySqlAsync<StartRow>(StartSql, null, ct), system);   // a database error goes to ReadAsync: nothing stored
 
     public static Ticks Start(IEnumerable<StartRow> rows, PortalSystem system)
     {

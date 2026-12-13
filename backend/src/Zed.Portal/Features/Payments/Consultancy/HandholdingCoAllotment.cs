@@ -89,21 +89,28 @@ public static class HandholdingCoChoice
     }
 
     /// <summary>The organisations the unit may name for the level: active, with a purchase order for the level (while the Admin's rule is on) not used up; by name.</summary>
-    public static async Task<IReadOnlyList<Organisation>> ListAsync(ISqlExecutor consultancy, string level, ILogger log, CancellationToken ct)
+    public static async Task<IReadOnlyList<Organisation>> ListAsync(ISqlExecutor consultancy, string level, ILogger log, CancellationToken ct) =>
+        (await ReadAsync(consultancy, level, log, ct)).List;
+
+    /// <summary><see cref="ListAsync"/>, and whether the purchase orders could not be read (2026-12-13, code review).</summary>
+    private static async Task<(IReadOnlyList<Organisation> List, bool PoFailed)> ReadAsync(ISqlExecutor consultancy, string level, ILogger log, CancellationToken ct)
     {
         var users = await consultancy.QuerySqlAsync<UserRow>(ActiveSql, null, ct);
-        var status = await PoLimits.StatusAsync(consultancy, ConsultancyDatabase.Host, null, level, log, ct);
+        var (status, poFailed) = await PoLimits.ReadStatusAsync(consultancy, ConsultancyDatabase.Host, null, level, log, ct);
         var stopped = status.Where(s => s.Stopped).Select(s => s.PartyId.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // 2026-12-11 (the user): while the Admin's rule is on, only organisations with a PO for the level.
         var withPo = status.Where(s => s.HasPo).Select(s => s.PartyId.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var poRequired = await PoLimits.RequiredAsync(consultancy, ConsultancyDatabase.Host, log, ct);
-        return users
+        return (users
             .Select(u => new Organisation(u.UserId?.Trim() ?? "", u.UserName?.Trim() ?? ""))
             .Where(o => o.UserId.Length > 0 && !stopped.Contains(o.UserId) && (!poRequired || withPo.Contains(o.UserId)))
             .GroupBy(o => o.UserId, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
             .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .ToList(), poFailed && poRequired);
     }
+
+    /// <summary>2026-12-13 (code review): the purchase orders could not be read, so the choice cannot be checked just now.</summary>
+    public const string NotChecked = "The Consultant Organisation could not be checked just now. Please try again in a moment.";
 
     /// <summary>
     /// The answer of an order for <paramref name="milestone"/>: (null, null) when the question is not asked (milestones 2 and 3),
@@ -118,7 +125,13 @@ public static class HandholdingCoChoice
         var id = coId?.Trim() ?? "";
         if (id.Length is 0 or > 50) return (null, ChooseOne);
         if (consultancy is null) return (null, NotAvailable);
-        var chosen = (await ListAsync(consultancy, level, log, ct)).FirstOrDefault(o => string.Equals(o.UserId, id, StringComparison.OrdinalIgnoreCase));
+        var (list, poFailed) = await ReadAsync(consultancy, level, log, ct);
+        var chosen = list.FirstOrDefault(o => string.Equals(o.UserId, id, StringComparison.OrdinalIgnoreCase));
+        if (chosen is null && poFailed)
+        {
+            log.LogWarning("Handholding milestone 1 of {Level}: Consultant Organisation {Co} not checked (purchase orders not read)", level, id);
+            return (null, NotChecked);
+        }
         if (chosen is null)
         {
             log.LogWarning("Handholding milestone 1 of {Level}: Consultant Organisation {Co} refused (not active, or its purchase order is used up)", level, id);

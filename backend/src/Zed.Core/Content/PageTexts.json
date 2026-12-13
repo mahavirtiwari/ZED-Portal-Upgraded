@@ -62019,7 +62019,7 @@
     },
     {
       "key": "staff.expenditureRates.po.consultantOn",
-      "standard": "s choice or by round robin.",
+      "standard": "On: a consultant organisation without a purchase order for a level is not allotted that level, by hand, by the choice of the unit or by round robin.",
       "kind": "note",
       "portal": "staff",
       "page": "expenditureRates",
@@ -153806,7 +153806,7 @@
     },
     {
       "key": "staff.userManagement.dashboardAccess.legend",
-      "standard": "s own payouts. MIS is view only unless \"View and edit targets\" is chosen. Unit names are shown in full on every dashboard.",
+      "standard": "TAT shows the delays of the cases within the reach of the login. Financial is read only: the tabs given, or the own payouts of an agency. MIS is view only unless \"View and edit targets\" is chosen. Unit names are shown in full on every dashboard.",
       "kind": "note",
       "portal": "staff",
       "page": "userManagement",
@@ -154358,7 +154358,7 @@
     },
     {
       "key": "staff.userManagement.feedbackAccess.anonymous",
-      "standard": " names, ZED IDs and states are never shown to them.",
+      "standard": "Names, ZED IDs and states of the units are never shown to them.",
       "kind": "note",
       "portal": "staff",
       "page": "userManagement",

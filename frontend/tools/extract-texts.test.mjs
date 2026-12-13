@@ -74,3 +74,11 @@ test('kinds and values', () => {
   assert.equal(kindOf('a.b.e', tpl, tpl.indexOf("'Z'")), 'label');
   assert.deepEqual(placeholdersOf('Showing {from} to {to} of {total} ({to})'), ['from', 'to', 'total']);
 });
+
+test('an escaped quote in an inline template stays in the wording (2026-12-13)', () => {
+  const src = "import { Component } from '@angular/core';\n@Component({ template: `<p>{{ 'The login\\\\'s reach.' | t: 'staff.x.legend' }}</p>` })\nexport class X {}\n";
+  const { found, problems } = extractFromSource('staff/x.ts', src);
+  assert.deepEqual(problems, []);
+  assert.equal(found[0].standard, "The login's reach.");
+  assert.equal(found[0].line, 2);
+});
