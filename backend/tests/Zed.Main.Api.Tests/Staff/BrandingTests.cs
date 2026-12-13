@@ -62,6 +62,11 @@ public sealed class BrandingTests : IDisposable
             await (await admin.PutAsJsonAsync("/api/staff/settings/branding/main/theme", new { theme = "pink" })).ProblemTitle());
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/staff/settings/branding/main/theme", new { theme = "navy" })).StatusCode);
         Assert.Contains(("Branding.main.Theme", "navy"), Merges());
+        // 2026-12-13 (Admin audit follow-up): a database error is told, not a generic 500.
+        _host.Sql.Executes["MERGE dbo.V4Settings"] = (_, _) => throw new TestDbException("Timeout");
+        Assert.Equal("The colour theme could not be saved (database error). Please try again, or report it with the time.",
+            await (await admin.PutAsJsonAsync("/api/staff/settings/branding/main/theme", new { theme = "forest" })).ProblemTitle());
+        _host.Sql.Executes.TryRemove("MERGE dbo.V4Settings", out _);
 
         // The pages: the saved logo and theme, and the file itself (anyone may read it).
         await StoredAsync(("Branding.main.header-right", saved), ("Branding.main.Theme", "navy"), ("Branding.app-msme.Theme", "forest"));
@@ -105,4 +110,6 @@ public sealed class BrandingTests : IDisposable
         var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
         Assert.Equal(HttpStatusCode.Forbidden, (await agency.GetAsync("/api/staff/settings/branding")).StatusCode);
     }
+
+    private sealed class TestDbException(string message) : System.Data.Common.DbException(message);
 }

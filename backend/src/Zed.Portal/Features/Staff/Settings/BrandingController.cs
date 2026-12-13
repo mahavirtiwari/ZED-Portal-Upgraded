@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Zed.Core.Data;
@@ -66,7 +65,7 @@ public sealed class BrandingController(
             await MasterUploads.SaveAsync(file!, Path.GetDirectoryName(Branding.StorageFolder(portal.Value, env))!, Branding.Folder, name, ct);
             await settings.SetAsync(Branding.Key(target, slot), name, UserId, ct);
         }
-        catch (SqlException ex)
+        catch (System.Data.Common.DbException ex)
         {
             log.LogError(ex, "Could not save the logo setting");
             return this.Problem400("The logo could not be saved. Please try again.");
@@ -79,7 +78,16 @@ public sealed class BrandingController(
     public async Task<IActionResult> Reset(string target, string slot, CancellationToken ct)
     {
         if (!Known(target, slot)) return this.Problem400("Unknown portal, app or logo.");
-        await settings.SetAsync(Branding.Key(target, slot), null, UserId, ct);
+        try
+        {
+            await settings.SetAsync(Branding.Key(target, slot), null, UserId, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            // 2026-12-13 (Admin audit follow-up): a clear answer, not a generic 500.
+            log.LogError(ex, "Could not reset the logo setting");
+            return this.Problem400("The logo could not be reset (database error). Please try again, or report it with the time.");
+        }
         log.LogWarning("Branding: {Target} {Slot} logo reset by {Actor}", target, slot, UserId);
         return Ok(new MessageResponse("Today's logo is used again."));
     }
@@ -89,7 +97,16 @@ public sealed class BrandingController(
     {
         if (!MaintenanceTargets.IsKnown(target)) return this.Problem400("Unknown portal or app.");
         if (Branding.Themes.All(t => t.Key != req.Theme)) return this.Problem400("Please choose one of the colour themes.");
-        await settings.SetAsync(Branding.Key(target, "Theme"), req.Theme == Branding.DefaultTheme ? null : req.Theme, UserId, ct);
+        try
+        {
+            await settings.SetAsync(Branding.Key(target, "Theme"), req.Theme == Branding.DefaultTheme ? null : req.Theme, UserId, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            // 2026-12-13 (Admin audit follow-up): a clear answer, not a generic 500.
+            log.LogError(ex, "Could not save the colour theme");
+            return this.Problem400("The colour theme could not be saved (database error). Please try again, or report it with the time.");
+        }
         log.LogWarning("Branding: {Target} theme {Theme} set by {Actor}", target, req.Theme, UserId);
         return Ok(new MessageResponse("Colour theme saved. The pages use it from their next opening."));
     }

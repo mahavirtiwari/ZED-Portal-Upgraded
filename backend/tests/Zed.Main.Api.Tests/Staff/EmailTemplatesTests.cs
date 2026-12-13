@@ -157,6 +157,27 @@ public sealed class EmailTemplatesTests : IDisposable
     }
 
     [Fact]
+    public async Task Saving_the_standard_email_sent_is_a_reset_and_a_database_error_is_told()
+    {
+        // 2026-12-13 (Admin audit follow-up): it was stored and listed as changed (a database mail's {{StandardBody}} too); a
+        // failed save gave a generic 500.
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var standard = (await admin.GetFromJsonAsync<EmailTemplatesController.TemplateDetails>($"{Url}/ContactQueryEmail"))!.BodyHtml;
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/ContactQueryEmail", new { enabled = true, subject = " ", bodyHtml = standard })).StatusCode);
+        Assert.StartsWith("DELETE", Assert.Single(Writes()).Name);
+        var dbMail = (await admin.GetFromJsonAsync<List<EmailTemplatesController.TemplateItem>>(Url))!.First(i => i.Database).Key;
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/{dbMail}", new { enabled = true, bodyHtml = "{{StandardBody}}" })).StatusCode);
+        Assert.All(Writes(), w => Assert.StartsWith("DELETE", w.Name));
+
+        _host.Sql.Executes["MERGE dbo.V4EmailTemplates"] = (_, _) => throw new TestDbException("Timeout");
+        var failed = await admin.PutAsJsonAsync($"{Url}/ContactQueryEmail", new { enabled = false, bodyHtml = standard });
+        Assert.Equal(HttpStatusCode.BadRequest, failed.StatusCode);
+        Assert.Equal("The e-mail template could not be saved (database error). Please try again, or report it with the time.", await failed.ProblemTitle());
+    }
+
+    private sealed class TestDbException(string message) : System.Data.Common.DbException(message);
+
+    [Fact]
     public async Task A_switched_off_mail_is_not_sent()
     {
         Stored(Row("ContactQueryEmail", enabled: false));

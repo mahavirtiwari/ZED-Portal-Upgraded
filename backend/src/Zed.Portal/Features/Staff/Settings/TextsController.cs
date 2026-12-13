@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Zed.Core.Content;
 using Zed.Core.Http;
 using Zed.Core.Security;
@@ -52,7 +51,19 @@ public sealed partial class TextsController(IContentBlockStore store, PortalHost
 
         // The standard text as it was offered is not stored: only a changed text is.
         var bodyToSave = string.IsNullOrWhiteSpace(req.BodyHtml) || req.BodyHtml.Trim() == b.DefaultHtml.Trim() ? null : req.BodyHtml;
-        await store.SaveAsync(b.Key, req.Enabled, bodyToSave, UserId, ct);
+        // 2026-12-13 (Admin audit follow-up): the standard text, shown, is the standard state: removed as Reset does (as Page
+        // wording), not stored as "Changed by Admin".
+        if (bodyToSave is null && req.Enabled) return await Reset(key, ct);
+        try
+        {
+            await store.SaveAsync(b.Key, req.Enabled, bodyToSave, UserId, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            // 2026-12-13 (Admin audit follow-up): a clear answer, not a generic 500.
+            log.LogError(ex, "Could not save the text {Key}", b.Key);
+            return this.Problem400("The text could not be saved (database error). Please try again, or report it with the time.");
+        }
         log.LogInformation("Text {Key} saved by {UserId}: shown {Enabled}, own text {Body}", b.Key, UserId, req.Enabled, bodyToSave is not null);
         return new MessageResponse(req.Enabled ? "Text saved." : "Text saved. It is not shown.");
     }
@@ -65,7 +76,7 @@ public sealed partial class TextsController(IContentBlockStore store, PortalHost
         {
             await store.ResetAsync(b.Key, ct);
         }
-        catch (SqlException ex)
+        catch (System.Data.Common.DbException ex)
         {
             log.LogError(ex, "Could not reset the text {Key} (is migration 0016 applied?)", b.Key);
             return this.Problem400("The text could not be reset. Please ask the administrator to apply database migration 0016.");

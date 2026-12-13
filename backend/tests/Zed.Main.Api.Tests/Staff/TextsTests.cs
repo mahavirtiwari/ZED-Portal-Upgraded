@@ -117,4 +117,23 @@ public sealed class TextsTests : IDisposable
         Assert.StartsWith("DELETE", delete.Name);
         Assert.Equal(key, FakeSql.Arg(delete.Args, "BlockKey"));
     }
+
+    [Fact]
+    public async Task Saving_the_standard_text_shown_is_a_reset_and_a_database_error_is_told()
+    {
+        // 2026-12-13 (Admin audit follow-up): it was stored and listed as "Changed by Admin"; a failed save gave a generic 500.
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        const string key = "msme.handholding.acceptMilestone.checkbox";
+        var standard = ContentCatalogue.Find(PortalSystem.Main, key)!.DefaultHtml;
+        var r = await admin.PutAsJsonAsync($"{Url}/{key}", new { enabled = true, bodyHtml = standard });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.StartsWith("DELETE", Assert.Single(Writes()).Name);
+
+        _host.Sql.Executes["MERGE dbo.V4ContentBlocks"] = (_, _) => throw new TestDbException("Timeout");
+        var failed = await admin.PutAsJsonAsync($"{Url}/{key}", new { enabled = true, bodyHtml = "I accept {{Milestone}}" });
+        Assert.Equal(HttpStatusCode.BadRequest, failed.StatusCode);
+        Assert.Equal("The text could not be saved (database error). Please try again, or report it with the time.", await failed.ProblemTitle());
+    }
+
+    private sealed class TestDbException(string message) : System.Data.Common.DbException(message);
 }

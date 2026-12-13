@@ -305,9 +305,21 @@ public sealed partial class EmailTemplatesController(
         if (req.BodyHtml is { } body && ScriptPattern().IsMatch(body)) return this.Problem400("Scripts are not allowed in e-mails.");
 
         // The standard body as it was offered is not stored: only a changed body is.
-        var standard = c.Database ? null : await DefaultBodyAsync(c);
-        var bodyToSave = string.IsNullOrWhiteSpace(req.BodyHtml) || req.BodyHtml.Trim() == standard?.Trim() ? null : req.BodyHtml;
-        await store.SaveAsync(key, req.Enabled, req.Subject, bodyToSave, UserId, ct);
+        // 2026-12-13 (Admin audit follow-up): a database mail's editor starts from {{StandardBody}}, its standard body too.
+        var standard = await DefaultBodyAsync(c);
+        var bodyToSave = string.IsNullOrWhiteSpace(req.BodyHtml) || req.BodyHtml.Trim() == standard.Trim() ? null : req.BodyHtml;
+        // The standard e-mail, sent, is the standard state: removed as Reset does, not stored as "Changed by Admin".
+        if (bodyToSave is null && req.Enabled && string.IsNullOrWhiteSpace(req.Subject)) return await Reset(key, ct);
+        try
+        {
+            await store.SaveAsync(key, req.Enabled, req.Subject, bodyToSave, UserId, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            // 2026-12-13 (Admin audit follow-up): a clear answer, not a generic 500.
+            log.LogError(ex, "Could not save the e-mail template {Key}", key);
+            return this.Problem400("The e-mail template could not be saved (database error). Please try again, or report it with the time.");
+        }
         log.LogInformation("E-mail template {Key} saved by {UserId}: enabled {Enabled}, own subject {Subject}, own body {Body}",
             key, UserId, req.Enabled, !string.IsNullOrWhiteSpace(req.Subject), bodyToSave is not null);
         return new MessageResponse(req.Enabled ? "E-mail template saved." : "E-mail template saved. This e-mail will not be sent.");
@@ -321,7 +333,7 @@ public sealed partial class EmailTemplatesController(
         {
             await store.ResetAsync(key, ct);
         }
-        catch (SqlException ex)
+        catch (System.Data.Common.DbException ex)
         {
             log.LogError(ex, "Could not reset the e-mail template {Key} (is migration 0015 applied?)", key);
             return this.Problem400("The template could not be reset. Please ask the administrator to apply database migration 0015.");
