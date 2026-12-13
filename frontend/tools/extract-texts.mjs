@@ -23,6 +23,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 export const FRONTEND = resolve(here, '..');
 export const APP_DIR = join(FRONTEND, 'projects', 'main', 'src', 'app');
+/** 2026-12-14: the shared library's wording too (captcha, API errors), shown as shared/…. */
+export const SHARED_DIR = join(FRONTEND, 'projects', 'shared', 'src', 'lib');
 export const CATALOGUE = resolve(FRONTEND, '..', 'backend', 'src', 'Zed.Core', 'Content', 'PageTexts.json');
 const BLOCKS_DIR = resolve(FRONTEND, '..', 'backend', 'src', 'Zed.Core', 'Content');
 
@@ -233,8 +235,10 @@ export function serialise(texts) {
 export function extractAll(dir = APP_DIR) {
   const usages = [];
   const problems = [];
-  for (const f of sourceFiles(dir)) {
-    const r = extractFromSource(relative(dir, f).split(sep).join('/'), readFileSync(f, 'utf8'));
+  const files = sourceFiles(dir).map((f) => [f, relative(dir, f)]);
+  if (dir === APP_DIR && existsSync(SHARED_DIR)) files.push(...sourceFiles(SHARED_DIR).map((f) => [f, join('shared', relative(SHARED_DIR, f))]));
+  for (const [f, shown] of files) {
+    const r = extractFromSource(shown.split(sep).join('/'), readFileSync(f, 'utf8'));
     usages.push(...r.found);
     problems.push(...r.problems);
   }

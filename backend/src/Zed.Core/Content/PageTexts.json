@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12606,
+  "count": 12619,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -36,6 +36,90 @@
       "placeholders": [],
       "files": [
         "msme/shared/alert-dialog.ts"
+      ]
+    },
+    {
+      "key": "common.captcha.aria",
+      "standard": "Captcha",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "shared/recaptcha.ts"
+      ]
+    },
+    {
+      "key": "common.captcha.imageAlt",
+      "standard": "Captcha: type the 6 letters and numbers shown",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "shared/recaptcha.ts"
+      ]
+    },
+    {
+      "key": "common.captcha.loadError",
+      "standard": "The captcha could not be loaded. Please click the refresh button or reload the page.",
+      "kind": "message",
+      "portal": "common",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "shared/recaptcha.ts"
+      ]
+    },
+    {
+      "key": "common.captcha.placeholder",
+      "standard": "Enter captcha",
+      "kind": "placeholder",
+      "portal": "common",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "shared/recaptcha.ts"
+      ]
+    },
+    {
+      "key": "common.captcha.refreshAria",
+      "standard": "Show a new captcha",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "shared/recaptcha.ts"
+      ]
+    },
+    {
+      "key": "common.captcha.refreshTitle",
+      "standard": "New captcha",
+      "kind": "heading",
+      "portal": "common",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "shared/recaptcha.ts"
+      ]
+    },
+    {
+      "key": "common.captcha.widgetError",
+      "standard": "The verification widget could not be loaded. Please refresh the page.",
+      "kind": "message",
+      "portal": "common",
+      "page": "captcha",
+      "pageName": "Captcha",
+      "placeholders": [],
+      "files": [
+        "shared/recaptcha.ts"
       ]
     },
     {
@@ -650,6 +734,56 @@
       "placeholders": [],
       "files": [
         "msme/edit-history/edit-history.ts"
+      ]
+    },
+    {
+      "key": "common.errors.offline",
+      "standard": "Unable to reach the server. Please check your connection and try again.",
+      "kind": "text",
+      "portal": "common",
+      "page": "errors",
+      "pageName": "Errors",
+      "placeholders": [],
+      "files": [
+        "shared/api.ts"
+      ]
+    },
+    {
+      "key": "common.errors.tooMany",
+      "standard": "Too many attempts. Please wait a minute and try again.",
+      "kind": "text",
+      "portal": "common",
+      "page": "errors",
+      "pageName": "Errors",
+      "placeholders": [],
+      "files": [
+        "shared/api.ts"
+      ]
+    },
+    {
+      "key": "common.errors.unexpected",
+      "standard": "Unexpected error occurred. Please try after some time.",
+      "kind": "text",
+      "portal": "common",
+      "page": "errors",
+      "pageName": "Errors",
+      "placeholders": [],
+      "files": [
+        "shared/api.ts"
+      ]
+    },
+    {
+      "key": "common.errors.unexpectedRef",
+      "standard": "Unexpected error occurred. Please try after some time. (Reference: {ref})",
+      "kind": "text",
+      "portal": "common",
+      "page": "errors",
+      "pageName": "Errors",
+      "placeholders": [
+        "ref"
+      ],
+      "files": [
+        "shared/api.ts"
       ]
     },
     {
@@ -59840,6 +59974,18 @@
       ]
     },
     {
+      "key": "staff.expenditure.po.closeButton",
+      "standard": "Close purchase orders",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/expenditure.html"
+      ]
+    },
+    {
       "key": "staff.expenditure.po.column.allotment",
       "standard": "Allotment",
       "kind": "label",
@@ -60561,6 +60707,18 @@
       "placeholders": [],
       "files": [
         "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.poButton",
+      "standard": "Purchase orders",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/expenditure.html"
       ]
     },
     {

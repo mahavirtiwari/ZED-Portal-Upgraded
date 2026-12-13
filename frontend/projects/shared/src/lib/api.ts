@@ -1,5 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn, provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { EnvironmentProviders } from '@angular/core';
+// 2026-12-14 (the user): the wording through Administration → Texts (main/content/page-text, built into all three portals).
+import { t } from '../../../main/src/app/content/page-text';
 
 /**
  * HttpClient set up for the ZED APIs: same-origin cookies, and the anti-forgery token the
@@ -26,14 +28,14 @@ export function errorReference(err: unknown): string | null {
 /** The API reports errors as RFC 7807 problem details; the user-facing text is in `title` (a server error adds its reference). */
 export function apiErrorMessage(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 0) return 'Unable to reach the server. Please check your connection and try again.';
-    if (err.status === 429) return 'Too many attempts. Please wait a minute and try again.';
+    if (err.status === 0) return t('common.errors.offline', 'Unable to reach the server. Please check your connection and try again.');
+    if (err.status === 429) return t('common.errors.tooMany', 'Too many attempts. Please wait a minute and try again.');
     const title = (err.error as { title?: string } | null)?.title;
     const ref = errorReference(err);
     if (title) return ref ? `${title} (Reference: ${ref})` : title;
-    if (ref) return `Unexpected error occurred. Please try after some time. (Reference: ${ref})`;
+    if (ref) return t('common.errors.unexpectedRef', 'Unexpected error occurred. Please try after some time. (Reference: {ref})', { ref });
   }
-  return 'Unexpected error occurred. Please try after some time.';
+  return t('common.errors.unexpected', 'Unexpected error occurred. Please try after some time.');
 }
 
 export interface MessageResponse {

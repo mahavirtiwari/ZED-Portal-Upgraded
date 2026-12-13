@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CaptchaMode, ClientConfigService } from './client-config';
+// 2026-12-14 (the user): the wording through Administration → Texts (main/content/page-text, built into all three portals).
+import { TextPipe, t } from '../../../main/src/app/content/page-text';
 
 interface GRecaptcha {
   ready(cb: () => void): void;
@@ -51,6 +53,7 @@ interface TextChallenge {
  */
 @Component({
   selector: 'zed-recaptcha',
+  imports: [TextPipe],
   template: `
     @if (mode() !== 'off') {
       @if (label()) {
@@ -60,15 +63,15 @@ interface TextChallenge {
         <!-- Picture, refresh and answer on one line (they wrap only on a narrow screen). -->
         <div class="zed-text-captcha d-flex flex-wrap align-items-center gap-2">
           @if (challenge(); as c) {
-            <img [src]="c.image" width="160" height="50" alt="Captcha: type the 6 letters and numbers shown" class="zed-captcha-image" />
+            <img [src]="c.image" width="160" height="50" [alt]="'Captcha: type the 6 letters and numbers shown' | t: 'common.captcha.imageAlt'" class="zed-captcha-image" />
           }
-          <button type="button" class="btn btn-link p-1 zed-captcha-refresh" title="New captcha" aria-label="Show a new captcha" (click)="refresh()">
+          <button type="button" class="btn btn-link p-1 zed-captcha-refresh" [title]="'New captcha' | t: 'common.captcha.refreshTitle'" [attr.aria-label]="'Show a new captcha' | t: 'common.captcha.refreshAria'" (click)="refresh()">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" />
             </svg>
           </button>
           <input type="text" class="form-control zed-captcha-input" maxlength="6" autocomplete="off" autocapitalize="characters"
-                 spellcheck="false" placeholder="Enter captcha" aria-label="Captcha" [value]="answer()" (input)="onAnswer($event)" />
+                 spellcheck="false" [placeholder]="'Enter captcha' | t: 'common.captcha.placeholder'" [attr.aria-label]="'Captcha' | t: 'common.captcha.aria'" [value]="answer()" (input)="onAnswer($event)" />
         </div>
       } @else {
         <div #host class="d-flex justify-content-center"></div>
@@ -126,7 +129,7 @@ export class Recaptcha implements OnDestroy {
           });
         });
       } catch {
-        this.loadError.set('The verification widget could not be loaded. Please refresh the page.');
+        this.loadError.set(t('common.captcha.widgetError', 'The verification widget could not be loaded. Please refresh the page.'));
       }
     });
   }
@@ -140,7 +143,7 @@ export class Recaptcha implements OnDestroy {
       this.loadError.set('');
     } catch {
       this.challenge.set(null);
-      this.loadError.set('The captcha could not be loaded. Please click the refresh button or reload the page.');
+      this.loadError.set(t('common.captcha.loadError', 'The captcha could not be loaded. Please click the refresh button or reload the page.'));
     }
   }
 
