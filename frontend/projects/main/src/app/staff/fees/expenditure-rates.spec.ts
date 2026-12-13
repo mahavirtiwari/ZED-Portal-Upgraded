@@ -120,6 +120,12 @@ describe('ExpenditureRatesPage', () => {
     expect(agency.textContent).toContain('No purchase order, no allotment');
     expect(agency.textContent).toContain('On: an agency without a purchase order');
     expect(consultant.textContent).toContain('On: a consultant organisation without a purchase order');
+    // 2026-12-13 (zedv3): the apostrophe of "unit's" left the whole expression on the page as {{ kind === 'Agency' ? … }}.
+    expect(agency.querySelector('small')!.textContent!.trim()).toBe(
+      'On: an agency without a purchase order for a level is not allotted that level, by hand or automatically.');
+    expect(consultant.querySelector('small')!.textContent!.trim()).toMatch(
+      /^On: a consultant organisation without a purchase order for a level is not allotted that level, by hand, .* or by round robin\.$/);
+    expect(el.textContent).not.toContain('{{');
     const box = consultant.querySelector('input[type=checkbox]') as HTMLInputElement;
     expect(box.checked).toBe(true);
     box.checked = false;
