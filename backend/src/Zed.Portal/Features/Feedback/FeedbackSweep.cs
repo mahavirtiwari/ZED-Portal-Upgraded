@@ -30,6 +30,16 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
 {
     public const string StartedSetting = "Feedback.StartedOn";
 
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): V4Settings "Feedback.AskFrom.{step}" — when the form was last switched on again or (an
+    /// added form) its module, level or status changed (server time, as StartedOn). Only events from then on are asked, not every
+    /// past event since the module's start or the form's creation (<see cref="FeedbackAdminController.SaveStep"/> sets it).
+    /// </summary>
+    public static string AskFromSetting(string stepKey) => "Feedback.AskFrom." + stepKey;
+
+    /// <summary>The time a stored setting value is written in (StartedOn and AskFrom).</summary>
+    public static string Stamp(DateTime when) => when.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
     public sealed record CaseRow(int Id, string ZedId, string? Certification, int? CertificationStatus, string? DaCertificateNo, string? SaCertificateNo,
         string? AssessmentFlow, DateTime? CertificationStatusDate, int? NcCount, string? AgencyId, string? AgencyName,
         string? DesktopAssessorId, string? DesktopAssessorName, string? SiteAssessorId, string? SiteAssessorName, string? CoAssessorId, string? CoAssessorName);
@@ -96,15 +106,19 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
             return new SweepResult(0, 0);
         }
         var on = steps.Where(s => s.Enabled).Select(s => s.StepKey).ToHashSet(StringComparer.Ordinal);
+        // 2026-12-13 (Admin audit follow-up): each form's own start (switched on again / trigger changed: AskFrom).
+        var from = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        foreach (var s in steps.Where(s => s.Enabled && !s.IsDeleted))
+            from[s.StepKey] = AskedSince(s, since.Value, await settings.GetAsync(AskFromSetting(s.StepKey), ct));
         var recorded = 0;
         if (on.Contains(FeedbackSteps.Assessment) || on.Contains(FeedbackSteps.Certificate))
-            recorded += await ScanAsync(MainCasesSql, since.Value, "main cases", (c, list) => MainEvents(c, on, list), ct);
+            recorded += await ScanAsync(MainCasesSql, Earliest(from, FeedbackSteps.Assessment, FeedbackSteps.Certificate), from, "main cases", (c, list) => MainEvents(c, on, list), ct);
         if (on.Contains(FeedbackSteps.Milestone))
-            recorded += await ScanAsync(MilestonesSql, since.Value, "handholding milestones", MilestoneEvents, ct);
+            recorded += await ScanAsync(MilestonesSql, Earliest(from, FeedbackSteps.Milestone), from, "handholding milestones", MilestoneEvents, ct);
         if (on.Contains(FeedbackSteps.Surveillance))
-            recorded += await ScanAsync(SurveillancesSql, since.Value, "surveillance rounds", SurveillanceEvents, ct);
+            recorded += await ScanAsync(SurveillancesSql, Earliest(from, FeedbackSteps.Surveillance), from, "surveillance rounds", SurveillanceEvents, ct);
         foreach (var form in steps.Where(s => s.IsCustom && s.Enabled && !s.IsDeleted))
-            recorded += await ScanAddedAsync(form, since.Value, ct);
+            recorded += await ScanAddedAsync(form, from[form.StepKey], ct);
 
         var requests = 0;
         await mailer.SafelyAsync(async () => requests = await mailer.SendRequestsAsync(ct), "request mails");
@@ -159,10 +173,23 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
     /// <summary>When an added form starts asking: when it was added (never before the module's start).</summary>
     public static DateTime AddedSince(FeedbackStepRow form, DateTime started) => form.CreatedOn is { } c && c > started ? c : started;
 
-    /// <summary>Records the items of one added form (its module's cases or incentive applications at its status).</summary>
-    private async Task<int> ScanAddedAsync(FeedbackStepRow form, DateTime started, CancellationToken ct)
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): when a form asks from: the module's start, an added form's creation, and the last time it
+    /// was switched on again or its trigger changed (<paramref name="askFrom"/>, the stored AskFrom), whichever is latest.
+    /// </summary>
+    public static DateTime AskedSince(FeedbackStepRow form, DateTime started, string? askFrom)
     {
-        var since = AddedSince(form, started);
+        var since = form.IsCustom ? AddedSince(form, started) : started;
+        return DateTime.TryParse(askFrom, CultureInfo.InvariantCulture, DateTimeStyles.None, out var on) && on > since ? on : since;
+    }
+
+    /// <summary>The earliest start of the steps read by one scan (each event is then kept only from its own step's start).</summary>
+    private static DateTime Earliest(IReadOnlyDictionary<string, DateTime> from, params string[] steps) =>
+        steps.Where(from.ContainsKey).Select(k => from[k]).DefaultIfEmpty(DateTime.MaxValue).Min();
+
+    /// <summary>Records the items of one added form (its module's cases or incentive applications at its status) from <paramref name="since"/>.</summary>
+    private async Task<int> ScanAddedAsync(FeedbackStepRow form, DateTime since, CancellationToken ct)
+    {
         var module = form.ModuleName;
         var status = form.TriggerStatus?.Trim() ?? "";
         if (module == FeedbackModules.Incentives)
@@ -251,7 +278,7 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
         if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var since)) return since;
         try
         {
-            await settings.SetAsync(StartedSetting, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), "feedback sweep", ct);
+            await settings.SetAsync(StartedSetting, Stamp(DateTime.Now), "feedback sweep", ct);
         }
         catch (DbException ex)
         {
@@ -260,7 +287,8 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
         return null;
     }
 
-    private async Task<int> ScanAsync(string sql, DateTime since, string what, Action<CaseRow, List<(FeedbackEvent, FeedbackSubject[])>> events, CancellationToken ct)
+    private async Task<int> ScanAsync(string sql, DateTime since, IReadOnlyDictionary<string, DateTime> from, string what,
+        Action<CaseRow, List<(FeedbackEvent, FeedbackSubject[])>> events, CancellationToken ct)
     {
         IReadOnlyList<CaseRow> rows;
         try
@@ -276,7 +304,11 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
         foreach (var r in rows) events(r, list);
         var recorded = 0;
         foreach (var (e, subjects) in list)
+        {
+            // 2026-12-13 (Admin audit follow-up): an event before its own step's start (switched on again later) is not asked.
+            if (from.TryGetValue(e.StepKey, out var start) && e.EventOn is { } at && at < start) continue;
             if (await FeedbackRecorder.RecordAsync(db, e, subjects, log, ct) is not null) recorded++;
+        }
         return recorded;
     }
 

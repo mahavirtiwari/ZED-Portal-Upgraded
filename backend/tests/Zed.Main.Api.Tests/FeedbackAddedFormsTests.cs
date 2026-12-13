@@ -33,7 +33,7 @@ public sealed class FeedbackAddedFormsTests : IDisposable
 
     private static readonly string Silver = FeedbackTriggers.LevelCode("silver")!;
 
-    private List<FeedbackStepRow> _steps = [.. StandardFive, Added("form_1", "Site quality check", FeedbackModules.Certification, "15", Silver)];
+    private List<FeedbackStepRow> _steps = [.. StandardFive, Added("form_1", "Site quality check", FeedbackModules.Certification, "9", Silver)];
 
     public FeedbackAddedFormsTests()
     {
@@ -79,15 +79,15 @@ public sealed class FeedbackAddedFormsTests : IDisposable
             Check("Certified", "Certification", Silver, "16", forms, null, out _));
         Assert.StartsWith("The standard form \"Handholding milestone\"", Check("Accepted", "Handholding", null, "100", forms, null, out _));
         // An added form at a level meets the same status for every level, and the reverse.
-        Assert.StartsWith("The form \"Site quality check\" is already asked at this status.", Check("QC", "Certification", null, "15", forms, null, out _));
-        Assert.StartsWith("The form \"Site quality check\"", Check("QC", "Certification", Silver, "15", forms, null, out _));
+        Assert.StartsWith("The form \"Site quality check\" is already asked at this status.", Check("QC", "Certification", null, "9", forms, null, out _));
+        Assert.StartsWith("The form \"Site quality check\"", Check("QC", "Certification", Silver, "9", forms, null, out _));
         // Another level, the form itself, a deleted form: no clash.
         var gold = FeedbackTriggers.LevelCode("gold")!;
-        Assert.Null(Check("Gold QC", "Certification", gold, "15", forms, null, out var t));
-        Assert.Equal(new FeedbackAddedForms.Trigger("Gold QC", "Certification", gold, "15"), t);
-        Assert.Null(Check("Site quality check", "Certification", null, "15", forms, "form_1", out t));
+        Assert.Null(Check("Gold QC", "Certification", gold, "9", forms, null, out var t));
+        Assert.Equal(new FeedbackAddedForms.Trigger("Gold QC", "Certification", gold, "9"), t);
+        Assert.Null(Check("Site quality check", "Certification", null, "9", forms, "form_1", out t));
         Assert.Null(t.Level);
-        Assert.Null(Check("QC", "Certification", null, "15", [.. StandardFive, Added("form_1", "Old", "Certification", "15", deleted: true)], null, out _));
+        Assert.Null(Check("QC", "Certification", null, "9", [.. StandardFive, Added("form_1", "Old", "Certification", "9", deleted: true)], null, out _));
 
         // Other modules: their own statuses; Certification's level is ignored elsewhere.
         Assert.Null(Check(" Agency allotted ", "surveillance", Silver, "8", forms, null, out t));
@@ -137,10 +137,10 @@ public sealed class FeedbackAddedFormsTests : IDisposable
     public async Task The_sweep_records_an_added_form_s_cases_and_mails_its_request()
     {
         _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings;"] = _ => [new { SettingKey = FeedbackSweep.StartedSetting, SettingValue = "2026-12-01 00:00:00" }];
-        _steps = [.. StandardFive.Select(s => s with { Enabled = false }), Added("form_1", "Site quality check", "Certification", "15", Silver),
+        _steps = [.. StandardFive.Select(s => s with { Enabled = false }), Added("form_1", "Site quality check", "Certification", "9", Silver),
             Added("form_2", "Old form", "Handholding", "13", deleted: true) with { Enabled = false }];
         var sql = FeedbackSweep.AddedCasesSql("Certification");
-        _host.Sql.Queries[sql] = _ => [new FeedbackSweep.CaseRow(41, Me, Silver, 15, null, null, "DesktopOnsite", new DateTime(2026, 12, 6), null, "AGENCY1", "Acme", "ASSESSOR1", "Desk", "ASSESSOR2", "Site", null, null)];
+        _host.Sql.Queries[sql] = _ => [new FeedbackSweep.CaseRow(41, Me, Silver, 9, null, null, "DesktopOnsite", new DateTime(2026, 12, 6), null, "AGENCY1", "Acme", "ASSESSOR1", "Desk", "ASSESSOR2", "Site", null, null)];
         _host.Sql.Queries[FeedbackRecorder.InsertDueSql] = _ => [56];
         _host.Sql.Queries[FeedbackMailer.UnmailedSql] = _ =>
         [
@@ -155,7 +155,7 @@ public sealed class FeedbackAddedFormsTests : IDisposable
 
         Assert.Equal((1, 1), (result.Recorded, result.Requests));
         var read = Assert.Single(_host.Sql.Calls, x => x.Name == sql).Args;
-        Assert.Equal(("15", Silver, "form_1", "Main"), (FakeSql.Arg(read, "Status"), FakeSql.Arg(read, "Level"), FakeSql.Arg(read, "StepKey"), FakeSql.Arg(read, "System")));
+        Assert.Equal(("9", Silver, "form_1", "Main"), (FakeSql.Arg(read, "Status"), FakeSql.Arg(read, "Level"), FakeSql.Arg(read, "StepKey"), FakeSql.Arg(read, "System")));
         Assert.Equal(new DateTime(2026, 12, 5, 10, 0, 0), DateTime.Parse(FakeSql.Arg(read, "Since")!, System.Globalization.CultureInfo.CurrentCulture));
         Assert.Equal("form_1", FakeSql.Arg(Assert.Single(_host.Sql.Calls, x => x.Name == FeedbackRecorder.InsertDueSql).Args, "StepKey"));
         // The standard forms are off and the deleted form is not read.
@@ -199,7 +199,7 @@ public sealed class FeedbackAddedFormsTests : IDisposable
         // The settings: every form with what asks it, and the modules' statuses.
         var settings = await admin.GetFromJsonAsync<JsonElement>("/api/staff/feedback/settings");
         var added = settings.GetProperty("steps").EnumerateArray().Single(s => s.GetProperty("stepKey").GetString() == "form_1");
-        Assert.Equal(("Site quality check", "15", true), (added.GetProperty("name").GetString(), added.GetProperty("triggerStatus").GetString(), added.GetProperty("custom").GetBoolean()));
+        Assert.Equal(("Site quality check", "9", true), (added.GetProperty("name").GetString(), added.GetProperty("triggerStatus").GetString(), added.GetProperty("custom").GetBoolean()));
         Assert.False(string.IsNullOrEmpty(added.GetProperty("triggerName").GetString()));
         var certificate = settings.GetProperty("steps").EnumerateArray().Single(s => s.GetProperty("stepKey").GetString() == "certificate");
         Assert.Equal(("16", false), (certificate.GetProperty("triggerStatus").GetString(), certificate.GetProperty("custom").GetBoolean()));
@@ -216,7 +216,7 @@ public sealed class FeedbackAddedFormsTests : IDisposable
             fields = new object[] { new { key = (string?)null, label = "How was it?", type = "rating", options = Array.Empty<string>(), required = true, enabled = true } },
         };
         Assert.StartsWith("The standard form \"Certificate issued\"", await (await admin.PostAsJsonAsync("/api/staff/feedback/settings/forms", Form("Certified", "Certification", null, "16"))).ProblemTitle());
-        Assert.StartsWith("The form \"Site quality check\"", await (await admin.PostAsJsonAsync("/api/staff/feedback/settings/forms", Form("QC", "Certification", null, "15"))).ProblemTitle());
+        Assert.StartsWith("The form \"Site quality check\"", await (await admin.PostAsJsonAsync("/api/staff/feedback/settings/forms", Form("QC", "Certification", null, "9"))).ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == FeedbackAddedForms.InsertSql);
 
         var ok = await admin.PostAsJsonAsync("/api/staff/feedback/settings/forms", Form("Onsite visit", "Incentives", null, "OnsiteVisit", sendMail: false));
@@ -249,6 +249,82 @@ public sealed class FeedbackAddedFormsTests : IDisposable
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync("/api/staff/feedback/settings/forms", Form("X", "Certification", null, "14"))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await master.DeleteAsync("/api/staff/feedback/settings/forms/form_1")).StatusCode);
+    }
+
+    /// <summary>2026-12-13 (Admin audit follow-up): every status the standard forms are asked at is taken, for every level.</summary>
+    [Fact]
+    public void An_added_form_is_refused_at_every_status_a_standard_form_is_asked_at()
+    {
+        IReadOnlyList<FeedbackStepRow> forms = StandardFive;
+        var bronze = FeedbackTriggers.LevelCode("bronze")!;
+        Assert.StartsWith("The standard form \"Assessment completed\"", Check("Desk done", "Certification", bronze, "5", forms, null, out _));
+        Assert.StartsWith("The standard form \"Assessment completed\"", Check("QC", "Certification", Silver, "15", forms, null, out _));
+        Assert.StartsWith("The standard form \"Assessment completed\"", Check("QC", "Certification", null, "6", forms, null, out _));
+        Assert.StartsWith("The standard form \"Certificate issued\"", Check("Desk certified", "Certification", null, "6", [.. StandardFive.Where(s => s.StepKey != FeedbackSteps.Assessment)], null, out _));
+        Assert.StartsWith("The standard form \"Certificate issued\"", Check("Certified", "Certification", Silver, "16", forms, null, out _));
+        Assert.StartsWith("The standard form \"Surveillance done\"", Check("Desk round", "Surveillance", null, "6", forms, null, out _));
+        // Statuses no standard form is asked at stay free.
+        Assert.Null(Check("Visit", "Certification", Silver, "9", forms, null, out _));
+        Assert.Null(Check("Allotted", "Surveillance", null, "8", forms, null, out _));
+    }
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): a form switched on again, or asked at another status, asks only about events from then on
+    /// (V4Settings Feedback.AskFrom.{step}), not every past event since the module's start or its creation.
+    /// </summary>
+    [Fact]
+    public async Task A_form_switched_on_again_or_moved_to_another_status_asks_only_from_then_on()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        IEnumerable<object?> AskFrom(string step) => _host.Sql.Calls
+            .Where(c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal) && FakeSql.Arg(c.Args, "SettingKey") == FeedbackSweep.AskFromSetting(step))
+            .Select(c => c.Args);
+        object Body(bool enabled, string? status = null) => new
+        {
+            name = status is null ? null : "Site quality check", module = status is null ? null : "Certification", level = status is null ? null : Silver, status, enabled,
+            fields = new object[] { new { key = "overall", label = "How was it?", type = "rating", options = Array.Empty<string>(), required = true, enabled = true } },
+        };
+
+        // On, same trigger, questions edited: no new start.
+        (await admin.PostAsJsonAsync("/api/staff/feedback/settings/steps/form_1", Body(true, "9"))).EnsureSuccessStatusCode();
+        Assert.Empty(AskFrom("form_1"));
+        // Another status: asked from now.
+        (await admin.PostAsJsonAsync("/api/staff/feedback/settings/steps/form_1", Body(true, "8"))).EnsureSuccessStatusCode();
+        var stamp = FakeSql.Arg(Assert.Single(AskFrom("form_1")), "SettingValue");
+        Assert.True(DateTime.Now - DateTime.Parse(stamp!, System.Globalization.CultureInfo.InvariantCulture) < TimeSpan.FromMinutes(1));
+        // Switched off: nothing; a standard form switched on again (it was off): asked from now.
+        _steps = [.. StandardFive.Select(s => s.StepKey == FeedbackSteps.Certificate ? s with { Enabled = false } : s), _steps[^1]];
+        (await admin.PostAsJsonAsync("/api/staff/feedback/settings/steps/assessment", Body(false))).EnsureSuccessStatusCode();
+        Assert.Empty(AskFrom("assessment"));
+        (await admin.PostAsJsonAsync("/api/staff/feedback/settings/steps/certificate", Body(true))).EnsureSuccessStatusCode();
+        Assert.Single(AskFrom("certificate"));
+
+        // The sweep: the latest of the module's start, the form's creation and its AskFrom; each event from its own step's start.
+        Assert.Equal(new DateTime(2026, 12, 10), FeedbackSweep.AskedSince(_steps[^1], new DateTime(2026, 12, 1), "2026-12-10 00:00:00"));
+        Assert.Equal(new DateTime(2026, 12, 5, 10, 0, 0), FeedbackSweep.AskedSince(_steps[^1], new DateTime(2026, 12, 1), "2026-12-02 00:00:00"));
+        Assert.Equal(new DateTime(2026, 12, 1), FeedbackSweep.AskedSince(StandardFive[0], new DateTime(2026, 12, 1), null));
+
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings;"] = _ =>
+        [
+            new { SettingKey = FeedbackSweep.StartedSetting, SettingValue = "2026-12-01 00:00:00" },
+            new { SettingKey = FeedbackSweep.AskFromSetting(FeedbackSteps.Certificate), SettingValue = "2026-12-10 00:00:00" },
+        ];
+        _steps = [.. StandardFive.Where(s => s.StepKey is FeedbackSteps.Assessment or FeedbackSteps.Certificate)];
+        _host.Sql.Queries[FeedbackSweep.MainCasesSql] = _ =>
+        [
+            new FeedbackSweep.CaseRow(41, Me, Silver, 16, null, "CERT41", "DesktopOnsite", new DateTime(2026, 12, 6), null, "AGENCY1", "Acme", null, null, null, null, null, null),
+            new FeedbackSweep.CaseRow(42, Me, Silver, 16, null, "CERT42", "DesktopOnsite", new DateTime(2026, 12, 11), null, "AGENCY1", "Acme", null, null, null, null, null, null),
+        ];
+        _host.Sql.Queries[FeedbackRecorder.InsertDueSql] = _ => [60];
+        using var scope = _host.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<FeedbackSweep>().RunAsync(CancellationToken.None);
+
+        var read = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackSweep.MainCasesSql).Args;
+        Assert.Equal(new DateTime(2026, 12, 1), DateTime.Parse(FakeSql.Arg(read, "Since")!, System.Globalization.CultureInfo.CurrentCulture));
+        var items = _host.Sql.Calls.Where(c => c.Name == FeedbackRecorder.InsertDueSql)
+            .Select(c => (FakeSql.Arg(c.Args, "StepKey"), FakeSql.Arg(c.Args, "SourceId"))).ToList();
+        // Both cases' assessments (on since the start); only case 42's certificate (switched on again on 10 December).
+        Assert.Equal([("assessment", "41"), ("assessment", "42"), ("certificate", "42")], items.OrderBy(i => i.Item1).ThenBy(i => i.Item2));
     }
 
     [Fact]

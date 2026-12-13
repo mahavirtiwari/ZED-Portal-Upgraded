@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Zed.Core.Data;
 using Zed.Core.Feedback;
 using Zed.Portal.Features.CertLevels;
@@ -41,6 +41,21 @@ public static class FeedbackTriggers
     };
 
     private const string SchemeStatusPaid = "Paid";
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): every status a standard form is actually asked at (<see cref="FeedbackSweep.MainEvents"/>,
+    /// <see cref="FeedbackSweep.SurveillancesSql"/>), not only its own one above: Assessment completed also at 5 / 6 (desktop-only
+    /// cases) and 15 (agency quality check), Certificate issued also at 6 (desktop-only), Surveillance done also at 6 (a desktop
+    /// level). Each case keeps its own flow, so these hold for every level: an added form at one of them is refused.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> StandardStatuses = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+    {
+        [FeedbackSteps.Assessment] = ["5", "6", "13", "15", "16"],
+        [FeedbackSteps.Certificate] = ["6", "16"],
+        [FeedbackSteps.Milestone] = ["100"],
+        [FeedbackSteps.Surveillance] = ["6", "16"],
+        [FeedbackSteps.Incentive] = [SchemeStatusPaid],
+    };
 
     /// <summary>
     /// The incentive statuses an added form can ask at: the application's column that dates it, and what else marks it (Approved
@@ -108,9 +123,23 @@ public static class FeedbackTriggers
     /// The form that already asks at the module's status for the level (the standard five at their own status; an added form not
     /// deleted, on or off), or null. Every level (null) meets each level.
     /// </summary>
-    public static FeedbackStepRow? Conflict(IEnumerable<FeedbackStepRow> forms, string? self, string module, string status, string? level) =>
-        forms.FirstOrDefault(f => f.StepKey != self && !f.IsDeleted && TriggerOf(f) is { } t && t.Module == module && t.Status == status
-            && (t.Level is null || level is null || string.Equals(t.Level, level, StringComparison.OrdinalIgnoreCase)));
+    public static FeedbackStepRow? Conflict(IEnumerable<FeedbackStepRow> forms, string? self, string module, string status, string? level)
+    {
+        // 2026-12-13 (Admin audit follow-up): a standard form meets every status it is asked at (StandardStatuses); the one whose own
+        // status it is comes first (16: "Certificate issued", though "Assessment completed" is asked there too).
+        var taken = forms.Where(f => f.StepKey != self && !f.IsDeleted && AsksAt(f, module, status, level)).ToList();
+        return taken.FirstOrDefault(f => !f.IsCustom && TriggerOf(f) is { } t && t.Status == status) ?? taken.FirstOrDefault();
+    }
+
+    /// <summary>Whether the form is asked at the module's status for the level (every level, null, meets each level).</summary>
+    private static bool AsksAt(FeedbackStepRow f, string module, string status, string? level)
+    {
+        if (!f.IsCustom)
+            return StandardTriggers.TryGetValue(f.StepKey, out var s) && s.Module == module
+                && StandardStatuses.TryGetValue(f.StepKey, out var all) && all.Contains(status, StringComparer.Ordinal);
+        return TriggerOf(f) is { } t && t.Module == module && t.Status == status
+            && (t.Level is null || level is null || string.Equals(t.Level, level, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>The module, status and level that ask a form (the standard five: their own status, every level).</summary>
     public static (string Module, string Status, string? Level)? TriggerOf(FeedbackStepRow f)

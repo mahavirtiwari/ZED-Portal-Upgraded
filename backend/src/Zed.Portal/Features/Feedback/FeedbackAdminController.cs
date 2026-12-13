@@ -118,6 +118,7 @@ public sealed class FeedbackAdminController(
         if (form is { IsDeleted: true } || (form is null && !FeedbackSteps.IsStep(step))) return NotFound();
         if (FieldsProblem(req, out var fields, out var question) is { } problem) return this.Problem400(problem);
         // An added form's name and trigger (all three sent; none = unchanged, as the list's on / off switch sends).
+        var triggerChanged = false;
         if (form is { IsCustom: true } && (req.Name is not null || req.Module is not null || req.Status is not null))
         {
             var catalogue = await FeedbackTriggers.CatalogueAsync(db, texts, log, ct);
@@ -130,8 +131,15 @@ public sealed class FeedbackAdminController(
             {
                 return this.Problem400(FeedbackAddedForms.TakenMessage);
             }
+            triggerChanged = !string.Equals(form.Module, trigger.Module, StringComparison.Ordinal)
+                || !string.Equals(form.TriggerStatus?.Trim(), trigger.Status, StringComparison.Ordinal)
+                || !string.Equals(form.Level?.Trim() is { Length: > 0 } l ? l : null, trigger.Level, StringComparison.OrdinalIgnoreCase);
         }
         await db.ExecuteSqlAsync(UpdateStepSql, new { Step = step, req.Enabled, Question = question, req.SendMail, By = ActorId }, ct);
+        // 2026-12-13 (Admin audit follow-up): switched on again, or (on) asked at another status / module / level: only events from
+        // now on are asked (FeedbackSweep.AskFromSetting), not every past one since the module's start or the form's creation.
+        if (req.Enabled && form is not null && (!form.Enabled || triggerChanged))
+            await settings.SetAsync(FeedbackSweep.AskFromSetting(step), FeedbackSweep.Stamp(DateTime.Now), ActorId, ct);
         await FeedbackForms.SaveAsync(db, step, fields, ActorId, ct);
         log.LogInformation("Feedback form {Step} saved by {UserId}: on {Enabled}, {Count} fields", step, ActorId, req.Enabled, fields.Count);
         return new MessageResponse("Saved.");
