@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageResponse, apiErrorMessage } from '@zed/shared';
+import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { TextPipe } from '../../content/page-text';
+import { TextPipe, t } from '../../content/page-text';
 
 interface FaceCheckSettings {
   threshold: number;
@@ -107,14 +107,27 @@ export class FaceCheckSettingsPage {
   protected async save(): Promise<void> {
     const v = this.s();
     if (!v) return;
-    this.busy.set(true);
     this.error.set('');
     this.success.set('');
+    const threshold = Number(this.threshold());
+    const attempts = Number(this.attempts());
+    // 2026-12-13 (Admin audit follow-up): the server's checks first, with its messages (a blank or 2.5 selfies was a binding error).
+    if (`${this.threshold() ?? ''}` === '' || !(threshold >= v.minThreshold && threshold <= v.maxThreshold)) {
+      this.error.set(t('staff.faceCheck.threshold.error', 'Please enter a match threshold from {min} to {max}.', { min: v.minThreshold.toFixed(2), max: v.maxThreshold.toFixed(2) }));
+      return;
+    }
+    if (`${this.attempts() ?? ''}` === '' || !Number.isInteger(attempts) || attempts < v.minAttempts || attempts > v.maxAttempts) {
+      this.error.set(t('staff.faceCheck.attempts.error', 'Please enter the selfies allowed per punch, from {min} to {max}.', { min: v.minAttempts, max: v.maxAttempts }));
+      return;
+    }
+    this.busy.set(true);
     try {
-      const threshold = Number(this.threshold());
-      const attempts = Number(this.attempts());
-      const r = await firstValueFrom(this.http.put<MessageResponse>(FaceCheckSettingsPage.url, { threshold, attempts }));
-      this.s.set({ ...v, threshold, attempts });
+      const r = await firstValueFrom(this.http.put<{ message: string; threshold?: number; attempts?: number }>(FaceCheckSettingsPage.url, { threshold, attempts }));
+      // What the server stored (the threshold rounded to 3 decimals), not what was typed.
+      const saved = { ...v, threshold: r.threshold ?? threshold, attempts: r.attempts ?? attempts };
+      this.s.set(saved);
+      this.threshold.set(saved.threshold);
+      this.attempts.set(saved.attempts);
       this.success.set(r.message);
     } catch (err) {
       this.error.set(apiErrorMessage(err));

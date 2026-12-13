@@ -56,10 +56,33 @@ describe('FaceCheckSettingsPage', () => {
   });
 
   it('shows the refusal of the server', async () => {
-    type('fc-attempts', '9');
+    type('fc-attempts', '4');
     save().click();
-    http.expectOne((r) => r.method === 'PUT').flush({ title: 'Please enter the selfies allowed per punch, from 1 to 5.' }, { status: 400, statusText: 'Bad Request' });
+    http.expectOne((r) => r.method === 'PUT').flush({ title: 'The setting could not be saved.' }, { status: 400, statusText: 'Bad Request' });
     await settle();
     expect(el.querySelector('.alert-danger')).not.toBeNull();
+  });
+
+  // 2026-12-13 (Admin audit follow-up): the server's checks on the page, with its messages; what was stored is shown.
+  it('checks the ranges before saving and shows the stored (rounded) threshold', async () => {
+    type('fc-attempts', '2.5');
+    save().click();
+    await settle();
+    expect(el.querySelector('.alert-danger')?.textContent).toContain('Please enter the selfies allowed per punch, from 1 to 5.');
+    type('fc-attempts', '2');
+    type('fc-threshold', '0.95');
+    save().click();
+    await settle();
+    expect(el.querySelector('.alert-danger')?.textContent).toContain('Please enter a match threshold from 0.20 to 0.90.');
+    http.expectNone((r) => r.method === 'PUT');
+
+    type('fc-threshold', '0.4567');
+    save().click();
+    const put = http.expectOne((r) => r.method === 'PUT');
+    expect(put.request.body).toEqual({ threshold: 0.4567, attempts: 2 });
+    put.flush({ message: 'Face check settings saved.', threshold: 0.457, attempts: 2 });
+    await settle();
+    expect((el.querySelector('#fc-threshold') as HTMLInputElement).value).toBe('0.457');
+    expect(save().disabled).toBe(true);
   });
 });

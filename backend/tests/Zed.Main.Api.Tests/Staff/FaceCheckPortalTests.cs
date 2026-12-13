@@ -64,10 +64,17 @@ public sealed class FaceCheckPortalTests : IDisposable
             await (await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.95, attempts = 2 })).ProblemTitle());
         Assert.StartsWith("Please enter the selfies allowed per punch, from 1 to 5",
             await (await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.4, attempts = 6 })).ProblemTitle());
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings"));
+        // 2026-12-13 (Admin audit follow-up): the sign-in's own MERGE (Dashboards.TypeAccess) is not the page's. A selfie count that is not whole gets the same message (it was a binding error).
+        Assert.Equal("Please enter the selfies allowed per punch, from 1 to 5.",
+            await (await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.4, attempts = 2.5 })).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings") && FakeSql.Arg(c.Args, "SettingKey")!.StartsWith("FaceCheck."));
 
-        (await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.4567, attempts = 2 })).EnsureSuccessStatusCode();
-        var merges = _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings")).ToList();
+        var saved = await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.4567, attempts = 2.0 });
+        saved.EnsureSuccessStatusCode();
+        // The page shows what was stored: the threshold rounded to 3 decimals.
+        var answer = (await saved.Content.ReadFromJsonAsync<FaceCheckSettingsController.FaceCheckSaved>())!;
+        Assert.Equal(("Face check settings saved.", 0.457, 2), (answer.Message, answer.Threshold, answer.Attempts));
+        var merges = _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings") && FakeSql.Arg(c.Args, "SettingKey")!.StartsWith("FaceCheck.")).ToList();
         Assert.Equal(2, merges.Count);
         Assert.Equal((FaceCheckSettings.ThresholdKey, "0.457"), (FakeSql.Arg(merges[0].Args, "SettingKey"), FakeSql.Arg(merges[0].Args, "SettingValue")));
         Assert.Equal((FaceCheckSettings.AttemptsKey, "2"), (FakeSql.Arg(merges[1].Args, "SettingKey"), FakeSql.Arg(merges[1].Args, "SettingValue")));

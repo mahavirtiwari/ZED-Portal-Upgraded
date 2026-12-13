@@ -22,7 +22,11 @@ public sealed class FaceCheckSettingsController(IPortalSettings settings, ILogge
     public sealed record FaceCheckSettingsResponse(double Threshold, int Attempts, double DefaultThreshold, int DefaultAttempts,
         double MinThreshold, double MaxThreshold, int MinAttempts, int MaxAttempts);
 
-    public sealed record FaceCheckSettingsRequest(double? Threshold, int? Attempts);
+    /// <param name="Attempts">2026-12-13 (Admin audit follow-up): read as a number, so 2.5 gets the page's message (an int gave a binding error).</param>
+    public sealed record FaceCheckSettingsRequest(double? Threshold, double? Attempts);
+
+    /// <summary>2026-12-13 (Admin audit follow-up): what was stored (the threshold rounded to 3 decimals), for the page to show.</summary>
+    public sealed record FaceCheckSaved(string Message, double Threshold, int Attempts);
 
     [HttpGet]
     public async Task<FaceCheckSettingsResponse> Get(CancellationToken ct) => new(
@@ -37,11 +41,13 @@ public sealed class FaceCheckSettingsController(IPortalSettings settings, ILogge
         if (req.Threshold is not { } threshold || double.IsNaN(threshold) || threshold < FaceCheckSettings.MinThreshold || threshold > FaceCheckSettings.MaxThreshold)
             return this.Problem400(string.Create(CultureInfo.InvariantCulture,
                 $"Please enter a match threshold from {FaceCheckSettings.MinThreshold:0.00} to {FaceCheckSettings.MaxThreshold:0.00}."));
-        if (req.Attempts is not { } attempts || attempts < FaceCheckSettings.MinAttempts || attempts > FaceCheckSettings.MaxAttempts)
+        if (req.Attempts is not { } count || count != Math.Floor(count) || count < FaceCheckSettings.MinAttempts || count > FaceCheckSettings.MaxAttempts)
             return this.Problem400($"Please enter the selfies allowed per punch, from {FaceCheckSettings.MinAttempts} to {FaceCheckSettings.MaxAttempts}.");
+        var attempts = (int)count;
+        var stored = Math.Round(threshold, 3);
         try
         {
-            await settings.SetAsync(FaceCheckSettings.ThresholdKey, Math.Round(threshold, 3).ToString("0.###", CultureInfo.InvariantCulture), UserId, ct);
+            await settings.SetAsync(FaceCheckSettings.ThresholdKey, stored.ToString("0.###", CultureInfo.InvariantCulture), UserId, ct);
             await settings.SetAsync(FaceCheckSettings.AttemptsKey, attempts.ToString(CultureInfo.InvariantCulture), UserId, ct);
         }
         catch (SqlException ex)
@@ -49,7 +55,7 @@ public sealed class FaceCheckSettingsController(IPortalSettings settings, ILogge
             log.LogError(ex, "Could not save the face check settings (is migration 0011 applied?)");
             return this.Problem400("The setting could not be saved. Please ask the administrator to apply database migration 0011.");
         }
-        log.LogInformation("Face check set to threshold {Threshold}, {Attempts} selfies by {UserId}", threshold, attempts, UserId);
-        return Ok(new MessageResponse("Face check settings saved."));
+        log.LogInformation("Face check set to threshold {Threshold}, {Attempts} selfies by {UserId}", stored, attempts, UserId);
+        return Ok(new FaceCheckSaved("Face check settings saved.", stored, attempts));
     }
 }
