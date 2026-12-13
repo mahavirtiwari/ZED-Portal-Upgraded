@@ -325,4 +325,43 @@ describe('EsgChecklistPage (one Admin)', () => {
     expect(el.querySelector('.alert-success')!.textContent).toContain('for ZED Certification and Surveillance');
     http.verify();
   });
+
+  it('says which portal was not reset and shows the lists as they are now (2026-12-13)', async () => {
+    await TestBed.configureTestingModule({ imports: [EsgChecklistPage], providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+    const fixture = TestBed.createComponent(EsgChecklistPage);
+    const http = TestBed.inject(HttpTestingController);
+    const el: HTMLElement = fixture.nativeElement;
+    const settle = async () => {
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    const main = (r: { url: string; context: { get: (t: typeof ADMIN_PORTAL) => string | null } }) => r.url === url && r.context.get(ADMIN_PORTAL) === null;
+    const surv = (r: { url: string; context: { get: (t: typeof ADMIN_PORTAL) => string | null } }) => r.url === url && r.context.get(ADMIN_PORTAL) === 'surveillance';
+    const saved = response([{ title: 'ESG', questions: [q(1, 'Factories Act?')] }, { title: 'OHS', questions: [q(16, 'Wages?')] }]);
+    await settle();
+    http.expectOne('/api/staff/masters/sectors').flush([]);
+    http.expectOne(main).flush(saved);
+    await settle();
+    http.expectOne(surv).flush(saved);
+    await settle();
+    vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    ([...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Reset to standard') as HTMLButtonElement).click();
+    await settle();
+    http.expectOne((r) => r.method === 'DELETE' && main(r)).flush({ message: 'The standard ESG checklist is used again.' });
+    await settle();
+    http.expectOne((r) => r.method === 'DELETE' && surv(r)).flush({ title: 'Not reachable.' }, { status: 502, statusText: 'Bad Gateway' });
+    await settle();
+    // Reloaded: main shows the standard checklist, Surveillance still its own.
+    http.expectOne((r) => r.method === 'GET' && main(r)).flush({ ...saved, customised: false });
+    await settle();
+    http.expectOne((r) => r.method === 'GET' && surv(r)).flush(saved);
+    await settle();
+    const alert = el.querySelector('.alert-danger')!.textContent!;
+    expect(alert).toContain('ZED Certification uses the standard checklist again, but Surveillance was not reset');
+    expect(el.querySelector('.alert-success')).toBeNull();
+    http.verify();
+    vi.restoreAllMocks();
+  });
 });

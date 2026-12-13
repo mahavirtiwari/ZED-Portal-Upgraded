@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
@@ -60,7 +60,7 @@ const API = '/api/staff/requirement-pdfs';
         @if (!editingId()) {
           <div class="rp-field">
             <label for="rp-file">{{ 'PDF file (up to 20 MB)' | t: 'staff.requirementPdfs.form.file.label' }}<span class="req">*</span></label>
-            <input id="rp-file" type="file" class="form-control" accept="application/pdf,.pdf" (change)="choose($event)" />
+            <input #rpFile id="rp-file" type="file" class="form-control" accept="application/pdf,.pdf" (change)="choose($event)" />
           </div>
         }
         <div class="rp-field">
@@ -152,6 +152,8 @@ export class RequirementPdfs {
   protected levels: string[] = [];
   protected sectors: string[] = [];
   private file: File | null = null;
+  /** 2026-12-13 (Admin audit follow-up): the file box, cleared with the form (it kept showing the uploaded file). */
+  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('rpFile');
 
   constructor() {
     void this.load();
@@ -179,6 +181,8 @@ export class RequirementPdfs {
     this.levels = [];
     this.sectors = [];
     this.file = null;
+    const box = this.fileInput()?.nativeElement;
+    if (box) box.value = '';
   }
 
   protected edit(p: RequirementPdfRow): void {

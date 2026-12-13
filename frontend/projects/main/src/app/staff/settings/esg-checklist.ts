@@ -493,24 +493,26 @@ export class EsgChecklistPage {
     await this.send(async () => {
       const drafts = this.sections();
       const main = await firstValueFrom(this.http.put<MessageResponse>(EsgChecklistPage.url, { sections: drafts.map((x) => toSection(x, (q) => q.inMain)) }));
-      // Main gave the new questions their codes: the surveillance portal gets the same ones.
-      const saved = (await firstValueFrom(this.http.get<EsgChecklistResponse>(EsgChecklistPage.url))).checklist.sections;
-      const sections = drafts.map((d, si) => {
-        const mainQuestions = saved[si]?.questions ?? [];
-        let k = 0;
-        const withIds = d.questions.map((q) => {
-          if (!q.inMain) return q;
-          const sq = mainQuestions[k++];
-          if (!sq) return q;
-          const fid = (on: 'Yes' | 'No', f: FollowUpDraft | null) => (f ? { ...f, id: sq.followUps.find((x) => x.showOn === on)?.id ?? f.id } : f);
-          return { ...q, id: sq.id, yes: fid('Yes', q.yes), no: fid('No', q.no) };
-        });
-        const mainIds = new Set(saved.flatMap((x) => x.questions).flatMap((q) => [q.id, ...q.followUps.map((f) => f.id)]));
-        // A question only the surveillance portal has keeps its codes unless main now uses them (then it gets new ones there).
-        const free = <T extends { id: number | null }>(x: T): T => (x.id !== null && mainIds.has(x.id) ? { ...x, id: null } : x);
-        return { ...d, questions: withIds.map((q) => (q.inMain ? q : { ...free(q), yes: q.yes && free(q.yes), no: q.no && free(q.no) })) };
-      });
       try {
+        // Main gave the new questions their codes: the surveillance portal gets the same ones.
+        const saved = (await firstValueFrom(this.http.get<EsgChecklistResponse>(EsgChecklistPage.url))).checklist.sections;
+        const sections = drafts.map((d, si) => {
+          const mainQuestions = saved[si]?.questions ?? [];
+          let k = 0;
+          const withIds = d.questions.map((q) => {
+            if (!q.inMain) return q;
+            const sq = mainQuestions[k++];
+            if (!sq) return q;
+            const fid = (on: 'Yes' | 'No', f: FollowUpDraft | null) => (f ? { ...f, id: sq.followUps.find((x) => x.showOn === on)?.id ?? f.id } : f);
+            return { ...q, id: sq.id, yes: fid('Yes', q.yes), no: fid('No', q.no) };
+          });
+          const mainIds = new Set(saved.flatMap((x) => x.questions).flatMap((q) => [q.id, ...q.followUps.map((f) => f.id)]));
+          // A question only the surveillance portal has keeps its codes unless main now uses them (then it gets new ones there).
+          // 2026-12-13 (Admin audit follow-up): the server numbers main's new questions after every code of both portals' saved
+          // checklists, so this no longer happens to a saved surveillance-only question; it is kept as a safety net.
+          const free = <T extends { id: number | null }>(x: T): T => (x.id !== null && mainIds.has(x.id) ? { ...x, id: null } : x);
+          return { ...d, questions: withIds.map((q) => (q.inMain ? q : { ...free(q), yes: q.yes && free(q.yes), no: q.no && free(q.no) })) };
+        });
         await firstValueFrom(this.http.put<MessageResponse>(EsgChecklistPage.url, { sections: sections.map((x) => toSection(x, (q) => q.inSurveillance)) },
           { context: EsgChecklistPage.onSurveillance }));
       } catch (err) {
@@ -531,7 +533,16 @@ export class EsgChecklistPage {
     if (!ok) return;
     await this.send(async () => {
       const r = await firstValueFrom(this.http.delete<MessageResponse>(EsgChecklistPage.url));
-      if (this.withSurveillance()) await firstValueFrom(this.http.delete<MessageResponse>(EsgChecklistPage.url, { context: EsgChecklistPage.onSurveillance }));
+      if (this.withSurveillance()) {
+        try {
+          await firstValueFrom(this.http.delete<MessageResponse>(EsgChecklistPage.url, { context: EsgChecklistPage.onSurveillance }));
+        } catch (err) {
+          // 2026-12-13 (Admin audit follow-up): ZED Certification is already reset: say which portal was not, and show the lists as they are now.
+          await this.load(false);
+          throw new PartlySavedError(t('staff.esgChecklist.error.partlyReset', 'ZED Certification uses the standard checklist again, but Surveillance was not reset: {error} Please reset again.',
+            { error: apiErrorMessage(err) }));
+        }
+      }
       return r;
     });
   }

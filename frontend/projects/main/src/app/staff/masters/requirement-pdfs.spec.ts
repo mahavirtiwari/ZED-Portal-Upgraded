@@ -63,6 +63,9 @@ describe('RequirementPdfs', () => {
     c.levels = ['Bronze', 'ZEDX'];
     c.sectors = ['20'];
     c.file = new File(['%PDF-1.7'], 'req.pdf', { type: 'application/pdf' });
+    // 2026-12-13 (Admin audit follow-up): the file box is cleared after the upload (it kept the old file).
+    const cleared = vi.fn();
+    Object.defineProperty(el.querySelector('#rp-file')!, 'value', { configurable: true, get: () => 'C:\\fakepath\\req.pdf', set: cleared });
     button(el, 'Upload PDF').click();
     await settle(fixture);
     const req = http.expectOne((r) => r.url === url && r.method === 'POST');
@@ -73,6 +76,7 @@ describe('RequirementPdfs', () => {
     http.expectOne(url).flush([row]);
     await settle(fixture);
     expect(el.querySelector('.alert-success')!.textContent).toContain('PDF uploaded.');
+    expect(cleared).toHaveBeenCalledWith('');
   });
 
   it('edits the levels and sectors of an upload and removes one after asking', async () => {
