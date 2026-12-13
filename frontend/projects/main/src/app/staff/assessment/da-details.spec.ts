@@ -354,6 +354,10 @@ describe('DaDetailsPage', () => {
     expect(submit.disabled).toBe(true);
     el.querySelector<HTMLInputElement>('[data-check="coi"]')!.click();
     await settle();
+    // 2026-12-14: and the "eligible for higher level certification" Yes / No.
+    expect(submit.disabled).toBe(true);
+    el.querySelector<HTMLInputElement>('[data-eligible-no]')!.click();
+    await settle();
     expect(submit.disabled).toBe(false);
     const remarks = el.querySelector<HTMLTextAreaElement>('#daFsRemarks')!;
     remarks.value = 'All checked';
@@ -362,7 +366,7 @@ describe('DaDetailsPage', () => {
     submit.click();
     await settle();
     const req = http.expectOne(BASE + '/final-submit');
-    expect(req.request.body).toEqual({ remarks: 'All checked', checklist: ['coi'] });
+    expect(req.request.body).toEqual({ remarks: 'All checked', checklist: ['coi'], eligibleForHigherLevel: 'No' });
     req.flush({ message: 'Assessment submitted.' });
     await settle();
     http.expectOne(BASE).flush(details());
@@ -715,6 +719,15 @@ describe('DaDetailsPage', () => {
     expect(el.querySelectorAll('[data-exemption-proof] .xp-thumb').length).toBe(1);
   });
 
+  // 2026-12-14 (the user): the desktop assessor's "eligible for higher level certification" answer on the overview.
+  it('shows the assessor\'s higher level eligibility on the overview to the agency', async () => {
+    const base = details();
+    await open(details({ role: 'Agency', msme: { ...base.msme, EligibleForHigherLevel: 'Yes' },
+      permissions: { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW } }));
+    await settle();
+    expect(el.textContent).toContain('Eligible for higher level certification');
+  });
+
   it('lists the parameters with their status and shows the selected one', async () => {
     await open(details({
       sections: [
@@ -726,7 +739,7 @@ describe('DaDetailsPage', () => {
       requirements: [
         { Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: null, OpenedFlag: true },
         { Id: 12, SectionCode: '2', RequirementCode: '1', Conformance: 'Yes', AssessorRemarks: 'Seen' },
-        { Id: 13, SectionCode: '2', RequirementCode: '2', Conformance: 'Yes', AssessorRemarks: 'Seen' },
+        { Id: 13, SectionCode: '2', RequirementCode: '2', Conformance: null },
         { Id: 14, SectionCode: '3', RequirementCode: '1', Conformance: 'Yes', AssessorRemarks: 'Extinguishers placed\nServiced in May' },
         { Id: 15, SectionCode: '3', RequirementCode: '2', Conformance: 'No', AssessorRemarks: 'No drill held' },
         { Id: 16, SectionCode: '4', RequirementCode: '1', Conformance: 'Yes', AssessorRemarks: 'Seen' },
@@ -742,11 +755,12 @@ describe('DaDetailsPage', () => {
     await settle();
     const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-nav .zp-nav-item'));
     expect(items.map((i) => i.querySelector('.zp-num')!.textContent!.trim())).toEqual(['1', '2', '3', '4']);
-    expect(items.map((i) => i.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['Pending', 'Exempt', 'No', 'Partial']);
-    // Progress: requirements with a conformance out of all; an exempted parameter says so and counts as complete.
-    expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['0 of 1 requirement', 'Exempted', '2 of 2 requirements', '1 of 2 requirements']);
-    expect(items.map((i) => i.querySelector<HTMLElement>('.zp-bar > span')!.style.width)).toEqual(['0%', '100%', '100%', '50%']);
-    expect(el.querySelector('.zp-nav .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters 2 of 4 complete');
+    expect(items.map((i) => i.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['Pending', 'Partial', 'No', 'Partial']);
+    // Progress: requirements with a conformance out of all. 2026-12-14 (the user): an exempted parameter is assessed at desktop like
+    // any other (no "Exempt" chip, not complete until its requirements are decided), as the server's final submit check asks.
+    expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['0 of 1 requirement', '1 of 2 requirements', '2 of 2 requirements', '1 of 2 requirements']);
+    expect(items.map((i) => i.querySelector<HTMLElement>('.zp-bar > span')!.style.width)).toEqual(['0%', '50%', '100%', '50%']);
+    expect(el.querySelector('.zp-nav .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters 1 of 4 complete');
 
     // The first parameter is shown by default, one at a time.
     expect(items[0].classList).toContain('active');

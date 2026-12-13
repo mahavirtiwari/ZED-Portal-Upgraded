@@ -80,7 +80,7 @@ const MAX_FILES = 5;
 interface ConformanceEdit { requirement: Row; conformance: string; remarks: string }
 interface ValidationEdit { row: Row | null; verified: string; remarks: string }
 interface EvidenceEdit { evidence: Row; verified: string; source: string; remarks: string; files: File[] }
-interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed: boolean; ticked: string[] }
+interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed: boolean; ticked: string[]; eligible: '' | 'Yes' | 'No' }
 
 /** A key fact of the assessment summary card (label above, value below; `sub` grey beside it, e.g. the agency's ID). */
 
@@ -306,6 +306,14 @@ export class DaDetailsPage {
     );
     // 2026-12-02 (four to a row): Documents submitted | Allotted | Completed | the module's extra cell.
     work.push({ label: t('staff.daDetails.summary.completed.label', 'Completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' });
+    // 2026-12-14 (the user): the desktop assessor's answer at the final submit, for the Master Admin, operation admins and the agency.
+    const eligible = v('EligibleForHigherLevel');
+    if (eligible) {
+      work.push({
+        label: t('staff.daDetails.summary.eligible.label', 'Eligible for higher level certification'), key: 'eligible',
+        value: eligible === 'Yes' ? t('staff.daDetails.summary.eligibleYes.text', 'Yes') : t('staff.daDetails.summary.eligibleNo.text', 'No'),
+      });
+    }
     if (sv) {
       // Surveillance: where the unit was found at the original ZED assessment (the address' map is the surveillance's).
       const zl = sv.zedLocation;
@@ -551,8 +559,12 @@ export class DaDetailsPage {
   protected readonly submitGate = signal<RefusedSubmit | null>(null);
   /** The block as the page's data changes (it goes once everything it listed is done). */
   protected readonly gateView = computed(() => liveGate(this.submitGate(), this.gateItems()));
-  /** Parameters not complete yet (exempted ones count as complete). */
-  protected readonly incompleteSections = computed(() => (this.data()?.sections ?? []).filter((s) => !parameterComplete(this.sectionProgress(s), this.exempted(s))));
+  /**
+   * Parameters not complete yet. 2026-12-14 (the user): an exempted parameter is still assessed at desktop like any other (the
+   * exemption is from the remote / site assessment only), so it counts as complete only with every requirement decided, as the
+   * server's final submit check (SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT) asks.
+   */
+  protected readonly incompleteSections = computed(() => (this.data()?.sections ?? []).filter((s) => !parameterComplete(this.sectionProgress(s), false)));
 
   /** What the final submit gates check, from the page's own data, as links to the tab or parameter. */
   protected readonly gateItems = computed<GateItem[]>(() => {
@@ -746,13 +758,13 @@ export class DaDetailsPage {
     }
   }
 
-  /** Chip of a parameter in the list: "Exempt" for an exempted parameter, else its status. */
+  /** Chip of a parameter in the list: its status (2026-12-14, the user: no "Exempt" chip at desktop; the header still says Exempted). */
   protected navStatus(s: Row): ParameterChip {
-    return parameterChip(this.sectionStatus(s), this.exempted(s));
+    return parameterChip(this.sectionStatus(s), false);
   }
 
-  /** Parameters complete (every requirement decided: status Yes or No; exempted ones count as complete). */
-  protected readonly completeCount = computed(() => (this.data()?.sections ?? []).filter((s) => parameterComplete(this.sectionProgress(s), this.exempted(s))).length);
+  /** Parameters complete (every requirement decided: status Yes or No; exempted ones too, see incompleteSections). */
+  protected readonly completeCount = computed(() => (this.data()?.sections ?? []).filter((s) => parameterComplete(this.sectionProgress(s), false)).length);
 
   protected selectSection(s: Row): void {
     this.selectedSection.set(text(s, 'Id'));
@@ -1028,7 +1040,7 @@ export class DaDetailsPage {
         return;
       }
       this.modalError.set('');
-      this.finalSubmitEdit.set({ check, remarks: '', confirmed: false, ticked: [] });
+      this.finalSubmitEdit.set({ check, remarks: '', confirmed: false, ticked: [], eligible: '' });
     } catch (err) {
       this.submitGate.set({ message: apiErrorMessage(err), items: this.gateItems() });
       this.notice.set({ ok: false, text: apiErrorMessage(err) });
@@ -1042,12 +1054,12 @@ export class DaDetailsPage {
     const d = this.data();
     if (!e || !d || !this.canFinalSubmit(e)) return;
     if (!e.remarks.trim()) return this.modalError.set(t('staff.daDetails.finalSubmit.remarksError', 'Please enter assessor final remarks.'));
-    await this.save(this.api.finalSubmit(d.zedId, d.certification, e.remarks.trim(), e.ticked), () => this.finalSubmitEdit.set(null));
+    await this.save(this.api.finalSubmit(d.zedId, d.certification, e.remarks.trim(), e.ticked, e.eligible), () => this.finalSubmitEdit.set(null));
   }
 
   /** The fairness box and (2026-11-17) every item of the Admin's assessor final submit checklist ticked. */
   protected canFinalSubmit(e: FinalSubmitEdit): boolean {
-    return e.confirmed && allTicked(e.check.checklist ?? [], e.ticked);
+    return e.confirmed && !!e.eligible && allTicked(e.check.checklist ?? [], e.ticked);
   }
 
   /** Rows of the round being submitted, for the NC summary of the final-submit pop-up. */

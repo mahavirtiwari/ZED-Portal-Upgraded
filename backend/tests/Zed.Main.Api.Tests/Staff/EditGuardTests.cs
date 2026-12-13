@@ -230,7 +230,7 @@ public sealed class EditGuardTests : IDisposable
         Assert.Equal(1, summary.GetProperty("checkpointsNo").GetInt32());
         Assert.Equal(1, summary.GetProperty("checkpointsPartial").GetInt32());
 
-        var submit = await b.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Checked", digest = summary.GetProperty("digest").GetString() });
+        var submit = await b.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Checked", eligibleForHigherLevel = "Yes", digest = summary.GetProperty("digest").GetString() });
         Assert.Equal(HttpStatusCode.OK, submit.StatusCode);
         Assert.Single(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_FINAL_SUBMIT"));
         Assert.StartsWith("First Non-conformance(s) raised", Assert.Single(_host.Email.Sent).Subject);
@@ -251,7 +251,7 @@ public sealed class EditGuardTests : IDisposable
         // The answers change after the confirm step showed QC (another save, the app).
         lock (_gate) { _answers[502] = "No"; _conformance = "No"; _writes[502]++; _writes[11]++; }
 
-        var refused = await a.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Checked", digest = summary.GetProperty("digest").GetString() });
+        var refused = await a.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Checked", eligibleForHigherLevel = "Yes", digest = summary.GetProperty("digest").GetString() });
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         var problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(EditConflicts.Digest, problem.GetProperty("code").GetString());
@@ -262,7 +262,7 @@ public sealed class EditGuardTests : IDisposable
 
         // Confirmed again with the new summary: submitted, NC.
         Assert.Equal(HttpStatusCode.OK, (await a.PostAsJsonAsync(Base + "/final-submit",
-            new { checklist = AssessorTicks, remarks = "Checked", digest = now.GetProperty("digest").GetString() })).StatusCode);
+            new { checklist = AssessorTicks, remarks = "Checked", eligibleForHigherLevel = "Yes", digest = now.GetProperty("digest").GetString() })).StatusCode);
         Assert.Single(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_FINAL_SUBMIT"));
     }
 }

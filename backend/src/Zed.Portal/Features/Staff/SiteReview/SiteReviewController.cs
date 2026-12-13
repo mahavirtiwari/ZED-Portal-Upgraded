@@ -154,7 +154,7 @@ public sealed class SiteReviewController(
 
     public sealed record Permissions(
         ReviewActions Review,
-        bool CanWithdrawExemption,     // master admin: exemption Yes -> No while the site assessment is scheduled (status 8)
+        bool CanWithdrawExemption,     // master admin: exemption Yes -> No until the onsite opening meeting (2026-12-14)
         bool AssessorOnCurrentPortal); // the user is the site/co-assessor and the site assessment is open: the page loads the assessor's actions (api/staff/remote)
 
     public sealed record SaDetailsResponse(
@@ -393,7 +393,10 @@ public sealed class SiteReviewController(
 
         var permissions = new Permissions(
             ReviewRules.For(user, record, ReviewStage.Site),
-            user.RoleId == (int)UserRole.MasterAdmin && record.Status == 8,
+            // 2026-12-14 (the user): until the onsite opening meeting (DesktopAssessmentController's rule, same endpoint).
+            user.RoleId == (int)UserRole.MasterAdmin && record.Status is >= 1 and <= 9 and not 7 &&
+            (await db.QuerySqlAsync<int>(Assessment.DesktopAssessmentController.OpeningMeetingSql,
+                new { ZedId = Assessment.AssessmentInput.Ansi(zedId), Level = Assessment.AssessmentInput.Ansi(level) }, ct)).FirstOrDefault() == 0,
             user.RoleId == (int)UserRole.DesktopAssessor && record.Status is 13 or 14 &&
             (Is(record.SiteAssessorId, user.UserId) || Is(record.CoAssessorId, user.UserId)));
 

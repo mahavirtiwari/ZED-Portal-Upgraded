@@ -318,8 +318,8 @@
                       @if (previewMode()) {
                         <span class="zp-nav-meta">{{ requirementsOf(s, d.requirements).length === 1 ? ('{count} requirement' | t: 'staff.daDetails.params.nav.requirementOne.label' : { count: 1 }) : ('{count} requirements' | t: 'staff.daDetails.params.nav.requirements.label' : { count: requirementsOf(s, d.requirements).length }) }}</span>
                       } @else {
-                        <span class="zp-nav-meta">{{ exempted(s) ? ('Exempted' | t: 'staff.daDetails.params.nav.exempted.label') : (pg.total === 1 ? ('{done} of {total} requirement' | t: 'staff.daDetails.params.nav.reqDoneOne.label' : { done: pg.done, total: pg.total }) : ('{done} of {total} requirements' | t: 'staff.daDetails.params.nav.reqDone.label' : { done: pg.done, total: pg.total })) }}</span>
-                        <span class="zp-bar" aria-hidden="true"><span [style.width.%]="exempted(s) ? 100 : pg.percent"></span></span>
+                        <span class="zp-nav-meta">{{ pg.total === 1 ? ('{done} of {total} requirement' | t: 'staff.daDetails.params.nav.reqDoneOne.label' : { done: pg.done, total: pg.total }) : ('{done} of {total} requirements' | t: 'staff.daDetails.params.nav.reqDone.label' : { done: pg.done, total: pg.total }) }}</span>
+                        <span class="zp-bar" aria-hidden="true"><span [style.width.%]="pg.percent"></span></span>
                       }
                     </span>
                     @if (!previewMode()) { <span class="zp-chip" [attr.data-v]="st">{{ chipText(st) }}</span> }
@@ -1136,6 +1136,16 @@
             <label class="form-label" for="daFsRemarks">{{ 'Assessor Final Remarks' | t: 'staff.daDetails.finalSubmit.remarks.label' }}<span class="req">*</span></label>
             <textarea id="daFsRemarks" class="form-control" maxlength="2000" rows="4" [(ngModel)]="e.remarks"></textarea>
           </div>
+          <!-- 2026-12-14 (the user): the assessor's Yes / No, shown to the Master Admin, operation admins and the agency (migration 0166). -->
+          <fieldset class="mb-3" data-eligible>
+            <legend class="form-label fs-6 mb-1">{{ 'Is the MSME eligible for higher level certification?' | t: 'staff.daDetails.finalSubmit.eligible.label' }}<span class="req">*</span></legend>
+            <label class="radio-inline me-3">
+              <input type="radio" class="option-input yes radio" name="daFsEligible" value="Yes" [(ngModel)]="e.eligible" data-eligible-yes /> {{ 'Yes' | t: 'staff.daDetails.finalSubmit.eligible.yes' }}
+            </label>
+            <label class="radio-inline">
+              <input type="radio" class="option-input no radio" name="daFsEligible" value="No" [(ngModel)]="e.eligible" data-eligible-no /> {{ 'No' | t: 'staff.daDetails.finalSubmit.eligible.no' }}
+            </label>
+          </fieldset>
           <div class="ps-3">
             <label class="checkbox-inline">
               <input type="checkbox" class="option-input1 yes checkbox" [(ngModel)]="e.confirmed" />

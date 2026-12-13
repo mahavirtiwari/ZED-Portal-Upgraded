@@ -107,7 +107,7 @@ describe('AssessmentResultsPage assessor: completed as DA / SA / both', () => {
 
   const counts = { total: 3, certifiedThisMonth: 0, surveillanceDue90: 0, duplicates: 0, waitingReallot: null, reallotted: null, completedDa: 2, completedSa: 0, completedBoth: 1 };
   const rows = [
-    { ZedId: 'ZEDM000023', Certification: 'Silver', PUnitName: 'Unit 23', CompletedAs: 'DA', DeskAssessment: 'D', SiteAssessment: '', DocVerifiAllot: 'November 2, 2026',
+    { ZedId: 'ZEDM000023', Certification: 'Silver', PUnitName: 'Unit 23', CertificationPhase: 'PENDING', CompletedAs: 'DA', DeskAssessment: 'D', SiteAssessment: '', DocVerifiAllot: 'November 2, 2026',
       DesktopVerificationCompleted: 'November 20, 2026', CertificationStatus: 6 },
     { ZedId: 'ZEDM000030', Certification: 'Gold', PUnitName: 'Unit 30', CompletedAs: 'Both', DeskAssessment: 'D', SiteAssessment: 'S', DocVerifiAllot: 'October 1, 2026',
       ScheduledOn: 'November 10, 2026', DesktopVerificationCompleted: 'October 9, 2026', CompletedOn: 'November 25, 2026', CertificationStatus: 16 },
@@ -129,7 +129,11 @@ describe('AssessmentResultsPage assessor: completed as DA / SA / both', () => {
     expect(options.map((o) => o.value)).toEqual(['', 'DA', 'SA', 'Both']);
     const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
     expect(heads).toContain('Completed as');
+    // 2026-12-14 (the user): the assessor's own list says Completed, not the certificate's phase (Active / Pending).
+    expect(heads).toContain('Status');
+    expect(heads).not.toContain('Phase');
     const trs = [...el.querySelectorAll('tbody tr')];
+    expect(trs.map((tr) => tr.querySelectorAll('td')[2].textContent!.trim())).toEqual(['Completed', 'Completed']);
     expect([...trs[0].querySelectorAll('.rs-part-chip')].map((c) => c.textContent!.trim())).toEqual(['DA']);
     expect([...trs[1].querySelectorAll('.rs-part-chip')].map((c) => c.textContent!.trim())).toEqual(['DA', 'SA']);
     // Each date line names its part.

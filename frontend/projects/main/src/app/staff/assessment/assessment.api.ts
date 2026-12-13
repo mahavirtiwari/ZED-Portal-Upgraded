@@ -378,7 +378,8 @@ export class AssessmentApi {
   checkFinalSubmit(zedId: string, certification: string): Observable<FinalSubmitCheck> {
     return this.http.post<FinalSubmitCheck>(`${this.da(zedId, certification)}/final-submit/check`, {});
   }
-  finalSubmit(zedId: string, certification: string, remarks: string, checklist: string[] = []): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/final-submit`, { remarks, checklist });
+  /** 2026-12-14: with the assessor's "eligible for higher level certification" Yes / No (migration 0166). */
+  finalSubmit(zedId: string, certification: string, remarks: string, checklist: string[] = [], eligibleForHigherLevel = ''): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/final-submit`, { remarks, checklist, eligibleForHigherLevel });
   }
 }

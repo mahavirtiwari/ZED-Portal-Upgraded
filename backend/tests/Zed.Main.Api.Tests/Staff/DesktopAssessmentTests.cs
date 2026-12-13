@@ -21,6 +21,7 @@ public sealed class DesktopAssessmentTests : IDisposable
 
     /// <summary>2026-12-09: "Validation required" evidences of parameter 1, and the exemption proofs the details read (migration 0156).</summary>
     private int _validationRequired = 1;
+    private int _openingMeetings;
     private object[] _proofs = [];
 
     // Sets 8 (the unit's photos) and 9 (the procedure's lat/long row) of SP_ASSESSMENT_DA_DETAILS.
@@ -49,6 +50,7 @@ public sealed class DesktopAssessmentTests : IDisposable
         // 2026-12-09: parameter 1 has a "Validation required" evidence (it may be exempted); the proofs saved (none by default).
         q[DesktopAssessmentController.ValidationRequiredSql] = args => FakeSql.Arg(args, "SectionCode") == "1" ? [_validationRequired] : [0];
         q[ExemptionProofs.Sql] = _ => _proofs;
+        q[DesktopAssessmentController.OpeningMeetingSql] = _ => [_openingMeetings];
 
         _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = args =>
         {
@@ -277,7 +279,7 @@ public sealed class DesktopAssessmentTests : IDisposable
     public async Task Assessor_without_desktop_verification_sub_role_is_forbidden()
     {
         var client = await As("ASSESSORSV");
-        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done" });
+        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done", eligibleForHigherLevel = "Yes" });
         Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
     }
@@ -416,7 +418,7 @@ public sealed class DesktopAssessmentTests : IDisposable
         var client = await As("ASSESSOR1");
         var r = await client.PostAsJsonAsync(Base + "/requirements/11/conformance", new { conformance = "Yes" });
         Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done", eligibleForHigherLevel = "Yes" })).StatusCode);
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("SP_ASSESSMENT_DA_UPDATE") || c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
     }
 
@@ -435,9 +437,16 @@ public sealed class DesktopAssessmentTests : IDisposable
     {
         var client = await As("ASSESSOR1");
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "" })).StatusCode);
+        // 2026-12-14 (the user): the "eligible for higher level certification" Yes / No is required, and kept on the case (0166).
+        var noAnswer = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "All checked" });
+        Assert.Equal(HttpStatusCode.BadRequest, noAnswer.StatusCode);
+        Assert.Equal("Please select whether the MSME is eligible for higher level certification.", await noAnswer.ProblemTitle());
+        Assert.Empty(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_FINAL_SUBMIT"));
 
-        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "All checked", isNcRaised = "0" });
+        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "All checked", isNcRaised = "0", eligibleForHigherLevel = "Yes" });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var saved = _host.Sql.Calls.Single(c => c.Name == DesktopAssessmentController.SaveEligibleSql);
+        Assert.Equal("Yes", FakeSql.Arg(saved.Args, "Value"));
         var call = DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_FINAL_SUBMIT").Single();
         Assert.Equal(Zed, FakeSql.Arg(call.Args, "ZedId"));
         Assert.Equal("All checked", FakeSql.Arg(call.Args, "AssessorRemarks"));
@@ -456,7 +465,7 @@ public sealed class DesktopAssessmentTests : IDisposable
     {
         _host.Sql.Queries[global::Zed.Portal.Features.CertLevels.LevelNcRules.ReadSql] = _ => [new global::Zed.Portal.Features.CertLevels.LevelNcRules.Row("Bronze", 3, 20)];
         var client = await As("ASSESSOR1");
-        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "All checked", isNcRaised = "0" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "All checked", isNcRaised = "0", eligibleForHigherLevel = "Yes" })).StatusCode);
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Contains("first attempt out of total 3 attempts", mail.HtmlBody);
         Assert.Contains("(all 3 attempts)", mail.HtmlBody);
@@ -470,7 +479,7 @@ public sealed class DesktopAssessmentTests : IDisposable
         _host.Sql.Procs["SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets(
             [new { AllowFinalSubmit = 0, ErrorMessage = "You may have missed assessment of one or more products. Please review." }], [new { RaisedForNc = 0 }]);
         var client = await As("ASSESSOR1");
-        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done" });
+        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done", eligibleForHigherLevel = "Yes" });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("missed assessment of one or more products", await r.ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
@@ -542,7 +551,7 @@ public sealed class DesktopAssessmentTests : IDisposable
         var check = await (await client.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(check.GetProperty("allowed").GetBoolean());
         Assert.Equal("Assessor remarks are needed for 2 requirements: 1.2, 3.1. Please add them before the final submit.", check.GetProperty("message").GetString());
-        var submit = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done" });
+        var submit = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done", eligibleForHigherLevel = "Yes" });
         Assert.Equal(HttpStatusCode.BadRequest, submit.StatusCode);
         Assert.Contains("Assessor remarks are needed", await submit.ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
@@ -569,7 +578,7 @@ public sealed class DesktopAssessmentTests : IDisposable
             return rows;
         };
         var client = await As("ASSESSOR1");
-        var body = new { checklist = AssessorTicks, remarks = "All checked" };
+        var body = new { checklist = AssessorTicks, remarks = "All checked", eligibleForHigherLevel = "No" };
 
         var first = Task.Run(() => client.PostAsJsonAsync(Base + "/final-submit", body));
         Assert.True(submitting.Wait(TimeSpan.FromSeconds(10)));
@@ -632,8 +641,17 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal("Yes", FakeSql.Arg(call, "Value"));
         Assert.True((await assessor.GetFromJsonAsync<JsonElement>(Base)).GetProperty("permissions").GetProperty("canExempt").GetBoolean());
 
-        // The master admin only withdraws (Yes -> No), at status 5, 6 or 8; on Bronze too now.
+        // The master admin only withdraws (Yes -> No); 2026-12-14 (the user): at any status until the onsite opening meeting
+        // (during the desktop assessment too), never on a rejected case; on Bronze too.
         var admin = await As("MADMIN");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
+        Assert.True((await admin.GetFromJsonAsync<JsonElement>(Base)).GetProperty("permissions").GetProperty("canWithdrawExemption").GetBoolean());
+        _record = FlowRecord(9, "DesktopOnsite");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
+        _openingMeetings = 1;
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
+        _openingMeetings = 0;
+        _record = FlowRecord(7, "DesktopOnsite");
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
         _record = FlowRecord(5, "DesktopRemote");
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsync(Base + "/sections/41/exemption", ProofForm())).StatusCode);

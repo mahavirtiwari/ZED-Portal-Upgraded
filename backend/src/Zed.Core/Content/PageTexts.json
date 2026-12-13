@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12619,
+  "count": 12627,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -35781,6 +35781,18 @@
       ]
     },
     {
+      "key": "staff.assessmentResults.column.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
       "key": "staff.assessmentResults.column.surveillanceDue",
       "standard": "Surveillance due",
       "kind": "label",
@@ -35820,6 +35832,18 @@
       "key": "staff.assessmentResults.completed.title",
       "standard": "Assessment Completed",
       "kind": "heading",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.completedChip",
+      "standard": "Completed",
+      "kind": "text",
       "portal": "staff",
       "page": "assessmentResults",
       "pageName": "Assessment results",
@@ -36323,6 +36347,18 @@
     {
       "key": "staff.assessmentResults.export.column.siteAssessor",
       "standard": "Site assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.export.column.status",
+      "standard": "Status",
       "kind": "label",
       "portal": "staff",
       "page": "assessmentResults",
@@ -46705,6 +46741,42 @@
       ]
     },
     {
+      "key": "staff.daDetails.finalSubmit.eligible.label",
+      "standard": "Is the MSME eligible for higher level certification?",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.eligible.no",
+      "standard": "No",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.eligible.yes",
+      "standard": "Yes",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.finalSubmit.incompleteError",
       "standard": "Please complete the assessment before final submit.",
       "kind": "message",
@@ -47661,18 +47733,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.params.nav.exempted.label",
-      "standard": "Exempted",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.params.nav.heading",
       "standard": "Parameters",
       "kind": "heading",
@@ -48499,6 +48559,42 @@
       "key": "staff.daDetails.summary.completed.label",
       "standard": "Completed",
       "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.summary.eligible.label",
+      "standard": "Eligible for higher level certification",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.summary.eligibleNo.text",
+      "standard": "No",
+      "kind": "note",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.summary.eligibleYes.text",
+      "standard": "Yes",
+      "kind": "note",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",

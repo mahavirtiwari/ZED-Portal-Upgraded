@@ -230,7 +230,9 @@ const EXPORT_LIMIT = 10_000;
             <tr>
               <th>{{ 'Unit' | t: 'staff.assessmentResults.column.unit' }}</th>
               <th>{{ surveillance ? ('Level / Surveillance No' | t: 'staff.assessmentResults.column.levelSurveillance') : ('Level' | t: 'staff.assessmentResults.column.level') }}</th>
-              @if (!surveillance) { <th>{{ 'Phase' | t: 'staff.assessmentResults.column.phase' }}</th> }
+              <!-- 2026-12-14 (the user): the assessor's own Completed list says "Completed" (the certificate's phase, Active /
+                   Pending, is not the assessor's task). -->
+              @if (!surveillance) { <th>{{ isAssessor() ? ('Status' | t: 'staff.assessmentResults.column.status') : ('Phase' | t: 'staff.assessmentResults.column.phase') }}</th> }
               <th>{{ 'Mode' | t: 'staff.assessmentResults.column.mode' }}</th>
               @if (assessorView()) { <th>{{ 'Completed as' | t: 'staff.assessmentResults.column.completedAs' }}</th> }
               @if (!isAgency()) { <th>{{ 'Agency' | t: 'staff.assessmentResults.column.agency' }}</th> }
@@ -299,7 +301,7 @@ const EXPORT_LIMIT = 10_000;
                   @if (surveillance) { <small class="sub">{{ col(s, 'SurveillanceNo') }}</small> }
                 </td>
                 @if (!surveillance) {
-                  <td>@if (col(s, 'CertificationPhase'); as ph) { <span class="chip" [class.is-good]="ph === 'ACTIVE'" [class.is-bad]="badPhase(ph)">{{ ph }}</span> }</td>
+                  <td>@if (isAssessor()) { <span class="chip is-good">{{ 'Completed' | t: 'staff.assessmentResults.completedChip' }}</span> } @else if (col(s, 'CertificationPhase'); as ph) { <span class="chip" [class.is-good]="ph === 'ACTIVE'" [class.is-bad]="badPhase(ph)">{{ ph }}</span> }</td>
                 }
                 <td><span class="chip">{{ mode(s) }}</span></td>
                 @if (assessorView()) {
@@ -872,12 +874,12 @@ export class AssessmentResultsPage {
     return {
       name: 'Completed',
       columns: [t('staff.assessmentResults.export.column.zedId', 'ZED ID'), t('staff.assessmentResults.export.column.unit', 'Unit'), t('staff.assessmentResults.export.column.place', 'District / State'), t('staff.assessmentResults.export.column.level', 'Level'),
-        main ? t('staff.assessmentResults.export.column.phase', 'Phase') : t('staff.assessmentResults.export.column.surveillanceNo', 'Surveillance No'), t('staff.assessmentResults.export.column.mode', 'Mode'),
+        main ? t('staff.assessmentResults.export.column.status', 'Status') : t('staff.assessmentResults.export.column.surveillanceNo', 'Surveillance No'), t('staff.assessmentResults.export.column.mode', 'Mode'),
         ...(mine ? [t('staff.assessmentResults.export.column.completedAs', 'Completed as')] : []),
         t('staff.assessmentResults.export.column.agency', 'Agency'), t('staff.assessmentResults.export.column.agencyId', 'Agency ID'),
         t('staff.assessmentResults.export.column.daAllocated', 'DA allocated on'), t('staff.assessmentResults.export.column.saAllocated', 'SA allocated on'),
         t('staff.assessmentResults.export.column.daCompleted', 'DA completed on'), t('staff.assessmentResults.export.column.saCompleted', 'SA completed on')],
-      rows: rows.map((s) => [col(s, 'ZedId'), col(s, 'PUnitName'), place(s), col(s, 'Certification'), main ? col(s, 'CertificationPhase') : col(s, 'SurveillanceNo'), this.mode(s),
+      rows: rows.map((s) => [col(s, 'ZedId'), col(s, 'PUnitName'), place(s), col(s, 'Certification'), main ? t('staff.assessmentResults.completedChip', 'Completed') : col(s, 'SurveillanceNo'), this.mode(s),
         ...(mine ? [this.parts(s).map((p) => p.label).join(' + ')] : []),
         col(s, 'AgencyName'), col(s, 'CertificationBodyUserId'),
         da(s) ? col(s, 'DocVerifiAllot') : '', sa(s) ? col(s, 'ScheduledOn') : '', da(s) ? this.assessedOn(s, 'desk') : '', sa(s) ? this.assessedOn(s, 'site') : '']),

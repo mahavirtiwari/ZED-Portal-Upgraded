@@ -649,8 +649,9 @@ describe('assessment list pages', () => {
     expect([...el.querySelectorAll('.lc-item')].map((x) => x.textContent!).join(' ')).not.toContain('Duplicates flagged');
     // The export has the page's columns only (no other assessors, surveillance due, duplicates or rejection reason).
     const sheet = (fixture.componentInstance as unknown as { sheet(rows: object[]): { columns: string[]; rows: string[][] } }).sheet([row]);
-    expect(sheet.columns).toEqual(['ZED ID', 'Unit', 'District / State', 'Level', 'Phase', 'Mode', 'Completed as', 'Agency', 'Agency ID',
+    expect(sheet.columns).toEqual(['ZED ID', 'Unit', 'District / State', 'Level', 'Status', 'Mode', 'Completed as', 'Agency', 'Agency ID',
       'DA allocated on', 'SA allocated on', 'DA completed on', 'SA completed on']);
+    expect(sheet.rows[0][4]).toBe('Completed');
     expect(sheet.rows[0][9]).toBe('May 1, 2024');
     const page = fixture.componentInstance as unknown as { href(s: object, k: string): string; assessedOn(s: object, part: string): string };
     expect(page.href({ ...row, CertificationStatus: 16, Certification: 'Silver' }, 'details')).toBe('/staff/assessment/da-details/ZEDMSME000001/Silver');

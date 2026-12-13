@@ -119,7 +119,7 @@ public sealed partial class DesktopAssessmentController(
     public sealed record Permissions(
         bool CanAssess,              // the signed-in user is the accepted desktop assessor and the verification is open
         bool CanFinalSubmit,
-        bool CanWithdrawExemption,   // master admin: exemption Yes -> No at status 5, 6 or 8 of a case with a remote / onsite step (any level, 2026-12-03)
+        bool CanWithdrawExemption,   // master admin: exemption Yes -> No until the onsite opening meeting, case with a remote / onsite step (2026-12-14)
         Monitoring.ReviewActions Review, // agency / master-admin review actions open to the user now
         // 2026-12-03 (the owner: "applicable for all flow with Desktop + Onsite"): the desktop assessor may exempt a parameter from
         // the remote / site assessment: before the first final submit, in a case whose flow has a step after the desktop.
@@ -212,6 +212,8 @@ public sealed partial class DesktopAssessmentController(
         // 2026-12-02: the case's own flow (migration 0117), when stored: the Basic information tab leaves out the site column for a
         // desktop-only case (without it the page goes by the level).
         msme["AssessmentFlow"] = CertLevels.CaseFlows.Stored(record.AssessmentFlow);
+        // 2026-12-14 (migration 0166): the desktop assessor's "eligible for higher level certification" at the final submit.
+        msme["EligibleForHigherLevel"] = (await db.QuerySqlAsync<string?>(EligibleSql, new { record.Id }, ct)).FirstOrDefault()?.Trim();
         if (!DashboardScreens.HidesNames(user, host.System))
         {
             foreach (var f in StaffNameFields) msme[f] = Value(main, f);
@@ -265,7 +267,7 @@ public sealed partial class DesktopAssessmentController(
         var permissions = new Permissions(
             record.CanAssess(user),
             record.CanFinalSubmit(user),
-            IsRole(UserRole.MasterAdmin) && !desktopOnly && status is 5 or 6 or 8,
+            IsRole(UserRole.MasterAdmin) && !desktopOnly && await BeforeOpeningMeetingAsync(zedId, level, status, ct),
             Monitoring.ReviewRules.For(user, record, Monitoring.ReviewStage.Desktop),
             record.CanAssess(user) && status <= 3 && !desktopOnly);
 
@@ -674,7 +676,7 @@ public sealed partial class DesktopAssessmentController(
 
     /// <summary>
     /// "Exempted from Remote/Site Assessment" of a section (ExemptedFromAssessment): the desktop assessor
-    /// before the first final submit, or the master admin withdrawing an exemption (Yes → No) at status 5, 6 or 8.
+    /// before the first final submit, or the master admin withdrawing an exemption (Yes → No) until the onsite opening meeting (2026-12-14).
     /// 2026-12-03 (the owner): every case whose flow has a remote or onsite step after the desktop (Desktop + Onsite,
     /// Desktop + Remote), whatever its level; Bronze too (before, the withdrawal was Silver / Gold only). A Desktop-only case
     /// has nothing to be exempted from.
@@ -707,7 +709,7 @@ public sealed partial class DesktopAssessmentController(
 
         var desktopOnly = host.System == PortalSystem.Surveillance ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level) : record.DesktopOnly;
         var allowed = !desktopOnly && (IsRole(UserRole.MasterAdmin)
-            ? record.Status is 5 or 6 or 8 && value == "No" && section.IsAssessmentExcempted == "Yes"
+            ? value == "No" && section.IsAssessmentExcempted == "Yes" && await BeforeOpeningMeetingAsync(zedId, level, record.Status, ct)
             : record.CanAssess(user) && record.Status <= 3);
         if (!allowed) return Forbidden("The exemption of this parameter cannot be changed now.");
 
@@ -836,7 +838,17 @@ public sealed partial class DesktopAssessmentController(
 
     /// <param name="Checklist">2026-11-17 (approved): the ids of the ticked items of the Admin's assessor final submit checklist (Desktop).</param>
     /// <param name="Digest">2026-12-04: the digest of the confirm step's summary; refused (409 "digest", with the new summary) when the answers changed since.</param>
-    public sealed record FinalSubmitRequest(string? Remarks, IReadOnlyList<string>? Checklist = null, string? Digest = null);
+    public sealed record FinalSubmitRequest(string? Remarks, IReadOnlyList<string>? Checklist = null, string? Digest = null, string? EligibleForHigherLevel = null);
+
+    /// <summary>
+    /// 2026-12-14 (the user: "Whether MSME is eligible for higher level certification, assessor will select yes and no. This
+    /// information should be visible to master admin, operation admin, and assessment agency"; migration 0166).
+    /// </summary>
+    internal const string SaveEligibleSql =
+        "UPDATE dbo.MsmeCertifications SET EligibleForHigherLevel = @Value WHERE Id = @Id";
+
+    internal const string EligibleSql =
+        "SELECT EligibleForHigherLevel FROM dbo.MsmeCertifications WITH (NOLOCK) WHERE Id = @Id";
 
     /// <summary>
     /// One desktop final submit at a time: SP_ASSESSMENT_DA_FINAL_SUBMIT reads and writes the status without locks, so a
@@ -859,6 +871,8 @@ public sealed partial class DesktopAssessmentController(
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter assessor final remarks.");
         if (remarks.Length > 2000) return this.Problem400("Remarks must be at most 2000 characters.");
+        var eligible = AssessmentInput.YesNo(req.EligibleForHigherLevel);
+        if (eligible is null) return this.Problem400("Please select whether the MSME is eligible for higher level certification.");
         if (!record!.CanFinalSubmit(CurrentUser)) return Forbidden("This assessment cannot be submitted now.");
         // 2026-11-17 (approved): every item of the Admin's assessor final submit checklist (Desktop) ticked.
         var (asked, unticked) = await SubmissionChecklists.CheckAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(),
@@ -876,6 +890,7 @@ public sealed partial class DesktopAssessmentController(
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, record, check, ct));
 
             await db.ExecuteProcAsync("SP_ASSESSMENT_DA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = remarks }, ct);
+            await db.ExecuteSqlAsync(SaveEligibleSql, new { Value = AssessmentInput.Ansi(eligible), record.Id }, ct);
         }
         log.LogInformation("Assessor {UserId} final-submitted {ZedId} {Certification} (NC raised: {Nc})", UserId, zedId, level, check.RaisesNc);
         await SubmissionChecklists.TryRecordAsync(db, log, zedId, level!, SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, record.Nc,
@@ -957,6 +972,18 @@ public sealed partial class DesktopAssessmentController(
     /// <summary>The row exists for this ZED ID and certification, in the current NC round.</summary>
     private async Task<bool> InCurrentRound(string sql, long id, string zedId, string level, CertificationRecord record, CancellationToken ct) =>
         await AssessmentRecords.ItemAsync(db, sql, id, zedId, level, ct) is { } item && (item.NcCount ?? 0) == record.Nc;
+
+    /// <summary>
+    /// 2026-12-14 (the user: "Master admin can also remove the exemptions anytime before the start of on-site assessment. If on-site
+    /// assessment is started, means opening meeting conducted, then master admin cannot change this"): the case is open (desktop
+    /// statuses 1-6, site scheduled 8 or parameters distributed 9; not rejected) and the unit's opening meeting is not recorded.
+    /// </summary>
+    private async Task<bool> BeforeOpeningMeetingAsync(string zedId, string level, int status, CancellationToken ct) =>
+        status is >= 1 and <= 9 and not 7 &&
+        (await db.QuerySqlAsync<int>(OpeningMeetingSql, new { ZedId = AssessmentInput.Ansi(zedId), Level = AssessmentInput.Ansi(level) }, ct)).FirstOrDefault() == 0;
+
+    internal const string OpeningMeetingSql =
+        "SELECT COUNT(*) FROM dbo.Meetings WITH (NOLOCK) WHERE ZedId = @ZedId AND CertificationType = @Level AND MeetingType = 'Open Meeting'";
 
     private async Task<FinalSubmitCheck> Confirm(string zedId, string level, CancellationToken ct)
     {
