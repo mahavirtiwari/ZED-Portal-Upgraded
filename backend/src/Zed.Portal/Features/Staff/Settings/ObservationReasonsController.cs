@@ -56,6 +56,12 @@ public sealed class ObservationReasonsController(IPortalSettings settings, ISqlE
         {
             await ObservationReasons.SaveAsync(settings, req.Reasons!, UserId, ct);
         }
+        catch (SqlException ex) when (PortalSettings.TooLong(ex))
+        {
+            // 2026-12-13 (Admin audit): main keeps a setting to 2000 characters; this was reported as a missing migration.
+            log.LogWarning(ex, "The list is too long for dbo.V4Settings.SettingValue");
+            return this.Problem400("The reasons are too long to be saved together. Please shorten or remove some.");
+        }
         catch (SqlException ex)
         {
             log.LogError(ex, "Could not save the observation reasons (is migration 0011 applied?)");

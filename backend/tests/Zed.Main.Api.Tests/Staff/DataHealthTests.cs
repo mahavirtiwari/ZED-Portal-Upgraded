@@ -168,6 +168,8 @@ public sealed class DataHealthTests : IDisposable
         Assert.Equal("True", FakeSql.Arg(main.Args, "IsTest"));
         Assert.Contains(_host.Sql.Calls, c => c.Name == DataHealthController.SetSurveillanceUserTestSql);
         Assert.Contains("RoleId NOT IN (1, 5)", DataHealthController.SetUserTestSql);
+        // 2026-12-13 (Admin audit): the read offers the tick for the same logins the save accepts.
+        Assert.Contains("RoleId NOT IN (1, 5)", DataHealthController.UserTestSql);
     }
 
     [Fact]
@@ -203,7 +205,9 @@ public sealed class DataHealthTests : IDisposable
         var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var r = await client.PutAsJsonAsync(Url + "/test-record", new { kind, id, isTest });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("UPDATE dbo.", StringComparison.Ordinal));
+        // 2026-12-13: the tick's own tables (the block-expiry sweep also writes UPDATE dbo.V4SubUsers / UserBlockHistory meanwhile).
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("UPDATE dbo.Users ", StringComparison.Ordinal)
+            || c.Name.StartsWith("UPDATE dbo.PurchaseOrders ", StringComparison.Ordinal) || c.Name.StartsWith("UPDATE ZED_SURVEILLANCE.", StringComparison.Ordinal));
     }
 
     [Fact]

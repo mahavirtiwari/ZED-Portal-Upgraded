@@ -44,6 +44,12 @@ public sealed class SubmissionChecklistsController(IPortalSettings settings, Por
         {
             await SubmissionChecklists.SaveAsync(settings, kind, req.Items!, UserId, ct);
         }
+        catch (SqlException ex) when (PortalSettings.TooLong(ex))
+        {
+            // 2026-12-13 (Admin audit): main keeps a setting to 2000 characters; this was reported as a missing migration.
+            log.LogWarning(ex, "The list is too long for dbo.V4Settings.SettingValue");
+            return this.Problem400("The checklist is too long to be saved. Please shorten or remove some items.");
+        }
         catch (SqlException ex)
         {
             log.LogError(ex, "Could not save the {Checklist} checklist (is migration 0011 applied?)", kind.Code);

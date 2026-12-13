@@ -1072,7 +1072,7 @@ export class CertificationLevelsPage {
         await firstValueFrom(logo());
         message += ' ' + t('staff.levels.toast.logoSaved', 'Logo saved.');
       }
-      message += await this.onSurveillance(async (context) => {
+      const copy = await this.onSurveillance(async (context) => {
         // A level the surveillance portal does not have yet is added there.
         try {
           await firstValueFrom(level(context));
@@ -1083,7 +1083,7 @@ export class CertificationLevelsPage {
         if (this.logo && !e.isNew) await firstValueFrom(logo(context));
       });
       this.editing.set(null);
-      this.toast.success(message);
+      this.notify(message, copy);
       await this.load();
     } catch (err) {
       this.editError.set(apiErrorMessage(err));
@@ -1103,7 +1103,7 @@ export class CertificationLevelsPage {
     try {
       const enabled = (context?: HttpContext) => this.http.put<MessageResponse>(`${API}/${encodeURIComponent(l.code)}/enabled`, { enabled: !l.isEnabled }, { context });
       const message = (await firstValueFrom(enabled())).message;
-      this.toast.success(message + (await this.onSurveillance(async (context) => { await firstValueFrom(enabled(context)); })));
+      this.notify(message, await this.onSurveillance(async (context) => { await firstValueFrom(enabled(context)); }));
       await this.load();
     } catch (err) {
       this.error.set(apiErrorMessage(err));
@@ -1114,16 +1114,27 @@ export class CertificationLevelsPage {
 
   /**
    * One Admin (V4, main portal): the surveillance portal keeps a copy of the levels (its surveillance procedures read
-   * them), so a change saved here is saved there too, through its own API. Returns the note for the message.
+   * them), so a change saved here is saved there too, through its own API. Returns the note for the message, and whether
+   * the copy failed.
    */
-  private async onSurveillance(save: (context: HttpContext) => Promise<void>): Promise<string> {
-    if (!this.portals.enabled) return '';
+  private async onSurveillance(save: (context: HttpContext) => Promise<void>): Promise<{ note: string; failed: boolean }> {
+    if (!this.portals.enabled) return { note: '', failed: false };
     try {
       await save(new HttpContext().set(ADMIN_PORTAL, 'surveillance'));
-      return ' ' + t('staff.levels.toast.surveillanceSaved', 'Saved on the Surveillance portal too.');
+      return { note: ' ' + t('staff.levels.toast.surveillanceSaved', 'Saved on the Surveillance portal too.'), failed: false };
     } catch (err) {
-      return ' ' + t('staff.levels.toast.surveillanceFailed', 'Not saved on the Surveillance portal: {error}', { error: apiErrorMessage(err) });
+      return { note: ' ' + t('staff.levels.toast.surveillanceFailed', 'Not saved on the Surveillance portal: {error}', { error: apiErrorMessage(err) }), failed: true };
     }
+  }
+
+  /**
+   * 2026-12-13 (Admin audit): a save that failed on the Surveillance portal (or a part the server could not save) showed the
+   * green "saved" toast, so the two portals' levels could differ unnoticed. Those now show as an error toast.
+   */
+  private notify(message: string, copy: { note: string; failed: boolean }): void {
+    const text = message + copy.note;
+    if (copy.failed || / could not be saved/.test(message)) this.toast.error(t('staff.levels.toast.partlySaved', 'Not everything was saved'), text);
+    else this.toast.success(text);
   }
 
   /** The server's rules, so most mistakes show before saving. */

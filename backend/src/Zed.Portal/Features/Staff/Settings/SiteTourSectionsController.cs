@@ -48,6 +48,12 @@ public sealed class SiteTourSectionsController(IPortalSettings settings, ISqlExe
         {
             await SiteTourSections.SaveAsync(settings, req.Sections!, UserId, ct);
         }
+        catch (SqlException ex) when (PortalSettings.TooLong(ex))
+        {
+            // 2026-12-13 (Admin audit): main keeps a setting to 2000 characters; this was reported as a missing migration.
+            log.LogWarning(ex, "The list is too long for dbo.V4Settings.SettingValue");
+            return this.Problem400("The sections are too long to be saved together. Please shorten some names or what to capture, or remove some sections.");
+        }
         catch (SqlException ex)
         {
             log.LogError(ex, "Could not save the site tour sections (is migration 0011 applied?)");

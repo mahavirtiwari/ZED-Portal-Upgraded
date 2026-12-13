@@ -1,3 +1,5 @@
+using System.Data.Common;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
@@ -16,8 +18,11 @@ namespace Zed.Portal.Features.Feedback;
 [Route("api/staff/accounts/feedback-access")]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 [StaffRoles(UserRole.Admin)]
-public sealed class FeedbackAccessController(IPortalSettings settings, PortalHost host, ILogger<FeedbackAccessController> log) : StaffApiController
+public sealed class FeedbackAccessController(IPortalSettings settings, ISqlExecutor db, PortalHost host, ILogger<FeedbackAccessController> log) : StaffApiController
 {
+    /// <summary>The panel's own row, read past the settings' cache (an empty result = never set).</summary>
+    internal const string RowSql = "SELECT SettingValue FROM dbo.V4Settings WHERE SettingKey = @Key;";
+
     /// <param name="Organisation">True: sees itself and its team; false: only itself.</param>
     public sealed record TypeAccess(string Type, string Module, bool Organisation, bool Feedback, bool Ratings);
 
@@ -25,9 +30,25 @@ public sealed class FeedbackAccessController(IPortalSettings settings, PortalHos
 
     /// <summary>GET api/staff/accounts/feedback-access — this portal's people types and their two switches.</summary>
     [HttpGet]
-    public async Task<AccessResponse> Get(CancellationToken ct)
+    public async Task<ActionResult<AccessResponse>> Get(CancellationToken ct)
     {
         var stored = await settings.GetAsync(FeedbackViewAccess.PeopleSetting, ct);
+        // 2026-12-13 (Admin audit): the settings' cached read gives nothing when dbo.V4Settings could not be read; the panel then
+        // showed every switch off and the next save (all types are sent) cleared the others. Nothing read: the row itself, past
+        // the cache; a database error is an error, not "all off".
+        if (stored is null)
+        {
+            try
+            {
+                var row = await db.QuerySqlAsync<string?>(RowSql, new { Key = FeedbackViewAccess.PeopleSetting }, ct);
+                stored = row.Count > 0 ? row[0] : null;
+            }
+            catch (DbException ex)
+            {
+                log.LogWarning(ex, "Feedback and ratings panel of {System} not read", host.System);
+                return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The switches could not be read. Please try again.");
+            }
+        }
         return new AccessResponse(DashboardScreens.KeyOf(host.System), FeedbackViewAccess.PeopleTypesOf(host.System).Select(t => new TypeAccess(t,
             FeedbackViewAccess.ModuleOfPeople(host.System, t), FeedbackViewAccess.IsOrganisation(t),
             FeedbackViewAccess.PeopleHave(stored, t, FeedbackViewAccess.KindFeedback), FeedbackViewAccess.PeopleHave(stored, t, FeedbackViewAccess.KindRatings))).ToList());

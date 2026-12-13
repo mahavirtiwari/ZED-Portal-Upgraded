@@ -269,6 +269,26 @@ public sealed class FeedbackScopeTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task A_panel_that_could_not_be_read_is_an_error_not_every_switch_off()
+    {
+        // 2026-12-13 (Admin audit): the settings' cached read hid a database error, so the panel showed every switch off and the
+        // next save (every type is sent) cleared the others. Not in the cached read: the row itself; it failing is an error.
+        _people = "Assessor:feedback";
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => [];
+        _host.Sql.Queries[FeedbackAccessController.RowSql] = _ => [_people];
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var list = await admin.GetFromJsonAsync<JsonElement>("/api/staff/accounts/feedback-access");
+        Assert.True(list.GetProperty("types").EnumerateArray().Single(t => t.GetProperty("type").GetString() == "Assessor").GetProperty("feedback").GetBoolean());
+
+        _host.Sql.Queries[FeedbackAccessController.RowSql] = _ => throw new ReadFailed();
+        var r = await admin.GetAsync("/api/staff/accounts/feedback-access");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode);
+        Assert.Equal("The switches could not be read. Please try again.", await r.ProblemTitle());
+    }
+
+    private sealed class ReadFailed : System.Data.Common.DbException;
+
     // ------------------------------------------------------------------ the rules
 
     [Fact]

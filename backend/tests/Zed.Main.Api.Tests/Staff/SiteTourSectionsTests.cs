@@ -17,7 +17,9 @@ public sealed class SiteTourSectionsTests : IDisposable
     public void Dispose() => _host.Dispose();
 
     private List<(string Name, object? Args)> SettingWrites() =>
-        _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings")).ToList();
+        _host.Sql.Calls.Where(c => (c.Name.StartsWith("MERGE dbo.V4Settings") || c.Name.StartsWith("DELETE FROM dbo.V4Settings"))
+            // 2026-12-13: the sign-in stores the Dashboards panel's start once (DashboardTypeAccess), not a section write.
+            && FakeSql.Arg(c.Args, "SettingKey") != Zed.Portal.Features.Staff.Users.DashboardTypeAccess.Setting).ToList();
 
     private static object Section(string id, string title, int min, int max, string[]? levels = null, string[]? sectors = null, bool active = true) =>
         new { id, title, hint = "what", min, max, levels = levels ?? [], nicSectors = sectors ?? [], active };

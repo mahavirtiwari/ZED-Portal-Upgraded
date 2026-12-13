@@ -100,7 +100,8 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
     internal const string TestCountsSql =
         "SELECT (SELECT COUNT(*) FROM dbo.Users WHERE IsTestRecord = 1) AS Logins, (SELECT COUNT(*) FROM dbo.PurchaseOrders WHERE IsTestRecord = 1) AS Pos;";
 
-    internal const string UserTestSql = "SELECT CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord FROM dbo.Users WHERE UserId = @UserId AND RoleId <> 5;";
+    /// <summary>2026-12-13 (Admin audit): the same logins as the save (an Admin login showed a tick that could never be saved).</summary>
+    internal const string UserTestSql = "SELECT CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord FROM dbo.Users WHERE UserId = @UserId AND RoleId NOT IN (1, 5);";
     internal const string PoTestSql = "SELECT CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord FROM dbo.PurchaseOrders WHERE Id = @Id;";
 
     /// <summary>The Admin's own logins (RoleId 1) are never test records; MSMEs are not on these lists.</summary>

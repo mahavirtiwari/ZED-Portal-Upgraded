@@ -46,6 +46,8 @@ export const NEFT_PORTALS: readonly AdminPortal[] = ['main', 'consultancy'];
  */
 export const SWITCHED_APIS: readonly { prefix: string; portals: readonly AdminPortal[] }[] = [
   { prefix: '/api/staff/settings/texts', portals: ALL_PORTALS },
+  // 2026-12-13 (Admin audit): Texts → Page wording listed and saved main's wording whichever portal was chosen.
+  { prefix: '/api/staff/settings/page-texts', portals: ALL_PORTALS },
   { prefix: '/api/staff/settings/email', portals: ALL_PORTALS },
   { prefix: '/api/staff/settings/email-templates', portals: ALL_PORTALS },
   // 2026-11-21: each portal keeps its own server log (Admin → Server Logs).

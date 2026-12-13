@@ -18,6 +18,13 @@ public interface IPortalSettings
 
 public sealed class PortalSettings(ISqlExecutor db, ILogger<PortalSettings> log) : IPortalSettings
 {
+    /// <summary>
+    /// 2026-12-13 (Admin audit): "String or binary data would be truncated" (8152; 2628 with the newer message). Main's
+    /// SettingValue is nvarchar(2000) (0051; ZED_CONSULTANT and ZED_SURVEILLANCE are nvarchar(max), 0158), so a long list
+    /// the Admin saves there fails with this, not with a missing table: the page should say the list is too long.
+    /// </summary>
+    public static bool TooLong(SqlException ex) => ex.Errors is { Count: > 0 } && ex.Number is 8152 or 2628;
+
     internal const string SelectSql = "SELECT SettingKey, SettingValue FROM dbo.V4Settings;";
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
     private sealed record Cached(IReadOnlyDictionary<string, string> Values, DateTime Until);

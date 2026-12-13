@@ -59,6 +59,11 @@ describe('One Admin: portal switch and calls to the chosen portal', () => {
     await flushTicks();
     backend.expectOne('/Consultancy/api/staff/settings/texts').flush([]);
     await again;
+    // 2026-12-13 (Admin audit): Texts → Page wording follows the switch too (it went to main's wording).
+    const wording = firstValueFrom(http.get('/api/staff/settings/page-texts'));
+    await flushTicks();
+    backend.expectOne('/Consultancy/api/staff/settings/page-texts').flush([]);
+    await wording;
   });
 
   it('signs in again once when the other portal has signed the Admin out', async () => {

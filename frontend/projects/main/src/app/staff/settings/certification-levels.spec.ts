@@ -410,9 +410,12 @@ describe('CertificationLevelsPage (one Admin)', () => {
     await settle();
     http.expectOne(api).flush(levels(true));
     await settle();
-    const message = lastToast();
-    expect(message).toContain('ZED-X is enabled');
-    expect(message).toContain('Not saved on the Surveillance portal: The levels cannot be saved');
+    // 2026-12-13 (Admin audit): saved on main only is an error toast, not the green "saved" one.
+    const toast = TestBed.inject(ToastService).toasts().at(-1)!;
+    expect(toast.tone).toBe('error');
+    expect(toast.title).toBe('Not everything was saved');
+    expect(toast.message).toContain('ZED-X is enabled');
+    expect(toast.message).toContain('Not saved on the Surveillance portal: The levels cannot be saved');
     http.verify();
   });
 });
