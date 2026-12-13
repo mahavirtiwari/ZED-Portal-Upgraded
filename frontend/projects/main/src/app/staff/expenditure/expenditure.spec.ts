@@ -146,6 +146,42 @@ describe('ExpenditurePage', () => {
     expect(el.textContent).toContain('Milestones counted');
   });
 
+  it('opens a consultant organisation\'s purchase orders from the Consultancy portal, with the test PO tick (2026-12-14)', async () => {
+    await create(1);
+    flushLoad();
+    await settle();
+    expect(el.querySelector('[data-po]')).toBeNull();
+    button('Consultant organisations')!.click();
+    await settle();
+    const s = summary('Consultant');
+    http.expectOne((r) => r.url === '/api/staff/expenditure/summary').flush(s);
+    http.expectOne((r) => r.url === '/api/staff/expenditure/invoices').flush([]);
+    await settle();
+    const first = s.rows[0];
+    el.querySelector<HTMLButtonElement>(`[data-po="${first.partyId}"]`)!.click();
+    await settle();
+    const req = http.expectOne((r) => r.url === '/api/staff/expenditure/po');
+    expect(req.request.params.get('partyId')).toBe(first.partyId);
+    expect(req.request.context.get(ADMIN_PORTAL)).toBe('consultancy');
+    req.flush({
+      partyId: first.partyId, partyName: first.partyName, canEdit: false, levelOptions: [],
+      levels: [{ level: 'Bronze', name: 'Bronze', cases: 10, used: 2, inProgress: 0, left: 8, percent: 20, state: 'Open', pos: [{ id: 7, poNumber: 'PO-7', poDate: '2026-04-02', cases: 10 }] }],
+    });
+    await settle();
+    expect(el.querySelector('zed-po-card zed-test-record-tick')).not.toBeNull();
+    expect(button('+ Add PO')).toBeUndefined();
+    button('Close purchase orders')!.click();
+    await settle();
+    expect(el.querySelector('zed-po-card')).toBeNull();
+  });
+
+  it('shows no purchase orders button to the Master Admin of a consultancy view', async () => {
+    await create(7, 'consultancy');
+    flushLoad(summary('Consultant'), []);
+    await settle();
+    expect(el.querySelector('[data-po]')).toBeNull();
+  });
+
   it('reviews an invoice: return needs remarks, approve sends them', async () => {
     await create(7);
     flushLoad();

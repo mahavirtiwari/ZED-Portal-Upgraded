@@ -43,6 +43,12 @@
 }
 <zed-list-counts [counts]="counts()" [label]="'Expenditure in figures' | t: 'staff.expenditure.countsAria'" />
 
+@if (poFor(); as po) {
+  <!-- 2026-12-14 (the user): a consultant organisation's purchase orders, with the Admin's test PO tick. -->
+  <div class="text-end mb-1"><button type="button" class="btn btn-default btn-sm" (click)="poFor.set(null)">{{ 'Close purchase orders' | t: 'staff.expenditure.po.closeButton' }}</button></div>
+  <zed-po-card [partyId]="po.partyId" [partyName]="po.partyName" [word]="word()" [portal]="portal()" />
+}
+
 <div class="zed-card xp-card">
   <div class="table-responsive">
     <table class="table table-zed xp-table">
@@ -70,7 +76,12 @@
             <td class="num"><b>{{ money(r.payable) }}</b></td>
             <td class="num">{{ money(r.invoiced) }}</td>
             <td class="num" [class.owe]="r.outstanding > 0">{{ money(r.outstanding) }}</td>
-            <td class="num"><button type="button" class="btn btn-default btn-sm" (click)="openCases(r)">{{ 'Cases' | t: 'staff.expenditure.casesButton' }}</button></td>
+            <td class="num">
+              <button type="button" class="btn btn-default btn-sm" (click)="openCases(r)">{{ 'Cases' | t: 'staff.expenditure.casesButton' }}</button>
+              @if (showsPos()) {
+                <button type="button" class="btn btn-default btn-sm ms-1" [attr.data-po]="r.partyId" (click)="poFor.set({ partyId: r.partyId, partyName: r.partyName || r.partyId })">{{ 'Purchase orders' | t: 'staff.expenditure.poButton' }}</button>
+              }
+            </td>
           </tr>
         } @empty {
           <tr><td [attr.colspan]="consultant() ? 9 : 11" style="padding: 0">

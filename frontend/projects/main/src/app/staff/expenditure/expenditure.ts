@@ -15,6 +15,7 @@ import {
   EarlyCount, ExpenditureApi, ExpenditureFilter, ExpenditureRow, ExpenditureSummary, Invoice, Option, PayeeKind, poPill, rupees, rupeesShort, shownDate, statusTone,
 } from './expenditure.api';
 import { InvoiceReviewDialog } from './invoice-review';
+import { PoCard } from './po-card';
 import { TaxDetailsCard } from './tax-details';
 import { TextPipe, t } from '../../content/page-text';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
@@ -31,7 +32,7 @@ type View = 'agencies' | 'organisations';
  */
 @Component({
   selector: 'zed-staff-expenditure',
-  imports: [FormsModule, PageHead, ListCounts, PagerComponent, ExpenditureCasesDialog, InvoiceReviewDialog, TaxDetailsCard, TextPipe, DashIcon],
+  imports: [FormsModule, PageHead, ListCounts, PagerComponent, ExpenditureCasesDialog, InvoiceReviewDialog, TaxDetailsCard, PoCard, TextPipe, DashIcon],
   templateUrl: './expenditure.html',
   styles: `
     .xp-tabs { display: inline-flex; border: 1px solid #dde7e8; border-radius: 9px; overflow: hidden; }
@@ -92,6 +93,12 @@ export class ExpenditurePage {
   // 2026-11-21 (UI audit C4): 10 rows per page, as the other staff lists.
   protected readonly rowsView = new PagedView<ExpenditureRow>(computed(() => this.data()?.rows ?? []), 10);
   protected readonly casesOf = signal<{ row: ExpenditureRow; filter: ExpenditureFilter } | null>(null);
+  /**
+   * 2026-12-14 (the user): the Admin on main reads a consultant organisation's purchase orders here (the Consultancy portal
+   * refuses the Admin's sign-in), with the test PO tick; main's agencies have theirs on the Assessment Agencies page.
+   */
+  protected readonly poFor = signal<{ partyId: string; partyName: string } | null>(null);
+  protected readonly showsPos = computed(() => this.portal() === 'consultancy' && this.user()?.roleId === StaffRole.Admin);
   protected readonly reviewing = signal<number | null>(null);
 
   protected readonly counts = computed<ListCount[]>(() => {
@@ -124,6 +131,7 @@ export class ExpenditurePage {
     if (v === this.view()) return;
     this.view.set(v);
     this.partyId.set('');
+    this.poFor.set(null);
     this.level.set('');
     this.data.set(null);
     this.invoices.set([]);
