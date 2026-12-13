@@ -294,8 +294,11 @@ public sealed partial class CertificationLevelsController(
     /// <summary>0 = not set (the page sends 0 to clear a value; null = left out).</summary>
     private static int? NotSet(int? days) => days is 0 ? null : days;
 
-    /// <summary>Saves the chosen flow, surveillance mode and NC rounds / days after the level's row; the message's tail when they could not.</summary>
-    private async Task<string> SaveFlowAsync(string code, LevelRequest req, CancellationToken ct)
+    /// <summary>
+    /// Saves the chosen flow, surveillance mode and NC rounds / days after the level's row (through <paramref name="db"/>: the
+    /// update's transaction, or the portal's database); the message's tail when they could not.
+    /// </summary>
+    private async Task<string> SaveFlowAsync(ISqlExecutor db, string code, LevelRequest req, CancellationToken ct)
     {
         var flow = req.AssessmentFlow ?? LevelFlows.FlowOf(null, req.AssessmentMode ?? CertificationLevels.Site);
         var note = req.AssessmentFlow is null && req.SurveillanceMode is null ? ""
@@ -352,12 +355,35 @@ public sealed partial class CertificationLevelsController(
         if (req.IsEnabled && !level.IsEnabled && await NotReadyAsync(level, ct) is { } notReady) return this.Problem400(notReady);
         var (changeNote, changeProblem) = await FlowChangeAsync(level, req, ct);
         if (changeProblem is not null) return this.Problem400(changeProblem);
-        if (!await RunAsync(UpdateSql, Args(level.Code, req), ct)) return Unavailable();
-        var flowNote = await SaveFlowAsync(level.Code, req, ct);
-        if (flowNote.Length == 0) flowNote = changeNote ?? "";   // the units' note only when the new flow was saved
+        // 2026-12-13 (Admin audit follow-up P2-1): the level's row, flow, NC rounds and days, man-days and Open to are saved together
+        // or not at all; a part that failed showed "saved" with the rest kept, and the Surveillance copy was then saved as well.
+        try
+        {
+            await db.InTransactionAsync(async tx =>
+            {
+                await tx.ExecuteSqlAsync(UpdateSql, Args(level.Code, req), ct);
+                if (await SaveFlowAsync(tx, level.Code, req, ct) is { Length: > 0 } partNote) throw new LevelPartNotSaved(partNote);
+            }, ct);
+        }
+        catch (LevelPartNotSaved part)
+        {
+            log.LogError("Certification level {Code} not saved: a part failed ({Note})", level.Code, part.Note.Trim());
+            return this.Problem400($"{req.Name!.Trim()} was not saved, nothing was changed:" + part.Note);
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "Certification level {Code} not saved (is migration 0028 applied?)", level.Code);
+            return Unavailable();
+        }
         await RefreshRegistryAsync(ct);
         log.LogInformation("Certification level {Code} saved ({State}) by {Actor}", level.Code, req.IsEnabled ? "enabled" : "disabled", UserId);
-        return new MessageResponse($"{req.Name!.Trim()} saved." + flowNote);
+        return new MessageResponse($"{req.Name!.Trim()} saved." + (changeNote ?? ""));
+    }
+
+    /// <summary>A part of a level's update that could not be saved (its note), so the whole update is rolled back.</summary>
+    private sealed class LevelPartNotSaved(string note) : Exception(note.Trim())
+    {
+        public string Note { get; } = note;
     }
 
     public sealed record SwitchRequest(bool Enabled);
@@ -401,7 +427,7 @@ public sealed partial class CertificationLevelsController(
         log.LogWarning("Certification level {Code} added by {Actor}", code, UserId);
         var columns = await AddColumnsAsync(code, ct);
         await AssignQrDigitAsync(code, ct);
-        var flowNote = await SaveFlowAsync(code, req, ct);
+        var flowNote = await SaveFlowAsync(db, code, req, ct);
         await RefreshRegistryAsync(ct);
         return new MessageResponse($"{req.Name!.Trim()} added (disabled). Add its questionnaire (Questionnaire menu), its fees (Master → Payments) " +
             "and its certificate and report artwork before enabling it." +

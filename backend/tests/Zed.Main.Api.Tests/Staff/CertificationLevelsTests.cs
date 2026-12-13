@@ -355,6 +355,27 @@ public sealed class CertificationLevelsTests : IDisposable
     /// <summary>2026-12-03: the Admin opens a level to Manufacturing or Services units only (migration 0124); the cards and the
     /// MSME dashboard's level list show it.</summary>
     [Fact]
+    public async Task A_level_update_with_a_part_that_fails_is_not_saved_at_all()
+    {
+        // 2026-12-13 (Admin audit follow-up P2-1): Open to failed and the page said "saved" with the rest kept; now the whole update
+        // runs in one transaction and is refused (the page then leaves the Surveillance copy alone).
+        _host.Sql.Executes[LevelOpenTo.SaveSql] = (_, _) => throw new LevelDbException("Invalid column name 'OpenTo'.");
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var body = new Dictionary<string, object?>
+        {
+            ["name"] = "ZED-X", ["isEnabled"] = true, ["assessmentMode"] = "Site", ["validityMonths"] = 36, ["surveillanceEnabled"] = false,
+            ["certNoFormat"] = "ZX/{YYYY}/{ZEDNO}", ["fee"] = 75000, ["openTo"] = "Services",
+        };
+        var r = await admin.PutAsJsonAsync($"{Url}/zedx", body);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("ZED-X was not saved, nothing was changed:" + LevelOpenTo.NotSaved, await r.ProblemTitle());
+        // The row's UPDATE ran first (in the transaction the real executor rolls back).
+        Assert.Contains(_host.Sql.Calls, c => c.Name == CertificationLevelsController.UpdateSql);
+    }
+
+    private sealed class LevelDbException(string message) : System.Data.Common.DbException(message);
+
+    [Fact]
     public async Task A_level_saves_who_may_apply_and_the_lists_show_it()
     {
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
