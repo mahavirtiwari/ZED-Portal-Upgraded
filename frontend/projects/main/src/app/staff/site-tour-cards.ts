@@ -17,8 +17,6 @@ export interface SiteTourPhoto {
   id: number | null;
   name?: string | null;
   url?: string | null;
-  /** Shows a remove button (the remote assessment page's own photos). */
-  deletable?: boolean;
   /** 2026-12-03 (the owner): when and where it was taken, on one line under the photo. */
   createdDate?: string | null;
   latitude?: string | null;
@@ -78,7 +76,6 @@ interface Card<P> {
                     <div class="st-ph">
                       @if (pp.url) { <button type="button" class="st-open" (click)="open.emit(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.siteTourCards.photo.alt'" /></button> }
                       <span class="st-tag">{{ 'Photo {n}' | t: 'staff.siteTourCards.photoNo' : { n: i + 1 } }}</span>
-                      @if (pp.deletable) { <button type="button" class="st-del" [attr.aria-label]="'Remove photo' | t: 'staff.siteTourCards.removeAria'" (click)="remove.emit(pp)">&times;</button> }
                       <zed-photo-geo [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" />
                     </div>
                     <div class="st-cap">
@@ -105,7 +102,6 @@ export class SiteTourCards<P extends SiteTourPhoto = SiteTourPhoto> {
   readonly unit = input<{ lat: number; lng: number } | null>(null);
   /** A photo's address, to show it large. */
   readonly open = output<string>();
-  readonly remove = output<P>();
 
   /** The one section shown (its key), null: all. */
   protected readonly only = signal<string | null>(null);

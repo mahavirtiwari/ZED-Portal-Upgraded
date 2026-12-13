@@ -434,7 +434,6 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .st-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; }
 .st-open img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .st-tag { position: absolute; left: 8px; top: 8px; background: rgba(255, 255, 255, 0.92); color: #2f5357; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 2px 7px; }
-.st-del { position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border: 0; border-radius: 6px; background: rgba(255, 255, 255, 0.92); color: #b8392f; font-size: 18px; line-height: 1; }
 .st-cap { padding: 10px 12px 12px; font-size: 13.5px; line-height: 1.5; color: $zc-ink; overflow-wrap: anywhere; }
 .st-k { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #4d6467; margin-bottom: 3px; }
 .st-none { color: $zc-muted; }

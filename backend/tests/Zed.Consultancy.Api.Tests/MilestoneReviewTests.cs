@@ -649,24 +649,25 @@ public sealed class MilestoneReviewTests : IDisposable
     }
 
     [Fact]
-    public async Task The_cos_review_is_not_limited_by_the_consultant_apps_answers()
+    public async Task The_co_does_not_answer_the_checkpoints()
     {
-        // 2026-12-04 (the user: "In consultant web login"): only the consultants cannot raise the app's Partial / No; the CO's
-        // review at 15 may, and it never becomes the app's reference.
+        // 2026-12-14 (the user: "Assessment agency can only amend comments. Not the conformance"): the CO's review shows the
+        // consultants' answers read-only and the save is refused; it still edits the remarks.
         var q = _host.Sql.Queries;
         q[CheckpointAnswers.CheckpointSql(HandholdingCheckpoints.Master)] = args => FakeSql.Arg(args, "ZedId") == Zed
             ? [new { RequirementRowId = 11L, Id = 801L, OptionCode = "1", OptionName = "Written policy", ActionsNeeded = "Write the policy", HhAnswer = "Partial" }]
             : [];
-        q[HandholdingAppAnswers.LoadSql(CheckpointAnswers.Stage.Baseline)] = _ => [new { Id = 801L, Answer = "Partial" }];
         q[MilestoneReviewController.PhotoCountSql] = _ => [new { Total = 1 }];
         _status = 15;
         var co = await As(Co, UserRole.Agency);
 
         var page = await co.GetFromJsonAsync<JsonElement>(Base);
+        Assert.Equal(JsonValueKind.Null, page.GetProperty("checkpointStage").ValueKind);
         Assert.Empty(page.GetProperty("appAnswers").EnumerateObject());
+        Assert.Single(page.GetProperty("checkpoints").EnumerateArray());   // still shown, read-only
         var res = await co.PostAsJsonAsync(Base + "/requirements/11/checkpoints", new { answers = new object[] { new { id = 801, answer = "Yes" } } });
-        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("HhAppAnswer =", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.Forbidden, res.StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("HhAnswer", StringComparison.Ordinal) && c.Name.Contains("UPDATE", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

@@ -48,10 +48,6 @@ public sealed class SurveillanceRemoteTests : IDisposable
             FakeSql.Arg(args, "Id") == "85" && FakeSql.Arg(args, "ZedId") == Zed ? [new { Id = 85L, PhotoId = "20261021101010123", Name = "Shop floor" }] : [];
         _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount FROM MsmeRequirements"] = args =>
             FakeSql.Arg(args, "Id") == "51" ? [new { Id = 51L, NcCount = 0 }] : [];
-        _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id FROM SaPhotos"] = args =>
-            FakeSql.Arg(args, "Id") is "61" or "62" && FakeSql.Arg(args, "UserId") == "ASR1" ? [new { Id = long.Parse(FakeSql.Arg(args, "Id")!) }] : [];
-        _host.Sql.Queries[RemoteAssessmentController.RequirementPhotoSql[..50]] = args =>
-            FakeSql.Arg(args, "Id") == "62" ? [new { Id = 62L }] : [];
 
         _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = _ =>
         {
@@ -110,7 +106,7 @@ public sealed class SurveillanceRemoteTests : IDisposable
         // Photos of the surveillance app are served through the page's file endpoint.
         var photo = json.GetProperty("openMeeting").GetProperty("photos")[0];
         Assert.Equal(Base + "/files/surveillancemobileapi/SaPhotos/" + Zed + "/Silver/Opening%20Meeting%20Photo_1.jpg", photo.GetProperty("url").GetString());
-        Assert.True(photo.GetProperty("deletable").GetBoolean());
+        Assert.False(photo.TryGetProperty("deletable", out _));   // 2026-12-14: no photo is deleted on the web
         Assert.EndsWith("Selfie%20on%20Site_2.jpg", json.GetProperty("selfies")[0].GetProperty("url").GetString());
         Assert.NotNull(json.GetProperty("siteTourPhotos")[0].GetProperty("url").GetString());
     }
@@ -349,12 +345,12 @@ public sealed class SurveillanceRemoteTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await (await Assessor()).PostAsJsonAsync(Base + "/photos", new { target = "Requirement", targetId = 51, fromPhotoId = 99 })).StatusCode);
     }
 
+    /// <summary>2026-12-14 (the user): no photo is deleted on the web.</summary>
     [Fact]
-    public async Task Deleting_a_photo_that_shares_its_id_with_an_evidence_row_is_refused()
+    public async Task No_photo_is_removed_on_the_web()
     {
-        var lead = await Assessor();
-        Assert.Equal(HttpStatusCode.OK, (await lead.DeleteAsync(Base + "/photos/61")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await lead.DeleteAsync(Base + "/photos/62")).StatusCode);
-        Assert.Single(CallsTo("SP_ASSESSMENT_RA_DELETE_PHOTOS"));
+        var r = await (await Assessor()).DeleteAsync(Base + "/photos/61");
+        Assert.True(r.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed, r.StatusCode.ToString());
+        Assert.Empty(CallsTo("SP_ASSESSMENT_RA_DELETE_PHOTOS"));
     }
 }

@@ -208,7 +208,6 @@
                   @for (pp of m.photos; track pp.id) {
                     <div class="evidence-img">
                       @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Meeting photo' | t: 'staff.remote.meeting.photo.alt'" /></button> }
-                      @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                       <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
                     </div>
                   }
@@ -315,7 +314,6 @@
                         @for (pp of d.siteExteriorPhotos; track pp.id) {
                           <span class="bi-item">
                             @if (pp.url) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="pp.name || ('Site exterior' | t: 'staff.remote.exterior.alt')" /></button> }
-                            @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                           </span>
                         }
                         @if (canAddEvidence() && !meetingMode() && d.siteExteriorPhotos.length < 2) {
@@ -346,7 +344,6 @@
                         @for (pp of photosOf(p); track pp.id) {
                           <span class="bi-item">
                             @if (pp.url) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="pp.name || ('Product photo' | t: 'staff.remote.product.photo.alt')" /></button> }
-                            @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                           </span>
                         }
                         @if (canAddEvidence() && !meetingMode() && !productPhotos(p, 'Product Photo').length) {
@@ -400,7 +397,7 @@
           }
           @if (d.siteTourSections?.length) {
             <!-- 2026-11-30 (the owner, option A): one card per Admin site tour section, in the Admin's order. -->
-            <zed-site-tour-cards [groups]="d.siteTourSections!" [photos]="d.siteTourPhotos" (open)="preview.set($event)" (remove)="removePhoto($event)" />
+            <zed-site-tour-cards [groups]="d.siteTourSections!" [photos]="d.siteTourPhotos" (open)="preview.set($event)" />
           } @else {
           <div class="photo-grid tour">
             @for (pp of d.siteTourPhotos; track pp.id) {
@@ -408,7 +405,6 @@
                 @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.remote.tour.photo.alt'" /></button> }
                 <p class="sub-heading">
                   <zed-photo-name [name]="pp.name" />
-                  @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                 </p>
                 <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
               </div>
@@ -531,7 +527,6 @@
                                       @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Evidence photo' | t: 'staff.remote.params.photo.alt'" /></button> }
                                       <span>
                                         <zed-photo-name [name]="pp.name" />
-                                        @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0 ms-1" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                                       </span>
                                       <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
                                     </div>
@@ -618,7 +613,6 @@
                                       @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Evidence photo' | t: 'staff.remote.params.photo.alt'" /></button> }
                                       <span>
                                         <zed-photo-name [name]="pp.name" />
-                                        @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0 ms-1" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                                       </span>
                                       <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
                                     </div>
@@ -1143,10 +1137,6 @@
   <div class="modal-backdrop show"></div>
 }
 
-@if (photoToRemove()) {
-  <zed-confirm-dialog [ask]="removeAsk()"
-                      (confirmed)="confirmRemovePhoto()" (cancel)="photoToRemove.set(null)" />
-}
 
 @if (loading()) {
   <div class="loadingdiv" role="status" aria-live="polite">

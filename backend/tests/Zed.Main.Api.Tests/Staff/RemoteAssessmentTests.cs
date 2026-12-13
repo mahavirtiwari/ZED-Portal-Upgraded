@@ -108,10 +108,6 @@ public sealed class RemoteAssessmentTests : IDisposable
             "72" => [new { Id = 72L, MeetingType = "Close Meeting" }],
             _ => [],
         };
-        _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id FROM SaPhotos"] = args =>
-            _photos.Any(p => p["Id"]!.ToString() == FakeSql.Arg(args, "Id") && (string?)p["AssessorId"] == FakeSql.Arg(args, "UserId")) ||
-            (FakeSql.Arg(args, "Id") == "61" && FakeSql.Arg(args, "UserId") == "ASSESSOR1")
-                ? [new { Id = long.Parse(FakeSql.Arg(args, "Id")!) }] : [];
 
         _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = _ => FakeSql.Sets(
             [new { ZedId = Zed, Certification = "Silver", EnterpriseName = "Acme", PlantAddress = "Plot 4", CertificationStatus = _status, NcCount = 0,
@@ -227,7 +223,7 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal("3", FakeSql.Arg(Call("SP_ASSESSMENT_DA_DETAILS").Args, "RoleId"));
 
         Assert.Equal(Base + "/files/SaPhotos/ZEDMSME000001/Silver/a.jpg", body.GetProperty("siteExteriorPhotos")[0].GetProperty("url").GetString());
-        Assert.True(body.GetProperty("siteExteriorPhotos")[0].GetProperty("deletable").GetBoolean());
+        Assert.False(body.GetProperty("siteExteriorPhotos")[0].TryGetProperty("deletable", out _));   // 2026-12-14: no photo is deleted on the web
         var tour = body.GetProperty("siteTourPhotos");
         Assert.Equal(Base + "/files/SaPhotos/ZEDMSME000001/Silver/t.jpg", tour[0].GetProperty("url").GetString());
         Assert.Equal(JsonValueKind.Null, tour[1].GetProperty("url").ValueKind); // another unit's folder
@@ -245,7 +241,7 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal(96, product.GetProperty("RemotePhotos")[0].GetProperty("id").GetInt64());
         var requirement = body.GetProperty("requirements")[0];
         Assert.False(requirement.TryGetProperty("RequirementId", out _));
-        Assert.False(requirement.GetProperty("RemotePhotos")[0].GetProperty("deletable").GetBoolean());
+        Assert.False(requirement.GetProperty("RemotePhotos")[0].TryGetProperty("deletable", out _));
         Assert.Equal(1, body.GetProperty("daPhotos").GetArrayLength()); // product photos are shown with the products
         Assert.Equal("Introductions", body.GetProperty("openMeeting").GetProperty("comments").GetString());
         Assert.Equal("R Sharma", body.GetProperty("openMeeting").GetProperty("participants")[0].GetProperty("Name").GetString());
@@ -305,7 +301,7 @@ public sealed class RemoteAssessmentTests : IDisposable
         var co = await As("ASSESSOR2");
         var body = await co.GetFromJsonAsync<JsonElement>(Base);
         Assert.False(body.GetProperty("permissions").GetProperty("canAssess").GetBoolean());
-        Assert.False(body.GetProperty("siteExteriorPhotos")[0].GetProperty("deletable").GetBoolean());
+        Assert.False(body.GetProperty("siteExteriorPhotos")[0].TryGetProperty("deletable", out _));
         var r = await co.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" });
         Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
 
@@ -640,16 +636,14 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/photos", new { target = "SiteTour", fromPhotoId = 85 })).StatusCode);
     }
 
+    /// <summary>2026-12-14 (the user): "Assessor also cannot delete the pictures from web login": there is no remove endpoint.</summary>
     [Fact]
-    public async Task Only_photos_the_assessor_captured_can_be_removed()
+    public async Task No_photo_is_removed_on_the_web()
     {
         var lead = await As("ASSESSOR1");
-        Assert.Equal(HttpStatusCode.NotFound, (await lead.DeleteAsync(Base + "/photos/95")).StatusCode);
+        var r = await lead.DeleteAsync(Base + "/photos/61");
+        Assert.True(r.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed, r.StatusCode.ToString());
         Assert.False(Called("SP_ASSESSMENT_RA_DELETE_PHOTOS"));
-        Assert.Equal(HttpStatusCode.OK, (await lead.DeleteAsync(Base + "/photos/61")).StatusCode);
-        var args = Call("SP_ASSESSMENT_RA_DELETE_PHOTOS").Args;
-        Assert.Equal(("61", Zed, "Silver"), (FakeSql.Arg(args, "Id"), FakeSql.Arg(args, "ZedId"), FakeSql.Arg(args, "CertificationType")));
-        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("ASSESSOR2")).DeleteAsync(Base + "/photos/61")).StatusCode);
     }
 
     [Fact]
@@ -684,7 +678,6 @@ public sealed class RemoteAssessmentTests : IDisposable
                      await lead.PostAsJsonAsync(onsite + "/photos", new { target = "SiteTour", image = JpegDataUrl }),
                      await lead.PostAsJsonAsync(onsite + "/photos", new { target = "Requirement", targetId = 51, fromPhotoId = 85 }),
                      await lead.PostAsJsonAsync(onsite + "/meetings/72/participants", new { name = "A Kumar", designation = "Manager" }),
-                     await lead.DeleteAsync(onsite + "/photos/61"),
                  })
         {
             Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
@@ -692,7 +685,6 @@ public sealed class RemoteAssessmentTests : IDisposable
         }
         Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_PHOTOS"));
         Assert.False(Called("SP_ASSESSMENT_RA_ADD_PARTICIPANT"));
-        Assert.False(Called("SP_ASSESSMENT_RA_DELETE_PHOTOS"));
         // The review itself stays open, and no photo is offered for removal.
         var body = await lead.GetFromJsonAsync<JsonElement>(onsite);
         Assert.True(body.GetProperty("onsiteReview").GetBoolean());

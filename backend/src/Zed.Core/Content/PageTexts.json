@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12611,
+  "count": 12606,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -123241,18 +123241,6 @@
       ]
     },
     {
-      "key": "staff.remote.photo.removeAria",
-      "standard": "Remove photo",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
       "key": "staff.remote.photo.typeError",
       "standard": "Please upload a JPEG photo of at most 5 MB.",
       "kind": "message",
@@ -123540,42 +123528,6 @@
       "placeholders": [],
       "files": [
         "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.removePhoto.confirmButton",
-      "standard": "Remove",
-      "kind": "button",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
-      "key": "staff.remote.removePhoto.message",
-      "standard": "The photo is deleted from this assessment.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
-      "key": "staff.remote.removePhoto.title",
-      "standard": "Remove this photo?",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
       ]
     },
     {
@@ -138505,18 +138457,6 @@
       "key": "staff.siteTourCards.remark",
       "standard": "Assessor remark",
       "kind": "text",
-      "portal": "staff",
-      "page": "siteTourCards",
-      "pageName": "Site tour cards",
-      "placeholders": [],
-      "files": [
-        "staff/site-tour-cards.ts"
-      ]
-    },
-    {
-      "key": "staff.siteTourCards.removeAria",
-      "standard": "Remove photo",
-      "kind": "tooltip",
       "portal": "staff",
       "page": "siteTourCards",
       "pageName": "Site tour cards",

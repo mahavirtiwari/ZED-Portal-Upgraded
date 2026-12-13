@@ -32,8 +32,8 @@ function details(canAssess = true): RemoteDetails {
     evidences: [],
     daPhotos: [],
     location: { Latitude: '26.1', Longitude: '80.2' },
-    siteExteriorPhotos: [{ id: 61, name: 'Front', url: BASE + '/files/SaPhotos/ZEDMSME000001/Silver/a.jpg', deletable: canAssess }],
-    siteTourPhotos: [{ id: 85, name: 'Shop floor', url: BASE + '/files/SaPhotos/ZEDMSME000001/Silver/t.jpg', deletable: canAssess }],
+    siteExteriorPhotos: [{ id: 61, name: 'Front', url: BASE + '/files/SaPhotos/ZEDMSME000001/Silver/a.jpg' }],
+    siteTourPhotos: [{ id: 85, name: 'Shop floor', url: BASE + '/files/SaPhotos/ZEDMSME000001/Silver/t.jpg' }],
     openMeeting: { id: 71, comments: 'Introductions', participants: [{ Name: 'R Sharma', Designation: 'Owner' }], photos: [] },
     closeMeeting: { id: 72, comments: null, participants: [], photos: [] },
     selfies: [],
@@ -326,7 +326,7 @@ describe('RemoteAssessmentPage', () => {
 
   it('shows a long stored photo name cut at 100 characters with "more", and when and where it was taken on one line', async () => {
     const long = 'Vdbsnbsbz bxbdndnn vxbdk check '.repeat(8).trim();
-    await create({ ...details(), siteTourPhotos: [{ id: 1, name: long, url: '/p/1.jpg', deletable: false, createdDate: 'December 02, 2026 05:57 PM', latitude: '28.5685772', longitude: '77.2198576' }] });
+    await create({ ...details(), siteTourPhotos: [{ id: 1, name: long, url: '/p/1.jpg', createdDate: 'December 02, 2026 05:57 PM', latitude: '28.5685772', longitude: '77.2198576' }] });
     await openTab('Site Tour');
     const heading = el.querySelector('.photo-grid.tour .sub-heading')!;
     expect(heading.querySelector('.pn')!.textContent).toBe(long.slice(0, 100).trimEnd());
@@ -340,7 +340,7 @@ describe('RemoteAssessmentPage', () => {
     expect(meta.textContent!.replace(/\s+/g, ' ').trim()).toBe('Captured on 02 Dec 2026, 05:57 PM · Location 28.56858, 77.21986');
   });
 
-  it('reuses a site tour photo for a parameter and removes own photos after confirmation', async () => {
+  it('reuses a site tour photo for a parameter and offers no photo removal', async () => {
     await create(details());
     await openTab('Parameters');
     (el.querySelector('.from-tour') as HTMLButtonElement).click();
@@ -352,15 +352,12 @@ describe('RemoteAssessmentPage', () => {
     req.flush({ photos: [] });
     await reload();
 
-    await openTab('Site Tour');
-    (el.querySelector('[aria-label="Remove photo"]') as HTMLButtonElement).click();
-    await settle(fixture);
-    // The confirmation pop-up (not window.confirm).
-    expect(el.querySelector('.modal h3')!.textContent).toContain('Remove this photo?');
-    (el.querySelector('.modal .cd-ok') as HTMLButtonElement).click();
-    await settle(fixture);
-    http.expectOne((r) => r.method === 'DELETE' && r.url === BASE + '/photos/85').flush({ message: 'Photo removed.' });
-    await reload();
+    // 2026-12-14 (the user): no photo is deleted from a web login.
+    for (const tab of ['Site Tour', 'Basic Info', 'Parameters']) {
+      await openTab(tab);
+      expect(el.querySelector('[aria-label="Remove photo"]')).toBeNull();
+      expect(el.querySelector('.st-del')).toBeNull();
+    }
   });
 
   it('checks before the final submit and needs the confirmation', async () => {
@@ -464,7 +461,7 @@ describe('RemoteAssessmentPage', () => {
 
   // 2026-11-30 (the owner, option A): the onsite review's site tour by Admin section, in order, then "Other photos".
   it('groups the site tour of an onsite review by section', async () => {
-    const photo = (id: number, name: string) => ({ id, name, url: `/p/${id}.jpg`, deletable: false });
+    const photo = (id: number, name: string) => ({ id, name, url: `/p/${id}.jpg` });
     await create({
       ...details(),
       onsiteReview: true,
@@ -488,7 +485,7 @@ describe('RemoteAssessmentPage', () => {
   });
 
   it('keeps the flat site tour list without sections', async () => {
-    await create({ ...details(), siteTourPhotos: [{ id: 1, name: 'Site Tour', url: '/p/1.jpg', deletable: true }] });
+    await create({ ...details(), siteTourPhotos: [{ id: 1, name: 'Site Tour', url: '/p/1.jpg' }] });
     await openTab('Site Tour');
     expect(el.querySelector('.st-sec')).toBeNull();
     expect(el.querySelector('.photo-grid.tour .sub-heading')!.textContent).toContain('Site Tour');

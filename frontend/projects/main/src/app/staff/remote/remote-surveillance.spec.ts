@@ -35,7 +35,7 @@ function details(recordings = 1, meetingLink: string | null = 'https://meet.exam
     daPhotos: [],
     location: { ZedSaLatitude: '26.1', ZedSaLongitude: '80.2', SurLatitude: surLatitude, SurLongitude: surLatitude ? '80.3' : null },
     siteExteriorPhotos: [],
-    siteTourPhotos: [{ id: 85, name: 'Shop floor', url: BASE + '/files/surveillancemobileapi/SaPhotos/ZEDMSME000001/Silver/SiteTour/1.jpg', deletable: false }],
+    siteTourPhotos: [{ id: 85, name: 'Shop floor', url: BASE + '/files/surveillancemobileapi/SaPhotos/ZEDMSME000001/Silver/SiteTour/1.jpg' }],
     openMeeting: { id: 71, comments: 'Hello', participants: [], photos: [] },
     closeMeeting: { id: 72, comments: null, participants: [], photos: [] },
     selfies: [],

@@ -24,8 +24,8 @@ namespace Zed.Portal.Features.Remote;
 /// UpdateBasicInfo (SP_ASSESSMENT_RA_UPDATE_BASIC_INFO), UpdateConfirmance (SP_ASSESSMENT_RA_UPDATE_REQUIREMENT),
 /// ValidateProduct (SP_ASSESSMENT_RA_UPDATE_PRODUCT), ValidateSiteExterior (SP_ASSESSMENT_RA_UPDATE_SITE_EXTERIOR),
 /// UpdateComments (SP_ASSESSMENT_RA_UPDATE_COMMENTS), AddParticipant (SP_ASSESSMENT_RA_ADD_PARTICIPANT),
-/// SaveCapturedPhoto / GetUpdatedPhoto / DeletePhoto (SP_ASSESSMENT_RA_UPDATE_PHOTOS / _GET_UPDATED_PHOTOS /
-/// _DELETE_PHOTOS), ConfirmFinalSubmit (SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT) and FinalSubmit (SP_ASSESSMENT_RA_FINAL_SUBMIT).
+/// SaveCapturedPhoto / GetUpdatedPhoto (SP_ASSESSMENT_RA_UPDATE_PHOTOS / _GET_UPDATED_PHOTOS; 2026-12-14 the user: the old
+/// DeletePhoto is not ported, no photo is deleted on the web), ConfirmFinalSubmit (SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT) and FinalSubmit (SP_ASSESSMENT_RA_FINAL_SUBMIT).
 /// <para>
 /// The old controller had no sign-in check at all: anyone could mint a video token for any unit's room,
 /// change its assessment and final-submit it (which issues the certification number when no NC is raised).
@@ -173,7 +173,8 @@ public sealed partial class RemoteAssessmentController(
         ["SaMonthlyUtilizationValue"] = false,
     };
 
-    public sealed record RemotePhoto(long Id, string? Name, string? Url, bool Deletable)
+    /// <summary>2026-12-14 (the user): no photo is deleted on the web, so a photo has no remove button (it had <c>Deletable</c>).</summary>
+    public sealed record RemotePhoto(long Id, string? Name, string? Url)
     {
         /// <summary>2026-12-03 (the owner): when and where the photo was taken, shown on one line under it (null when unknown).</summary>
         public string? CreatedDate { get; init; }
@@ -310,7 +311,7 @@ public sealed partial class RemoteAssessmentController(
             new[] { (Id: record!.SiteAssessorId, Type: "Lead Assessor"), (Id: record.CoAssessorId, Type: "Co-Assessor") }.Where(a => !string.IsNullOrWhiteSpace(a.Id))
                 .Select(a => new Dictionary<string, object?> { ["ConsultantId"] = a.Id!.Trim(), ["AssessorType"] = a.Type }),
             zedId, level!, MeetingMode ? "surveillancemobileapi" : "mobileapi");
-        RemotePhoto Photo(IDictionary<string, object?> p) => ToPhoto(p, zedId, level!, canAssess && !OnsiteReview(record!), p.Text("src") is { Length: > 0 } s ? s : p.Text("Photo"));
+        RemotePhoto Photo(IDictionary<string, object?> p) => ToPhoto(p, zedId, level!, p.Text("src") is { Length: > 0 } s ? s : p.Text("Photo"));
         List<RemotePhoto> Photos(IEnumerable<IDictionary<string, object?>> rows) => rows.Select(Photo).ToList();
 
         var productPhotos = sa[11];
@@ -769,7 +770,7 @@ public sealed partial class RemoteAssessmentController(
 
         var existing = await TargetPhotosAsync(target, zedId, level!, ct);
         if (existing.Count(p => target.CountName is null || p.Text("Name") == target.CountName) >= target.Max)
-            return this.Problem400(target.Max == 1 ? "A photo has already been captured here. Remove it to capture another." : $"At most {target.Max} photos can be captured here.");
+            return this.Problem400(target.Max == 1 ? "A photo has already been captured here." : $"At most {target.Max} photos can be captured here.");
 
         string sitePath;
         string? savedFile = null;
@@ -805,30 +806,8 @@ public sealed partial class RemoteAssessmentController(
             throw;
         }
         log.LogInformation("Assessor {UserId} saved a remote photo ({Table}) for {ZedId} {Certification}", UserId, target.TableName, zedId, level);
-        var canAssess = CanAssess(record!);
         return new PhotosResponse((await TargetPhotosAsync(target, zedId, level!, ct))
-            .Select(p => ToPhoto(p, zedId, level!, canAssess && !OnsiteReview(record!), p.Text("Photo"))).ToList());
-    }
-
-    /// <summary>Removes a photo the signed-in assessor captured on this screen (the old action deleted any SaPhotos id of the unit).</summary>
-    [HttpDelete("photos/{id:long}")]
-    public async Task<ActionResult<MessageResponse>> DeletePhoto(string zedId, string certification, long id, CancellationToken ct)
-    {
-        var (level, record, error) = await ForAssessor(zedId, certification, ct);
-        if (error is not null) return error;
-        if (EvidenceLocked(record!) is { } locked) return locked;
-        var own = await db.QuerySqlAsync<IdRow>(
-            "SELECT TOP 1 CAST(Id AS bigint) AS Id FROM SaPhotos WHERE Id = @Id AND ZedId = @ZedId AND Certification = @Certification AND AssessorId = @UserId",
-            new { Id = id, ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), UserId = AssessmentInput.Ansi(UserId) }, ct);
-        if (own.Count == 0) return NotFound();
-        // The surveillance procedure also deletes the SaRequirementPhotos row with the same Id (another photo of the
-        // unit): refuse rather than remove a photo the assessor did not choose.
-        if (MeetingMode && (await db.QuerySqlAsync<IdRow>(RequirementPhotoSql,
-                new { Id = id, ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) }, ct)).Count > 0)
-            return this.Problem400("This photo cannot be removed here. Please contact the ZED team.");
-        await db.ExecuteProcAsync("SP_ASSESSMENT_RA_DELETE_PHOTOS", new { ZedId = zedId, CertificationType = level, Id = id.ToString(CultureInfo.InvariantCulture) }, ct);
-        log.LogInformation("Assessor {UserId} removed remote photo {Id} of {ZedId} {Certification}", UserId, id, zedId, level);
-        return new MessageResponse("Photo removed.");
+            .Select(p => ToPhoto(p, zedId, level!, p.Text("Photo"))).ToList());
     }
 
     // ======================================================================== surveillance: meeting link mode
@@ -869,9 +848,6 @@ public sealed partial class RemoteAssessmentController(
     /// <summary>A site tour photo of the surveillance app (its PhotoId names the file).</summary>
     public const string SurveillanceTourPhotoSql =
         "SELECT TOP 1 CAST(Id AS bigint) AS Id, PhotoId, Name FROM SaPhotos WHERE Id = @Id AND ZedId = @ZedId AND Certification = @Certification AND PhotoType = 'SiteTour'";
-
-    public const string RequirementPhotoSql =
-        "SELECT CAST(Id AS bigint) AS Id FROM SaRequirementPhotos WHERE Id = @Id AND ZedId = @ZedId AND Certification = @Certification";
 
     private sealed class TourPhotoRow { public long Id { get; init; } public string? PhotoId { get; init; } public string? Name { get; init; } }
 
@@ -963,8 +939,7 @@ public sealed partial class RemoteAssessmentController(
             Url = $"mobileapi/SaPhotos/{zedId}/{level}/SiteTour/{tour.PhotoId!.Trim()}.jpg",
         }, ct);
         log.LogInformation("Assessor {UserId} used site tour photo {PhotoId} as evidence for {ZedId} {Certification}", UserId, fromId, zedId, level);
-        var canAssess = CanAssess(record);
-        return new PhotosResponse((await TargetPhotosAsync(target, zedId, level, ct)).Select(p => ToPhoto(p, zedId, level, canAssess && !OnsiteReview(record), p.Text("Photo"))).ToList());
+        return new PhotosResponse((await TargetPhotosAsync(target, zedId, level, ct)).Select(p => ToPhoto(p, zedId, level, p.Text("Photo"))).ToList());
     }
 
     /// <summary>The uploaded meeting photo or selfie as SP_ASSESSMENT_SA_DETAILS lists it (sets 5, 8 and 12).</summary>
@@ -972,9 +947,8 @@ public sealed partial class RemoteAssessmentController(
     {
         var sa = await db.QueryProcMultipleAsync("SP_ASSESSMENT_SA_DETAILS",
             new { UserId, RoleId = ((int)UserRole.DesktopAssessor).ToString(CultureInfo.InvariantCulture), ZedId = zedId, Certification = level }, ct);
-        var canAssess = CanAssess(record);
         var rows = target switch { "OpenMeeting" => sa[5], "CloseMeeting" => sa[8], _ => sa[12] };
-        return rows.Select(p => ToPhoto(p, zedId, level, canAssess && !OnsiteReview(record), p.Text("src") is { Length: > 0 } s ? s : p.Text("PhotoPath"))).ToList();
+        return rows.Select(p => ToPhoto(p, zedId, level, p.Text("src") is { Length: > 0 } s ? s : p.Text("PhotoPath"))).ToList();
     }
 
     // ======================================================================== final submit
@@ -1334,11 +1308,10 @@ public sealed partial class RemoteAssessmentController(
             UserId, ZedId = zedId, CertificationType = level, target.TableName, target.Id, Name = target.CountName,
         }, ct))[0];
 
-    private RemotePhoto ToPhoto(IDictionary<string, object?> p, string zedId, string level, bool canAssess, string? stored) =>
+    private RemotePhoto ToPhoto(IDictionary<string, object?> p, string zedId, string level, string? stored) =>
         new(long.TryParse(p.Text("Id"), out var id) ? id : 0,
             NullIfEmpty(p.Text("Name")),
-            RemoteFiles.Url(zedId, level, stored, MeetingMode),
-            canAssess && Is(p.Text("AssessorId"), UserId))
+            RemoteFiles.Url(zedId, level, stored, MeetingMode))
         {
             CreatedDate = p.TryGetValue("CreatedDate", out var created) ? created switch
             {

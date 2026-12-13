@@ -307,7 +307,9 @@ public sealed class MilestoneReviewController(
         var checkpoints = (await CheckpointAnswers.LoadAsync(db, z, level, null, Master, log, ct))
             .Where(c => !co || ownRequirementIds.Contains(c.RequirementId.ToString(CultureInfo.InvariantCulture))).ToList();
         var siteTour = await TourPhotosAsync(sa[6].Where(Mine).ToList(), z, level, ct);
-        var answerStage = ctx.CanEdit ? StageOf(ctx.Milestone) : null;
+        // 2026-12-14 (the user: "Assessment agency can only amend comments. Not the conformance"): the CO reviews the consultants'
+        // checkpoint answers and does not answer them (Checkpoints refuses it).
+        var answerStage = ctx.CanEdit && ctx.Party != MilestoneParty.Co ? StageOf(ctx.Milestone) : null;
         var tourSections = await Zed.Core.Assessment.SiteTourSections.UnitAsync(Settings, db, z, level, ct);
         var tourGroups = Zed.Core.Assessment.SiteTourSections.Groups(tourSections, siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)));
         var permissions = new Permissions(
@@ -402,15 +404,16 @@ public sealed class MilestoneReviewController(
     {
         var (ctx, error) = await ForEdit(zedId, certification, ct);
         if (error is not null) return error;
-        if (StageOf(ctx!.Milestone) is not { } stage) return Forbidden("The checkpoints are answered in milestones 1 to 3.");
+        // 2026-12-14 (the user): the conformance is the consultant's (the assessor's); the CO amends only its comments.
+        if (ctx!.Party == MilestoneParty.Co) return Forbidden("Only the consultant answers the checkpoints. You can edit the remarks.");
+        if (StageOf(ctx.Milestone) is not { } stage) return Forbidden("The checkpoints are answered in milestones 1 to 3.");
         var row = await Item(MilestoneFields.RequirementSql, id, ctx, ct);
         if (row is null || row.NcCount != 1) return NotFound();
         if (!CanTouchSection(ctx, await OwnSectionsAsync(ctx, ct), row.SectionCode)) return Forbidden("This parameter is not allotted to you.");
 
         // 2026-11-16: shared with the consultant app (Zed.Core HandholdingCheckpoints).
         // 2026-12-04 (fromWeb): an answer the ZED Consultant app gave Partial / No cannot be raised to Yes here (migration 0135).
-        var result = await HandholdingCheckpoints.SaveAsync(db, ctx.ZedId, ctx.Level, ctx.Milestone, id, req, UserId, log, ct, fromWeb: true,
-            enforceAppFloor: ctx.Party != MilestoneParty.Co);
+        var result = await HandholdingCheckpoints.SaveAsync(db, ctx.ZedId, ctx.Level, ctx.Milestone, id, req, UserId, log, ct, fromWeb: true);
         if (result.Problem is not null) return this.Problem400(result.Problem);
         var added = result.Added;
         log.LogInformation("{UserId} ({Party}) answered the {Stage} checkpoints of requirement {Id} of {ZedId} {Level}; {Added} action plan item(s) added",

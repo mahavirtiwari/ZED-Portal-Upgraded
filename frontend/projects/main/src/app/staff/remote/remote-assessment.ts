@@ -22,7 +22,6 @@ import { ParameterChip, ParameterNav, ParameterStatus } from '../../msme/shared/
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
-import { ConfirmDialog } from '../confirm-dialog';
 import { UnitFacts } from '../../msme/shared/unit-facts';
 import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
@@ -126,7 +125,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -339,8 +338,6 @@ export class RemoteAssessmentPage {
       : t('staff.remoteAssessments.title', 'Remote and onsite assessments'), link: '/staff/remote-assessments' },
     { label: text(this.msme(), 'ZedId') || this.zedId },
   ));
-  /** 2026-11-17 (approved staff redesign): the photo whose removal is being confirmed (the confirmation pop-up, not window.confirm). */
-  protected readonly photoToRemove = signal<RemotePhoto | null>(null);
   /** The facts strip's unit (the plant chosen at registration, else the enterprise: zed-unit-facts picks it). */
   protected readonly factsRow = computed(() => {
     const m = this.msme();
@@ -364,13 +361,6 @@ export class RemoteAssessmentPage {
       value: text(this.msme(), 'AssessmentDate') },
     { label: t('staff.remote.facts.mode.label', 'Mode'), value: this.modeLabel() },
   ]);
-  /** The photo removal confirmation. */
-  protected readonly removeAsk = computed(() => ({
-    title: t('staff.remote.removePhoto.title', 'Remove this photo?'),
-    message: t('staff.remote.removePhoto.message', 'The photo is deleted from this assessment.'),
-    confirmLabel: t('staff.remote.removePhoto.confirmButton', 'Remove'),
-    danger: true,
-  }));
   /** 2026-12-02: remarks written as points (one per line) show as a list in the NC conversation. */
   protected points(text: string): string[] {
     return remarkPoints(text);
@@ -725,17 +715,6 @@ export class RemoteAssessmentPage {
       this.api.savePhoto(this.zedId, this.certification, { target: 'Requirement', targetId: requirementId, fromPhotoId: photo.id }),
       () => this.fromTourFor.set(null),
     );
-  }
-
-  protected removePhoto(photo: RemotePhoto): void {
-    this.photoToRemove.set(photo);
-  }
-
-  protected async confirmRemovePhoto(): Promise<void> {
-    const photo = this.photoToRemove();
-    if (!photo) return;
-    this.photoToRemove.set(null);
-    await this.run(this.api.deletePhoto(this.zedId, this.certification, photo.id), () => undefined, false);
   }
 
   // ------------------------------------------------------------------ pop-ups

@@ -22,7 +22,6 @@ export interface RemotePhoto {
   id: number;
   name: string | null;
   url: string | null;
-  deletable: boolean;
   /** 2026-12-03 (the owner): when and where it was taken, on one line under the photo (null when unknown). */
   createdDate?: string | null;
   latitude?: string | null;
@@ -203,10 +202,6 @@ export class RemoteApi {
 
   savePhoto(zedId: string, certification: string, req: PhotoRequest): Observable<{ photos: RemotePhoto[] }> {
     return this.http.post<{ photos: RemotePhoto[] }>(`${this.base(zedId, certification)}/photos`, req);
-  }
-
-  deletePhoto(zedId: string, certification: string, id: number): Observable<MessageResponse> {
-    return this.http.delete<MessageResponse>(`${this.base(zedId, certification)}/photos/${id}`);
   }
 
   /** Surveillance: adds a recording link to the closing meeting. */
