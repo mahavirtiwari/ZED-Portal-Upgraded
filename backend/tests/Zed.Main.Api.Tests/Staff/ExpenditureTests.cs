@@ -383,6 +383,12 @@ public sealed class ExpenditureTests : IDisposable
         Assert.False(rates.GetProperty("poRequired").GetProperty("main").GetBoolean());
         Assert.False(rates.GetProperty("poRequired").GetProperty("consultancy").GetBoolean());
 
+        // 2026-12-13 (Admin audit): a request without both answers is refused (it used to turn both rules off).
+        var calls = _host.Sql.Calls.Count;
+        Assert.Equal("Please turn the purchase order rule on or off for both portals.",
+            await (await admin.PutAsJsonAsync("/api/staff/expenditure-rates/po-rule", new { main = true })).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls.Skip(calls), c => c.Name.StartsWith("DELETE FROM dbo.V4Settings") || c.Name.StartsWith("MERGE dbo.V4Settings"));
+
         var r = await admin.PutAsJsonAsync("/api/staff/expenditure-rates/po-rule", new { main = true, consultancy = false });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         // On = no row (the default); off = "false".

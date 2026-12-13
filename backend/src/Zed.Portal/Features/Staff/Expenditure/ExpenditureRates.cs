@@ -183,18 +183,24 @@ public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host,
     /// <summary>2026-12-11: "No purchase order, no allotment" on main (agencies) and on the Consultancy portal (consultant organisations).</summary>
     public sealed record PoRule(bool Main, bool Consultancy);
 
+    /// <summary>The Admin's answer for both portals (null = not sent: refused, never taken as "off").</summary>
+    public sealed record PoRuleRequest(bool? Main, bool? Consultancy);
+
     private async Task<PoRule> PoRuleAsync(CancellationToken ct) => new(
         await PoLimits.RequiredOnMainAsync(db, PortalSystem.Main, log, ct),
         await PoLimits.RequiredOnMainAsync(db, PortalSystem.Consultancy, log, ct));
 
     /// <summary>PUT api/staff/expenditure-rates/po-rule — the Admin turns "no purchase order, no allotment" on or off per portal.</summary>
     [HttpPut("po-rule")]
-    public async Task<ActionResult<MessageResponse>> SavePoRule(PoRule req, CancellationToken ct)
+    public async Task<ActionResult<MessageResponse>> SavePoRule(PoRuleRequest req, CancellationToken ct)
     {
+        // 2026-12-13 (Admin audit): a request without both answers was read as "off" and turned the rule off for both portals.
+        if (req.Main is not { } main || req.Consultancy is not { } consultancy)
+            return this.Problem400("Please turn the purchase order rule on or off for both portals.");
         try
         {
-            await settings.SetAsync(PoLimits.RequiredKey(PortalSystem.Main), req.Main ? null : "false", ActorId, ct);
-            await settings.SetAsync(PoLimits.RequiredKey(PortalSystem.Consultancy), req.Consultancy ? null : "false", ActorId, ct);
+            await settings.SetAsync(PoLimits.RequiredKey(PortalSystem.Main), main ? null : "false", ActorId, ct);
+            await settings.SetAsync(PoLimits.RequiredKey(PortalSystem.Consultancy), consultancy ? null : "false", ActorId, ct);
         }
         catch (DbException ex)
         {
@@ -202,7 +208,7 @@ public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host,
             return this.Problem400("The purchase order rule could not be saved. Please try again.");
         }
         log.LogInformation("{Actor} set the purchase order rule: certification {Main}, handholding {Consultancy}", ActorId,
-            req.Main ? "required" : "not required", req.Consultancy ? "required" : "not required");
+            main ? "required" : "not required", consultancy ? "required" : "not required");
         return new MessageResponse("Saved. Allotment follows the purchase order rule from now.");
     }
 
