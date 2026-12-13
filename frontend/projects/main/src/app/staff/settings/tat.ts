@@ -4,14 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
-import { ALL_PORTALS, AdminPortal, PortalSwitchComponent } from '../admin-portal';
+import { ALL_PORTALS, AdminPortal, AdminPortalService, PortalSwitchComponent } from '../admin-portal';
 import { PageHead } from '../../msme/shared/page-head';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
-import { TatAcceptanceCard } from './tat-acceptance';
-import { TatBandsCard } from './tat-bands';
+import { TatAcceptanceCard, acceptanceShown } from './tat-acceptance';
+import { TatBandsCard, bandsShown } from './tat-bands';
 import { TatOverdueMailCard } from './tat-overdue-mail';
 import { caseStatusName } from '../case-status';
 import { SideDrawer } from '../side-drawer';
@@ -264,6 +264,8 @@ export class TatPage {
   private readonly api = this.incentives ? INCENTIVE_TAT_API : TAT_API;
   protected readonly portals = ALL_PORTALS;
   protected readonly modules = computed(() => tatModules());
+  /** The portal the page works on (the switch recreates the page). */
+  private readonly portal = inject(AdminPortalService).effective(ALL_PORTALS);
 
   protected readonly data = signal<TatResponse | null>(null);
   protected readonly level = signal('');
@@ -282,10 +284,9 @@ export class TatPage {
       { key: 'days', label: t('staff.tat.tab.days', 'Days per status'), count: null },
       { key: 'relations', label: t('staff.tat.tab.relations', 'Relations'), count: this.data()?.relations.length ?? 0 },
     ];
-    if (!this.incentives) {
-      list.push({ key: 'acceptance', label: t('staff.tat.tab.acceptance', 'Agency acceptance'), count: null });
-      list.push({ key: 'bands', label: t('staff.tat.tab.bands', 'Agency rating bands'), count: null });
-    }
+    // 2026-12-13 (Admin audit follow-up): a tab only where its card shows (no acceptance on Consultancy, bands on main only).
+    if (!this.incentives && acceptanceShown(this.portal)) list.push({ key: 'acceptance', label: t('staff.tat.tab.acceptance', 'Agency acceptance'), count: null });
+    if (!this.incentives && bandsShown(this.portal)) list.push({ key: 'bands', label: t('staff.tat.tab.bands', 'Agency rating bands'), count: null });
     list.push({ key: 'mail', label: t('staff.tat.tab.mail', 'Daily overdue mail'), count: null });
     return list;
   });

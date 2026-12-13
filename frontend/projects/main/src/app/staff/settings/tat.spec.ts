@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { INCENTIVE_TAT_API, TAT_API, TatPage, TatResponse } from './tat';
 import { ToastService } from '../toast';
-import { SWITCHED_APIS } from '../admin-portal';
+import { AdminPortalService, SWITCHED_APIS } from '../admin-portal';
 import { ACCEPTANCE_API, AcceptanceSettings } from './tat-acceptance';
 import { BANDS_API, BandsSettings } from './tat-bands';
 import { INCENTIVE_OVERDUE_MAIL_API, OVERDUE_MAIL_API, OverdueMailSettings } from './tat-overdue-mail';
@@ -233,6 +233,32 @@ describe('TatPage', () => {
     await settle();
     expect(button(el, 'Save days').disabled).toBe(true);
     expect((el.querySelector('tr[data-status="5"] input') as HTMLInputElement).value).toBe('');
+  });
+
+  // 2026-12-13 (Admin audit follow-up): no blank tab — acceptance not on Consultancy, the rating bands on main only.
+  it('shows the agency tabs only where their cards show', async () => {
+    const portals = TestBed.inject(AdminPortalService);
+    try {
+      for (const [portal, tabs] of [
+        ['consultancy', ['Days per status', 'Relations 1', 'Daily overdue mail']],
+        ['surveillance', ['Days per status', 'Relations 1', 'Agency acceptance', 'Daily overdue mail']],
+      ] as const) {
+        portals.select(portal);
+        const f = TestBed.createComponent(TatPage);
+        const step = async () => { f.detectChanges(); await new Promise((r) => setTimeout(r)); await f.whenStable(); f.detectChanges(); };
+        await step();
+        http.expectOne(TAT_API).flush(data());
+        await step();
+        if (portal === 'surveillance') http.expectOne(ACCEPTANCE_API).flush(acceptance());
+        http.expectNone(BANDS_API);
+        http.expectOne(OVERDUE_MAIL_API).flush(overdue());
+        await step();
+        expect([...f.nativeElement.querySelectorAll('[role=tab]')].map((b: Element) => b.textContent!.replace(/\s+/g, ' ').trim())).toEqual([...tabs]);
+        f.destroy();
+      }
+    } finally {
+      portals.select('main');
+    }
   });
 
   it('saves the chosen level’s days, blank as no TAT', async () => {

@@ -4,7 +4,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { ALL_PORTALS, AdminPortalService } from '../admin-portal';
+import { ALL_PORTALS, AdminPortal, AdminPortalService } from '../admin-portal';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -20,6 +20,9 @@ export interface AcceptanceSettings {
   maxDays: number;
   levels: { code: string; name: string; days: number | null }[];
 }
+
+/** 2026-12-13 (Admin audit follow-up): where the card shows (the TAT page shows its tab only there). */
+export const acceptanceShown = (portal: AdminPortal): boolean => portal !== 'consultancy';
 
 /**
  * 2026-12-04 (agency acceptance window): Administration → TAT, the card under the relations — the calendar days an assessment
@@ -82,7 +85,7 @@ export class TatAcceptanceCard {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   /** Handholding (Consultancy) has no agency acceptance step: no card there. */
-  private readonly shown = inject(AdminPortalService).effective(ALL_PORTALS) !== 'consultancy';
+  private readonly shown = acceptanceShown(inject(AdminPortalService).effective(ALL_PORTALS));
 
   protected readonly data = signal<AcceptanceSettings | null>(null);
   protected readonly draft = signal<Record<string, number | null>>({});

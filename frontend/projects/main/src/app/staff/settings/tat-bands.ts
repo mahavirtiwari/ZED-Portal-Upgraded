@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { ALL_PORTALS, AdminPortalService } from '../admin-portal';
+import { ALL_PORTALS, AdminPortal, AdminPortalService } from '../admin-portal';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -20,6 +20,9 @@ export interface BandsSettings {
   defaultBreachingFrom: number;
   maxMinChecks: number;
 }
+
+/** 2026-12-13 (Admin audit follow-up): where the card shows (the TAT page shows its tab only there). */
+export const bandsShown = (portal: AdminPortal): boolean => portal === 'main';
 
 /**
  * 2026-12-05 (TAT console views): Administration → TAT, the card "Agency rating bands" — the limits of the TAT dashboard's agency
@@ -72,7 +75,7 @@ export class TatBandsCard {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   /** The bands are kept on the main portal: no card with the switch on another portal. */
-  private readonly shown = inject(AdminPortalService).effective(ALL_PORTALS) === 'main';
+  private readonly shown = bandsShown(inject(AdminPortalService).effective(ALL_PORTALS));
 
   protected readonly draft = signal<BandsSettings | null>(null);
   protected readonly dirty = signal(false);
