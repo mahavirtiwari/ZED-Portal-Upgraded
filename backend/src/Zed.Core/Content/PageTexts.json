@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12582,
+  "count": 12583,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -86326,6 +86326,18 @@
     {
       "key": "staff.levels.toast.logoSaved",
       "standard": "Logo saved.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.toast.partlySaved",
+      "standard": "Not everything was saved",
       "kind": "message",
       "portal": "staff",
       "page": "levels",
