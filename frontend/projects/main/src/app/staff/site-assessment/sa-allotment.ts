@@ -148,7 +148,7 @@ import { PersonLink } from '../linkage/person-link';
     .sa-q { flex: 1 1 260px; max-width: 420px; }
     .unit { min-width: 200px; }
     .sa-id { display: block; font-size: 12.5px; font-weight: 700; }
-    .sa-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    .sa-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .stack > div + div { margin-top: 6px; }
     .sa-act { min-width: 82px; font-weight: 600; }
     .sa-act.re-allot { background: #fff1d6; border-color: #fff1d6; color: #7a4700; }

@@ -193,7 +193,7 @@ type StatusFilter = 'all' | 'active' | 'blocked';
   `,
   styles: `
     .ma-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; margin-bottom: 16px; }
-    .ma-search { position: relative; flex: 1 1 280px; max-width: 420px; margin: 0; }
+    .ma-search { position: relative; flex: 1 1 280px; min-width: min(100%, 360px); max-width: 460px; margin: 0; }
     .ma-search svg { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: #6b7f80; stroke-width: 2; }
     .ma-search input { padding-left: 36px; }
     .ma-showing { font-size: 13px; color: #5f6f70; }

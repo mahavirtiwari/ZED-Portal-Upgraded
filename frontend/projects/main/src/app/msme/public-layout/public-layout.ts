@@ -111,7 +111,7 @@ export class PublicLayout {
 /** "Contact ZED" for visitors who are not signed in (old Home/Contact was public; the form's API is public too). */
 @Component({
   selector: 'zed-public-contact',
-  imports: [PublicLayout, ContactPage],
-  template: `<zed-public-layout title="Contact ZED" [head]="false"><zed-msme-contact /></zed-public-layout>`,
+  imports: [PublicLayout, ContactPage, TextPipe],
+  template: `<zed-public-layout [title]="'Contact ZED' | t: 'public.contact.pageTitle'" [head]="false"><zed-msme-contact /></zed-public-layout>`,
 })
 export class PublicContactPage {}

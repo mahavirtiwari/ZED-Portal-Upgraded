@@ -220,7 +220,7 @@ interface CoForm {
     .co-q { flex: 1 1 260px; max-width: 420px; }
     .unit { min-width: 200px; }
     .co-id { display: block; font-size: 12.5px; font-weight: 700; }
-    .co-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    .co-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .co-pan { display: flex; margin-top: 4px; }
     .co-pop-pan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; font-size: 12px; color: #5f6f70; }
     .consultants > div + div { margin-top: 6px; }

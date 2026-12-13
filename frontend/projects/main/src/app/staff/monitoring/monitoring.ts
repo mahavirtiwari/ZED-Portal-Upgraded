@@ -87,7 +87,8 @@ const DELAY_TINT: Record<string, FilterChip['tint']> = { 'on-time': 'green', lt1
       padding-right: 30px; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2324666b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
       background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 12px 12px !important; }
     .mo-filters .mo-lv { flex: 0 1 170px; }
-    .mo-filters .mo-ag { flex: 0 1 270px; }
+    /* 2026-12-13 (UI audit): room for "Organisation: All consultant organisations" (it was cut at every width). */
+    .mo-filters .mo-ag { flex: 0 1 340px; }
     .mo-filters .mo-md { flex: 0 1 170px; }
     .mo-filters .mo-nc { display: flex; gap: 6px; flex: 0 0 auto; }
     .mo-nc input { width: 160px; }

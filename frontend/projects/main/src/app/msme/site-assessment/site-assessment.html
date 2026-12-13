@@ -205,7 +205,7 @@
         <div class="zp-layout">
           <nav class="zp-nav" aria-labelledby="msaParamNavTitle">
             <div class="zp-nav-head" id="msaParamNavTitle">
-              @if (withStatus) { Parameters · {{ pn.complete() }} of {{ d.sections.length }} complete } @else { Parameters }
+              @if (withStatus) { {{ 'Parameters · {done} of {total} complete' | t: 'msme.siteAssessment.nav.progress' : { done: pn.complete(), total: d.sections.length } }} } @else { {{ 'Parameters' | t: 'msme.siteAssessment.nav.heading' }} }
             </div>
             <div class="zp-nav-list">
               @for (s of d.sections; track $index) {

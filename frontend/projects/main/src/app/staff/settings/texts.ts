@@ -257,7 +257,8 @@ type ChannelFilter = 'all' | 'Website' | 'Mobile app';
     .tx-find { display: flex; align-items: center; gap: 10px; padding: 0 12px; margin-top: 4px; border: 2px solid var(--zt-mid2, #2f7c83); border-radius: 10px; background: #fff; }
     .tx-find:focus-within { box-shadow: 0 0 0 3px rgba(69, 165, 173, .25); }
     .tx-find svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--zt-mid2, #2f7c83); stroke-width: 2; stroke-linecap: round; }
-    .tx-find-input { flex: 1; min-width: 0; height: 46px; border: 0; outline: none; background: transparent; font-size: 15px; }
+    /* 2026-12-13 (UI audit): max-width none, or the legacy 280px input cap cut the placeholder inside the full-width box. */
+    .tx-find-input { flex: 1; min-width: 0; max-width: none; height: 46px; border: 0; outline: none; background: transparent; font-size: 15px; }
     .tx-find-input::-webkit-search-cancel-button { display: none; }
     .tx-find-clear { flex: none; padding: 0; font-weight: 700; color: #5f6f70; }
     .tx-find-hint { margin: 6px 2px 12px; font-size: 12px; color: #5f6f70; }

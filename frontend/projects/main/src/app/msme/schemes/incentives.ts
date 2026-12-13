@@ -75,10 +75,10 @@ type Section = 'Common' | 'States' | 'Financial' | 'Other';
                     <label for="incLevel"><p>{{ 'Certification Level' | t: 'public.incentives.levelLabel' }}</p></label>
                     <select id="incLevel" class="form-select" [value]="ct()" (change)="filter({ ct: value($event) })">
                       <option value="">{{ 'Select' | t: 'public.incentives.selectOption' }}</option>
-                      <option value="Bronze">Bronze</option>
-                      <option value="Silver">Silver</option>
-                      <option value="Gold">Gold</option>
-                      <option value="ZEDX">ZED-X (Export)</option>
+                      <option value="Bronze">{{ 'Bronze' | t: 'public.incentives.level.bronze' }}</option>
+                      <option value="Silver">{{ 'Silver' | t: 'public.incentives.level.silver' }}</option>
+                      <option value="Gold">{{ 'Gold' | t: 'public.incentives.level.gold' }}</option>
+                      <option value="ZEDX">{{ 'ZED-X (Export)' | t: 'public.incentives.level.zedx' }}</option>
                     </select>
                   </div>
                   @if (!msmeSignedIn()) {
@@ -86,8 +86,8 @@ type Section = 'Common' | 'States' | 'Financial' | 'Other';
                       <label for="incActivity"><p>{{ 'Activity' | t: 'public.incentives.activityLabel' }}</p></label>
                       <select id="incActivity" class="form-select" [value]="act()" (change)="filter({ act: value($event) })">
                         <option value="">{{ 'All' | t: 'public.incentives.allOption' }}</option>
-                        <option value="Manufacturing">Manufacturing</option>
-                        <option value="Services">Services</option>
+                        <option value="Manufacturing">{{ 'Manufacturing' | t: 'public.incentives.activity.manufacturing' }}</option>
+                        <option value="Services">{{ 'Services' | t: 'public.incentives.activity.services' }}</option>
                       </select>
                     </div>
                   }

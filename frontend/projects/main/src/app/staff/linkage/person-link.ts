@@ -31,7 +31,7 @@ function cell(v: unknown): string {
   styles: `
     :host { display: inline; }
     .zpl-btn { display: inline; padding: 0; border: 0; background: none; color: #1f6f78; font: inherit; font-weight: 700; text-align: left;
-      text-decoration: underline; text-decoration-color: rgba(31, 111, 120, 0.35); text-underline-offset: 2px; cursor: pointer; overflow-wrap: anywhere; }
+      text-decoration: underline; text-decoration-color: rgba(31, 111, 120, 0.35); text-underline-offset: 2px; cursor: pointer; overflow-wrap: break-word; }
     .zpl-btn.plain { font-weight: inherit; }
     .zpl-btn:hover, .zpl-btn:focus-visible { color: #134c52; text-decoration-color: currentColor; }
   `,

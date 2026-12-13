@@ -36,7 +36,7 @@ import { LoginScopeService } from '../login-scope';
       </select>
       <select id="incCert" name="certification" class="form-select" [attr.aria-label]="'Certification level' | t: 'staff.incentiveSubmissions.filter.levelAria'" [(ngModel)]="filter.certification">
         <option value="">{{ 'All levels' | t: 'staff.incentiveSubmissions.filter.allLevels' }}</option>
-        <option value="Bronze">Bronze</option><option value="Silver">Silver</option><option value="Gold">Gold</option>
+        <option value="Bronze">{{ 'Bronze' | t: 'staff.incentiveSubmissions.filter.bronze' }}</option><option value="Silver">{{ 'Silver' | t: 'staff.incentiveSubmissions.filter.silver' }}</option><option value="Gold">{{ 'Gold' | t: 'staff.incentiveSubmissions.filter.gold' }}</option>
       </select>
       <select id="incSize" name="msmeSize" class="form-select" [attr.aria-label]="'MSME size' | t: 'staff.incentiveSubmissions.filter.sizeAria'" [(ngModel)]="filter.msmeSize">
         <option value="">{{ 'All sizes' | t: 'staff.incentiveSubmissions.filter.allSizes' }}</option>

@@ -48,7 +48,7 @@ const NO_COUNTS: TuCounts = { New: 0, InProgress: 0, Qc: 0, Approved: 0, Rejecte
     .tu-hint { font-size: 13px; color: #5f6f70; }
     .unit-cell { min-width: 200px; }
     .tu-id { display: block; font-size: 12.5px; font-weight: 700; }
-    .tu-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    .tu-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     /* The old page's red rows (a reason for rejection) as a light tint and a mark; the action cell of an overdue answer (TimeDuration). */
     tr.rejected > td { background: #fff6f5 !important; }
     tr.rejected > td:first-child { box-shadow: inset 3px 0 0 #d64532; }

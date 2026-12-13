@@ -82,7 +82,8 @@
   .mx-card-h .mx-hint { font-size: 12px; color: var(--mx-mute); }
   .mx-card-h .mx-right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
   .mx-card-b { padding: 14px 18px; }
-  .mx-card-b.flush { padding: 0; }
+  // 2026-12-13 (UI audit): a wide table scrolls inside its card on a tablet or phone, never the whole page (relative: its visually-hidden labels stay inside).
+  .mx-card-b.flush { position: relative; padding: 0; overflow-x: auto; }
   .mx-card-b.flush > .table { margin: 0; }
   .mx-card-f { padding: 10px 18px; border-top: 1px solid var(--mx-line); font-size: 12px; color: var(--mx-mute); }
   .mx-card-f:empty { display: none; }

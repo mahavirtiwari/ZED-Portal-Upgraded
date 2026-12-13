@@ -135,7 +135,7 @@ type Stage = 'pending' | 'allotted' | 'rejected';
     .da-zed { flex: 1 1 220px; max-width: 320px; }
     .unit { min-width: 200px; }
     .da-id { display: block; font-size: 12.5px; font-weight: 700; }
-    .da-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    .da-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .reason { min-width: 180px; max-width: 320px; white-space: pre-wrap; }
     tr.da-flag > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
     .da-act { min-width: 82px; margin-right: 6px; font-weight: 600; }

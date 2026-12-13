@@ -713,7 +713,7 @@ const API = '/api/staff/settings/levels';
     .lv-title { min-height: 44px; align-content: flex-start; }
     .lv-box h5 { margin: 0; font-size: 15px; font-weight: 800; color: #23474a; letter-spacing: .3px; }
     .lv-code { font-size: 11.5px; color: #23474a; background: #eef6f6; border-radius: 10px; padding: 1px 8px; }
-    .lv-desc { margin: 0; font-size: 13px; line-height: 1.45; color: #3b4b4c; min-height: 4.35em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .lv-desc { margin: 0; font-size: 13px; line-height: 1.45; color: #3b4b4c; min-height: 4.35em; overflow-wrap: break-word; }
     .lv-facts { margin: 0; font-size: 13px; border-top: 1px solid #eef3f3; }
     .lv-facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-bottom: 1px solid #eef3f3; }
     .lv-facts dt { font-weight: 600; color: #5f6f70; }

@@ -126,7 +126,7 @@ import { PersonLink } from '../linkage/person-link';
     .dv-q { flex: 1 1 260px; max-width: 460px; }
     .unit { min-width: 220px; }
     .dv-id { display: block; font-size: 12.5px; font-weight: 700; }
-    .dv-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    .dv-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .dv-act { min-width: 82px; margin-right: 6px; font-weight: 600; }
     .dv-pop { border: 0; border-radius: 12px; }
     .dv-pop-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--zt-ink, #173f44); }

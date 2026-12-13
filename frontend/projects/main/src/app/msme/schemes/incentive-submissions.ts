@@ -36,18 +36,18 @@ const PAGE_SIZE = 10;
                   <label for="subLevel">{{ 'Certification Level' | t: 'public.incentiveSubmissions.levelLabel' }}</label>
                   <select id="subLevel" class="form-control" style="width: 200px" [value]="ct()" (change)="filter({ ct: value($event) })">
                     <option value="">{{ 'All' | t: 'public.incentiveSubmissions.allOption' }}</option>
-                    <option value="Bronze">Bronze</option>
-                    <option value="Silver">Silver</option>
-                    <option value="Gold">Gold</option>
+                    <option value="Bronze">{{ 'Bronze' | t: 'public.incentiveSubmissions.level.bronze' }}</option>
+                    <option value="Silver">{{ 'Silver' | t: 'public.incentiveSubmissions.level.silver' }}</option>
+                    <option value="Gold">{{ 'Gold' | t: 'public.incentiveSubmissions.level.gold' }}</option>
                   </select>
                 </div>
                 <div>
                   <label for="subSize">{{ 'MSME Size' | t: 'public.incentiveSubmissions.sizeLabel' }}</label>
                   <select id="subSize" class="form-control" style="width: 200px" [value]="size()" (change)="filter({ msmeSize: value($event) })">
                     <option value="">{{ 'All' | t: 'public.incentiveSubmissions.allOption' }}</option>
-                    <option value="Micro">Micro</option>
-                    <option value="Small">Small</option>
-                    <option value="Medium">Medium</option>
+                    <option value="Micro">{{ 'Micro' | t: 'public.incentiveSubmissions.size.micro' }}</option>
+                    <option value="Small">{{ 'Small' | t: 'public.incentiveSubmissions.size.small' }}</option>
+                    <option value="Medium">{{ 'Medium' | t: 'public.incentiveSubmissions.size.medium' }}</option>
                   </select>
                 </div>
               </div>

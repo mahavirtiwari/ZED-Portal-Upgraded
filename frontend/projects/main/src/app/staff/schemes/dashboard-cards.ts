@@ -141,10 +141,10 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
                 </div>
               </div>
               <div class="dc-levels">
-                @if (i.applicableForBronze) { <span class="lv-chip lv-bronze">Bronze</span> }
-                @if (i.applicableForSilver) { <span class="lv-chip lv-silver">Silver</span> }
-                @if (i.applicableForGold) { <span class="lv-chip lv-gold">Gold</span> }
-                @if (i.applicableForZEDX) { <span class="lv-chip lv-zedx">ZED-X</span> }
+                @if (i.applicableForBronze) { <span class="lv-chip lv-bronze">{{ 'Bronze' | t: 'staff.dashboardCards.level.bronze' }}</span> }
+                @if (i.applicableForSilver) { <span class="lv-chip lv-silver">{{ 'Silver' | t: 'staff.dashboardCards.level.silver' }}</span> }
+                @if (i.applicableForGold) { <span class="lv-chip lv-gold">{{ 'Gold' | t: 'staff.dashboardCards.level.gold' }}</span> }
+                @if (i.applicableForZEDX) { <span class="lv-chip lv-zedx">{{ 'ZED-X' | t: 'staff.dashboardCards.level.zedx' }}</span> }
               </div>
               <div class="dc-actions">
                 <a class="btn btn-outline-primary btn-sm" [routerLink]="['/staff/incentives', groupKey(i), i.id, 'edit']" [queryParams]="stateParams(i)">{{ 'Edit' | t: 'staff.dashboardCards.card.editButton' }}</a>

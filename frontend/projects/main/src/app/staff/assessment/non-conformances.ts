@@ -125,7 +125,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
     .nc-modes { grid-column: 1 / -1; }
     .unit { min-width: 220px; }
     .nc-id { display: block; font-size: 12.5px; font-weight: 700; }
-    .nc-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    .nc-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .nc-act { min-width: 82px; margin-right: 6px; font-weight: 600; }
     /* The MSME answered the round: a light tint and an amber mark in place of Bootstrap's red row. */
     tr.is-answered > td { background: #fffaf0 !important; }

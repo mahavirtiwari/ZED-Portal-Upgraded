@@ -776,7 +776,8 @@ type StageKey = (typeof STAGE_ORDER)[number];
     .al-filters { display: grid; grid-template-columns: 320px 190px 170px 150px 150px; gap: 12px; padding: 12px 14px; margin-bottom: 12px; }
     .al-filters.al-m { grid-template-columns: repeat(5, minmax(0, 1fr)); } .al-m .al-q { grid-column: 1 / -1; }
     /* 2026-12-11: To re-allot adds the Status drop-down, wide enough for its longest stage. */
-    .al-filters.al-s { grid-template-columns: minmax(180px, 1fr) 160px 140px 120px 130px 375px; }
+    /* 2026-12-13 (UI audit): the search on its own row there (squeezed to 180px, its placeholder was cut at every width). */
+    .al-filters.al-s { grid-template-columns: 160px 140px 120px 130px minmax(0, 375px); } .al-s .al-q { grid-column: 1 / -1; }
     .al-mode { min-width: 96px; max-width: 120px; }
     .al-q { position: relative; }
     .al-q svg { position: absolute; left: 12px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; }
@@ -791,7 +792,7 @@ type StageKey = (typeof STAGE_ORDER)[number];
     tr.al-on > td { background: #f2f9f8; }
     tr.al-flag > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
     .al-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
-    .al-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    .al-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .unit-cell { min-width: 200px; }
     .al-spoc { min-width: 150px; max-width: 200px; font-size: 13px; line-height: 1.45; }
     .al-spoc b, .al-spoc span { display: block; overflow-wrap: anywhere; } .al-spoc b { font-weight: 600; color: #17373b; } .al-spoc .al-mail { color: #4d6467; }

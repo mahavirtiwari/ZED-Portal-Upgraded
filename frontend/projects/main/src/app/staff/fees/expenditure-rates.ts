@@ -40,7 +40,8 @@ const NEW = '';
   imports: [FormsModule, NgTemplateOutlet, PageHead, SideDrawer, TextPipe],
   styleUrl: '../expenditure/exp-dialog.scss',
   styles: `
-    .xr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 16px; }
+    /* 2026-12-13 (UI audit): side by side only when each card holds its 560px table (at 1366px the last columns were cut). */
+    .xr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 590px), 1fr)); gap: 16px; }
     .xr-card { padding: 0; overflow: hidden; }
     .xr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #dde7e8; }
     .xr-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
@@ -48,6 +49,7 @@ const NEW = '';
     .xr-head h3 { flex: 1 1 0; min-width: 0; }
     .xr-head .xr-from { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: #6f8487; }
     .xr-head .form-select, .xr-head .form-control { width: auto; height: 36px; }
+    .xr-head input[type='date'] { min-width: 150px; }
     .xr-head .xr-from .form-select { min-width: 200px; padding-right: 2.5rem; }
     .xr-card table { margin: 0; table-layout: fixed; min-width: 560px; }
     .xr-c-level { width: 130px; }

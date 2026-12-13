@@ -681,6 +681,8 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
     .acc-contact svg { flex: 0 0 13px; width: 13px; height: 13px; fill: none; stroke: var(--zt-mid2, #2f7c83); stroke-width: 1.4; stroke-linejoin: round; }
     /* One row of equal-height actions (Edit, Reset Password, Block). */
     .acc-actions-cell .row-actions { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; }
+    /* 2026-12-13 (UI audit): at 1366px with 125% zoom the row (Edit, Reset Password, Block) ran past the card; stacked there. */
+    @media (max-width: 1199.98px) { .acc-actions-cell .row-actions { flex-direction: column; align-items: stretch; } }
     .acc-empty .btn-link { font-weight: 600; }
 
     /* The Add / Edit login pop-up's layout (2026-11-15): styles/_v4-skin.scss, "User Management pop-up" (the size budget). */

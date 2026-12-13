@@ -33,7 +33,9 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 .id-legend span { width: 10px; height: 10px; border-radius: 50%; }
 .id-table-wrap { max-height: 300px; overflow: auto; }
 .id-table { margin: 0; font-size: 13px; }
-.id-table th, .id-table td { padding: 6px 8px; white-space: nowrap; }
+/* 2026-12-13 (UI audit): the heads and state names wrap (the six columns scrolled out of the half-width card at every width). */
+.id-table th, .id-table td { padding: 6px 8px; }
+.id-table td { white-space: nowrap; }
 .id-table td { text-align: right; font-variant-numeric: tabular-nums; }
 .id-table thead th { position: sticky; top: 0; background: #f3f7f7; font-size: 12px; font-weight: 700; color: #3d5559; }
 .id-table tbody th { font-weight: 600; color: #17373b; }

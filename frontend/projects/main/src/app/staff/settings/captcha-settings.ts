@@ -137,7 +137,7 @@ interface CaptchaSettings {
       font: italic 700 15px/1.3 Georgia, serif; letter-spacing: 3px; color: #2f4c4f; }
     .mock-recaptcha { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #d3d3d3; border-radius: 4px; background: #f9f9f9; font-size: 12px; color: #222; }
     .mock-recaptcha i { width: 16px; height: 16px; border: 2px solid #c1c1c1; border-radius: 2px; background: #fff; }
-    .mock-recaptcha b { margin-left: auto; font-size: 9px; color: #555; font-weight: 600; }
+    .mock-recaptcha b { margin-left: auto; font-size: 11px; color: #555; font-weight: 600; }
     .mock-button { align-self: flex-start; font-size: 11px; font-weight: 700; color: #fff; background: #45a5ad; border-radius: 5px; padding: 3px 14px; }
 
     .save-row { align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef3f3; }

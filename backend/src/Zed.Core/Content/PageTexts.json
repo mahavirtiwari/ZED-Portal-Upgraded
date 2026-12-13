@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12587,
+  "count": 12609,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -21468,6 +21468,33 @@
       ]
     },
     {
+      "key": "msme.siteAssessment.nav.heading",
+      "standard": "Parameters",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
+      "key": "msme.siteAssessment.nav.progress",
+      "standard": "Parameters · {done} of {total} complete",
+      "kind": "text",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [
+        "done",
+        "total"
+      ],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
       "key": "msme.siteAssessment.parameters.countText",
       "standard": "{count} requirements",
       "kind": "text",
@@ -22894,6 +22921,18 @@
       ]
     },
     {
+      "key": "public.contact.pageTitle",
+      "standard": "Contact ZED",
+      "kind": "heading",
+      "portal": "public",
+      "page": "contact",
+      "pageName": "Contact",
+      "placeholders": [],
+      "files": [
+        "msme/public-layout/public-layout.ts"
+      ]
+    },
+    {
       "key": "public.feedback.already",
       "standard": "Thank you, this feedback was already given.",
       "kind": "text",
@@ -23062,6 +23101,42 @@
       ]
     },
     {
+      "key": "public.incentiveSubmissions.level.bronze",
+      "standard": "Bronze",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
+      "key": "public.incentiveSubmissions.level.gold",
+      "standard": "Gold",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
+      "key": "public.incentiveSubmissions.level.silver",
+      "standard": "Silver",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
       "key": "public.incentiveSubmissions.levelLabel",
       "standard": "Certification Level",
       "kind": "label",
@@ -23113,6 +23188,42 @@
       ]
     },
     {
+      "key": "public.incentiveSubmissions.size.medium",
+      "standard": "Medium",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
+      "key": "public.incentiveSubmissions.size.micro",
+      "standard": "Micro",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
+      "key": "public.incentiveSubmissions.size.small",
+      "standard": "Small",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
       "key": "public.incentiveSubmissions.sizeLabel",
       "standard": "MSME Size",
       "kind": "label",
@@ -23146,6 +23257,30 @@
       "placeholders": [],
       "files": [
         "msme/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
+      "key": "public.incentives.activity.manufacturing",
+      "standard": "Manufacturing",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentives",
+      "pageName": "Incentives",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentives.activity.services",
+      "standard": "Services",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentives",
+      "pageName": "Incentives",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentives.ts"
       ]
     },
     {
@@ -23236,6 +23371,54 @@
       "key": "public.incentives.financial.empty",
       "standard": "No Financial Incentives available currently, please check again as Government may introduce incentives soon.",
       "kind": "note",
+      "portal": "public",
+      "page": "incentives",
+      "pageName": "Incentives",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentives.level.bronze",
+      "standard": "Bronze",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentives",
+      "pageName": "Incentives",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentives.level.gold",
+      "standard": "Gold",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentives",
+      "pageName": "Incentives",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentives.level.silver",
+      "standard": "Silver",
+      "kind": "label",
+      "portal": "public",
+      "page": "incentives",
+      "pageName": "Incentives",
+      "placeholders": [],
+      "files": [
+        "msme/schemes/incentives.ts"
+      ]
+    },
+    {
+      "key": "public.incentives.level.zedx",
+      "standard": "ZED-X (Export)",
+      "kind": "label",
       "portal": "public",
       "page": "incentives",
       "pageName": "Incentives",
@@ -52467,6 +52650,54 @@
       ]
     },
     {
+      "key": "staff.dashboardCards.level.bronze",
+      "standard": "Bronze",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboardCards",
+      "pageName": "Dashboard cards",
+      "placeholders": [],
+      "files": [
+        "staff/schemes/dashboard-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboardCards.level.gold",
+      "standard": "Gold",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboardCards",
+      "pageName": "Dashboard cards",
+      "placeholders": [],
+      "files": [
+        "staff/schemes/dashboard-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboardCards.level.silver",
+      "standard": "Silver",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboardCards",
+      "pageName": "Dashboard cards",
+      "placeholders": [],
+      "files": [
+        "staff/schemes/dashboard-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboardCards.level.zedx",
+      "standard": "ZED-X",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboardCards",
+      "pageName": "Dashboard cards",
+      "placeholders": [],
+      "files": [
+        "staff/schemes/dashboard-cards.ts"
+      ]
+    },
+    {
       "key": "staff.dashboardCards.levelFilter.all",
       "standard": "All levels",
       "kind": "button",
@@ -76486,6 +76717,18 @@
       ]
     },
     {
+      "key": "staff.incentiveSubmissions.filter.bronze",
+      "standard": "Bronze",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "staff/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
       "key": "staff.incentiveSubmissions.filter.genderAria",
       "standard": "Gender",
       "kind": "tooltip",
@@ -76498,9 +76741,33 @@
       ]
     },
     {
+      "key": "staff.incentiveSubmissions.filter.gold",
+      "standard": "Gold",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "staff/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
       "key": "staff.incentiveSubmissions.filter.levelAria",
       "standard": "Certification level",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "incentiveSubmissions",
+      "pageName": "Incentive submissions",
+      "placeholders": [],
+      "files": [
+        "staff/schemes/incentive-submissions.ts"
+      ]
+    },
+    {
+      "key": "staff.incentiveSubmissions.filter.silver",
+      "standard": "Silver",
+      "kind": "label",
       "portal": "staff",
       "page": "incentiveSubmissions",
       "pageName": "Incentive submissions",

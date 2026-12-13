@@ -5,8 +5,7 @@
   background: linear-gradient(120deg, var(--a1), var(--accent), var(--a3)); }
 /* 2026-11-25 (UI): the scheme's full name on up to two lines (it was cut: "FINANCIAL ASSISTAN…"), and the screen its figures come from. */
 .app-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 4px 0; }
-.app-level { font-size: 13.5px; font-weight: 800; letter-spacing: .4px; line-height: 1.25; text-transform: uppercase; overflow-wrap: break-word;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.app-level { font-size: 13.5px; font-weight: 800; letter-spacing: .4px; line-height: 1.25; text-transform: uppercase; overflow-wrap: break-word; }
 .app-src { font-size: 11px; font-weight: 600; opacity: .85; }
 /* 2026-11-26 (the user: "Enhance the design ... dynamic as per incentive scheme"): the scheme's flow and Off as small tags; the
    stages as one row each (label, count, share) instead of a two-column grid; a short empty state instead of a column of zeros. */
