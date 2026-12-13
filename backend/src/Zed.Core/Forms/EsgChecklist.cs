@@ -311,7 +311,7 @@ public interface IEsgChecklistStore
 
 public sealed class SqlEsgChecklistStore(ISqlExecutor db, ILogger<SqlEsgChecklistStore> log) : IEsgChecklistStore
 {
-    internal const string Key = "esg";
+    public const string Key = "esg";
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
     private sealed record Cached(EsgChecklistRow? Row, DateTime Until);
     private volatile Cached? cached;

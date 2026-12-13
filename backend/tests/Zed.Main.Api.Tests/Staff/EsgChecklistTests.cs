@@ -94,6 +94,21 @@ public sealed class EsgChecklistTests : IDisposable
         Assert.Equal(23, Saved(Writes().Single()).Sections[0].Questions[^1].Id);
     }
 
+    [Fact]
+    public async Task A_code_kept_only_by_the_surveillance_checklist_is_not_given_to_a_new_question()
+    {
+        // 2026-12-13 (Admin audit follow-up): question 30 was unticked from ZED Certification and is kept for Surveillance only,
+        // so main's saved list no longer has it; a new main question gets 31, not 23 (which would name two questions).
+        var surveillance = WithQuestion(EsgChecklistFormat.Standard, 0, new EsgQuestion(30, "Surveillance only?", ["Yes", "No"], []));
+        _host.Sql.Queries["SELECT ChecklistJson FROM ZEDCS_V2_LIVE.dbo.V4EsgChecklist"] = _ => [EsgChecklistFormat.ToStore(surveillance)];
+        Stored(EsgChecklistFormat.Standard);
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(Url, WithQuestion(EsgChecklistFormat.Standard, 1, new EsgQuestion(null, "New?", ["Yes", "No"], [])))).StatusCode);
+        Assert.Equal(31, Saved(Writes().Single()).Sections[1].Questions[^1].Id);
+        var read = Assert.Single(_host.Sql.Calls, c => c.Name == EsgChecklistController.AllPortalsSql);
+        Assert.Equal("esg", FakeSql.Arg(read.Args, "Key"));
+    }
+
     public static TheoryData<string, string> Refusals => new()
     {
         { "one-section", "two sections" },
