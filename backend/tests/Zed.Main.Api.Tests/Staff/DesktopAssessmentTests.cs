@@ -227,6 +227,23 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal(link, json.GetProperty("msme").GetProperty("SiteNcLink").GetBoolean());
     }
 
+    /// <summary>2026-12-14 (the user: the desktop assessor could not see the agency's comment): the open send back on the page.</summary>
+    [Fact]
+    public async Task Review_page_shows_the_agencys_open_send_back()
+    {
+        var client = await As("ASSESSOR1");
+        Assert.False((await client.GetFromJsonAsync<JsonElement>(Base)).TryGetProperty("sentBack", out _));
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenSql] = _ =>
+        [
+            new { ZedId = Zed, Certification = "Bronze", Id = 7, At = new DateTime(2026, 12, 14, 10, 30, 0), Remarks = "Recheck 2.3",
+                  Kind = "SB", ByName = "Agency One (AGENCY1)", AgencyId = "AGENCY1", AgencyName = "Agency One" },
+        ];
+        var note = (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("sentBack");
+        Assert.Equal("Agency One (AGENCY1)", note.GetProperty("by").GetString());
+        Assert.Equal("Recheck 2.3", note.GetProperty("remarks").GetString());
+        Assert.False(note.GetProperty("fromRejection").GetBoolean());
+    }
+
     /// <summary>2026-11-17 (staff redesign): "Certified" only for status 6 with its desktop certificate number.</summary>
     [Fact]
     public async Task Review_page_says_whether_the_record_is_certified()

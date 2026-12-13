@@ -41,6 +41,7 @@ import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/
 import { paramNo } from '../../msme/shared/parameter-number';
 import { ExemptionProof, exemptionOf } from '../assessment/exemption-proof';
 import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
+import { SentBackNoteComponent } from '../sent-back-note';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
 import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
 
@@ -82,7 +83,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },

@@ -998,6 +998,24 @@ public sealed class RowMappingDbTests
         Assert.Equal(0, lifetime);
     }
 
+    /// <summary>2026-12-14: the agency's open send back to the assessor (SentBackNote), on main and Surveillance.</summary>
+    [Fact]
+    public async Task The_open_send_backs_read_on_main_and_surveillance()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        foreach (var logical in new[] { "ZEDCS_V2_LIVE", "ZED_SURVEILLANCE" })
+        {
+            var db = new SqlExecutor(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + logical }.ConnectionString);
+            List<string> ids;
+            try { ids = await SomeZedIdsAsync(db); }
+            catch (System.Data.Common.DbException) { continue; }
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenRow>(
+                Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenSql, new { ZedIds = ids.DefaultIfEmpty("NONE").ToArray() });
+        }
+    }
+
     private sealed class BlockedCheck
     {
         public bool Blocked { get; init; }

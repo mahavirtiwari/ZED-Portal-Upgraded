@@ -587,6 +587,24 @@ describe('assessment list pages', () => {
     expect(el.textContent).toContain('2');
   });
 
+  // 2026-12-14 (the user: the desktop assessor could not see the agency's comment when a case was sent back).
+  it("Desktop Verification: a case sent back shows the agency's comment on its row", async () => {
+    const fixture = await create(DaVerificationPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne('/api/staff/assessment/da-verification').flush({
+      rows: [
+        { ZedId: 'ZEDMSME000001', Certification: 'Silver', DesktopAccepted: true, DesktopStarted: true,
+          SentBackBy: 'Agency One (AGENCY1)', SentBackOn: '2026-12-14T10:30:00', SentBackRemarks: 'Recheck 2.3', SentBackFromRejection: false },
+        { ZedId: 'ZEDMSME000002', Certification: 'Silver', DesktopAccepted: true },
+      ],
+    });
+    await settle(fixture);
+    const rows = [...el.querySelectorAll('tbody tr')];
+    expect(rows[0].textContent).toContain('Sent back by the agency');
+    expect(rows[0].querySelector('[data-sent-back]')!.textContent).toContain('Recheck 2.3');
+    expect(rows[1].querySelector('[data-sent-back]')).toBeNull();
+  });
+
   it('Non-Conformances: Bronze opens here, Silver/Gold on the current portal; filters reload', async () => {
     const fixture = await create(NonConformancesPage);
     const el: HTMLElement = fixture.nativeElement;

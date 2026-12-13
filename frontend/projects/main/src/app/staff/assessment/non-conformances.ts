@@ -16,6 +16,7 @@ import { ChipFilter, FilterChip } from '../chip-filter';
 import { RowMenu, RowMenuItem } from '../row-menu';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
+import { SentBackNoteComponent, rowSentBack } from '../sent-back-note';
 
 /** The mode of a row (the procedure's ModeOfAssessment; none: desktop). */
 type Mode = 'Desktop' | 'Remote' | 'Onsite';
@@ -31,7 +32,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
  */
 @Component({
   selector: 'zed-staff-non-conformances',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe, SentBackNoteComponent],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()"
@@ -101,6 +102,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
               <td>@if (modeOf(s); as m) { <span class="chip is-info">{{ modeLabel(m) }}</span> }</td>
               <td>
                 @if (answered(s)) { <span class="chip is-warn">{{ 'Answered: to review' | t: 'staff.nonConformances.row.answeredText' }}</span> } @else { <span class="chip">{{ 'Waiting for the MSME' | t: 'staff.nonConformances.row.waitingText' }}</span> }
+                <zed-sent-back-note [note]="sentBack(s)" [compact]="true" />
               </td>
               <td class="text-end text-nowrap">
                 @if (f(s, 'DesktopAccepted')) {
@@ -141,6 +143,8 @@ export class NonConformancesPage {
   /** Every level, the Admin's too (Administration → Certification Levels, 2026-11-08). */
   protected readonly levels = computed(() => levelOptions());
   protected readonly col = text;
+  /** 2026-12-14 (the user): the agency's send back (who, when, remarks) under the row's status. */
+  protected readonly sentBack = rowSentBack;
   protected readonly f = flag;
   protected readonly n = num;
   protected readonly title = computed(() => t('staff.nonConformances.title', 'Non-conformances'));

@@ -169,6 +169,7 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
     {
         var rows = Pick((await List(db, UserId, RoleId, null, null, Filter.None, ct))[0], ListFields);
         await AddDesktopStartedAsync(rows, ct);
+        await Monitoring.SentBackNote.AddToRowsAsync(db, log, rows, ct);
         return new ListResponse(rows);
     }
 
@@ -221,6 +222,7 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
             foreach (var r in rows)
                 r["SiteNcLink"] = r.Text("CertificationStatus") == "14" && mine.Contains($"{r.Text("ZedId").Trim()}|{r.Text("Certification").Trim()}");
         }
+        await Monitoring.SentBackNote.AddToRowsAsync(db, log, rows, ct);
         return new ListResponse(rows);
     }
 

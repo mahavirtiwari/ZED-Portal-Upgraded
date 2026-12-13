@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12627,
+  "count": 12634,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -49969,6 +49969,18 @@
     {
       "key": "staff.daVerification.state.rejectedLabel",
       "standard": "Rejected by you",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.state.sentBackLabel",
+      "standard": "Sent back by the agency",
       "kind": "label",
       "portal": "staff",
       "page": "daVerification",
@@ -136604,6 +136616,82 @@
       ],
       "files": [
         "staff/masters/code-names.ts"
+      ]
+    },
+    {
+      "key": "staff.sentBack.box.by",
+      "standard": "By {by}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "sentBack",
+      "pageName": "Sent back",
+      "placeholders": [
+        "by"
+      ],
+      "files": [
+        "staff/sent-back-note.ts"
+      ]
+    },
+    {
+      "key": "staff.sentBack.box.noRemarks",
+      "standard": "No remarks were entered.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "sentBack",
+      "pageName": "Sent back",
+      "placeholders": [],
+      "files": [
+        "staff/sent-back-note.ts"
+      ]
+    },
+    {
+      "key": "staff.sentBack.box.rejectionTitle",
+      "standard": "Sent back to the assessor from the rejection, into the last non-conformance round",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "sentBack",
+      "pageName": "Sent back",
+      "placeholders": [],
+      "files": [
+        "staff/sent-back-note.ts"
+      ]
+    },
+    {
+      "key": "staff.sentBack.box.remarksLabel",
+      "standard": "Remarks:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "sentBack",
+      "pageName": "Sent back",
+      "placeholders": [],
+      "files": [
+        "staff/sent-back-note.ts"
+      ]
+    },
+    {
+      "key": "staff.sentBack.box.title",
+      "standard": "Sent back to the assessor",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "sentBack",
+      "pageName": "Sent back",
+      "placeholders": [],
+      "files": [
+        "staff/sent-back-note.ts"
+      ]
+    },
+    {
+      "key": "staff.sentBack.row.by",
+      "standard": "Sent back by {by}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "sentBack",
+      "pageName": "Sent back",
+      "placeholders": [
+        "by"
+      ],
+      "files": [
+        "staff/sent-back-note.ts"
       ]
     },
     {

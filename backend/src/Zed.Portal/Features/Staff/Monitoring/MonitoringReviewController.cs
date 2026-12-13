@@ -253,6 +253,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         {
             if (await StillOpen(zedId, certification, a => a.SendBack, stage, ct) is { } decided) return decided;
             var since = await CaseHistory.MarkAsync(db, log, ct);
+            var commentsSince = await SentBackNote.MarkAsync(db, log, ct);
             await db.ExecuteProcAsync("SP_MONITORING_SEND_BACK_TO_ASSESSOR", new
             {
                 ZedId = zedId,
@@ -265,6 +266,8 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
             // 2026-12-01 (the user): the send back in the unit's history, with who sent it back and the remarks.
             var master = IsRole(UserRole.MasterAdmin);
             var who = CaseHistory.Who(master ? "Master Admin" : "Agency", ActorName, ActorId);
+            // 2026-12-14: who sent it back, on the remarks' row the assessor's pages read (SentBackNote).
+            await SentBackNote.StampAsync(db, log, commentsSince, zedId, level!, ActorId, who, ct);
             var assessor = stage == ReviewStage.Desktop ? "desktop assessor" : "site assessor";
             var fromQc = record!.Status is ReviewRules.DesktopQualityCheck or ReviewRules.SiteQualityCheck;
             await CaseHistory.RecordAsync(db, log, since, zedId, level!, master ? CaseHistory.MasterAdminSendBack : CaseHistory.AgencySendBack,

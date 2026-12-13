@@ -31,6 +31,8 @@
 }
 
 @if (data(); as d) {
+  <!-- 2026-12-14 (the user): the agency's send back to the assessor: who, when and the remarks. -->
+  <zed-sent-back-note [note]="d.sentBack" />
   <!-- 2026-11-18: the agency's unit not yet accepted: a read-only preview with the allotment banner (Accept / Re-allot, Reject). -->
   @if (allotment(); as al) {
     <zed-da-allotment-banner [zedId]="d.zedId" [certification]="d.certification" [unitName]="t(msme(), 'PUnitName')" [allotment]="al" />

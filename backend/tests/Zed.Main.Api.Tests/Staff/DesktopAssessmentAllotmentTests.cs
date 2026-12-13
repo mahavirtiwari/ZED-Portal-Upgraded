@@ -141,6 +141,42 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
         Assert.False(rows[1].GetProperty("DesktopStarted").GetBoolean());   // another level's answers do not count
     }
 
+    /// <summary>
+    /// 2026-12-14 (the user: the desktop assessor could not see the agency's comment): the agency's open send back (who, when, the
+    /// remarks) on the assessor's rows; a send back saved before who was recorded reads as the case's agency.
+    /// </summary>
+    [Fact]
+    public async Task Desktop_verification_and_nc_lists_show_the_agencys_send_back()
+    {
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME000001", Certification = "Silver", CertificationStatus = 3, DesktopAccepted = true },
+            new { ZedId = "ZEDMSME000002", Certification = "Silver", CertificationStatus = 4, DesktopAccepted = true },
+            new { ZedId = "ZEDMSME000003", Certification = "Silver", CertificationStatus = 3, DesktopAccepted = true },
+        ]);
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenSql] = _ =>
+        [
+            new { ZedId = "ZEDMSME000001", Certification = "Silver", Id = 7, At = new DateTime(2026, 12, 14, 10, 30, 0), Remarks = "Recheck 2.3",
+                  Kind = "SB", ByName = "Agency One (AGENCY1)", AgencyId = "AGENCY1", AgencyName = "Agency One" },
+            new { ZedId = "ZEDMSME000002", Certification = "Silver", Id = 8, At = new DateTime(2026, 12, 13), Remarks = "NC 1 not reviewed",
+                  Kind = "RJ", ByName = (string?)null, AgencyId = "AGENCY1", AgencyName = "Sample Assessors" },
+            new { ZedId = "ZEDMSME000003", Certification = "Gold", Id = 9, At = new DateTime(2026, 12, 13), Remarks = "Another level",
+                  Kind = "SB", ByName = (string?)null, AgencyId = "AGENCY1", AgencyName = "Agency One" },
+        ];
+        var client = await DaTestUsers.SignInAsync(_host, "ASSESSOR1");
+
+        foreach (var list in new[] { "/api/staff/assessment/da-verification", "/api/staff/assessment/non-conformances" })
+        {
+            var rows = (await client.GetFromJsonAsync<JsonElement>(list)).GetProperty("rows");
+            Assert.Equal("Agency One (AGENCY1)", rows[0].GetProperty("SentBackBy").GetString());
+            Assert.Equal("Recheck 2.3", rows[0].GetProperty("SentBackRemarks").GetString());
+            Assert.StartsWith("2026-12-14T10:30", rows[0].GetProperty("SentBackOn").GetString());
+            Assert.False(rows[0].GetProperty("SentBackFromRejection").GetBoolean());
+            Assert.Equal("Agency Sample Assessors (AGENCY1)", rows[1].GetProperty("SentBackBy").GetString());
+            Assert.True(rows[1].GetProperty("SentBackFromRejection").GetBoolean());
+            Assert.False(rows[2].TryGetProperty("SentBackBy", out _));   // the send back of another level
+        }
+    }
+
     [Theory]
     [InlineData("/api/staff/assessment/allot")]
     [InlineData("/api/staff/assessment/da-allotment")]

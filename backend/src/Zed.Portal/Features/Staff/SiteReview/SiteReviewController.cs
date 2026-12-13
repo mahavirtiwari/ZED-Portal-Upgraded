@@ -201,6 +201,10 @@ public sealed class SiteReviewController(
 
         /// <summary>2026-12-11: the desktop assessment's ESG / Social-OHS check list (CheckListType "ESG" or "SOCIAL/OHS").</summary>
         public IReadOnlyList<Dictionary<string, object?>> EsgCheckList { get; init; } = [];
+
+        /// <summary>2026-12-14: the agency's open send back to the site assessor (who, when, remarks; <see cref="SentBackNote"/>).</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public SentBackNote.Note? SentBack { get; init; }
     }
 
     /// <summary>
@@ -271,6 +275,7 @@ public sealed class SiteReviewController(
             foreach (var r in rows)
                 if (r["AssessorName"] is null && names.TryGetValue(r.Text("CertificationBodyUserId").Trim(), out var name)) r["AssessorName"] = name;
         }
+        await SentBackNote.AddToRowsAsync(db, log, rows, ct);
         return new ListResponse(rows);
     }
 
@@ -439,6 +444,7 @@ public sealed class SiteReviewController(
             SiteTourSections = siteTourGroups,
             Checkpoints = checkpoints,
             EsgCheckList = EsgOf(da, level, surveillance),
+            SentBack = await SentBackNote.ReadAsync(db, log, zedId, level, ct),
         };
     }
 

@@ -33,6 +33,8 @@
 }
 
 @if (data(); as d) {
+  <!-- 2026-12-14 (the user): the agency's send back to the site assessor: who, when and the remarks. -->
+  <zed-sent-back-note [note]="d.sentBack" />
   <!-- 2026-12-03 (the product owner: "One page"): the assessor's actions are in the tabs below (no link to a second page). -->
   <zed-sa-assessor [zedId]="d.zedId" [certification]="d.certification" [remote]="assessor()" [ncRound]="assessor()?.nc ? (round(assessor()!.nc!.round) ?? null) : null"
     [checkpoints]="d.checkpoints ?? []" [summary]="editGuard.summary()" (changed)="assessorChanged()" />

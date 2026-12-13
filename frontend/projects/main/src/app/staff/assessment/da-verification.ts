@@ -17,6 +17,7 @@ import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
+import { SentBackNoteComponent, rowSentBack } from '../sent-back-note';
 
 /**
  * Desktop assessor: units allotted for desktop verification — accept/reject, then assess. Port of
@@ -31,7 +32,7 @@ import { PersonLink } from '../linkage/person-link';
  */
 @Component({
   selector: 'zed-staff-da-verification',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, ContentTextComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, ContentTextComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, TextPipe, SentBackNoteComponent],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
@@ -71,7 +72,7 @@ import { PersonLink } from '../linkage/person-link';
               <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
               <td><b>{{ col(s, 'UnitSpocName') }}</b><span class="sub">{{ col(s, 'UnitSpocMobileNo') }}</span><span class="sub mail-cut" [title]="col(s, 'UnitSpocEmailId')">{{ col(s, 'UnitSpocEmailId') }}</span></td>
               <td><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /><span class="sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
-              <td><span class="chip" [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span></td>
+              <td><span class="chip" [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span><zed-sent-back-note [note]="sentBack(s)" [compact]="true" /></td>
               <td class="text-end text-nowrap">
                 @if (!f(s, 'DesktopAccepted') && !col(s, 'DesktopReasonForRejection')) {
                   <button type="button" class="btn btn-primary dv-act" (click)="acceptFor.set(s); modalError.set('')">{{ 'Accept' | t: 'staff.daVerification.row.acceptButton' }}</button>
@@ -141,6 +142,8 @@ export class DaVerificationPage {
   protected readonly col = text;
   protected readonly f = flag;
   protected readonly nm = num;
+  /** 2026-12-14 (the user): the agency's send back (who, when, remarks) under the row's status. */
+  protected readonly sentBack = rowSentBack;
   protected readonly surveillance = inject(ASSESSMENT_SYSTEM) === 'surveillance';
 
   protected readonly rows = signal<Row[]>([]);
@@ -158,6 +161,7 @@ export class DaVerificationPage {
     if (this.surveillance && num(s, 'CertificationStatus') < 2) {
       return { label: t('staff.daVerification.state.pendingAppLabel', 'Pending in the Surveillance app'), tone: 'is-info', stage: 'assess' };
     }
+    if (rowSentBack(s)) return { label: t('staff.daVerification.state.sentBackLabel', 'Sent back by the agency'), tone: 'is-bad', stage: 'assess' };
     // 2026-12-02 (the user: "Assessment is in progress but it is still showing to assess"): begun = a checkpoint answered or a
     // conformance given at the desktop stage (the server's DesktopStarted); still counted under "To assess".
     if (flag(s, 'DesktopStarted')) return { label: t('staff.daVerification.state.inProgressLabel', 'In progress'), tone: 'is-info', stage: 'assess' };

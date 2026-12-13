@@ -5,6 +5,7 @@ import { Observable, finalize, shareReplay } from 'rxjs';
 import { ReviewActions } from '../monitoring/review.api';
 import type { Checkpoint, CheckpointSaveRequest } from './checkpoint-dialog';
 import { canonicalLevelCode } from '../../msme/shared/levels';
+import type { SentBack } from '../sent-back-note';
 
 /** Rows keep the procedures' column names (ZedId, PUnitName, CertificationStatus, ...). */
 export type Row = Record<string, unknown>;
@@ -146,6 +147,8 @@ export interface DaDetails {
    * preview of what the applicant submitted, with the allotment banner (Accept / Re-allot, Reject).
    */
   allotment?: AgencyAllotment | null;
+  /** 2026-12-14: the agency's open send back to the assessor (who, when, remarks). */
+  sentBack?: SentBack | null;
 }
 
 /** The agency's allotment of a unit it has not accepted yet (DesktopAssessmentController.AgencyAllotment). */

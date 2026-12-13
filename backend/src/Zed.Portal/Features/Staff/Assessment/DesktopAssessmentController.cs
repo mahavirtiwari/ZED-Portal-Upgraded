@@ -166,6 +166,10 @@ public sealed partial class DesktopAssessmentController(
         /// checkpoint, "P{id}" product, "E{id}" evidence; <see cref="AnswerVersions"/>), sent back with a save.
         /// </summary>
         public IReadOnlyDictionary<string, string> Versions { get; init; } = new Dictionary<string, string>();
+
+        /// <summary>2026-12-14: the agency's open send back to the assessor (who, when, remarks; <see cref="Monitoring.SentBackNote"/>).</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Monitoring.SentBackNote.Note? SentBack { get; init; }
     }
 
     // ======================================================================== read
@@ -302,7 +306,7 @@ public sealed partial class DesktopAssessmentController(
                     da[esg + 1].FirstOrDefault() is { } fs ? Pick(fs, FinancialSupportFields) : null,
                     da[esg + 2].FirstOrDefault() is { } aq ? Pick(aq, AdditionalSupportFields) : null)
                 : null)
-        { Checkpoints = checkpoints, Allotment = allotment, Versions = versions };
+        { Checkpoints = checkpoints, Allotment = allotment, Versions = versions, SentBack = await Monitoring.SentBackNote.ReadAsync(db, log, zedId, level, ct) };
     }
 
     private static bool SameUser(string? column, string userId) =>

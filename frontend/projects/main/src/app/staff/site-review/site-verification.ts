@@ -7,6 +7,7 @@ import { Row, SiteReviewApi } from './site-review.api';
 import { ListSearchComponent, PagedView, PagerComponent } from '../pager';
 import { UnitEmailMatch } from '../unit-email-search';
 import { TextPipe } from '../../content/page-text';
+import { SentBackNoteComponent, rowSentBack } from '../sent-back-note';
 
 /**
  * "SA Verification": the site assessor's units in NC or quality check, each opening the site assessment
@@ -15,7 +16,7 @@ import { TextPipe } from '../../content/page-text';
  */
 @Component({
   selector: 'zed-staff-site-verification',
-  imports: [RouterLink, PagerComponent, ListSearchComponent, TextPipe],
+  imports: [RouterLink, PagerComponent, ListSearchComponent, TextPipe, SentBackNoteComponent],
   template: `
     <div class="page-head">
       <div>
@@ -42,7 +43,7 @@ import { TextPipe } from '../../content/page-text';
               <td class="text-center"><strong class="dash-text-clr">{{ col(s, 'ZedId') }}</strong></td>
               <td class="text-center"><strong>{{ col(s, 'Certification') }}</strong></td>
               <td>{{ col(s, 'CertificationBodyUserId') }}<br />{{ col(s, 'AssessorName') }}</td>
-              <td><strong>{{ col(s, 'PUnitName') || col(s, 'EnterpriseName') }}</strong></td>
+              <td><strong>{{ col(s, 'PUnitName') || col(s, 'EnterpriseName') }}</strong><zed-sent-back-note [note]="sentBack(s)" [compact]="true" /></td>
               <td>{{ col(s, 'UnitAddress') }}</td>
               <td class="text-center">{{ col(s, 'StateName') }}</td>
               <td>{{ col(s, 'DesktopReasonForRejection') }}</td>
@@ -59,6 +60,8 @@ import { TextPipe } from '../../content/page-text';
 export class SiteVerificationPage {
   private readonly api = inject(SiteReviewApi);
   protected readonly col = text;
+  /** 2026-12-14 (the user): the agency's send back (who, when, remarks) under the unit's name. */
+  protected readonly sentBack = rowSentBack;
   protected readonly rows = signal<Row[]>([]);
   /** Paged as the old list pages (10 per page, back to page 1 when the list changes). */
   /** The search box above the list (any column). */

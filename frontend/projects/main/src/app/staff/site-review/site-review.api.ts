@@ -6,6 +6,7 @@ import { Row } from '../assessment/assessment.api';
 import { ReviewActions } from '../monitoring/review.api';
 import { canonicalLevelCode } from '../../msme/shared/levels';
 import type { Checkpoint } from '../assessment/checkpoint-dialog';
+import type { SentBack } from '../sent-back-note';
 
 export type { Row };
 
@@ -136,6 +137,8 @@ export interface SaDetails {
   esgCheckList?: Record<string, unknown>[];
   /** Surveillance portal only: meeting link and recording links of the surveillance; the original certification is at original(). */
   surveillance?: SaSurveillance | null;
+  /** 2026-12-14: the agency's open send back to the site assessor (who, when, remarks). */
+  sentBack?: SentBack | null;
 }
 
 export interface SaSurveillance {

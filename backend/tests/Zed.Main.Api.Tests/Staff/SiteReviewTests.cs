@@ -400,6 +400,24 @@ public sealed class SiteReviewTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await agency.GetAsync("/api/staff/site-review/site-verification")).StatusCode);
     }
 
+    /// <summary>2026-12-14 (the user): the agency's open send back to the site assessor, on the list row and the review page.</summary>
+    [Fact]
+    public async Task The_agencys_send_back_shows_on_the_site_list_and_page()
+    {
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([new { ZedId = Zed, Certification = "Silver", CertificationBodyUserId = "AGENCYSV" }]);
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenSql] = _ =>
+        [
+            new { ZedId = Zed, Certification = "Silver", Id = 7, At = new DateTime(2026, 12, 14), Remarks = "Site tour photos missing",
+                  Kind = "SB", ByName = "Master Admin (walkthrough) (MADMINX)", AgencyId = "AGENCYSV", AgencyName = "Agency SV" },
+        ];
+        var row = (await (await As("ASSESSORSV")).GetFromJsonAsync<JsonElement>("/api/staff/site-review/site-verification")).GetProperty("rows")[0];
+        Assert.Equal("Master Admin (walkthrough) (MADMINX)", row.GetProperty("SentBackBy").GetString());
+        Assert.Equal("Site tour photos missing", row.GetProperty("SentBackRemarks").GetString());
+
+        var note = (await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base)).GetProperty("sentBack");
+        Assert.Equal("Site tour photos missing", note.GetProperty("remarks").GetString());
+    }
+
     [Fact]
     public async Task Site_verification_names_the_agency_the_procedure_only_gives_the_id_of()
     {

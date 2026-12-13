@@ -428,6 +428,14 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.StartsWith("Sent back to the desktop assessor from the agency's quality check by Agency ", text);
         Assert.Contains("AGENCY1", text);
         Assert.EndsWith(" Remarks: Recheck 1.2", text);
+
+        // 2026-12-14 (the user: the assessor could not see the agency's comment): who sent it back, on the procedure's remarks row.
+        var stamp = Assert.Single(CallsTo(SentBackNote.StampSql));
+        Assert.True(names.IndexOf(SentBackNote.LastIdSql) < names.IndexOf("SP_MONITORING_SEND_BACK_TO_ASSESSOR"));
+        Assert.True(names.IndexOf(SentBackNote.StampSql) > names.IndexOf("SP_MONITORING_SEND_BACK_TO_ASSESSOR"));
+        Assert.Equal((Zed, "Bronze", "AGENCY1"), (FakeSql.Arg(stamp, "ZedId"), FakeSql.Arg(stamp, "Certification"), FakeSql.Arg(stamp, "By")));
+        Assert.StartsWith("Agency ", FakeSql.Arg(stamp, "ByName"));
+        Assert.Contains("AGENCY1", FakeSql.Arg(stamp, "ByName"));
     }
 
     [Fact]
