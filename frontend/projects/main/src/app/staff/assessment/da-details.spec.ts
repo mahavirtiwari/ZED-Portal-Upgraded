@@ -591,23 +591,13 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('[data-q="productDetailsList"] .zb-sa')!.textContent).toContain('Not captured yet');
   });
 
-  it('shows "Before you accept" in the overview: the same PAN units and "Validate the photos", which opens Basic information (2026-12-02)', async () => {
+  it('shows no "Before you accept" panel and no tab-bar line on the assessor\'s own screen (2026-12-14, the user)', async () => {
     await open(details());
-    http.expectOne((r) => r.url.endsWith('/same-pan')).flush({ pan: 'ABCDE1234F', this: null, others: [{ unitName: 'Pump Two', address: 'Plot 2, Guntur' }] });
+    for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     await settle();
-    const card = el.querySelector('[data-before-accept]')!;
-    expect(card.querySelector('.zc-ba-head')!.textContent!.trim()).toBe('Before you accept · 2 checks');
-    expect(card.querySelector('[data-check="same-pan"]')!.textContent).toContain('Same PAN: 1 other ZED unit is registered with PAN ABCDE1234F');
-    expect(card.querySelector('[data-check="same-pan"] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Pump Two · Plot 2, Guntur');
-    // Before the summary cards; the panel opens only from "View units".
-    expect(card.compareDocumentPosition(el.querySelector('zed-case-summary')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(el.querySelector('zed-same-pan-drawer')).toBeNull();
-    card.querySelector<HTMLButtonElement>('[data-check="same-pan"] .zc-ba-link')!.click();
-    await settle();
-    expect(el.querySelector('zed-same-pan-drawer')).not.toBeNull();
-    card.querySelector<HTMLButtonElement>('[data-check="photos"] .zc-ba-link')!.click();
-    await settle();
-    expect(el.querySelector('zed-basic-compare')).not.toBeNull();
+    expect(el.querySelector('[data-before-accept]')).toBeNull();
+    expect(el.querySelector('.uv-meta')).toBeNull();
+    expect(el.querySelector('zed-case-summary')).not.toBeNull();
   });
 
   it('heads the same checks "Checks on this unit" for the Master Admin and its operation admins, who never accept (2026-12-05)', async () => {
@@ -958,15 +948,9 @@ describe('DaDetailsPage', () => {
   });
 
   // 2026-11-21 (Assessor UI audit): "Click on the site exterior photos to validate" only while the assessor can assess.
-  it('shows the site photos note to the assessor only while the assessment is open', async () => {
-    const note = () => el.querySelector('zed-text[key="staff.assessment.desktop.validateNote.sitePhotos"]');
+  it('has no site photos note on the assessor\'s screen (it was in "Before you accept", removed 2026-12-14 by the user)', async () => {
     await open(details());
-    expect(note()).not.toBeNull();
-    fixture.destroy();
-    fixture = TestBed.createComponent(DaDetailsPage);
-    el = fixture.nativeElement;
-    await open(details({ msme: { ...details().msme, CertificationStatus: 6, IsCertified: true }, permissions: { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW } }));
-    expect(note()).toBeNull();
+    expect(el.querySelector('zed-text[key="staff.assessment.desktop.validateNote.sitePhotos"]')).toBeNull();
   });
 
   it('opens the site assessment page of a desktop + onsite case once its desktop part is done (2026-12-03)', async () => {
@@ -1016,10 +1000,11 @@ describe('DaDetailsPage (surveillance ESG tab)', () => {
     await settle();
 
     expect(el.querySelector('.numberCircle')!.textContent!.trim()).toBe('3');
-    // 2026-12-02 (approved redesign): count tiles, filter chips, a card per check list (today's names), no table.
+    // 2026-12-02 (approved redesign): a card per check list (today's names), no table. 2026-12-14 (the user): the assessor gets
+    // no count tiles or filter chips (esg-checklists.spec.ts covers them).
     expect(el.querySelector('zed-esg-checklists table')).toBeNull();
-    const tile = (k: string) => el.querySelector(`[data-tile="${k}"] b`)!.textContent!.trim();
-    expect([tile('all'), tile('yes'), tile('no'), tile('na')]).toEqual(['4', '2', '1', '1']);
+    expect(el.querySelector('.ze-tiles')).toBeNull();
+    expect(el.querySelector('.ze-chips')).toBeNull();
     const cards = [...el.querySelectorAll('.ze-card')];
     expect(cards.map((c) => c.querySelector('.ze-title')!.textContent!.trim())).toEqual(['ESG Check List', 'Social/OHS Check List']);
     expect(cards.map((c) => c.querySelector('.ze-count')!.textContent!.trim())).toEqual(['2 questions', '2 questions']);
@@ -1031,14 +1016,7 @@ describe('DaDetailsPage (surveillance ESG tab)', () => {
     expect(yes.textContent!.replace(/\s+/g, ' ').trim()).toBe('If yes · How often? Daily');
     expect(cards[1].querySelector('[data-follow="no"]')!.classList).toContain('ze-follow-no');
     expect(cards[1].querySelectorAll('[data-follow]').length).toBe(1);
-    // The filter applies to both lists.
-    el.querySelector<HTMLButtonElement>('[data-filter="yes"]')!.click();
-    await settle();
-    expect([...el.querySelectorAll('.ze-card')].map((c) => c.querySelectorAll('.ze-row').length)).toEqual([1, 1]);
-    el.querySelector<HTMLButtonElement>('[data-filter="na"]')!.click();
-    await settle();
-    expect(el.querySelectorAll('.ze-row').length).toBe(1);
-    expect(el.querySelector('.ze-card[data-list="social"] .ze-empty')).not.toBeNull();
+    expect(el.querySelectorAll('.ze-row').length).toBe(4);
     expect(el.querySelector('.tab-title h4')!.textContent!.trim()).toBe('ESG compliance');
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     flushBasicInfo(http);

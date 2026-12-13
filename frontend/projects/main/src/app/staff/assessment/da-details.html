@@ -66,7 +66,10 @@
           </button>
         </li>
       }
-      <li class="uv-meta" role="presentation">{{ metaLine() }}</li>
+      <!-- 2026-12-14 (the user): not on the assessor's own screen. -->
+      @if (!isAssessorRole()) {
+        <li class="uv-meta" role="presentation">{{ metaLine() }}</li>
+      }
       @if (qo.shown()) {
         <!-- 2026-11-22 (the product owner): the observations open as the History-style side panel (no right rail). -->
         <li class="uv-qo" role="presentation"><zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" /></li>
@@ -88,7 +91,10 @@
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-1">
           <!-- 2026-12-02 (approved): the same-PAN check and "Validate the photos" before the summary (they left the Basic information tab). -->
-          <zed-before-accept [zedId]="d.zedId" [validate]="isAssessorRole() && perms().canAssess" [accepting]="data()?.role !== 'MasterAdmin'" (openBasic)="tab.set(2)" />
+          <!-- 2026-12-14 (the user): "Before you accept" is not on the assessor's own screen. -->
+          @if (!isAssessorRole()) {
+            <zed-before-accept [zedId]="d.zedId" [accepting]="data()?.role !== 'MasterAdmin'" (openBasic)="tab.set(2)" />
+          }
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells; the four cards that
                opened the other tabs are gone (their counts are on the tabs). -->
           <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
@@ -279,7 +285,8 @@
            chip, an answered "If yes" / "If no" follow-up under its question (the seven-column table is gone). -->
       @if (tab() === 9) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-9">
-          <zed-esg-checklists [lists]="esgLists()" />
+          <!-- 2026-12-14 (the user): the assessor sees the questions without the count tiles and filter chips. -->
+          <zed-esg-checklists [lists]="esgLists()" [summary]="!isAssessorRole()" />
         </div>
       }
 

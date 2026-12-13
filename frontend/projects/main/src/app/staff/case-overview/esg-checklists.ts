@@ -43,6 +43,7 @@ export function esgFollowUp(r: EsgRow): { kind: 'yes' | 'no'; question: string; 
   imports: [TextPipe],
   host: { class: 'd-block ze' },
   template: `
+    @if (summary()) {
     <div class="ze-tiles">
       <div class="ze-tile" data-tile="all"><b>{{ counts().all }}</b><span>{{ 'Questions' | t: 'staff.esg.tile.questions' }}</span></div>
       <div class="ze-tile ze-yes" data-tile="yes"><b>{{ counts().yes }}</b><span>{{ 'Yes' | t: 'staff.esg.tile.yes' }}</span></div>
@@ -57,6 +58,7 @@ export function esgFollowUp(r: EsgRow): { kind: 'yes' | 'no'; question: string; 
         </button>
       }
     </div>
+    }
     @for (l of shown(); track l.key) {
       <section class="ze-card" [attr.data-list]="l.key" [attr.aria-label]="l.title">
         <div class="ze-head">
@@ -90,6 +92,8 @@ export function esgFollowUp(r: EsgRow): { kind: 'yes' | 'no'; question: string; 
 })
 export class EsgChecklists {
   readonly lists = input.required<EsgList[]>();
+  /** 2026-12-14 (the user, assessor screen): false hides the count tiles and the filter chips (every question is listed). */
+  readonly summary = input(true);
   protected readonly filters: EsgFilter[] = ['all', 'yes', 'no', 'na'];
   protected readonly filter = signal<EsgFilter>('all');
 
