@@ -223,7 +223,7 @@ const NEW = '';
         }
       </div>
       <div class="xr-gst"><label for="xr-gst">{{ 'GST % added on invoices' | t: 'staff.expenditureRates.gst.label' }}</label>
-        <input id="xr-gst" type="number" min="0" max="100" step="0.01" class="form-control" [(ngModel)]="gst" /></div>
+        <input id="xr-gst" type="number" min="0" max="100" step="0.01" class="form-control" [(ngModel)]="gst" (ngModelChange)="gstTouched = true" /></div>
     } @else if (!error()) {
       <p role="status">{{ 'Loading…' | t: 'staff.expenditureRates.loading' }}</p>
     }
@@ -345,6 +345,11 @@ export class ExpenditureRatesPage {
   protected readonly draft = signal<CountRules | null>(null);
   private readonly editors = signal<Record<PayeeKind, Editor> | null>(null);
   protected gst: number | null = 18;
+  /**
+   * 2026-12-13 (Admin audit): whether the Admin typed in the GST box. The box shows the in-force agency set's GST, and
+   * saving the consultant card sent it over the consultant set's own GST; untouched, each card keeps its set's GST.
+   */
+  protected gstTouched = false;
   protected readonly dmy = dmy;
   /** When a set was saved (stored in UTC): its day in India (2026-11-19 admin audit: the UTC day was shown). */
   protected readonly date = (v: string | null | undefined): string => indianTime(v, 'dd MMM yyyy') || '—';
@@ -364,6 +369,7 @@ export class ExpenditureRatesPage {
       const d = await firstValueFrom(this.api.rates());
       this.data.set(d);
       this.gst = d.gstPercent;
+      this.gstTouched = false;
       const initial = (kind: PayeeKind): Editor => {
         const sets = this.setsOf(kind);
         const s = sets.find((x) => x.inForce) ?? sets[0];
@@ -397,7 +403,10 @@ export class ExpenditureRatesPage {
     if (!s) {
       e.pick = NEW;
       e.effectiveFrom = '';
-    } else this.gst = s.gstPercent;
+    } else {
+      this.gst = s.gstPercent;
+      this.gstTouched = false;
+    }
     this.editors.update((all) => ({ ...all!, [kind]: e }));
   }
 
@@ -427,7 +436,7 @@ export class ExpenditureRatesPage {
         kind,
         effectiveFrom: e.effectiveFrom,
         edit: e.pick !== NEW,
-        gstPercent: num(this.gst),
+        gstPercent: this.gstTouched ? num(this.gst) : e.gst,
         levels: e.levels.map((l) => kind === 'Agency'
           ? { level: l.level, completed: num(l.completed), rejected: num(l.rejected), surveillance: num(l.surveillance) }
           : { level: l.level, milestones: l.milestones.slice(0, counts.get(l.level) ?? 3).map(num) }),

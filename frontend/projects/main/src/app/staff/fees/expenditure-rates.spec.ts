@@ -89,6 +89,36 @@ describe('ExpenditureRatesPage', () => {
     await settle();
   });
 
+  it("saves a card with its own set's GST unless the Admin typed in the GST box", async () => {
+    // 2026-12-13 (Admin audit): the box showed the agency set's 18% and saving the consultant card stored it over the consultant's 0%.
+    const r = rates();
+    r.sets.push({ kind: 'Consultant', effectiveFrom: '2026-11-01', gstPercent: 0, inForce: true, locked: false, savedBy: 'Admin', savedOn: '2026-11-01T10:00:00',
+      levels: [{ level: 'Silver', completed: null, rejected: null, surveillance: null, milestones: [100, 200, 300] }] });
+    await create(r);
+    const consultant = el.querySelectorAll('.xr-card')[1];
+    button('Save rates', consultant)!.click();
+    await settle();
+    let req = http.expectOne({ method: 'PUT', url: '/api/staff/expenditure-rates' });
+    expect(req.request.body.kind).toBe('Consultant');
+    expect(req.request.body.gstPercent).toBe(0);
+    req.flush({ message: 'Saved.' });
+    await settle();
+    http.expectOne('/api/staff/expenditure-rates').flush(r);
+    await settle();
+    const gst = el.querySelector('#xr-gst') as HTMLInputElement;
+    gst.value = '12';
+    gst.dispatchEvent(new Event('input'));
+    await settle();
+    button('Save rates', el.querySelectorAll('.xr-card')[1])!.click();
+    await settle();
+    req = http.expectOne({ method: 'PUT', url: '/api/staff/expenditure-rates' });
+    expect(req.request.body.gstPercent).toBe(12);
+    req.flush({ message: 'Saved.' });
+    await settle();
+    http.expectOne('/api/staff/expenditure-rates').flush(r);
+    await settle();
+  });
+
   it('keeps a set read-only once an approved invoice priced cases with it', async () => {
     await create(rates(true));
     const card = el.querySelectorAll('.xr-card')[0];

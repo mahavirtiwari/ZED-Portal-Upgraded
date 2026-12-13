@@ -240,6 +240,17 @@ public sealed class ExpenditureTests : IDisposable
         Assert.Equal("3000", FakeSql.Arg(save.Args, "C0"));
         Assert.Contains(_host.Sql.Calls, c => c.Name == ExpenditureRates.RepriceSql(Expenditure.Agency));
 
+        // 2026-12-13 (Admin audit): a failed re-pricing is said, not only logged.
+        _host.Sql.Executes[ExpenditureRates.RepriceSql(Expenditure.Agency)] = (_, _) => throw new RepriceFailure();
+        var edit = await admin.PutAsJsonAsync("/api/staff/expenditure-rates", new
+        {
+            kind = "Agency", effectiveFrom = DateTime.Today.AddDays(20).ToString("yyyy-MM-dd"), edit = false, gstPercent = 18,
+            levels = new[] { new { level = "Bronze", completed = 3000, rejected = 1500, surveillance = 2000 } },
+        });
+        Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        Assert.EndsWith(ExpenditureRatesController.RepriceFailed, (await edit.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        _host.Sql.Executes.TryRemove(ExpenditureRates.RepriceSql(Expenditure.Agency), out _);
+
         // A level with more milestones than it has is refused.
         var bad = await admin.PutAsJsonAsync("/api/staff/expenditure-rates", new
         {
@@ -838,4 +849,6 @@ public sealed class ExpenditureTests : IDisposable
         Assert.Contains("AND NOT " + ExpenditureSweep.MainCertified, PoLimits.MainInProgressSql);
         Assert.Contains("C.ExpCountedOn IS NULL", PoLimits.MainInProgressSql);
     }
+
+    private sealed class RepriceFailure : System.Data.Common.DbException;
 }

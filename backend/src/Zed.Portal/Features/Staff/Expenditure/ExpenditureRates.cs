@@ -358,10 +358,18 @@ public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host,
             return this.Problem400("The rates could not be saved: please ask the administrator to apply database migration 0098.");
         }
         log.LogInformation("{Actor} {Action} the {Kind} expenditure rates of {From:yyyy-MM-dd}, GST {Gst}%", ActorId, req.Edit ? "changed" : "added", kind, from, gst);
+        var note = "";
         try { await db.ExecuteSqlAsync(ExpenditureRates.RepriceSql(kind), new { From = from.Date }, ct); }
-        catch (DbException ex) { log.LogWarning(ex, "Counted {Kind} cases from {From:yyyy-MM-dd} not re-priced", kind, from); }
-        return new MessageResponse(req.Edit ? "Rates saved." : $"Rate set from {Shown(from)} added.");
+        catch (DbException ex)
+        {
+            // 2026-12-13 (Admin audit): this was only logged, so "Rates saved." hid that the counted cases kept their old rates.
+            log.LogWarning(ex, "Counted {Kind} cases from {From:yyyy-MM-dd} not re-priced", kind, from);
+            note = " " + RepriceFailed;
+        }
+        return new MessageResponse((req.Edit ? "Rates saved." : $"Rate set from {Shown(from)} added.") + note);
     }
+
+    internal const string RepriceFailed = "The cases already counted from that date could not be re-priced: please save the rates again.";
 
     public sealed record HistoryEntry(string Kind, string EffectiveFrom, decimal GstPercent, string? SavedBy, DateTime? SavedOn, bool Current,
         IReadOnlyList<SetLevel> Levels);
