@@ -399,6 +399,20 @@ public sealed class SchemesIncentiveTests : IDisposable
     }
 
     [Fact]
+    public async Task A_title_the_varchar_columns_cannot_keep_is_refused()
+    {
+        // 2026-12-13 (Admin audit follow-up): "₹" or Hindi became "?", so the new incentive was not found again by its title.
+        var admin = await SignIn("ADMIN1");
+        var body = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object?>>(System.Text.Json.JsonSerializer.Serialize(Incentive()))!;
+        body["incentive"] = "₹ 5 लाख सहायता";
+        var r = await admin.PostAsJsonAsync("/api/staff/schemes/incentive-master", body);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.StartsWith("The Incentive has characters that cannot be saved", await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MASTER_INSERT_INCENTIVE");
+        Assert.True(Zed.Core.Data.LegacyText.Fits("Rs 5 lakh – “ZED” €"));
+    }
+
+    [Fact]
     public async Task ZedX_and_the_activity_are_saved_with_the_levels_also_on_an_update()
     {
         var admin = await SignIn("ADMIN1");

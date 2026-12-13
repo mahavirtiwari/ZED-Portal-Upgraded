@@ -26,9 +26,10 @@ public sealed class AssessmentDocuments(
     PortalHost host,
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
-    ILogger<AssessmentDocuments> log) : IAssessmentDocuments
+    ILogger<AssessmentDocuments> log,
+    Zed.Core.Maintenance.IMainSettings mainSettings) : IAssessmentDocuments
 {
-    private readonly DocumentRenderer _renderer = new(env, portal, log);
+    private readonly DocumentRenderer _renderer = new(env, portal, log, mainSettings);
 
     public Task<DocumentFile> IssueCertificateAsync(string zedId, string certification, CancellationToken ct)
     {
@@ -92,7 +93,9 @@ public sealed class AssessmentDocuments(
 /// still stored (the rows are archived after it, so the file is its only source); the files stored before stay served.</item>
 /// </list>
 /// </summary>
-public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger log)
+/// <param name="mainSettings">2026-12-13 (Admin audit follow-up): main's settings for the links (Admin → Links); without them the
+/// links are read from the certificate's own database, as before.</param>
+public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger log, Zed.Core.Maintenance.IMainSettings? mainSettings = null)
 {
     private readonly DocumentStorage _storage = new(env, portal);
 
@@ -274,7 +277,9 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
     {
         var category = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, zedId, log, ct);
         var link = PortalLinks.Find(PortalLinks.CertificateBenefitsKey)!;
-        var benefits = PortalLinks.UrlOf(link, await PortalSettings.ReadAsync(db, log, ct), portal.Value);
+        // 2026-12-13 (Admin audit follow-up): main's link (Admin → Links), whichever system's certificate this is.
+        var benefits = mainSettings is not null ? await PortalLinks.UrlAsync(mainSettings, link, portal.Value, ct)
+            : PortalLinks.UrlOf(link, await PortalSettings.ReadAsync(db, log, ct), portal.Value);
         return new NewDesignData(category, benefits);
     }
 

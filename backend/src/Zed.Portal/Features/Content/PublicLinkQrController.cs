@@ -15,7 +15,7 @@ namespace Zed.Portal.Features.Content;
 [ApiController]
 [AllowAnonymous]
 [Route("api/public/links")]
-public sealed class PublicLinkQrController(IPortalSettings settings, IOptions<PortalOptions> portal) : ControllerBase
+public sealed class PublicLinkQrController(Zed.Core.Maintenance.IMainSettings settings, IOptions<PortalOptions> portal) : ControllerBase
 {
     private static readonly HashSet<string> QrLinks = new(StringComparer.OrdinalIgnoreCase) { "playStore", "appStore" };
 

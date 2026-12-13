@@ -21,7 +21,7 @@ public sealed class PaymentCompletion(
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
     EmailAddresses addresses,
-    IPortalSettings settings,
+    Zed.Core.Maintenance.IMainSettings settings,
     ILogger<PaymentCompletion> log)
 {
     /// <param name="postToErp">The legacy zero-amount path did not post to the ERP; the gateway path did.</param>

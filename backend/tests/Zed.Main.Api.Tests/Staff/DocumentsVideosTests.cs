@@ -76,6 +76,19 @@ public sealed class DocumentsVideosTests : IDisposable
     }
 
     [Fact]
+    public async Task A_name_the_varchar_column_cannot_keep_is_refused()
+    {
+        // 2026-12-13 (Admin audit follow-up): "₹" or Hindi became "?"; the document was not found again and stayed without roles.
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var r = await admin.PostAsync(Url, Video(name: "शुल्क ₹ guide"));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("Rs", await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MASTER_INSERT_MY_DOCUMENT");
+        // Curly quotes and the euro sign are in the column's code page.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(Url, Video(name: "“ZED” guide – €"))).StatusCode);
+    }
+
+    [Fact]
     public async Task Edit_renames_and_changes_the_roles()
     {
         _documents.Add(new() { ["Id"] = 7, ["DocumentName"] = "Guide", ["DocumentPath"] = "Uploads\\Documents\\g.pdf", ["OrderNo"] = 1 });

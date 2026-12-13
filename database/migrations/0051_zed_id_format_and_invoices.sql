@@ -58,7 +58,9 @@ BEGIN
     END;
 END
 GO
-IF COL_LENGTH(N'dbo.V4Settings', N'SettingValue') < 4000
+-- 2026-12-13 (Admin audit follow-up): only ever grows the column. nvarchar(max) (0164) reads as -1, which "< 4000" took for
+-- small and shrank again on a re-run (failing once a longer list is stored).
+IF COL_LENGTH(N'dbo.V4Settings', N'SettingValue') BETWEEN 0 AND 3999
     ALTER TABLE dbo.V4Settings ALTER COLUMN SettingValue nvarchar(2000) NOT NULL;
 GO
 -- ---------------------------------------------------------------------------------------------------------

@@ -75,7 +75,8 @@ public interface IMainSettings
 public sealed class MainSettings(PortalHost host, IPortalSettings own, IConfiguration config, ILogger<MainSettings> log) : IMainSettings
 {
     // 2026-12-04: "FaceCheck." (the punch selfie face check: threshold and retakes, Admin → Settings → Face Check).
-    private static readonly string[] Prefixes = ["Maintenance.", "Branding.", "FaceCheck."];
+    // 2026-12-13 (Admin audit follow-up; the user: "Use main's links"): "Portal." (Admin → Links), shown by every portal's pages.
+    private static readonly string[] Prefixes = ["Maintenance.", "Branding.", "FaceCheck.", "Portal."];
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
     private volatile Cached? cached;
 
@@ -97,16 +98,15 @@ public sealed class MainSettings(PortalHost host, IPortalSettings own, IConfigur
             await using var conn = new SqlConnection(cs);
             await conn.OpenAsync(ct);
             await using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT SettingKey, SettingValue FROM dbo.V4Settings WHERE SettingKey LIKE @a OR SettingKey LIKE @b OR SettingKey LIKE @c;";
-            cmd.Parameters.AddWithValue("@a", Prefixes[0] + "%");
-            cmd.Parameters.AddWithValue("@b", Prefixes[1] + "%");
-            cmd.Parameters.AddWithValue("@c", Prefixes[2] + "%");
+            cmd.CommandText = "SELECT SettingKey, SettingValue FROM dbo.V4Settings WHERE " +
+                string.Join(" OR ", Prefixes.Select((_, i) => $"SettingKey LIKE @p{i}")) + ";";
+            for (var i = 0; i < Prefixes.Length; i++) cmd.Parameters.AddWithValue($"@p{i}", Prefixes[i] + "%");
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct)) values[r.GetString(0)] = r.IsDBNull(1) ? "" : r.GetString(1);
         }
         catch (Exception ex) when (ex is SqlException or InvalidOperationException)
         {
-            log.LogWarning(ex, "Could not read the main database's settings (maintenance, branding); none are applied");
+            log.LogWarning(ex, "Could not read the main database's settings (maintenance, branding, links); none are applied");
         }
         return values;
     }

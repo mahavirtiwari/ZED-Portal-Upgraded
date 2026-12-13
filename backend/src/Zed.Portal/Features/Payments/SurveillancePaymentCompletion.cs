@@ -33,7 +33,7 @@ public sealed class SurveillancePaymentCompletion(
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
     IOptions<EmailOptions> emailOptions,
-    IPortalSettings settings,
+    Zed.Core.Maintenance.IMainSettings settings,
     ILogger<SurveillancePaymentCompletion> log)
 {
     public const string ModuleName = "SURVEILLANCE";

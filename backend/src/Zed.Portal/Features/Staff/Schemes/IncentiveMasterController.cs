@@ -322,6 +322,9 @@ public sealed partial class IncentiveMasterController(
             if (required && v.Length == 0) return $"{label} required.";
             if (v.Length > max) return $"{label} can be up to {max} characters.";
             if (v.Any(c => char.IsControl(c) && c is not '\n' and not '\r')) return $"{label} contains invalid characters.";
+            // 2026-12-13 (Admin audit follow-up): varchar columns; "₹" or Hindi became "?" and a new incentive was not found again by
+            // its title (its levels, placement and documents were not saved).
+            if (Zed.Core.Data.LegacyText.Problem(v, label) is { } legacy) return legacy;
         }
         if (!MailAddress.TryCreate(r.Email!.Trim(), out var mail) || mail.Address != r.Email.Trim()) return "Please enter a valid e-mail address.";
         if (!r.MobileNo!.Trim().All(c => char.IsAsciiDigit(c) || c is '+' or '-' or ' ')) return "Please enter a valid mobile/phone number.";

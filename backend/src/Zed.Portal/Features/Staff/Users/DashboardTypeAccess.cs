@@ -261,18 +261,23 @@ public static class DashboardTypeAccess
     // ---- who is which type ----
 
     /// <summary>The panel's type of a login on this portal (null: not in the panel; an agency's or assessor's sub-users neither).</summary>
-    public static string? TypeOf(int roleId, IReadOnlyCollection<string> subRoles, PortalSystem system, bool subUser = false) => roleId switch
+    public static string? TypeOf(int roleId, IReadOnlyCollection<string> subRoles, PortalSystem system, bool subUser = false, string? stateCode = null) => roleId switch
     {
         (int)UserRole.MasterAdmin => system == PortalSystem.Main && subRoles.Contains(IncentivesAdmins.SubRole, StringComparer.OrdinalIgnoreCase)
             ? IncentivesMasterAdmin : MasterAdmin,
         (int)UserRole.Ministry when system == PortalSystem.Main => Ministry,
-        (int)UserRole.StateCoordinator when system == PortalSystem.Main => Dfo,
+        // 2026-12-13 (Admin audit follow-up; the user: "No dashboards"): a NEFT Admin (role 6, state ALL) is not an MSME DFO; it had the
+        // DFO's TAT, Financial and MIS dashboards for all India (its state is no state scope).
+        (int)UserRole.StateCoordinator when system == PortalSystem.Main && !IsNeftAdmin(stateCode) => Dfo,
         (int)UserRole.SuperAdmin when system == PortalSystem.Main => DashboardAdmin,
         (int)UserRole.Agency or (int)UserRole.DesktopAssessor when !subUser => FeedbackViewAccess.PeopleTypeOf(roleId, subRoles, system),
         _ => null,
     };
 
-    public static string? TypeOf(ZedUser user, PortalSystem system) => TypeOf(user.RoleId, user.SubRoles ?? [], system, user.IsSubUser);
+    public static string? TypeOf(ZedUser user, PortalSystem system) => TypeOf(user.RoleId, user.SubRoles ?? [], system, user.IsSubUser, user.StateCode);
+
+    /// <summary>A NEFT Admin's state (role 6 logins with state ALL are the NEFT Admins, managed by the Master Admin).</summary>
+    public static bool IsNeftAdmin(string? stateCode) => string.Equals(stateCode?.Trim(), "ALL", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsOrganisation(string? type) => type is not null && FeedbackViewAccess.IsOrganisation(type);
 
@@ -304,9 +309,9 @@ public static class DashboardTypeAccess
         RowsOf(system).FirstOrDefault(r => r.Type == type)?.Cells.FirstOrDefault(c => c.Dashboard == dashboard);
 
     public static async Task<IReadOnlyList<string>> SubRolesAsync(IServiceProvider services, PortalSystem system, int roleId, IReadOnlyCollection<string> subRoles,
-        bool subUser, ILogger log, CancellationToken ct)
+        bool subUser, ILogger log, CancellationToken ct, string? stateCode = null)
     {
-        var type = TypeOf(roleId, subRoles, system, subUser);
+        var type = TypeOf(roleId, subRoles, system, subUser, stateCode);
         if (type is null || type == DashboardAdmin) return [];
         return SubRoles(await ReadAsync(services, system, log, ct), type, system);
     }

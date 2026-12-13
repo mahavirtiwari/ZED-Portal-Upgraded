@@ -112,7 +112,7 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         // 2026-12-12 (approved Dashboards panel, User Management → Dashboards): the TAT, Financial, MIS and Incentives dashboards of the
         // login's type (a Dashboard Admin's are merged into its screens below).
         var dashboards = await Users.DashboardTypeAccess.SubRolesAsync(HttpContext.RequestServices, HttpContext.RequestServices.GetRequiredService<PortalHost>().System,
-            roleId, subRoles, false, log, ct);
+            roleId, subRoles, false, log, ct, row.Text("StateCode"));
         subRoles.AddRange(dashboards);
         // 2026-12-03 (approved MIS module): an owner's "My Targets".
         var mis = await Mis.MisAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, userId, roleId, false, log, ct);
@@ -245,7 +245,7 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         // 2026-12-12 (approved Dashboards panel): the owner's type's TAT, Financial and MIS dashboards, which it can pass on (the screens of
         // the Operation Admins' catalogue); an agency's sub-users get none.
         subRoles.AddRange(await Users.DashboardTypeAccess.SubRolesAsync(HttpContext.RequestServices, HttpContext.RequestServices.GetRequiredService<PortalHost>().System,
-            roleId, subRoles, true, log, ct));
+            roleId, subRoles, true, log, ct, owner.Text("StateCode")));
         // 2026-12-09: the owner's feedback answers / ratings views, which it can pass on.
         subRoles.AddRange(await Feedback.FeedbackViewAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, ownerId, roleId, log, ct));
         var routes = SubUserPermissions.Granted(sub.Permissions, roleId, subRoles, HttpContext.RequestServices.GetRequiredService<PortalHost>().System)

@@ -92,6 +92,10 @@ public sealed class DashboardTypeAccessTests : IDisposable
         Assert.Empty(D.SubRoles(t, D.DashboardAdmin, PortalSystem.Main));
         // An agency's sub-users are no type; a consultancy Master Admin's MIS is view only.
         Assert.Null(D.TypeOf((int)UserRole.Agency, [], PortalSystem.Main, subUser: true));
+        // 2026-12-13 (Admin audit follow-up): a NEFT Admin (role 6, state ALL) is no MSME DFO: no dashboards.
+        Assert.Equal(D.Dfo, D.TypeOf((int)UserRole.StateCoordinator, [], PortalSystem.Main, stateCode: "9"));
+        Assert.Null(D.TypeOf((int)UserRole.StateCoordinator, [], PortalSystem.Main, stateCode: "ALL"));
+        Assert.Null(D.TypeOf((int)UserRole.StateCoordinator, [], PortalSystem.Main, stateCode: " all "));
         Assert.Equal(["MisDashboard"], D.SubRoles(D.Ticks.Parse("MasterAdmin:mis=edit"), D.MasterAdmin, PortalSystem.Consultancy));
     }
 

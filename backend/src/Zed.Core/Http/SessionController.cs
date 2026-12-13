@@ -13,7 +13,7 @@ namespace Zed.Core.Http;
 [Route("api")]
 [Zed.Core.Maintenance.AllowDuringMaintenance]   // the session and the configuration answer while the portal is down
 public sealed class SessionController(IOptions<RecaptchaOptions> recaptcha, IOptions<PortalOptions> portal, ICaptchaSettings captcha,
-    IPortalSettings settings) : ControllerBase
+    Maintenance.IMainSettings settings) : ControllerBase
 {
     /// <summary>Returns the signed-in user, or 204 when nobody is signed in. Also issues the XSRF cookie.</summary>
     [HttpGet("auth/me")]

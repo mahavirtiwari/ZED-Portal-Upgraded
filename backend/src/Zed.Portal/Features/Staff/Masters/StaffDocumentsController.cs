@@ -87,6 +87,9 @@ public sealed class StaffDocumentsController(
     {
         if (!Users.StaffUserRules.TryText(documentName, 200, required: true, multiline: false, out var name))
             return this.Problem400("Document Name required (up to 200 characters).");
+        // 2026-12-13 (Admin audit follow-up): MyDocuments.DocumentName is varchar; "₹" or Hindi became "?", the new document was not
+        // found again, and it stayed without roles (shown to every MSME).
+        if (Zed.Core.Data.LegacyText.Problem(name, "document name") is { } legacy) return this.Problem400(legacy);
         if (CheckSettings(description, roles, out var roleKeys) is { } settingsError) return this.Problem400(settingsError);
         var video = string.IsNullOrWhiteSpace(videoUrl) ? null : videoUrl.Trim();
         string? storedPath = null;
@@ -130,6 +133,7 @@ public sealed class StaffDocumentsController(
         if (row is null) return NotFound();
         if (!Users.StaffUserRules.TryText(req.DocumentName, 200, required: true, multiline: false, out var name))
             return this.Problem400("Document Name required (up to 200 characters).");
+        if (Zed.Core.Data.LegacyText.Problem(name, "document name") is { } legacy) return this.Problem400(legacy);
         if (CheckSettings(req.Description, string.Join(',', req.Roles ?? []), out var roleKeys) is { } settingsError) return this.Problem400(settingsError);
         var current = (await access.AllAsync(ct)).FirstOrDefault(a => a.DocumentId == id);
         var isVideo = row.Text("DocumentPath").Length == 0 && current?.VideoUrl is not null;

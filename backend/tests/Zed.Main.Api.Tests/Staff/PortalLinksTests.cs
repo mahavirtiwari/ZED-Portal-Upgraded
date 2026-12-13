@@ -35,6 +35,10 @@ public sealed class PortalLinksTests : IDisposable
         Assert.False(config.Links.ContainsKey("kawach"));
     }
 
+    /// <summary>A save of a link (the sign-in also starts the Dashboards panel's key, Dashboards.TypeAccess).</summary>
+    private static bool LinkMerge((string Name, object? Args) c) =>
+        c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal) && FakeSql.Arg(c.Args, "SettingKey") is string k && k.StartsWith("Portal.", StringComparison.Ordinal);
+
     [Fact]
     public async Task Only_the_Admin_sets_a_web_address()
     {
@@ -54,10 +58,10 @@ public sealed class PortalLinksTests : IDisposable
         foreach (var bad in new[] { "javascript:alert(1)", "ftp://zed.example.org", "zed contact", "https://localhost/x" })
             Assert.StartsWith("Ministry of MSME: ", await (await admin.PutAsJsonAsync($"{Url}/ministry", new { url = bad })).ProblemTitle());
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync($"{Url}/nowhere", new { url = "" })).StatusCode);
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings"));
+        Assert.DoesNotContain(_host.Sql.Calls, c => LinkMerge(c));
 
         (await admin.PutAsJsonAsync($"{Url}/contact", new { url = " https://zed.qci.org.in/contact-us " })).EnsureSuccessStatusCode();
-        var merge = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings"));
+        var merge = Assert.Single(_host.Sql.Calls, c => LinkMerge(c));
         Assert.Equal(PortalLinks.ContactUrlKey, FakeSql.Arg(merge.Args, "SettingKey"));
         Assert.Equal("https://zed.qci.org.in/contact-us", FakeSql.Arg(merge.Args, "SettingValue"));
     }
@@ -69,7 +73,7 @@ public sealed class PortalLinksTests : IDisposable
         var r = await admin.PutAsJsonAsync($"{Url}/appStore", new { url = "", enabled = false });
         r.EnsureSuccessStatusCode();
         Assert.Contains("ZED MSME app on the App Store saved.", await r.Content.ReadAsStringAsync());
-        var off = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings"));
+        var off = Assert.Single(_host.Sql.Calls, c => LinkMerge(c));
         Assert.Equal(("Portal.AppStoreEnabled", "0"), (FakeSql.Arg(off.Args, "SettingKey"), FakeSql.Arg(off.Args, "SettingValue")));
 
         // Switched off (the save cleared the cache): the pages get null; the Admin page shows it as disabled.

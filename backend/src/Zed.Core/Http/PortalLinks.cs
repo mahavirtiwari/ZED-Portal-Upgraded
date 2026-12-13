@@ -1,11 +1,13 @@
-using Zed.Core.Data;
+using Zed.Core.Maintenance;
 
 namespace Zed.Core.Http;
 
 /// <summary>
 /// V4: addresses outside the portal that its pages link to, which the Admin can change or switch off (Administration →
-/// Links), kept per system in its own database (dbo.V4Settings, migration 0011): "{UrlKey}" = the address (no row: the
-/// default), "{EnabledKey}" = "0" when switched off (no row: shown). The pages get them from /api/config.
+/// Links), kept in main's database (dbo.V4Settings, migration 0011): "{UrlKey}" = the address (no row: the default),
+/// "{EnabledKey}" = "0" when switched off (no row: shown). The pages get them from /api/config. 2026-12-13 (Admin audit
+/// follow-up; the user: "Use main's links"): the Consultancy and Surveillance portals read main's too (<see cref="IMainSettings"/>);
+/// they read their own database before, which no screen sets.
 /// </summary>
 public static class PortalLinks
 {
@@ -49,19 +51,22 @@ public static class PortalLinks
     public static string DefaultUrl(Link link, PortalOptions portal) => link.Key == "contact" ? portal.ContactUrl : link.DefaultUrl;
 
     /// <summary>For the pages: each link's address, or null when the Admin switched it off.</summary>
-    public static async Task<IReadOnlyDictionary<string, string?>> ForPagesAsync(IPortalSettings settings, PortalOptions portal, CancellationToken ct)
+    public static async Task<IReadOnlyDictionary<string, string?>> ForPagesAsync(IMainSettings settings, PortalOptions portal, CancellationToken ct)
     {
         var links = new Dictionary<string, string?>();
-        foreach (var l in All)
-            links[l.Key] = await settings.GetAsync(l.EnabledKey, ct) == "0" ? null
-                : await settings.GetAsync(l.UrlKey, ct) is { Length: > 0 } saved ? saved : DefaultUrl(l, portal);
+        foreach (var l in All) links[l.Key] = await UrlAsync(settings, l, portal, ct);
         return links;
     }
 
-    /// <summary>A link's address from the stored settings (<see cref="PortalSettings.ReadAsync"/>), or null when switched off.</summary>
+    /// <summary>A link's address from stored settings (<see cref="Data.PortalSettings.ReadAsync"/>), or null when switched off.</summary>
     public static string? UrlOf(Link link, IReadOnlyDictionary<string, string> stored, PortalOptions portal) =>
         stored.GetValueOrDefault(link.EnabledKey) == "0" ? null
         : stored.GetValueOrDefault(link.UrlKey) is { Length: > 0 } saved ? saved : DefaultUrl(link, portal);
+
+    /// <summary>A link's address, or null when the Admin switched it off.</summary>
+    public static async Task<string?> UrlAsync(IMainSettings settings, Link link, PortalOptions portal, CancellationToken ct) =>
+        await settings.GetAsync(link.EnabledKey, ct) == "0" ? null
+        : await settings.GetAsync(link.UrlKey, ct) is { Length: > 0 } saved ? saved : DefaultUrl(link, portal);
 
     /// <summary>A web address the pages may link to (http or https, absolute, at most 500 characters), or the problem.</summary>
     public static string? Problem(string? value)
