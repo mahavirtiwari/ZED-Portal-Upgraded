@@ -41,7 +41,7 @@ import { TextPipe, t } from '../../content/page-text';
           <div class="form-grid">
             <label for="technologyCode">{{ 'Code' | t: 'staff.technologyForm.code.label' }}<span class="req">*</span></label>
             <div>
-              <input id="technologyCode" name="technologyCode" class="form-control" maxlength="200" [(ngModel)]="model.technologyCode" />
+              <input id="technologyCode" name="technologyCode" class="form-control" maxlength="50" [(ngModel)]="model.technologyCode" />
               @if (submitted() && !model.technologyCode.trim()) { <span class="help-block">{{ 'Technology Code required.' | t: 'staff.technologyForm.code.error' }}</span> }
             </div>
             <label for="technologyName">{{ 'Technology' | t: 'staff.technologyForm.name.label' }}<span class="req">*</span></label>
@@ -151,6 +151,8 @@ export class TechnologyFormPage {
   protected readonly submitted = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
+  /** The code as saved (edit): one kept as it is is not refused. */
+  private savedCode = '';
 
   constructor() {
     void this.load();
@@ -167,6 +169,7 @@ export class TechnologyFormPage {
           this.error.set(t('staff.technologyForm.notFound.error', 'Technology not found.'));
           return;
         }
+        this.savedCode = tech.technologyCode;
         this.model = {
           technologyCode: tech.technologyCode, technologyName: tech.technologyName, description: tech.description ?? '',
           sectors: tech.sectors, categories: tech.categories,
@@ -186,9 +189,15 @@ export class TechnologyFormPage {
       this.error.set(t('staff.technologyForm.invalid.error', 'Please enter valid data.'));
       return;
     }
+    // 2026-12-13 (Admin audit follow-up): the consultancy recommendation splits technology codes on commas (the server checks it too).
+    if (this.model.technologyCode.includes(',') && this.model.technologyCode !== this.savedCode) {
+      this.error.set(t('staff.technologyForm.code.comma.error', 'Technology Code cannot contain a comma.'));
+      return;
+    }
     this.saving.set(true);
     try {
-      // The old page stayed on the form: an added technology cleared it ("Sector saved.", its wording), an edit kept it.
+      // The old page stayed on the form: an added technology cleared it, an edit kept it.
+      // 2026-12-13 (Admin audit follow-up): "Technology saved." (the old page said "Sector saved.").
       if (this.id) {
         await firstValueFrom(this.api.updateTechnology(this.id, this.model));
         this.toast.success(t('staff.technologyForm.updated.toast', 'Technology data updated.'));
@@ -196,7 +205,7 @@ export class TechnologyFormPage {
         await firstValueFrom(this.api.addTechnology(this.model));
         this.model = emptyTechnology();
         this.submitted.set(false);
-        this.toast.success(t('staff.technologyForm.added.toast', 'Sector saved.'));
+        this.toast.success(t('staff.technologyForm.added.toast', 'Technology saved.'));
       }
     } catch (err) {
       this.error.set(apiErrorMessage(err));

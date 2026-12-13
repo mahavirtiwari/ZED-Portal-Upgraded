@@ -167,11 +167,40 @@ describe('TechnologyFormPage', () => {
     await settle(fixture);
     await settle(fixture);
     expect(navigate).not.toHaveBeenCalled();
-    expect(TestBed.inject(ToastService).toasts().at(-1)?.title).toBe('Sector saved.');
+    // 2026-12-13 (Admin audit follow-up): the technology's own wording, not the old page's "Sector saved.".
+    expect(TestBed.inject(ToastService).toasts().at(-1)?.title).toBe('Technology saved.');
     expect((el.querySelector('#technologyCode') as HTMLInputElement).value).toBe('');
     expect(el.querySelector('.help-block')).toBeNull();
     http.verify();
     vi.restoreAllMocks();
+  });
+
+  it('refuses a technology code with a comma before sending it (2026-12-13)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [TechnologyFormPage],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TechnologyFormPage);
+    const http = TestBed.inject(HttpTestingController);
+    const el: HTMLElement = fixture.nativeElement;
+    await settle(fixture);
+    http.expectOne('/api/staff/masters/technologies/options').flush({ sectors: [], categories: [] });
+    await settle(fixture);
+    expect((el.querySelector('#technologyCode') as HTMLInputElement).maxLength).toBe(50);
+    for (const [id, value] of [['#technologyCode', 'T2,T3'], ['#technologyName', 'Wind']]) {
+      const input = el.querySelector(id) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    await settle(fixture);
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(el.querySelector('.alert-danger')!.textContent!.trim()).toBe('Technology Code cannot contain a comma.');
+    http.expectNone('/api/staff/masters/technologies');
+    http.verify();
   });
 });
 
