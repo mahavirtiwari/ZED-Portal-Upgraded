@@ -38,7 +38,6 @@ const MAIN_USERS_ROUTES: Routes = [
   },
   {
     path: 'agencies/:userId',
-    data: { fresh: 'userId' },
     title: CONSULTANCY ? 'ZED | Consultant Organisation' : 'ZED | Assessment Agency',
     canActivate: [masterAdmin],
     loadComponent: () => import('./agency-form').then((m) => m.AgencyFormPage),
@@ -64,7 +63,6 @@ const MAIN_USERS_ROUTES: Routes = [
   },
   {
     path: 'assessors/:userId',
-    data: { fresh: 'userId' },
     title: CONSULTANCY ? 'ZED | Consultant' : 'ZED | Assessor',
     canActivate: [agencyOrMaster],
     canDeactivate: [unsavedChangesGuard],

@@ -1,6 +1,5 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { RouteReuseStrategy, provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
-import { FreshOnParamsReuse } from './fresh-on-params';
+import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { reloadOnStaleBuild } from './stale-build';
 import { provideZedHttp } from '@zed/shared';
 import { xsrfRetryInterceptor } from './xsrf-retry';
@@ -20,7 +19,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // 2026-12-01: a screen whose script file is gone after a deployment loads in full instead of doing nothing (stale-build.ts).
     provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler((e) => { reloadOnStaleBuild(e); })),
-    { provide: RouteReuseStrategy, useClass: FreshOnParamsReuse },
     // 2026-12-04: the edit guard first (it reads the case's addresses before the base path is added; staff/edit-guard.ts).
     provideZedHttp([editGuardInterceptor, adminPortalInterceptor, apiBaseInterceptor, xsrfRetryInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
     // None of these holds up the start (2026-12-13: one initializer, in the same order, to keep the main bundle under 1 MB).
