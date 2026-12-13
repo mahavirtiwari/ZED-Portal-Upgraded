@@ -57,7 +57,16 @@ public sealed class RequirementPdfsController(
         var fileName = MasterUploads.NewFileName("Requirements", ".pdf");
         await MasterUploads.SaveAsync(file!, StorageRoot, RequirementPdfs.Folder, fileName, ct);
         var pdf = new RequirementPdf(RequirementPdfs.NewId(), values.Title, fileName, values.Levels, values.NicSectors, UserId, DateTime.Now);
-        await RequirementPdfs.SaveAsync(settings, pdf, UserId, ct);
+        // 2026-12-13 (Admin audit follow-up): listed under a lock, the limit counted again there (two uploads at once).
+        if (!await RequirementPdfs.AddAsync(settings, pdf, UserId, ct))
+        {
+            if (FullPath(pdf) is { } saved)
+            {
+                try { System.IO.File.Delete(saved); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Refused requirements PDF {File} could not be deleted", fileName); }
+            }
+            return this.Problem400($"At most {RequirementPdfs.MaxUploads} PDFs: please remove an old one first.");
+        }
         log.LogInformation("Certification Requirements PDF {File} uploaded for {Levels} / {Sectors} by {Actor}", fileName,
             string.Join(",", pdf.Levels), pdf.NicSectors.Count == 0 ? "all sectors" : string.Join(",", pdf.NicSectors), UserId);
         return new MessageResponse("PDF uploaded.");

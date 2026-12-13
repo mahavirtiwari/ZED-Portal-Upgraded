@@ -219,4 +219,40 @@ public sealed class RequirementPdfTests : IDisposable
         Assert.Null(RequirementPdfs.LevelOfPath("Requirements/../x.pdf"));
         Assert.Null(RequirementPdfs.LevelOfPath("Uploads/Documents/a.pdf"));
     }
+
+    /// <summary>V4Settings as a dictionary whose reads wait a little, so unguarded read-modify-writes overlap.</summary>
+    private sealed class SlowSettings : Zed.Core.Data.IPortalSettings
+    {
+        public readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Values = new(StringComparer.OrdinalIgnoreCase);
+
+        public async Task<string?> GetAsync(string key, CancellationToken ct = default)
+        {
+            if (key == RequirementPdfs.IndexKey) await Task.Delay(5, ct);
+            else await Task.Yield();
+            return Values.TryGetValue(key, out var v) ? v : null;
+        }
+
+        public async Task SetAsync(string key, string? value, string userId, CancellationToken ct = default)
+        {
+            await Task.Yield();
+            if (string.IsNullOrWhiteSpace(value)) Values.TryRemove(key, out _);
+            else Values[key] = value;
+        }
+    }
+
+    [Fact]
+    public async Task Uploads_at_the_same_time_are_all_listed_and_the_limit_is_counted_again()
+    {
+        // 2026-12-13 (Admin audit follow-up): the list of ids is changed one upload at a time; two at once lost one before.
+        var settings = new SlowSettings();
+        static RequirementPdf Pdf(int i) => new($"pdf{i:000}", $"PDF {i}", $"p{i}.pdf", ["Bronze"], [], "ADMIN1", new DateTime(2026, 12, 13).AddMinutes(i));
+        var added = await Task.WhenAll(Enumerable.Range(1, 8).Select(i => Task.Run(() => RequirementPdfs.AddAsync(settings, Pdf(i), "ADMIN1", default))));
+        Assert.All(added, Assert.True);
+        Assert.Equal(8, (await RequirementPdfs.LoadAsync(settings, default)).Count);
+
+        // Up to the limit only, even when more arrive together.
+        var more = await Task.WhenAll(Enumerable.Range(9, RequirementPdfs.MaxUploads - 8 + 3).Select(i => Task.Run(() => RequirementPdfs.AddAsync(settings, Pdf(i), "ADMIN1", default))));
+        Assert.Equal((RequirementPdfs.MaxUploads - 8, 3), (more.Count(a => a), more.Count(a => !a)));
+        Assert.Equal(RequirementPdfs.MaxUploads, (await RequirementPdfs.LoadAsync(settings, default)).Count);
+    }
 }

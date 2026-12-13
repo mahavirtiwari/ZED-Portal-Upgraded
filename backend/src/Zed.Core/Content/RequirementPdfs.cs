@@ -66,7 +66,34 @@ public static partial class RequirementPdfs
         return list.OrderByDescending(p => p.UploadedOn).ToList();
     }
 
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): the list of ids (<see cref="IndexKey"/>) is read, changed and written back; two uploads
+    /// at once each wrote their own list and one upload was lost. One change at a time in this process (one server).
+    /// </summary>
+    private static readonly SemaphoreSlim IndexLock = new(1, 1);
+
+    /// <summary>Saves an upload already listed (its title, levels and sectors), or lists it.</summary>
     public static async Task SaveAsync(IPortalSettings settings, RequirementPdf pdf, string userId, CancellationToken ct)
+    {
+        await IndexLock.WaitAsync(ct);
+        try { await SaveLockedAsync(settings, pdf, userId, ct); }
+        finally { IndexLock.Release(); }
+    }
+
+    /// <summary>Lists a new upload unless <see cref="MaxUploads"/> are listed already (counted again under the lock); false: not added.</summary>
+    public static async Task<bool> AddAsync(IPortalSettings settings, RequirementPdf pdf, string userId, CancellationToken ct)
+    {
+        await IndexLock.WaitAsync(ct);
+        try
+        {
+            if ((await LoadAsync(settings, ct)).Count >= MaxUploads) return false;
+            await SaveLockedAsync(settings, pdf, userId, ct);
+            return true;
+        }
+        finally { IndexLock.Release(); }
+    }
+
+    private static async Task SaveLockedAsync(IPortalSettings settings, RequirementPdf pdf, string userId, CancellationToken ct)
     {
         await settings.SetAsync(EntryKey(pdf.Id), JsonSerializer.Serialize(pdf, Json), userId, ct);
         var ids = Ids(await settings.GetAsync(IndexKey, ct)).ToList();
@@ -79,9 +106,14 @@ public static partial class RequirementPdfs
 
     public static async Task RemoveAsync(IPortalSettings settings, string id, string userId, CancellationToken ct)
     {
-        var ids = Ids(await settings.GetAsync(IndexKey, ct)).Where(i => i != id).ToList();
-        await settings.SetAsync(IndexKey, ids.Count == 0 ? null : string.Join(",", ids), userId, ct);
-        await settings.SetAsync(EntryKey(id), null, userId, ct);
+        await IndexLock.WaitAsync(ct);
+        try
+        {
+            var ids = Ids(await settings.GetAsync(IndexKey, ct)).Where(i => i != id).ToList();
+            await settings.SetAsync(IndexKey, ids.Count == 0 ? null : string.Join(",", ids), userId, ct);
+            await settings.SetAsync(EntryKey(id), null, userId, ct);
+        }
+        finally { IndexLock.Release(); }
     }
 
     /// <summary>
