@@ -42,7 +42,7 @@ describe('TestRecordTick', () => {
 
     box()!.click();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === TEST_RECORD_API);
-    expect(put.request.body).toEqual({ kind: 'user', id: 'AGENCY9', isTest: true });
+    expect(put.request.body).toEqual({ kind: 'user', id: 'AGENCY9', isTest: true, portal: 'main' });
     put.flush({ message: 'Ticked as a test record' });
     await settle();
     expect(changed).toEqual([true]);
@@ -64,11 +64,31 @@ describe('TestRecordTick', () => {
     expect(box()).toBeNull();
   });
 
-  it('on the portal switch screens, only while the switch is on main', async () => {
+  // 2026-12-13 (Admin audit follow-up): the Consultancy portal's logins too (written from main); none on Surveillance.
+  it('on the portal switch screens, on main and the Consultancy portal', async () => {
     await create(1, { kind: 'user', id: 'AGENCY9', value: false, followPortal: true });
     expect(box()).toBeTruthy();
-    TestBed.inject(AdminPortalService).current.set('consultancy');
+    const portals = TestBed.inject(AdminPortalService);
+    try {
+      portals.current.set('consultancy');
+      await settle();
+      box()!.click();
+      const put = http.expectOne((r) => r.method === 'PUT' && r.url === TEST_RECORD_API);
+      expect(put.request.body).toEqual({ kind: 'user', id: 'AGENCY9', isTest: true, portal: 'consultancy' });
+      put.flush({ message: 'Ticked' });
+      await settle();
+      portals.current.set('surveillance');
+      await settle();
+      expect(box()).toBeNull();
+    } finally {
+      portals.current.set('main');
+    }
+  });
+
+  it('reads a Consultancy PO from the Consultancy portal', async () => {
+    await create(1, { kind: 'po', id: 7, portal: 'consultancy' });
+    http.expectOne((r) => r.url === TEST_RECORD_API && r.params.get('portal') === 'consultancy' && r.params.get('id') === '7').flush({ found: true, isTest: true });
     await settle();
-    expect(box()).toBeNull();
+    expect(box()!.checked).toBe(true);
   });
 });

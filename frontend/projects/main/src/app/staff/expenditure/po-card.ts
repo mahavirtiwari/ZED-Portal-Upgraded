@@ -65,8 +65,8 @@ type Form =
                 <td>{{ l.name }}</td>
                 <td>@for (p of l.pos; track p.id) {
                   <span class="d-block">{{ p.poNumber }}@if (p.isTest) { <span class="chip is-bad ms-1" [attr.data-test-po]="p.id">{{ 'Test PO' | t: 'staff.expenditure.po.testChip' }}</span> }</span>
-                  <!-- 2026-12-05 (Data health): the Admin's test PO tick (main's POs only; the tick hides itself for other logins). -->
-                  @if (!consultancy) { <zed-test-record-tick kind="po" [id]="p.id" [value]="p.isTest ?? false" [compact]="true" (changed)="testChanged(p, $event)" /> }
+                  <!-- 2026-12-05 (Data health): the Admin's test PO tick (the tick hides itself for other logins). 2026-12-13: Consultancy POs too. -->
+                  <zed-test-record-tick kind="po" [id]="p.id" [portal]="consultancy ? 'consultancy' : 'main'" [value]="p.isTest ?? false" [compact]="true" (changed)="testChanged(p, $event)" />
                 }</td>
                 <td>@for (p of l.pos; track p.id) { <span class="d-block">{{ date(p.poDate) }}</span> }</td>
                 <td class="num">{{ l.cases }}</td>

@@ -117,6 +117,23 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
         "INSERT INTO dbo.PurchaseOrderChanges (PurchaseOrderId, PartyId, Level, ChangeType, Reason, CasesBefore, CasesAfter, Details, ChangedBy, ChangedByName) " +
         "SELECT Id, PartyId, Level, 'Edited', NULL, Cases, Cases, @Details, @By, @ByName FROM dbo.PurchaseOrders WHERE Id = @Id;";
 
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): the Consultancy portal's logins and POs (ZED_CONSULTANT, migration 0140: its PO counts
+    /// and MIS already leave ticked ones out), ticked by the Admin from main by three-part names as the surveillance copy above.
+    /// The Admin's own logins (RoleId 1) and MSMEs (5) stay excluded.
+    /// </summary>
+    public const string Consultancy = "consultancy";
+
+    internal const string ConsultancyUserTestSql =
+        "SELECT CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord FROM ZED_CONSULTANT.dbo.Users WHERE UserId = @UserId AND RoleId NOT IN (1, 5);";
+    internal const string ConsultancyPoTestSql = "SELECT CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord FROM ZED_CONSULTANT.dbo.PurchaseOrders WHERE Id = @Id;";
+    internal const string SetConsultancyUserTestSql = "UPDATE ZED_CONSULTANT.dbo.Users SET IsTestRecord = @IsTest WHERE UserId = @UserId AND RoleId NOT IN (1, 5);";
+    internal const string SetConsultancyPoTestSql =
+        "UPDATE ZED_CONSULTANT.dbo.PurchaseOrders SET IsTestRecord = @IsTest, UpdatedBy = @By, UpdatedOn = SYSUTCDATETIME() WHERE Id = @Id;";
+    internal const string ConsultancyPoChangeSql =
+        "INSERT INTO ZED_CONSULTANT.dbo.PurchaseOrderChanges (PurchaseOrderId, PartyId, Level, ChangeType, Reason, CasesBefore, CasesAfter, Details, ChangedBy, ChangedByName) " +
+        "SELECT Id, PartyId, Level, 'Edited', NULL, Cases, Cases, @Details, @By, @ByName FROM ZED_CONSULTANT.dbo.PurchaseOrders WHERE Id = @Id;";
+
     // ------------------------------------------------------------------ rows
 
     private sealed class AssessorRow
@@ -352,13 +369,14 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
 
     public sealed record TestRecordState(bool Found, bool IsTest);
 
-    public sealed record TestRecordRequest(string? Kind, string? Id, bool? IsTest);
+    /// <param name="Portal">2026-12-13 (Admin audit follow-up): "consultancy" for a Consultancy login or PO; none (or "main") for main's.</param>
+    public sealed record TestRecordRequest(string? Kind, string? Id, bool? IsTest, string? Portal = null);
 
-    /// <summary>Whether a login (kind user) or a PO (kind po) is ticked as a test record (the edit screens' tick).</summary>
+    /// <summary>Whether a login (kind user) or a PO (kind po) is ticked as a test record (the edit screens' tick); main's or the Consultancy portal's.</summary>
     [HttpGet("test-record")]
-    public async Task<ActionResult<TestRecordState>> GetTestRecord([FromQuery] string? kind, [FromQuery] string? id, CancellationToken ct)
+    public async Task<ActionResult<TestRecordState>> GetTestRecord([FromQuery] string? kind, [FromQuery] string? id, [FromQuery] string? portal, CancellationToken ct)
     {
-        var (sql, args, error) = Target(kind, id);
+        var (sql, args, error) = Target(kind, id, portal);
         if (error is not null) return this.Problem400(error);
         try
         {
@@ -372,28 +390,41 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
         }
     }
 
-    private static (string? Sql, object? Args, string? Error) Target(string? kind, string? id)
+    private static (string? Sql, object? Args, string? Error) Target(string? kind, string? id, string? portal)
     {
         var key = id?.Trim() ?? "";
         if (key.Length is 0 or > 50) return (null, null, "Please choose a login or a purchase order.");
+        if (!IsMain(portal) && !IsConsultancy(portal)) return (null, null, "Test records are ticked for the main and Consultancy portals' logins and purchase orders.");
+        var consultancy = IsConsultancy(portal);
         return kind switch
         {
-            "user" => (UserTestSql, new { UserId = key }, null),
-            "po" when int.TryParse(key, out var poId) && poId > 0 => (PoTestSql, new { Id = poId }, null),
+            "user" => (consultancy ? ConsultancyUserTestSql : UserTestSql, new { UserId = key }, null),
+            "po" when int.TryParse(key, out var poId) && poId > 0 => (consultancy ? ConsultancyPoTestSql : PoTestSql, new { Id = poId }, null),
             _ => (null, null, "Please choose a login or a purchase order."),
         };
     }
 
+    private static bool IsMain(string? portal) => string.IsNullOrWhiteSpace(portal) || string.Equals(portal.Trim(), "main", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsConsultancy(string? portal) => string.Equals(portal?.Trim(), Consultancy, StringComparison.OrdinalIgnoreCase);
+
     [HttpPut("test-record")]
     public async Task<ActionResult<MessageResponse>> SetTestRecord(TestRecordRequest req, CancellationToken ct)
     {
-        var (_, _, error) = Target(req.Kind, req.Id);
+        var (_, _, error) = Target(req.Kind, req.Id, req.Portal);
         if (error is not null) return this.Problem400(error);
         if (req.IsTest is not { } isTest) return this.Problem400("Please say whether it is a test record.");
         var id = req.Id!.Trim();
+        var consultancy = IsConsultancy(req.Portal);
         try
         {
-            if (req.Kind == "user")
+            if (req.Kind == "user" && consultancy)
+            {
+                // 2026-12-13 (Admin audit follow-up): a Consultancy login (no copy elsewhere).
+                if (await db.ExecuteSqlAsync(SetConsultancyUserTestSql, new { UserId = id, IsTest = isTest }, ct) == 0)
+                    return this.Problem400("This login cannot be ticked as a test record (not found, or an Admin login).");
+            }
+            else if (req.Kind == "user")
             {
                 if (await db.ExecuteSqlAsync(SetUserTestSql, new { UserId = id, IsTest = isTest }, ct) == 0)
                     return this.Problem400("This login cannot be ticked as a test record (not found, or an Admin login).");
@@ -409,13 +440,20 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
             else
             {
                 var poId = int.Parse(id, System.Globalization.CultureInfo.InvariantCulture);
-                if (await db.ExecuteSqlAsync(SetPoTestSql, new { Id = poId, IsTest = isTest, By = ActorId }, ct) == 0)
-                    return this.Problem400("This purchase order was not found.");
-                await db.ExecuteSqlAsync(PoChangeSql, new
+                // 2026-12-13 (Admin audit follow-up): the tick and its history line in one transaction (a failed history line said
+                // "not saved" after the tick had been saved).
+                var found = await db.InTransactionAsync(async tx =>
                 {
-                    Id = poId, By = ActorId, ByName = ActorName,
-                    Details = isTest ? "Ticked as a test record (not counted)" : "Test record tick removed (counted again)",
+                    if (await tx.ExecuteSqlAsync(consultancy ? SetConsultancyPoTestSql : SetPoTestSql, new { Id = poId, IsTest = isTest, By = ActorId }, ct) == 0)
+                        return false;
+                    await tx.ExecuteSqlAsync(consultancy ? ConsultancyPoChangeSql : PoChangeSql, new
+                    {
+                        Id = poId, By = ActorId, ByName = ActorName,
+                        Details = isTest ? "Ticked as a test record (not counted)" : "Test record tick removed (counted again)",
+                    }, ct);
+                    return true;
                 }, ct);
+                if (!found) return this.Problem400("This purchase order was not found.");
             }
         }
         catch (DbException ex)
@@ -423,7 +461,7 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
             log.LogError(ex, "Test record of {Kind} {Id} not saved (is migration 0140 applied?)", req.Kind, id);
             return this.Problem400("The tick could not be saved. " + MigrationNeeded);
         }
-        log.LogInformation("{Kind} {Id} {Change} as a test record by {Actor}", req.Kind, id, isTest ? "ticked" : "unticked", ActorId);
+        log.LogInformation("{Kind} {Id} ({Portal}) {Change} as a test record by {Actor}", req.Kind, id, consultancy ? Consultancy : "main", isTest ? "ticked" : "unticked", ActorId);
         return new MessageResponse(isTest
             ? "Ticked as a test record: left out of the automatic allotment, the dashboards and the MIS counts."
             : "Test record tick removed: counted again.");

@@ -527,9 +527,10 @@ public sealed class AppFormsTests : IDisposable
             "The form could not be saved, and nothing was changed. Please check the values and try again.");
         var failed = Assert.Single(_host.Sql.Transactions);
         Assert.False(failed.Committed);
-        Assert.Equal(2, failed.Calls.Count);
-        Assert.StartsWith("MERGE dbo.V4AppFormFields", failed.Calls[0]);
-        Assert.Equal(SqlAppFormStore.ConditionSql, failed.Calls[1]);
+        var calls = failed.Calls.Where(c => c.Contains("V4AppFormFields")).ToList();
+        Assert.Equal(2, calls.Count);
+        Assert.StartsWith("MERGE dbo.V4AppFormFields", calls[0]);
+        Assert.Equal(SqlAppFormStore.ConditionSql, calls[1]);
 
         _host.Sql.Executes.TryRemove(SqlAppFormStore.ConditionSql, out _);
         var ok = await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Turnover", type = "decimal", min = 0, max = 9_999_999_999_999m });

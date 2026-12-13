@@ -113,7 +113,7 @@ describe('DataHealthPage', () => {
     expect(drawerRows().find((r) => r.dataset['item'] === 'document:5')!.querySelector('[data-test-record]')).toBeNull();
     (row.querySelector('[data-test-record]') as HTMLInputElement).click();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === TEST_RECORD_API);
-    expect(put.request.body).toEqual({ kind: 'user', id: 'AGENCY7', isTest: true });
+    expect(put.request.body).toEqual({ kind: 'user', id: 'AGENCY7', isTest: true, portal: 'main' });
     put.flush({ message: 'Ticked as a test record' });
     await settle();
     expect(card('test-data').querySelector('.dh-count')!.textContent!.trim()).toBe('2');

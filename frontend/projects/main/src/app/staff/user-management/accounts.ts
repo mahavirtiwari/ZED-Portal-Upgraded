@@ -614,7 +614,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                 }
                 </div>
                 @if (editing(); as id) {
-                  <!-- 2026-12-05 (Data health): the Admin's test record tick of the login (main portal's logins). -->
+                  <!-- 2026-12-05 (Data health): the Admin's test record tick of the login (main's; 2026-12-13: the Consultancy portal's too). -->
                   <zed-test-record-tick class="mt-3" kind="user" [id]="id" [followPortal]="true" />
                 }
                 @if (formError()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ formError() }}</div> }

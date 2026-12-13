@@ -798,9 +798,9 @@ public sealed class RowMappingDbTests
         var summary = await controller.Get(default);
         Assert.Equal(6, summary.Checks.Count);
         Assert.All(summary.Checks, c => Assert.False(c.Error, c.Key));
-        Assert.True((await controller.GetTestRecord("po", "1", default)).Value is not null);
+        Assert.True((await controller.GetTestRecord("po", "1", null, default)).Value is not null);
         var someone = summary.Checks.SelectMany(c => c.Items).FirstOrDefault(i => i.Kind == "login");
-        if (someone is not null) Assert.True((await controller.GetTestRecord("user", someone.Id, default)).Value!.Found);
+        if (someone is not null) Assert.True((await controller.GetTestRecord("user", someone.Id, null, default)).Value!.Found);
         await Zed.Portal.Features.Staff.DataHealth.TestRecords.UserIdsAsync(db, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, default);
     }
 

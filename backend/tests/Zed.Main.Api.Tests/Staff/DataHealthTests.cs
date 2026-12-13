@@ -195,6 +195,54 @@ public sealed class DataHealthTests : IDisposable
         Assert.Equal("Test record tick removed (counted again)", FakeSql.Arg(change.Args, "Details"));
     }
 
+    /// <summary>2026-12-13 (Admin audit follow-up): the tick and its history line are one transaction (a failed line undoes the tick).</summary>
+    [Fact]
+    public async Task A_po_tick_and_its_history_line_are_saved_together()
+    {
+        _host.Sql.Executes[DataHealthController.PoChangeSql] = (_, _) => throw (Microsoft.Data.SqlClient.SqlException)
+            System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Microsoft.Data.SqlClient.SqlException));
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var r = await client.PutAsJsonAsync(Url + "/test-record", new { kind = "po", id = "12", isTest = true });
+        Assert.StartsWith("The tick could not be saved.", await r.ProblemTitle());
+        var tx = Assert.Single(_host.Sql.Transactions);
+        Assert.False(tx.Committed);
+        Assert.Equal([DataHealthController.SetPoTestSql, DataHealthController.PoChangeSql], tx.Calls.Where(c => c.Contains("PurchaseOrder")));
+
+        // Not found: nothing more is written.
+        _host.Sql.Executes[DataHealthController.SetPoTestSql] = (_, _) => 0;
+        Assert.Equal("This purchase order was not found.", await (await client.PutAsJsonAsync(Url + "/test-record", new { kind = "po", id = "13", isTest = true })).ProblemTitle());
+        Assert.Equal([DataHealthController.SetPoTestSql], _host.Sql.Transactions.Last().Calls.Where(c => c.Contains("PurchaseOrder")));
+    }
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): the Consultancy portal's logins and POs (ZED_CONSULTANT, its PO counts and MIS leave them
+    /// out) are ticked from main by three-part names; Admin logins and MSMEs stay excluded; no surveillance copy.
+    /// </summary>
+    [Fact]
+    public async Task The_admin_ticks_a_consultancy_login_and_po()
+    {
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Url + "/test-record", new { kind = "user", id = "CONSORG1", isTest = true, portal = "consultancy" })).StatusCode);
+        var user = _host.Sql.Calls.Single(c => c.Name == DataHealthController.SetConsultancyUserTestSql);
+        Assert.Equal(("CONSORG1", "True"), (FakeSql.Arg(user.Args, "UserId"), FakeSql.Arg(user.Args, "IsTest")));
+        Assert.StartsWith("UPDATE ZED_CONSULTANT.dbo.Users ", DataHealthController.SetConsultancyUserTestSql);
+        Assert.Contains("RoleId NOT IN (1, 5)", DataHealthController.SetConsultancyUserTestSql);
+        Assert.Contains("RoleId NOT IN (1, 5)", DataHealthController.ConsultancyUserTestSql);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == DataHealthController.SetUserTestSql || c.Name == DataHealthController.SetSurveillanceUserTestSql);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync(Url + "/test-record", new { kind = "po", id = "7", isTest = true, portal = "consultancy" })).StatusCode);
+        var tx = Assert.Single(_host.Sql.Transactions);
+        Assert.True(tx.Committed);
+        Assert.Equal([DataHealthController.SetConsultancyPoTestSql, DataHealthController.ConsultancyPoChangeSql], tx.Calls.Where(c => c.Contains("PurchaseOrder")));
+        Assert.Contains("ZED_CONSULTANT.dbo.PurchaseOrderChanges", DataHealthController.ConsultancyPoChangeSql);
+
+        _host.Sql.Queries[DataHealthController.ConsultancyPoTestSql] = _ => [new { IsTestRecord = true }];
+        var read = await client.GetFromJsonAsync<JsonElement>(Url + "/test-record?kind=po&id=7&portal=consultancy");
+        Assert.True(read.GetProperty("isTest").GetBoolean());
+        // Surveillance's logins follow main's: no tick of their own.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(Url + "/test-record", new { kind = "user", id = "AGENCY9", isTest = true, portal = "surveillance" })).StatusCode);
+    }
+
     [Theory]
     [InlineData("po", "PO-12", true)]
     [InlineData("unit", "ZEDMSME000001", true)]

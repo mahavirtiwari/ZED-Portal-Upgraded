@@ -117,9 +117,36 @@ describe('PoCard test PO tick', () => {
     const tick = el.querySelector('[data-test-record="po:1"]') as HTMLInputElement;
     expect(tick.checked).toBe(false);
     tick.click();
-    http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/data-health/test-record').flush({ message: 'Ticked' });
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/data-health/test-record');
+    expect(put.request.body.portal).toBe('main');
+    put.flush({ message: 'Ticked' });
     await settle();
     expect([...el.querySelectorAll('[data-test-po]')].map((c) => c.getAttribute('data-test-po'))).toEqual(['1', '2']);
+    http.verify();
+  });
+
+  // 2026-12-13 (Admin audit follow-up): a Consultancy PO has the tick too (saved in ZED_CONSULTANT from main).
+  it('gives the Admin the tick of a Consultancy PO', async () => {
+    await TestBed.configureTestingModule({ imports: [PoCard], providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+    TestBed.inject(AuthService).setUser({ userId: 'ADMIN1', userName: 'Admin', roleId: 1, role: 'Admin', subRoles: [] });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PoCard);
+    fixture.componentRef.setInput('partyId', 'ZEDCO0001');
+    fixture.componentRef.setInput('portal', 'consultancy');
+    const settle = async () => {
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/expenditure/po').flush(view(false));
+    await settle();
+    (fixture.nativeElement.querySelector('[data-test-record="po:1"]') as HTMLInputElement).click();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/data-health/test-record');
+    expect(put.request.body.portal).toBe('consultancy');
+    put.flush({ message: 'Ticked' });
+    await settle();
     http.verify();
   });
 });

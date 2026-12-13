@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { AuthService, MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { PORTAL_SYSTEM } from '../../portal-system';
@@ -22,7 +22,7 @@ export type TestRecordKind = 'user' | 'po';
   selector: 'zed-test-record-tick',
   imports: [TextPipe],
   template: `
-    @if (shown() && (!followPortal() || portals.current() === 'main')) {
+    @if (shown() && target()) {
       <label class="trt" [class.on]="isTest()" [class.compact]="compact()">
         <input type="checkbox" class="form-check-input" [checked]="isTest()" [disabled]="busy() || !ready()" (change)="toggle($any($event.target))"
                [attr.data-test-record]="kind() + ':' + id()" />
@@ -53,9 +53,16 @@ export class TestRecordTick {
   /** The value when the caller already has it (a list); otherwise it is read. */
   readonly value = input<boolean | null>(null);
   readonly compact = input(false);
-  /** On a screen with the portal switch (User Management): only while it is on the main portal (the tick is main's). */
+  /** On a screen with the portal switch (User Management): the switch's portal (main or Consultancy; none on Surveillance). */
   readonly followPortal = input(false);
+  /** 2026-12-13 (Admin audit follow-up): whose record it is — main's or the Consultancy portal's (ZED_CONSULTANT, written from main). */
+  readonly portal = input<'main' | 'consultancy'>('main');
   protected readonly portals = inject(AdminPortalService);
+  /** The portal whose record is ticked, or null where there is no tick (Surveillance's logins follow main's). */
+  protected readonly target = computed(() => {
+    const p = this.followPortal() ? this.portals.current() : this.portal();
+    return p === 'main' || p === 'consultancy' ? p : null;
+  });
   /** The new value after a save. */
   readonly changed = output<boolean>();
 
@@ -69,22 +76,23 @@ export class TestRecordTick {
       const kind = this.kind();
       const id = String(this.id() ?? '');
       const given = this.value();
+      const portal = this.target();
       untracked(() => {
-        if (!this.shown() || !id) return;
+        if (!this.shown() || !id || !portal) return;
         if (given !== null) {
           this.isTest.set(given);
           this.ready.set(true);
         } else {
-          void this.load(kind, id);
+          void this.load(kind, id, portal);
         }
       });
     });
   }
 
-  private async load(kind: TestRecordKind, id: string): Promise<void> {
+  private async load(kind: TestRecordKind, id: string, portal: string): Promise<void> {
     this.ready.set(false);
     try {
-      const r = await firstValueFrom(this.http.get<{ found: boolean; isTest: boolean }>(TEST_RECORD_API, { params: { kind, id } }));
+      const r = await firstValueFrom(this.http.get<{ found: boolean; isTest: boolean }>(TEST_RECORD_API, { params: { kind, id, portal } }));
       this.isTest.set(r.isTest);
       this.ready.set(r.found);
     } catch {
@@ -96,7 +104,7 @@ export class TestRecordTick {
     const isTest = box.checked;
     this.busy.set(true);
     try {
-      const r = await firstValueFrom(this.http.put<MessageResponse>(TEST_RECORD_API, { kind: this.kind(), id: String(this.id()), isTest }));
+      const r = await firstValueFrom(this.http.put<MessageResponse>(TEST_RECORD_API, { kind: this.kind(), id: String(this.id()), isTest, portal: this.target() }));
       this.isTest.set(isTest);
       this.changed.emit(isTest);
       this.toast.success(r.message);
