@@ -44,39 +44,41 @@ export const NEFT_PORTALS: readonly AdminPortal[] = ['main', 'consultancy'];
  * The APIs of the screens with the portal switch, and the portals that have them: while the Admin has chosen one of
  * those portals, their calls go to its API (so they read and change that portal's data, with its rules); otherwise main's.
  */
-export const SWITCHED_APIS: readonly { prefix: string; portals: readonly AdminPortal[] }[] = [
-  { prefix: '/api/staff/settings/texts', portals: ALL_PORTALS },
+// 2026-12-13 (Admin audit follow-up): written as [path under /api/staff/, portals] pairs; the full objects took about 300 bytes more
+// of every portal's first page bundle, which stands at the 1 MB limit.
+export const SWITCHED_APIS: readonly { prefix: string; portals: readonly AdminPortal[] }[] = ([
+  ['settings/texts', ALL_PORTALS],
   // 2026-12-13 (Admin audit): Texts → Page wording listed and saved main's wording whichever portal was chosen.
-  { prefix: '/api/staff/settings/page-texts', portals: ALL_PORTALS },
-  { prefix: '/api/staff/settings/email', portals: ALL_PORTALS },
-  { prefix: '/api/staff/settings/email-templates', portals: ALL_PORTALS },
+  ['settings/page-texts', ALL_PORTALS],
+  ['settings/email', ALL_PORTALS],
+  ['settings/email-templates', ALL_PORTALS],
   // 2026-11-21: each portal keeps its own server log (Admin → Server Logs).
-  { prefix: '/api/staff/settings/server-logs', portals: ALL_PORTALS },
-  { prefix: '/api/staff/settings/app-forms', portals: ALL_PORTALS },
-  { prefix: '/api/staff/settings/site-tour-sections', portals: SITE_TOUR_PORTALS },
+  ['settings/server-logs', ALL_PORTALS],
+  ['settings/app-forms', ALL_PORTALS],
+  ['settings/site-tour-sections', SITE_TOUR_PORTALS],
   // 2026-11-17 (approved): each portal keeps its own submission checklists and observation reasons.
-  { prefix: '/api/staff/settings/submission-checklists', portals: ALL_PORTALS },
-  { prefix: '/api/staff/settings/observation-reasons', portals: ALL_PORTALS },
+  ['settings/submission-checklists', ALL_PORTALS],
+  ['settings/observation-reasons', ALL_PORTALS],
   // 2026-11-19 (approved): the agencies' rejection reasons, each portal's own (main and surveillance).
-  { prefix: '/api/staff/settings/rejection-reasons', portals: REJECTION_REASON_PORTALS },
+  ['settings/rejection-reasons', REJECTION_REASON_PORTALS],
   // 2026-11-18: each portal keeps its own TAT (Assessment, Handholding, Surveillance).
-  { prefix: '/api/staff/settings/tat', portals: ALL_PORTALS },
-  { prefix: '/api/staff/settings/captcha', portals: ALL_PORTALS },
+  ['settings/tat', ALL_PORTALS],
+  ['settings/captcha', ALL_PORTALS],
   // Professional verification (2026-11-13): each portal keeps its own (the agencies' Add Assessor / Consultant form).
-  { prefix: '/api/staff/settings/professional-verification', portals: ALL_PORTALS },
+  ['settings/professional-verification', ALL_PORTALS],
   // Links (contact, app stores): main only (2026-11-08: the Consultancy and Surveillance builds have no page that shows them).
-  { prefix: '/api/staff/settings/links', portals: ['main'] },
-  { prefix: '/api/staff/masters/parameters', portals: QUESTIONNAIRE_PORTALS },
+  ['settings/links', ['main']],
+  ['masters/parameters', QUESTIONNAIRE_PORTALS],
   // 2026-12-13 (Admin audit follow-up): the levels of the chosen portal's questionnaire ("parameters" matches only "parameters/...").
-  { prefix: '/api/staff/masters/parameter-levels', portals: QUESTIONNAIRE_PORTALS },
-  { prefix: '/api/staff/questionnaire', portals: QUESTIONNAIRE_PORTALS },
-  { prefix: '/api/staff/accounts', portals: ALL_PORTALS },
-  { prefix: '/api/staff/fees', portals: ALL_PORTALS },
-  { prefix: '/api/staff/masters/page-settings', portals: BANNER_PORTALS },
+  ['masters/parameter-levels', QUESTIONNAIRE_PORTALS],
+  ['questionnaire', QUESTIONNAIRE_PORTALS],
+  ['accounts', ALL_PORTALS],
+  ['fees', ALL_PORTALS],
+  ['masters/page-settings', BANNER_PORTALS],
   // One NEFT Admin (2026-11-07): financial assistance on main, Technology Upgradation on the Consultancy portal.
-  { prefix: '/api/staff/neft', portals: NEFT_PORTALS },
-  { prefix: '/api/staff/consultancy/tu', portals: ['consultancy'] },
-];
+  ['neft', NEFT_PORTALS],
+  ['consultancy/tu', ['consultancy']],
+] as [string, readonly AdminPortal[]][]).map(([path, portals]) => ({ prefix: '/api/staff/' + path, portals }));
 
 /**
  * One Dashboard Admin (2026-11-07): its screens' APIs and the screens (Zed.Core DashboardScreens keys) they belong to. Its
