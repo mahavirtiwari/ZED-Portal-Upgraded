@@ -506,4 +506,73 @@ public sealed class AppFormsTests : IDisposable
         Assert.Equal("Staff: at most 50.", AppFormRules.Check(form, Sent(("cf_bought", "No"), ("cf_staff", 51)), noAudit, strict: true).Error);
         Assert.Equal("Staff: at least 1.", AppFormRules.Check(form, Sent(("cf_bought", "No"), ("cf_staff", "0")), noAudit, strict: true).Error);
     }
+
+    // ---------- 2026-12-13 (Admin audit follow-up) ----------
+
+    private static Microsoft.Data.SqlClient.SqlException SqlError() =>
+        (Microsoft.Data.SqlClient.SqlException)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Microsoft.Data.SqlClient.SqlException));
+
+    [Fact]
+    public async Task A_number_field_s_limits_are_checked_first_and_the_field_is_saved_with_them_in_one_transaction()
+    {
+        var admin = await Admin();
+        // decimal(19,6): 13 digits before the point, either way; refused before anything is written.
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Turnover", type = "decimal", max = 10_000_000_000_000m }), AppFormsController.LimitMessage);
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Turnover", type = "number", min = -10_000_000_000_000m }), AppFormsController.LimitMessage);
+        Assert.Empty(Writes());
+
+        // The limits' write fails: the field's row goes with it (one transaction), and the page is not sent to a migration.
+        _host.Sql.Executes[SqlAppFormStore.ConditionSql] = (_, _) => throw SqlError();
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Turnover", type = "decimal", min = 0, max = 9_999_999_999_999m }),
+            "The form could not be saved, and nothing was changed. Please check the values and try again.");
+        var failed = Assert.Single(_host.Sql.Transactions);
+        Assert.False(failed.Committed);
+        Assert.Equal(2, failed.Calls.Count);
+        Assert.StartsWith("MERGE dbo.V4AppFormFields", failed.Calls[0]);
+        Assert.Equal(SqlAppFormStore.ConditionSql, failed.Calls[1]);
+
+        _host.Sql.Executes.TryRemove(SqlAppFormStore.ConditionSql, out _);
+        var ok = await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Turnover", type = "decimal", min = 0, max = 9_999_999_999_999m });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal("cf_turnover", (await ok.Content.ReadFromJsonAsync<AppFormsController.AddedResponse>())!.Key);
+        Assert.True(_host.Sql.Transactions.Last().Committed);
+
+        // Repeating entries: the field and its columns are one transaction too.
+        var rows = await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new
+        {
+            label = "Machines", type = "rows", columns = new object[] { new { label = "Name", type = "text" }, new { label = "Photo", type = "photo", maxItems = 1 } },
+        });
+        Assert.Equal(HttpStatusCode.OK, rows.StatusCode);
+        var together = _host.Sql.Transactions.Last();
+        Assert.True(together.Committed);
+        Assert.Equal(3, together.Calls.Count(c => c.StartsWith("MERGE dbo.V4AppFormFields", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task A_yes_no_or_choice_field_keeps_the_answers_another_field_is_asked_for()
+    {
+        _rows.Add(new AppFormFieldRow(Msme, "cf_bought", true, "Machine bought?", null, "yesno", true, true, 300, "basic", null, "ADMIN1", null));
+        _rows.Add(new AppFormFieldRow(Msme, "cf_bill", true, "Bill", null, "photo", true, true, 310, "basic", null, "ADMIN1", null, MaxItems: 1, WhenField: "cf_bought", WhenEquals: "Yes"));
+        _rows.Add(new AppFormFieldRow(Msme, "cf_kind", true, "Kind", null, "dropdown", true, true, 320, "basic", """["Own","Leased"]""", "ADMIN1", null));
+        _rows.Add(new AppFormFieldRow(Msme, "cf_lessor", true, "Lessor", null, "text", false, true, 330, "basic", null, "ADMIN1", null, WhenField: "cf_kind", WhenEquals: "Leased"));
+        var admin = await Admin();
+        const string Bill = "\"Bill\" is asked only when this field is \"Yes\". Keep that answer, or change or remove the condition of \"Bill\" first.";
+        const string Lessor = "\"Lessor\" is asked only when this field is \"Leased\". Keep that answer, or change or remove the condition of \"Lessor\" first.";
+
+        await AssertProblem(await admin.PutAsJsonAsync($"{Url}/{Msme}/fields", new { key = "cf_bought", label = "Machine bought?", type = "text", required = true, enabled = true }), Bill);
+        await AssertProblem(await admin.PutAsJsonAsync($"{Url}/{Msme}/fields",
+            new { key = "cf_bought", label = "Machine bought?", type = "dropdown", options = new[] { "Bought", "Not yet" }, required = true, enabled = true }), Bill);
+        await AssertProblem(await admin.PutAsJsonAsync($"{Url}/{Msme}/fields",
+            new { key = "cf_kind", label = "Kind", type = "dropdown", options = new[] { "Own", "Rented" }, required = true, enabled = true }), Lessor);
+        Assert.Empty(Writes());
+
+        // The answer kept (any case, other choices added or the type changed with it): saved.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/{Msme}/fields",
+            new { key = "cf_kind", label = "Kind", type = "multiselect", options = new[] { "Own", "leased", "Rented" }, required = true, enabled = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/{Msme}/fields",
+            new { key = "cf_bought", label = "Bought a machine?", type = "yesno", required = true, enabled = true })).StatusCode);
+        // A field depending on nothing changes freely.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/{Msme}/fields",
+            new { key = "cf_lessor", label = "Lessor", type = "number", required = false, enabled = true, whenField = "cf_kind", whenEquals = "Leased" })).StatusCode);
+    }
 }

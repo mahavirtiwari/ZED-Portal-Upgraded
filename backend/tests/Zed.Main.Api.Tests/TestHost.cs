@@ -147,6 +147,28 @@ public sealed class FakeSql : ISqlExecutor
     }
 
     /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): the transactions run (<see cref="ISqlExecutor.InTransactionAsync{T}"/>): the calls made in
+    /// each (by name) and whether it committed. The fake cannot undo the calls of one that threw; a test checks it was rolled back.
+    /// </summary>
+    public ConcurrentQueue<(IReadOnlyList<string> Calls, bool Committed)> Transactions { get; } = new();
+
+    public async Task<T> InTransactionAsync<T>(Func<ISqlExecutor, Task<T>> work, CancellationToken ct = default)
+    {
+        var before = Calls.Count;
+        try
+        {
+            var result = await work(this);
+            Transactions.Enqueue((Calls.Skip(before).Select(c => c.Name).ToList(), true));
+            return result;
+        }
+        catch
+        {
+            Transactions.Enqueue((Calls.Skip(before).Select(c => c.Name).ToList(), false));
+            throw;
+        }
+    }
+
+    /// <summary>
     /// 2026-12-04: rows affected by inline SQL, keyed by the start of the statement (default 1); a function may throw (a guarded
     /// save refused). Used for the edit lease (0 = another window holds it) and the stale-answer guards.
     /// </summary>

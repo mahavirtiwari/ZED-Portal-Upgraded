@@ -120,8 +120,15 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         var order = f.Fields.Where(x => x.Section == section).Select(x => x.Order).DefaultIfEmpty(0).Max() + 10;
         var row = extras.Apply(new AppFormFieldRow(f.Spec.Key, key, true, req.Label!.Trim(), Clean(req.Help), req.Type!.Trim().ToLowerInvariant(), req.Required,
             req.Enabled, order, section, options is null ? null : AppFormRules.ToJsonArray(options), null, null, levels, sectors, Validated(req), maxRows));
-        if (await WriteAsync(() => forms.Store.SaveFieldAsync(row, UserId, ct), "add a field to", f) is { } failed) return failed;
-        if (columns is not null && await WriteAsync(() => SaveColumnsAsync(f, null, key, section, columns, ct), "add a field to", f) is { } colFailed) return colFailed;
+        // 2026-12-13 (Admin audit follow-up): the field, its condition / limits and its columns in one transaction: a failure
+        // leaves nothing (no live field without its limits, no "cf_..._2" on a retry).
+        if (await WriteAsync(() => db.InTransactionAsync(async tx =>
+            {
+                var store = forms.Store.On(tx);
+                await store.SaveFieldAsync(row, UserId, ct);
+                if (columns is not null) await SaveColumnsAsync(store, f, null, key, section, columns, ct);
+            }, ct), "add a field to", f) is { } failed)
+            return failed;
         log.LogInformation("App form {Form}: field {Key} ({Type}) added by {UserId}", f.Spec.Key, key, row.Type, UserId);
         return new AddedResponse("Field added. The apps show it the next time they load the form.", key);
     }
@@ -141,11 +148,12 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             if (ColumnError(req, out var columnType, out var columnOptions, out var photos) is { } columnError) return this.Problem400(columnError);
             var row = new AppFormFieldRow(f.Spec.Key, stored, true, req.Label!.Trim(), Clean(req.Help), columnType, req.Required, req.Enabled, field.Order,
                 field.Section, columnOptions is null ? null : AppFormRules.ToJsonArray(columnOptions), null, null, null, null, null, photos);
-            if (await WriteAsync(() => forms.Store.SaveFieldAsync(row, UserId, ct), "save a field of", f) is { } failed) return failed;
+            if (await WriteAsync(() => db.InTransactionAsync(tx => forms.Store.On(tx).SaveFieldAsync(row, UserId, ct), ct), "save a field of", f) is { } failed) return failed;
         }
         else if (field.Custom)
         {
             if (CustomError(f, req, out var section, out var options) is { } error) return this.Problem400(error);
+            if (DependentsError(f, field, req.Type!.Trim().ToLowerInvariant(), options) is { } dependents) return this.Problem400(dependents);
             if (ValidationError(f, req) is { } invalid) return this.Problem400(invalid);
             if (RowsError(req, out var columns, out var maxRows) is { } rowsError) return this.Problem400(rowsError);
             // A field's type changes only between single answers: repeating entries keep their entries' shape.
@@ -158,9 +166,14 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             var row = extras.Apply(new AppFormFieldRow(f.Spec.Key, field.Key, true, req.Label!.Trim(), Clean(req.Help), req.Type!.Trim().ToLowerInvariant(),
                 req.Required, req.Enabled, section == field.Section ? field.Order : f.Fields.Where(x => x.Section == section).Select(x => x.Order).DefaultIfEmpty(0).Max() + 10,
                 section, options is null ? null : AppFormRules.ToJsonArray(options), null, null, levels, sectors, Validated(req), maxRows));
-            if (await WriteAsync(() => forms.Store.SaveFieldAsync(row, UserId, ct), "save a field of", f) is { } failed) return failed;
-            if (columns is not null && await WriteAsync(() => SaveColumnsAsync(f, field, field.Key, section, columns, ct), "save a field of", f) is { } colFailed)
-                return colFailed;
+            // 2026-12-13 (Admin audit follow-up): the field with its condition / limits and columns in one transaction.
+            if (await WriteAsync(() => db.InTransactionAsync(async tx =>
+                {
+                    var store = forms.Store.On(tx);
+                    await store.SaveFieldAsync(row, UserId, ct);
+                    if (columns is not null) await SaveColumnsAsync(store, f, field, field.Key, section, columns, ct);
+                }, ct), "save a field of", f) is { } failed)
+                return failed;
         }
         else
         {
@@ -178,7 +191,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             }
             var row = StandardRow(f, stored, field, req.Label!.Trim(), Clean(req.Help), req.Required, req.Enabled, levels, sectors,
                 req.ValidationRequired && AppFormStandardAnswers.CanValidate(f.Spec.Key, field.Key), photos ?? (field.Standard?.MaxItemsLimit is null ? null : field.MaxItems));
-            if (await WriteAsync(() => SaveStandardAsync(row, ct), "save a field of", f) is { } failed) return failed;
+            if (await WriteAsync(() => db.InTransactionAsync(tx => SaveStandardAsync(forms.Store.On(tx), row, ct), ct), "save a field of", f) is { } failed) return failed;
         }
         log.LogInformation("App form {Form}: field {Key} saved by {UserId} (required {Required}, enabled {Enabled}, validated {Validated})",
             f.Spec.Key, field.Key, UserId, req.Required, req.Enabled, req.ValidationRequired);
@@ -201,7 +214,8 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             : StandardRow(f, stored, field, field.Label, field.Help, field.Required, req.Enabled,
                 AppFormUnit.Join(field.Levels), AppFormUnit.Join(field.NicSectors), field.ValidationRequired,
                 field.Standard?.MaxItemsLimit is null ? null : field.MaxItems);
-        if (await WriteAsync(() => field.Custom ? forms.Store.SaveFieldAsync(row, UserId, ct) : SaveStandardAsync(row, ct), "change", f) is { } failed)
+        if (await WriteAsync(() => db.InTransactionAsync(tx => field.Custom ? forms.Store.On(tx).SaveFieldAsync(row, UserId, ct) : SaveStandardAsync(forms.Store.On(tx), row, ct), ct),
+                "change", f) is { } failed)
             return failed;
         log.LogInformation("App form {Form}: field {Key} {State} by {UserId}", f.Spec.Key, field.Key, req.Enabled ? "enabled" : "disabled", UserId);
         return new MessageResponse(req.Enabled ? $"\"{field.Label}\" is shown in the apps." : $"\"{field.Label}\" is no longer shown in the apps.");
@@ -299,10 +313,10 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     }
 
     /// <summary>A standard field with nothing changed has no row (the same as Reset).</summary>
-    private Task SaveStandardAsync(AppFormFieldRow row, CancellationToken ct) =>
+    private Task SaveStandardAsync(IAppFormStore store, AppFormFieldRow row, CancellationToken ct) =>
         row is { Label: null, Help: null, Required: null, Enabled: true, SortOrder: null, Levels: null, NicSectors: null, ValidationRequired: null, MaxItems: null }
-            ? forms.Store.ResetAsync(row.FormKey, row.FieldKey, ct)
-            : forms.Store.SaveFieldAsync(row, UserId, ct);
+            ? store.ResetAsync(row.FormKey, row.FieldKey, ct)
+            : store.SaveFieldAsync(row, UserId, ct);
 
     private static string? LabelError(string? label, string? help)
     {
@@ -380,7 +394,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     }
 
     /// <summary>The columns in order ({field}/{column}); an existing column keeps its key (its answers), a column left out is taken out.</summary>
-    private async Task SaveColumnsAsync(EffectiveAppForm f, AppField? field, string fieldKey, string section, List<ColumnSpec> columns, CancellationToken ct)
+    private async Task SaveColumnsAsync(IAppFormStore store, EffectiveAppForm f, AppField? field, string fieldKey, string section, List<ColumnSpec> columns, CancellationToken ct)
     {
         var existing = (field?.Columns ?? []).Select(c => c.Key).ToList();
         var used = new List<string>();
@@ -391,11 +405,11 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
                 ? existing.First(x => string.Equals(x, k, StringComparison.OrdinalIgnoreCase))
                 : ColumnKey(c.Label, existing.Concat(used));
             used.Add(key);
-            await forms.Store.SaveFieldAsync(new AppFormFieldRow(f.Spec.Key, fieldKey + AppFormCatalogue.ColumnSeparator + key, true, c.Label, c.Help, c.Type,
+            await store.SaveFieldAsync(new AppFormFieldRow(f.Spec.Key, fieldKey + AppFormCatalogue.ColumnSeparator + key, true, c.Label, c.Help, c.Type,
                 c.Required, true, (i + 1) * 10, section, c.Options is null ? null : AppFormRules.ToJsonArray(c.Options), null, null, null, null, null, c.MaxItems), UserId, ct);
         }
         foreach (var gone in existing.Where(k => !used.Contains(k, StringComparer.OrdinalIgnoreCase)))
-            await forms.Store.DeleteCustomAsync(f.Spec.Key, fieldKey + AppFormCatalogue.ColumnSeparator + gone, ct);
+            await store.DeleteCustomAsync(f.Spec.Key, fieldKey + AppFormCatalogue.ColumnSeparator + gone, ct);
     }
 
     /// <summary>c_ and the label in lower case (letters and digits), unique among the columns.</summary>
@@ -454,6 +468,9 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             max = req.Max;
             if (type == AppFieldTypes.Number && (min is { } a && a != decimal.Truncate(a) || max is { } b && b != decimal.Truncate(b)))
                 return "A whole number's smallest and largest answer must be whole numbers.";
+            // 2026-12-13 (Admin audit follow-up): stored as decimal(19,6) (13 digits before the point): a larger limit is refused here,
+            // not by the database after the field was saved.
+            if (min is { } m1 && Math.Abs(m1) >= MaxLimit || max is { } m2 && Math.Abs(m2) >= MaxLimit) return LimitMessage;
             if (min is { } lo && max is { } hi && lo > hi) return "The smallest answer must not be more than the largest.";
         }
         string? whenField = null, whenEquals = null;
@@ -477,6 +494,29 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             whenEquals = answer.Trim();
         }
         extras = new Extras(photos, whenField, whenEquals, maxLength, min, max);
+        return null;
+    }
+
+    /// <summary>2026-12-13 (Admin audit follow-up): the limits' column is decimal(19,6): under 10^13 either way.</summary>
+    public const decimal MaxLimit = 10_000_000_000_000m;
+
+    public const string LimitMessage = "The smallest and largest answer must be between -9,999,999,999,999 and 9,999,999,999,999.";
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): a Yes / No or choice field whose answer another field depends on (WhenField / WhenEquals)
+    /// keeps that answer: otherwise the other field would never be asked while the page shows it as "Shown".
+    /// </summary>
+    private static string? DependentsError(EffectiveAppForm f, AppField field, string type, IReadOnlyList<string>? options)
+    {
+        IReadOnlyList<string>? answers = type == AppFieldTypes.YesNo ? ["Yes", "No"] : AppFieldTypes.Conditional.Contains(type) ? options ?? [] : null;
+        foreach (var d in f.CustomFields)
+        {
+            if (d.When is not { } w || string.Equals(d.Key, field.Key, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(w.Field.Split(AppFormCatalogue.ColumnSeparator)[0], field.Key, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (answers is null || !answers.Any(a => string.Equals(a.Trim(), w.EqualsValue.Trim(), StringComparison.OrdinalIgnoreCase)))
+                return $"\"{d.Label}\" is asked only when this field is \"{w.EqualsValue}\". Keep that answer, or change or remove the condition of \"{d.Label}\" first.";
+        }
         return null;
     }
 
@@ -539,8 +579,13 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         }
         catch (SqlException ex)
         {
-            log.LogError(ex, "Could not {What} the app form {Form} (is migration 0017 applied?)", what, f.Spec.Key);
-            return this.Problem400("The form could not be saved." + MigrationHint);
+            var missing = ex.Errors is { Count: > 0 } && ex.Number is 207 or 208;
+            log.LogError(ex, "Could not {What} the app form {Form}", what, f.Spec.Key);
+            // 2026-12-13 (Admin audit follow-up): the writes are one transaction, so nothing was saved; the migration hint only when
+            // the table or a column is missing (it was shown for any error, e.g. a limit too large, while the field was live).
+            return this.Problem400(missing
+                ? "The form could not be saved." + MigrationHint
+                : "The form could not be saved, and nothing was changed. Please check the values and try again.");
         }
     }
 }

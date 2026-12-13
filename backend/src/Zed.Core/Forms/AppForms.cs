@@ -96,6 +96,12 @@ public interface IAppFormStore
     /// <summary>2026-11-16: a column of the Admin's repeating entries taken out (its answers stay in the entries already sent).</summary>
     Task DeleteCustomAsync(string formKey, string fieldKey, CancellationToken ct = default) => Task.CompletedTask;
 
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): this store writing through <paramref name="db"/> (the executor of a transaction,
+    /// <see cref="ISqlExecutor.InTransactionAsync{T}"/>), so a field and its condition, limits and columns are saved together.
+    /// </summary>
+    IAppFormStore On(ISqlExecutor db) => this;
+
     /// <summary>Answers of one submit; a null value removes the stored answer.</summary>
     Task SaveValuesAsync(string formKey, string zedId, string certification, IReadOnlyDictionary<string, string?> values, string submittedBy,
         CancellationToken ct = default);
@@ -145,6 +151,8 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
         "WHERE ZedId = @ZedId AND CertificationType = @CertificationType;";
 
     private static DbString Ansi(string? value, int length) => new() { Value = value, IsAnsi = true, Length = length };
+
+    public IAppFormStore On(ISqlExecutor transaction) => new SqlAppFormStore(transaction, log);
 
     private static string User(string userId) => userId.Length <= 50 ? userId : userId[..50];
 

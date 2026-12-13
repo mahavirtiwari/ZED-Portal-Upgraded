@@ -33,6 +33,21 @@ public interface ISqlExecutor
     /// default (test doubles) is a lock of this process only.
     /// </summary>
     Task<IAsyncDisposable> LockAsync(string resource, CancellationToken ct = default) => ProcessLocks.TakeAsync(resource, ct);
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): runs <paramref name="work"/> as one transaction: every call it makes on the executor it is
+    /// given shares one connection and transaction (<see cref="SqlExecutor"/>), committed when the work ends and rolled back when it
+    /// throws, so a save of several statements is never left half-done. Calls inside it run one after another (one connection).
+    /// The default (test doubles, wrappers) runs the work on this executor.
+    /// </summary>
+    Task<T> InTransactionAsync<T>(Func<ISqlExecutor, Task<T>> work, CancellationToken ct = default) => work(this);
+}
+
+public static class SqlExecutorTransactions
+{
+    /// <summary><see cref="ISqlExecutor.InTransactionAsync{T}"/> for work without a result.</summary>
+    public static Task InTransactionAsync(this ISqlExecutor db, Func<ISqlExecutor, Task> work, CancellationToken ct = default) =>
+        db.InTransactionAsync(async tx => { await work(tx); return true; }, ct);
 }
 
 /// <summary>Named exclusive locks of this process (<see cref="ISqlExecutor.LockAsync"/> without a database).</summary>
@@ -150,6 +165,68 @@ public sealed class SqlExecutor(string connectionString, int commandTimeoutSecon
 
     private CommandDefinition Command(string text, object? parameters, CommandType type, CancellationToken ct) =>
         new(text, parameters, commandType: type, commandTimeout: commandTimeoutSeconds, cancellationToken: ct);
+
+    /// <summary>2026-12-13 (Admin audit follow-up): one connection and transaction for the whole work (see the interface).</summary>
+    public async Task<T> InTransactionAsync<T>(Func<ISqlExecutor, Task<T>> work, CancellationToken ct = default)
+    {
+        await using var conn = new SqlConnection(connectionString);
+        await conn.OpenAsync(ct);
+        await using var tx = (SqlTransaction)await conn.BeginTransactionAsync(ct);
+        T result;
+        try
+        {
+            result = await work(new Transactional(conn, tx, commandTimeoutSeconds));
+        }
+        catch
+        {
+            // The server may already have rolled it back (XACT_ABORT, a severe error): nothing more to undo then.
+            if (tx.Connection is not null) await tx.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+        await tx.CommitAsync(ct);
+        return result;
+    }
+
+    /// <summary>The executor given to the work of <see cref="InTransactionAsync{T}"/>: its connection and transaction.</summary>
+    private sealed class Transactional(SqlConnection conn, SqlTransaction tx, int timeout) : ISqlExecutor
+    {
+        private CommandDefinition Command(string text, object? parameters, CommandType type, CancellationToken ct) =>
+            new(text, parameters, tx, timeout, type, cancellationToken: ct);
+
+        public async Task<IReadOnlyList<T>> QueryProcAsync<T>(string procedure, object? parameters = null, CancellationToken ct = default) =>
+            (await conn.QueryAsync<T>(Command(procedure, parameters, CommandType.StoredProcedure, ct))).AsList();
+
+        public async Task<ResultSets> QueryProcMultipleAsync(string procedure, object? parameters = null, CancellationToken ct = default)
+        {
+            await using var grid = await conn.QueryMultipleAsync(Command(procedure, parameters, CommandType.StoredProcedure, ct));
+            var sets = new List<IReadOnlyList<IDictionary<string, object?>>>();
+            while (!grid.IsConsumed)
+            {
+                IEnumerable<dynamic> read;
+                try { read = await grid.ReadAsync(); }
+                catch (InvalidOperationException e) when (e.Message.Contains("No columns were selected", StringComparison.Ordinal)) { break; }
+                sets.Add(read.Select(r =>
+                {
+                    var d = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var (k, v) in (IDictionary<string, object?>)r) d.TryAdd(k, v);
+                    return (IDictionary<string, object?>)d;
+                }).ToList());
+            }
+            return new ResultSets(sets);
+        }
+
+        public Task<int> ExecuteProcAsync(string procedure, object? parameters = null, CancellationToken ct = default) =>
+            conn.ExecuteAsync(Command(procedure, parameters, CommandType.StoredProcedure, ct));
+
+        public Task<int> ExecuteSqlAsync(string sql, object? parameters = null, CancellationToken ct = default) =>
+            conn.ExecuteAsync(Command(ZedDatabaseNames.Map(sql), parameters, CommandType.Text, ct));
+
+        public async Task<IReadOnlyList<T>> QuerySqlAsync<T>(string sql, object? parameters = null, CancellationToken ct = default) =>
+            (await conn.QueryAsync<T>(Command(ZedDatabaseNames.Map(sql), parameters, CommandType.Text, ct))).AsList();
+
+        /// <summary>Already in the transaction: the work runs in it.</summary>
+        public Task<T> InTransactionAsync<T>(Func<ISqlExecutor, Task<T>> work, CancellationToken ct = default) => work(this);
+    }
 
     /// <summary>How long <see cref="LockAsync"/> waits for another holder (a final submit runs in seconds).</summary>
     public static readonly TimeSpan LockWait = TimeSpan.FromSeconds(60);

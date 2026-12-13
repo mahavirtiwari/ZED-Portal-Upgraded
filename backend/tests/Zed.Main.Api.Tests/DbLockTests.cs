@@ -75,4 +75,36 @@ public sealed class DbLockTests
     }
 
     private static string SqlExecutorLockName(string resource) => "ZEDV4:" + resource;
+
+    /// <summary>
+    /// 2026-12-13 (Admin audit follow-up): ISqlExecutor.InTransactionAsync on a real database (ZED_TEST_SQL): the work's calls share
+    /// one transaction (a row it wrote is read back inside), and when a later write fails (an App Forms limit beyond decimal(19,6))
+    /// the field written first is gone too. Nothing is left: every write here is rolled back.
+    /// </summary>
+    [Fact]
+    public async Task On_the_database_a_transaction_keeps_its_writes_together_and_undoes_them_on_a_failure()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new SqlExecutor(cs);
+        var store = new Zed.Core.Forms.SqlAppFormStore(db, Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Forms.SqlAppFormStore>.Instance);
+        var form = "zz_tx_" + Guid.NewGuid().ToString("N")[..8];
+        const string Read = "SELECT FieldKey FROM dbo.V4AppFormFields WHERE FormKey = @Form;";
+        var row = new Zed.Core.Forms.AppFormFieldRow(form, "cf_turnover", true, "Turnover", null, "decimal", false, true, 10, "basic", null, null, null, MinValue: 0m);
+
+        // Inside: the row is there; the work throws afterwards: rolled back.
+        var seen = new List<string>();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.InTransactionAsync(async tx =>
+        {
+            await store.On(tx).SaveFieldAsync(row, "TEST", CancellationToken.None);
+            seen.AddRange(await tx.QuerySqlAsync<string>(Read, new { Form = form }));
+            throw new InvalidOperationException("undo");
+        }));
+        Assert.Equal(["cf_turnover"], seen);
+        Assert.Empty(await db.QuerySqlAsync<string>(Read, new { Form = form }));
+
+        // The limits overflow (the field row was written first): nothing is left.
+        await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => db.InTransactionAsync(tx =>
+            store.On(tx).SaveFieldAsync(row with { MaxValue = 100_000_000_000_000m }, "TEST", CancellationToken.None)));
+        Assert.Empty(await db.QuerySqlAsync<string>(Read, new { Form = form }));
+    }
 }
