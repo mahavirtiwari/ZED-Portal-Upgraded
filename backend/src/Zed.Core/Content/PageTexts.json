@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12770,
+  "count": 12775,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -11749,6 +11749,54 @@
       ]
     },
     {
+      "key": "msme.feedback.page.crumb",
+      "standard": "Your feedback",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.crumbHome",
+      "standard": "Home",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.none",
+      "standard": "Nothing to answer just now. Thank you.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dash-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.title",
+      "standard": "Your feedback",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
       "key": "msme.feedback.step.assessment",
       "standard": "Assessment completed",
       "kind": "label",
@@ -16403,6 +16451,18 @@
     {
       "key": "msme.layout.menu.documentsLink",
       "standard": "My Documents",
+      "kind": "label",
+      "portal": "msme",
+      "page": "layout",
+      "pageName": "Layout",
+      "placeholders": [],
+      "files": [
+        "msme/layout/msme-layout.ts"
+      ]
+    },
+    {
+      "key": "msme.layout.menu.feedbackLink",
+      "standard": "Feedback",
       "kind": "label",
       "portal": "msme",
       "page": "layout",

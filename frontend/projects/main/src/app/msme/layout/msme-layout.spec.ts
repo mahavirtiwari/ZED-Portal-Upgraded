@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { AuthService } from '@zed/shared';
+import { AuthService, PortalLinksService } from '@zed/shared';
 import { BHASHINI_PLUGIN_SRC, BhashiniMenu } from './bhashini-menu';
 import { MsmeLayout, sectionOf } from './msme-layout';
 import { NOTIFICATIONS_API, NotificationBell } from './notification-bell';
@@ -36,7 +36,7 @@ describe('MsmeLayout (2026-11-17 applicant designs)', () => {
     await settle(fixture);
     const el: HTMLElement = fixture.nativeElement;
     expect([...el.querySelectorAll('#msme-menu .me-auto .nav-link')].map((a) => a.textContent!.trim()))
-      .toEqual(['Home', 'Certifications', 'Incentives', 'My Documents', 'Profile', 'Help']);
+      .toEqual(['Home', 'Certifications', 'Incentives', 'My Documents', 'Profile', 'Feedback', 'Help']);
     expect(el.querySelector('zed-bhashini-menu .bhashini-plugin-container')).not.toBeNull();
     expect(document.querySelector(`script[src="${BHASHINI_PLUGIN_SRC}"]`)!.getAttribute('language-icon-color')).toBe('#ffffff');
     expect(el.querySelector('zed-notification-bell')).not.toBeNull();
@@ -58,6 +58,33 @@ describe('MsmeLayout (2026-11-17 applicant designs)', () => {
     auth.setUser({ userId: 'ZEDMSME000001', userName: 'Acme Enterprise', roleId: 5, role: 'Msme' });
     await settle(fixture);
     expect(menu()).toBe('AAcme Enterprise');
+  });
+
+  // 2026-12-14 (the user): Help opens the Contact ZED link of Admin → Links in a new tab, as the ZED MSME app does; Feedback has its page.
+  it('Help opens the Admin link in a new tab', async () => {
+    const help = async (contact: string | null) => {
+      TestBed.overrideProvider(PortalLinksService, { useValue: { url: (k: string) => (k === 'contact' ? contact : null) } });
+      const fixture = TestBed.createComponent(MsmeLayout);
+      await settle(fixture);
+      TestBed.inject(HttpTestingController).match(() => true).forEach((r) => r.flush(r.request.url === NOTIFICATIONS_API ? { unread: 0, items: [] } : null));
+      await settle(fixture);
+      return (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('[data-help]')!;
+    };
+    const link = await help('https://help.example/contact-us');
+    expect(link.getAttribute('href')).toBe('https://help.example/contact-us');
+    expect(link.target).toBe('_blank');
+    expect(sectionOf('/msme/feedback')).toBe('feedback');
+  });
+
+  it('Help is the portal form while the Admin switched the Contact ZED link off', async () => {
+    TestBed.overrideProvider(PortalLinksService, { useValue: { url: () => null } });
+    const fixture = TestBed.createComponent(MsmeLayout);
+    await settle(fixture);
+    TestBed.inject(HttpTestingController).match(() => true).forEach((r) => r.flush(r.request.url === NOTIFICATIONS_API ? { unread: 0, items: [] } : null));
+    await settle(fixture);
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('[data-help]')!;
+    expect(link.getAttribute('href')).toBe('/msme/contact');
+    expect(link.target).toBe('');
   });
 
   it('marks the menu item of each page', () => {

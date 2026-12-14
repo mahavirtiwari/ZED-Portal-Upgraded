@@ -44,7 +44,15 @@ import { TextPipe } from '../../content/page-text';
               <li class="nav-item"><a class="nav-link" routerLink="/msme/dashboard" fragment="incentives" [class.active]="section() === 'incentives'">{{ 'Incentives' | t: 'msme.layout.menu.incentivesLink' }}</a></li>
               <li class="nav-item"><a class="nav-link" routerLink="/msme/documents" routerLinkActive="active">{{ 'My Documents' | t: 'msme.layout.menu.documentsLink' }}</a></li>
               <li class="nav-item"><a class="nav-link" routerLink="/msme/profile" [class.active]="section() === 'profile'">{{ 'Profile' | t: 'msme.layout.menu.profileLink' }}</a></li>
-              <li class="nav-item"><a class="nav-link" routerLink="/msme/contact" routerLinkActive="active">{{ 'Help' | t: 'msme.layout.menu.helpLink' }}</a></li>
+              <!-- 2026-12-14 (the user): Feedback in the menu, as the app's "Your feedback". -->
+              <li class="nav-item"><a class="nav-link" routerLink="/msme/feedback" [class.active]="section() === 'feedback'">{{ 'Feedback' | t: 'msme.layout.menu.feedbackLink' }}</a></li>
+              <!-- 2026-12-14 (the user chose): Help opens the Contact ZED link of Admin → Links in a new tab, as the ZED MSME app
+                   does; the portal's own form only while that link is switched off. -->
+              @if (links.url('contact'); as help) {
+                <li class="nav-item"><a class="nav-link" [href]="help" target="_blank" rel="noopener noreferrer" data-help>{{ 'Help' | t: 'msme.layout.menu.helpLink' }}</a></li>
+              } @else {
+                <li class="nav-item"><a class="nav-link" routerLink="/msme/contact" routerLinkActive="active" data-help>{{ 'Help' | t: 'msme.layout.menu.helpLink' }}</a></li>
+              }
             </ul>
             <ul class="navbar-nav nav-tools">
               <li class="nav-item tool"><zed-bhashini-menu /></li>
@@ -204,13 +212,14 @@ export function pathOf(url: string): string {
 
 /** The menu item a page belongs to (2026-11-17 designs: certification and apply pages under Certifications, the
  * schemes and handholding under Incentives, edit history and password under Profile). */
-export function sectionOf(url: string): 'home' | 'certifications' | 'incentives' | 'profile' | 'other' {
+export function sectionOf(url: string): 'home' | 'certifications' | 'incentives' | 'profile' | 'feedback' | 'other' {
   const [path, fragment] = url.split('#');
   const p = path.split('?')[0].toLowerCase();
   if (p.startsWith('/msme/dashboard')) return fragment === 'certifications' ? 'certifications' : fragment === 'incentives' ? 'incentives' : 'home';
   if (/^\/msme\/(certification|status|payment|surveillance-payment|entry|assessment|site-assessment)(\/|$)/.test(p)) return 'certifications';
   if (/^\/msme\/(financial-assistance|technology-upgradation|handholding)(\/|$)/.test(p)) return 'incentives';
-  if (/^\/msme\/(profile|edit-history|change-password|feedback)(\/|$)/.test(p)) return 'profile';
+  if (/^\/msme\/feedback(\/|$)/.test(p)) return 'feedback';
+  if (/^\/msme\/(profile|edit-history|change-password)(\/|$)/.test(p)) return 'profile';
   return 'other';
 }
 

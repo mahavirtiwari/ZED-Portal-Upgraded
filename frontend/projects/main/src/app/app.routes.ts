@@ -396,6 +396,8 @@ const MAIN_ROUTES: Routes = [
       // 2026-11-20: the incentive schemes the Admin defines (Features/Incentives).
       { path: 'incentive-schemes', loadChildren: () => import('./msme/incentive-schemes/incentive-schemes.routes').then((m) => m.INCENTIVE_SCHEME_ROUTES) },
       { path: 'contact', title: 'ZED | Contact', loadComponent: () => import('./msme/contact/contact').then((m) => m.ContactPage) },
+      // 2026-12-14 (the user: "Feedback tab is missing"): the menu's Feedback page.
+      { path: 'feedback', title: 'ZED | Your feedback', loadComponent: () => import('./msme/feedback/feedback-page').then((m) => m.FeedbackPage) },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },

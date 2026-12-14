@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
@@ -16,7 +16,7 @@ import { FeedbackCard } from '../feedback/feedback-card';
   imports: [FeedbackCard, TextPipe],
   host: { class: 'd-block' },
   template: `
-    @if (items().length || thanks()) {
+    @if (items().length || thanks() || (page() && loaded())) {
       <section class="fb-band" aria-labelledby="fbBandTitle">
         <div class="fb-head">
           <div>
@@ -26,6 +26,7 @@ import { FeedbackCard } from '../feedback/feedback-card';
         </div>
         <div class="fb-body">
           @if (thanks()) { <div class="alert alert-success" role="status">{{ thanks() }}</div> }
+          @if (page() && !items().length && !thanks()) { <p class="fb-none" data-none>{{ 'Nothing to answer just now. Thank you.' | t: 'msme.feedback.page.none' }}</p> }
           <div class="fb-grid">
             @for (f of items(); track f.id) {
               <zed-feedback-card [item]="f" [busy]="busy() === f.id" [error]="errors()[f.id] ?? ''" (sent)="answer(f, $event)" (skipped)="skip(f)" />
@@ -42,12 +43,16 @@ import { FeedbackCard } from '../feedback/feedback-card';
     .fb-head h2 { margin: 0; font-size: 19px; font-weight: 700; color: #fff; }
     .fb-head p { margin: 3px 0 0; font-size: 12.5px; font-weight: 500; color: #fff; }
     .fb-body { padding: 24px; background: #fffaf0; border: 1px solid #efe1c3; border-top: 0; border-radius: 0 0 14px 14px; }
+    .fb-none { margin: 0; text-align: center; color: #6f5a2e; font-size: 14px; font-weight: 600; }
     .fb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
     @media (max-width: 991.98px) { .fb-grid { grid-template-columns: minmax(0, 1fr); } .fb-body { padding: 16px; } .fb-head { padding: 12px 16px; } }
   `,
 })
 export class DashFeedback implements OnInit {
   private readonly http = inject(HttpClient);
+  /** 2026-12-14 (the user: "Feedback tab is missing"): on the Feedback page the band is always shown, with a line when nothing waits. */
+  readonly page = input(false);
+  protected readonly loaded = signal(false);
 
   protected readonly items = signal<PendingFeedback[]>([]);
   protected readonly busy = signal<number | null>(null);
@@ -56,7 +61,7 @@ export class DashFeedback implements OnInit {
 
   ngOnInit(): void {
     // The band is extra: a failure leaves the dashboard as it was.
-    this.http.get<PendingFeedback[]>('/api/msme/feedback/pending').subscribe({ next: (r) => this.items.set(r ?? []), error: () => this.items.set([]) });
+    this.http.get<PendingFeedback[]>('/api/msme/feedback/pending').subscribe({ next: (r) => { this.items.set(r ?? []); this.loaded.set(true); }, error: () => { this.items.set([]); this.loaded.set(true); } });
   }
 
   protected async answer(f: PendingFeedback, a: FeedbackAnswer): Promise<void> {
