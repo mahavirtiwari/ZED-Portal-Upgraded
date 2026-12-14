@@ -19,6 +19,8 @@ import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { PersonLink } from '../linkage/person-link';
+import { AllotListStyle } from './allot-list-style';
+import { DaAllotStyle } from './da-allot-style';
 
 type Stage = 'pending' | 'allotted' | 'rejected';
 
@@ -37,13 +39,14 @@ type Stage = 'pending' | 'allotted' | 'rejected';
  */
 @Component({
   selector: 'zed-staff-da-allotment',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, DashIcon, ListCounts, RowMenu, ConfirmDialog, AllotAssessorDialog, TextPipe],
+  imports: [PersonLink, AllotListStyle, DaAllotStyle, FormsModule, RouterLink, PagerComponent, PageHead, DashIcon, ListCounts, RowMenu, ConfirmDialog, AllotAssessorDialog, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="pageTitle()" [subtitle]="subtitle()">
       <button type="button" class="btn btn-ph" (click)="load()"><zed-dash-icon name="refresh" [size]="16" />{{ 'Refresh' | t: 'staff.daAllotment.refreshButton' }}</button>
     </zed-page-head>
-    <zed-list-counts [counts]="counts()" [selected]="stage()" [label]="'Units by status' | t: 'staff.daAllotment.countsLabel'" (pick)="pickStage($event.key)" />
+    <zed-allot-list-style /><zed-da-allot-style />
+    <zed-list-counts class="da-tiles" [counts]="counts()" [selected]="stage()" [label]="'Units by status' | t: 'staff.daAllotment.countsLabel'" (pick)="pickStage($event.key)" />
 
     <div class="zed-card da-filters">
       <input type="search" id="da-allot-search" class="form-control da-q" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, SPOC or assessor' | t: 'staff.daAllotment.search.placeholder'), ('Search ZED ID, unit, e-mail or assessor' | t: 'staff.daAllotment.search.placeholderWithEmail'))"
@@ -61,7 +64,7 @@ type Stage = 'pending' | 'allotted' | 'rejected';
 
     <div class="list-card">
     <div class="table-responsive">
-      <table class="table table-zed">
+      <table class="table table-zed al-list da-list">
         <thead>
           <tr>
             <th>{{ 'Unit' | t: 'staff.daAllotment.column.unit' }}</th>
@@ -78,18 +81,36 @@ type Stage = 'pending' | 'allotted' | 'rejected';
             <tr [class.da-flag]="!!col(s, 'DesktopReasonForRejection')">
               <td class="unit unit-cell">
                 <b>{{ col(s, 'PUnitName') }}</b>
-                <span class="dash-text-clr da-id">{{ col(s, 'ZedId') }}</span>
-                <small class="da-addr" [title]="col(s, 'UnitAddress')">{{ col(s, 'UnitAddress') }}</small>
+                <span class="al-id da-id">{{ col(s, 'ZedId') }}</span>
+                @if (col(s, 'UnitAddress'); as addr) {
+                  <span class="al-addr da-addr"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    <span><span [class.clamp-3]="!more.has('a' + key(s))">{{ addr }}</span>
+                      @if (addr.length > 90) {
+                        <button type="button" class="btn btn-link btn-sm p-0 da-more" (click)="more.toggle('a' + key(s))">{{ more.has('a' + key(s)) ? ('less' | t: 'staff.daAllotment.row.lessButton') : ('more' | t: 'staff.daAllotment.row.moreButton') }}</button>
+                      }
+                    </span></span>
+                }
               </td>
               <td><span [class]="'lv-tag lv-' + col(s, 'Certification').toLowerCase()">{{ col(s, 'Certification') }}</span></td>
-              <td><b>{{ col(s, 'UnitSpocName') }}</b><span class="sub">{{ col(s, 'UnitSpocMobileNo') }}</span><span class="sub">{{ col(s, 'UnitSpocEmailId') }}</span></td>
-              <td><zed-person-link [id]="col(s, 'DesktopAssessorId')" [name]="col(s, 'DaAssessorName')" [bold]="false" /><span class="sub">{{ col(s, 'DesktopAssessorId') }}</span></td>
+              <td class="al-spoc"><b>{{ spocName(s) }}</b>
+                @if (col(s, 'UnitSpocMobileNo'); as m) { <span class="al-line"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>{{ m }}</span> }
+                @if (col(s, 'UnitSpocEmailId'); as e) { <span class="al-line"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span class="da-mail">{{ e }}</span></span> }
+              </td>
               <td>
-                @if (col(s, 'DesktopReasonForRejection')) { <span class="chip is-bad">{{ 'Assessor rejected' | t: 'staff.daAllotment.row.chip.rejected' }}</span> }
-                @if (!col(s, 'DesktopReasonForRejection') && col(s, 'DesktopAssessorId') && (surveillance || !f(s, 'DesktopAccepted'))) {
-                  <span class="chip is-info">{{ 'Allotted to assessor' | t: 'staff.daAllotment.row.chip.allotted' }}</span>
+                @if (col(s, 'DesktopAssessorId')) {
+                  <zed-person-link [id]="col(s, 'DesktopAssessorId')" [name]="col(s, 'DaAssessorName')" [bold]="true" /><span class="sub">{{ col(s, 'DesktopAssessorId') }}</span>
+                } @else { <span class="da-none">—</span> }
+              </td>
+              <td>
+                @if (col(s, 'DesktopReasonForRejection')) {
+                  <span class="al-stage" data-tone="bad"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>{{ 'Assessor rejected' | t: 'staff.daAllotment.row.chip.rejected' }}</span>
                 }
-                @if (!col(s, 'DesktopAssessorId')) { <span class="chip is-warn">{{ 'Allotment Pending' | t: 'staff.daAllotment.row.chip.pending' }}</span> }
+                @if (!col(s, 'DesktopReasonForRejection') && col(s, 'DesktopAssessorId') && (surveillance || !f(s, 'DesktopAccepted'))) {
+                  <span class="al-stage" data-tone="good"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{ 'Allotted to assessor' | t: 'staff.daAllotment.row.chip.allotted' }}</span>
+                }
+                @if (!col(s, 'DesktopAssessorId')) {
+                  <span class="al-stage" data-tone="warn"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{ 'Allotment Pending' | t: 'staff.daAllotment.row.chip.pending' }}</span>
+                }
               </td>
               <td class="reason">
                 @if (col(s, 'DesktopReasonForRejection'); as reason) {
@@ -97,18 +118,18 @@ type Stage = 'pending' | 'allotted' | 'rejected';
                   @if (reason.length > 120) {
                     <button type="button" class="btn btn-link btn-sm p-0" (click)="more.toggle(key(s))">{{ more.has(key(s)) ? ('less' | t: 'staff.daAllotment.row.lessButton') : ('more' | t: 'staff.daAllotment.row.moreButton') }}</button>
                   }
-                }
+                } @else { <span class="da-none">—</span> }
               </td>
-              <td class="text-end text-nowrap">
+              <td><div class="da-acts">
                 @if (!col(s, 'DesktopAssessorId') && !col(s, 'ReasonForRejection')) {
-                  <button type="button" class="btn btn-primary da-act" (click)="openAllot(s)">{{ 'Accept' | t: 'staff.daAllotment.row.acceptButton' }}</button>
+                  <button type="button" class="btn btn-primary da-act da-main" (click)="openAllot(s)">{{ 'Accept' | t: 'staff.daAllotment.row.acceptButton' }}</button>
                 }
                 @if (canReallot(s)) {
-                  <button type="button" class="btn da-act re-allot" (click)="openAllot(s)">{{ 'Re-allot' | t: 'staff.daAllotment.row.reallotButton' }}</button>
+                  <button type="button" class="btn btn-primary da-act da-main re-allot" (click)="openAllot(s)">{{ 'Re-allot' | t: 'staff.daAllotment.row.reallotButton' }}</button>
                 }
                 <a class="btn btn-outline-primary da-act da-view" [routerLink]="detailsLink(s)" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.daAllotment.row.detailsButton' }}</a>
                 <zed-row-menu [items]="menu(s)" [label]="'More actions for {zedId}' | t: 'staff.daAllotment.row.menuAria' : { zedId: col(s, 'ZedId') }" (picked)="act(s, $event)" />
-              </td>
+              </div></td>
             </tr>
           } @empty {
             <tr><td colspan="7" style="padding: 0"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.daAllotment.loading.text') : ('No unit to show. Units waiting for a desktop assessor, and those you have allotted, are listed here.' | t: 'staff.daAllotment.empty') }}</div></td></tr>
@@ -133,15 +154,7 @@ type Stage = 'pending' | 'allotted' | 'rejected';
     .da-filters { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 14px; margin-bottom: 14px; }
     .da-q { flex: 2 1 260px; max-width: 460px; }
     .da-zed { flex: 1 1 220px; max-width: 320px; }
-    .unit { min-width: 200px; }
-    .da-id { display: block; font-size: 12.5px; font-weight: 700; }
-    .da-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .reason { min-width: 180px; max-width: 320px; white-space: pre-wrap; }
-    tr.da-flag > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
-    .da-act { min-width: 82px; margin-right: 6px; font-weight: 600; }
-    .da-act.re-allot { background: #fff1d6; border-color: #fff1d6; color: #7a4700; }
-    .da-act.re-allot:hover { background: #ffe6b5; }
-    .da-act.da-view { min-width: 0; }
   `,
 })
 export class DaAllotmentPage {
@@ -231,6 +244,12 @@ export class DaAllotmentPage {
   }
 
   /** The assessment details page of the unit (a read-only preview while it waits here). */
+  /** The SPOC's name in its own case: one written all in capitals is shown with capital initials (approved design, 2026-12-14). */
+  protected spocName(s: Row): string {
+    const n = this.col(s, 'UnitSpocName');
+    return n && n === n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s.'(-])(\p{L})/gu, (_, p: string, c: string) => p + c.toUpperCase()) : n;
+  }
+
   protected detailsLink(s: Row): string {
     return `/staff/assessment/da-details/${encodeURIComponent(text(s, 'ZedId'))}/${encodeURIComponent(text(s, 'Certification'))}`;
   }

@@ -32,11 +32,11 @@ export interface ListCount {
     <div class="lc" [class.lc-sub-rows]="subRows()" [class.lc-compact]="compact()" [attr.role]="buttons() ? 'group' : 'list'" [attr.aria-label]="label()">
       @for (c of counts(); track c.key ?? c.label) {
         @if (buttons()) {
-          <button type="button" class="lc-item lc-btn" [class.on]="isOn(c)" [attr.data-fill]="compact() ? (c.fill ?? 'teal') : null" [attr.aria-pressed]="isOn(c)" (click)="pick.emit(c)">
+          <button type="button" class="lc-item lc-btn" [class.on]="isOn(c)" [attr.data-tone]="c.tone ?? null" [attr.data-fill]="compact() ? (c.fill ?? 'teal') : null" [attr.aria-pressed]="isOn(c)" (click)="pick.emit(c)">
             <ng-container *ngTemplateOutlet="body; context: { $implicit: c }" />
           </button>
         } @else {
-          <div class="lc-item" role="listitem" [attr.data-fill]="compact() ? (c.fill ?? 'teal') : null"><ng-container *ngTemplateOutlet="body; context: { $implicit: c }" /></div>
+          <div class="lc-item" role="listitem" [attr.data-tone]="c.tone ?? null" [attr.data-fill]="compact() ? (c.fill ?? 'teal') : null"><ng-container *ngTemplateOutlet="body; context: { $implicit: c }" /></div>
         }
       }
     </div>

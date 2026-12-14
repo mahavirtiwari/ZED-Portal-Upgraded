@@ -449,6 +449,28 @@ describe('assessment list pages', () => {
     expect(tile.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('DA Allotment (approved design 2026-12-14): toned tiles, status chips, the SPOC name in its own case, the actions block', async () => {
+    const fixture = await create(DaAllotmentPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne('/api/staff/assessment/da-allotment').flush({
+      rows: [
+        { ZedId: 'ZEDMSME000001', Certification: 'Bronze', UnitSpocName: 'SHRI RAM KUMAR', UnitAddress: 'Flat 1, '.repeat(20) },
+        { ZedId: 'ZEDMSME000002', Certification: 'Bronze', DesktopAssessorId: 'AS1', DaAssessorName: 'Asha', DesktopReasonForRejection: 'Busy' },
+      ],
+      assessors: [], bronzeAssessors: [],
+    });
+    await settle(fixture);
+    expect([...el.querySelectorAll('.da-tiles .lc-item')].map((t) => t.getAttribute('data-tone'))).toEqual(['warn', 'good', 'bad']);
+    const rows = [...el.querySelectorAll('tbody tr')];
+    expect(rows.map((r) => r.querySelector('.al-stage')!.getAttribute('data-tone'))).toEqual(['warn', 'bad']);
+    expect(rows[0].querySelector('.al-spoc b')!.textContent!.trim()).toBe('Shri Ram Kumar');
+    expect(rows[0].querySelector('.da-addr .da-more')).not.toBeNull();
+    expect([...rows[0].querySelectorAll('.da-acts > *')].map((x) => x.className.includes('da-main') ? 'main' : x.tagName.toLowerCase()))
+      .toEqual(['main', 'a', 'zed-row-menu']);
+    expect(rows[1].querySelector('.da-acts .re-allot.da-main')).not.toBeNull();
+    expect(rows[0].querySelectorAll('.da-none').length).toBe(2);
+  });
+
   /** 2026-11-19 (rejection reasons, approved): the Admin's reasons for the Reject pop-up. */
   const rejectionReasons = [
     { id: 'no-capacity', text: 'No assessor available', autoReallot: true },
