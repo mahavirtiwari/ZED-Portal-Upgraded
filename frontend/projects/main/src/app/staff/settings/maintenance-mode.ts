@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
@@ -29,8 +29,11 @@ export interface MaintenanceRow {
   template: `
     <zed-page-head [title]="'Maintenance mode' | t: 'staff.maintenance.title'" [crumbs]="crumbs()" />
     <p class="page-sub mm-sub">{{ 'Take a portal or app down for work. The Admin can always sign in on the main portal.' | t: 'staff.maintenance.sub' }}</p>
-    @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
-    @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+    <!-- 2026-12-14 (maintenance check): Save is at the foot of the table; its result is scrolled into view. -->
+    <div #result class="mm-result">
+      @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+      @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+    </div>
 
     <form class="zed-card mm-card" (ngSubmit)="save()" novalidate>
       <div class="table-responsive">
@@ -54,8 +57,9 @@ export interface MaintenanceRow {
                   </label>
                 </td>
                 <td class="mm-lab" [attr.data-label]="'Message' | t: 'staff.maintenance.row.messageLabel'">
-                  <input class="form-control" [name]="'message-' + r.key" maxlength="300" [placeholder]="r.defaultMessage"
-                         [attr.aria-label]="'Message of {name}' | t: 'staff.maintenance.row.messageAria' : { name: r.name }" [(ngModel)]="r.message" />
+                  <!-- 2026-12-14: two lines, so the default message (the placeholder) is not cut. -->
+                  <textarea class="form-control mm-msg" rows="2" [name]="'message-' + r.key" maxlength="300" [placeholder]="r.defaultMessage"
+                            [attr.aria-label]="'Message of {name}' | t: 'staff.maintenance.row.messageAria' : { name: r.name }" [(ngModel)]="r.message"></textarea>
                 </td>
                 <td class="mm-lab" [attr.data-label]="'Window' | t: 'staff.maintenance.row.windowLabel'">
                   <div class="mm-window">
@@ -93,6 +97,8 @@ export interface MaintenanceRow {
     .mm-switch.down .mm-track { background: #d9776b; }
     .mm-switch.down .mm-track::after { left: 18px; }
     .mm-switch input:focus-visible + .mm-track { outline: 2px solid var(--zt-dark, #23656b); outline-offset: 2px; }
+    .mm-result { scroll-margin-top: 90px; }
+    .mm-msg { resize: vertical; min-height: 0; }
     .mm-window { display: flex; align-items: center; gap: 6px; }
     .mm-window .form-control { min-width: 0; flex: 1 1 0; }
     .mm-window .muted { flex: none; }
@@ -125,6 +131,7 @@ export class MaintenanceModePage {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly success = signal('');
+  private readonly result = viewChild<ElementRef<HTMLElement>>('result');
 
   constructor() {
     void this.load();
@@ -149,6 +156,7 @@ export class MaintenanceModePage {
       this.error.set(apiErrorMessage(err));
     } finally {
       this.busy.set(false);
+      setTimeout(() => this.result()?.nativeElement.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }));
     }
   }
 

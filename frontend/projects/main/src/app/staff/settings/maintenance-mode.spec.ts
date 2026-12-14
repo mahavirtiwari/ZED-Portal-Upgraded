@@ -61,4 +61,19 @@ describe('MaintenanceModePage', () => {
     await settle();
     expect(el.querySelector('.alert-success')!.textContent).toContain('Maintenance saved.');
   });
+
+  // 2026-12-14 (maintenance check): Save sits under the table, the result above it; a refusal (an end already past) was out of view.
+  it('shows a refused save and scrolls it into view; the message box has room for the default message', async () => {
+    expect(el.querySelector('[aria-label="Message of Consultancy portal"]')!.tagName).toBe('TEXTAREA');
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+    http.expectOne((r) => r.method === 'PUT' && r.url === url).flush(
+      { title: 'Consultancy portal: the end time has already passed, so nothing would change.' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    await new Promise((r) => setTimeout(r));
+    expect(el.querySelector('.alert-danger')!.textContent).toContain('the end time has already passed');
+    expect(scroll).toHaveBeenCalled();
+  });
 });
