@@ -14,13 +14,15 @@ describe('checkpoint card evidences (2026-12-11)', () => {
     { name: 'Other paper', url: '/f/3.pdf', date: '', id: '33' },
   ];
 
-  it('gives each checkpoint its own documents by id or name, lists one not sent, and the rest to a checkpoint without a list', () => {
+  it('gives each checkpoint its own documents by id or name, only the ones sent (2026-12-14), and the rest to a checkpoint without a list', () => {
     const all = [cp(1, [{ id: 31, name: 'Quality policy', mandatory: true }]), cp(2, [{ id: 99, name: 'training record' }, { id: 98, name: 'Attendance' }]), cp(3, [])];
     const one = checkpointFiles(all[0], all, files);
     expect(one.map((e) => [e.name, e.url, !!e.mandatory, !!e.missing])).toEqual([['Policy', '/f/1.pdf', true, false]]);
     expect(one[0].detail).toBe('Uploaded Dec 2');
     const two = checkpointFiles(all[1], all, files);
-    expect(two.map((e) => [e.name, e.url, !!e.missing])).toEqual([['Training record', '/f/2.pdf', false], ['Attendance', null, true]]);
+    expect(two.map((e) => [e.name, e.url, !!e.missing])).toEqual([['Training record', '/f/2.pdf', false]]);
+    // A row without a file (e.g. not asked from the unit) is not shown.
+    expect(checkpointFiles(all[0], all, [{ name: 'Quality policy', url: null, date: '', id: '31' }])).toEqual([]);
     expect(checkpointFiles(all[2], all, files).map((e) => e.name)).toEqual(['Other paper']);
   });
 

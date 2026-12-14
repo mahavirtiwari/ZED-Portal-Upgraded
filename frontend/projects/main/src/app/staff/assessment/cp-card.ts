@@ -53,7 +53,10 @@ const key = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
  * Admin's list, matched by name as the server does) with the files sent for them, and an evidence asked but not sent; the files
  * of no checkpoint go to the checkpoints without an evidence list (else to the first checkpoint), so nothing is lost.
  */
-export function checkpointFiles(cp: Checkpoint, all: readonly Checkpoint[], files: readonly CpFile[]): CpEvidence[] {
+export function checkpointFiles(cp: Checkpoint, all: readonly Checkpoint[], sentAndUnsent: readonly CpFile[]): CpEvidence[] {
+  // 2026-12-14 (the user: "Please only show the submitted evidence"): only the documents with a file; no row for an evidence
+  // not sent (nor one "Not asked from the unit" without a file).
+  const files = sentAndUnsent.filter((f) => !!f.url);
   const mine = (e: Checkpoint['evidences'][number], f: CpFile) => (!!f.id && String(e.id) === f.id) || key(e.name) === key(f.name);
   const claimed = (f: CpFile) => all.some((c) => c.evidences.some((e) => mine(e, f)));
   const doc = (f: CpFile, mandatory = false): CpEvidence => ({
@@ -63,8 +66,7 @@ export function checkpointFiles(cp: Checkpoint, all: readonly Checkpoint[], file
   const out: CpEvidence[] = [];
   for (const e of cp.evidences) {
     const sent = files.filter((f) => mine(e, f));
-    if (sent.length) out.push(...sent.map((f) => doc(f, e.mandatory)));
-    else out.push({ name: e.name, url: null, photo: false, mandatory: e.mandatory, missing: true, detail: t('staff.cpCard.notSent', 'Not sent by the unit') });
+    out.push(...sent.map((f) => doc(f, e.mandatory)));
   }
   const loose = files.filter((f) => !claimed(f));
   const takesLoose = cp.evidences.length === 0 || (all.every((c) => c.evidences.length > 0) && all[0]?.id === cp.id);

@@ -962,9 +962,10 @@ export class MilestoneDetailsPage {
 
   /** A checkpoint's evidences (the Admin's list: name, Mandatory, sent or not) and photos (where, when, how far; View). */
   protected checkpointEvidence(cp: Checkpoint | undefined, photos: MilestonePhoto[]): CpEvidence[] {
-    const docs: CpEvidence[] = (cp?.evidences ?? []).map((e) => ({
-      name: e.name, url: null, photo: false, mandatory: e.mandatory, missing: !e.uploaded,
-      detail: e.uploaded ? t('staff.milestoneDetails.parameters.evidenceUploaded', 'Uploaded by the unit') : t('staff.milestoneDetails.parameters.evidenceNotUploaded', 'Not uploaded by the unit'),
+    // 2026-12-14 (the user: "Please only show the submitted evidence"): the evidences the unit uploaded only.
+    const docs: CpEvidence[] = (cp?.evidences ?? []).filter((e) => e.uploaded).map((e) => ({
+      name: e.name, url: null, photo: false, mandatory: e.mandatory,
+      detail: t('staff.milestoneDetails.parameters.evidenceUploaded', 'Uploaded by the unit'),
     }));
     const unit = this.unitPoint();
     return [...docs, ...photos.map((p) => photoEvidence({ name: p.name, url: p.url, createdDate: p.takenAt || p.createdDate, latitude: p.latitude, longitude: p.longitude }, unit))];

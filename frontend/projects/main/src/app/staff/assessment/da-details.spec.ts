@@ -275,15 +275,14 @@ describe('DaDetailsPage', () => {
     });
     const notUploaded = { Id: 31, SectionCode: '1', RequirementCode: '2', EvidenceName: 'SOP', ValidationRequired: false, Opened: false, SyncedDate: null, NcCount: 0, FileUrl: '', Screenshots: [] };
 
-    it('can be answered: documents not uploaded cannot be opened and no longer lock it', async () => {
+    it('can be answered: documents not uploaded are not listed and do not lock it', async () => {
       await open(details({ requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: null, OpenedFlag: null }], evidences: [notUploaded], checkpoints: [cp(501)] }));
       tab('Parameters');
       await settle();
       const card = el.querySelector('[data-requirement="11"]')!;
       expect([...card.querySelectorAll('[data-checkpoint="501"] .cpk-opt')].map((b) => b.textContent!.trim())).toEqual(['Yes', 'Partial', 'No']);
-      // Not sent by the unit: listed without View.
-      expect(card.querySelector('[data-checkpoint="501"] [data-evidence-row="doc"]')!.textContent).toContain('SOP');
-      expect(card.querySelector('[data-checkpoint="501"] [data-evidence-row="doc"] .cpk-view')).toBeNull();
+      // 2026-12-14 (the user: "Please only show the submitted evidence"): a document not sent is not listed.
+      expect(card.querySelector('[data-checkpoint="501"] [data-evidence-row="doc"]')).toBeNull();
       expect(card.querySelector('[data-open-first]')).toBeNull();
     });
 

@@ -245,8 +245,9 @@ describe('MilestoneDetailsPage', () => {
     expect(card.querySelector('.cpk-num')!.textContent!.trim()).toBe('1.1.1');
     expect(card.querySelector('.cpk-text')!.textContent!.trim()).toBe('Written quality policy');
     const rows = Array.from(card.querySelectorAll('.cpk-evr')).map((r) => r.textContent!.replace(/\s+/g, ' ').trim());
-    expect(rows[0].replace(/\s/g, '')).toBe('PolicydocumentMandatoryNotuploadedbytheunit');
-    expect(rows[1]).toContain('Site photo');
+    // 2026-12-14 (the user: "Please only show the submitted evidence"): the evidence not uploaded is not listed.
+    expect(rows.some((r) => r.includes('Policy document'))).toBe(false);
+    expect(rows[0]).toContain('Site photo');
     expect(card.querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
     expect(Array.from(card.querySelectorAll('.cpk-list li')).map((l) => l.textContent!.trim())).toEqual(['Not written', 'Not displayed']);
     expect(diag.querySelector('[data-bullets="BaselineDiagnostic"]')!.textContent).toContain('No policy');

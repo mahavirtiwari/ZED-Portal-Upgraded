@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12766,
+  "count": 12764,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -45053,18 +45053,6 @@
       "files": [
         "staff/assessment/cp-card.ts",
         "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.cpCard.notSent",
-      "standard": "Not sent by the unit",
-      "kind": "text",
-      "portal": "staff",
-      "page": "cpCard",
-      "pageName": "Cp card",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/cp-card.ts"
       ]
     },
     {
@@ -94399,18 +94387,6 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.evidenceNotUploaded",
-      "standard": "Not uploaded by the unit",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
