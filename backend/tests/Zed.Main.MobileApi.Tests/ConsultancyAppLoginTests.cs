@@ -275,6 +275,23 @@ public sealed class ConsultancyAppLoginTests : IDisposable
     }
 
     [Fact]
+    public async Task An_evidence_of_the_whole_requirement_is_listed_on_its_checkpoint()
+    {
+        // 2026-12-14 (approved, option A): the app lists each checkpoint's evidences; an untied one joins its best-matching checkpoint.
+        const string master = global::Zed.Core.Assessment.HandholdingCheckpoints.Master;
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.CheckpointSql(master)] = _ =>
+            [new { RequirementRowId = 21L, Id = 31L, OptionCode = "O1", OptionName = "Yes" }];
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.EvidenceSql(master)] = _ =>
+            [new { RequirementRowId = 21L, Id = 91L, OptionCode = "O1", EvidenceName = "Policy", Mandatory = true, Uploaded = false, IsVerified = (string?)null }];
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.UntiedEvidenceSql(master)] = _ =>
+            [new { RequirementRowId = 21L, Id = 92L, OptionCode = (string?)null, EvidenceName = "Training register", Mandatory = false, Uploaded = false, IsVerified = (string?)null },
+             new { RequirementRowId = 77L, Id = 93L, OptionCode = (string?)null, EvidenceName = "Of another requirement", Mandatory = false, Uploaded = false, IsVerified = (string?)null }];
+        var c = (await Login()).GetProperty("allottedParameters")[0].GetProperty("requirements")[0].GetProperty("options")[0].GetProperty("checkpoint");
+        Assert.Equal(["Policy", "Training register"], c.GetProperty("evidences").EnumerateArray().Select(x => x.GetProperty("name").GetString()));
+        Assert.Equal([true, false], c.GetProperty("evidences").EnumerateArray().Select(x => x.GetProperty("mandatory").GetBoolean()));
+    }
+
+    [Fact]
     public async Task At_milestone_3_a_requirement_carries_review_1s_answer_and_starts_from_its_own_review_2_answer()
     {
         // 2026-12-14 (the user: milestones 2 and 3 answer only "Is proposed activity completed"). The plan row is PrevReqId 21.

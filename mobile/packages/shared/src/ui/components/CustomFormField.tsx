@@ -37,6 +37,8 @@ type Props = {
    */
   capturer?: Capturer;
   store?: PhotoStore;
+  /** 2026-12-14: voice typing in a text field (ZED SA's Bronze surveillance passes it). */
+  voice?: boolean;
 };
 
 const asText = (v: unknown) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
@@ -47,7 +49,7 @@ const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typ
  * boxes, photo), with the look of the legacy controls. Values: text as typed, Yes/No, the chosen option(s) (a list for
  * multi-select and check boxes), dates as `yyyy-MM-dd`, photos as the list of captured photos (sent as their ids).
  */
-export function CustomFormField({ field, value, onChange, error, sourceOptions, label, testID, capturer, store }: Props) {
+export function CustomFormField({ field, value, onChange, error, sourceOptions, label, testID, capturer, store, voice }: Props) {
   const title = label ?? field.label;
   const options = field.options?.length ? field.options : field.optionsSource && sourceOptions ? sourceOptions(field.optionsSource) : [];
   const id = testID ?? `field-${field.key}`;
@@ -107,7 +109,7 @@ export function CustomFormField({ field, value, onChange, error, sourceOptions, 
       );
       break;
     default:
-      control = <TextField label={title} value={asText(value)} onChange={onChange} maxLength={field.maxLength ?? 4000} error={error} testID={id} autoCapitalize="sentences" />;
+      control = <TextField label={title} value={asText(value)} onChange={onChange} maxLength={field.maxLength ?? 4000} error={error} testID={id} autoCapitalize="sentences" voice={voice} />;
   }
   return (
     <View>

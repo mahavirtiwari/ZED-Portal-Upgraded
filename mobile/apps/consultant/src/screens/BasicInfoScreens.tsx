@@ -380,6 +380,10 @@ function RequirementInput({ field, value, onChange, error, inGroup }: { field: F
           style={styles.inputText}
           testID={id}
         />
+        {/* 2026-12-14 (the product owner): voice typing in every text box that is not a number. */}
+        {field.type === 'text' ? (
+          <VoiceInputButton value={text} onChangeText={v => onChange(field.maxLength ? v.slice(0, field.maxLength) : v)} maxLength={field.maxLength ?? null} testID={id} />
+        ) : null}
         {unit ? (
           <View style={styles.unit}>
             <Text style={styles.unitText} testID={`requirement-${field.key}-unit`}>

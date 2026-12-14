@@ -59,6 +59,67 @@ export function listedProblem(
   return null;
 }
 
+// ------------------------------------------------------------------ 2026-12-14: each evidence on its own checkpoint
+
+/** Words that say nothing about which checkpoint an evidence belongs to (as the server's EvidenceCheckpointMatch). */
+const IGNORED = new Set(
+  ('the and for with are was were has have had from that this these those its their all any each per into onto upon not but also being been which ' +
+    'who whom where when there here unit msme photo photos copy copies document documents evidence evidences record records available maintained ' +
+    'proof details list shall should must will may can').split(' '),
+);
+
+/** The meaningful words of a text, lower case, a plural "s" taken off. */
+export function words(text: string | null | undefined): Set<string> {
+  const out = new Set<string>();
+  for (let w of (text ?? '').toLowerCase().match(/[a-z0-9]+/g) ?? []) {
+    if (w.length < 3 || IGNORED.has(w) || /^\d+$/.test(w)) continue;
+    if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
+    if (!IGNORED.has(w)) out.add(w);
+  }
+  return out;
+}
+
+const sameText = (a: string | null | undefined, b: string | null | undefined) => {
+  const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return norm(a) !== '' && norm(a) === norm(b);
+};
+
+/**
+ * 2026-12-14 (approved, option A; the product owner: "each evidence should be listed for respective checkpoint"): the checkpoint
+ * of each listed evidence. The one its code names (the questionnaire's, or the one the server matched); else one with the same
+ * wording; else the checkpoint sharing the most words with its name; else the checkpoint at its place among the untied evidences
+ * (the first to checkpoint 1, ..., the rest to the last). Never all on the last checkpoint, as before.
+ */
+export function evidenceCheckpoints(options: readonly Option[], listed: readonly ListedEvidence[]): Map<number, Option> {
+  const out = new Map<number, Option>();
+  if (options.length === 0) return out;
+  const optionWords = options.map(o => words(o.label));
+  let untied = 0;
+  for (const e of listed) {
+    const code = (e.checkpoint ?? '').trim();
+    const byCode = code ? options.find(o => (o.code ?? '').trim() === code) : undefined;
+    if (byCode) {
+      out.set(e.id, byCode);
+      continue;
+    }
+    const byText = options.find(o => sameText(o.label, e.name));
+    if (byText) {
+      out.set(e.id, byText);
+      continue;
+    }
+    const mine = words(e.name);
+    let best = -1;
+    let bestScore = 0;
+    optionWords.forEach((w, k) => {
+      const score = [...w].filter(x => mine.has(x)).length;
+      if (score > bestScore) [best, bestScore] = [k, score];
+    });
+    out.set(e.id, options[best >= 0 ? best : Math.min(untied, options.length - 1)]!);
+    untied++;
+  }
+  return out;
+}
+
 /** The checks as SA/SubmitParameter takes them. */
 export const checksForRequest = (checks: readonly EvidenceCheck[]) =>
   checks.map(c => ({ id: c.id, available: c.available, photoIds: c.available === 'Yes' ? c.photoIds : [] }));

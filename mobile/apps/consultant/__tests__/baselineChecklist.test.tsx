@@ -226,7 +226,7 @@ describe('Baseline checkpoint flow (2026-12-04, as ZED SA)', () => {
     expect(has(r, 'cp-hap-note')).toBe(true);
   });
 
-  it('the last checkpoint shows the automatic result; no Review button; Submit requirement saves the same fields as before', async () => {
+  it('the last checkpoint shows no result summary (2026-12-14); no Review button; Submit requirement saves the same fields as before', async () => {
     const app = await open();
     const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => undefined);
     const r = await openFlow(app);
@@ -238,13 +238,11 @@ describe('Baseline checkpoint flow (2026-12-04, as ZED SA)', () => {
     expect(has(r, 'cp-save-next')).toBe(false);
     expect(has(r, 'req-review')).toBe(false);
     expect(texts(r)).not.toContain('Review');
-    expect(texts(r)).toContain('Requirement result (automatic)');
-    expect(textOf(r, 'cp-result-reason')).toBe('1 checkpoint(s) not answered yet');
+    expect(texts(r)).not.toContain('Requirement result (automatic)');
+    expect(has(r, 'cp-result')).toBe(false);
     await press(r, 'cp-answer-yes');
-    expect(textOf(r, 'cp-result-state')).toBe('Gap identified');
-    expect(textOf(r, 'cp-result-reason')).toBe('Checkpoint 1 was answered Partial');
     await press(r, 'cp-answer-no');
-    expect(textOf(r, 'cp-result-reason')).toBe('Checkpoint 2 was answered No');
+    expect(has(r, 'cp-result')).toBe(false);
     // Typed but not added: Submit takes the point too.
     type(r, 'cp-remark', 'Staff not trained');
     await press(r, 'cp-submit');
@@ -296,8 +294,7 @@ describe('Baseline checkpoint flow (2026-12-04, as ZED SA)', () => {
     await press(r, 'cp-answer-yes');
     await press(r, 'cp-ev-free-capture');
     await addPoint(r, 'Staff explained it');
-    expect(textOf(r, 'cp-result-state')).toBe('Conforms');
-    expect(textOf(r, 'cp-result-reason')).toBe('Every checkpoint was answered Yes');
+    expect(has(r, 'cp-result')).toBe(false);
     await press(r, 'cp-submit');
     const q = req11(app);
     expect(q).toMatchObject({ conformance: 'Yes', gapsIdentified: null, comments: '• Seen\n• Staff explained it' });

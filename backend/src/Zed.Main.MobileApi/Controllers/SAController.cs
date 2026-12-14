@@ -401,12 +401,19 @@ public sealed partial class SAController(
         foreach (var r in parameters.SelectMany(p => p.requirements ?? []))
         {
             var mine = listed.Where(e => e.RequirementId == r.id).ToList();
-            if (mine.Count > 0)
-                r.listedEvidences = mine.Select(e => new ListedEvidenceInfo
-                {
-                    id = e.Id, name = e.Name, mandatory = e.Mandatory, checkpoint = e.Checkpoint, uploaded = e.Uploaded, verified = e.Verified,
-                    available = e.Available, photoIds = [.. e.PhotoIds],
-                }).ToList();
+            if (mine.Count == 0) continue;
+            // 2026-12-14 (approved, option A): an evidence of the whole requirement goes to its best-matching checkpoint, not
+            // to the last one (EvidenceCheckpointMatch); the saved rows and SubmitParameter's checks keep it untied.
+            var checkpoints = (r.options ?? []).Where(o => o.checkpoint is not null && !string.IsNullOrWhiteSpace(o.code))
+                .Select(o => (Code: o.code!.Trim(), Text: o.label)).ToList();
+            var untied = mine.Where(e => string.IsNullOrWhiteSpace(e.Checkpoint)).ToList();
+            var matched = EvidenceCheckpointMatch.Assign(checkpoints, untied.Select(e => (string?)e.Name).ToList());
+            var codes = untied.Select((e, i) => (e.Id, Code: matched[i])).ToDictionary(x => x.Id, x => x.Code);
+            r.listedEvidences = mine.Select(e => new ListedEvidenceInfo
+            {
+                id = e.Id, name = e.Name, mandatory = e.Mandatory, checkpoint = string.IsNullOrWhiteSpace(e.Checkpoint) ? codes.GetValueOrDefault(e.Id) : e.Checkpoint,
+                uploaded = e.Uploaded, verified = e.Verified, available = e.Available, photoIds = [.. e.PhotoIds],
+            }).ToList();
         }
     }
 

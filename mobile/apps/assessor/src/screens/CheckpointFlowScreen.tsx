@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@zed/shared';
+import { useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
-import { actionsFor, checkpointOptions, checkpointProblem, conformanceOf, initialAnswers, PARTIAL, requirementCode, requirementResult, type RequirementState } from '../checkpoints';
-import { bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
+import { actionsFor, checkpointOptions, checkpointProblem, conformanceOf, initialAnswers, PARTIAL, requirementCode } from '../checkpoints';
+import { bulletsOf, bulletText, checksForRequest, evidenceCheckpoints, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
 import { COMPLETED, IN_PROGRESS, NO, YES, parameterNo, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from '../models';
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { Badge, C, Card, HeroHeader, Page, z, ZButton, ZIcon, ZScroll, useBottomInset } from '../ui/zed';
@@ -16,32 +16,11 @@ const REMARKS_MAX = 500;
 /** 2026-12-04: photos a checkpoint takes when the Admin listed no evidence for it. */
 export const FREE_PHOTOS_MAX = 5;
 
-const sameText = (a: string | null | undefined, b: string | null | undefined) => {
-  const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  return norm(a) !== '' && norm(a) === norm(b);
-};
-
-/**
- * The checkpoint a listed evidence belongs to: the one its code names, else (2026-12-04, the product owner: "the respective
- * evidence should be visible for respective checkpoint only") the one whose wording it repeats; undefined for the
- * requirement as a whole (asked on the last checkpoint).
- */
-export function checkpointOfEvidence(options: readonly Option[], e: ListedEvidence): Option | undefined {
-  const code = (e.checkpoint ?? '').trim();
-  if (code) return options.find(o => (o.code ?? '').trim() === code);
-  return options.find(o => sameText(o.label, e.name));
-}
 /** The requirement's remarks the server keeps (CheckpointAnswers.MaxRequirementRemarks). */
 const REQUIREMENT_REMARKS_MAX = 2000;
 
 const ANSWER_FILL: Record<string, string> = { [YES]: C.success, [PARTIAL]: C.warning, [NO]: C.danger };
 const ANSWER_LABEL: Record<string, string> = { [YES]: 'checkpoint.answer.yes', [PARTIAL]: 'checkpoint.answer.partial', [NO]: 'checkpoint.answer.no' };
-const STATE_TONE: Record<RequirementState, { bg: string; fg: string; label: string }> = {
-  conforms: { bg: C.successBg, fg: C.successText, label: 'checklist.conforms' },
-  inProgress: { bg: C.warningBg, fg: C.warningText, label: 'checklist.inProgress' },
-  nc: { bg: C.dangerBg, fg: C.dangerText, label: 'checklist.nc' },
-  pending: { bg: C.muted, fg: C.tSecondary, label: 'checklist.pending' },
-};
 
 type StepErrors = { answer?: string; evidence?: string; actions?: string; remarks?: string };
 
@@ -67,6 +46,8 @@ export function CheckpointFlowScreen() {
   const question = reqIndex >= 0 ? parameter!.requirements![reqIndex]! : null;
   const options = useMemo(() => (question ? checkpointOptions(question) : []), [question]);
   const listed = useMemo(() => (question ? listedOf(question) : []), [question]);
+  // 2026-12-14 (approved): each listed evidence on its own checkpoint (an untied one on its best match, never all on the last).
+  const placed = useMemo(() => evidenceCheckpoints(options, listed), [options, listed]);
   const [answers, setAnswers] = useState<CheckpointAnswer[]>(() => (question ? initialAnswers(question) : []));
   const [added, setAdded] = useState<PhotoInformation[]>([]);
   const [checks, setChecks] = useState<EvidenceCheck[]>([]);
@@ -126,13 +107,10 @@ export function CheckpointFlowScreen() {
   const cp = option.checkpoint!;
   const answer = answers[step]!;
   const last = step === count - 1;
-  const linked = (o: Option) => listed.filter(e => checkpointOfEvidence(options, e) === o);
-  const unlinked = listed.filter(e => !checkpointOfEvidence(options, e));
-  const result = requirementResult(answers, t);
+  const linked = (o: Option) => listed.filter(e => placed.get(e.id) === o);
   // 2026-12-04 (the product owner): "In case of yes, evidence should be mandatory. If there is no evidence in admin, keep the
   // option to capture evidence maximum up to 5 pictures": a checkpoint without listed evidence takes its own photos (up to 5).
-  const evidenceOf = (k: number) => [...linked(options[k]!), ...(k === count - 1 ? unlinked : [])];
-  const isFree = (k: number) => evidenceOf(k).length === 0;
+  const isFree = (k: number) => linked(options[k]!).length === 0;
   const ownPhotos = (k: number, list: CheckpointAnswer[] = answers) => added.filter(p => (list[k]?.photoIds ?? []).includes(p.photoId));
 
   const evidencesUnopened = () => {
@@ -234,7 +212,7 @@ export function CheckpointFlowScreen() {
     const out: StepErrors = {};
     if (!a.answer) out.answer = t('cpflow.error.answer');
     if (a.answer === YES) {
-      const missing = linked(o).find(e => photosOf(e).length === 0) ?? (k === count - 1 && list.every(x => x.answer === YES) ? unlinked.find(e => photosOf(e).length === 0) : undefined);
+      const missing = linked(o).find(e => photosOf(e).length === 0);
       if (missing) out.evidence = t('cpflow.error.evidence', { Evidence: missing.name });
       else if (isFree(k) && ownPhotos(k, list).length === 0) out.evidence = t('cpflow.error.photo');
       const name = t('checkpoint.problem.name', { Code: o.code ?? '' });
@@ -252,7 +230,7 @@ export function CheckpointFlowScreen() {
   const finalChecks = (): EvidenceCheck[] =>
     listed.map(e => {
       const c = checks.find(x => x.id === e.id) ?? { id: e.id, available: null, photoIds: [] };
-      const o = checkpointOfEvidence(options, e);
+      const o = placed.get(e.id);
       const no = !!o && answers[options.indexOf(o)]?.answer === NO;
       return c.photoIds.length > 0 && !no ? { id: e.id, available: 'Yes', photoIds: c.photoIds } : { id: e.id, available: 'No', photoIds: [] };
     });
@@ -358,9 +336,8 @@ export function CheckpointFlowScreen() {
   };
 
   const evidenceShown = answer.answer === YES || answer.answer === PARTIAL;
-  const evidenceHere = [...linked(option), ...(last ? unlinked : [])];
+  const evidenceHere = linked(option);
   const evidenceRequired = answer.answer === YES;
-  const tone = STATE_TONE[result.state];
 
   return (
     <Page testID="checkpoint-flow">
@@ -439,6 +416,7 @@ export function CheckpointFlowScreen() {
                           </Pressable>
                         ) : null}
                       </View>
+                      <EvidenceStatus evidence={e} testID={`cp-ev-${e.id}`} />
                       <PhotoStrip
                         photos={ids.map(id => added.find(p => p.photoId === id)).filter((p): p is PhotoInformation => !!p)}
                         max={MAX_EVIDENCE_PHOTOS}
@@ -503,18 +481,22 @@ export function CheckpointFlowScreen() {
               </View>
             ))}
             <View style={styles.bulletAdd}>
-              <ZedTextInput
-                value={point}
-                onChangeText={setPoint}
-                placeholder={t('cpflow.remarksPlaceholder')}
-                placeholderTextColor={C.tMuted}
-                style={styles.bulletInput}
-                autoCapitalize="sentences"
-                onSubmitEditing={addPoint}
-                blurOnSubmit={false}
-                returnKeyType="done"
-                testID="cp-remark"
-              />
+              {/* 2026-12-14 (the product owner): voice typing in the checkpoint's remarks. */}
+              <View style={styles.bulletBox}>
+                <ZedTextInput
+                  value={point}
+                  onChangeText={setPoint}
+                  placeholder={t('cpflow.remarksPlaceholder')}
+                  placeholderTextColor={C.tMuted}
+                  style={styles.bulletInput}
+                  autoCapitalize="sentences"
+                  onSubmitEditing={addPoint}
+                  blurOnSubmit={false}
+                  returnKeyType="done"
+                  testID="cp-remark"
+                />
+                <VoiceInputButton value={point} onChangeText={setPoint} maxLength={REMARKS_MAX} style={styles.bulletVoice} testID="cp-remark" />
+              </View>
               <ZButton title={t('cpflow.addPoint')} small variant="outline" onPress={addPoint} testID="cp-remark-add" />
             </View>
             {errors.remarks ? <Text style={styles.error}>{errors.remarks}</Text> : null}
@@ -522,20 +504,8 @@ export function CheckpointFlowScreen() {
         </Card>
       </ZScroll>
       {/* 2026-12-03: clear of the phone's navigation bar (Submit requirement was half hidden behind it). */}
+      {/* 2026-12-14 (the product owner): no requirement result summary above the buttons. */}
       <View style={[styles.footer, { paddingBottom: 14 + bottomInset }]}>
-        {last ? (
-          <View style={styles.result} testID="cp-result">
-            <Text style={styles.resultLabel}>{t('cpflow.result')}</Text>
-            <View style={[styles.resultChip, { backgroundColor: tone.bg }]}>
-              <Text style={[styles.resultChipText, { color: tone.fg }]} testID="cp-result-state">
-                {t(tone.label)}
-              </Text>
-            </View>
-            <Text style={styles.resultReason} testID="cp-result-reason">
-              {result.reason}
-            </Text>
-          </View>
-        ) : null}
         <View style={styles.footerButtons}>
           <ZButton title={t('cpflow.previous')} variant="outline" disabled={step === 0} onPress={() => (setErrors({}), setStep(step - 1))} style={styles.flex} testID="cp-previous" />
           {last ? (
@@ -546,6 +516,29 @@ export function CheckpointFlowScreen() {
         </View>
       </View>
     </Page>
+  );
+}
+
+/**
+ * 2026-12-14 (approved design): what the unit and the desktop assessor did with a listed evidence, as chips under its name
+ * (before, the assessor only learnt it from the error after Save).
+ */
+function EvidenceStatus({ evidence: e, testID }: { evidence: ListedEvidence; testID: string }) {
+  const t = useT();
+  const verified = (e.verified ?? '').trim().toLowerCase();
+  const chips: { key: string; bg: string; fg: string; id: string }[] = [];
+  if (e.mandatory) chips.push({ key: 'cpflow.ev.mandatory', bg: C.dangerBg, fg: C.dangerText, id: 'mandatory' });
+  chips.push(e.uploaded ? { key: 'cpflow.ev.uploaded', bg: C.successBg, fg: C.successText, id: 'uploaded' } : { key: 'cpflow.ev.notUploaded', bg: C.muted, fg: C.tSecondary, id: 'not-uploaded' });
+  if (verified === 'yes') chips.push({ key: 'cpflow.ev.verified', bg: C.successBg, fg: C.successText, id: 'verified' });
+  else if (verified === 'no') chips.push({ key: 'cpflow.ev.notVerified', bg: C.dangerBg, fg: C.dangerText, id: 'not-verified' });
+  return (
+    <View style={styles.evChips} testID={`${testID}-status`}>
+      {chips.map(c => (
+        <View key={c.id} style={[styles.evChip, { backgroundColor: c.bg }]} testID={`${testID}-${c.id}`}>
+          <Text style={[styles.evChipText, { color: c.fg }]}>{t(c.key)}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -602,13 +595,13 @@ const styles = StyleSheet.create({
   bulletDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.primary, marginTop: 7 },
   bulletText: { flex: 1, fontSize: 13, color: C.tPrimary, lineHeight: 19 },
   bulletAdd: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-  bulletInput: { flex: 1, minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: C.border, paddingHorizontal: 10, fontSize: 13, color: C.tPrimary },
+  bulletBox: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: C.border, paddingLeft: 10, paddingRight: 4 },
+  bulletInput: { flex: 1, minHeight: 38, fontSize: 13, color: C.tPrimary, paddingVertical: 6 },
+  bulletVoice: { padding: 4 },
+  evChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 6 },
+  evChip: { borderRadius: 11, paddingHorizontal: 8, paddingVertical: 3 },
+  evChipText: { fontSize: 11, fontWeight: '800' },
   footer: { backgroundColor: C.surface, borderTopColor: C.border, borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14 },
   footerButtons: { flexDirection: 'row', gap: 10 },
   submit: { backgroundColor: C.success, borderColor: C.success },
-  result: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
-  resultLabel: { fontSize: 12, fontWeight: '700', color: C.tSecondary },
-  resultChip: { borderRadius: 11, paddingHorizontal: 8, paddingVertical: 3 },
-  resultChipText: { fontSize: 11, fontWeight: '800' },
-  resultReason: { flexBasis: '100%', fontSize: 12, color: C.tSecondary },
 });

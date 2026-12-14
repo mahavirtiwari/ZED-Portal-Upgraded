@@ -49,4 +49,18 @@ describe('voice typing in the assessor app', () => {
     );
     expect(r.root.findAll(n => typeof n.props.testID === 'string' && n.props.testID.endsWith('-voice'))).toHaveLength(0);
   });
+
+  it('a one-line box asked for voice (names, designations) has the mic and types into it (2026-12-14)', async () => {
+    resetSpeechAvailabilityForTesting();
+    setZedDeviceForTesting({ isSpeechAvailable: () => true, recognizeSpeech: async () => 'quality manager' } as never);
+    function Designation() {
+      const [v, setV] = useState('');
+      return <Field value={v} onChangeText={setV} voice testID="participant-designation" />;
+    }
+    const r = mount(<Designation />);
+    const mic = r.root.findAll(n => n.props.testID === 'participant-designation-voice' && typeof n.props.onPress === 'function');
+    expect(mic).toHaveLength(1);
+    await act(async () => mic[0]!.props.onPress());
+    expect(r.root.findAll(n => n.props.testID === 'participant-designation' && typeof n.props.value === 'string')[0]!.props.value).toBe('Quality manager');
+  });
 });

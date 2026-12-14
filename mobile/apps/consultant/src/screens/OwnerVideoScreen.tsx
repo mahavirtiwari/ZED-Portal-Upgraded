@@ -440,6 +440,7 @@ export function OwnerVideoScreen() {
           onChangeText={name => change({ name }, true)}
           placeholder={t('ownerVideo.details.namePlaceholder')}
           maxLength={200}
+          voice
           testID="owner-name"
         />
         <Text style={st.fieldTitle}>{t('ownerVideo.details.designation')}</Text>
@@ -449,6 +450,7 @@ export function OwnerVideoScreen() {
           onChangeText={designation => change({ designation }, true)}
           placeholder={t('ownerVideo.details.designationPlaceholder')}
           maxLength={200}
+          voice
           testID="owner-designation"
         />
 

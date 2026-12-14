@@ -473,8 +473,19 @@ export function Field({
   testID,
   style,
   required,
+  voice,
   ...input
-}: TextInputProps & { label?: string; icon?: IconName; right?: React.ReactNode; error?: string | null; testID?: string; style?: StyleProp<ViewStyle>; required?: boolean }) {
+}: TextInputProps & {
+  label?: string;
+  icon?: IconName;
+  right?: React.ReactNode;
+  error?: string | null;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+  required?: boolean;
+  /** 2026-12-14 (the product owner): voice typing in a one-line text box too (names, designations); comment boxes always have it. */
+  voice?: boolean;
+}) {
   // Boxes that save when left (onBlur) also save after voice typing, with the new text (the render after it).
   const [dictated, setDictated] = React.useState(0);
   const blurRef = React.useRef(input.onBlur);
@@ -499,8 +510,8 @@ export function Field({
         ) : null}
         <ZedTextInput placeholderTextColor={C.tMuted} {...input} style={[s.fieldInput, icon ? { marginLeft: 10 } : null, input.multiline ? s.fieldMulti : null]} testID={testID} />
         {/* 2026-11-21: voice typing in every comment box (multiline, editable). */}
-        {input.multiline && input.editable !== false && input.onChangeText ? (
-          <VoiceInputButton value={input.value ?? ''} onChangeText={text => (input.onChangeText?.(text), setDictated(n => n + 1))} maxLength={input.maxLength} style={s.fieldVoice} testID={testID} />
+        {(input.multiline || voice) && input.editable !== false && input.onChangeText ? (
+          <VoiceInputButton value={input.value ?? ''} onChangeText={text => (input.onChangeText?.(text), setDictated(n => n + 1))} maxLength={input.maxLength} style={input.multiline ? s.fieldVoice : s.fieldVoiceLine} testID={testID} />
         ) : null}
         {right}
       </View>
@@ -839,6 +850,7 @@ const s = StyleSheet.create({
   fieldTop: { alignItems: 'flex-start' },
   fieldIconTop: { marginTop: 13 },
   fieldVoice: { marginTop: 4, marginRight: -6 },
+  fieldVoiceLine: { marginRight: -6 },
   fieldError: { color: C.danger, fontSize: 12, marginTop: 4 },
   badge: { borderRadius: 11, paddingHorizontal: 10, height: 22, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   badgeSmall: { height: 18, paddingHorizontal: 8, borderRadius: 9 },

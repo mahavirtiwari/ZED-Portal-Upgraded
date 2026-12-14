@@ -259,28 +259,18 @@ describe('checkpoints (V4: Yes / Partial / No per checkpoint)', () => {
     return answer;
   }
 
-  it('answers each checkpoint; the conformance follows and the answers are kept with the requirement', async () => {
-    const app = await appWith(withCheckpoints());
-    const r = render(app, 'QuestionsPager', { parameterId: '9102', parameterName: 'Test Parameter Two' });
-    expect(byTestId(r, 'q-yes')).toHaveLength(0); // no single Yes / No any more
-    expect(texts(r)).toEqual(expect.arrayContaining(['1. The unit trains its test staff', 'DA: Partial · Evidence: none mandatory']));
-    await act(async () => handler(r, 'q-save').props.onPress());
-    expect(texts(r)).toContain('Checkpoint 1: please choose Yes, Partial or No.');
-
-    await act(async () => handler(r, 'cp-9303-yes').props.onPress());
-    await act(async () => handler(r, 'cp-9304-partial').props.onPress());
-    await act(async () => handler(r, 'q-save').props.onPress());
-    expect(texts(r)).toContain('Checkpoint 2: please tick the actions needed.');
-    await act(async () => handler(r, 'cp-9304-action-0', 'onChange').props.onChange(true));
-    await act(async () => handler(r, 'q-save').props.onPress());
-
-    const req = app.details!.allottedParameters!.find(x => x.parameterId === '9102')!.requirements![0]!;
-    // A Partial is not conforming; no comment is needed (the server writes the answers as the remarks).
-    expect(req).toMatchObject({ conformance: 'No', reviewNeeded: false });
-    expect(req.checkpointAnswers).toEqual([
-      { id: 9303, answer: 'Yes', actions: [], remarks: null },
-      { id: 9304, answer: 'Partial', actions: ['Keep a training register'], remarks: null },
-    ]);
+  it('the requirement pager passes over a requirement with checkpoints: it is answered on the checkpoint screen (2026-12-14)', async () => {
+    // Before, Next / Previous here showed it with every evidence of the requirement together and the desktop assessor's
+    // answer ("DA: Partial"), which the product owner does not want on the site.
+    const answer = withCheckpoints();
+    const p = answer.allottedParameters!.find(x => x.parameterId === '9102')!;
+    p.requirements!.push({ id: 9204 as never, options: [{ id: 9305, code: '1', label: 'A plain requirement' }], reviewNeeded: false } as never);
+    const app = await appWith(answer);
+    const r = render(app, 'QuestionsPager', { parameterId: '9102', parameterName: 'Test Parameter Two', start: 0 });
+    expect(byTestId(r, 'cp-9303-yes')).toHaveLength(0);
+    expect(texts(r).some(x => x.startsWith('DA:'))).toBe(false);
+    expect(byTestId(r, 'q-save')).not.toHaveLength(0);
+    expect(app.details!.allottedParameters!.find(x => x.parameterId === '9102')!.requirements).toHaveLength(2);
   });
 
   it('follows the web rules: a Yes needs the mandatory evidence not refused', () => {

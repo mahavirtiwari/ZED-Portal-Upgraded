@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { COMMENT_LENGTH, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useFocusEffect, useNavigation, useRoute, useUi, ZedTextInput, type PhotoData } from '@zed/shared';
+import { COMMENT_LENGTH, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useFocusEffect, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type PhotoData } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
 import { submitModuleParameter, submitProgressReviewSelfie } from '../flows/submissions';
@@ -529,19 +529,23 @@ function RemarksBullets({ value, onChange, readOnly }: { value: string; onChange
       {readOnly && points.length === 0 ? <Text style={styles.none}>{t('requirement.none')}</Text> : null}
       {!readOnly ? (
         <View style={styles.remarkAdd}>
-          <ZedTextInput
-            value={point}
-            onChangeText={setPoint}
-            placeholder={points.length ? t('requirement.remarks.addAnother') : t('requirement.remarks.add')}
-            placeholderTextColor={C.tMuted}
-            style={styles.remarkInput}
-            maxLength={COMMENT_LENGTH}
-            autoCapitalize="sentences"
-            onSubmitEditing={add}
-            blurOnSubmit={false}
-            returnKeyType="done"
-            testID="req-remarks"
-          />
+          {/* 2026-12-14 (the product owner): voice typing in the remarks. */}
+          <View style={styles.remarkBox}>
+            <ZedTextInput
+              value={point}
+              onChangeText={setPoint}
+              placeholder={points.length ? t('requirement.remarks.addAnother') : t('requirement.remarks.add')}
+              placeholderTextColor={C.tMuted}
+              style={styles.remarkInput}
+              maxLength={COMMENT_LENGTH}
+              autoCapitalize="sentences"
+              onSubmitEditing={add}
+              blurOnSubmit={false}
+              returnKeyType="done"
+              testID="req-remarks"
+            />
+            <VoiceInputButton value={point} onChangeText={setPoint} maxLength={COMMENT_LENGTH} style={styles.remarkVoice} testID="req-remarks" />
+          </View>
           <ZButton title={t('requirement.remarks.addButton')} small variant="outline" onPress={add} testID="req-remarks-add" />
         </View>
       ) : null}
@@ -822,7 +826,7 @@ function RequirementPage({
             <PointsList label={t('requirement.suggested.label')} addLabel={t('requirement.suggested.add')} addAnotherLabel={t('requirement.suggested.addAnother')} value={suggested} onChange={setSuggested} readOnly={readOnly} error={err('suggested')} testID="req-suggested" />
             <SectionLabel label={t('requirement.rationale.label')} style={styles.label} />
             {/* 2026-12-04 (audit M5): the server keeps at most RATIONALE_MAX characters; blank (spaces only) counts as missing. */}
-            <Field value={rationale} onChangeText={setRationale} maxLength={RATIONALE_MAX} error={err('rationale')} editable={!readOnly} testID="req-rationale" />
+            <Field value={rationale} onChangeText={setRationale} maxLength={RATIONALE_MAX} error={err('rationale')} editable={!readOnly} voice testID="req-rationale" />
             <RemarksBullets value={remarks} onChange={setRemarks} readOnly={readOnly} />
           </>
         ) : null}
@@ -921,7 +925,9 @@ const styles = StyleSheet.create({
   addPointError: { borderColor: C.danger },
   addPointText: { fontSize: 14, fontWeight: '700', color: C.primaryDark },
   remarkAdd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  remarkInput: { flex: 1, minHeight: 44, borderColor: C.border, borderWidth: 1, borderRadius: 10, backgroundColor: C.surface, paddingHorizontal: 12, fontSize: 14, color: C.tPrimary },
+  remarkBox: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44, borderColor: C.border, borderWidth: 1, borderRadius: 10, backgroundColor: C.surface, paddingLeft: 12, paddingRight: 4 },
+  remarkInput: { flex: 1, minHeight: 42, fontSize: 14, color: C.tPrimary, paddingVertical: 6 },
+  remarkVoice: { padding: 4 },
   days: { fontSize: 12, fontWeight: '600', color: C.tSecondary, backgroundColor: C.muted, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
   evidence: { paddingVertical: 8 },
   note: { fontSize: 11, color: C.tMuted, marginTop: -4, marginBottom: 4 },

@@ -746,7 +746,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // BDS checkpoint: checkpoint card title (Consultancy)
   "app.consultant.cpflow.checkpoint": "CHECKPOINT {{Number}}",
   // BDS checkpoint: evidence heading (Consultancy)
-  "app.consultant.cpflow.evidence": "EVIDENCE",
+  "app.consultant.cpflow.evidence": "EVIDENCE OF THIS CHECKPOINT",
   // BDS checkpoint: evidence required for Yes (Consultancy)
   "app.consultant.cpflow.evidenceRequired": "Required for Yes",
   // BDS checkpoint: evidence optional for Partial (Consultancy)
@@ -777,8 +777,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.cpflow.saveNext": "Save and next",
   // BDS checkpoint: Submit requirement button (last checkpoint) (Consultancy)
   "app.consultant.cpflow.submitRequirement": "Submit requirement",
-  // BDS checkpoint: the requirement's automatic result (Consultancy)
-  "app.consultant.cpflow.result": "Requirement result (automatic)",
   // BDS checkpoint: result reason, every checkpoint Yes (Consultancy)
   "app.consultant.cpflow.reason.allYes": "Every checkpoint was answered Yes",
   // BDS checkpoint: result reason, a checkpoint No (Consultancy)

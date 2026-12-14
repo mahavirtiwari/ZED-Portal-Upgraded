@@ -141,6 +141,57 @@ public sealed class SaLoginTests : IDisposable
     }
 
     [Fact]
+    public async Task An_evidence_of_the_whole_requirement_comes_on_a_checkpoint()
+    {
+        // 2026-12-14 (approved, option A): an untied evidence is sent with the checkpoint it matches best, not left for the last one.
+        _t.Fake.Queries[global::Zed.Core.Assessment.CheckpointAnswers.CheckpointSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == "ZEDMSME000001"
+            ? [new { RequirementRowId = 21L, Id = 31L, OptionCode = "O1", OptionName = "Yes" }]
+            : [];
+        _t.Fake.Queries[global::Zed.Core.Assessment.SiteEvidenceChecks.Sql("dbo")] = _ =>
+            [new { RequirementRowId = 21L, Id = 61L, OptionCode = (string?)null, EvidenceName = "Training register", Mandatory = false, Uploaded = true, IsVerified = "Yes" }];
+
+        var e = await Login(Password);
+        var listed = Assert.Single(e.GetProperty("allottedParameters")[0].GetProperty("requirements")[0].GetProperty("listedEvidences").EnumerateArray());
+        Assert.Equal("O1", listed.GetProperty("checkpoint").GetString());
+        Assert.True(listed.GetProperty("uploaded").GetBoolean());
+    }
+
+    [Fact]
+    public void Untied_evidences_go_to_the_checkpoint_sharing_most_words_else_by_their_place()
+    {
+        var checkpoints = new List<(string Code, string? Text)>
+        {
+            ("1", "A quality policy is written, signed by the owner and displayed."),
+            ("2", "Quality objectives are measurable and reviewed every month."),
+            ("3", "Employees know the quality policy and are trained on it."),
+        };
+        var codes = global::Zed.Core.Assessment.EvidenceCheckpointMatch.Assign(checkpoints,
+            ["Monthly objectives review record", "Training certificates", "Signed policy", "Photo", "Register", "Stock list"]);
+        // "objectives" is checkpoint 2's word; "signed" and "policy" are checkpoint 1's (two shared beat checkpoint 3's one).
+        Assert.Equal("2", codes[0]);
+        Assert.Equal("1", codes[2]);
+        // Nothing shared: the evidence's place among the untied ones (4th, 5th, 6th -> the last checkpoint).
+        Assert.Equal(["3", "3", "3"], codes.Skip(3));
+        // "Training certificates" shares no word ("trained" is another word): its place, the 2nd untied, gives checkpoint 2.
+        Assert.Equal("2", codes[1]);
+        Assert.All(global::Zed.Core.Assessment.EvidenceCheckpointMatch.Assign([], ["x"]), c => Assert.Null(c));
+    }
+
+    [Fact]
+    public async Task The_untied_evidences_read_on_a_real_database()
+    {
+        // ZED_TEST_SQL = a connection string of a migrated database (e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE); skipped without it.
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        var rows = await global::Zed.Core.Assessment.CheckpointAnswers.LoadUntiedEvidencesAsync(db, "NOBODY", "Silver", "dbo",
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, default);
+        Assert.Empty(rows);
+        // The statement itself runs (LoadUntiedEvidencesAsync logs and answers empty on an error).
+        await db.QuerySqlAsync<global::Zed.Core.Assessment.CheckpointAnswers.EvidenceRow>(global::Zed.Core.Assessment.CheckpointAnswers.UntiedEvidenceSql("dbo"),
+            new { ZedId = "NOBODY", Certification = "Silver", RequirementId = (long?)null });
+    }
+
+    [Fact]
     public async Task The_details_carry_the_case_totals_of_its_questionnaire()
     {
         // 2026-12-02: the app's "Assessment progress" before allocation ("0 of 56 requirements · 14 parameters").

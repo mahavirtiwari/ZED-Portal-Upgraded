@@ -883,6 +883,7 @@ function ParticipantDialog({ onDone }: { onDone: (p: Participant | null) => void
         maxLength={PARTICIPANT_MAX}
         autoCapitalize="words"
         error={error.name}
+        voice
         testID="participant-name"
       />
       <Field
@@ -894,6 +895,7 @@ function ParticipantDialog({ onDone }: { onDone: (p: Participant | null) => void
         maxLength={PARTICIPANT_MAX}
         autoCapitalize="words"
         error={error.designation}
+        voice
         testID="participant-designation"
       />
       <View style={styles.dialogButtons}>

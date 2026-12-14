@@ -15,10 +15,8 @@ import {
   initialAnswers,
   parameterState,
   plannedFrom,
-  proposedResult,
   remarkPoints,
   requirementCode,
-  requirementResult,
   stageOf,
   stageOptions,
   yesRemarks,
@@ -411,7 +409,6 @@ export function CheckpointFlowScreen() {
   const option: Option = options[step]!;
   const answer = answers[step]!;
   const last = step === count - 1;
-  const result = requirementResult(answers, t);
 
   const update = (change: (a: CheckpointAnswer) => CheckpointAnswer) => setAnswers(list => list.map((a, i) => (i === step ? change(a) : a)));
   const ownPhotos = (k: number, list: CheckpointAnswer[] = answers) => photos.filter(p => (list[k]?.photoIds ?? []).includes(p.photoId));
@@ -580,7 +577,6 @@ export function CheckpointFlowScreen() {
   const gapAnswer = answer.answer === PARTIAL || answer.answer === NO;
   const listedHere = listedOf(step);
   const freeHere = ownPhotos(step);
-  const tone = CHIP[result.state];
 
   return (
     <Page testID="checkpoint-flow">
@@ -688,20 +684,8 @@ export function CheckpointFlowScreen() {
 
       </ZScroll>
       {/* Clear of the phone's navigation bar. */}
+      {/* 2026-12-14 (the product owner): no requirement result summary above the buttons. */}
       <View style={[styles.footer, { paddingBottom: 14 + bottomInset }]}>
-        {last ? (
-          <View style={styles.result} testID="cp-result">
-            <Text style={styles.resultLabel}>{t('cpflow.result')}</Text>
-            <View style={[styles.chip, { backgroundColor: tone.bg }]}>
-              <Text style={[styles.chipText, { color: tone.fg }]} testID="cp-result-state">
-                {t(STATE[result.state].label)}
-              </Text>
-            </View>
-            <Text style={styles.resultReason} testID="cp-result-reason">
-              {result.reason}
-            </Text>
-          </View>
-        ) : null}
         <View style={styles.footerButtons}>
           <ZButton
             title={t('cpflow.previous')}
@@ -806,8 +790,6 @@ export function ReviewRequirementScreen() {
 
   const code = checklistCode(app.details, parameter, question, params.requirementIndex);
   const checkpoints = checkpointOptions(question);
-  const result = proposedResult(proposed, t);
-  const tone = CHIP[result.state];
   const photoNeeded = proposed === YES || proposed === PARTIAL;
 
   const setPhotoList = (list: ConsultantPhoto[]) => {
@@ -1013,18 +995,8 @@ export function ReviewRequirementScreen() {
         </Card>
       </ZScroll>
       {/* Clear of the phone's navigation bar. */}
+      {/* 2026-12-14 (the product owner): no requirement result summary above the buttons. */}
       <View style={[styles.footer, { paddingBottom: 14 + bottomInset }]}>
-        <View style={styles.result} testID="cp-result">
-          <Text style={styles.resultLabel}>{t('cpflow.result')}</Text>
-          <View style={[styles.chip, { backgroundColor: tone.bg }]}>
-            <Text style={[styles.chipText, { color: tone.fg }]} testID="cp-result-state">
-              {t(STATE[result.state].label)}
-            </Text>
-          </View>
-          <Text style={styles.resultReason} testID="cp-result-reason">
-            {result.reason}
-          </Text>
-        </View>
         <View style={styles.footerButtons}>
           <ZButton title={t('common.back')} variant="outline" onPress={() => nav.pop()} style={styles.flex} testID="cp-back" />
           <ZButton title={t('cpflow.submitRequirement')} onPress={submitRequirement} style={[styles.flex, styles.submitRequirement]} testID="cp-submit" />
@@ -1129,9 +1101,6 @@ const styles = StyleSheet.create({
   footer: { backgroundColor: C.surface, borderTopColor: C.border, borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14 },
   footerButtons: { flexDirection: 'row', gap: 10 },
   submitRequirement: { backgroundColor: C.success, borderColor: C.success },
-  result: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
-  resultLabel: { fontSize: 12, fontWeight: '700', color: C.tSecondary },
-  resultReason: { flexBasis: '100%', fontSize: 12, color: C.tSecondary },
   earlier: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.divider, gap: 8 },
   earlierRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   earlierLabel: { flex: 1, fontSize: 13, fontWeight: '600', color: C.tPrimary },

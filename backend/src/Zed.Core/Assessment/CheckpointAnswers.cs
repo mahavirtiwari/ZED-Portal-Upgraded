@@ -141,6 +141,39 @@ public static class CheckpointAnswers
         public string? Version { get; init; }
     }
 
+    /// <summary>
+    /// 2026-12-14: the unit's evidences of a whole requirement (no checkpoint in the questionnaire), for the field apps, which
+    /// show each on its best-matching checkpoint (<see cref="EvidenceCheckpointMatch"/>).
+    /// </summary>
+    public static string UntiedEvidenceSql(string master) => Rows(
+        "CAST(X.Id AS bigint) AS Id, CAST(NULL AS varchar(10)) AS OptionCode, X.Sc AS SectionCode, X.Rc AS RequirementCode, X.EvidenceName, " +
+        "CAST(ISNULL(X.EvidenceType, 0) AS bit) AS Mandatory, CAST(CASE WHEN X.SyncedDate IS NULL THEN 0 ELSE 1 END AS bit) AS Uploaded, X.IsVerified",
+        "MsmeEvidences",
+        $"""
+        OUTER APPLY (SELECT TOP 1 e.OptionCode FROM {master}.Evidences e
+            WHERE e.SectionType = X.SectionType AND LTRIM(RTRIM(e.SectionCode)) = X.Sc AND LTRIM(RTRIM(e.RequirementCode)) = X.Rc
+              AND (e.Id = X.EvidenceId OR e.EvidenceName = X.EvidenceName)
+            ORDER BY CASE WHEN e.Id = X.EvidenceId AND e.EvidenceName = X.EvidenceName THEN 0
+                          WHEN e.EvidenceCode = X.EvidenceCode AND e.EvidenceName = X.EvidenceName THEN 1
+                          WHEN e.Id = X.EvidenceId THEN 2 ELSE 3 END) m
+        WHERE NULLIF(LTRIM(RTRIM(m.OptionCode)), '') IS NULL AND NULLIF(LTRIM(RTRIM(X.EvidenceName)), '') IS NOT NULL
+        ORDER BY R.RequirementRowId, TRY_CAST(X.EvidenceCode AS int), X.Id;
+        """);
+
+    /// <summary>The unit's evidences of a whole requirement (<see cref="UntiedEvidenceSql"/>); empty when not readable.</summary>
+    public static async Task<IReadOnlyList<EvidenceRow>> LoadUntiedEvidencesAsync(ISqlExecutor db, string zedId, string level, string master, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return await db.QuerySqlAsync<EvidenceRow>(UntiedEvidenceSql(master), new { ZedId = Ansi(zedId), Certification = Ansi(level), RequirementId = (long?)null }, ct);
+        }
+        catch (Exception ex) when (ex is DbException or System.Data.DataException or InvalidCastException or FormatException)
+        {
+            log.LogWarning(ex, "Untied evidences of {ZedId} {Level} not read", zedId, level);
+            return [];
+        }
+    }
+
     public sealed class EvidenceRow
     {
         public long RequirementRowId { get; init; }

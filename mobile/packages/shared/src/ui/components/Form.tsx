@@ -67,6 +67,7 @@ export function OutlinedInput({
   testID,
   right,
   onPress,
+  voice,
 }: {
   value: string;
   onChangeText?: (t: string) => void;
@@ -83,6 +84,8 @@ export function OutlinedInput({
   right?: React.ReactNode;
   /** Non-editable picker fields open a dialog on tap. */
   onPress?: () => void;
+  /** 2026-12-14: voice typing in a one-line text box too (comment boxes always have it). */
+  voice?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const input = (
@@ -113,7 +116,7 @@ export function OutlinedInput({
         pointerEvents={onPress ? 'none' : 'auto'}
       />
       {/* 2026-11-21: voice typing in every comment box (multiline, editable). */}
-      {multiline && editable && !onPress && onChangeText ? (
+      {(multiline || voice) && editable && !onPress && onChangeText ? (
         <VoiceInputButton value={value} onChangeText={onChangeText} maxLength={maxLength} style={styles.voice} testID={testID} />
       ) : null}
       {right}
@@ -154,6 +157,7 @@ export function TextField({
   disabled,
   testID,
   autoCapitalize,
+  voice,
 }: {
   label?: string | null;
   value: string;
@@ -169,6 +173,8 @@ export function TextField({
   disabled?: boolean;
   testID?: string;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  /** 2026-12-14: voice typing in a one-line text box (not with numbers). */
+  voice?: boolean;
 }) {
   return (
     <FieldBox testID={testID ? `${testID}-box` : undefined}>
@@ -183,6 +189,7 @@ export function TextField({
         showCounter={multiline}
         editable={!disabled}
         autoCapitalize={autoCapitalize ?? (multiline ? 'sentences' : 'words')}
+        voice={!!voice && !numeric && !decimal && !percentage}
         testID={testID}
       />
     </FieldBox>

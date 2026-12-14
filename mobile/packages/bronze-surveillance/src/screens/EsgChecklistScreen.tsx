@@ -14,6 +14,7 @@ import {
   useBackHandler,
   useRoute,
   useUi,
+  VoiceInputButton,
   ZedButton,
   ZedTextInput,
 } from '@zed/shared';
@@ -139,12 +140,18 @@ function TextFieldBox({ label, value, onChange, testID }: { label: string; value
   return (
     <FieldBox style={{ margin: 10, padding: 16 }}>
       <FieldLabel label={label} />
-      <ZedTextInput value={value} onChangeText={onChange} style={styles.edit} testID={testID} />
+      {/* 2026-12-14 (the product owner): voice typing in the ESG text boxes. */}
+      <View style={styles.editRow}>
+        <ZedTextInput value={value} onChangeText={onChange} style={[styles.edit, styles.flex]} testID={testID} />
+        <VoiceInputButton value={value} onChangeText={onChange} testID={testID} />
+      </View>
     </FieldBox>
   );
 }
 
 const styles = StyleSheet.create({
   container: { margin: dimens.padding2, padding: dimens.padding1 },
+  flex: { flex: 1 },
+  editRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   edit: { height: 50, padding: 5, fontSize: dimens.textSize, color: colors.black, ...shapes.greyRectangle, borderRadius: 0, backgroundColor: 'transparent' },
 });

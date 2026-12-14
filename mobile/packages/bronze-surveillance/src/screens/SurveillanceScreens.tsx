@@ -140,6 +140,7 @@ export function SitePhotoNameDialog({ onDone }: { onDone: (name: string) => void
         onChange={v => (setName(v), setError(undefined))}
         error={error}
         maxLength={EVIDENCE_NAME_MAX}
+        voice
         testID="site-photo-name-input"
       />
       <ZedButton

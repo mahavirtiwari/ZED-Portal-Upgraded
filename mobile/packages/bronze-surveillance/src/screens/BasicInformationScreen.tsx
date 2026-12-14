@@ -182,6 +182,7 @@ export function BasicInformationScreen() {
           onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key)}
           error={error}
           sourceOptions={src => (src === 'countries' ? countryNames() : [])}
+          voice
         />
       );
     }
@@ -298,13 +299,14 @@ export function BasicInformationScreen() {
             value={str(f.key)}
             onChange={v => setValue(f.key, v)}
             error={error}
+            voice
             testID={{ domesticCustomers: 'domestic', internationalCustomers: 'international', outsourcedProcesses: 'outsourced' }[f.key]}
           />
         );
         break;
       default:
         // A standard field this build does not know: shown with the control of its type, sent in its property.
-        return <CustomFormField key={f.key} field={f} value={basicInfoValue(info, f)} onChange={v => setValue(f.key, v)} error={error} />;
+        return <CustomFormField key={f.key} field={f} value={basicInfoValue(info, f)} onChange={v => setValue(f.key, v)} error={error} voice />;
     }
     return (
       <View key={f.key}>

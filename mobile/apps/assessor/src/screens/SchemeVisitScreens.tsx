@@ -505,6 +505,7 @@ export function SchemeVisitScreen() {
                 maxLength={NAME_MAX}
                 editable={open}
                 icon="user"
+                voice
                 testID="scheme-rep-name"
               />
               <Field

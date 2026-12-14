@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@zed/shared';
+import { useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { isAttendanceTakenToday, isLoggedOutToday } from '../attendance';
@@ -305,8 +305,12 @@ export function QuestionsPagerScreen() {
   const t = useT();
   const { params } = useRoute<{ parameterId?: string; parameterName?: string; start?: number; onResult?: () => void }>();
   const parameter = useMemo(() => (app.details?.allottedParameters ?? []).find(p => p?.parameterId != null && p.parameterId === params.parameterId) ?? null, [app.details, params.parameterId]);
-  const questions = parameter?.requirements ?? [];
-  const [active, setActive] = useState(params.start ?? 0);
+  // 2026-12-14: a requirement with checkpoints is answered on the checkpoint screen only (each checkpoint with its own
+  // evidences); Next / Previous here pass over it (this page listed all its evidences together).
+  const all = parameter?.requirements ?? [];
+  const questions = all.filter(q => q && !hasCheckpoints(q));
+  const startId = all[params.start ?? 0]?.id;
+  const [active, setActive] = useState(() => Math.max(0, questions.findIndex(q => q?.id === startId)));
   const drafts = useRef(new Map<string, Draft>()).current;
 
   useBackHandler(() => {
@@ -330,7 +334,11 @@ export function QuestionsPagerScreen() {
   /** onClick(buttonType, details, isCompleted) */
   const onClick = (type: number, details: RequirementDetails, completed: boolean) => {
     const i = questions.findIndex(q => q.id.toLowerCase() === details.id.toLowerCase());
-    if (i >= 0) questions[i] = details;
+    const j = all.findIndex(q => q?.id.toLowerCase() === details.id.toLowerCase());
+    if (i >= 0 && j >= 0) {
+      questions[i] = details;
+      all[j] = details; // the parameter's own list (the pager pages through a filtered copy)
+    }
     else ui.toast(t('questions.saveFailed'));
     if (completed) {
       const reviewNeeded = parameter.requirements!.some(q => q.reviewNeeded);
@@ -750,18 +758,22 @@ function QuestionView({
             </View>
           ))}
           <View style={styles.bulletAdd}>
-            <ZedTextInput
-              value={point}
-              onChangeText={setPoint}
-              placeholder={points.length ? t('questions.observation.placeholderMore') : t('questions.observation.placeholder')}
-              placeholderTextColor={C.tMuted}
-              style={styles.bulletInput}
-              autoCapitalize="sentences"
-              onSubmitEditing={addPoint}
-              blurOnSubmit={false}
-              returnKeyType="done"
-              testID="q-comment"
-            />
+            {/* 2026-12-14 (the product owner): voice typing in the observations. */}
+            <View style={styles.bulletBox}>
+              <ZedTextInput
+                value={point}
+                onChangeText={setPoint}
+                placeholder={points.length ? t('questions.observation.placeholderMore') : t('questions.observation.placeholder')}
+                placeholderTextColor={C.tMuted}
+                style={styles.bulletInput}
+                autoCapitalize="sentences"
+                onSubmitEditing={addPoint}
+                blurOnSubmit={false}
+                returnKeyType="done"
+                testID="q-comment"
+              />
+              <VoiceInputButton value={point} onChangeText={setPoint} maxLength={500} style={styles.bulletVoice} testID="q-comment" />
+            </View>
             <ZButton title={t('questions.observation.add')} small variant="outline" onPress={addPoint} testID="q-comment-add" />
           </View>
         </Card>
@@ -1099,7 +1111,9 @@ const styles = StyleSheet.create({
   bulletDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.primary, marginTop: 7 },
   bulletText: { flex: 1, fontSize: 14, color: C.tPrimary },
   bulletAdd: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  bulletInput: { flex: 1, minHeight: 40, borderColor: C.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, fontSize: 14, color: C.tPrimary },
+  bulletBox: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 40, borderColor: C.border, borderWidth: 1, borderRadius: 8, paddingLeft: 10, paddingRight: 4 },
+  bulletInput: { flex: 1, minHeight: 38, fontSize: 14, color: C.tPrimary, paddingVertical: 6 },
+  bulletVoice: { padding: 4 },
   listed: { marginBottom: 10 },
   listedAsk: { fontSize: 12, fontWeight: '600', color: C.tSecondary, marginTop: 10, marginBottom: 6 },
   listedPhotos: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },

@@ -539,7 +539,7 @@ function ParticipantDialog({ t, onDone }: { t: MeetingT; onDone: (p: Participant
   return (
     <View style={styles.dialog} testID="participant-dialog">
       <Text style={styles.dialogTitle}>{t('dialogTitle')}</Text>
-      <Field label={t('name')} placeholder={t('name')} icon="user" value={name} onChangeText={setName} autoCapitalize="words" error={error.name} testID="participant-name" />
+      <Field label={t('name')} placeholder={t('name')} icon="user" value={name} onChangeText={setName} autoCapitalize="words" error={error.name} voice testID="participant-name" />
       <Field
         label={t('designation')}
         placeholder={t('designation')}
@@ -548,6 +548,7 @@ function ParticipantDialog({ t, onDone }: { t: MeetingT; onDone: (p: Participant
         onChangeText={setDesignation}
         autoCapitalize="words"
         error={error.designation}
+        voice
         testID="participant-designation"
       />
       <View style={styles.dialogButtons}>

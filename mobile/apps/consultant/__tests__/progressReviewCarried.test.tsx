@@ -35,6 +35,7 @@ function render(app: SaApp, name: string, params?: Record<string, unknown>) {
 }
 
 const has = (r: R, id: string) => r.root.findAll(n => n.props.testID === id).length > 0;
+const byTestId = (r: R, id: string) => r.root.findAll(n => n.props.testID === id && n.props.accessibilityState != null);
 const handler = (r: R, id: string, prop = 'onPress') => r.root.findAll(n => n.props.testID === id && typeof n.props[prop] === 'function')[0]!;
 const texts = (r: R) => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => [n.props.children].flat().filter(x => typeof x === 'string' || typeof x === 'number').join(''));
 const textOf = (r: R, id: string) => r.root.findAll(n => n.props.testID === id && (n.type as unknown) === 'Text').map(n => [n.props.children].flat().filter(x => typeof x === 'string').join(''))[0];
@@ -126,7 +127,8 @@ describe('progress reviews drop what was confirmed before (requirement level)', 
     expect(has(r, 'rv-checkpoint-2-review1')).toBe(false);
     expect(has(r, 'cp-answer-yes')).toBe(false);
     expect(has(r, 'cp-proposed')).toBe(true);
-    expect(deepText(r, 'cp-result-state')).toBe('Pending');
+    // 2026-12-14 (the product owner): no requirement result summary.
+    expect(has(r, 'cp-result')).toBe(false);
   });
 
   it('review 2: a requirement completed (Yes) at review 1 drops out; otherwise it is asked, with the earlier answers', async () => {
@@ -173,8 +175,7 @@ describe('progress review: one screen per requirement (2026-12-14)', () => {
     expect(texts(r)).toEqual(expect.arrayContaining(['Please answer whether the proposed activity is completed.', 'Please add at least one point.']));
     // Yes: the result conforms; a photo is needed.
     await press(r, 'cp-proposed-yes');
-    expect(deepText(r, 'cp-result-state')).toBe('Conforms');
-    expect(textOf(r, 'cp-result-reason')).toBe('The proposed activity is completed');
+    expect(byTestId(r, 'cp-proposed-yes')[0]!.props.accessibilityState).toEqual({ selected: true });
     expect(deepText(r, 'cp-remarks-heading')).toBe('REMARKS *');
     expect(textOf(r, 'cp-evidence-note')).toBe('Required for Yes or Partial');
     await addPoint(r, 'Records now kept');
@@ -212,11 +213,11 @@ describe('progress review: one screen per requirement (2026-12-14)', () => {
     await press(r, 'module-param-0-req-0');
     await addPoint(r, 'Still no records');
     await press(r, 'cp-proposed-partial');
-    expect(deepText(r, 'cp-result-state')).toBe('Gap identified');
+    expect(byTestId(r, 'cp-proposed-partial')[0]!.props.accessibilityState).toEqual({ selected: true });
     await press(r, 'cp-submit');
     expect(texts(r)).toContain('Please add at least one evidence photo (needed when the activity is completed or partly completed).');
     await press(r, 'cp-proposed-no');
-    expect(textOf(r, 'cp-result-reason')).toBe('The proposed activity is not completed');
+    expect(byTestId(r, 'cp-proposed-no')[0]!.props.accessibilityState).toEqual({ selected: true });
     await press(r, 'cp-submit');
     expect(has(r, 'review-requirement')).toBe(false);
     expect(moduleData(app, 'progressReview')!.parameters[0]!.requirements![0]).toMatchObject({ isProposedActivityCompleted: 'No', comments: '• Still no records' });
@@ -233,7 +234,7 @@ describe('progress review: one screen per requirement (2026-12-14)', () => {
     expect(has(r, 'review-requirement')).toBe(false);
     await press(r, 'module-param-0-req-0');
     expect(texts(r)).toContain('Half done');
-    expect(deepText(r, 'cp-result-state')).toBe('Gap identified');
+    expect(byTestId(r, 'cp-proposed-partial')[0]!.props.accessibilityState).toEqual({ selected: true });
   });
 
   it('the fourth milestone (technology upgradation, view only) keeps its list', async () => {

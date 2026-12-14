@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, ToastAndroid } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { StackNavigator, UiHost } from '@zed/shared';
+import { resetSpeechAvailabilityForTesting, setZedDeviceForTesting, StackNavigator, UiHost, zedDevice } from '@zed/shared';
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
@@ -185,8 +185,8 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(texts(r)).toEqual(expect.arrayContaining(['Please keep at least one action point ticked.', 'Please add at least one remark.']));
     await press(r, 'cp-action-0');
     await remark(r, 'Register not kept');
-    expect(textOf(r, 'cp-result-state')).toBe('NC');
-    expect(textOf(r, 'cp-result-reason')).toBe('Checkpoint 1 was answered Partial');
+    // 2026-12-14 (the product owner): no requirement result summary at the last checkpoint.
+    expect(byTestId(r, 'cp-result')).toHaveLength(0);
     await press(r, 'cp-submit');
 
     expect(byTestId(r, 'checkpoint-flow')).toHaveLength(0);
@@ -233,8 +233,7 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(byTestId(r, 'cp-ev-free-photo-0')).toHaveLength(1);
     expect(texts(r)).toContain('Add evidence · 1 of 5');
     await remark(r, 'Records kept');
-    expect(textOf(r, 'cp-result-state')).toBe('Conforms');
-    expect(textOf(r, 'cp-result-reason')).toBe('Every checkpoint was answered Yes');
+    expect(byTestId(r, 'cp-result')).toHaveLength(0);
     await press(r, 'cp-submit');
     const p = app.details!.allottedParameters!.find(x => x!.parameterId === '9102')!;
     expect(p.requirements![0]!.conformance).toBe('Yes');
@@ -294,6 +293,50 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     await press(r, 'cp-answer-yes');
     expect(byTestId(r, 'cp-ev-72')).toHaveLength(0);
     expect(byTestId(r, 'cp-ev-free')).toHaveLength(1);
+  });
+
+  it('each untied evidence goes to its best-matching checkpoint, never all to the last; its status chips show (2026-12-14)', async () => {
+    const app = await appWith(
+      answer({
+        listedEvidences: [
+          { id: 74, name: 'Photo', mandatory: false, checkpoint: null, uploaded: true, verified: null },
+          { id: 73, name: 'Staff trained certificates', mandatory: true, checkpoint: null, uploaded: false, verified: 'No' },
+        ] as never,
+      }),
+    );
+    const r = render(app);
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    await press(r, 'cp-answer-yes');
+    // Checkpoint 1 ("The unit trains its test staff"): the training certificates (shared words) and the photo (no words; first place).
+    expect(byTestId(r, 'cp-ev-73')).toHaveLength(1);
+    expect(byTestId(r, 'cp-ev-74')).toHaveLength(1);
+    expect(texts(r)).toEqual(expect.arrayContaining(['EVIDENCE OF THIS CHECKPOINT', 'Mandatory', 'Not uploaded by unit', 'Desktop: not verified', 'Uploaded by unit']));
+    expect(byTestId(r, 'cp-ev-74-not-verified')).toHaveLength(0);
+    // No desktop assessor's answer chip (the product owner, 2026-12-14).
+    expect(texts(r).some(x => /desktop assessor/i.test(x))).toBe(false);
+    await press(r, 'cp-answer-no');
+    await remark(r, 'Not trained');
+    await press(r, 'cp-save-next');
+    await press(r, 'cp-answer-yes');
+    expect(byTestId(r, 'cp-ev-73')).toHaveLength(0);
+    expect(byTestId(r, 'cp-ev-74')).toHaveLength(0);
+  });
+
+  it('the remarks box has the mic (2026-12-14)', async () => {
+    const app = await appWith(answer());
+    resetSpeechAvailabilityForTesting();
+    const device = zedDevice();
+    setZedDeviceForTesting({ ...device, isSpeechAvailable: () => true, recognizeSpeech: async () => null } as never);
+    const r = render(app);
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    await press(r, 'cp-answer-no');
+    expect(r.root.findAll(n => n.props.testID === 'cp-remark-voice' && typeof n.props.onPress === 'function')).not.toHaveLength(0);
+    setZedDeviceForTesting(device);
+    resetSpeechAvailabilityForTesting();
   });
 
   it('leaving a requirement with every checkpoint answered decides it; the checklist Submit then opens (2026-12-04)', async () => {

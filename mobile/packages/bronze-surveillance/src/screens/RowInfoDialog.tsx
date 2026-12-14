@@ -81,7 +81,7 @@ export function ProductDialog({
     <ZedDialog visible title="Add Product" onClose={onClose} testID="product-dialog">
       {nameCol ? (
         <>
-          <TextField label={nameCol.label} value={name} onChange={setName} error={errors.get('productName')} testID="product-name" />
+          <TextField label={nameCol.label} value={name} onChange={setName} error={errors.get('productName')} voice testID="product-name" />
           <FieldHelp text={nameCol.help} />
         </>
       ) : null}
@@ -164,7 +164,7 @@ export function RawMaterialDialog({
     <ZedDialog visible title="Add Raw Material" onClose={onClose} testID="raw-material-dialog">
       {nameCol ? (
         <>
-          <TextField label={nameCol.label} value={name} onChange={setName} error={errors.get('rawMaterialName')} testID="raw-name" />
+          <TextField label={nameCol.label} value={name} onChange={setName} error={errors.get('rawMaterialName')} voice testID="raw-name" />
           <FieldHelp text={nameCol.help} />
         </>
       ) : null}

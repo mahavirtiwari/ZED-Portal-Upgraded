@@ -954,7 +954,17 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Checkpoint: checkpoint card title (Main)
   "app.assessor.cpflow.checkpoint": "CHECKPOINT {{Number}}",
   // Checkpoint: evidence heading (Main)
-  "app.assessor.cpflow.evidence": "EVIDENCE",
+  "app.assessor.cpflow.evidence": "EVIDENCE OF THIS CHECKPOINT",
+  // Checkpoint: evidence chip, mandatory (Main)
+  "app.assessor.cpflow.ev.mandatory": "Mandatory",
+  // Checkpoint: evidence chip, the unit uploaded it (Main)
+  "app.assessor.cpflow.ev.uploaded": "Uploaded by unit",
+  // Checkpoint: evidence chip, the unit did not upload it (Main)
+  "app.assessor.cpflow.ev.notUploaded": "Not uploaded by unit",
+  // Checkpoint: evidence chip, the desktop assessor verified it (Main)
+  "app.assessor.cpflow.ev.verified": "Desktop: verified",
+  // Checkpoint: evidence chip, the desktop assessor did not verify it (Main)
+  "app.assessor.cpflow.ev.notVerified": "Desktop: not verified",
   // Checkpoint: evidence required for Yes (Main)
   "app.assessor.cpflow.evidenceRequired": "Required for Yes",
   // Checkpoint: evidence optional for Partial (Main)
@@ -972,7 +982,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Checkpoint: remarks heading (Main)
   "app.assessor.cpflow.remarks": "REMARKS",
   // Checkpoint: remarks, type a point (Main)
-  "app.assessor.cpflow.remarksPlaceholder": "Type a point and tap Add",
+  "app.assessor.cpflow.remarksPlaceholder": "Type a point or tap the microphone",
   // Checkpoint: remarks, add the point (Main)
   "app.assessor.cpflow.addPoint": "Add",
   // Checkpoint: Previous button (Main)
@@ -981,8 +991,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.cpflow.saveNext": "Save and next",
   // Checkpoint: Submit requirement button (last checkpoint) (Main)
   "app.assessor.cpflow.submitRequirement": "Submit requirement",
-  // Checkpoint: the requirement's automatic result (Main)
-  "app.assessor.cpflow.result": "Requirement result (automatic)",
   // Checkpoint: result reason, every checkpoint Yes (Main)
   "app.assessor.cpflow.reason.allYes": "Every checkpoint was answered Yes",
   // Checkpoint: result reason, a checkpoint No (Main)

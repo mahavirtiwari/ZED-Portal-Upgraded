@@ -517,6 +517,8 @@ public sealed partial class ConsultancySAController(
             return;
         }
         if (checkpoints.Count == 0) return;
+        // 2026-12-14 (approved, option A): the evidences of a whole requirement are shown on their best-matching checkpoint.
+        var untied = await CheckpointAnswers.LoadUntiedEvidencesAsync(db, zedId, level, HandholdingCheckpoints.Master, log, ct);
         foreach (var r in parameters.SelectMany(p => p.requirements ?? []))
         {
             var plan = r.planRequirementId ?? r.id;
@@ -537,6 +539,13 @@ public sealed partial class ConsultancySAController(
                     review2Answer = c.Review2,
                 };
             }
+            var loose = untied.Where(e => e.RequirementRowId == plan).ToList();
+            var shown = (r.options ?? []).Where(o => o.checkpoint is not null && !string.IsNullOrWhiteSpace(o.code)).ToList();
+            if (loose.Count == 0 || shown.Count == 0) continue;
+            var codes = EvidenceCheckpointMatch.Assign(shown.Select(o => (Code: o.code!.Trim(), Text: o.label)).ToList(), loose.Select(e => e.EvidenceName).ToList());
+            for (var i = 0; i < loose.Count; i++)
+                shown.First(o => o.code!.Trim() == codes[i]).checkpoint!.evidences.Add(
+                    new HhCheckpointEvidenceInfo { name = loose[i].EvidenceName?.Trim(), mandatory = loose[i].Mandatory });
         }
     }
 
