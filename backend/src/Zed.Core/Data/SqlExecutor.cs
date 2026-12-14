@@ -330,8 +330,11 @@ public static class RowExtensions
         row.TryGetValue(column, out var v) && v is not null and not DBNull ? v.ToString() ?? "" : "";
 
     /// <summary>The unit's name as shown everywhere (2026-12-12): the plant name the MSME chose at registration
-    /// (<c>PUnitName</c>), or the Udyam enterprise name when the row has no plant name.</summary>
-    public static string UnitName(this IDictionary<string, object?> row) => UnitNames.Pick(row.Text("PUnitName"), row.Text("EnterpriseName"));
+    /// (<c>PUnitName</c>), or the Udyam enterprise name when the row has no plant name. 2026-12-14: the Consultancy portal's
+    /// SP_RA_GET_CERTIFICATE_DETAILS returns the enterprise name only as <c>EstablishmentName</c>, so that is the next fallback
+    /// (a blank plant name left the milestone report mail with no unit name).</summary>
+    public static string UnitName(this IDictionary<string, object?> row) => UnitNames.Pick(row.Text("PUnitName"),
+        string.IsNullOrWhiteSpace(row.Text("EnterpriseName")) ? row.Text("EstablishmentName") : row.Text("EnterpriseName"));
 }
 
 /// <summary>2026-12-12: a unit is named by the plant (unit) the MSME selected at registration, <c>dbo.Msme.PUnitName</c>,

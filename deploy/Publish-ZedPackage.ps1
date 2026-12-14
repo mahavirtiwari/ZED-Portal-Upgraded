@@ -16,6 +16,7 @@
                     packages: the newest 3 stay in -Output.
   The server's Deploy-Zed.ps1 / Update-ZedFromGit.ps1 find the release by the commit they install, download the zip,
   check its SHA-256 and that VERSION.txt names that commit, and build on the server only when any of that fails.
+  Runs one at a time per -Output folder (2026-12-14): a second run waits for the first to end (up to 2 hours).
   Needs Git, the .NET 10 SDK and Node.js 24 (as Build-ZedRelease.ps1). Windows PowerShell 5.1 or later.
 .PARAMETER Commit
   The commit to package (default: HEAD of this checkout). It must be pushed.
@@ -50,6 +51,22 @@ function Write-Step([string]$Text) { Write-Host ''; Write-Host "== $Text" -Foreg
 function Write-Ok([string]$Text) { Write-Host "   OK  $Text" -ForegroundColor Green }
 function Write-Note([string]$Text) { Write-Host "   $Text" }
 function Get-Seconds($Since) { [int]((Get-Date) - $Since).TotalSeconds }
+
+# 2026-12-14: one publish at a time per -Output folder (they share its _src checkout). A second run waits here for the
+# first to end, so no caller needs its own wait loop. The lock is a named mutex: Windows frees it when its process ends,
+# even after a crash (the next run then reads it as abandoned and goes on).
+$lockName = 'Global\ZedPublish-' + ([BitConverter]::ToString([System.Security.Cryptography.SHA256]::Create().ComputeHash(
+    [System.Text.Encoding]::UTF8.GetBytes(([System.IO.Path]::GetFullPath($Output)).TrimEnd('\').ToLowerInvariant()))) -replace '-', '').Substring(0, 16)
+$lock = New-Object System.Threading.Mutex($false, $lockName)
+$locked = $false
+try { $locked = $lock.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $locked = $true }
+if (-not $locked) {
+    Write-Host "Another publish into $Output is running: waiting for it to end (up to 2 hours)..." -ForegroundColor Yellow
+    try { $locked = $lock.WaitOne([TimeSpan]::FromHours(2)) } catch [System.Threading.AbandonedMutexException] { $locked = $true }
+    if (-not $locked) { throw "Another publish into $Output has been running for over 2 hours: check it, then run again." }
+    Write-Host "The other publish ended after $(Get-Seconds $started) s; going on." -ForegroundColor Yellow
+}
+try {
 
 # ---------------------------------------------------------------- 1. Checks
 Write-Step 'Checks'
@@ -172,3 +189,9 @@ Write-Ok "$([math]::Min($all.Count, $Keep)) pkg-* release(s) kept$(if ($old.Coun
 
 Write-Step "Done in $(Get-Seconds $started) s (build $buildSeconds s, upload $uploadSeconds s): release $tag, $([System.IO.Path]::GetFileName($zip))"
 Write-Note 'On the server: git pull, then .\deploy\Deploy-Zed.ps1 -IncludeJobs -SkipTests (it downloads this package).'
+
+}
+finally {
+    if ($locked) { $lock.ReleaseMutex() }
+    $lock.Dispose()
+}
