@@ -20,7 +20,7 @@ function obs(overrides: Partial<QoObservation> = {}): QoObservation {
     raisedBy: 'MASTER1S01', raisedByName: 'Ops One', round: 0, stage: 'Site', refType: 'Requirement', refId: '51', refLabel: '3.2 Process control',
     category: 'Conformance not justified', severity: 'Major', about: 'Lead', aboutUserId: 'SA1', aboutName: 'R Sharma', agencyId: 'AG1', agencyName: 'Acme',
     history: [{ kind: 'Raised', text: null, at: '2026-11-16T10:00:00', by: 'MASTER1S01', byName: 'Ops One' }], replyHours: null, closeHours: null, reopens: 0,
-    ...overrides,
+    followUps: 0, ...overrides,
   };
 }
 
@@ -129,7 +129,7 @@ describe('Quality observations (2026-11-16)', () => {
     await settle(f);
     expect(el.querySelector('[data-qo-form]')).toBeNull();
     expect(attention.refreshed).toBe(1);
-    expect(el.textContent).toContain('1 open');
+    expect(el.textContent).toContain('1 awaiting reply · 0 replied · 1 in all');
     expect(el.querySelector('[data-qo="101"]')!.textContent).toContain('About Lead assessor: R Sharma');
   });
 
@@ -298,6 +298,123 @@ describe('Quality observations (2026-11-16)', () => {
     expect([...sections.querySelectorAll('option')].map((o) => o.textContent!.trim())).toEqual(['Basic information', 'ESG compliance']);
   });
 
+  it('sends follow-ups or closes from the side panel, the thread open and each follow-up numbered (2026-12-14)', async () => {
+    const f = TestBed.createComponent(DrawerHost);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    const replied = obs({
+      status: 'Responded', replyHours: 3,
+      history: [
+        { kind: 'Raised', text: null, at: '2026-12-07T10:00:00', by: 'MASTER1S01', byName: 'Ops One' },
+        { kind: 'Responded', text: 'Checked.', at: '2026-12-07T13:00:00', by: 'AG1', byName: 'Acme' },
+      ],
+    });
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [replied, obs({ id: 102 })] }));
+    await settle(f);
+    el.querySelector<HTMLButtonElement>('[data-qo-open]')!.click();
+    await settle(f);
+    const drawer = () => el.querySelector('[data-drawer="qo-drawer"]')!;
+    const text = (e: Element | null) => e!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(text(drawer().querySelector('[data-qo-counts]'))).toBe('1 awaiting reply · 1 replied · 2 in all');
+    const card = () => drawer().querySelector('[data-qo="101"]')!;
+    expect(text(card().querySelector('[data-qo-state]'))).toBe('Replied');
+    // The thread shows open in the panel, the agency's reply in it.
+    expect(text(card().querySelector('[data-qo-history]'))).toContain('Agency replied');
+    expect(text(card().querySelector('[data-qo-history]'))).toContain('Checked.');
+    expect(text(card().querySelector('[data-qo-wait]'))).toContain('The agency has replied');
+    // "Send follow-up" needs the text; Close does not.
+    const follow = () => card().querySelector<HTMLButtonElement>('[data-qo-follow]')!;
+    expect(follow().disabled).toBe(true);
+    expect(card().querySelector<HTMLButtonElement>('[data-qo-close]')!.disabled).toBe(false);
+    const box = card().querySelector<HTMLTextAreaElement>('[data-qo-decide] textarea')!;
+    box.value = 'Which evidence? Please name the documents.';
+    box.dispatchEvent(new Event('input'));
+    await settle(f);
+    follow().click();
+    await settle(f);
+    const sent = http.expectOne(`${API}/items/101/follow-up`);
+    expect(sent.request.body).toEqual({ text: 'Which evidence? Please name the documents.' });
+    sent.flush({ message: 'Follow-up sent. The agency has been mailed.' });
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({
+      items: [obs({ ...replied, status: 'Open', followUps: 1, history: [...replied.history,
+        { kind: 'FollowUp', text: 'Which evidence? Please name the documents.', at: '2026-12-08T10:00:00', by: 'MASTER1S01', byName: 'Ops One' }] }), obs({ id: 102 })],
+    }));
+    await settle(f);
+    // It stays open, waiting for the agency again; the next one is follow-up 2.
+    expect(text(drawer().querySelector('[data-qo-counts]'))).toBe('2 awaiting reply · 0 replied · 2 in all');
+    expect(text(card().querySelector('[data-qo-state]'))).toBe('Follow-up 1 · awaiting reply');
+    expect(text(card().querySelector('[data-qo-history]'))).toContain('Follow-up 1');
+    expect(text(follow())).toBe('Send follow-up 2');
+    expect(text(card().querySelector('[data-qo-wait]'))).toContain('Waiting for a reply from the agency');
+    expect(attention.refreshed).toBe(1);
+    // Close, with the text as the closing remark.
+    const box2 = card().querySelector<HTMLTextAreaElement>('[data-qo-decide] textarea')!;
+    box2.value = 'Fine now.';
+    box2.dispatchEvent(new Event('input'));
+    await settle(f);
+    card().querySelector<HTMLButtonElement>('[data-qo-close]')!.click();
+    await settle(f);
+    const close = http.expectOne(`${API}/items/101/close`);
+    expect(close.request.body).toEqual({ text: 'Fine now.' });
+    close.flush({ message: 'Observation closed.' });
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [obs({ ...replied, status: 'Closed', followUps: 1 }), obs({ id: 102 })] }));
+    await settle(f);
+    expect(card().querySelector('[data-qo-decide]')).toBeNull();
+  });
+
+  it('lists what waits on the login first and the closed ones last, folded (2026-12-14: many observations on a case)', async () => {
+    const items = [obs({ id: 103, status: 'Closed', history: [...obs().history, { kind: 'Closed', text: null, at: '2026-12-08T10:00:00', by: 'M', byName: 'M' }] }),
+      obs({ id: 102 }), obs({ id: 101, status: 'Responded' })];
+    const f = TestBed.createComponent(Host);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items }));
+    await settle(f);
+    const order = () => [...el.querySelectorAll('[data-qo]')].map((e) => e.getAttribute('data-qo'));
+    expect(order()).toEqual(['101', '102', '103']);   // the ZED team: replied first
+    f.destroy();
+    role.set(2);
+    const g = TestBed.createComponent(Host);
+    await settle(g);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: true, items }));
+    await settle(g);
+    expect([...g.nativeElement.querySelectorAll('[data-qo]')].map((e: Element) => e.getAttribute('data-qo'))).toEqual(['102', '101', '103']);   // the agency: awaiting its reply first
+  });
+
+  it('closes the ticked observations together and keeps the others open (2026-12-14)', async () => {
+    const f = TestBed.createComponent(Host);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [obs({ id: 101 }), obs({ id: 102, status: 'Responded' }), obs({ id: 103 }), obs({ id: 104, status: 'Closed' })] }));
+    await settle(f);
+    const pick = (id: number) => el.querySelector<HTMLInputElement>(`[data-qo="${id}"] .qo-pick`);
+    expect(pick(104)).toBeNull();   // a closed one has no tick box
+    expect(el.querySelector('[data-qo-select-all]')!.textContent!.trim()).toBe('Select all open (3)');
+    pick(101)!.click();
+    pick(102)!.click();
+    await settle(f);
+    expect(el.querySelector('[data-qo-select] b')!.textContent!.trim()).toBe('2 selected');
+    const note = el.querySelector<HTMLInputElement>('[data-qo-select] input[type="text"]')!;
+    note.value = 'Accepted in review.';
+    note.dispatchEvent(new Event('input'));
+    await settle(f);
+    el.querySelector<HTMLButtonElement>('[data-qo-close-selected]')!.click();
+    await settle(f);
+    const first = http.expectOne(`${API}/items/101/close`);
+    expect(first.request.body).toEqual({ text: 'Accepted in review.' });
+    first.flush({ message: 'Observation closed.' });
+    await settle(f);
+    http.expectOne(`${API}/items/102/close`).flush({ message: 'Observation closed.' });
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [obs({ id: 101, status: 'Closed' }), obs({ id: 102, status: 'Closed' }), obs({ id: 103 }), obs({ id: 104, status: 'Closed' })] }));
+    await settle(f);
+    // 103 stays open; with one open left there is nothing to tick.
+    expect(el.querySelector('[data-qo-select]')).toBeNull();
+    expect(el.querySelector('[data-qo="103"] [data-qo-decide]')).not.toBeNull();
+  });
+
   it('keeps Reopen disabled until the reason is typed', async () => {
     const f = TestBed.createComponent(Host);
     const el: HTMLElement = f.nativeElement;
@@ -333,7 +450,7 @@ describe('Quality observations (2026-11-16)', () => {
     expect(el.querySelectorAll('[data-qo]').length).toBe(1);
     expect(el.querySelector('[data-qo="101"]')).not.toBeNull();
     const on = el.querySelector('.cf-chip.on')!;
-    expect(on.textContent!.replace(/\s+/g, ' ').trim()).toBe('Open 1');
+    expect(on.textContent!.replace(/\s+/g, ' ').trim()).toBe('Awaiting reply 1');
   });
 
   it('asks for nothing when the login cannot see observations (an MSME)', async () => {

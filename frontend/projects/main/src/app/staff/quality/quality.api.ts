@@ -9,7 +9,8 @@ import { t } from '../../content/page-text';
 export type QoStatus = 'Open' | 'Responded' | 'Closed';
 
 export interface QoStep {
-  kind: 'Raised' | 'Responded' | 'Closed' | 'Reopened';
+  /** 2026-12-14: 'FollowUp', the ZED team's follow-up (the observation waits for the agency's reply again). */
+  kind: 'Raised' | 'Responded' | 'FollowUp' | 'Closed' | 'Reopened';
   text: string | null;
   at: string | null;
   by: string | null;
@@ -41,6 +42,8 @@ export interface QoObservation {
   replyHours: number | null;
   closeHours: number | null;
   reopens: number;
+  /** 2026-12-14: the ZED team's follow-ups so far. */
+  followUps: number;
 }
 
 export interface QoUnitView {
@@ -190,6 +193,11 @@ export class QualityApi {
     return this.http.post<MessageResponse>(`${API}/items/${id}/close`, { text });
   }
 
+  /** 2026-12-14: a follow-up (no reply, or the reply is not enough); the observation stays open, waiting for the agency again. */
+  followUp(id: number, text: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${API}/items/${id}/follow-up`, { text });
+  }
+
   reopen(id: number, text: string): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${API}/items/${id}/reopen`, { text });
   }
@@ -285,6 +293,19 @@ export function stepLabel(kind: QoStep['kind'] | string): string {
     case 'Responded': return t('staff.quality.step.responded.label', 'Responded');
     case 'Closed': return t('staff.quality.step.closed.label', 'Closed');
     case 'Reopened': return t('staff.quality.step.reopened.label', 'Reopened');
+    case 'FollowUp': return t('staff.quality.step.followUp.label', 'Follow-up');
     default: return kind;
   }
+}
+
+/**
+ * 2026-12-14 (the user: follow-ups on observations): where an observation stands, as its chip shows it: waiting for the agency's
+ * (or consultant organisation's) reply, after which follow-up; replied (the ZED team closes it or follows up); closed.
+ */
+export function stateLabel(o: Pick<QoObservation, 'status' | 'followUps'>): string {
+  if (o.status === 'Closed') return statusLabel('Closed');
+  if (o.status === 'Responded') return statusLabel('Responded');
+  return o.followUps > 0
+    ? t('staff.quality.state.followUp.label', 'Follow-up {count} · awaiting reply', { count: o.followUps })
+    : t('staff.quality.state.awaiting.label', 'Awaiting reply');
 }

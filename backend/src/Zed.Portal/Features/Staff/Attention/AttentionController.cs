@@ -47,6 +47,13 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
     public const string QualityOpenSql =
         "SELECT ZedId, Certification FROM dbo.AssessorComments WHERE AssessmentType = 'QualityObs' AND QoStatus = 'Open';";
 
+    /// <summary>
+    /// 2026-12-14 (follow-ups on quality observations): the ones the agency has replied to, waiting for the ZED team to close them or send
+    /// a follow-up (the Master Admin's list, filtered by its scope).
+    /// </summary>
+    public const string QualityRepliedSql =
+        "SELECT ZedId, Certification FROM dbo.AssessorComments WHERE AssessmentType = 'QualityObs' AND QoStatus = 'Responded';";
+
     /// <summary>The open quality observations about one agency (its list: QoAgencyId = the agency).</summary>
     public const string QualityOpenForAgencySql =
         "SELECT COUNT(*) FROM dbo.AssessorComments WHERE AssessmentType = 'QualityObs' AND QoStatus = 'Open' AND QoAgencyId = @UserId;";
@@ -135,6 +142,11 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
             await db.QuerySqlAsync<UnitRow>(QualityOpenSql, null, ct), r => r.ZedId, r => r.Certification, ct));
         if (open is not null)
             items.Add(new Item("quality-open", "Quality observations open", open.Count, Quality, Query("status", "Open"), "info", "chat"));
+        // 2026-12-14: the replied ones wait for the ZED team (close or follow up); shown only when there are some.
+        var replied = await Try("quality-replied", async () => await ScopeFilter.ApplyAsync(HttpContext,
+            await db.QuerySqlAsync<UnitRow>(QualityRepliedSql, null, ct), r => r.ZedId, r => r.Certification, ct));
+        if (replied is { Count: > 0 })
+            items.Add(new Item("quality-replied", "Quality observations replied: close or follow up", replied.Count, Quality, Query("status", "Responded"), "warn", "chat"));
     }
 
     private const string SchemeApplications = "/staff/schemes-verify/applications";

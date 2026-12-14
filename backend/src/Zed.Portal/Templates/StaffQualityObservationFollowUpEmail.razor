@@ -1,0 +1,38 @@
+@* 2026-12-14 (the user: "Suppose we have not received any reply from the agency… There could be two, three follow-ups also"):
+   the mail to the agency (or the consultant organisation) when the ZED team sends a follow-up on a quality observation
+   (no reply yet, or the reply was not enough). The observation stays open and waits for a new reply. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @AgencyName,</p>
+    <p style="font-size: 13px; margin-bottom: 0;">The ZED team has sent follow-up @FollowUpNumber on the <b>@Severity</b> quality observation (@Category) on the @Level @What of <b>@ZedId</b>@(string.IsNullOrWhiteSpace(About) ? "" : ", about " + About):</p>
+    <blockquote style="font-size: 13px; white-space: pre-line; margin: 12px 0; padding: 8px 12px; border-left: 3px solid #d97706; background: #fdf8ef;">@FollowUp</blockquote>
+    <p style="font-size: 13px; margin-bottom: 0;">The observation raised:</p>
+    <blockquote style="font-size: 13px; white-space: pre-line; margin: 12px 0; padding: 8px 12px; border-left: 3px solid #cfdcdc; background: #f6f9f9;">@Observation</blockquote>
+    @if (!string.IsNullOrWhiteSpace(LastReply))
+    {
+        <p style="font-size: 13px; margin-bottom: 0;">Your last reply:</p>
+        <blockquote style="font-size: 13px; white-space: pre-line; margin: 12px 0; padding: 8px 12px; border-left: 3px solid #cfdcdc; background: #f6f9f9;">@LastReply</blockquote>
+    }
+    <p style="font-size: 13px; margin-bottom: 0;">@ReplyNote</p>
+    <p style="font-size: 13px; margin-bottom: 0px;">Regards,</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter] public string AgencyName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    /// <summary>assessment, surveillance or handholding (current milestone).</summary>
+    [Parameter] public string What { get; set; } = "";
+    [Parameter] public string Severity { get; set; } = "";
+    [Parameter] public string Category { get; set; } = "";
+    [Parameter] public string? About { get; set; }
+    /// <summary>1 for the first follow-up, 2 for the second…</summary>
+    [Parameter] public string FollowUpNumber { get; set; } = "";
+    [Parameter] public string FollowUp { get; set; } = "";
+    /// <summary>The observation as raised.</summary>
+    [Parameter] public string Observation { get; set; } = "";
+    /// <summary>The agency's last reply (empty when it has not replied yet).</summary>
+    [Parameter] public string? LastReply { get; set; }
+    [Parameter] public string ReplyNote { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

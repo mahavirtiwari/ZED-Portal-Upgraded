@@ -8,7 +8,7 @@ import { TextPipe } from '../../content/page-text';
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-00's order for a Master Admin: allotment, overdue NC
  * closures, open quality observations, re-allotment; any other item keeps the server's order after these.
  */
-const ORDER = ['allot', 'nc-overdue', 'quality-open', 'reallot'];
+const ORDER = ['allot', 'nc-overdue', 'quality-open', 'quality-replied', 'reallot'];
 
 /** The tile icons (AttentionItem.icon), as stroke paths on a 24 grid. */
 const ICONS: Record<string, string> = {

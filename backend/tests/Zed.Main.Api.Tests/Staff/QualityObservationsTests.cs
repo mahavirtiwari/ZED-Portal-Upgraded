@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Zed.Core.Http;
 using Zed.Portal.Features.Staff.Assessment;
 using Zed.Portal.Features.Staff.Quality;
 using Zed.TestSupport;
@@ -91,6 +92,78 @@ public sealed class QualityObservationsTests : IDisposable
         Assert.Equal("Please write why it is reopened.", await (await master.PostAsJsonAsync($"{Base}/items/{obs.Id}/reopen", new { text = "" })).ProblemTitle());
         var steps = _rows.OfType<QualityObservations.Row>().Where(x => x.QoParentId == obs.Id).Select(x => x.QoStatus).ToList();
         Assert.Equal(["Raised", "Responded", "Closed"], steps);
+    }
+
+    private void SetStatus(QualityObservations.Row row, string status) =>
+        typeof(QualityObservations.Row).GetProperty(nameof(QualityObservations.Row.QoStatus))!.SetValue(row, status);   // as the UPDATE did
+
+    [Fact]
+    public async Task Follow_ups_keep_the_observation_open_until_the_master_admin_closes_it()
+    {
+        // 2026-12-14 (the user: no reply, or the reply is not enough: "There could be two, three follow-ups also, and maybe it will remain open").
+        _host.Sql.Executes[QualityObservations.StatusSql] = (_, args) =>
+        {
+            SetStatus(Obs(long.Parse(FakeSql.Arg(args, "Id")!)), FakeSql.Arg(args, "Status")!);
+            return 1;
+        };
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { category = "Evidence not checked properly", about = "Desktop", text = "1.1 Trial." }))
+            .EnsureSuccessStatusCode();
+        var obs = _rows.OfType<QualityObservations.Row>().Single(x => x.AssessmentType == QualityObservations.ObservationType);
+        _host.Email.Sent.Clear();
+
+        // No reply yet: a follow-up (a reminder) is sent; a text is needed, and only the ZED team sends one.
+        Assert.Equal("Please write the follow-up.", await (await master.PostAsJsonAsync($"{Base}/items/{obs.Id}/follow-up", new { text = " " })).ProblemTitle());
+        Assert.Equal(HttpStatusCode.Forbidden, (await agency.PostAsJsonAsync($"{Base}/items/{obs.Id}/follow-up", new { text = "x" })).StatusCode);
+        var r = await master.PostAsJsonAsync($"{Base}/items/{obs.Id}/follow-up", new { text = "No reply yet. Please reply by Monday." });
+        r.EnsureSuccessStatusCode();
+        Assert.Equal("Follow-up sent. The agency has been mailed.", (await r.Content.ReadFromJsonAsync<MessageResponse>())!.Message);
+        Assert.Equal("Open", obs.QoStatus);
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal(("agency1@zed.test", "Follow-up 1: ZED quality observation (Major) - ZEDMSME000001 Silver"), (mail.To, mail.Subject));
+        Assert.Contains("follow-up 1", mail.HtmlBody);
+        Assert.Contains("No reply yet. Please reply by Monday.", mail.HtmlBody);
+        Assert.Contains("1.1 Trial.", mail.HtmlBody);
+        Assert.DoesNotContain("Your last reply", mail.HtmlBody);
+
+        // The agency replies; the reply is not enough: follow-up 2 quotes it, and the observation waits for the agency again.
+        (await agency.PostAsJsonAsync($"{Base}/items/{obs.Id}/respond", new { text = "Checked." })).EnsureSuccessStatusCode();
+        Assert.Equal("Responded", obs.QoStatus);
+        (await master.PostAsJsonAsync($"{Base}/items/{obs.Id}/follow-up", new { text = "Which evidence? Please name the documents." })).EnsureSuccessStatusCode();
+        Assert.Equal("Open", obs.QoStatus);
+        mail = _host.Email.Sent.Last();
+        Assert.StartsWith("Follow-up 2:", mail.Subject);
+        Assert.Contains("Your last reply", mail.HtmlBody);
+        Assert.Contains("Checked.", mail.HtmlBody);
+        // A major one holds the agency's final submit again.
+        Assert.Contains(_host.Sql.Calls, c => c.Name.StartsWith("INSERT INTO dbo.MsmeHistory", StringComparison.Ordinal)
+            && FakeSql.Arg(c.Args, "Descrip")!.Contains("follow-up 2", StringComparison.Ordinal));
+
+        (await agency.PostAsJsonAsync($"{Base}/items/{obs.Id}/respond", new { text = "Quality policy photo and training record." })).EnsureSuccessStatusCode();
+        (await master.PostAsJsonAsync($"{Base}/items/{obs.Id}/close", new { text = "Fine now." })).EnsureSuccessStatusCode();
+        Assert.Equal("Closed", obs.QoStatus);
+        Assert.Equal("This observation is closed. Reopen it first.",
+            await (await master.PostAsJsonAsync($"{Base}/items/{obs.Id}/follow-up", new { text = "x" })).ProblemTitle());
+
+        // The thread keeps every round, with the count of follow-ups.
+        var view = (await agency.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
+        var item = view.Items.Single();
+        Assert.Equal(["Raised", "FollowUp", "Responded", "FollowUp", "Responded", "Closed"], item.History.Select(h => h.Kind));
+        Assert.Equal(2, item.FollowUps);
+        Assert.Equal("Which evidence? Please name the documents.", item.History[3].Text);
+    }
+
+    [Fact]
+    public async Task The_raise_mail_is_an_email_template()
+    {
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { category = "Conduct", about = "Lead", text = "Late." })).EnsureSuccessStatusCode();
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("ZED quality observation (Critical) - ZEDMSME000001 Silver", mail.Subject);
+        Assert.Contains("Dear Acme Assessors", mail.HtmlBody);
+        Assert.Contains("Late.", mail.HtmlBody);
+        Assert.Contains("The final submit of this assessment waits for your reply.", mail.HtmlBody);
     }
 
     [Fact]

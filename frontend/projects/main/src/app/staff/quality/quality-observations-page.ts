@@ -107,7 +107,7 @@ export class QualityObservationsPage {
     const by = (s: QoStatus) => this.items().filter((o) => o.status === s).length;
     return [
       { key: '', label: t('staff.quality.chip.all', 'All'), count: this.items().length },
-      { key: 'Open', label: t('staff.quality.chip.open', 'Open'), count: by('Open') },
+      { key: 'Open', label: t('staff.quality.chip.awaiting', 'Awaiting reply'), count: by('Open') },
       { key: 'Responded', label: t('staff.quality.chip.replied', 'Replied'), count: by('Responded') },
       { key: 'Closed', label: t('staff.quality.chip.closed', 'Closed'), count: by('Closed') },
     ];

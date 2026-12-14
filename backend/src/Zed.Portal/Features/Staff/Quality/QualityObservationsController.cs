@@ -1,11 +1,12 @@
-using System.Net;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Zed.Core.Data;
 using Zed.Core.Email;
 using Zed.Core.Http;
 using Zed.Core.Security;
 using Zed.Portal.Features.Staff.Assessment;
 using Zed.Portal.Features.Staff.Users;
+using Zed.Portal.Templates;
 
 namespace Zed.Portal.Features.Staff.Quality;
 
@@ -25,6 +26,8 @@ public sealed class QualityObservationsController(
     PortalHost host,
     IEmailSender email,
     IPortalSettings settings,
+    IHtmlTemplateRenderer templates,
+    IOptions<PortalOptions> portal,
     ILogger<QualityObservationsController> log) : StaffApiController
 {
     public sealed record UnitView(bool CanRaise, bool CanRespond, bool CanClose, IReadOnlyList<QualityObservations.Observation> Items)
@@ -116,7 +119,7 @@ public sealed class QualityObservationsController(
         await HistoryAsync(zedId, level!, $"Quality observation ({severity}, {category}) raised by {ByName}", ct);
         log.LogInformation("{By} raised quality observation {Id} ({Severity}) on {ZedId} {Level}", By, id, severity, zedId, level);
 
-        var mailed = await MailAgencyAsync(agencyId, zedId, level!, severity, category, refLabel, text, ct);
+        var mailed = await MailAgencyAsync(agencyId, zedId, level!, severity, category, refLabel, text, null, ct);
         return new MessageResponse(mailed ? $"Observation raised. The {(Milestones ? "consultant organisation" : "agency")} has been mailed." : "Observation raised.");
     }
 
@@ -137,6 +140,39 @@ public sealed class QualityObservationsController(
         await StepAsync(id, row.ZedId!, row.Certification!, QualityObservations.Responded, text, ct);
         await HistoryAsync(row.ZedId!, row.Certification!, $"{(Milestones ? "Consultant organisation" : "Agency")} replied to a quality observation ({ByName})", ct);
         return new MessageResponse("Reply sent.");
+    }
+
+    /// <summary>
+    /// 2026-12-14 (the user: no reply from the agency, or the reply is not enough: "There could be two, three follow-ups also, and maybe it
+    /// will remain open. In place of close"): the ZED team's follow-up. The observation stays (or goes back to) Open, waiting for the
+    /// agency's reply again, the follow-up is a step of its history, and the agency is mailed (Email Templates: Quality observation
+    /// follow-up). Any number of rounds; Close ends it.
+    /// </summary>
+    [HttpPost("items/{id:long}/follow-up")]
+    [StaffRoles(UserRole.MasterAdmin)]
+    public async Task<ActionResult<MessageResponse>> FollowUp(long id, TextRequest req, CancellationToken ct)
+    {
+        var (row, error) = await ObservationAsync(id, ct);
+        if (error is not null) return error;
+        if (!await ScopeFilter.AllowsAsync(HttpContext, row!.ZedId, row.Certification, ct)) return NotFound();
+        if (row.QoStatus == QualityObservations.Closed) return this.Problem400("This observation is closed. Reopen it first.");
+        var text = AssessmentInput.Text(req.Text);
+        if (text is null) return this.Problem400("Please write the follow-up.");
+        if (text.Length > QualityObservations.MaxText) return this.Problem400($"The follow-up can be up to {QualityObservations.MaxText} characters.");
+        var rows = await db.QuerySqlAsync<QualityObservations.Row>(QualityObservations.UnitSql, Args(row.ZedId!.Trim(), row.Certification!.Trim()), ct);
+        var steps = rows.Where(r => r.AssessmentType == QualityObservations.EventType && r.QoParentId == id).ToList();
+        var round = steps.Count(r => r.QoStatus == QualityObservations.FollowUp) + 1;
+        var lastReply = steps.Where(r => r.QoStatus == QualityObservations.Responded).OrderBy(r => r.At).ThenBy(r => r.Id).LastOrDefault()?.Text;
+
+        await db.ExecuteSqlAsync(QualityObservations.StatusSql, new { Id = id, Status = QualityObservations.Open }, ct);
+        await StepAsync(id, row.ZedId!, row.Certification!, QualityObservations.FollowUp, text, ct);
+        await HistoryAsync(row.ZedId!, row.Certification!, $"Quality observation follow-up {round} sent by {ByName}", ct);
+        log.LogInformation("{By} sent follow-up {Round} on quality observation {Id}", By, round, id);
+
+        var mailed = !string.IsNullOrWhiteSpace(row.QoAgencyId) && await MailAgencyAsync(row.QoAgencyId!.Trim(), row.ZedId!.Trim(), row.Certification!.Trim(),
+            row.QoSeverity ?? "", row.QoCategory ?? "", row.QoRefLabel, text, new FollowUpMail(round, row.Text ?? "", lastReply), ct);
+        var who = Milestones ? "consultant organisation" : "agency";
+        return new MessageResponse(mailed ? $"Follow-up sent. The {who} has been mailed." : "Follow-up sent.");
     }
 
     [HttpPost("items/{id:long}/close")]
@@ -302,24 +338,47 @@ public sealed class QualityObservationsController(
             .GroupBy(u => u.UserId!.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().UserName!.Trim(), StringComparer.OrdinalIgnoreCase);
     }
 
-    private async Task<bool> MailAgencyAsync(string agencyId, string zedId, string level, string severity, string category, string? about, string text, CancellationToken ct)
+    /// <summary>A follow-up mail's own parts: its number, the observation as raised and the agency's last reply.</summary>
+    private sealed record FollowUpMail(int Round, string Observation, string? LastReply);
+
+    /// <summary>
+    /// The agency's mail when an observation is raised, or (with <paramref name="followUp"/>) when a follow-up is sent; 2026-12-14 both
+    /// are Razor templates editable in Admin → Email Templates (the raise mail was built here).
+    /// </summary>
+    private async Task<bool> MailAgencyAsync(string agencyId, string zedId, string level, string severity, string category, string? about, string text,
+        FollowUpMail? followUp, CancellationToken ct)
     {
         try
         {
             var agency = (await db.QuerySqlAsync<QualityObservations.UserRow>(QualityObservations.NamesSql, new { Ids = new[] { agencyId } }, ct)).FirstOrDefault();
             if (agency?.Email?.Trim() is not { Length: > 0 } to) return false;
             var what = Milestones ? "handholding (current milestone)" : host.System == PortalSystem.Surveillance ? "surveillance" : "assessment";
-            var html =
-                $"<p>Dear {WebUtility.HtmlEncode(agency.UserName ?? "Agency")},</p>" +
-                $"<p>The ZED team has raised a <b>{WebUtility.HtmlEncode(severity)}</b> quality observation ({WebUtility.HtmlEncode(category)}) on the " +
-                $"{WebUtility.HtmlEncode(level)} {what} of <b>{WebUtility.HtmlEncode(zedId)}</b>" +
-                (string.IsNullOrWhiteSpace(about) ? "" : $", about {WebUtility.HtmlEncode(about)}") + ":</p>" +
-                $"<blockquote>{WebUtility.HtmlEncode(text).Replace("\n", "<br>", StringComparison.Ordinal)}</blockquote>" +
-                (QualityObservations.Blocking.Contains(severity)
-                    ? $"<p>Please reply on the portal (Quality observations). The final submit of this {(Milestones ? "milestone" : what)} waits for your reply.</p>"
-                    : "<p>Please reply on the portal (Quality observations).</p>") +
-                "<p>Regards,<br>ZED Team</p>";
-            await email.SendAsync(new EmailMessage(to, $"ZED quality observation ({severity}) - {zedId} {level}", html, EmailProfiles.Certification), ct);
+            var replyNote = QualityObservations.Blocking.Contains(severity)
+                ? $"Please reply on the portal (Quality observations). The final submit of this {(Milestones ? "milestone" : what)} waits for your reply."
+                : "Please reply on the portal (Quality observations).";
+            var values = new Dictionary<string, object?>
+            {
+                ["AgencyName"] = agency.UserName?.Trim() is { Length: > 0 } n ? n : Milestones ? "Consultant Organisation" : "Agency",
+                ["ZedId"] = zedId, ["Level"] = level, ["What"] = what, ["Severity"] = severity, ["Category"] = category, ["About"] = about,
+                ["ReplyNote"] = replyNote, ["PublicBaseUrl"] = portal.Value.PublicBaseUrl,
+            };
+            string html, subject;
+            if (followUp is null)
+            {
+                values["Text"] = text;
+                html = await templates.RenderAsync<StaffQualityObservationEmail>(values);
+                subject = $"ZED quality observation ({severity}) - {zedId} {level}";
+            }
+            else
+            {
+                values["FollowUp"] = text;
+                values["FollowUpNumber"] = followUp.Round.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                values["Observation"] = followUp.Observation;
+                values["LastReply"] = followUp.LastReply;
+                html = await templates.RenderAsync<StaffQualityObservationFollowUpEmail>(values);
+                subject = $"Follow-up {followUp.Round}: ZED quality observation ({severity}) - {zedId} {level}";
+            }
+            await email.SendAsync(new EmailMessage(to, subject, html, EmailProfiles.Certification), ct);
             return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

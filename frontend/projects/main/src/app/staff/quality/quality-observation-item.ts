@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
-import { QoObservation, QualityApi, aboutLabels, refText, severityLabel, statusLabel, stepLabel } from './quality.api';
+import { QoObservation, QualityApi, aboutLabels, refText, severityLabel, stateLabel, stepLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /**
@@ -17,16 +17,25 @@ import { TextPipe, t } from '../../content/page-text';
  * with a grey Reopen beside it.
  * 2026-12-10 (the user: "Please improve the design of the page", Quality observations): a softer card, the unit as a tag, the
  * observation's text in its own box and the actions under a divider.
+ * 2026-12-14 (the user: "Whenever we are clicking it is showing only Close. There is no follow-up… There could be two, three
+ * follow-ups also, and maybe it will remain open"): the ZED team writes once and chooses "Send follow-up" (it stays open and goes
+ * back to the agency, any number of rounds) or "Close observation"; the chip says where it stands (awaiting reply, follow-up n,
+ * replied, closed); in the side panel the thread shows open, each follow-up numbered.
  */
 @Component({
   selector: 'zed-qo-item',
   imports: [DatePipe, TextPipe],
   template: `
     @let o = item();
-    <article class="qo" [attr.data-qo]="o.id" [attr.data-status]="o.status">
+    <article class="qo" [attr.data-qo]="o.id" [attr.data-status]="o.status" [attr.data-follow]="o.followUps || null">
       <div class="qo-head">
+        @if (selectable()) {
+          <!-- 2026-12-14: ticked to close several together (the side panel's "Close selected"). -->
+          <input type="checkbox" class="form-check-input qo-pick" [checked]="selected()" (change)="toggled.emit()"
+            [attr.aria-label]="'Select observation {id} to close' | t: 'staff.quality.item.select.aria' : { id: o.id }" />
+        }
         <span class="qo-chip" [attr.data-sev]="o.severity">{{ severityLabel(o.severity) }}</span>
-        <span class="qo-status" [attr.data-status]="o.status">{{ statusLabel(o.status) }}</span>
+        <span class="qo-status" [attr.data-status]="o.status" [attr.data-follow]="o.followUps || null" data-qo-state>{{ stateLabel(o) }}</span>
       </div>
       <b class="qo-cat">{{ o.category }}</b>
       @if (showUnit()) { <div class="qo-unit">{{ o.zedId }} · {{ o.certification }}</div> }
@@ -46,7 +55,7 @@ import { TextPipe, t } from '../../content/page-text';
         <div class="qo-hbox">
         <ol class="qo-history" data-qo-history>
           @for (h of o.history; track $index) {
-            <li [attr.data-kind]="h.kind"><div class="qo-hline"><b>{{ stepLabel(h.kind) }}</b><span>{{ h.at | date: 'd MMM yyyy, h:mm a' }}</span><span>{{ h.byName || h.by }}</span></div>@if (h.text) { <div class="qo-htext">{{ h.text }}</div> }</li>
+            <li [attr.data-kind]="h.kind"><div class="qo-hline"><b>{{ stepTitle(o, $index) }}</b><span>{{ h.at | date: 'd MMM yyyy, h:mm a' }}</span><span>{{ h.byName || h.by }}</span></div>@if (h.text) { <div class="qo-htext">{{ h.text }}</div> }</li>
           }
         </ol>
         <div class="qo-times">
@@ -58,6 +67,7 @@ import { TextPipe, t } from '../../content/page-text';
           } @else {
             {{ 'Reply in {reply} · closed in {close}' | t: 'staff.quality.item.times.label' : { reply: hoursOf(o.replyHours), close: hoursOf(o.closeHours) } }}
           }
+          @if (o.followUps) { {{ '· follow-ups {count}' | t: 'staff.quality.item.followUps.label' : { count: o.followUps } }} }
           @if (o.reopens) { {{ '· reopened {count}×' | t: 'staff.quality.item.reopens.label' : { count: o.reopens } }} }
         </div>
         </div>
@@ -65,22 +75,39 @@ import { TextPipe, t } from '../../content/page-text';
       @if (canRespond() && o.status !== 'Closed') {
         <div class="qo-act">
           <textarea class="form-control" rows="2" maxlength="2000" [attr.aria-label]="'Reply to observation {id}' | t: 'staff.quality.item.reply.aria' : { id: o.id }"
-            [placeholder]="'Your reply' | t: 'staff.quality.item.reply.placeholder'"
+            [placeholder]="o.followUps ? ('Your reply to follow-up {count}' | t: 'staff.quality.item.replyFollowUp.placeholder' : { count: o.followUps })
+              : ('Your reply' | t: 'staff.quality.item.reply.placeholder')"
             [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
           <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() || !note().trim()" (click)="act(api.respond(o.id, note().trim()))">{{ 'Reply' | t: 'staff.quality.item.reply.button' }}</button>
         </div>
       }
-      @if (canClose()) {
+      @if (canClose() && o.status === 'Closed') {
         <div class="qo-act">
           <input type="text" class="form-control qo-note" maxlength="2000" [attr.aria-label]="'Note on observation {id}' | t: 'staff.quality.item.note.aria' : { id: o.id }"
-            [placeholder]="o.status === 'Closed' ? ('Why it is reopened' | t: 'staff.quality.item.reopen.placeholder') : ('Note (optional)' | t: 'staff.quality.item.note.placeholder')"
+            [placeholder]="'Why it is reopened' | t: 'staff.quality.item.reopen.placeholder'"
             [value]="note()" (input)="note.set($any($event.target).value)" />
           <!-- Reopen stays disabled until the reason is typed. -->
-          @if (o.status === 'Closed') {
-            <button type="button" class="btn btn-light btn-sm qo-reopen" [disabled]="busy() || !note().trim()" (click)="act(api.reopen(o.id, note().trim()))">{{ 'Reopen' | t: 'staff.quality.item.reopen.button' }}</button>
-          } @else {
-            <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy()" (click)="act(api.close(o.id, note().trim() || null))">{{ 'Close' | t: 'staff.quality.item.close.button' }}</button>
-          }
+          <button type="button" class="btn btn-light btn-sm qo-reopen" [disabled]="busy() || !note().trim()" (click)="act(api.reopen(o.id, note().trim()))">{{ 'Reopen' | t: 'staff.quality.item.reopen.button' }}</button>
+        </div>
+      } @else if (canClose()) {
+        <!-- 2026-12-14: one box, two ways: a follow-up keeps it open and asks for a reply again; Close ends it (the text its closing remark). -->
+        <div class="qo-act qo-decide" data-qo-decide>
+          <p class="qo-wait" data-qo-wait>{{ o.status === 'Responded'
+            ? (handholding ? ('The organisation has replied. Close the observation, or send a follow-up if the reply is not enough.' | t: 'staff.quality.item.decide.repliedCo.hint')
+              : ('The agency has replied. Close the observation, or send a follow-up if the reply is not enough.' | t: 'staff.quality.item.decide.replied.hint'))
+            : (handholding ? ('Waiting for a reply from the organisation. You can send a follow-up as a reminder, or close it.' | t: 'staff.quality.item.decide.waitingCo.hint')
+              : ('Waiting for a reply from the agency. You can send a follow-up as a reminder, or close it.' | t: 'staff.quality.item.decide.waiting.hint')) }}</p>
+          <textarea class="form-control" rows="2" maxlength="2000" [attr.aria-label]="'Follow-up or closing remark on observation {id}' | t: 'staff.quality.item.decide.aria' : { id: o.id }"
+            [placeholder]="'Write a follow-up, or a closing remark (optional for Close)' | t: 'staff.quality.item.decide.placeholder'"
+            [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+          <div class="qo-btns">
+            <button type="button" class="btn btn-primary btn-sm" data-qo-follow [disabled]="busy() || !note().trim()"
+              [title]="note().trim() ? '' : ('Write the follow-up first' | t: 'staff.quality.item.followUp.title')"
+              (click)="act(api.followUp(o.id, note().trim()))">{{ o.followUps
+                ? ('Send follow-up {count}' | t: 'staff.quality.item.followUpN.button' : { count: o.followUps + 1 })
+                : ('Send follow-up' | t: 'staff.quality.item.followUp.button') }}</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-qo-close [disabled]="busy()" (click)="act(api.close(o.id, note().trim() || null))">{{ 'Close observation' | t: 'staff.quality.item.closeObservation.button' }}</button>
+          </div>
         </div>
       }
       @if (error()) { <div class="alert alert-danger py-1 mt-2 mb-0" role="alert">{{ error() }}</div> }
@@ -90,6 +117,8 @@ import { TextPipe, t } from '../../content/page-text';
     .qo { border: 1px solid #dde7e8; border-left: 4px solid #d97706; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #fff; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.05); }
     .qo[data-status='Responded'] { border-left-color: var(--zt-mid2, #2a8a8c); }
     .qo[data-status='Closed'] { border-left-color: #2e9e57; }
+    .qo[data-status='Open'][data-follow] { border-left-color: #b45309; }
+    .qo-pick { width: 18px; height: 18px; margin: 0; cursor: pointer; }
     .qo-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .qo-chip { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px; background: #eef2f2; color: #3f4754; }
     .qo-chip[data-sev='Minor'] { background: #e6f2f3; color: var(--zt-dark, #1f5c61); }
@@ -100,6 +129,7 @@ import { TextPipe, t } from '../../content/page-text';
       background: #fdf3e1; color: #8a5a00; }
     .qo-status[data-status='Responded'] { background: #e6f2f3; color: var(--zt-dark, #1f5c61); }
     .qo-status[data-status='Closed'] { background: #e3f4e8; color: #1e7d43; }
+    .qo-status[data-status='Open'][data-follow] { background: #fde7d3; color: #8a3b00; }
     .qo-unit { display: inline-block; font-size: 12px; color: var(--zt-dark, #1f5c61); font-weight: 700; margin-top: 6px; padding: 1px 8px; border-radius: 6px; background: #eef6f6; }
     .qo-ref { font-size: 13px; font-weight: 600; color: #24393b; margin-top: 6px; overflow-wrap: anywhere; }
     .qo-meta { font-size: 12.5px; color: #5f6f70; margin-top: 2px; }
@@ -111,7 +141,9 @@ import { TextPipe, t } from '../../content/page-text';
     .qo-history li::before { content: ''; position: absolute; left: 3px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--zt-mid2, #2a8a8c); }
     .qo-history li:not(:last-child)::after { content: ''; position: absolute; left: 7px; top: 16px; bottom: 0; width: 1px; background: #cfdcdc; }
     .qo-history li[data-kind='Closed']::before { background: #2e9e57; }
-    .qo-history li[data-kind='Reopened']::before { background: #d97706; }
+    .qo-history li[data-kind='Reopened']::before, .qo-history li[data-kind='FollowUp']::before { background: #d97706; }
+    .qo-history li[data-kind='Responded'] .qo-htext { padding: 6px 10px; border-radius: 8px; background: #fff; border: 1px solid #e3eaea; }
+    .qo-history li[data-kind='FollowUp'] .qo-htext { padding: 6px 10px; border-radius: 8px; background: #fdf8ef; border: 1px solid #f3e3c4; }
     .qo-hline { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
     .qo-hline b { color: #17373b; }
     .qo-hline span { color: #5f6f70; }
@@ -123,15 +155,17 @@ import { TextPipe, t } from '../../content/page-text';
     .qo-act .qo-reopen { min-width: 80px; height: 34px; background: #e3e9e9; border-color: #e3e9e9; color: #17373b; }
     .qo-act .btn-sm { height: 34px; padding: 0 14px; }
     .qo-act .btn { border-radius: 8px; font-weight: 600; white-space: nowrap; }
+    .qo-decide { flex-direction: column; align-items: stretch; }
+    .qo-wait { margin: 0; font-size: 12.5px; color: #5f6f70; }
+    .qo-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   `,
 })
-export class QualityObservationItem {
+export class QualityObservationItem implements OnInit {
   protected readonly api = inject(QualityApi);
   private readonly system = inject(ASSESSMENT_SYSTEM);
   protected readonly handholding = this.system === 'consultancy';
   protected readonly severityLabel = severityLabel;
-  protected readonly statusLabel = statusLabel;
-  protected readonly stepLabel = stepLabel;
+  protected readonly stateLabel = stateLabel;
   protected readonly refText = refText;
 
   readonly item = input.required<QoObservation>();
@@ -139,13 +173,35 @@ export class QualityObservationItem {
   readonly canClose = input(false);
   /** On the list page: the unit's ZED ID and level. */
   readonly showUnit = input(false);
-  /** After a reply / close / reopen: the message (the owner reloads). */
+  /** 2026-12-14: the thread shows open (the side panel); the list page keeps it folded. */
+  readonly expanded = input(false);
+  /** 2026-12-14: a tick box to close several together (the side panel, the ZED team, open ones). */
+  readonly selectable = input(false);
+  readonly selected = input(false);
+  readonly toggled = output<void>();
+  /** After a reply / follow-up / close / reopen: the message (the owner reloads). */
   readonly changed = output<string>();
 
   protected readonly open = signal(false);
   protected readonly note = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+
+  ngOnInit(): void {
+    if (this.expanded() && this.item().history.length > 1) this.open.set(true);
+  }
+
+  /** A step as its line shows it; the follow-ups numbered ("Follow-up 2"). */
+  protected stepTitle(o: QoObservation, index: number): string {
+    const h = o.history[index];
+    if (h.kind === 'FollowUp') {
+      const n = o.history.slice(0, index + 1).filter((s) => s.kind === 'FollowUp').length;
+      return t('staff.quality.step.followUpN.label', 'Follow-up {count}', { count: n });
+    }
+    if (h.kind === 'Responded')
+      return this.handholding ? t('staff.quality.step.repliedCo.label', 'Organisation replied') : t('staff.quality.step.replied.label', 'Agency replied');
+    return stepLabel(h.kind);
+  }
 
   protected aboutLabel(o: QoObservation): string {
     return (o.about && aboutLabels(this.system)[o.about]) || t('staff.quality.item.aboutAssessment.label', 'the assessment');

@@ -161,6 +161,19 @@ public sealed class AttentionTests : IDisposable
     }
 
     [Fact]
+    public async Task Replied_observations_wait_for_the_master_admins_close_or_follow_up()
+    {
+        // 2026-12-14: the agency replied; the ZED team closes them or sends a follow-up (shown only when there are some).
+        _host.Sql.Queries[AttentionController.QualityRepliedSql] = _ => [new { ZedId = "ZEDM1", Certification = "Bronze" }, new { ZedId = "ZEDM3", Certification = "Gold" }];
+        var body = await Attention("MASTER1");
+        var items = Items(body);
+        Assert.Equal(["allot", "reallot", "nc-overdue", "quality-open", "quality-replied"], items.Keys);
+        Assert.Equal(2, Count(body, "quality-replied"));
+        Assert.Equal("Responded", items["quality-replied"].GetProperty("query").GetProperty("status").GetString());
+        Assert.Equal("/staff/quality-observations", items["quality-replied"].GetProperty("link").GetString());
+    }
+
+    [Fact]
     public async Task A_scoped_master_admin_counts_only_its_units_and_levels()
     {
         // MASTER1 limited to Manufacturing, Bronze and Silver, in Uttar Pradesh: ZEDM1 and ZEDM3 are its units.

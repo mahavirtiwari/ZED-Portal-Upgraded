@@ -1,0 +1,27 @@
+@* 2026-12-14 (the user: follow-ups on quality observations, a template per step): the mail to the agency (or, on the consultancy
+   portal, the consultant organisation) when the ZED team raises a quality observation. It was built in code
+   (QualityObservationsController); now it is editable in Admin → Email Templates, as the follow-up mail is. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @AgencyName,</p>
+    <p style="font-size: 13px; margin-bottom: 0;">The ZED team has raised a <b>@Severity</b> quality observation (@Category) on the @Level @What of <b>@ZedId</b>@(string.IsNullOrWhiteSpace(About) ? "" : ", about " + About):</p>
+    <blockquote style="font-size: 13px; white-space: pre-line; margin: 12px 0; padding: 8px 12px; border-left: 3px solid #cfdcdc; background: #f6f9f9;">@Text</blockquote>
+    <p style="font-size: 13px; margin-bottom: 0;">@ReplyNote</p>
+    <p style="font-size: 13px; margin-bottom: 0px;">Regards,</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter] public string AgencyName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    /// <summary>assessment, surveillance or handholding (current milestone).</summary>
+    [Parameter] public string What { get; set; } = "";
+    [Parameter] public string Severity { get; set; } = "";
+    [Parameter] public string Category { get; set; } = "";
+    /// <summary>What on the case it is about (a parameter, a section), if not the whole case.</summary>
+    [Parameter] public string? About { get; set; }
+    [Parameter] public string Text { get; set; } = "";
+    /// <summary>Where to reply, and for a major / critical one that the final submit waits for the reply.</summary>
+    [Parameter] public string ReplyNote { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

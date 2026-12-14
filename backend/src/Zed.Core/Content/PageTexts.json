@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12633,
+  "count": 12659,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -116368,8 +116368,8 @@
       ]
     },
     {
-      "key": "staff.quality.chip.closed",
-      "standard": "Closed",
+      "key": "staff.quality.chip.awaiting",
+      "standard": "Awaiting reply",
       "kind": "label",
       "portal": "staff",
       "page": "quality",
@@ -116380,8 +116380,8 @@
       ]
     },
     {
-      "key": "staff.quality.chip.open",
-      "standard": "Open",
+      "key": "staff.quality.chip.closed",
+      "standard": "Closed",
       "kind": "label",
       "portal": "staff",
       "page": "quality",
@@ -116637,8 +116637,8 @@
       ]
     },
     {
-      "key": "staff.quality.item.close.button",
-      "standard": "Close",
+      "key": "staff.quality.item.closeObservation.button",
+      "standard": "Close observation",
       "kind": "button",
       "portal": "staff",
       "page": "quality",
@@ -116657,6 +116657,132 @@
       "pageName": "Quality",
       "placeholders": [
         "close"
+      ],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.decide.aria",
+      "standard": "Follow-up or closing remark on observation {id}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "id"
+      ],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.decide.placeholder",
+      "standard": "Write a follow-up, or a closing remark (optional for Close)",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.decide.replied.hint",
+      "standard": "The agency has replied. Close the observation, or send a follow-up if the reply is not enough.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.decide.repliedCo.hint",
+      "standard": "The organisation has replied. Close the observation, or send a follow-up if the reply is not enough.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.decide.waiting.hint",
+      "standard": "Waiting for a reply from the agency. You can send a follow-up as a reminder, or close it.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.decide.waitingCo.hint",
+      "standard": "Waiting for a reply from the organisation. You can send a follow-up as a reminder, or close it.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.followUp.button",
+      "standard": "Send follow-up",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.followUp.title",
+      "standard": "Write the follow-up first",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.followUpN.button",
+      "standard": "Send follow-up {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.followUps.label",
+      "standard": "· follow-ups {count}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
       ],
       "files": [
         "staff/quality/quality-observation-item.ts"
@@ -116698,18 +116824,6 @@
       "placeholders": [
         "id"
       ],
-      "files": [
-        "staff/quality/quality-observation-item.ts"
-      ]
-    },
-    {
-      "key": "staff.quality.item.note.placeholder",
-      "standard": "Note (optional)",
-      "kind": "placeholder",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
       "files": [
         "staff/quality/quality-observation-item.ts"
       ]
@@ -116786,6 +116900,34 @@
       "page": "quality",
       "pageName": "Quality",
       "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.replyFollowUp.placeholder",
+      "standard": "Your reply to follow-up {count}",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.select.aria",
+      "standard": "Select observation {id} to close",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "id"
+      ],
       "files": [
         "staff/quality/quality-observation-item.ts"
       ]
@@ -116928,6 +117070,18 @@
       ]
     },
     {
+      "key": "staff.quality.panel.clearSelected.button",
+      "standard": "Clear",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
       "key": "staff.quality.panel.close.button",
       "standard": "Close",
       "kind": "button",
@@ -116940,14 +117094,53 @@
       ]
     },
     {
-      "key": "staff.quality.panel.count.label",
-      "standard": "{open} open · {total} in all",
+      "key": "staff.quality.panel.closeSelected.button",
+      "standard": "Close selected",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.closedMany.toast",
+      "standard": "{count} observations closed.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.closedOne.toast",
+      "standard": "1 observation closed.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.counts.label",
+      "standard": "{waiting} awaiting reply · {replied} replied · {total} in all",
       "kind": "label",
       "portal": "staff",
       "page": "quality",
       "pageName": "Quality",
       "placeholders": [
-        "open",
+        "waiting",
+        "replied",
         "total"
       ],
       "files": [
@@ -116958,6 +117151,70 @@
       "key": "staff.quality.panel.empty",
       "standard": "No observations yet.",
       "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.select.hint",
+      "standard": "Tick the observations to close several together.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.selectAll.button",
+      "standard": "Select all open ({count})",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.selected.label",
+      "standard": "{count} selected",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.selectedNote.aria",
+      "standard": "Closing remark for the selected observations",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.selectedNote.placeholder",
+      "standard": "Closing remark (optional)",
+      "kind": "placeholder",
       "portal": "staff",
       "page": "quality",
       "pageName": "Quality",
@@ -117714,6 +117971,32 @@
       ]
     },
     {
+      "key": "staff.quality.state.awaiting.label",
+      "standard": "Awaiting reply",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.state.followUp.label",
+      "standard": "Follow-up {count} · awaiting reply",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
       "key": "staff.quality.status.closed.label",
       "standard": "Closed",
       "kind": "label",
@@ -117774,6 +118057,32 @@
       ]
     },
     {
+      "key": "staff.quality.step.followUp.label",
+      "standard": "Follow-up",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.step.followUpN.label",
+      "standard": "Follow-up {count}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
       "key": "staff.quality.step.raised.label",
       "standard": "Raised",
       "kind": "label",
@@ -117795,6 +118104,30 @@
       "placeholders": [],
       "files": [
         "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.step.replied.label",
+      "standard": "Agency replied",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.step.repliedCo.label",
+      "standard": "Organisation replied",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
       ]
     },
     {

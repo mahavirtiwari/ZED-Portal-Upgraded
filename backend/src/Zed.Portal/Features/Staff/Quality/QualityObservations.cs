@@ -19,6 +19,13 @@ public static class QualityObservations
     public const string Open = "Open", Responded = "Responded", Closed = "Closed";
     public const string Raised = "Raised", Reopened = "Reopened";
 
+    /// <summary>
+    /// 2026-12-14 (the user: "Suppose we have not received any reply from the agency… There could be two, three follow-ups also, and maybe it
+    /// will remain open. In place of close"): the ZED team's follow-up, a step of the history ('FollowUp'); the observation goes back to
+    /// Open (waiting for the agency's reply again, so a major / critical one holds the final submit again). Any number of rounds.
+    /// </summary>
+    public const string FollowUp = "FollowUp";
+
     public static readonly string[] Severities = ["Minor", "Major", "Critical"];
     public static readonly string[] Blocking = ["Major", "Critical"];
     public static readonly string[] Abouts = ["Desktop", "Lead", "Co", "Agency"];
@@ -157,6 +164,9 @@ public static class QualityObservations
         public double? CloseHours { get; init; }
 
         public int Reopens { get; init; }
+
+        /// <summary>2026-12-14: the ZED team's follow-ups so far.</summary>
+        public int FollowUps { get; init; }
     }
 
     public static List<Observation> Build(IReadOnlyList<Row> rows, IReadOnlyDictionary<string, string> names)
@@ -177,6 +187,7 @@ public static class QualityObservations
                 ReplyHours = firstReply is { } fr && r.At is { } at ? Math.Round((fr - at).TotalHours, 1) : null,
                 CloseHours = r.QoStatus == Closed && lastClose is { } lc && r.At is { } at2 ? Math.Round((lc - at2).TotalHours, 1) : null,
                 Reopens = history.Count(h => h.QoStatus == Reopened),
+                FollowUps = history.Count(h => h.QoStatus == FollowUp),
             };
         }).OrderByDescending(o => o.RaisedOn).ToList();
     }

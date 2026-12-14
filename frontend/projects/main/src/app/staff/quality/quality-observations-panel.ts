@@ -9,7 +9,7 @@ import { QualityObservationItem } from './quality-observation-item';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { AttentionService } from '../attention';
 import { ToastService } from '../toast';
-import { QO_SITE_SECTIONS, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, sectionLabel, severityLabel } from './quality.api';
+import { QO_SITE_SECTIONS, QoObservation, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, sectionLabel, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /** Points of each severity in the ranking (QualityObservations.Points on the server). */
@@ -38,7 +38,9 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     <ng-template #listTpl>
       @if (view(); as v) {
         <div class="qo-bar">
-          <small>{{ '{open} open · {total} in all' | t: 'staff.quality.panel.count.label' : { open: openCount(), total: v.items.length } }}</small>
+          <!-- 2026-12-14 (follow-ups): the open ones split into those awaiting the reply and those replied (to close or follow up). -->
+          <small data-qo-counts>{{ '{waiting} awaiting reply · {replied} replied · {total} in all' | t: 'staff.quality.panel.counts.label'
+            : { waiting: waitingCount(), replied: openCount() - waitingCount(), total: v.items.length } }}</small>
           @if (v.canRaise) {
             <button type="button" class="btn btn-primary btn-sm qo-add" (click)="start(null)">{{ '+ Observation' | t: 'staff.quality.panel.add.button' }}</button>
           }
@@ -49,9 +51,26 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
             <button type="button" [class.on]="scoped()" [attr.aria-pressed]="scoped()" (click)="scoped.set(true)">{{ sc.label }} <span>{{ inScope().length }}</span></button>
           </div>
         }
+        <!-- 2026-12-14 (the user: "out of 10 observations, I want to close selective one… 3 to 4 first stage, and later the rest"): the ZED team
+             ticks the open ones to close together, with one closing remark; the others stay open. -->
+        @if (v.canClose && openShown().length > 1) {
+          <div class="qo-sel" data-qo-select>
+            @if (selected().size) {
+              <b>{{ '{count} selected' | t: 'staff.quality.panel.selected.label' : { count: selected().size } }}</b>
+              <input type="text" class="form-control" maxlength="2000" [attr.aria-label]="'Closing remark for the selected observations' | t: 'staff.quality.panel.selectedNote.aria'"
+                [placeholder]="'Closing remark (optional)' | t: 'staff.quality.panel.selectedNote.placeholder'" [value]="bulkNote()" (input)="bulkNote.set($any($event.target).value)" />
+              <button type="button" class="btn btn-primary btn-sm" data-qo-close-selected [disabled]="busy()" (click)="closeSelected()">{{ 'Close selected' | t: 'staff.quality.panel.closeSelected.button' }}</button>
+              <button type="button" class="btn btn-link btn-sm" (click)="clearSelected()">{{ 'Clear' | t: 'staff.quality.panel.clearSelected.button' }}</button>
+            } @else {
+              <span>{{ 'Tick the observations to close several together.' | t: 'staff.quality.panel.select.hint' }}</span>
+              <button type="button" class="btn btn-link btn-sm" data-qo-select-all (click)="selectAll()">{{ 'Select all open ({count})' | t: 'staff.quality.panel.selectAll.button' : { count: openShown().length } }}</button>
+            }
+          </div>
+        }
         <div class="qo-list">
           @for (o of shownItems(); track o.id) {
-            <zed-qo-item [item]="o" [canRespond]="v.canRespond" [canClose]="v.canClose" (changed)="reload($event)" />
+            <zed-qo-item [item]="o" [canRespond]="v.canRespond" [canClose]="v.canClose" [expanded]="o.status !== 'Closed'" (changed)="reload($event)"
+              [selectable]="v.canClose && o.status !== 'Closed' && openShown().length > 1" [selected]="selected().has(o.id)" (toggled)="toggle(o.id)" />
           } @empty {
             <p class="qo-empty">{{ 'No observations yet.' | t: 'staff.quality.panel.empty' }}</p>
           }
@@ -226,6 +245,13 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-dlg-foot .btn { min-height: 40px; border-radius: 9px; padding: 0 22px; font-weight: 700; }
     .qo-dlg-foot .btn-default { min-width: 110px; background: #e7eeee; border-color: #e7eeee; color: #17373b; }
     .qo-drawer-list .qo-bar { padding: 0 0 4px; }
+    .qo-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #eef6f6; font-size: 12.5px; color: #24393b; }
+    .qo-sel span { flex: 1 1 200px; }
+    .qo-sel .form-control { order: 2; flex: 1 1 220px; height: 32px; font-size: 13px; }
+    .qo-sel [data-qo-close-selected] { order: 3; }
+    .qo-sel .btn-link { padding: 0; font-weight: 600; color: var(--zt-dark, #1f5c61); }
+    .qo-sel b + input + button + .btn-link { order: 1; margin-left: auto; }
+    .qo-sel b { order: 0; }
     .qo-drawer-list .qo-bar .qo-add { display: none; }
     .qo-drawer-list .qo-chips { padding: 8px 0 0; }
     .qo-drawer-list .qo-list { padding: 10px 0 0; }
@@ -293,7 +319,17 @@ export class QualityObservationsPanel {
     const keys = new Set(this.scope()?.keys ?? []);
     return (this.view()?.items ?? []).filter((o) => keys.has(`${o.refType || 'Overall'}|${o.refType && o.refType !== 'Overall' ? o.refId ?? '' : ''}`));
   });
-  protected readonly shownItems = computed(() => (this.scope() && this.scoped() ? this.inScope() : this.view()?.items ?? []));
+  /**
+   * 2026-12-14 (the user: "There could be many observations for a single case"): those waiting on this login first (the ZED team:
+   * replied, to close or follow up; the agency: awaiting its reply), then the other open ones, the closed ones last (folded);
+   * newest first within each.
+   */
+  protected readonly shownItems = computed(() => {
+    const items = this.scope() && this.scoped() ? this.inScope() : this.view()?.items ?? [];
+    const first = this.view()?.canClose ? 'Responded' : 'Open';
+    const rank = (o: QoObservation) => (o.status === first ? 0 : o.status === 'Closed' ? 2 : 1);
+    return [...items].sort((a, b) => rank(a) - rank(b));
+  });
 
   protected readonly view = signal<QoUnitView | null>(null);
   protected readonly form = signal<{ targetKey: string; about: string; category: string; text: string } | null>(null);
@@ -302,6 +338,8 @@ export class QualityObservationsPanel {
   protected readonly allTargets = computed(() => [this.overall(), ...this.sectionTargets(), ...this.targets()]);
   /** The observations not closed (the page's button shows it). */
   readonly openCount = computed(() => (this.view()?.items ?? []).filter((o) => o.status !== 'Closed').length);
+  /** 2026-12-14: open and waiting for the agency's reply (new, or after a follow-up). */
+  readonly waitingCount = computed(() => (this.view()?.items ?? []).filter((o) => o.status === 'Open').length);
   /** There is a panel: the login may raise observations or has some to see. */
   readonly shown = computed(() => {
     const v = this.view();
@@ -385,6 +423,49 @@ export class QualityObservationsPanel {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** 2026-12-14: the open observations shown (the ones that can be ticked) and the ticked ones. */
+  protected readonly openShown = computed(() => this.shownItems().filter((o) => o.status !== 'Closed'));
+  protected readonly selected = signal(new Set<number>());
+  protected readonly bulkNote = signal('');
+
+  protected clearSelected(): void {
+    this.selected.set(new Set());
+  }
+
+  protected toggle(id: number): void {
+    const next = new Set(this.selected());
+    if (!next.delete(id)) next.add(id);
+    this.selected.set(next);
+  }
+
+  protected selectAll(): void {
+    this.selected.set(new Set(this.openShown().map((o) => o.id)));
+  }
+
+  /** Closes the ticked ones one by one (each keeps its own Closed step); those refused stay ticked, with the reason. */
+  protected async closeSelected(): Promise<void> {
+    const ids = [...this.selected()];
+    const note = this.bulkNote().trim() || null;
+    this.busy.set(true);
+    const failed = new Set<number>();
+    let error = '';
+    for (const id of ids) {
+      try {
+        await firstValueFrom(this.api.close(id, note));
+      } catch (err) {
+        failed.add(id);
+        error = apiErrorMessage(err);
+      }
+    }
+    this.busy.set(false);
+    this.selected.set(failed);
+    if (!failed.size) this.bulkNote.set('');
+    const closed = ids.length - failed.size;
+    if (error) this.toast.error(error);
+    if (closed) await this.reload(closed === 1 ? t('staff.quality.panel.closedOne.toast', '1 observation closed.')
+      : t('staff.quality.panel.closedMany.toast', '{count} observations closed.', { count: closed }));
   }
 
   protected async reload(message: string): Promise<void> {
