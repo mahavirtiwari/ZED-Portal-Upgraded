@@ -427,7 +427,7 @@ export class SubUsersPage {
     return [
       { key: 'all', label: t('staff.subUsers.count.all', 'All logins'), value: this.users().length },
       { key: 'active', label: t('staff.subUsers.count.active', 'Active'), value: count('active'), tone: 'good' },
-      { key: 'locked', label: t('staff.subUsers.count.locked', 'Locked'), value: count('locked'), tone: 'warn' },
+      { key: 'locked', label: t('staff.subUsers.count.locked', 'Account locked'), value: count('locked'), tone: 'warn' },
       { key: 'blocked', label: t('staff.subUsers.count.blocked', 'Blocked'), value: count('blocked'), tone: 'bad' },
     ];
   });
@@ -522,7 +522,7 @@ export class SubUsersPage {
   }
 
   protected statusLabel(u: SubUser): string {
-    return u.isActive ? (u.locked ? t('staff.subUsers.status.locked', 'Locked') : t('staff.subUsers.status.active', 'Active')) : blockedLabel(u.blockedUntil);
+    return u.isActive ? (u.locked ? t('staff.subUsers.status.locked', 'Account locked') : t('staff.subUsers.status.active', 'Active')) : blockedLabel(u.blockedUntil);
   }
 
   protected mobileOf(u: SubUser): string {

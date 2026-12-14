@@ -896,7 +896,7 @@ describe('User management', () => {
       await settle();
       expect(el.querySelector('.ph-title')!.textContent).toBe('Operation Admins');
       const tiles = () => [...el.querySelectorAll('zed-list-counts .lc-item')].map((t) => `${t.querySelector('b')!.textContent} ${t.querySelector('.lc-label')!.textContent!.trim()}`);
-      expect(tiles()).toEqual(['3 All logins', '1 Active', '1 Locked', '1 Blocked']);
+      expect(tiles()).toEqual(['3 All logins', '1 Active', '1 Account locked', '1 Blocked']);
       expect([...el.querySelectorAll('.su-avatar')].map((a) => a.textContent!.trim())).toEqual(['PN', 'RO', 'AS']);
       const rows = () => [...el.querySelectorAll('tbody tr')];
       expect([...rows()[0].querySelectorAll('.su-screens .zed-chip')].map((c) => c.textContent!.trim())).toEqual(['Screen A', 'Screen B', 'Screen C', 'Screen D', '+1 more']);
@@ -966,7 +966,7 @@ describe('User management', () => {
         expect([...row(0).querySelectorAll('.su-contact span')].map((s) => s.textContent)).toEqual(['9876543210', 'ravi@zed.test']);
         expect(row(0).querySelector('.su-mail')!.getAttribute('title')).toBe('ravi@zed.test');
         expect(row(1).querySelector('.su-status-cell .status-badge svg.su-lock')).not.toBeNull();
-        expect(row(1).querySelector('.su-status-cell')!.textContent!.trim()).toBe('Locked');
+        expect(row(1).querySelector('.su-status-cell')!.textContent!.trim()).toBe('Account locked');
         expect([...row(0).querySelectorAll('.su-actions button.btn')].map((b) => b.textContent!.trim())).toEqual(['Edit']);
         expect(await menuItems(row(0))).toEqual(['Send new password', 'Block login']);
         expect(await menuItems(row(1))).toEqual(['Unlock (send new password)', 'Block login']);

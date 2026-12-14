@@ -139152,7 +139152,7 @@
     },
     {
       "key": "staff.subUsers.count.locked",
-      "standard": "Locked",
+      "standard": "Account locked",
       "kind": "label",
       "portal": "staff",
       "page": "subUsers",
@@ -140427,7 +140427,7 @@
     },
     {
       "key": "staff.subUsers.status.locked",
-      "standard": "Locked",
+      "standard": "Account locked",
       "kind": "label",
       "portal": "staff",
       "page": "subUsers",
