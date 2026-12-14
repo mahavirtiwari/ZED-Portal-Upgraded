@@ -121,13 +121,13 @@ describe('staff MSME profile', () => {
     expect(el.querySelector('[data-field="PUnitName"]')?.textContent).toContain('Unit One Renamed');
   });
 
-  it('shows an agency no ZED ID history link', async () => {
+  it('shows an agency no ZED ID history link and no Assessment details (2026-12-14)', async () => {
     const { fixture, http } = create('ZEDMSME000001', 2);
     http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({ unit: { ZedId: 'ZEDMSME000001' }, enterprise: {}, certifications: ['Silver'] });
     await fixture.whenStable();
     fixture.detectChanges();
     const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.pf-links a')].map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Assessment details']);
+    expect(links).toEqual([]);
   });
 
   it('shows an operation admin the ZED ID history link only when it was given that screen', async () => {

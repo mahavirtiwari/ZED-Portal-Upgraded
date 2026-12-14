@@ -233,7 +233,7 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // The other dashboard logins (Citizen Feedback, QC, Ministry) and the reports of agencies and coordinators, as before.
   { label: 'Registered MSMEs', legacyPath: '/Dashboard/RegisteredMsme', route: '/staff/registered-msme', roles: [R.CitizenFeedback, R.QC, R.Ministry] },
   { label: 'Financial Support', legacyPath: '/Dashboard/FinancialSupport', route: '/staff/financial-support', roles: [R.CitizenFeedback] },
-  { label: 'Reports', legacyPath: '/DynamicReports/Index', route: '/staff/reports', roles: [R.CitizenFeedback, R.Ministry, R.Agency, R.StateCoordinator] },
+  { label: 'Reports', legacyPath: '/DynamicReports/Index', route: '/staff/reports', roles: [R.CitizenFeedback, R.Ministry, R.StateCoordinator] },
   // 2026-12-09 (approved Financial dashboard): a Ministry login and an MSME DFO, their own states (the API keeps them to them).
   // 2026-12-11: with at least one tab ticked in User Management (the sign-in's sub-role).
   { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.Ministry, R.StateCoordinator], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE] },
@@ -290,6 +290,9 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Logins' },
 
   // Assessment workflow
+  // 2026-12-14 (the user, agency login): Allotment next to Dashboard.
+  { label: 'DA Allotment', legacyPath: '/Assessment/DaAllotment', route: '/staff/assessment/da-allotment', roles: [R.Agency], subRoles: ['DesktopVerification'], group: 'Allotment' },
+  { label: 'SA Allotment', legacyPath: '/Assessment/SaAllotment', route: '/staff/sa-allotment', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Allotment' },
   { label: 'Monitoring', legacyPath: '/Monitoring/Index', route: '/staff/monitoring', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Assessment' },
   // 2026-12-05 (agency audit, approved): its own open cases against the Admin's TAT (main only; surveillance left out).
   { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Assessment' },
@@ -302,8 +305,6 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Assessors', legacyPath: '/User/Assessors', route: '/staff/users/my-assessors', roles: [R.Agency] },
   // 2026-11-26: an incentive verification agency calls them its Verification Officers (the same page).
   { label: 'Verification Officers', route: '/staff/users/my-assessors', roles: [R.Agency], agencyKinds: ['desktop', 'onsite'] },
-  { label: 'DA Allotment', legacyPath: '/Assessment/DaAllotment', route: '/staff/assessment/da-allotment', roles: [R.Agency], subRoles: ['DesktopVerification'], group: 'Allotment' },
-  { label: 'SA Allotment', legacyPath: '/Assessment/SaAllotment', route: '/staff/sa-allotment', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Allotment' },
   { label: 'Desktop Verification', legacyPath: '/Assessment/DaVerification', route: '/staff/assessment/da-verification', roles: [R.DesktopAssessor], subRoles: ['DesktopVerification'] },
   { label: 'Non-Conformances', legacyPath: '/Assessment/NonConfirmances', route: '/staff/assessment/non-conformances', roles: [R.DesktopAssessor] },
   { label: 'Remote & Onsite', legacyPath: '/Assessment/RemoteAssessments', route: '/staff/remote-assessments', roles: [R.DesktopAssessor], subRoles: ['SiteVerification'] },
@@ -447,6 +448,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY },
   { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency], agencyKinds: ALL_KINDS },
+  // 2026-12-14 (the user, agency login): Reports last.
+  { label: 'Reports', legacyPath: '/DynamicReports/Index', route: '/staff/reports', roles: [R.Agency] },
 ];
 
 /**
@@ -522,7 +525,6 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   // 2026-12-12 (approved Dashboards panel): the TAT dashboard of its team (or its own cases) and its own payouts, when the Admin ticked the type.
   ...PEOPLE_DASHBOARDS,
   { label: 'Consultants/Experts', route: '/staff/users/my-assessors', roles: [R.Agency] },
-  { label: 'Reports', route: '/staff/reports', roles: [R.Agency] },
   { label: 'Old TU Applications', route: '/staff/consultancy/technology', roles: [R.Agency], subRoles: ['FinancialVerification'], whileOldTu: true },
 
   // Consultant / expert (DesktopAssessor)
@@ -557,6 +559,8 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   // 2026-12-14: assessors and consultants see the observations on their own work.
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency, R.DesktopAssessor] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
+  // 2026-12-14 (the user, agency login): Reports last.
+  { label: 'Reports', route: '/staff/reports', roles: [R.Agency] },
 ];
 
 /**
@@ -627,18 +631,18 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Logins' },
 
   // Agency
+  // 2026-12-14 (the user, agency login): Allotment next to Dashboard.
+  { label: 'Allot Surveillance', route: '/staff/assessment/da-allotment', roles: [R.Agency], subRoles: ['DesktopVerification'], group: 'Allotment' },
+  { label: 'Allot Surveillance (Site)', route: '/staff/sa-allotment', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Allotment' },
   { label: 'Monitoring', route: '/staff/monitoring', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
   { label: 'Surveillance Completed', route: '/staff/assessment/completed', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
   // 2026-11-19: every surveillance agency manages (and blocks) its assessors; before, Bronze (desktop) agencies only.
   { label: 'Assessors', route: '/staff/users/surveillance-assessors', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'] },
-  { label: 'Allot Surveillance', route: '/staff/assessment/da-allotment', roles: [R.Agency], subRoles: ['DesktopVerification'], group: 'Allotment' },
-  { label: 'Allot Surveillance (Site)', route: '/staff/sa-allotment', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Allotment' },
   { label: 'Surveillance Rejected', route: '/staff/assessment/rejected', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
   // 2026-12-06 (the product owner, after the Surveillance audit): its surveillance cases against the TAT, as on main and Consultancy.
   { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
   // 2026-12-12 (approved Dashboards panel): the TAT dashboard of its team (or its own cases) and its own payouts, when the Admin ticked the type.
   ...PEOPLE_DASHBOARDS,
-  { label: 'Reports', route: '/staff/reports', roles: [R.Agency] },
 
   // Assessor
   { label: 'Surveillance Assessments', route: '/staff/assessment/da-verification', roles: [R.DesktopAssessor], subRoles: ['DesktopVerification'] },
@@ -663,6 +667,8 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
   // 2026-11-08: the documents and videos the Admin gives to Surveillance accounts.
   { label: 'Documents', route: '/staff/documents', roles: [R.MasterAdmin, R.Agency, R.DesktopAssessor, R.Ministry, R.SuperAdmin] },
+  // 2026-12-14 (the user, agency login): Reports last.
+  { label: 'Reports', route: '/staff/reports', roles: [R.Agency] },
 ];
 
 /**

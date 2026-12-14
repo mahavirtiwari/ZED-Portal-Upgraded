@@ -192,9 +192,10 @@ export class StaffMsmeProfilePage {
   /** ZED ID history: the logins with that screen (Master Admin and the dashboard logins). */
   /** 2026-11-22 (Consultancy Operation Admin audit: the button opened a "no access" page): a sub-user only when it was given it. */
   protected readonly historyLink = [7, 10, 11, 17].includes(this.roleId) && this.mayOpen('/staff/history') ? ['/staff/history'] : null;
-  /** Assessment details of each level (not on the consultancy portal: handholding has no assessment pages). */
+  /** Assessment details of each level (not on the consultancy portal: handholding has no assessment pages; 2026-12-14 the
+   * user: not for an agency login). */
   protected readonly assessmentLinks = computed(() => {
-    if (PORTAL_SYSTEM === 'consultancy' || ![7, 2, 3, 10, 8, 11, 17].includes(this.roleId)) return [];
+    if (PORTAL_SYSTEM === 'consultancy' || ![7, 3, 10, 8, 11, 17].includes(this.roleId)) return [];
     const levels = this.profile()?.certifications ?? [];
     return levels.map((c) => ({ level: c, link: ['/staff/assessment/da-details', this.zedId, c], label: levels.length > 1 ? t('staff.msmeProfile.assessmentLevelLink', 'Assessment details · {level}', { level: c }) : t('staff.msmeProfile.assessmentLink', 'Assessment details') }));
   });

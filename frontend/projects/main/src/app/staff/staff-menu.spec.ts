@@ -87,7 +87,7 @@ describe('staff menu', () => {
       expect(site).toEqual(expect.arrayContaining(['Allot Consultancy', 'Consultancy Monitoring', 'Consultants/Experts', 'Reports']));
       expect(site).not.toContain('Technology Upgradation');
       // 2026-11-27: "Old TU Applications" while old applications are open (the layout hides it otherwise, OldTuApplications).
-      expect(c(StaffRole.Agency, ['FinancialVerification'])).toEqual(['Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'My rating', 'Rate my team', 'Quality Observations', 'Sub-Users']);
+      expect(c(StaffRole.Agency, ['FinancialVerification'])).toEqual(['Consultants/Experts', 'Old TU Applications', 'Expenditure', 'Documents', 'My rating', 'Rate my team', 'Quality Observations', 'Sub-Users', 'Reports']);
     });
 
     it('gives consultants the milestone lists, pointing at the site-assessment routes', () => {
@@ -289,9 +289,10 @@ describe('staff menu', () => {
           'group' in e ? `${e.group} (${e.items.length})` : e.item.label);
       // 2026-11-20: an assessment agency no longer verifies incentive schemes (no "Schemes" drop-down).
       // 2026-12-03: My rating and Rate my team in a Ratings drop-down. 2026-12-05: My cases against TAT in the Assessment drop-down.
-      expect(agency('main')).toEqual(['Reports', 'Assessment (4)', 'Assessors', 'Allotment (2)', 'Financial Assistance', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
-      expect(agency('surveillance')).toEqual(['Surveillance (4)', 'Assessors', 'Allotment (2)', 'Reports', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Documents']);
-      expect(agency('consultancy')).toEqual(['Consultancy (4)', 'Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
+      // 2026-12-14 (the user, agency login): Allotment next to Dashboard, Reports last.
+      expect(agency('main')).toEqual(['Allotment (2)', 'Assessment (4)', 'Assessors', 'Financial Assistance', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Reports']);
+      expect(agency('surveillance')).toEqual(['Allotment (2)', 'Surveillance (4)', 'Assessors', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Documents', 'Reports']);
+      expect(agency('consultancy')).toEqual(['Consultancy (4)', 'Consultants/Experts', 'Old TU Applications', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Reports']);
       // An agency with only desktop verification has one allotment screen: a link, not a drop-down.
       expect(menuEntries(menuFor(StaffRole.Agency, ['DesktopVerification'], 'main')).some((e) => 'item' in e && e.item.label === 'DA Allotment')).toBe(true);
       expect(menuEntries(menuFor(StaffRole.DesktopAssessor, ['DesktopVerification', 'SiteVerification'], 'main')).every((e) => 'item' in e)).toBe(true);
