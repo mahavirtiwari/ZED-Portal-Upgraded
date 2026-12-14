@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12634,
+  "count": 12633,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -49700,18 +49700,6 @@
     {
       "key": "staff.daVerification.count.assessLabel",
       "standard": "To assess",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daVerification",
-      "pageName": "Da verification",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-verification.ts"
-      ]
-    },
-    {
-      "key": "staff.daVerification.count.rejectedLabel",
-      "standard": "Rejected by me",
       "kind": "label",
       "portal": "staff",
       "page": "daVerification",

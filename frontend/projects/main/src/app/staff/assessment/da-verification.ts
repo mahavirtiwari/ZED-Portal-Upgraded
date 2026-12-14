@@ -176,7 +176,10 @@ export class DaVerificationPage {
   /** The tile chosen (null: every unit). */
   protected readonly stage = signal<string | null>(null);
 
-  /** Allotted, to accept, to assess and rejected (the tiles above the list; a click filters it). */
+  /**
+   * Allotted, to accept and to assess (the tiles above the list; a click filters it). 2026-12-14 (the user): no "Rejected by me"
+   * tile; the rejected cases are listed under Rejected Certification.
+   */
   protected readonly counts = computed<ListCount[]>(() => {
     const rows = this.rows();
     const by = (key: string) => rows.filter((r) => this.stageOf(r) === key).length;
@@ -184,7 +187,6 @@ export class DaVerificationPage {
       { key: 'all', label: t('staff.daVerification.count.allLabel', 'Allotted to me'), value: rows.length },
       { key: 'accept', label: t('staff.daVerification.count.acceptLabel', 'To accept'), value: by('accept'), tone: 'warn' },
       { key: 'assess', label: t('staff.daVerification.count.assessLabel', 'To assess'), value: by('assess'), tone: 'warn' },
-      { key: 'rejected', label: t('staff.daVerification.count.rejectedLabel', 'Rejected by me'), value: by('rejected'), tone: 'bad' },
     ];
   });
   /** The search box above the list (any column). Paged as the old list pages (10 per page, back to page 1 when the list changes). */

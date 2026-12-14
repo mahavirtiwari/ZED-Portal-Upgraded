@@ -585,6 +585,8 @@ describe('assessment list pages', () => {
     expect(rows[0]).not.toContain('To assess');
     expect(rows[1]).toContain('To assess');
     expect(el.textContent).toContain('2');
+    // 2026-12-14 (the user): no "Rejected by me" tile (the rejected cases are under Rejected Certification).
+    expect(el.textContent).not.toContain('Rejected by me');
   });
 
   // 2026-12-14 (the user: the desktop assessor could not see the agency's comment when a case was sent back).
