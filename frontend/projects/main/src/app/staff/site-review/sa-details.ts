@@ -21,7 +21,7 @@ import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread'
 import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
-import { QoTarget } from '../quality/quality.api';
+import { QoTarget, requirementTargets } from '../quality/quality.api';
 import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, placeOf, distanceM, distanceText } from '../case-overview/case-overview';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
@@ -112,12 +112,7 @@ export class SaDetailsPage {
   private readonly qoAuth = inject(QoAuth);
   /** Only the Master Admin (and its operation admins) raise them; the panel hides what the login may not see. */
   protected readonly qoMaster = computed(() => this.qoAuth.currentUser()?.roleId === 7);
-  protected readonly qoTargets = computed<QoTarget[]>(() =>
-    (this.data()?.requirements ?? []).map((r) => ({
-      type: 'Requirement' as const,
-      id: String(r['Id'] ?? ''),
-      label: `${paramNo(r)}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
-    })));
+  protected readonly qoTargets = computed<QoTarget[]>(() => requirementTargets(this.data()?.sections, this.data()?.requirements));
 
   protected observe(r: Record<string, unknown>): void {
     this.qoTarget.set(this.qoTargets().find((x) => x.id === String(r['Id'] ?? '')) ?? null);

@@ -27,7 +27,7 @@ import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
-import { QoSection, QoTarget } from '../quality/quality.api';
+import { QoSection, QoTarget, requirementTargets } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
 import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
@@ -200,12 +200,7 @@ export class RemoteAssessmentPage {
   protected readonly qoMaster = computed(() => this.qoAuth.currentUser()?.roleId === 7);
   /** 2026-12-14: an assessor's own view (role 3): the desktop assessor is not named. */
   protected readonly qoAssessor = computed(() => this.qoAuth.currentUser()?.roleId === 3);
-  protected readonly qoTargets = computed<QoTarget[]>(() =>
-    (this.data()?.requirements ?? []).map((r) => ({
-      type: 'Requirement' as const,
-      id: String(r['Id'] ?? ''),
-      label: `${paramNo(r)}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
-    })));
+  protected readonly qoTargets = computed<QoTarget[]>(() => requirementTargets(this.data()?.sections, this.data()?.requirements));
 
   protected observe(r: Record<string, unknown>): void {
     this.qoTarget.set(this.qoTargets().find((x) => x.id === String(r['Id'] ?? '')) ?? null);

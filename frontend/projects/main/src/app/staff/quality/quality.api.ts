@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { MessageResponse } from '@zed/shared';
 import { Observable } from 'rxjs';
 import { t } from '../../content/page-text';
+import { paramNo } from '../../msme/shared/parameter-number';
 
 /** 2026-11-16 (approved): the ZED team's quality observations (api/staff/quality-observations, QualityObservationsController). */
 
@@ -68,6 +69,29 @@ export interface QoTarget {
   type: 'Overall' | 'Requirement' | 'Product' | 'Photo' | 'Meeting' | 'Attendance' | 'Section';
   id: string | null;
   label: string;
+  /** 2026-12-15 (the "About" picker, Option A): the parameter a requirement is listed under, e.g. "2 · Swachh Workplace". */
+  group?: string;
+}
+
+/**
+ * 2026-12-15: the requirements of a review page an observation can be about, from the page's parameter rows (`sections`) and
+ * requirement rows: "{shown parameter number}.{requirement code} {name}", listed under "{shown parameter number} · {parameter
+ * name}" (matched by SectionCode). The desktop, remote and site assessment pages and the handholding milestone page share it.
+ */
+export function requirementTargets(sections: readonly Readonly<Record<string, unknown>>[] | null | undefined,
+  requirements: readonly Readonly<Record<string, unknown>>[] | null | undefined): QoTarget[] {
+  const code = (row: Readonly<Record<string, unknown>>) => String(row['SectionCode'] ?? '').trim();
+  const groups = new Map<string, string>();
+  for (const s of sections ?? []) {
+    const c = code(s);
+    if (c && !groups.has(c)) groups.set(c, [paramNo(s), String(s['SectionName'] ?? '').trim()].filter(Boolean).join(' · '));
+  }
+  return (requirements ?? []).map((r) => ({
+    type: 'Requirement' as const,
+    id: String(r['Id'] ?? ''),
+    label: `${paramNo(r)}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
+    group: groups.get(code(r)) || undefined,
+  }));
 }
 
 /**

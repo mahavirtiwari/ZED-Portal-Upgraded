@@ -29,7 +29,7 @@ import { ChecklistItem, SubmissionChecklistApi } from '../../quality/quality.api
 import { SubmitChecklist, allTicked } from '../../quality/submit-checklist';
 import { ChecklistRecords } from '../../quality/checklist-records';
 import { oneVisitRange } from '../../site-assessment/site-assessment.api';
-import { QoSection, QoTarget } from '../../quality/quality.api';
+import { QoSection, QoTarget, requirementTargets } from '../../quality/quality.api';
 import { TextPipe, t } from '../../../content/page-text';
 import { NewTab } from '../../new-tab';
 import { MilestoneTrainings } from './milestone-trainings';
@@ -302,12 +302,7 @@ export class MilestoneDetailsPage {
   private readonly qoAuth = inject(QoAuth);
   /** Only the Master Admin (and its operation admins) raise them; the panel hides what the login may not see. */
   protected readonly qoMaster = computed(() => this.qoAuth.currentUser()?.roleId === 7);
-  protected readonly qoTargets = computed<QoTarget[]>(() =>
-    (this.data()?.requirements ?? []).map((r) => ({
-      type: 'Requirement' as const,
-      id: String(r['Id'] ?? ''),
-      label: `${paramNo(r)}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
-    })));
+  protected readonly qoTargets = computed<QoTarget[]>(() => requirementTargets(this.data()?.sections, this.data()?.requirements));
 
   protected observe(r: Record<string, unknown>): void {
     this.qoTarget.set(this.qoTargets().find((t) => t.id === String(r['Id'] ?? '')) ?? null);

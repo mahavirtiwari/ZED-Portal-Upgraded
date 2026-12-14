@@ -6,6 +6,7 @@ import { SideDrawer } from '../side-drawer';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { QualityObservationItem } from './quality-observation-item';
+import { QoTargetPicker, qoKey } from './qo-target-picker';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { AttentionService } from '../attention';
 import { ToastService } from '../toast';
@@ -32,7 +33,7 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
  */
 @Component({
   selector: 'zed-qo-panel',
-  imports: [FormsModule, NgTemplateOutlet, QualityObservationItem, SideDrawer, TextPipe],
+  imports: [FormsModule, NgTemplateOutlet, QoTargetPicker, QualityObservationItem, SideDrawer, TextPipe],
   host: { '(document:keydown.escape)': 'escape()' },
   template: `
     <ng-template #listTpl>
@@ -84,20 +85,10 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
         <div class="qo-steps">
           <div class="qo-f">
             <label class="qo-fl" for="qo-target"><span class="qo-n">1</span>{{ 'About' | t: 'staff.quality.raise.target.label' }}</label>
-            <!-- 2026-12-03 (the user): the case's sections (opening meeting, site tour…) as well as its parameters (requirements). -->
-            <select id="qo-target" class="form-select" name="target" [ngModel]="f.targetKey" (ngModelChange)="patch('targetKey', $event)">
-              <option [value]="key(overall())">{{ overall().label }}</option>
-              @if (sectionTargets().length) {
-                <optgroup [label]="'Sections' | t: 'staff.quality.raise.target.sections.label'" data-qo-sections>
-                  @for (t of sectionTargets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
-                </optgroup>
-              }
-              @if (targets().length) {
-                <optgroup [label]="'Parameters' | t: 'staff.quality.raise.target.parameters.label'" data-qo-parameters>
-                  @for (t of targets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
-                </optgroup>
-              }
-            </select>
+            <!-- 2026-12-03 (the user): the case's sections (opening meeting, site tour…) as well as its parameters (requirements).
+                 2026-12-15 (approved, Option A): one grouped list that opens inside the panel, long names wrapped (was a native select). -->
+            <zed-qo-target-picker [overall]="overall()" [sections]="sectionTargets()" [parameters]="targets()" [value]="f.targetKey"
+              (picked)="patch('targetKey', $event)" />
             <small class="qo-fh">{{ system === 'consultancy'
               ? ('The whole milestone, one of its sections or a parameter.' | t: 'staff.quality.raise.target.consultancy.hint')
               : ('The whole assessment, one of its sections or a parameter.' | t: 'staff.quality.raise.target.hint') }}</small>
@@ -391,7 +382,7 @@ export class QualityObservationsPanel {
   }
 
   protected key(t: QoTarget): string {
-    return `${t.type}|${t.id ?? ''}`;
+    return qoKey(t);
   }
 
   protected aboutLabel(a: string): string {

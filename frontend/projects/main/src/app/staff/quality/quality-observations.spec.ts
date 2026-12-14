@@ -9,7 +9,7 @@ import { AttentionService } from '../attention';
 import { QualityObservationsPage } from './quality-observations-page';
 import { QualityObservationsPanel } from './quality-observations-panel';
 import { QoButton } from './qo-button';
-import { QoObservation, QoSection, QoTarget, QoUnitView, severityLabel } from './quality.api';
+import { QoObservation, QoSection, QoTarget, QoUnitView, requirementTargets, severityLabel } from './quality.api';
 import { verifyHttp } from '../login-scope.testing';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 
@@ -23,6 +23,11 @@ function obs(overrides: Partial<QoObservation> = {}): QoObservation {
     history: [{ kind: 'Raised', text: null, at: '2026-11-16T10:00:00', by: 'MASTER1S01', byName: 'Ops One' }], replyHours: null, closeHours: null, reopens: 0,
     followUps: 0, ...overrides,
   };
+}
+
+/** The picker's options under `within`, their text with the spaces folded. */
+function optTexts(el: Element, within: string): string[] {
+  return [...el.querySelectorAll(`${within} [data-qo-opt]`)].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
 }
 
 function view(overrides: Partial<QoUnitView> = {}): QoUnitView {
@@ -71,6 +76,21 @@ class MilestoneHost {
   targets: QoTarget[] = [{ type: 'Requirement', id: '51', label: '3.2 Process control' }];
 }
 
+/** 2026-12-15: the requirements under their parameter, as the review pages build them (requirementTargets). */
+@Component({
+  imports: [QualityObservationsPanel],
+  template: `<zed-qo-panel zedId="ZEDMSME000001" certification="Silver" [targets]="targets" [sections]="['basic']" />`,
+})
+class GroupedHost {
+  targets = requirementTargets(
+    [{ SectionCode: '2', SectionName: 'Swachh Workplace' }, { SectionCode: '26', ShownAs: '3', SectionName: 'Occupational (Workplace) Safety' }],
+    [
+      { Id: 21, SectionCode: '2', RequirementCode: '1', RequirementName: 'Processes for cleaning & hygiene are in place addressing the nature of product, processes, customer & regulatory requirements' },
+      { Id: 22, SectionCode: '2', RequirementCode: '2', RequirementName: 'All equipment, tools, work spaces & areas are maintained clean' },
+      { Id: 31, SectionCode: '26', ShownAs: '3', RequirementCode: '1', RequirementName: 'Safety risks are identified' },
+    ]);
+}
+
 describe('Quality observations (2026-11-16)', () => {
   let http: HttpTestingController;
   const role = signal(7);
@@ -87,7 +107,7 @@ describe('Quality observations (2026-11-16)', () => {
     role.set(7);
     attention.refreshed = 0;
     await TestBed.configureTestingModule({
-      imports: [Host, DrawerHost, SectionsHost, QualityObservationsPage],
+      imports: [Host, DrawerHost, SectionsHost, GroupedHost, QualityObservationsPage],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: AuthService, useValue: { currentUser: () => ({ roleId: role() }) } },
         { provide: AttentionService, useValue: attention }],
     }).compileComponents();
@@ -109,7 +129,7 @@ describe('Quality observations (2026-11-16)', () => {
     f.componentInstance.target.set({ type: 'Requirement', id: '51', label: '3.2 Process control' });
     await settle(f);
     const form = el.querySelector<HTMLFormElement>('[data-qo-form]')!;
-    expect((form.querySelector('#qo-target') as HTMLSelectElement).value).toBe('Requirement|51');
+    expect(form.querySelector('#qo-target')!.getAttribute('data-value')).toBe('Requirement|51');
     const set = (id: string, v: string) => {
       const e = form.querySelector<HTMLInputElement | HTMLSelectElement>(id)!;
       e.value = v;
@@ -176,7 +196,7 @@ describe('Quality observations (2026-11-16)', () => {
     // A page item's "+ Observation" opens the panel straight on the form, on that item.
     f.componentInstance.target.set({ type: 'Requirement', id: '51', label: '3.2 Process control' });
     await settle(f);
-    expect((el.querySelector('[data-drawer="qo-drawer"] #qo-target') as HTMLSelectElement).value).toBe('Requirement|51');
+    expect(el.querySelector('[data-drawer="qo-drawer"] #qo-target')!.getAttribute('data-value')).toBe('Requirement|51');
   });
 
   it('lets the agency reply, and shows the time history', async () => {
@@ -226,7 +246,7 @@ describe('Quality observations (2026-11-16)', () => {
     el.querySelector<HTMLButtonElement>('.qo-add')!.click();
     await settle(f);
     const form = el.querySelector<HTMLFormElement>('[data-qo-form]')!;
-    expect((form.querySelector('#qo-target') as HTMLSelectElement).value).toBe('Overall|');
+    expect(form.querySelector('#qo-target')!.getAttribute('data-value')).toBe('Overall|');
     form.querySelector<HTMLButtonElement>('[data-about="Agency"]')!.click();
     await settle(f);
     expect(form.querySelector('[data-about="Agency"]')!.getAttribute('aria-checked')).toBe('true');
@@ -264,16 +284,20 @@ describe('Quality observations (2026-11-16)', () => {
     el.querySelector<HTMLButtonElement>('.qo-add')!.click();
     await settle(f);
     const form = el.querySelector<HTMLFormElement>('[data-qo-form]')!;
-    const select = form.querySelector<HTMLSelectElement>('#qo-target')!;
+    form.querySelector<HTMLButtonElement>('#qo-target')!.click();
+    await settle(f);
     // The whole assessment first, then "Sections" (the sa-details tabs; the page passes none), then "Parameters".
-    expect(select.options[0].textContent!.trim()).toBe('Whole assessment');
-    const groups = [...select.querySelectorAll('optgroup')];
-    expect(groups.map((g) => g.label)).toEqual(['Sections', 'Parameters']);
-    expect([...groups[0].querySelectorAll('option')].map((o) => o.textContent!.trim()))
+    expect(optTexts(form, '[data-qo-menu]')[0]).toBe('Whole assessment');
+    expect([...form.querySelectorAll('.qp-gh')].map((g) => g.textContent!.trim())).toEqual(['Sections', 'Parameters']);
+    expect(optTexts(form, '[data-qo-sections]'))
       .toEqual(['Assessment plan', 'Opening meeting', 'Basic information', 'Site tour', 'Closing meeting', 'Attendance']);
-    expect([...groups[1].querySelectorAll('option')].map((o) => o.textContent!.trim())).toEqual(['3.2 Process control']);
-    select.value = 'Section|siteTour';
-    select.dispatchEvent(new Event('change'));
+    expect(optTexts(form, '[data-qo-parameters]')).toEqual(['3.2 Process control']);
+    form.querySelector<HTMLButtonElement>('[data-qo-opt][data-value="Section|siteTour"]')!.click();
+    await settle(f);
+    // Picking closes the menu; the field shows the choice.
+    expect(form.querySelector('[data-qo-menu]')).toBeNull();
+    expect(form.querySelector('#qo-target')!.getAttribute('data-value')).toBe('Section|siteTour');
+    expect(form.querySelector('#qo-target')!.textContent!.trim()).toBe('Site tour');
     const cat = form.querySelector<HTMLSelectElement>('#qo-category')!;
     cat.value = 'other';
     cat.dispatchEvent(new Event('change'));
@@ -304,9 +328,11 @@ describe('Quality observations (2026-11-16)', () => {
     expect(el.querySelector('[data-qo="102"] [data-qo-ref]')!.textContent!.trim()).toBe('Whole assessment');
     el.querySelector<HTMLButtonElement>('.qo-add')!.click();
     await settle(f);
-    const sections = el.querySelector('#qo-target [data-qo-sections]')!;
-    expect([...sections.querySelectorAll('option')].map((o) => o.getAttribute('value'))).toEqual(['Section|basic', 'Section|esg']);
-    expect([...sections.querySelectorAll('option')].map((o) => o.textContent!.trim())).toEqual(['Basic information', 'ESG compliance']);
+    el.querySelector<HTMLButtonElement>('#qo-target')!.click();
+    await settle(f);
+    const sections = el.querySelector('[data-qo-sections]')!;
+    expect([...sections.querySelectorAll('[data-qo-opt]')].map((o) => o.getAttribute('data-value'))).toEqual(['Section|basic', 'Section|esg']);
+    expect(optTexts(el, '[data-qo-sections]')).toEqual(['Basic information', 'ESG compliance']);
   });
 
   it("offers a handholding milestone's own sections on the Consultancy portal, as numbered steps (2026-12-14)", async () => {
@@ -317,13 +343,100 @@ describe('Quality observations (2026-11-16)', () => {
     await settle(f);
     el.querySelector<HTMLButtonElement>('.qo-add')!.click();
     await settle(f);
-    const options = [...el.querySelectorAll<HTMLOptionElement>('#qo-target option')];
-    expect(options[0].textContent!.trim()).toBe('Whole milestone');
-    expect([...el.querySelectorAll('#qo-target [data-qo-sections] option')].map((o) => o.textContent!.trim())).toEqual([
+    expect(el.querySelector('#qo-target')!.textContent!.trim()).toBe('Whole milestone');
+    el.querySelector<HTMLButtonElement>('#qo-target')!.click();
+    await settle(f);
+    expect(optTexts(el, '[data-qo-menu]')[0]).toBe('Whole milestone');
+    expect(optTexts(el, '[data-qo-sections]')).toEqual([
       'Consultancy plan', 'Attendance', 'Opening meeting', 'Basic information', 'Site tour', 'Trainings', 'Owner video bytes', 'Closing meeting']);
-    expect([...el.querySelectorAll('#qo-target [data-qo-parameters] option')].map((o) => o.textContent!.trim())).toEqual(['3.2 Process control']);
+    expect(optTexts(el, '[data-qo-parameters]')).toEqual(['3.2 Process control']);
     expect([...el.querySelectorAll('.qo-steps .qo-n')].map((n) => n.textContent!.trim())).toEqual(['1', '2', '3', '4', '5']);
     expect(el.querySelector('[data-qo-count]')!.textContent!.trim()).toBe('0 / 2000');
+  });
+
+  it('builds the requirements under their parameter by its shown number (2026-12-15)', () => {
+    expect(new GroupedHost().targets.map((x) => [x.id, x.label, x.group])).toEqual([
+      ['21', '2.1 Processes for cleaning & hygiene are in place addressing the nature of product, processes, customer & regulatory requirements', '2 · Swachh Workplace'],
+      ['22', '2.2 All equipment, tools, work spaces & areas are maintained clean', '2 · Swachh Workplace'],
+      ['31', '3.1 Safety risks are identified', '3 · Occupational (Workplace) Safety'],
+    ]);
+  });
+
+  it('"About" opens one grouped list inside the panel: search, code badges, the choice marked, keys (2026-12-15, Option A)', async () => {
+    const f = TestBed.createComponent(GroupedHost);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view());
+    await settle(f);
+    el.querySelector<HTMLButtonElement>('.qo-add')!.click();
+    await settle(f);
+    const form = el.querySelector<HTMLFormElement>('[data-qo-form]')!;
+    const field = form.querySelector<HTMLButtonElement>('#qo-target')!;
+    expect(field.tagName).toBe('BUTTON');
+    expect(document.activeElement).toBe(field);
+    expect(form.querySelector('[data-qo-menu]')).toBeNull();
+    field.click();
+    await settle(f);
+    // In the form's flow (no pop-up over the page), the search box focused.
+    const menu = () => form.querySelector<HTMLElement>('[data-qo-menu]');
+    expect(menu()).not.toBeNull();
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(form.querySelector('[data-qo-search]'));
+    expect([...form.querySelectorAll('[data-qo-group]')].map((g) => g.textContent!.trim())).toEqual(['2 · Swachh Workplace', '3 · Occupational (Workplace) Safety']);
+    expect([...form.querySelectorAll('[data-qo-parameters] .qp-code')].map((c) => c.textContent!.trim())).toEqual(['2.1', '2.2', '3.1']);
+    // The whole assessment is the one chosen.
+    expect([...form.querySelectorAll('[data-qo-opt].on')].map((o) => o.getAttribute('data-value'))).toEqual(['Overall|']);
+    // Search by words (also a parameter's name) or by code.
+    const search = (q: string) => {
+      const box = form.querySelector<HTMLInputElement>('[data-qo-search]')!;
+      box.value = q;
+      box.dispatchEvent(new Event('input'));
+    };
+    search('safety');
+    await settle(f);
+    expect(optTexts(form, '[data-qo-menu]')).toEqual(['3.1 Safety risks are identified']);
+    search('2.2');
+    await settle(f);
+    expect(optTexts(form, '[data-qo-menu]')).toEqual(['2.2 All equipment, tools, work spaces & areas are maintained clean']);
+    search('nothing like this');
+    await settle(f);
+    expect(form.querySelector('[data-qo-menu]')!.textContent).toContain('Nothing matches the search.');
+    search('hygiene');
+    await settle(f);
+    // Enter in the search box picks the first match, and does not submit the form.
+    form.querySelector('[data-qo-search]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await settle(f);
+    expect(menu()).toBeNull();
+    expect(form.querySelector('.alert')).toBeNull();
+    expect(field.getAttribute('data-value')).toBe('Requirement|21');
+    // The field shows the choice in full: its code badge and the whole name.
+    expect(field.querySelector('.qp-code')!.textContent).toBe('2.1');
+    expect(field.querySelector('.qp-t')!.textContent).toBe('Processes for cleaning & hygiene are in place addressing the nature of product, processes, customer & regulatory requirements');
+    // Arrows from the search box start at the chosen one; Esc closes the menu only, not the form.
+    field.click();
+    await settle(f);
+    form.querySelector('[data-qo-search]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect((document.activeElement as HTMLElement).getAttribute('data-value')).toBe('Requirement|21');
+    expect(document.activeElement!.classList).toContain('on');
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    expect((document.activeElement as HTMLElement).getAttribute('data-value')).toBe('Requirement|22');
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await settle(f);
+    expect(menu()).toBeNull();
+    expect(el.querySelector('[data-qo-form]')).not.toBeNull();
+    expect(field.getAttribute('data-value')).toBe('Requirement|21');
+    // A chip picks a section; a click outside closes the menu.
+    field.click();
+    await settle(f);
+    form.querySelector<HTMLButtonElement>('[data-qo-sections] [data-qo-opt]')!.click();
+    await settle(f);
+    expect(field.getAttribute('data-value')).toBe('Section|basic');
+    field.click();
+    await settle(f);
+    form.querySelector<HTMLElement>('#qo-text')!.click();
+    await settle(f);
+    expect(menu()).toBeNull();
+    expect(el.querySelector('[data-qo-form]')).not.toBeNull();
   });
 
   it('sends follow-ups or closes from the side panel, the thread open and each follow-up numbered (2026-12-14)', async () => {

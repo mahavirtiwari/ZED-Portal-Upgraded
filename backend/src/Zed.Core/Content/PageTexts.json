@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12750,
+  "count": 12753,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -118490,7 +118490,20 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
+        "staff/quality/qo-target-picker.ts",
         "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.raise.target.none",
+      "standard": "Nothing matches the search.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/qo-target-picker.ts"
       ]
     },
     {
@@ -118502,7 +118515,31 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-panel.ts"
+        "staff/quality/qo-target-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.raise.target.search.aria",
+      "standard": "Search by code or words",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/qo-target-picker.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.raise.target.search.placeholder",
+      "standard": "Search",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/qo-target-picker.ts"
       ]
     },
     {
@@ -118514,7 +118551,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-panel.ts"
+        "staff/quality/qo-target-picker.ts"
       ]
     },
     {
