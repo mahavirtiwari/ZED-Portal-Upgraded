@@ -196,7 +196,7 @@ describe('MilestoneDetailsPage', () => {
     await expand('Leadership');
     // No pop-up: the checkpoints sit in the baseline block.
     expect(el.querySelector('.modal')).toBeNull();
-    expect(el.querySelector('.milestone-1 [data-checkpoints-inline]')).not.toBeNull();
+    expect(el.querySelector('.mp-m1 [data-checkpoints-inline]')).not.toBeNull();
     // Handholding has no per-evidence uploads: the evidence is listed to look at.
     expect(el.querySelector('zed-checkpoint-dialog')!.textContent).toContain('Evidence to see');
     el.querySelector<HTMLInputElement>('section[data-checkpoint="1"] input[value=No]')!.click();

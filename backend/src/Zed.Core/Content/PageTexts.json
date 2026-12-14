@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12747,
+  "count": 12748,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -95785,6 +95785,18 @@
     {
       "key": "staff.milestoneTrainings.recorded",
       "standard": "Recorded in app",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.recordedChip",
+      "standard": "Recorded",
       "kind": "text",
       "portal": "staff",
       "page": "milestoneTrainings",

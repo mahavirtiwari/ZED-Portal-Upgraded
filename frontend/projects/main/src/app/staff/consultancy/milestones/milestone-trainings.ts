@@ -26,6 +26,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  * 1 / 2 / 3 switch; the milestone's trainings listed on the left (Training on ZED, then the handholding plan training of each
  * consultant, lead or co); the chosen one on the right with its facts as tiles, the training photo and attendance sheet large
  * with where and when they were taken, and the consultant remark (Edit where the page allows it, in the page's own editor).
+ * 2026-12-15 (the user, approved mock-up): dark teal as on the other tabs (switch, chosen training, heading band), "✓ Recorded",
+ * the caption as a light shade with latitude and longitude, "Recorded in app" short, the remark without "•" and no side line.
  */
 @Component({
   selector: 'zed-milestone-trainings',
@@ -39,7 +41,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
         }
       </span>
       @if (list().length) {
-        <span class="mtr-chip ok" data-training-count>@if (list().length === 1) { {{ '1 training recorded' | t: 'staff.milestoneTrainings.countOne' }} } @else { {{ '{count} trainings recorded' | t: 'staff.milestoneTrainings.count' : { count: list().length } }} }</span>
+        <span class="mtr-chip ok" data-training-count>✓&nbsp;@if (list().length === 1) { {{ '1 training recorded' | t: 'staff.milestoneTrainings.countOne' }} } @else { {{ '{count} trainings recorded' | t: 'staff.milestoneTrainings.count' : { count: list().length } }} }</span>
       }
     </div>
 
@@ -65,15 +67,18 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
         @if (cur(); as it) {
           <section class="mtr-det" [attr.data-training-detail]="it.key">
+            <!-- 2026-12-15 (the user, approved mock-up): the heading as a dark band, as on the other tabs, with "Recorded". -->
             <div class="mtr-dh">
               <h5>{{ it.kind === 'zed' ? ('Training on ZED' | t: 'staff.milestoneTrainings.zedTitle') : ('Training on handholding implementation plan' | t: 'staff.milestoneTrainings.planLong') }}</h5>
               <span class="mtr-chip" [class]="it.role" data-training-role>{{ roleText(it.role) }}@if (consultant(it)) { · {{ consultant(it) }} }</span>
+              <span class="mtr-chip ok" data-training-recorded>✓&nbsp;{{ 'Recorded' | t: 'staff.milestoneTrainings.recordedChip' }}</span>
             </div>
+            <div class="mtr-body">
             <div class="mtr-facts">
               <div><span class="mtr-k">{{ 'Topic' | t: 'staff.milestoneTrainings.topic' }}</span><b data-training-topic>{{ val(it.row, 'TrainingTopic') }}</b></div>
               <div><span class="mtr-k">{{ 'Held on' | t: 'staff.milestoneTrainings.heldOn' }}</span><b>{{ heldDate(it.row) }}</b></div>
               <div><span class="mtr-k">{{ 'Time' | t: 'staff.milestoneTrainings.time' }}</span><b>{{ val(it.row, 'TrainingTime') }}</b></div>
-              <div><span class="mtr-k">{{ 'Recorded in app' | t: 'staff.milestoneTrainings.recorded' }}</span><b>{{ val(it.row, 'CreatedDate') }}</b></div>
+              <div><span class="mtr-k">{{ 'Recorded in app' | t: 'staff.milestoneTrainings.recorded' }}</span><b data-training-recorded-at>{{ recordedShort(it.row) }}</b></div>
             </div>
             <div class="mtr-gal">
               @for (p of it.photos; track $index) {
@@ -93,12 +98,13 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
                 <ng-container [ngTemplateOutlet]="editor()!" />
               } @else {
                 <div class="mtr-q">
-                  <p>{{ val(it.row, 'Remarks') }}</p>
+                  <p>{{ remark(it.row) }}</p>
                   @if (it.row['Editable'] === true) {
                     <button type="button" class="btn mtr-edit" (click)="edit.emit(it.row)">{{ 'Edit remark' | t: 'staff.milestoneTrainings.edit' }}</button>
                   }
                 </div>
               }
+            </div>
             </div>
           </section>
         }
@@ -113,7 +119,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
           <span class="mtr-open mtr-na">{{ 'Photo not available' | t: 'staff.milestoneTrainings.noFile' }}</span>
         }
         <span class="mtr-tag">{{ tag }}</span>
-        <zed-photo-geo [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" />
+        <zed-photo-geo [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [unit]="unit()" [shade]="true" />
       </figure>
     </ng-template>
   `,
@@ -122,7 +128,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
     .mtr-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 16px; }
     .mtr-seg { display: inline-flex; background: #eef4f4; border-radius: 10px; padding: 3px; gap: 2px; }
     .mtr-seg button { border: 0; background: none; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: #3d5559; }
-    .mtr-seg button.on { background: #fff; color: #1f5c61; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+    .mtr-seg button.on { background: #1f5c61; color: #fff; }
     .mtr-seg button:disabled { color: #9aaeb0; cursor: not-allowed; }
     .mtr-chip { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; }
     .mtr-chip.ok { background: #e2f4e7; color: #1e6b34; }
@@ -136,14 +142,18 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
     .mtr-gh ~ .mtr-gh { margin-top: 12px; }
     .mtr-it { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; text-align: left; border: 1px solid #e2eaeb; border-radius: 12px; padding: 8px 10px; background: #fff; color: #17373b; }
     .mtr-it:hover { background: #f6fafa; }
-    .mtr-it.on { border: 2px solid #1f5c61; padding: 7px 9px; background: #f4fafa; }
+    .mtr-it.on { border: 2px solid #1f5c61; padding: 7px 9px; background: #1f5c61; color: #fff; }
+    .mtr-it.on small { color: #d7ecee; }
     .mtr-th { width: 46px; height: 46px; border-radius: 9px; overflow: hidden; background: #dbe6e7; }
     .mtr-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .mtr-it-b { min-width: 0; overflow-wrap: anywhere; }
     .mtr-it-b b { display: block; font-size: 13.5px; }
     .mtr-it-b small { font-size: 12px; color: #5c7072; }
-    .mtr-dh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
-    .mtr-dh h5 { margin: 0; font-size: 18px; font-weight: 700; color: #17373b; }
+    .mtr-det { border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; background: #fff; }
+    .mtr-dh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 11px 16px; background: #1f5c61; }
+    .mtr-dh h5 { margin: 0; font-size: 17px; font-weight: 700; color: #fff; }
+    .mtr-dh .mtr-chip.lead, .mtr-dh .mtr-chip.co { background: #fff; }
+    .mtr-body { padding: 14px 16px; }
     .mtr-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
     .mtr-facts div { background: #f5f9f9; border-radius: 12px; padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
     .mtr-facts b { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; color: #17373b; }
@@ -154,7 +164,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
     .mtr-na { display: grid; place-items: center; font-size: 12px; color: #5c7072; }
     .mtr-tag { position: absolute; left: 8px; top: 8px; font-size: 11.5px; font-weight: 700; background: rgba(255, 255, 255, 0.94); color: #1f5c61; border-radius: 6px; padding: 2px 8px; }
     .mtr-miss { aspect-ratio: 4 / 3; display: grid; place-items: center; border: 1px dashed #b5c6c7; border-radius: 12px; color: #5c7072; font-size: 12.5px; }
-    .mtr-quote { border-left: 4px solid #1f5c61; background: #f5f9f9; border-radius: 0 12px 12px 0; padding: 12px 16px; }
+    .mtr-quote { background: #f5f9f9; border-radius: 12px; padding: 12px 16px; }
     .mtr-q { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
     .mtr-q p { margin: 4px 0 0; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
     .mtr-edit { flex: none; background: #1d4f54; border-color: #1d4f54; color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 14px; }
@@ -239,6 +249,20 @@ export class MilestoneTrainings {
 
   protected val(r: Row, k: string): string {
     return str(r, k).trim() || '—';
+  }
+
+  /** 2026-12-15 (approved mock-up): "Recorded in app" short, as "05 Dec, 8:08 PM" (any form the app stored; else as it is). */
+  protected recordedShort(r: Row): string {
+    const v = str(r, 'CreatedDate').trim();
+    const d = v ? new Date(v) : null;
+    if (!d || Number.isNaN(d.getTime())) return v || '—';
+    const h = d.getHours();
+    return `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]}, ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  }
+
+  /** The remark as written, without the app's "•" in front of each line. */
+  protected remark(r: Row): string {
+    return str(r, 'Remarks').replace(/^[ \t]*[•·][ \t]*/gm, '').trim() || '—';
   }
 
   /** "2026-12-01" as "01 Dec 2026"; anything else as it is. */

@@ -141,7 +141,7 @@ export class PhotoMeta {
   selector: 'zed-photo-geo',
   imports: [TextPipe],
   host: { class: 'pg-host' },
-  template: `<span class="pg" [class.pg-none]="!coords()" data-geo>
+  template: `<span class="pg" [class.pg-none]="!coords()" [class.pg-shade]="shade()" data-geo>
       @if (coords(); as c) { <b>{{ c }}</b> } @else { {{ 'Location not recorded' | t: 'staff.photoCaption.noLocationRecorded' }} }
       @if (away(); as a) { · <span [class.pg-far]="far()">{{ '{distance} from the unit' | t: 'staff.photoCaption.fromUnit' : { distance: a } }}</span> }
       @if (time()) { <br /><span class="pg-time">{{ time() }}</span> }
@@ -153,6 +153,7 @@ export class PhotoMeta {
     .pg-none { background: rgba(80, 90, 92, 0.75); }
     .pg-far { color: #ffd27a; font-weight: 700; }
     .pg-time { opacity: 0.85; }
+    .pg.pg-shade { background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); padding-top: 22px; }
   `,
 })
 export class PhotoGeo {
@@ -160,6 +161,8 @@ export class PhotoGeo {
   readonly lat = input<string | number | null | undefined>(null);
   readonly lng = input<string | number | null | undefined>(null);
   readonly unit = input<{ lat: number; lng: number } | null>(null);
+  /** 2026-12-15 (approved Trainings mock-up): a light shade at the bottom of the picture instead of the band. */
+  readonly shade = input(false);
   protected readonly time = computed(() => photoTime(this.taken()));
   protected readonly coords = computed(() => photoCoordinates(this.lat(), this.lng()));
   private readonly metres = computed(() => {
