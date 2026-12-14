@@ -1,4 +1,4 @@
-<zed-page-head [crumbs]="crumbs()" [title]="'Quality Observations' | t: 'staff.quality.title'" [subtitle]="master() ? words().masterSub : words().agencySub">
+<zed-page-head [crumbs]="crumbs()" [title]="'Quality Observations' | t: 'staff.quality.title'" [subtitle]="subtitle()">
   @if (master() && tab() === 'dashboard' && dash()) {
     <button type="button" class="btn btn-primary qo-csv" (click)="exportCsv(dash()!)">
       <zed-dash-icon name="download" [size]="16" />{{ 'Download ranking (CSV)' | t: 'staff.quality.csv.button' }}
@@ -131,10 +131,45 @@
   <div class="zed-card qo-listbar">
     <zed-chip-filter [label]="'Status' | t: 'staff.quality.status.label'" [chips]="statusChips()" [value]="status()" (valueChange)="status.set($any($event))" />
   </div>
-  @for (o of shown(); track o.id) {
-    <!-- 2026-12-14 (agency and assessor logins): the thread open on the open ones, the closed ones folded; the reply box only where allowed. -->
-    <zed-qo-item [item]="o" [showUnit]="true" [canRespond]="canRespond()" [canClose]="canClose()" [expanded]="o.status !== 'Closed'" (changed)="changed($event)" />
-  } @empty {
-    <div class="qo-card qo-empty"><zed-dash-icon name="checkCircle" [size]="28" /><b>{{ 'No observations.' | t: 'staff.quality.list.empty' }}</b></div>
+  <!-- 2026-12-14 (the user: "show the observations and its trail as a side panel, like in Operation Admin, Master Admin. Do the same
+       for assessors, consultant organization, assessment agency, consultants"): one slim row per observation, what waits on this
+       login first; a row opens the History-style side panel with the trail and this login's reply / follow-up / close. -->
+  <div class="zed-card qo-tablecard">
+    <div class="table-responsive">
+      <table class="table table-zed qo-list" data-qo-list>
+        <thead><tr>
+          <th>{{ 'Severity' | t: 'staff.quality.list.column.severity' }}</th>
+          <th>{{ 'Observation' | t: 'staff.quality.list.column.observation' }}</th>
+          <th>{{ consultancy ? ('ZED ID · milestone level' | t: 'staff.quality.consultancy.list.column.unit') : ('ZED ID · level' | t: 'staff.quality.list.column.unit') }}</th>
+          <th>{{ 'About' | t: 'staff.quality.list.column.about' }}</th>
+          <th>{{ 'Status' | t: 'staff.quality.list.column.status' }}</th>
+          <th>{{ 'Last activity' | t: 'staff.quality.list.column.last' }}</th>
+        </tr></thead>
+        <tbody>
+          @for (o of shown(); track o.id) {
+            <tr [attr.data-qo-row]="o.id" [attr.data-status]="o.status" [attr.data-turn]="yourTurn(o) ? 'yours' : null" [class.on]="selectedId() === o.id" (click)="openRow(o)">
+              <td><span class="qo-sevchip" [attr.data-sev]="o.severity">{{ severityLabel(o.severity) }}</span></td>
+              <td class="qo-obs">
+                <button type="button" class="qo-rowbtn" (click)="openRow(o); $event.stopPropagation()"
+                  [attr.aria-label]="'Open observation {id}: {title}' | t: 'staff.quality.list.open.aria' : { id: o.id, title: o.category }">{{ o.category }}</button>
+                <small>{{ refText(o, consultancy) }}</small>
+              </td>
+              <td class="qo-nowrap">{{ o.zedId }}<small>{{ o.certification }}</small></td>
+              <td>{{ aboutText(o) }}</td>
+              <td><span class="qo-state" [attr.data-status]="o.status" [attr.data-follow]="o.followUps || null">{{ stateLabel(o, canRespond()) }}</span></td>
+              <td class="qo-last">{{ lastStep(o) }}<small>{{ lastAt(o) | date: 'd MMM yyyy, h:mm a' }}</small></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="qo-empty-cell"><div class="qo-empty"><zed-dash-icon name="checkCircle" [size]="28" /><b>{{ 'No observations.' | t: 'staff.quality.list.empty' }}</b></div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  @if (selected(); as o) {
+    <zed-side-drawer id="qo-list-drawer" [title]="o.category || ('Quality observation' | t: 'staff.quality.list.drawer.title')" [subtitle]="o.zedId + ' · ' + o.certification + ' · ' + stateLabel(o, canRespond())" (closed)="selectedId.set(null)">
+      <zed-qo-item [item]="o" [trail]="true" [canRespond]="canRespond()" [canClose]="canClose()" (changed)="changed($event)" />
+    </zed-side-drawer>
   }
 }
+

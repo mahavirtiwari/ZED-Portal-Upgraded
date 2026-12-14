@@ -315,6 +315,18 @@ export function stateLabel(o: Pick<QoObservation, 'status' | 'followUps'>, mine 
     : t('staff.quality.state.awaiting.label', 'Awaiting reply');
 }
 
+/** 2026-12-14: a step's title in a trail: follow-ups numbered, replies by who replies (agency or consultant organisation). */
+export function stepTitle(o: Pick<QoObservation, 'history'>, index: number, handholding: boolean): string {
+  const h = o.history[index];
+  if (h.kind === 'FollowUp') {
+    const n = o.history.slice(0, index + 1).filter((s) => s.kind === 'FollowUp').length;
+    return t('staff.quality.step.followUpN.label', 'Follow-up {count}', { count: n });
+  }
+  if (h.kind === 'Responded')
+    return handholding ? t('staff.quality.step.repliedCo.label', 'Organisation replied') : t('staff.quality.step.replied.label', 'Agency replied');
+  return stepLabel(h.kind);
+}
+
 /**
  * 2026-12-14 (the user: many observations on a case; the agency and assessor list): what waits on the login first (the ZED team:
  * replied, to close or follow up; the others: awaiting the agency's reply), then the other open ones, the closed ones last; the

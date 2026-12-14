@@ -442,7 +442,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // switched its type on (User Management → Feedback and ratings); the units are not named.
   { label: 'Feedback', route: '/staff/settings/feedback', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [FEEDBACK_VIEW_SUB_ROLE], agencyKinds: ALL_KINDS },
   { label: 'Ratings', route: '/staff/settings/ratings', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [RATINGS_VIEW_SUB_ROLE], agencyKinds: ALL_KINDS },
-  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
+  // 2026-12-14: assessors and consultants see the observations on their own work.
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency, R.DesktopAssessor] },
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY },
   { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency], agencyKinds: ALL_KINDS },
@@ -553,7 +554,8 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   // switched its type on (User Management → Feedback and ratings); the units are not named.
   { label: 'Feedback', route: '/staff/settings/feedback', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [FEEDBACK_VIEW_SUB_ROLE] },
   { label: 'Ratings', route: '/staff/settings/ratings', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [RATINGS_VIEW_SUB_ROLE] },
-  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
+  // 2026-12-14: assessors and consultants see the observations on their own work.
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency, R.DesktopAssessor] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
 ];
 
@@ -656,7 +658,8 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   // switched its type on (User Management → Feedback and ratings); the units are not named.
   { label: 'Feedback', route: '/staff/settings/feedback', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [FEEDBACK_VIEW_SUB_ROLE] },
   { label: 'Ratings', route: '/staff/settings/ratings', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [RATINGS_VIEW_SUB_ROLE] },
-  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
+  // 2026-12-14: assessors and consultants see the observations on their own work.
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency, R.DesktopAssessor] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
   // 2026-11-08: the documents and videos the Admin gives to Surveillance accounts.
   { label: 'Documents', route: '/staff/documents', roles: [R.MasterAdmin, R.Agency, R.DesktopAssessor, R.Ministry, R.SuperAdmin] },

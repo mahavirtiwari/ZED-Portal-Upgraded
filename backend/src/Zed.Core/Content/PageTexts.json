@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12684,
+  "count": 12696,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -116435,6 +116435,18 @@
       ]
     },
     {
+      "key": "staff.quality.assessor.sub",
+      "standard": "Observations of the ZED team on your work. Your agency replies to them; open one to see its trail.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
       "key": "staff.quality.assessors.label",
       "standard": "Assessors",
       "kind": "label",
@@ -116623,6 +116635,18 @@
       ]
     },
     {
+      "key": "staff.quality.consultancy.assessor.sub",
+      "standard": "Observations of the ZED team on your work in the handholding milestones. Your consultant organisation replies to them; open one to see its trail.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
       "key": "staff.quality.consultancy.assessors.label",
       "standard": "Consultants",
       "kind": "label",
@@ -116637,6 +116661,18 @@
     {
       "key": "staff.quality.consultancy.level.label",
       "standard": "Level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.consultancy.list.column.unit",
+      "standard": "ZED ID · milestone level",
       "kind": "label",
       "portal": "staff",
       "page": "quality",
@@ -116801,7 +116837,8 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observation-item.ts"
+        "staff/quality/quality-observation-item.ts",
+        "staff/quality/quality-observations-page.ts"
       ]
     },
     {
@@ -117257,6 +117294,18 @@
       ]
     },
     {
+      "key": "staff.quality.item.trail.title",
+      "standard": "Trail",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
       "key": "staff.quality.item.wholeAssessment.label",
       "standard": "Whole assessment",
       "kind": "label",
@@ -117305,6 +117354,90 @@
       ]
     },
     {
+      "key": "staff.quality.list.column.about",
+      "standard": "About",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.list.column.last",
+      "standard": "Last activity",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.list.column.observation",
+      "standard": "Observation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.list.column.severity",
+      "standard": "Severity",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.list.column.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.list.column.unit",
+      "standard": "ZED ID · level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.list.drawer.title",
+      "standard": "Quality observation",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
       "key": "staff.quality.list.empty",
       "standard": "No observations.",
       "kind": "note",
@@ -117312,6 +117445,21 @@
       "page": "quality",
       "pageName": "Quality",
       "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.list.open.aria",
+      "standard": "Open observation {id}: {title}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "id",
+        "title"
+      ],
       "files": [
         "staff/quality/quality-observations-page.html"
       ]
@@ -118400,7 +118548,8 @@
         "count"
       ],
       "files": [
-        "staff/quality/quality-observation-item.ts"
+        "staff/quality/quality-observation-item.ts",
+        "staff/quality/quality.api.ts"
       ]
     },
     {
@@ -118436,7 +118585,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observation-item.ts"
+        "staff/quality/quality.api.ts"
       ]
     },
     {
@@ -118448,7 +118597,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observation-item.ts"
+        "staff/quality/quality.api.ts"
       ]
     },
     {

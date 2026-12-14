@@ -173,11 +173,12 @@ const MAIN_STAFF_CHILDREN: Routes = [
   { path: 'settings', loadChildren: () => import('./staff/settings/settings.routes').then((m) => m.SETTINGS_ROUTES) },
   { path: 'user-management', loadChildren: () => import('./staff/user-management/user-management.routes').then((m) => m.USER_MANAGEMENT_ROUTES) },
   { path: 'sub-users', loadChildren: () => import('./staff/user-management/user-management.routes').then((m) => m.SUB_USERS_ROUTES) },
-  // 2026-11-16: the ZED team's quality observations (Master Admin, operation admins, agencies).
+  // 2026-11-16: the ZED team's quality observations (Master Admin, operation admins, agencies). 2026-12-14: assessors and consultants
+  // too (the observations on their own work, read only).
   {
     path: 'quality-observations',
     title: 'ZED | Quality Observations',
-    canActivate: [authGuard('/staff', [R.MasterAdmin, R.Agency])],
+    canActivate: [authGuard('/staff', [R.MasterAdmin, R.Agency, R.DesktopAssessor])],
     loadComponent: () => import('./staff/quality/quality-observations-page').then((m) => m.QualityObservationsPage),
   },
   { path: 'remote', loadChildren: () => import('./staff/remote/remote.routes').then((m) => m.REMOTE_ROUTES) },
@@ -573,11 +574,12 @@ const SYSTEM_COMMON_STAFF_CHILDREN: Routes = [
   { path: 'settings', loadChildren: () => import('./staff/settings/settings.routes').then((m) => m.SETTINGS_ROUTES) },
   { path: 'user-management', loadChildren: () => import('./staff/user-management/user-management.routes').then((m) => m.USER_MANAGEMENT_ROUTES) },
   { path: 'sub-users', loadChildren: () => import('./staff/user-management/user-management.routes').then((m) => m.SUB_USERS_ROUTES) },
-  // 2026-11-16: the ZED team's quality observations (Master Admin, operation admins, agencies).
+  // 2026-11-16: the ZED team's quality observations (Master Admin, operation admins, agencies). 2026-12-14: assessors and consultants
+  // too (the observations on their own work, read only).
   {
     path: 'quality-observations',
     title: 'ZED | Quality Observations',
-    canActivate: [authGuard('/staff', [R.MasterAdmin, R.Agency])],
+    canActivate: [authGuard('/staff', [R.MasterAdmin, R.Agency, R.DesktopAssessor])],
     loadComponent: () => import('./staff/quality/quality-observations-page').then((m) => m.QualityObservationsPage),
   },
   {

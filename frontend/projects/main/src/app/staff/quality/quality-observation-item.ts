@@ -3,7 +3,7 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
-import { QoObservation, QualityApi, aboutLabels, refText, severityLabel, stateLabel, stepLabel } from './quality.api';
+import { QoObservation, QualityApi, aboutLabels, refText, severityLabel, stateLabel, stepTitle } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /**
@@ -47,10 +47,15 @@ import { TextPipe, t } from '../../content/page-text';
         @if (o.stage) { · {{ o.stage }}{{ o.stage === 'NC' && o.round ? ' ' + o.round : '' }} }
       </div>
       <p class="qo-text">{{ o.text }}</p>
-      <button type="button" class="btn btn-link p-0 qo-toggle" [attr.aria-expanded]="open()" (click)="open.set(!open())">{{ open()
-        ? ('Hide history ({count})' | t: 'staff.quality.item.hideHistory.button' : { count: o.history.length })
-        : ('Show history ({count})' | t: 'staff.quality.item.showHistory.button' : { count: o.history.length }) }}</button>
-      @if (open()) {
+      <!-- 2026-12-14: in the list page's side panel the trail is always shown (no Show history). -->
+      @if (!trail()) {
+        <button type="button" class="btn btn-link p-0 qo-toggle" [attr.aria-expanded]="open()" (click)="open.set(!open())">{{ open()
+          ? ('Hide history ({count})' | t: 'staff.quality.item.hideHistory.button' : { count: o.history.length })
+          : ('Show history ({count})' | t: 'staff.quality.item.showHistory.button' : { count: o.history.length }) }}</button>
+      } @else {
+        <h5 class="qo-trail-h">{{ 'Trail' | t: 'staff.quality.item.trail.title' }}</h5>
+      }
+      @if (open() || trail()) {
         <!-- 2026-11-26 (the user: "Check the UI"): a timeline in its own box, one step per line, the times as its footer. -->
         <div class="qo-hbox">
         <ol class="qo-history" data-qo-history>
@@ -177,6 +182,7 @@ import { TextPipe, t } from '../../content/page-text';
     .qo-act .btn { border-radius: 8px; font-weight: 600; white-space: nowrap; }
     .qo-decide { flex-direction: column; align-items: stretch; }
     .qo-wait { margin: 0; font-size: 12.5px; color: #5f6f70; }
+    .qo-trail-h { margin: 10px 0 6px; font-size: 13px; font-weight: 700; color: var(--zt-dark, #1f5c61); }
     .qo-answer[data-turn='yours'] .qo-wait { color: #92400e; font-weight: 600; }
     .qo-readonly { margin-top: 10px; }
     .qo-quote { margin: 0; padding: 8px 10px; border-left: 3px solid #b45309; background: #fff7ed; border-radius: 6px; font-size: 13px; color: #3f3f46; white-space: pre-line; overflow-wrap: anywhere; }
@@ -203,6 +209,8 @@ export class QualityObservationItem implements OnInit {
   readonly showUnit = input(false);
   /** 2026-12-14: the thread shows open (the side panel); the list page keeps it folded. */
   readonly expanded = input(false);
+  /** 2026-12-14: the trail always shown, no toggle (the list page's side panel). */
+  readonly trail = input(false);
   /** 2026-12-14: a tick box to close several together (the side panel, the ZED team, open ones). */
   readonly selectable = input(false);
   readonly selected = input(false);
@@ -221,14 +229,7 @@ export class QualityObservationItem implements OnInit {
 
   /** A step as its line shows it; the follow-ups numbered ("Follow-up 2"). */
   protected stepTitle(o: QoObservation, index: number): string {
-    const h = o.history[index];
-    if (h.kind === 'FollowUp') {
-      const n = o.history.slice(0, index + 1).filter((s) => s.kind === 'FollowUp').length;
-      return t('staff.quality.step.followUpN.label', 'Follow-up {count}', { count: n });
-    }
-    if (h.kind === 'Responded')
-      return this.handholding ? t('staff.quality.step.repliedCo.label', 'Organisation replied') : t('staff.quality.step.replied.label', 'Agency replied');
-    return stepLabel(h.kind);
+    return stepTitle(o, index, this.handholding);
   }
 
   protected aboutLabel(o: QoObservation): string {

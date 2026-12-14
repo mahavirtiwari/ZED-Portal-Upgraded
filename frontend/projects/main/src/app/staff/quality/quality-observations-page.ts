@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -14,7 +15,8 @@ import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { QualityObservationItem } from './quality-observation-item';
-import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, byTurn, severityLabel } from './quality.api';
+import { SideDrawer } from '../side-drawer';
+import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, aboutLabels, byTurn, refText, severityLabel, stateLabel, stepTitle } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 import { LoginScopeService } from '../login-scope';
 
@@ -39,7 +41,7 @@ import { LoginScopeService } from '../login-scope';
  */
 @Component({
   selector: 'zed-staff-quality-observations',
-  imports: [FormsModule, QualityObservationItem, PageHead, ChipFilter, TextPipe, DashIcon],
+  imports: [FormsModule, DatePipe, QualityObservationItem, SideDrawer, PageHead, ChipFilter, TextPipe, DashIcon],
   templateUrl: './quality-observations-page.html',
   styleUrl: './quality-observations-page.scss',
 })
@@ -75,6 +77,15 @@ export class QualityObservationsPage {
   });
 
   protected readonly master = computed(() => this.auth.currentUser()?.roleId === 7);
+  /** 2026-12-14: an assessor (a consultant on Consultancy) reads the observations on its own work; its agency replies. */
+  protected readonly assessor = computed(() => this.auth.currentUser()?.roleId === 3);
+  protected readonly subtitle = computed(() => {
+    if (this.master()) return this.words().masterSub;
+    if (!this.assessor()) return this.words().agencySub;
+    return this.consultancy
+      ? t('staff.quality.consultancy.assessor.sub', 'Observations of the ZED team on your work in the handholding milestones. Your consultant organisation replies to them; open one to see its trail.')
+      : t('staff.quality.assessor.sub', 'Observations of the ZED team on your work. Your agency replies to them; open one to see its trail.');
+  });
   protected readonly tab = signal<'dashboard' | 'list'>('dashboard');
   /** A preset of days, or a custom From / To range (yyyy-MM-dd). */
   protected readonly period = signal<number | 'custom'>(90);
@@ -119,6 +130,10 @@ export class QualityObservationsPage {
   });
 
   constructor() {
+    // An observation that leaves the list (another filter, a period) closes its side panel.
+    effect(() => {
+      if (this.selectedId() !== null && !this.selected()) this.selectedId.set(null);
+    });
     // The header bell links here with ?status=Open: the list, filtered.
     inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => {
       const s = q.get('status');
@@ -131,6 +146,34 @@ export class QualityObservationsPage {
   }
 
   protected readonly severityLabel = severityLabel;
+  protected readonly stateLabel = stateLabel;
+  protected readonly refText = refText;
+
+  /** 2026-12-14: the observation open in the side panel (its trail and this login's reply / follow-up / close). */
+  protected readonly selectedId = signal<number | null>(null);
+  protected readonly selected = computed(() => this.items().find((o) => o.id === this.selectedId()) ?? null);
+
+  protected openRow(o: QoObservation): void {
+    this.selectedId.set(o.id);
+  }
+
+  /** What waits on this login: the agency's reply (awaiting), the ZED team's close or follow-up (replied). */
+  protected yourTurn(o: QoObservation): boolean {
+    return (this.canRespond() && o.status === 'Open') || (this.canClose() && o.status === 'Responded');
+  }
+
+  protected aboutText(o: QoObservation): string {
+    const who = (o.about && aboutLabels(this.system)[o.about]) || t('staff.quality.item.aboutAssessment.label', 'the assessment');
+    return o.aboutName ? `${who}: ${o.aboutName}` : who;
+  }
+
+  protected lastStep(o: QoObservation): string {
+    return o.history.length ? stepTitle(o, o.history.length - 1, this.consultancy) : '';
+  }
+
+  protected lastAt(o: QoObservation): string | null {
+    return o.history.length ? o.history[o.history.length - 1].at : o.raisedOn;
+  }
   protected readonly weights: { sev: QoSeverity; points: number }[] = [{ sev: 'Minor', points: 1 }, { sev: 'Major', points: 3 }, { sev: 'Critical', points: 5 }];
 
   /** The six tiles: the counts (open amber while any, closed green) with their share of all, and the two average times. */
