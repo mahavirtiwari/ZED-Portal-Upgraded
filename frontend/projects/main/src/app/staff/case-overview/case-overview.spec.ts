@@ -143,6 +143,9 @@ describe('Case overview (2026-12-02, approved redesign of every case details pag
       const cards = [...el.querySelectorAll('zed-case-summary .zc-ov-main > .zc-card')];
       expect(cards.map((c) => c.querySelector('.zc-card-head .zc-card-title')!.textContent!.trim())).toEqual(['Unit', 'Assessment', 'Location']);
       expect(cards.every((c) => !!c.querySelector('.zc-card-head .zc-ico svg'))).toBe(true);
+      // 2026-12-14 (Option A): Unit teal, Assessment blue, Location amber, Timeline purple.
+      expect(cards.map((c) => c.querySelector('.zc-card-head')!.getAttribute('data-tone'))).toEqual([null, 'blue', 'amber']);
+      expect(el.querySelector('zed-case-summary .zc-tl-card .zc-card-head')!.getAttribute('data-tone')).toBe('purple');
       expect(el.querySelector('zed-case-summary .zc-ov > .zc-tl-card .zc-card-title')!.textContent!.trim()).toBe('Timeline');
     });
 

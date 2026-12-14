@@ -85,6 +85,13 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-card .zc-card-title { margin: 0; font-size: 15px; font-weight: 700; color: $zc-ink; }
 .zc-ico { flex: none; width: 28px; height: 28px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; color: #24666b; }
 .zc-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+// 2026-12-14 (the user chose Option A for all the modules): each card heading in a soft colour band with a filled icon box.
+.zc-card-head { --zh-bg: #e6f4f2; --zh-ink: #17504f; --zh-fill: #1f7a72; --zh-line: #cfe7e3; background: var(--zh-bg); border-bottom-color: var(--zh-line); }
+.zc-card-head[data-tone='blue'] { --zh-bg: #e8f1fb; --zh-ink: #1d4f6e; --zh-fill: #2f6fb0; --zh-line: #d3e3f4; }
+.zc-card-head[data-tone='amber'] { --zh-bg: #fdf3e1; --zh-ink: #6b4a10; --zh-fill: #c08a2b; --zh-line: #f1dfbb; }
+.zc-card-head[data-tone='purple'] { --zh-bg: #f1ecfa; --zh-ink: #4b2f7a; --zh-fill: #7a56b8; --zh-line: #e1d7f2; }
+.zc-card-head .zc-ico { width: 32px; height: 32px; border-radius: 9px; background: var(--zh-fill); color: #fff; }
+.zc-card .zc-card-head .zc-card-title { font-size: 16px; color: var(--zh-ink); }
 .zc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: $zc-line; margin: 0; }
 .zc-cell { min-width: 0; padding: 11px 18px; background: #fff; }
 .zc-cell.zc-wide { grid-column: 1 / -1; }

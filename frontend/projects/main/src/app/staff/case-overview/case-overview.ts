@@ -341,7 +341,7 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
       <div class="zc-ov-main">
         @for (card of tables(); track card.key ?? $index) {
           <section class="zc-card" [attr.aria-label]="card.title" [attr.data-card]="card.key || null">
-            <div class="zc-card-head">
+            <div class="zc-card-head" [attr.data-tone]="card.icon === 'unit' ? null : 'blue'">
               <span class="zc-ico" aria-hidden="true">
                 @if (card.icon === 'unit') {
                   <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6M9 11h.01M15 11h.01" /></svg>
@@ -394,7 +394,7 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
         }
         @if (points().length && !ownMaps()) {
           <section class="zc-card zc-loc" [attr.aria-label]="'Location' | t: 'staff.caseOverview.location.title'" data-card="location">
-            <div class="zc-card-head">
+            <div class="zc-card-head" data-tone="amber">
               <span class="zc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg></span>
               <h3 class="zc-card-title">{{ 'Location' | t: 'staff.caseOverview.location.title' }}</h3>
               @if (apart(); as ap) { <span class="zc-res info" data-apart>{{ '{distance} apart' | t: 'staff.caseOverview.location.apart' : { distance: ap } }}</span> }
@@ -417,7 +417,7 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
       </div>
       @if (steps().length) {
         <section class="zc-card zc-tl-card" [attr.aria-label]="'Timeline' | t: 'staff.caseOverview.timeline.title'" data-card="timeline">
-          <div class="zc-card-head">
+          <div class="zc-card-head" data-tone="purple">
             <span class="zc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
             <h3 class="zc-card-title">{{ 'Timeline' | t: 'staff.caseOverview.timeline.title' }}</h3>
           </div>
