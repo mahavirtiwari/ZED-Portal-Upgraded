@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12778,
+  "count": 12772,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -4938,7 +4938,7 @@
     {
       "key": "msme.assessment.basic.exteriorAlt",
       "standard": "Site exterior",
-      "kind": "tooltip",
+      "kind": "text",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
@@ -5022,7 +5022,7 @@
     {
       "key": "msme.assessment.basic.selfieAlt",
       "standard": "Unit representative selfie",
-      "kind": "tooltip",
+      "kind": "text",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
@@ -5217,78 +5217,6 @@
       ]
     },
     {
-      "key": "msme.assessment.esg.column.answer",
-      "standard": "Answer",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.esg.column.noAnswer",
-      "standard": "If No, Answer",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.esg.column.noQuestion",
-      "standard": "If No, Question",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.esg.column.question",
-      "standard": "Question",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.esg.column.yesAnswer",
-      "standard": "If Yes, Answer",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.esg.column.yesQuestion",
-      "standard": "If Yes, Question",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
       "key": "msme.assessment.esg.heading",
       "standard": "ESG Check List",
       "kind": "heading",
@@ -5301,33 +5229,9 @@
       ]
     },
     {
-      "key": "msme.assessment.evidence.column.document",
-      "standard": "Document",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.evidence.column.generated",
-      "standard": "Generated at",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
       "key": "msme.assessment.evidence.generatedText",
       "standard": "Generated at {time}",
-      "kind": "text",
+      "kind": "note",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
@@ -5850,6 +5754,45 @@
       ]
     },
     {
+      "key": "msme.assessment.preview.count",
+      "standard": "{n} / {total}",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [
+        "n",
+        "total"
+      ],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.preview.nextAria",
+      "standard": "Next photo",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.preview.prevAria",
+      "standard": "Previous photo",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
       "key": "msme.assessment.preview.title",
       "standard": "Image preview",
       "kind": "heading",
@@ -5961,18 +5904,6 @@
       "key": "msme.assessment.retryButton",
       "standard": "Try again",
       "kind": "button",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.social.column.number",
-      "standard": "S.No",
-      "kind": "label",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
@@ -6150,7 +6081,7 @@
     {
       "key": "msme.assessment.viewPdfLink",
       "standard": "View PDF",
-      "kind": "text",
+      "kind": "button",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",

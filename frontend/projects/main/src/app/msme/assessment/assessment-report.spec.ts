@@ -95,7 +95,9 @@ describe('Assessment pages (MSME, read-only)', () => {
     expect(req.request.method).toBe('GET');
     flushHelp(cert, help);
     req.flush(body);
-    http.expectOne(`/api/msme/certifications/${cert}`).flush(unit(cert));
+    // 2026-12-14: the Basic information page has no facts strip and does not ask for the unit.
+    if (api.endsWith('/basic-info')) http.expectNone(`/api/msme/certifications/${cert}`);
+    else http.expectOne(`/api/msme/certifications/${cert}`).flush(unit(cert));
     await settle(fixture);
     const el: HTMLElement = fixture.nativeElement;
     return { fixture, el, text: () => el.textContent!.replace(/\s+/g, ' ') };
@@ -114,13 +116,22 @@ describe('Assessment pages (MSME, read-only)', () => {
   it('basic information: unit answers, photos and products through the files API', async () => {
     const { fixture, el, text } = await open(BasicInfoPage, 'bronze', '/api/msme/assessment/Bronze/basic-info', assessment(), 'Bronze');
 
-    expect(text()).toContain('Acme Castings');
-    expect(text()).toContain('UDYAM-UP-29-0003915');
-    // 2026-11-14: the key facts strip (no pledge row) in place of the unit side bar.
-    expect(el.querySelector('zed-unit-facts')).toBeTruthy();
+    // 2026-12-14 (the user): no key facts strip on this page.
+    expect(el.querySelector('zed-unit-facts')).toBeNull();
     expect(text()).toContain('Basic Information & Documents Upload');
-    expect(text()).toContain('Tata Motors');
-    expect(text()).toContain('100 Tons');
+    // 2026-12-14 (design v2): each answer a card titled with its own label; Yes / No as chips; "-" when empty.
+    const card = (f: string) => el.querySelector<HTMLElement>(`.bi-card[data-field="${f}"]`)!;
+    expect(card('domestic').querySelector('.bi-head')!.textContent!.trim()).toBe('Key Domestic Customers');
+    expect(card('domestic').querySelector('.bi-val')!.textContent!.trim()).toBe('Tata Motors');
+    expect(card('capacity').querySelector('.bi-val')!.textContent!.trim()).toBe('100 Tons');
+    expect(card('audits').querySelector('.bi-chip.bi-yes')!.textContent!.trim()).toBe('Yes');
+    expect(card('international').querySelector('.bi-dash')!.textContent!.trim()).toBe('-');
+    expect(card('utilization').querySelector('.bi-dash')).not.toBeNull();
+    // The product picture only under "Product manufactured", not among the photo tiles.
+    expect(card('products').querySelector('img')!.getAttribute('src')).toBe(F('Bronze', 'da', 'Photos/Z/B/BasicInfo/p1.jpg'));
+    expect(Array.from(el.querySelectorAll('.bi-tile img')).map((i) => i.getAttribute('src')))
+      .toEqual([F('Bronze', 'da', 'Photos/Z/B/Selfie/S1.jpg'), F('Bronze', 'da', 'Photos/Z/B/SiteExteriorPhotos/X1.jpg')]);
+    expect(card('exterior').querySelector('figcaption')!.textContent).toContain('captured at T2');
     expect(el.querySelector('a[href="/msme/certification/bronze"]')).toBeTruthy();
 
     const images = Array.from(el.querySelectorAll('img')).map((i) => i.getAttribute('src'));
@@ -141,7 +152,33 @@ describe('Assessment pages (MSME, read-only)', () => {
     (dialog.querySelector('button.btn-primary') as HTMLButtonElement).click();
     await settle(fixture);
     expect(el.querySelector('.preview-modal .modal-body img')!.getAttribute('src')).toBe(F('Bronze', 'da', 'Photos/Z/B/BasicInfo/p1.jpg'));
+    // A product picture is not one of the page's photos: no arrows.
+    expect(el.querySelector('.preview-modal .bi-nav')).toBeNull();
     expectReadOnly(el);
+  });
+
+  it('basic information: the preview moves between the selfie and site exterior photos, Esc closes it', async () => {
+    const data = assessment();
+    data.photos = [...data.photos, { PhotoType: 'SiteExteriorPhotos', TimeStamp: 'T4', CreatedDate: 'C4', FileUrl: F('Bronze', 'da', 'Photos/Z/B/SiteExteriorPhotos/X2.jpg') }];
+    const { fixture, el } = await open(BasicInfoPage, 'Bronze', '/api/msme/assessment/Bronze/basic-info', data, 'Bronze');
+    const shown = () => el.querySelector('.preview-modal .modal-body img')?.getAttribute('src');
+    el.querySelector<HTMLButtonElement>('.bi-card[data-field="exterior"] .bi-tile .btn')!.click();
+    await settle(fixture);
+    expect(shown()).toBe(F('Bronze', 'da', 'Photos/Z/B/SiteExteriorPhotos/X1.jpg'));
+    expect(el.querySelector('.bi-count')!.textContent!.trim()).toBe('2 / 3');
+    expect(el.querySelector('.bi-mf')!.textContent).toContain('captured at T2');
+    el.querySelector<HTMLButtonElement>('.bi-next')!.click();
+    await settle(fixture);
+    expect(shown()).toBe(F('Bronze', 'da', 'Photos/Z/B/SiteExteriorPhotos/X2.jpg'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await settle(fixture);
+    expect(shown()).toBe(F('Bronze', 'da', 'Photos/Z/B/Selfie/S1.jpg'));
+    el.querySelectorAll<HTMLButtonElement>('.bi-strip button')[2].click();
+    await settle(fixture);
+    expect(shown()).toBe(F('Bronze', 'da', 'Photos/Z/B/SiteExteriorPhotos/X2.jpg'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle(fixture);
+    expect(el.querySelector('.preview-modal')).toBeNull();
   });
 
   it('parameters: the list of parameters and the selected one as requirement cards', async () => {
@@ -174,11 +211,18 @@ describe('Assessment pages (MSME, read-only)', () => {
 
     tab(el, 'ESG Checklist').click();
     await settle(fixture);
-    const tables = el.querySelectorAll('.tab-pane table');
-    expect(tables[0].textContent).toContain('Do you treat effluents?');
-    expect(tables[0].textContent).not.toContain('Is PPE provided?');
-    expect(tables[1].textContent).toContain('S1');
-    expect(tables[1].textContent).toContain('Planned');
+    // 2026-12-14 (design v2): one card per question, the answer as a chip, the follow-up underneath.
+    const esg = el.querySelector<HTMLElement>('.bi-esg[data-list="esg"]')!;
+    const social = el.querySelector<HTMLElement>('.bi-esg[data-list="social"]')!;
+    expect(esg.querySelector('.bi-esg-head')!.textContent!.trim()).toBe('ESG Check List');
+    expect(esg.textContent).toContain('Do you treat effluents?');
+    expect(esg.textContent).not.toContain('Is PPE provided?');
+    expect(esg.querySelector('.bi-fu span')!.textContent!.trim()).toBe('How?');
+    expect(esg.querySelector('.bi-fu .bi-val')!.textContent!.trim()).toBe('ETP');
+    expect(social.querySelector('.bi-qn')!.textContent!.trim()).toBe('S1');
+    expect(social.querySelector('.bi-q > .bi-chip.bi-no')!.textContent!.trim()).toBe('No');
+    expect(social.querySelector('.bi-fu')!.textContent).toContain('Planned');
+    expect(el.querySelector('.tab-pane table')).toBeNull();
 
     tab(el, 'Parameters / Document Uploaded').click();
     await settle(fixture);
@@ -193,7 +237,11 @@ describe('Assessment pages (MSME, read-only)', () => {
     // Not generated yet, and a requirement without documents.
     expect(text()).toContain('No Documents uploaded');
     expect(text()).toContain('No Documents necessary');
-    const view = Array.from(el.querySelectorAll<HTMLAnchorElement>('.zp-ev-table a'));
+    // 2026-12-14 (design v2): document rows; the one not generated yet has the red chip and no link.
+    const docs = Array.from(el.querySelectorAll<HTMLElement>('.bi-doc'));
+    expect(docs.map((d) => d.classList.contains('bi-doc-ok'))).toEqual([true, false]);
+    expect(docs[1].querySelector('.bi-chip.bi-no')!.textContent!.trim()).toBe('No Documents uploaded');
+    const view = Array.from(el.querySelectorAll<HTMLAnchorElement>('.bi-doc a'));
     expect(view.map((a) => a.getAttribute('href'))).toEqual([F('Bronze', 'da', 'Photos/Z/B/Evidences/E1.pdf')]);
     expect(view[0].target).toBe('_blank');
 

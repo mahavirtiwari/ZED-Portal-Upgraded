@@ -16,7 +16,13 @@
         <a class="btn btn-outline-secondary btn-sm" [routerLink]="backLink()"><img src="/Images/svgicons/back.svg" alt="" /> {{ 'Back' | t: 'msme.assessment.backButton' }}</a>
         <button type="button" class="btn btn-outline-secondary btn-sm refresh-link" (click)="refresh()"><img src="/Images/svgicons/refresh.svg" alt="" /> {{ 'Refresh' | t: 'msme.assessment.refreshButton' }}</button>
       </zed-page-head>
-      <zed-unit-facts [msme]="msme()" [udyam]="udyam()" [extra]="[{ label: ('Level' | t: 'msme.assessment.levelLabel'), value: levelTitle() }]" />
+      <!-- 2026-12-14 (the user): no key facts strip on the Basic information page. -->
+      @if (mode() !== 'basic-info') {
+        <zed-unit-facts [msme]="msme()" [udyam]="udyam()" [extra]="[{ label: ('Level' | t: 'msme.assessment.levelLabel'), value: levelTitle() }]" />
+      }
+      <zed-basic-info-style />
+      <zed-basic-info-list-style />
+      <zed-basic-info-popup-style />
 
       <div>
         <div class="dash-main" [class.zed-tabs]="mode() === 'basic-info'">
@@ -40,159 +46,140 @@
                     <div class="panel-body">
                       <ul class="nav nav-tabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                          <button class="nav-link" [class.active]="basicTab() === 'basicInfo'" type="button" role="tab" [attr.aria-selected]="basicTab() === 'basicInfo'" (click)="basicTab.set('basicInfo')">{{ 'Basic Information' | t: 'msme.assessment.basic.tab.basicInfo' }}</button>
+                          <button class="nav-link" [class.active]="basicTab() === 'basicInfo'" type="button" role="tab" [attr.aria-selected]="basicTab() === 'basicInfo'" (click)="basicTab.set('basicInfo')"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'form' }" />{{ 'Basic Information' | t: 'msme.assessment.basic.tab.basicInfo' }}</button>
                         </li>
                         <li class="nav-item" role="presentation">
-                          <button class="nav-link" [class.active]="basicTab() === 'esg'" type="button" role="tab" [attr.aria-selected]="basicTab() === 'esg'" (click)="basicTab.set('esg')">{{ 'ESG Checklist' | t: 'msme.assessment.basic.tab.esg' }}</button>
+                          <button class="nav-link" [class.active]="basicTab() === 'esg'" type="button" role="tab" [attr.aria-selected]="basicTab() === 'esg'" (click)="basicTab.set('esg')"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'shield' }" />{{ 'ESG Checklist' | t: 'msme.assessment.basic.tab.esg' }}</button>
                         </li>
                         <li class="nav-item" role="presentation">
-                          <button class="nav-link" [class.active]="basicTab() === 'elements'" type="button" role="tab" [attr.aria-selected]="basicTab() === 'elements'" (click)="basicTab.set('elements')">{{ 'Parameters / Document Uploaded' | t: 'msme.assessment.basic.tab.elements' }}</button>
+                          <button class="nav-link" [class.active]="basicTab() === 'elements'" type="button" role="tab" [attr.aria-selected]="basicTab() === 'elements'" (click)="basicTab.set('elements')"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'doc' }" />{{ 'Parameters / Document Uploaded' | t: 'msme.assessment.basic.tab.elements' }}</button>
                         </li>
                       </ul>
                       <div class="tab-content">
                         @switch (basicTab()) {
                           @case ('basicInfo') {
-                            <div class="tab-pane fade show active p-t-0" role="tabpanel">
-                              <table class="table table-default table-zed">
-                                <tbody>
-                                  <tr>
-                                    <td class="w-50">{{ 'Unit Representative Selfie' | t: 'msme.assessment.basic.selfieLabel' }}</td>
-                                    <td>
-                                      @for (p of selfies(); track $index) {
-                                        <div class="row-data">
-                                          <div>
-                                            @if (p['FileUrl']) { <img [src]="p['FileUrl']" [alt]="'Unit representative selfie' | t: 'msme.assessment.basic.selfieAlt'" /> }
-                                            <span>{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: p['TimeStamp'] } }}<br />{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: p['CreatedDate'] } }}</span>
-                                          </div>
-                                          @if (p['FileUrl']) {
-                                            <button type="button" class="btn btn-primary pull-right" (click)="preview.set(value(p['FileUrl']))">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
-                                          }
-                                        </div>
-                                      }
-                                    </td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'Site Exterior Photos' | t: 'msme.assessment.basic.exteriorLabel' }}</td>
-                                    <td>
-                                      @for (p of exteriorPhotos(); track $index) {
-                                        <div class="row-data">
-                                          <div>
-                                            @if (p['FileUrl']) { <img [src]="p['FileUrl']" [alt]="'Site exterior' | t: 'msme.assessment.basic.exteriorAlt'" /> }
-                                            <span>{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: p['TimeStamp'] } }}<br />{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: p['CreatedDate'] } }}</span>
-                                          </div>
-                                          @if (p['FileUrl']) {
-                                            <button type="button" class="btn btn-primary pull-right" (click)="preview.set(value(p['FileUrl']))">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
-                                          }
-                                        </div>
-                                      }
-                                    </td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'Whether 3rd Party Financial Audits are conducted?' | t: 'msme.assessment.basic.auditsLabel' }}</td>
-                                    <td><div class="row-data"><b>{{ answers()['AuditsConducted'] }}</b></div></td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'Product manufactured' | t: 'msme.assessment.basic.productLabel' }}</td>
-                                    <td>
-                                      @for (p of b.products; track $index) {
-                                        <div class="row-data">
-                                          <div>
-                                            @if (p['PhotoUrl']) { <img [src]="p['PhotoUrl']" alt="" /> }
-                                            <span>{{ p['ProductName'] }}</span>
-                                          </div>
-                                          <button type="button" class="btn btn-primary pull-right" (click)="product.set(p)">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
-                                        </div>
-                                      }
-                                    </td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'Key Domestic Customers' | t: 'msme.assessment.basic.domesticLabel' }}</td>
-                                    <td><div class="row-data"><b>{{ answers()['DomesticCustomers'] }}</b></div></td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'Key International Customers' | t: 'msme.assessment.basic.internationalLabel' }}</td>
-                                    <td><div class="row-data"><b>{{ answers()['InternationalCustomers'] }}</b></div></td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'Whether Raw Material is Imported?' | t: 'msme.assessment.basic.rawImportedLabel' }}</td>
-                                    <td><div class="row-data"><b>{{ answers()['RawMaterialImported'] }}</b></div></td>
-                                  </tr>
-                                  @if (answers()['RawMaterialImported'] === 'Yes') {
-                                    <tr>
-                                      <td class="w-50">{{ 'Raw Materials' | t: 'msme.assessment.basic.rawMaterialsLabel' }}</td>
-                                      <td>
-                                        @for (r of b.rawMaterials; track $index) {
-                                          <div class="row-data">
-                                            <span>{{ r['RawMaterialName'] }}</span>
-                                            <button type="button" class="btn btn-primary pull-right" (click)="rawMaterial.set(r)">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
-                                          </div>
+                            <!-- 2026-12-14 (the user approved design v2): each answer a card titled with its own label, in the old order;
+                                 photos as tiles; the product picture only under "Product manufactured". -->
+                            <div class="tab-pane fade show active p-t-0 bi-pane" role="tabpanel">
+                              <div class="bi-grid bi-g2">
+                                <section class="bi-card" data-field="selfie">
+                                  <h4 class="bi-head"><span class="bi-ic bi-teal"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'selfie' }" /></span>{{ 'Unit Representative Selfie' | t: 'msme.assessment.basic.selfieLabel' }}</h4>
+                                  <div class="bi-body">
+                                    @if (selfies().length) {
+                                      <div class="bi-tiles">
+                                        @for (p of selfies(); track $index) {
+                                          <ng-container *ngTemplateOutlet="tile; context: { $implicit: p, alt: ('Unit representative selfie' | t: 'msme.assessment.basic.selfieAlt') }" />
                                         }
-                                      </td>
-                                    </tr>
-                                  }
-                                  <tr>
-                                    <td class="w-50">{{ 'Processed Outsourced, if any?' | t: 'msme.assessment.basic.outsourcedLabel' }}</td>
-                                    <td><div class="row-data"><b>{{ answers()['OutsourcedProcesses'] }}</b></div></td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'Energy Source(s) Used' | t: 'msme.assessment.basic.energyLabel' }}</td>
-                                    <td><div class="row-data"><b>{{ answers()['EnergySources'] }}</b></div></td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'monthly Manufacturing Capacity' | t: 'msme.assessment.basic.capacityLabel' }}</td>
-                                    <td><div class="row-data"><b>{{ answers()['ManufacturingCapacityValue'] }} {{ answers()['ManufacturingCapacityUnits'] }}</b></div></td>
-                                  </tr>
-                                  <tr>
-                                    <td class="w-50">{{ 'Monthly Utilization' | t: 'msme.assessment.basic.utilizationLabel' }}</td>
-                                    <td><div class="row-data"><b>{{ answers()['MonthlyUtilizationValue'] }} {{ answers()['MonthlyUtilizationUnits'] }}</b></div></td>
-                                  </tr>
-                                </tbody>
-                              </table>
+                                      </div>
+                                    } @else {
+                                      <div class="bi-empty">-</div>
+                                    }
+                                  </div>
+                                </section>
+                                <section class="bi-card" data-field="exterior">
+                                  <h4 class="bi-head"><span class="bi-ic bi-teal"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'camera' }" /></span>{{ 'Site Exterior Photos' | t: 'msme.assessment.basic.exteriorLabel' }}</h4>
+                                  <div class="bi-body">
+                                    @if (exteriorPhotos().length) {
+                                      <div class="bi-tiles">
+                                        @for (p of exteriorPhotos(); track $index) {
+                                          <ng-container *ngTemplateOutlet="tile; context: { $implicit: p, alt: ('Site exterior' | t: 'msme.assessment.basic.exteriorAlt') }" />
+                                        }
+                                      </div>
+                                    } @else {
+                                      <div class="bi-empty">-</div>
+                                    }
+                                  </div>
+                                </section>
+                              </div>
+
+                              <div class="bi-grid bi-g3">
+                                <section class="bi-card" data-field="audits">
+                                  <h4 class="bi-head"><span class="bi-ic bi-blue"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'audit' }" /></span>{{ 'Whether 3rd Party Financial Audits are conducted?' | t: 'msme.assessment.basic.auditsLabel' }}</h4>
+                                  <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['AuditsConducted'] }" /></div>
+                                </section>
+                                <section class="bi-card" data-field="domestic">
+                                  <h4 class="bi-head"><span class="bi-ic bi-blue"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'domestic' }" /></span>{{ 'Key Domestic Customers' | t: 'msme.assessment.basic.domesticLabel' }}</h4>
+                                  <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['DomesticCustomers'] }" /></div>
+                                </section>
+                                <section class="bi-card" data-field="international">
+                                  <h4 class="bi-head"><span class="bi-ic bi-blue"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'globe' }" /></span>{{ 'Key International Customers' | t: 'msme.assessment.basic.internationalLabel' }}</h4>
+                                  <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['InternationalCustomers'] }" /></div>
+                                </section>
+                              </div>
+
+                              <div class="bi-grid bi-g2">
+                                <section class="bi-card" data-field="products">
+                                  <h4 class="bi-head"><span class="bi-ic bi-amber"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'product' }" /></span>{{ 'Product manufactured' | t: 'msme.assessment.basic.productLabel' }}</h4>
+                                  <div class="bi-body bi-list">
+                                    @for (p of b.products; track $index) {
+                                      <div class="bi-item">
+                                        @if (p['PhotoUrl']) { <img class="bi-thumb" [src]="p['PhotoUrl']" alt="" /> } @else { <span class="bi-thumb bi-thumb-ic"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'product' }" /></span> }
+                                        <b>{{ p['ProductName'] }}</b>
+                                        <button type="button" class="btn btn-primary" (click)="product.set(p)">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
+                                      </div>
+                                    } @empty {
+                                      <div class="bi-empty">-</div>
+                                    }
+                                  </div>
+                                </section>
+                                <section class="bi-card" data-field="raw-imported">
+                                  <h4 class="bi-head"><span class="bi-ic bi-amber"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'raw' }" /></span>{{ 'Whether Raw Material is Imported?' | t: 'msme.assessment.basic.rawImportedLabel' }}</h4>
+                                  <div class="bi-body">
+                                    <ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['RawMaterialImported'] }" />
+                                    @if (answers()['RawMaterialImported'] === 'Yes') {
+                                      <div class="bi-sub">{{ 'Raw Materials' | t: 'msme.assessment.basic.rawMaterialsLabel' }}</div>
+                                      <div class="bi-list">
+                                        @for (r of b.rawMaterials; track $index) {
+                                          <div class="bi-item">
+                                            <span class="bi-thumb bi-thumb-ic"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'raw' }" /></span>
+                                            <b>{{ r['RawMaterialName'] }}</b>
+                                            <button type="button" class="btn btn-primary" (click)="rawMaterial.set(r)">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
+                                          </div>
+                                        } @empty {
+                                          <div class="bi-empty">-</div>
+                                        }
+                                      </div>
+                                    }
+                                  </div>
+                                </section>
+                              </div>
+
+                              <div class="bi-grid bi-g4">
+                                <section class="bi-card" data-field="outsourced">
+                                  <h4 class="bi-head"><span class="bi-ic bi-purple"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'outsource' }" /></span>{{ 'Processed Outsourced, if any?' | t: 'msme.assessment.basic.outsourcedLabel' }}</h4>
+                                  <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['OutsourcedProcesses'] }" /></div>
+                                </section>
+                                <section class="bi-card" data-field="energy">
+                                  <h4 class="bi-head"><span class="bi-ic bi-purple"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'energy' }" /></span>{{ 'Energy Source(s) Used' | t: 'msme.assessment.basic.energyLabel' }}</h4>
+                                  <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: answers()['EnergySources'] }" /></div>
+                                </section>
+                                <section class="bi-card" data-field="capacity">
+                                  <h4 class="bi-head"><span class="bi-ic bi-purple"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'capacity' }" /></span>{{ 'monthly Manufacturing Capacity' | t: 'msme.assessment.basic.capacityLabel' }}</h4>
+                                  <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: joined(answers()['ManufacturingCapacityValue'], answers()['ManufacturingCapacityUnits']) }" /></div>
+                                </section>
+                                <section class="bi-card" data-field="utilization">
+                                  <h4 class="bi-head"><span class="bi-ic bi-purple"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'utilization' }" /></span>{{ 'Monthly Utilization' | t: 'msme.assessment.basic.utilizationLabel' }}</h4>
+                                  <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: joined(answers()['MonthlyUtilizationValue'], answers()['MonthlyUtilizationUnits']) }" /></div>
+                                </section>
+                              </div>
                             </div>
                           }
 
                           @case ('esg') {
-                            <div class="tab-pane fade show active ar-pane-grey" role="tabpanel">
-                              <div class="row">
-                                <div class="col-sm-12">
-                                  <strong>{{ 'ESG Check List' | t: 'msme.assessment.esg.heading' }}</strong>
-                                  <table class="table table-bordered table-zed">
-                                    <thead>
-                                      <tr>
-                                        <th>{{ 'Question' | t: 'msme.assessment.esg.column.question' }}</th><th class="text-center">{{ 'Answer' | t: 'msme.assessment.esg.column.answer' }}</th><th>{{ 'If Yes, Question' | t: 'msme.assessment.esg.column.yesQuestion' }}</th><th>{{ 'If Yes, Answer' | t: 'msme.assessment.esg.column.yesAnswer' }}</th><th>{{ 'If No, Question' | t: 'msme.assessment.esg.column.noQuestion' }}</th><th>{{ 'If No, Answer' | t: 'msme.assessment.esg.column.noAnswer' }}</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      @for (p of esg(); track $index) {
-                                        <tr>
-                                          <td>{{ p['Question'] }}</td><td class="text-center">{{ p['Answer'] }}</td><td>{{ p['IfYesQuestion'] }}</td>
-                                          <td>{{ p['IfYesAnswer'] }}</td><td>{{ p['IfNoQuestion'] }}</td><td>{{ p['IfNoAnswer'] }}</td>
-                                        </tr>
-                                      }
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
-                              <div class="row">
-                                <div class="col-sm-12">
-                                  <strong>{{ 'Social/OHS Check List' | t: 'msme.assessment.social.heading' }}</strong>
-                                  <table class="table table-bordered table-zed">
-                                    <thead>
-                                      <tr>
-                                        <th class="text-center">{{ 'S.No' | t: 'msme.assessment.social.column.number' }}</th><th>{{ 'Question' | t: 'msme.assessment.esg.column.question' }}</th><th class="text-center">{{ 'Answer' | t: 'msme.assessment.esg.column.answer' }}</th><th>{{ 'If Yes, Question' | t: 'msme.assessment.esg.column.yesQuestion' }}</th><th>{{ 'If Yes, Answer' | t: 'msme.assessment.esg.column.yesAnswer' }}</th><th>{{ 'If No, Question' | t: 'msme.assessment.esg.column.noQuestion' }}</th><th>{{ 'If No, Answer' | t: 'msme.assessment.esg.column.noAnswer' }}</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      @for (p of social(); track $index) {
-                                        <tr>
-                                          <td class="text-center">{{ p['Code'] }}</td><td>{{ p['Question'] }}</td><td class="text-center">{{ p['Answer'] }}</td><td>{{ p['IfYesQuestion'] }}</td>
-                                          <td>{{ p['IfYesAnswer'] }}</td><td>{{ p['IfNoQuestion'] }}</td><td>{{ p['IfNoAnswer'] }}</td>
-                                        </tr>
-                                      }
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
+                            <!-- 2026-12-14 (design v2): one card per question, the answer as a chip, its "if yes / if no" follow-up underneath. -->
+                            <div class="tab-pane fade show active bi-pane" role="tabpanel">
+                              <section class="bi-esg" data-list="esg">
+                                <h4 class="bi-esg-head"><span class="bi-ic bi-green"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'leaf' }" /></span>{{ 'ESG Check List' | t: 'msme.assessment.esg.heading' }}</h4>
+                                @for (p of esg(); track $index) {
+                                  <ng-container *ngTemplateOutlet="question; context: { $implicit: p, no: '' }" />
+                                }
+                              </section>
+                              <section class="bi-esg" data-list="social">
+                                <h4 class="bi-esg-head"><span class="bi-ic bi-blue"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'people' }" /></span>{{ 'Social/OHS Check List' | t: 'msme.assessment.social.heading' }}</h4>
+                                @for (p of social(); track $index) {
+                                  <ng-container *ngTemplateOutlet="question; context: { $implicit: p, no: value(p['Code']) }" />
+                                }
+                              </section>
                             </div>
                           }
 
@@ -258,29 +245,24 @@
                                               @if (r.evidences.length === 0) {
                                                 <div class="zp-block-empty">{{ 'No Documents necessary' | t: 'msme.assessment.evidence.noneNeeded' }}</div>
                                               } @else {
-                                                <table class="zp-ev-table">
-                                                  <thead><tr><th>{{ 'Document' | t: 'msme.assessment.evidence.column.document' }}</th><th>{{ 'Generated at' | t: 'msme.assessment.evidence.column.generated' }}</th></tr></thead>
-                                                  <tbody>
-                                                    @for (e of r.evidences; track $index) {
-                                                      <tr class="zp-ev-row">
-                                                        <td class="zp-ev-doc" [attr.data-label]="'Document' | t: 'msme.assessment.evidence.column.document'">
-                                                          @if (e['GeneratedTime'] && e['FileUrl']) {
-                                                            <a class="pdf-link" [href]="e['FileUrl']" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ e['EvidenceName'] || ('View PDF' | t: 'msme.assessment.viewPdfLink') }}</span></a>
-                                                          } @else {
-                                                            {{ e['EvidenceName'] }}
-                                                          }
-                                                        </td>
-                                                        <td [attr.data-label]="'Generated at' | t: 'msme.assessment.evidence.column.generated'">
-                                                          @if (!e['GeneratedTime']) {
-                                                            <span class="zp-chip">{{ 'No Documents uploaded' | t: 'msme.assessment.evidence.notUploadedChip' }}</span>
-                                                          } @else {
-                                                            {{ 'Generated at {time}' | t: 'msme.assessment.evidence.generatedText' : { time: e['GeneratedTime'] } }}
-                                                          }
-                                                        </td>
-                                                      </tr>
-                                                    }
-                                                  </tbody>
-                                                </table>
+                                                <!-- 2026-12-14 (design v2): each document a row: red "No Documents uploaded", or teal with its time and View PDF. -->
+                                                <div class="bi-docs">
+                                                  @for (e of r.evidences; track $index) {
+                                                    @let done = !!e['GeneratedTime'];
+                                                    <div class="bi-doc" [class.bi-doc-ok]="done">
+                                                      <span class="bi-doc-ic"><ng-container *ngTemplateOutlet="ico; context: { $implicit: done ? 'docOk' : 'doc' }" /></span>
+                                                      <span class="bi-doc-text">
+                                                        <b>{{ e['EvidenceName'] }}</b>
+                                                        @if (done) { <small>{{ 'Generated at {time}' | t: 'msme.assessment.evidence.generatedText' : { time: e['GeneratedTime'] } }}</small> }
+                                                      </span>
+                                                      @if (!done) {
+                                                        <span class="bi-chip bi-no">{{ 'No Documents uploaded' | t: 'msme.assessment.evidence.notUploadedChip' }}</span>
+                                                      } @else if (e['FileUrl']) {
+                                                        <a class="btn btn-primary" [href]="e['FileUrl']" target="_blank" rel="noopener">{{ 'View PDF' | t: 'msme.assessment.viewPdfLink' }}</a>
+                                                      }
+                                                    </div>
+                                                  }
+                                                </div>
                                               }
                                             </div>
                                           </div>
@@ -553,60 +535,112 @@
   </div>
 </ng-template>
 
-<!-- Product (#Product) -->
+<!-- 2026-12-14 (design v2): a photo tile (picture, View, its capture/upload times). -->
+<ng-template #tile let-p let-alt="alt">
+  <figure class="bi-tile">
+    <div class="bi-tile-im">
+      @if (p['FileUrl']) {
+        <img [src]="p['FileUrl']" [alt]="alt" />
+        <button type="button" class="btn btn-primary" (click)="preview.set(value(p['FileUrl']))">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
+      }
+    </div>
+    <figcaption>{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: p['TimeStamp'] } }}<br />{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: p['CreatedDate'] } }}</figcaption>
+  </figure>
+</ng-template>
+
+<!-- An answer: Yes / No as a chip, other values in bold, "-" when empty. -->
+<ng-template #answer let-v>
+  @let c = chipOf(v);
+  @if (c) { <span [class]="'bi-chip ' + c">{{ shown(v) }}</span> } @else { <span class="bi-val" [class.bi-dash]="shown(v) === '-'">{{ shown(v) }}</span> }
+</ng-template>
+
+<!-- An ESG / Social question with its follow-up. -->
+<ng-template #question let-p let-no="no">
+  <div class="bi-q">
+    <span class="bi-qn" [class.bi-dot]="!no">{{ no }}</span>
+    <div class="bi-qt">
+      {{ p['Question'] }}
+      @if (p['IfYesQuestion'] || p['IfYesAnswer']) {
+        <div class="bi-fu"><span>{{ p['IfYesQuestion'] }}</span><ng-container *ngTemplateOutlet="answer; context: { $implicit: p['IfYesAnswer'] }" /></div>
+      }
+      @if (p['IfNoQuestion'] || p['IfNoAnswer']) {
+        <div class="bi-fu"><span>{{ p['IfNoQuestion'] }}</span><ng-container *ngTemplateOutlet="answer; context: { $implicit: p['IfNoAnswer'] }" /></div>
+      }
+    </div>
+    <ng-container *ngTemplateOutlet="answer; context: { $implicit: p['Answer'] }" />
+  </div>
+</ng-template>
+
+<!-- Line icons of the cards and pop-ups. -->
+<ng-template #ico let-k>
+  <svg class="bi-svg" viewBox="0 0 24 24" aria-hidden="true">
+    @switch (k) {
+      @case ('form') { <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9h6M7 13h10M7 17h8" /> }
+      @case ('shield') { <path d="M12 22c5-3 8-7 8-12V5l-8-3-8 3v5c0 5 3 9 8 12z" /><path d="M9 12l2 2 4-4" /> }
+      @case ('selfie') { <circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /> }
+      @case ('camera') { <rect x="3" y="6" width="18" height="14" rx="2" /><circle cx="12" cy="13" r="3.5" /><path d="M8 6l2-3h4l2 3" /> }
+      @case ('audit') { <path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /> }
+      @case ('domestic') { <path d="M3 21h18M5 21V8l7-5 7 5v13" /> }
+      @case ('globe') { <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /> }
+      @case ('product') { <path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8" /> }
+      @case ('raw') { <path d="M12 2l9 5v10l-9 5-9-5V7z" /> }
+      @case ('outsource') { <path d="M4 12h6l2-3 2 6 2-3h4" /> }
+      @case ('energy') { <path d="M13 2 3 14h9l-1 8 10-12h-9z" /> }
+      @case ('capacity') { <path d="M3 21V9l6 4V9l6 4V5h6v16z" /> }
+      @case ('utilization') { <path d="M4 19h16M7 16v-6M12 16V6M17 16v-3" /> }
+      @case ('leaf') { <path d="M5 21c0-9 5-15 15-16-1 10-7 15-15 16zM5 21l7-7" /> }
+      @case ('people') { <circle cx="9" cy="8" r="3.5" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c.8-3.5 3-5 6-5s5.2 1.5 6 5M15 15c3 0 5 1.5 6 4" /> }
+      @case ('docOk') { <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M9 15l2 2 4-4" /> }
+      @case ('image') { <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 8" /> }
+      @case ('close') { <path d="M6 6l12 12M18 6L6 18" /> }
+      @case ('prev') { <path d="M15 18l-6-6 6-6" /> }
+      @case ('next') { <path d="M9 18l6-6-6-6" /> }
+      @default { <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /> }
+    }
+  </svg>
+</ng-template>
+
+<!-- Product (#Product); 2026-12-14 (design v2): teal head, the export answer, then its photo and label side by side. -->
 @if (product(); as p) {
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="productTitle" (click)="product.set(null)">
-    <div class="modal-dialog modal-popup" (click)="$event.stopPropagation()">
-      <div class="modal-content">
-        <div class="modal-header">
-          <div class="modal-title w-100">
-            <div>
-              <h3 class="registration-title" id="productTitle">{{ p['ProductName'] }}</h3>
-              <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Close' | t: 'msme.assessment.closeAria'" (click)="product.set(null)"><img src="/Images/svgicons/close.svg" alt="" /></button>
-            </div>
-          </div>
+    <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-content bi-modal">
+        <div class="bi-mh">
+          <span class="bi-mh-ic"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'product' }" /></span>
+          <h3 class="bi-mh-title" id="productTitle">{{ p['ProductName'] }}</h3>
+          <button type="button" class="btn btn-link bi-x" [attr.aria-label]="'Close' | t: 'msme.assessment.closeAria'" (click)="product.set(null)"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'close' }" /></button>
         </div>
         <div class="modal-body">
-          <div class="row">
-            <div class="col-sm-12">
-              <table class="table table-default table-zed">
-                <tbody>
-                  <tr>
-                    <td class="w-50">{{ 'Weather Exported' | t: 'msme.assessment.product.exportedLabel' }}</td>
-                    <td>{{ p['Exported'] }}</td>
-                  </tr>
-                  <tr>
-                    <td class="w-50">{{ 'Product Photos' | t: 'msme.assessment.product.photosLabel' }}</td>
-                    <td>
-                      @if (p['PhotoUrl']) {
-                        <div class="row-data">
-                          <div><img [src]="p['PhotoUrl']" alt="" /></div>
-                          <button type="button" class="btn btn-primary" (click)="preview.set(value(p['PhotoUrl']))">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
-                        </div>
-                      }
-                    </td>
-                  </tr>
-                  <tr>
-                    <td class="w-50">{{ 'Product Lable / Description Photos' | t: 'msme.assessment.product.labelPhotosLabel' }}</td>
-                    <td>
-                      @if (p['DescriptionUrl']) {
-                        @if (p['DescriptionType'] === 'pdf') {
-                          <div class="row-data">
-                            <div><img src="/Images/svgicons/pdf-icon.svg" alt="" /></div>
-                            <a class="btn btn-primary" [href]="p['DescriptionUrl']" target="_blank" rel="noopener">{{ 'View' | t: 'msme.assessment.viewButton' }}</a>
-                          </div>
-                        } @else {
-                          <div class="row-data">
-                            <div><img [src]="p['DescriptionUrl']" alt="" /></div>
-                            <button type="button" class="btn btn-primary" (click)="preview.set(value(p['DescriptionUrl']))">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
-                          </div>
-                        }
-                      }
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          <section class="bi-card">
+            <h4 class="bi-head">{{ 'Weather Exported' | t: 'msme.assessment.product.exportedLabel' }}</h4>
+            <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: p['Exported'] }" /></div>
+          </section>
+          <div class="bi-grid bi-g2">
+            <section class="bi-card">
+              <h4 class="bi-head">{{ 'Product Photos' | t: 'msme.assessment.product.photosLabel' }}</h4>
+              <div class="bi-shot">
+                @if (p['PhotoUrl']) {
+                  <img [src]="p['PhotoUrl']" alt="" />
+                  <button type="button" class="btn btn-primary" (click)="preview.set(value(p['PhotoUrl']))">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
+                } @else {
+                  <span class="bi-dash">-</span>
+                }
+              </div>
+            </section>
+            <section class="bi-card">
+              <h4 class="bi-head">{{ 'Product Lable / Description Photos' | t: 'msme.assessment.product.labelPhotosLabel' }}</h4>
+              <div class="bi-shot" [class.bi-shot-pdf]="p['DescriptionType'] === 'pdf'">
+                @if (!p['DescriptionUrl']) {
+                  <span class="bi-dash">-</span>
+                } @else if (p['DescriptionType'] === 'pdf') {
+                  <ng-container *ngTemplateOutlet="ico; context: { $implicit: 'doc' }" />
+                  <a class="btn btn-primary" [href]="p['DescriptionUrl']" target="_blank" rel="noopener">{{ 'View' | t: 'msme.assessment.viewButton' }}</a>
+                } @else {
+                  <img [src]="p['DescriptionUrl']" alt="" />
+                  <button type="button" class="btn btn-primary" (click)="preview.set(value(p['DescriptionUrl']))">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
+                }
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -615,28 +649,21 @@
   <div class="modal-backdrop show"></div>
 }
 
-<!-- Raw material (#Raw) -->
+<!-- Raw material (#Raw); 2026-12-14 (design v2): amber head, name / percentage / country as three boxes. -->
 @if (rawMaterial(); as r) {
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rawTitle" (click)="rawMaterial.set(null)">
     <div class="modal-dialog" (click)="$event.stopPropagation()">
-      <div class="modal-content">
-        <div class="modal-header">
-          <div class="modal-title w-100">
-            <strong id="rawTitle">{{ r['RawMaterialName'] }}</strong>
-            <button type="button" class="close" [attr.aria-label]="'Close' | t: 'msme.assessment.closeAria'" (click)="rawMaterial.set(null)"><strong>x&nbsp;</strong></button>
-          </div>
+      <div class="modal-content bi-modal">
+        <div class="bi-mh bi-mh-amber">
+          <span class="bi-mh-ic"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'raw' }" /></span>
+          <h3 class="bi-mh-title" id="rawTitle">{{ r['RawMaterialName'] }}</h3>
+          <button type="button" class="btn btn-link bi-x" [attr.aria-label]="'Close' | t: 'msme.assessment.closeAria'" (click)="rawMaterial.set(null)"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'close' }" /></button>
         </div>
         <div class="modal-body">
-          <div class="row">
-            <div class="col-sm-12">
-              <table class="table table-default table-zed">
-                <tbody>
-                  <tr><td class="w-50">{{ 'Raw Material Name' | t: 'msme.assessment.raw.nameLabel' }}</td><th>{{ r['RawMaterialName'] }}</th></tr>
-                  <tr><td class="w-50">{{ 'Percentage' | t: 'msme.assessment.raw.percentageLabel' }}</td><th>{{ r['Percentage'] }}</th></tr>
-                  <tr><td class="w-50">{{ 'Country Name' | t: 'msme.assessment.raw.countryLabel' }}</td><th>{{ r['CountryName'] }}</th></tr>
-                </tbody>
-              </table>
-            </div>
+          <div class="bi-facts">
+            <div class="bi-fact"><small>{{ 'Raw Material Name' | t: 'msme.assessment.raw.nameLabel' }}</small><b>{{ shown(r['RawMaterialName']) }}</b></div>
+            <div class="bi-fact"><small>{{ 'Percentage' | t: 'msme.assessment.raw.percentageLabel' }}</small><b>{{ shown(r['Percentage']) }}</b></div>
+            <div class="bi-fact"><small>{{ 'Country Name' | t: 'msme.assessment.raw.countryLabel' }}</small><b>{{ shown(r['CountryName']) }}</b></div>
           </div>
         </div>
       </div>
@@ -645,24 +672,40 @@
   <div class="modal-backdrop show"></div>
 }
 
-<!-- Image preview (#Allot); above the product dialog it was opened from. -->
+<!-- Image preview (#Allot); above the product dialog it was opened from. 2026-12-14 (design v2): a wide viewer on a dark
+     ground; on the Basic Information photos, arrows (and the ← → keys) move between them, with their times and thumbnails. -->
 @if (preview(); as src) {
+  @let gi = previewIndex();
+  @let many = gi >= 0 && gallery().length > 1;
   <div class="modal d-block preview-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="previewTitle" (click)="preview.set(null)">
-    <div class="modal-dialog modal-popup" (click)="$event.stopPropagation()">
-      <div class="modal-content">
-        <div class="modal-header">
-          <div class="modal-title w-100">
-            <div>
-              <h3 class="registration-title" id="previewTitle">{{ 'Image preview' | t: 'msme.assessment.preview.title' }}</h3>
-              <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Close' | t: 'msme.assessment.closeAria'" (click)="preview.set(null)"><img src="/Images/svgicons/close.svg" alt="" /></button>
-            </div>
-          </div>
+    <div class="modal-dialog modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-content bi-modal">
+        <div class="bi-mh">
+          <span class="bi-mh-ic"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'image' }" /></span>
+          <h3 class="bi-mh-title" id="previewTitle">{{ 'Image preview' | t: 'msme.assessment.preview.title' }}</h3>
+          <button type="button" class="btn btn-link bi-x" [attr.aria-label]="'Close' | t: 'msme.assessment.closeAria'" (click)="preview.set(null)"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'close' }" /></button>
         </div>
-        <div class="modal-body">
-          <div class="text-center img-responsive mb-2">
-            <img [src]="src" [alt]="'Preview' | t: 'msme.assessment.preview.alt'" />
-          </div>
+        <div class="modal-body bi-viewer">
+          <img [src]="src" [alt]="'Preview' | t: 'msme.assessment.preview.alt'" />
+          @if (many) {
+            <button type="button" class="bi-nav bi-prev" [attr.aria-label]="'Previous photo' | t: 'msme.assessment.preview.prevAria'" (click)="step(-1)"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'prev' }" /></button>
+            <button type="button" class="bi-nav bi-next" [attr.aria-label]="'Next photo' | t: 'msme.assessment.preview.nextAria'" (click)="step(1)"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'next' }" /></button>
+            <span class="bi-count">{{ '{n} / {total}' | t: 'msme.assessment.preview.count' : { n: gi + 1, total: gallery().length } }}</span>
+          }
         </div>
+        @if (gi >= 0) {
+          @let g = gallery()[gi];
+          <div class="bi-mf">
+            <span>{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: g.timeStamp } }}<br />{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: g.createdDate } }}</span>
+            @if (many) {
+              <span class="bi-strip">
+                @for (x of gallery(); track $index) {
+                  <button type="button" [class.on]="$index === gi" [attr.aria-label]="'{n} / {total}' | t: 'msme.assessment.preview.count' : { n: $index + 1, total: gallery().length }" (click)="preview.set(x.url)"><img [src]="x.url" alt="" /></button>
+                }
+              </span>
+            }
+          </div>
+        }
       </div>
     </div>
   </div>

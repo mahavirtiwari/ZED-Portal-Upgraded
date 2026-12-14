@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -14,6 +14,7 @@ import { UnitFacts } from '../shared/unit-facts';
 import { levelName } from '../shared/levels';
 import { paramNo } from '../shared/parameter-number';
 import { NcHelpCard } from './nc-help';
+import { BasicInfoListStyle, BasicInfoPopupStyle, BasicInfoStyle } from './basic-info-style';
 
 export type AssessmentMode = 'basic-info' | 'non-conformances';
 
@@ -30,7 +31,7 @@ type BasicTab = 'basicInfo' | 'esg' | 'elements';
  */
 @Component({
   selector: 'zed-msme-assessment-report',
-  imports: [RouterLink, NgTemplateOutlet, PageHead, UnitFacts, TextPipe, NcHelpCard],
+  imports: [RouterLink, NgTemplateOutlet, PageHead, UnitFacts, TextPipe, NcHelpCard, BasicInfoStyle, BasicInfoListStyle, BasicInfoPopupStyle],
   templateUrl: './assessment-report.html',
   styleUrls: ['../shared/msme-page.scss', './assessment-report.scss'],
 })
@@ -82,6 +83,12 @@ export class AssessmentReportView {
 
   protected readonly selfies = computed(() => photosOfType(this.basic()?.photos ?? [], 'Selfie'));
   protected readonly exteriorPhotos = computed(() => photosOfType(this.basic()?.photos ?? [], 'SiteExteriorPhotos'));
+  /** 2026-12-14 (design v2): the Basic Information photos the preview moves between (selfie, then site exterior). */
+  protected readonly gallery = computed(() => [...this.selfies(), ...this.exteriorPhotos()]
+    .filter((p) => !!p['FileUrl'])
+    .map((p) => ({ url: this.value(p['FileUrl']), timeStamp: p['TimeStamp'], createdDate: p['CreatedDate'] })));
+  /** The previewed picture's place in the gallery; -1 for a picture from elsewhere (product, NC replies). */
+  protected readonly previewIndex = computed(() => this.gallery().findIndex((g) => g.url === this.preview()));
   protected readonly sections = computed(() => (this.basic() ? basicInfoSections(this.basic()!) : []));
   /** Parameters tab: the parameter list and the selected parameter (the unit's report has no conformance: no status). */
   protected readonly pn = new ParameterNav<SectionView, SectionView['requirements'][number]>({
@@ -180,6 +187,43 @@ export class AssessmentReportView {
     else this.preview.set(item.url);
   }
 
+  /** The previous / next gallery photo, round the ends. */
+  protected step(by: number): void {
+    const list = this.gallery();
+    const i = this.previewIndex();
+    if (i < 0 || list.length < 2) return;
+    this.preview.set(list[(i + by + list.length) % list.length].url);
+  }
+
+  /** Esc closes the open pop-up (the preview first); ← → move between the gallery photos. */
+  @HostListener('document:keydown', ['$event'])
+  protected onKey(e: KeyboardEvent): void {
+    if (this.preview()) {
+      if (e.key === 'Escape') this.preview.set(null);
+      else if (e.key === 'ArrowLeft') this.step(-1);
+      else if (e.key === 'ArrowRight') this.step(1);
+    } else if (e.key === 'Escape') {
+      this.product.set(null);
+      this.rawMaterial.set(null);
+    }
+  }
+
+  /** An answer as shown: "-" when empty. */
+  protected shown(v: unknown): string {
+    return this.value(v).trim() || '-';
+  }
+
+  /** Yes / No answers show as a green / red chip; other answers as text. */
+  protected chipOf(v: unknown): string {
+    const s = this.value(v).trim().toLowerCase();
+    return s === 'yes' ? 'bi-yes' : s === 'no' ? 'bi-no' : '';
+  }
+
+  /** A value with its units ("28 Litre"); empty when there is no value. */
+  protected joined(value: unknown, units: unknown): string {
+    return this.value(value).trim() ? `${this.value(value).trim()} ${this.value(units).trim()}`.trim() : '';
+  }
+
   protected value(v: unknown): string {
     return v === null || v === undefined ? '' : String(v);
   }
@@ -204,7 +248,8 @@ export class AssessmentReportView {
     this.loading.set(true);
     try {
       // The unit summary on the left is the certification page's data; the page still works without it.
-      const unit = firstValueFrom(this.certifications.get(type)).catch(() => null);
+      // 2026-12-14: the Basic information page has no facts strip, so it does not ask for it.
+      const unit = mode === 'basic-info' ? Promise.resolve(null) : firstValueFrom(this.certifications.get(type)).catch(() => null);
       if (mode === 'basic-info') {
         const report = await firstValueFrom(this.api.basicInfo(type));
         if (request !== this.request) return;
