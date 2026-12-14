@@ -1549,6 +1549,28 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.punch.face.unclearTitle": "Face not clear",
   // Punch in/out: face check: no face or more than one face, retake (with the attempt) (Main)
   "app.assessor.punch.face.unclear": "Face not clear, please retake (attempt {{Attempt}} of {{Attempts}}).",
+  // Punch in/out: face check: the head-turned selfie showed no live face (title) (Main)
+  "app.assessor.punch.face.notLiveTitle": "Not a live selfie",
+  // Punch in/out: face check: the head-turned selfie showed no live face, retake (with the attempt) (Main)
+  "app.assessor.punch.face.notLive": "The selfie did not look like a live person. Take the selfie again, then turn your head slightly for the second one (attempt {{Attempt}} of {{Attempts}}).",
+  // Punch in/out: head-turned selfie: prompt after the first selfie (title) (Main)
+  "app.assessor.punch.turn.title": "Turn your head slightly",
+  // Punch in/out: head-turned selfie: prompt after the first selfie (Main)
+  "app.assessor.punch.turn.text": "Now take a second selfie with your head turned slightly to the left or right. This shows the selfie is of a live person, not a photo.",
+  // Punch in/out: head-turned selfie: prompt button (Main)
+  "app.assessor.punch.turn.go": "Take second selfie",
+  // Punch in/out: head-turned selfie box: not taken yet (Main)
+  "app.assessor.punch.turn.needed": "Head-turned selfie needed",
+  // Punch in/out: head-turned selfie box: taken (Main)
+  "app.assessor.punch.turn.taken": "Head-turned selfie taken",
+  // Punch in/out: head-turned selfie box: hint (Main)
+  "app.assessor.punch.turn.hint": "Turn your head slightly to one side for this selfie",
+  // Punch in/out: head-turned selfie box: capture button (Main)
+  "app.assessor.punch.turn.capture": "Take head-turned selfie",
+  // Punch in/out: head-turned selfie box: retake button (Main)
+  "app.assessor.punch.turn.retake": "Retake head-turned selfie",
+  // Punch in/out: submit without the head-turned selfie (snackbar) (Main)
+  "app.assessor.punch.turnRequired": "Please take the head-turned selfie",
   // Case: unit profile missing (toast) (Main)
   "app.assessor.case.profileMissing": "MSME Profile Missing",
   // Case: assessment progress label (Main)

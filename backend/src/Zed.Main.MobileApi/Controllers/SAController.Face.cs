@@ -18,7 +18,7 @@ public sealed partial class SAController
     /// </summary>
     [HttpPost]
     [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
-    public Task<IActionResult> CheckFace(CheckFaceRequest request, IFormFile? files, CancellationToken ct) => Guarded(nameof(CheckFace), async () =>
+    public Task<IActionResult> CheckFace(CheckFaceRequest request, IFormFile? files, IFormFile? turned, CancellationToken ct) => Guarded(nameof(CheckFace), async () =>
     {
         RequireCertification(request.certificationType);
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
@@ -26,7 +26,8 @@ public sealed partial class SAController
         if (await FaceChecks.BytesAsync(files, storage.MaxFileBytes, ct) is not { } selfie) return Fail("Assessor selfie data not found.");
         // 2026-12-13 (code review): the attempt is counted on the server too, per assessor per day, as in the consultant app.
         var counted = CountFaceCheck(request.saId!);
-        var answer = await FaceChecks.CheckAsync(HttpContext, db, request.saId!.Trim(), selfie, Math.Max(request.attempt ?? 1, counted), ct);
+        var answer = await FaceChecks.CheckAsync(HttpContext, db, request.saId!.Trim(), selfie,
+            await FaceChecks.BytesAsync(turned, storage.MaxFileBytes, ct), Math.Max(request.attempt ?? 1, counted), ct);
         if (answer.faceStatus != nameof(FaceStatus.Match))
             log.LogInformation("SA/CheckFace: {ZedId} {SaId} attempt {Attempt}: {Status} ({Score})", request.zedId, request.saId, answer.attempt, answer.faceStatus, answer.score);
         return LegacyJson(answer);

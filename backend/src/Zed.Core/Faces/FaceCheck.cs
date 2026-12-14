@@ -14,6 +14,8 @@ public static class FaceCheckSettings
 {
     public const string ThresholdKey = "FaceCheck.Threshold";
     public const string AttemptsKey = "FaceCheck.Attempts";
+    /// <summary>2026-12-14: the least move of the nose in the head-turned shot (share of the eye distance) for a live face.</summary>
+    public const string LivenessKey = "FaceCheck.Liveness";
 
     /// <summary>OpenCV's suggested cosine threshold for SFace.</summary>
     public const double DefaultThreshold = 0.363;
@@ -22,8 +24,11 @@ public static class FaceCheckSettings
     public const int DefaultAttempts = 3;
     public const int MinAttempts = 1;
     public const int MaxAttempts = 5;
+    public const double DefaultLiveness = 0.08;
+    public const double MinLiveness = 0.02;
+    public const double MaxLiveness = 0.40;
 
-    public sealed record Values(double Threshold, int Attempts);
+    public sealed record Values(double Threshold, int Attempts, double Liveness = DefaultLiveness);
 
     public static double Threshold(string? stored) =>
         double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v >= MinThreshold && v <= MaxThreshold ? v : DefaultThreshold;
@@ -31,8 +36,12 @@ public static class FaceCheckSettings
     public static int Attempts(string? stored) =>
         int.TryParse(stored, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) && v >= MinAttempts && v <= MaxAttempts ? v : DefaultAttempts;
 
+    public static double Liveness(string? stored) =>
+        double.TryParse(stored, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v >= MinLiveness && v <= MaxLiveness ? v : DefaultLiveness;
+
     public static async Task<Values> ReadAsync(IMainSettings settings, CancellationToken ct) =>
-        new(Threshold(await settings.GetAsync(ThresholdKey, ct)), Attempts(await settings.GetAsync(AttemptsKey, ct)));
+        new(Threshold(await settings.GetAsync(ThresholdKey, ct)), Attempts(await settings.GetAsync(AttemptsKey, ct)),
+            Liveness(await settings.GetAsync(LivenessKey, ct)));
 }
 
 /// <summary>The registered photo's feature of a user, or the status to record without one (NoReference, Error).</summary>
@@ -175,8 +184,8 @@ public static class FacePunch
     public const string ConsultantTable = "ConsultantDailyAttendance";
     public const int MaxStoredAttempts = 99;
 
-    /// <summary>The statuses the app asks to retake for.</summary>
-    public static bool AsksRetake(FaceStatus status) => status is FaceStatus.Mismatch or FaceStatus.NoFace or FaceStatus.MultipleFaces;
+    /// <summary>The statuses the app asks to retake for (2026-12-14: and a head-turned shot that showed no live face).</summary>
+    public static bool AsksRetake(FaceStatus status) => status is FaceStatus.Mismatch or FaceStatus.NoFace or FaceStatus.MultipleFaces or FaceStatus.NotLive;
 
     /// <summary>A retake while attempts are left (<paramref name="attempt"/> is the one just checked, from 1).</summary>
     public static bool Retake(FaceStatus status, int attempt, int allowed) => AsksRetake(status) && attempt < allowed;
@@ -184,13 +193,22 @@ public static class FacePunch
     /// <summary>The attempts the app reports with the punch, kept between 0 (no check in the app: offline, an older app) and 99.</summary>
     public static int Attempts(int? sent) => sent is > 0 ? Math.Min(sent.Value, MaxStoredAttempts) : 0;
 
-    /// <summary>The selfie compared with the user's registered photo; never throws.</summary>
+    /// <summary>
+    /// The selfie compared with the user's registered photo; never throws. 2026-12-14 (the user): with the head-turned second shot
+    /// (<paramref name="turned"/>, apps from this date) a matching selfie must also show a live face (<see cref="FaceLiveness"/>),
+    /// else <see cref="FaceStatus.NotLive"/>; an older app sends none and is checked as before.
+    /// </summary>
     public static async Task<FaceCheckResult> CheckAsync(IFaceMatcher matcher, FaceReferences references, ISqlExecutor db, string userId,
-        byte[] selfie, double threshold, CancellationToken ct)
+        byte[] selfie, byte[]? turned, FaceCheckSettings.Values settings, CancellationToken ct)
     {
         var reference = await references.OfUserAsync(db, userId, ct);
         if (reference.Feature is null) return new(reference.Missing);
-        return matcher.CompareWithFeature(reference.Feature, selfie, threshold);
+        if (turned is not { Length: > 0 }) return matcher.CompareWithFeature(reference.Feature, selfie, settings.Threshold);
+        var front = matcher.Feature(selfie);
+        if (!front.Found) return new(front.Problem!.Value);
+        var score = Math.Round(OpenCvFaceMatcher.Cosine(OpenCvFaceMatcher.ToFloats(reference.Feature)!, OpenCvFaceMatcher.ToFloats(front.Feature)!), 4);
+        if (score < settings.Threshold) return new(FaceStatus.Mismatch, score);
+        return FaceLiveness.Check(front, matcher.Feature(turned), settings.Threshold, settings.Liveness, score);
     }
 
     internal static string UpdateSql(string table) =>

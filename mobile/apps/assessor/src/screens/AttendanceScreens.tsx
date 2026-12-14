@@ -98,19 +98,42 @@ const placeText = (t: T, selfieGeo: string | null, found: { state: 'finding' | '
 
 /**
  * The selfie of one punch (PunchInFragment's PhotosField with one photo): capture, or retake (the old one is removed
- * like PhotosField's delete, then the new one is added).
+ * like PhotosField's delete, then the new one is added). 2026-12-14 (the user: a photo of a screen was accepted): then the
+ * second selfie with the head turned slightly is asked for at once (the server's liveness check); a new front selfie needs a
+ * new turned one.
  */
 function useSelfie() {
   const app = useSa();
+  const ui = useUi();
+  const t = useT();
   const capturer = useSaPhotoCapture();
   const [selfie, setSelfie] = useState<PhotoData | null>(null);
+  const [turned, setTurned] = useState<PhotoData | null>(null);
+  const takeTurned = async () => {
+    const photo = await capturer.capture('selfie');
+    if (!photo) return;
+    setTurned(old => {
+      if (old) removePhoto(app.photos, old).catch(() => undefined);
+      return photo;
+    });
+  };
   const take = async () => {
     const photo = await capturer.capture('selfie');
     if (!photo) return;
     if (selfie) await removePhoto(app.photos, selfie);
+    if (turned) await removePhoto(app.photos, turned).catch(() => undefined);
     setSelfie(photo);
+    setTurned(null);
+    ui.alert(t('punch.turn.title'), t('punch.turn.text'), [{ text: t('punch.turn.go'), onPress: () => void takeTurned() }], false);
   };
-  return { selfie, setSelfie, take };
+  /** Both selfies of the punch dropped (removed from the phone unless kept for the punch). */
+  const clear = (remove: boolean) => {
+    if (remove && selfie) removePhoto(app.photos, selfie).catch(() => undefined);
+    if (remove && turned) removePhoto(app.photos, turned).catch(() => undefined);
+    setSelfie(null);
+    setTurned(null);
+  };
+  return { selfie, setSelfie, turned, take, takeTurned, clear };
 }
 
 /**
@@ -121,10 +144,11 @@ function usePunch(saveData: (a: Attendance) => Promise<void>) {
   const app = useSa();
   const ui = useUi();
   const t = useT();
-  return async (selfie: PhotoData | null, faceAttempts: number | undefined, onAdded?: () => void) => {
+  return async (selfie: PhotoData | null, turned: PhotoData | null, faceAttempts: number | undefined, onAdded?: () => void) => {
     if (!selfie) return ui.snackbar(t('punch.needSelfie'));
     const d = app.details!.attendanceData!;
     const a = newAttendance(selfie, isLatestEntryLogin(d) ? 'LOGOUT' : 'LOGIN');
+    if (turned) a.turned = turned;
     if (faceAttempts) a.faceAttempts = faceAttempts;
     const error = addEntry(d, a, t);
     if (error) return ui.snackbar(error);
@@ -157,19 +181,18 @@ export function AttendanceScreen() {
   // 2026-12-04 (the user): the selfies this punch has taken (the server's face check asks for a retake up to the Admin's number)
   // and the retake message of the last one.
   const [faceTries, setFaceTries] = useState(0);
-  const [faceRetake, setFaceRetake] = useState<null | { unclear: boolean; attempt: number; of: number }>(null);
+  const [faceRetake, setFaceRetake] = useState<null | { kind: FaceRetakeKind; attempt: number; of: number }>(null);
 
   /** Cancel / close: a selfie taken for this punch is removed again. */
   const closePopup = () => {
-    if (selfie.selfie) removePhoto(app.photos, selfie.selfie).catch(() => undefined);
-    selfie.setSelfie(null);
+    selfie.clear(true);
     setPopup(null);
     setFaceTries(0);
     setFaceRetake(null);
   };
 
   const openPopup = (type: 'LOGIN' | 'LOGOUT') => {
-    selfie.setSelfie(null);
+    selfie.clear(false);
     setFaceTries(0);
     setFaceRetake(null);
     setOpenedAt(new Date());
@@ -286,11 +309,11 @@ export function AttendanceScreen() {
   const punch = usePunch(saveData);
 
   /** 2026-12-04: the selfie checked on the server before the punch; null offline or without an answer (the punch goes on). */
-  const checkFace = async (shot: PhotoData, attempt: number): Promise<FaceCheckResponse | null> => {
+  const checkFace = async (shot: PhotoData, second: PhotoData, attempt: number): Promise<FaceCheckResponse | null> => {
     if (!(await isNetworkAvailable())) return null;
     ui.showLoading();
     try {
-      const r = await app.api.checkFace(shot, app.saId, app.zedId, app.certificationType, attempt);
+      const r = await app.api.checkFace(shot, second, app.saId, app.zedId, app.certificationType, attempt);
       return isSuccess(r) ? r : null;
     } catch {
       return null;
@@ -306,17 +329,18 @@ export function AttendanceScreen() {
   const done = async () => {
     const shot = selfie.selfie;
     if (!shot) return ui.snackbar(t('punch.needSelfie'));
+    const second = selfie.turned;
+    if (!second) return ui.snackbar(t('punch.turnRequired'));
     const attempt = faceTries + 1;
-    const check = await checkFace(shot, attempt);
+    const check = await checkFace(shot, second, attempt);
     if (check?.retake) {
       setFaceTries(attempt);
-      setFaceRetake({ unclear: check.faceStatus !== 'Mismatch', attempt: attempt + 1, of: Math.max(check.attemptsAllowed ?? 0, attempt + 1) });
-      await removePhoto(app.photos, shot).catch(() => undefined);
-      selfie.setSelfie(null);
+      setFaceRetake({ kind: retakeKind(check.faceStatus), attempt: attempt + 1, of: Math.max(check.attemptsAllowed ?? 0, attempt + 1) });
+      selfie.clear(true);
       return;
     }
-    await punch(shot, check || faceTries > 0 ? attempt : undefined, () => {
-      selfie.setSelfie(null);
+    await punch(shot, second, check || faceTries > 0 ? attempt : undefined, () => {
+      selfie.clear(false);
       setPopup(null);
       setFaceTries(0);
       setFaceRetake(null);
@@ -454,13 +478,14 @@ export function AttendanceScreen() {
           />
           <TimePlaceCard time={nowText(openedAt)} place={placeText(t, geoText(selfie.selfie?.latitude, selfie.selfie?.longitude), location)} />
           <PunchSelfie uri={selfieUri(selfie.selfie)} onPress={selfie.take} testID="punch-selfie" />
+          {selfie.selfie ? <TurnedSelfie taken={!!selfie.turned} onPress={() => void selfie.takeTurned()} /> : null}
           {faceRetake ? (
             <View style={styles.faceRetake} testID="punch-face-retake">
               <Strip
                 tone="warning"
                 icon="camera"
-                title={faceRetake.unclear ? t('punch.face.unclearTitle') : t('punch.face.mismatchTitle')}
-                text={t(faceRetake.unclear ? 'punch.face.unclear' : 'punch.face.mismatch', { Attempt: faceRetake.attempt, Attempts: faceRetake.of })}
+                title={t(`punch.face.${faceRetake.kind}Title`)}
+                text={t(`punch.face.${faceRetake.kind}`, { Attempt: faceRetake.attempt, Attempts: faceRetake.of })}
               />
             </View>
           ) : null}
@@ -469,7 +494,7 @@ export function AttendanceScreen() {
             <ZButton title={t('common.cancel')} variant="ghost" onPress={closePopup} style={styles.cancel} testID="punch-cancel" />
             <SubmitButton
               title={popup === 'LOGOUT' ? t('punch.out.submit') : t('punch.in.submit')}
-              ready={!!selfie.selfie}
+              ready={!!selfie.selfie && !!selfie.turned}
               onPress={done}
               style={{ flex: 64, marginLeft: 12 }}
               testID="punch-done"
@@ -506,6 +531,35 @@ function PunchHeader({ title, sub, onClose }: { title: string; sub: string; onCl
  * The popup's selfie box (07b, tidied 2026-12-02): one camera icon (the photo tile, which also captures), the state and
  * geo-tag line, and one dark filled button in the middle: Capture, then Retake under the photo.
  */
+/** The retake message of a face check: mismatch, unclear (no face, more than one) or (2026-12-14) not a live photo. */
+type FaceRetakeKind = 'mismatch' | 'unclear' | 'notLive';
+
+export function retakeKind(status: FaceCheckResponse['faceStatus']): FaceRetakeKind {
+  return status === 'Mismatch' ? 'mismatch' : status === 'NotLive' ? 'notLive' : 'unclear';
+}
+
+/**
+ * 2026-12-14 (the user: "Only the original picture captured from the camera ... not a computer or any screen"): under the selfie,
+ * the second selfie with the head turned slightly: a live face turns, a picture held up to the camera cannot.
+ */
+function TurnedSelfie({ taken, onPress }: { taken: boolean; onPress: () => void }) {
+  const t = useT();
+  return (
+    <View style={styles.turnBox} testID="punch-turned-box">
+      <View style={z.rowCenter}>
+        <ZIcon name={taken ? 'check' : 'camera'} size={14} color={taken ? C.success : C.primaryText} strokeWidth={2.4} />
+        <Text style={[styles.turnState, taken ? { color: C.success } : null]} testID="punch-turned-state">
+          {taken ? t('punch.turn.taken') : t('punch.turn.needed')}
+        </Text>
+      </View>
+      <Text style={[z.muted, styles.turnHint]}>{t('punch.turn.hint')}</Text>
+      <Pressable style={({ pressed }) => [styles.shotButton, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" testID="punch-turned">
+        <Text style={styles.shotButtonText}>{taken ? t('punch.turn.retake') : t('punch.turn.capture')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export function PunchSelfie({ uri, onPress, testID }: { uri: string | null; onPress: () => void; testID?: string }) {
   const t = useT();
   return (
@@ -720,6 +774,9 @@ const styles = StyleSheet.create({
   close: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },
   sheetButtons: { flexDirection: 'row', marginTop: 24 },
   faceRetake: { marginTop: 12 },
+  turnBox: { marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.border, alignItems: 'center' },
+  turnState: { marginLeft: 4, fontSize: 13, fontWeight: '700', color: C.primaryText },
+  turnHint: { marginTop: 4, textAlign: 'center' },
   faceNote: { marginTop: 10, textAlign: 'center' },
   pairRow: { flexDirection: 'row', alignItems: 'center', borderColor: C.border, borderWidth: 1, borderRadius: 10, backgroundColor: C.surface, paddingHorizontal: 10, minHeight: 36, paddingVertical: 6, marginBottom: 6 },
   pairRowOpen: { backgroundColor: C.primaryBg, borderColor: C.primaryEdge },

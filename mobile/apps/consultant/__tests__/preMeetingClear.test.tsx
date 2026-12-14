@@ -187,6 +187,7 @@ describe('Clear data before the opening meeting: cleared, then done again', () =
     await press(r, 'punch-in');
     jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     await press(r, 'attendance-selfie');
+    await press(r, 'attendance-turned');
     await press(r, 'punch-done');
     expect(s.fake.last('SubmitAttendance')?.fields?.attendanceType).toBe('LOGIN');
     expect(app.details!.attendanceData!.attendanceList.map(a => a.attendanceType)).toEqual(['LOGIN']);
@@ -277,11 +278,13 @@ describe('Clear data after the opening meeting: the sections before it are locke
 
     await press(r, 'punch-out');
     await press(r, 'attendance-selfie');
+    await press(r, 'attendance-turned');
     await press(r, 'punch-done');
     expect(s.fake.last('SubmitAttendance')?.fields?.attendanceType).toBe('LOGOUT');
 
     await press(r, 'punch-in');
     await press(r, 'attendance-selfie');
+    await press(r, 'attendance-turned');
     await press(r, 'punch-done');
     expect(s.fake.last('SubmitAttendance')?.fields?.attendanceType).toBe('LOGIN');
     expect(app.details!.attendanceData!.attendanceList.map(a => a.attendanceType)).toEqual(['LOGIN', 'LOGOUT', 'LOGIN']);

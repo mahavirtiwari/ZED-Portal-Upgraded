@@ -108,6 +108,8 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     await act(async () => handler(r, 'punch-selfie').props.onPress());
     await act(async () => undefined);
+    await act(async () => handler(r, 'punch-turned').props.onPress());
+    await act(async () => undefined);
     expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
     expect(byTestId(r, 'punch-selfie-image')).toHaveLength(1);
     // Still one camera icon (the photo replaces the tile; the button has none).
@@ -119,7 +121,8 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     await act(async () => undefined);
     const sent = server.last('SubmitAttendance');
     expect(sent?.fields?.attendanceType).toBe('LOGIN');
-    expect(sent?.files).toHaveLength(1);
+    // 2026-12-14: the selfie and the head-turned second selfie (the server's liveness check).
+    expect(sent?.files?.map(f => f.name)).toEqual(['files', 'turned']);
     const list = app.details!.attendanceData!.attendanceList;
     expect(list).toHaveLength(1);
     expect(list[0]!.attendanceType).toBe('LOGIN');
@@ -187,6 +190,8 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     await act(async () => handler(r, 'punch-selfie').props.onPress());
     await act(async () => undefined);
+    await act(async () => handler(r, 'punch-turned').props.onPress());
+    await act(async () => undefined);
     expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
     await act(async () => handler(r, 'punch-done').props.onPress());
     await act(async () => undefined);
@@ -219,6 +224,8 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     await act(async () => handler(r, 'punch-selfie').props.onPress());
     await act(async () => undefined);
+    await act(async () => handler(r, 'punch-turned').props.onPress());
+    await act(async () => undefined);
   }
 
   it('face check: a mismatch clears the selfie and asks for a retake; the next selfie is punched with its number', async () => {
@@ -238,7 +245,7 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     await act(async () => undefined);
     const first = server.last('CheckFace')!;
     expect(first.fields).toEqual(expect.objectContaining({ saId: SA_ID, zedId: ZED_ID, attempt: '1' }));
-    expect(first.files).toHaveLength(1);
+    expect(first.files?.map(f => f.name)).toEqual(['files', 'turned']);
     // Not punched: the selfie is cleared and the retake message names the next attempt.
     expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
     expect(app.details!.attendanceData!.attendanceList).toHaveLength(0);
@@ -248,6 +255,10 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
 
     await act(async () => handler(r, 'punch-selfie').props.onPress());
     await act(async () => undefined);
+
+    await act(async () => handler(r, 'punch-turned').props.onPress());
+
+    await act(async () => undefined);
     await act(async () => handler(r, 'punch-done').props.onPress());
     await act(async () => undefined);
     expect(server.last('CheckFace')!.fields!.attempt).toBe('2');
@@ -255,12 +266,64 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
 
     await act(async () => handler(r, 'punch-selfie').props.onPress());
     await act(async () => undefined);
+
+    await act(async () => handler(r, 'punch-turned').props.onPress());
+
+    await act(async () => undefined);
     await act(async () => handler(r, 'punch-done').props.onPress());
     await act(async () => undefined);
     const sent = server.last('SubmitAttendance')!;
     expect(sent.fields).toEqual(expect.objectContaining({ attendanceType: 'LOGIN', faceAttempts: '3' }));
     expect(app.details!.attendanceData!.attendanceList).toHaveLength(1);
     expect(byTestId(r, 'punch-sheet')).toHaveLength(0);
+  });
+
+  // 2026-12-14 (the user: "Only the original picture captured from the camera ... not a computer or any screen"): after the
+  // selfie the app asks at once for a second one with the head turned slightly; both go to the face check and the punch.
+  it('liveness: the head-turned selfie is asked for, sent with the check, and a flat picture is asked again', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { app, server } = await appWith();
+    const checks: Array<Record<string, unknown>> = [
+      { status: '1', faceStatus: 'NotLive', score: 0.8, attempt: 1, attemptsAllowed: 3, retake: true },
+      { status: '1', faceStatus: 'Match', score: 0.8, attempt: 2, attemptsAllowed: 3, retake: false },
+    ];
+    server.responder = q => (q.url.endsWith('CheckFace') ? checks.shift() : { status: '1' });
+    const r = render(app);
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-in').props.onPress());
+    await act(async () => undefined);
+    jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
+    await act(async () => handler(r, 'punch-selfie').props.onPress());
+    await act(async () => undefined);
+
+    const prompt = alert.mock.calls.find(c => c[0] === 'Turn your head slightly')!;
+    expect(prompt[1]).toBe('Now take a second selfie with your head turned slightly to the left or right. This shows the selfie is of a live person, not a photo.');
+    expect(textOf(r, 'punch-turned-state')).toBe('Head-turned selfie needed');
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    expect(texts(r)).toContain('Please take the head-turned selfie');
+    expect(server.requests.filter(q => q.url.endsWith('CheckFace'))).toHaveLength(0);
+    await act(async () => prompt[2]![0]!.onPress!());
+    await act(async () => undefined);
+    expect(textOf(r, 'punch-turned-state')).toBe('Head-turned selfie taken');
+
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    expect(server.last('CheckFace')!.files!.map(f => f.name)).toEqual(['files', 'turned']);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Not a live selfie',
+      'The selfie did not look like a live person. Take the selfie again, then turn your head slightly for the second one (attempt 2 of 3).']));
+    expect(byTestId(r, 'punch-selfie-image')).toHaveLength(0);
+    expect(byTestId(r, 'punch-turned-box')).toHaveLength(0);
+
+    await act(async () => handler(r, 'punch-selfie').props.onPress());
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-turned').props.onPress());
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    expect(server.last('SubmitAttendance')!.files!.map(f => f.name)).toEqual(['files', 'turned']);
+    const punch = app.details!.attendanceData!.attendanceList[0]!;
+    expect(punch.isSubmitted).toBe(true);
+    expect(punch.turned ?? null).toBeNull();
   });
 
   it('face check: after the last attempt the punch is recorded anyway (the server flags it)', async () => {

@@ -7,7 +7,8 @@ describe('FaceCheckSettingsPage', () => {
   let fixture: ComponentFixture<FaceCheckSettingsPage>;
   let http: HttpTestingController;
   let el: HTMLElement;
-  const settings = { threshold: 0.363, attempts: 3, defaultThreshold: 0.363, defaultAttempts: 3, minThreshold: 0.2, maxThreshold: 0.9, minAttempts: 1, maxAttempts: 5 };
+  const settings = { threshold: 0.363, attempts: 3, defaultThreshold: 0.363, defaultAttempts: 3, minThreshold: 0.2, maxThreshold: 0.9, minAttempts: 1, maxAttempts: 5,
+    liveness: 0.08, defaultLiveness: 0.08, minLiveness: 0.02, maxLiveness: 0.4 };
 
   async function settle() {
     fixture.detectChanges();
@@ -48,7 +49,7 @@ describe('FaceCheckSettingsPage', () => {
     expect(save().disabled).toBe(false);
     save().click();
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/settings/face-check');
-    expect(put.request.body).toEqual({ threshold: 0.45, attempts: 2 });
+    expect(put.request.body).toEqual({ threshold: 0.45, attempts: 2, liveness: 0.08 });
     put.flush({ message: 'Face check settings saved.' });
     await settle();
     expect(el.querySelector('.alert-success')?.textContent).toContain('saved');
@@ -79,10 +80,28 @@ describe('FaceCheckSettingsPage', () => {
     type('fc-threshold', '0.4567');
     save().click();
     const put = http.expectOne((r) => r.method === 'PUT');
-    expect(put.request.body).toEqual({ threshold: 0.4567, attempts: 2 });
+    expect(put.request.body).toEqual({ threshold: 0.4567, attempts: 2, liveness: 0.08 });
     put.flush({ message: 'Face check settings saved.', threshold: 0.457, attempts: 2 });
     await settle();
     expect((el.querySelector('#fc-threshold') as HTMLInputElement).value).toBe('0.457');
     expect(save().disabled).toBe(true);
+  });
+
+  // 2026-12-14 (the user: a photo of a screen was accepted): the liveness minimum of the head-turned second selfie.
+  it('saves the liveness minimum within its range', async () => {
+    expect((el.querySelector('#fc-liveness') as HTMLInputElement).value).toBe('0.08');
+    type('fc-liveness', '0.5');
+    save().click();
+    await settle();
+    expect(el.querySelector('.alert-danger')?.textContent).toContain('Please enter a liveness minimum from 0.02 to 0.40.');
+    http.expectNone((r) => r.method === 'PUT');
+    type('fc-liveness', '0.12');
+    save().click();
+    const put = http.expectOne((r) => r.method === 'PUT');
+    expect(put.request.body).toEqual({ threshold: 0.363, attempts: 3, liveness: 0.12 });
+    put.flush({ message: 'Face check settings saved.', threshold: 0.363, attempts: 3, liveness: 0.12 });
+    await settle();
+    expect(save().disabled).toBe(true);
+    expect(el.textContent).toContain('Not a live photo');
   });
 });

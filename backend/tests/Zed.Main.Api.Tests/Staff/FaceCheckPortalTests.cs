@@ -78,6 +78,25 @@ public sealed class FaceCheckPortalTests : IDisposable
         Assert.Equal(2, merges.Count);
         Assert.Equal((FaceCheckSettings.ThresholdKey, "0.457"), (FakeSql.Arg(merges[0].Args, "SettingKey"), FakeSql.Arg(merges[0].Args, "SettingValue")));
         Assert.Equal((FaceCheckSettings.AttemptsKey, "2"), (FakeSql.Arg(merges[1].Args, "SettingKey"), FakeSql.Arg(merges[1].Args, "SettingValue")));
+        // 2026-12-14: left out, the liveness minimum is kept (its default answered).
+        Assert.Equal(FaceCheckSettings.DefaultLiveness, answer.Liveness);
+    }
+
+    [Fact]
+    public async Task The_Admin_sets_the_liveness_minimum_of_the_head_turned_selfie()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var current = (await admin.GetFromJsonAsync<FaceCheckSettingsController.FaceCheckSettingsResponse>("/api/staff/settings/face-check"))!;
+        Assert.Equal((0.08, 0.08, 0.02, 0.4), (current.Liveness, current.DefaultLiveness, current.MinLiveness, current.MaxLiveness));
+        Assert.Equal("Please enter a liveness minimum from 0.02 to 0.40.",
+            await (await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.4, attempts = 2, liveness = 0.5 })).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings") && FakeSql.Arg(c.Args, "SettingKey")!.StartsWith("FaceCheck."));
+
+        var saved = await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.4, attempts = 2, liveness = 0.1234 });
+        saved.EnsureSuccessStatusCode();
+        Assert.Equal(0.123, (await saved.Content.ReadFromJsonAsync<FaceCheckSettingsController.FaceCheckSaved>())!.Liveness);
+        var merge = _host.Sql.Calls.Last(c => c.Name.StartsWith("MERGE dbo.V4Settings") && FakeSql.Arg(c.Args, "SettingKey") == FaceCheckSettings.LivenessKey);
+        Assert.Equal("0.123", FakeSql.Arg(merge.Args, "SettingValue"));
     }
 
     // ---------------------------------------------------------------- the registered photo

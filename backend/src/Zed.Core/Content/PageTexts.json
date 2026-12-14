@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12738,
+  "count": 12743,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -65623,8 +65623,63 @@
       ]
     },
     {
+      "key": "staff.faceCheck.liveness.error",
+      "standard": "Please enter a liveness minimum from {min} to {max}.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [
+        "min",
+        "max"
+      ],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.liveness.help",
+      "standard": "From {min} to {max}; default {def}. How far the face must turn in the second selfie; a higher value asks for a clearer turn.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [
+        "min",
+        "max",
+        "def"
+      ],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.liveness.label",
+      "standard": "Liveness minimum",
+      "kind": "label",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
       "key": "staff.faceCheck.note.flag",
       "standard": "After the last selfie the punch is accepted and flagged for review in the attendance of the case.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.note.liveness",
+      "standard": "The app also takes a second selfie with the head turned slightly. A photo held up to the camera (on a screen or printed) cannot turn, so it is marked \"Not a live photo\" and another selfie is asked for.",
       "kind": "note",
       "portal": "staff",
       "page": "faceCheck",
@@ -116696,6 +116751,18 @@
     {
       "key": "staff.punchFace.tag.noReference",
       "standard": "No reference photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.tag.notLive",
+      "standard": "Not a live photo",
       "kind": "text",
       "portal": "staff",
       "page": "punchFace",

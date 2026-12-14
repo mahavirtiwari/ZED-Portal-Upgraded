@@ -35,9 +35,12 @@ function pairMinutes(a: Row): number | null {
   return (n(a, 'NoOfHours') || 0) * 60 + (n(a, 'NoOfMinutes') || 0);
 }
 
-/** How many selfies of these attendance rows the face check did not match (Admin and Master Admin get the check). */
+/** A face check that flags the punch: a mismatch, or (2026-12-14) a selfie that was not live (a photo of a screen or a print). */
+const flagged = (status: string) => status === 'Mismatch' || status === 'NotLive';
+
+/** How many selfies of these attendance rows the face check flagged (Admin and Master Admin get the check). */
 export function faceMismatchCount(rows: Row[] | null | undefined): number {
-  return (rows ?? []).reduce((c, a) => c + (s(a, 'LoginFaceStatus') === 'Mismatch' ? 1 : 0) + (s(a, 'LogoutFaceStatus') === 'Mismatch' ? 1 : 0), 0);
+  return (rows ?? []).reduce((c, a) => c + (flagged(s(a, 'LoginFaceStatus')) ? 1 : 0) + (flagged(s(a, 'LogoutFaceStatus')) ? 1 : 0), 0);
 }
 
 /**
@@ -397,7 +400,7 @@ export class AttendanceBoard {
     const retakes = Number(s(a, `${side}FaceAttempts`));
     return {
       time: s(a, `${side}Time`), photo: s(a, `${side}PhotoUrl`), face, score: a[`${side}FaceScore`], attempts: a[`${side}FaceAttempts`],
-      retakes: Number.isFinite(retakes) && retakes > 0 ? retakes : 0, mismatch: face === 'Mismatch',
+      retakes: Number.isFinite(retakes) && retakes > 0 ? retakes : 0, mismatch: flagged(face),
       place, distance: m === null ? '' : distanceText(m), far: m !== null && m > FAR_M,
     };
   }

@@ -3,7 +3,7 @@ import { TextPipe, t } from '../content/page-text';
 import { SideDrawer } from './side-drawer';
 
 /** The server's face check of a punch selfie (migration 0134, Zed.Core.Faces.FaceStatus). */
-export type FaceStatus = 'Match' | 'Mismatch' | 'NoFace' | 'MultipleFaces' | 'NoReference' | 'Error';
+export type FaceStatus = 'Match' | 'Mismatch' | 'NoFace' | 'MultipleFaces' | 'NoReference' | 'Error' | 'NotLive';
 
 /** The tag of a face check: its words and tone; null for no check (a punch before the face check existed). */
 export function faceTag(status: string | null | undefined): { label: string; tone: 'ok' | 'bad' | 'warn' | 'muted' } | null {
@@ -14,6 +14,8 @@ export function faceTag(status: string | null | undefined): { label: string; ton
     case 'MultipleFaces': return { label: t('staff.punchFace.tag.multipleFaces', 'More than one face'), tone: 'warn' };
     case 'NoReference': return { label: t('staff.punchFace.tag.noReference', 'No reference photo'), tone: 'muted' };
     case 'Error': return { label: t('staff.punchFace.tag.error', 'Face not checked'), tone: 'muted' };
+    // 2026-12-14 (the user): the head-turned second selfie did not turn: a photo of a screen or a printed photo.
+    case 'NotLive': return { label: t('staff.punchFace.tag.notLive', 'Not a live photo'), tone: 'bad' };
     default: return null;
   }
 }

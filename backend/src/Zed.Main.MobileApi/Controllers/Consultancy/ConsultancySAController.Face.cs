@@ -21,13 +21,14 @@ public sealed partial class ConsultancySAController
     [HttpPost]
     [DeviceBound(App, "saId", TokenRequired = true)]
     [EnableRateLimiting(RateLimitPolicies.MobileFaceCheck)]
-    public Task<IActionResult> CheckFace(CheckFaceRequest request, IFormFile? files, CancellationToken ct) => Guarded(nameof(CheckFace), async () =>
+    public Task<IActionResult> CheckFace(CheckFaceRequest request, IFormFile? files, IFormFile? turned, CancellationToken ct) => Guarded(nameof(CheckFace), async () =>
     {
         var certification = RequireCertification(request.certificationType);
         if (await RefuseAsync(nameof(CheckFace), request.saId, request.zedId, certification, Role.TeamOrDfo, ct) is { } refused) return refused;
         if (await FaceChecks.BytesAsync(files, storage.MaxFileBytes, ct) is not { } selfie) return Fail("Consultant selfie data not found.");
         var counted = CountFaceCheck(request.saId!);
-        var answer = await FaceChecks.CheckAsync(HttpContext, db, request.saId!.Trim(), selfie, Math.Max(request.attempt ?? 1, counted), ct);
+        var answer = await FaceChecks.CheckAsync(HttpContext, db, request.saId!.Trim(), selfie,
+            await FaceChecks.BytesAsync(turned, storage.MaxFileBytes, ct), Math.Max(request.attempt ?? 1, counted), ct);
         if (answer.faceStatus != nameof(FaceStatus.Match))
             log.LogInformation("SA/CheckFace: {ZedId} {SaId} attempt {Attempt}: {Status} ({Score})", request.zedId, request.saId, answer.attempt, answer.faceStatus, answer.score);
         return LegacyJson(answer);

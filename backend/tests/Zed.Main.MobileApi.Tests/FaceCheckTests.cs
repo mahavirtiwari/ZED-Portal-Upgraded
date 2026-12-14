@@ -22,8 +22,11 @@ public sealed class FakeFaceMatcher : IFaceMatcher
     public FaceCheckResult Next { get; set; } = new(FaceStatus.Match, 0.9);
     public ConcurrentQueue<(byte[] Feature, byte[] Selfie, double Threshold)> Calls { get; } = new();
 
+    /// <summary>2026-12-14: what Feature answers per image (the selfie and the head-turned shot); null: an all-zero feature.</summary>
+    public Func<byte[], FaceFeatureResult>? Features { get; set; }
+
     public FaceCheckResult Compare(byte[] reference, byte[] selfie, double threshold) => Next;
-    public FaceFeatureResult Feature(byte[] image) => new(new byte[OpenCvFaceMatcher.FeatureLength * 4], null);
+    public FaceFeatureResult Feature(byte[] image) => Features?.Invoke(image) ?? new(new byte[OpenCvFaceMatcher.FeatureLength * 4], null);
 
     public FaceCheckResult CompareWithFeature(byte[] referenceFeature, byte[] selfie, double threshold)
     {

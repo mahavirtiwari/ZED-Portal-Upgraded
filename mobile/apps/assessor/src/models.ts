@@ -249,6 +249,11 @@ export type Attendance = {
    * app could not check it (offline): the server checks the selfie on arrival either way and stores the result on the punch.
    */
   faceAttempts?: number;
+  /**
+   * 2026-12-14 (the user: a photo of a screen was accepted): the second selfie of the punch, taken with the head turned slightly.
+   * Sent with the punch for the server's liveness check (part `turned`); not shown, and removed from the phone once sent.
+   */
+  turned?: PhotoData | null;
 };
 
 export type AttendanceData = { attendanceList: Attendance[] };

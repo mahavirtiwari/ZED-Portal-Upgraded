@@ -1335,6 +1335,18 @@ public static partial class ContentCatalogue
         App("app.assessor.punch.face.mismatch", "Punch in/out: face check: selfie does not match, retake (with the attempt)", AssessorApp, Main, "Your selfie does not match your registered photo. Please retake it (attempt {{Attempt}} of {{Attempts}}).", "Attempt", "Attempts"),
         App("app.assessor.punch.face.unclearTitle", "Punch in/out: face check: no face or more than one face (title)", AssessorApp, Main, "Face not clear"),
         App("app.assessor.punch.face.unclear", "Punch in/out: face check: no face or more than one face, retake (with the attempt)", AssessorApp, Main, "Face not clear, please retake (attempt {{Attempt}} of {{Attempts}}).", "Attempt", "Attempts"),
+        // 2026-12-14 (the user: a photo of a screen was accepted): the head-turned second selfie (liveness).
+        App("app.assessor.punch.face.notLiveTitle", "Punch in/out: face check: the head-turned selfie showed no live face (title)", AssessorApp, Main, "Not a live selfie"),
+        App("app.assessor.punch.face.notLive", "Punch in/out: face check: the head-turned selfie showed no live face, retake (with the attempt)", AssessorApp, Main, "The selfie did not look like a live person. Take the selfie again, then turn your head slightly for the second one (attempt {{Attempt}} of {{Attempts}}).", "Attempt", "Attempts"),
+        App("app.assessor.punch.turn.title", "Punch in/out: head-turned selfie: prompt after the first selfie (title)", AssessorApp, Main, "Turn your head slightly"),
+        App("app.assessor.punch.turn.text", "Punch in/out: head-turned selfie: prompt after the first selfie", AssessorApp, Main, "Now take a second selfie with your head turned slightly to the left or right. This shows the selfie is of a live person, not a photo."),
+        App("app.assessor.punch.turn.go", "Punch in/out: head-turned selfie: prompt button", AssessorApp, Main, "Take second selfie"),
+        App("app.assessor.punch.turn.needed", "Punch in/out: head-turned selfie box: not taken yet", AssessorApp, Main, "Head-turned selfie needed"),
+        App("app.assessor.punch.turn.taken", "Punch in/out: head-turned selfie box: taken", AssessorApp, Main, "Head-turned selfie taken"),
+        App("app.assessor.punch.turn.hint", "Punch in/out: head-turned selfie box: hint", AssessorApp, Main, "Turn your head slightly to one side for this selfie"),
+        App("app.assessor.punch.turn.capture", "Punch in/out: head-turned selfie box: capture button", AssessorApp, Main, "Take head-turned selfie"),
+        App("app.assessor.punch.turn.retake", "Punch in/out: head-turned selfie box: retake button", AssessorApp, Main, "Retake head-turned selfie"),
+        App("app.assessor.punch.turnRequired", "Punch in/out: submit without the head-turned selfie (snackbar)", AssessorApp, Main, "Please take the head-turned selfie"),
 
         // Assessor app: Case: the assessment workspace page: header, schedule, unit SPOC, re-allocation note (src/screens/AssessmentDetailScreen.tsx)
         App("app.assessor.case.profileMissing", "Case: unit profile missing (toast)", AssessorApp, Main, "MSME Profile Missing"),
@@ -2466,6 +2478,18 @@ public static partial class ContentCatalogue
         App("app.consultant.punch.face.mismatch", "Punch in / out pop-up: face check: selfie does not match, retake (with the attempt)", ConsultantApp, Consultancy, "Your selfie does not match your registered photo. Please retake it (attempt {{Attempt}} of {{Attempts}}).", "Attempt", "Attempts"),
         App("app.consultant.punch.face.unclearTitle", "Punch in / out pop-up: face check: no face or more than one face (title)", ConsultantApp, Consultancy, "Face not clear"),
         App("app.consultant.punch.face.unclear", "Punch in / out pop-up: face check: no face or more than one face, retake (with the attempt)", ConsultantApp, Consultancy, "Face not clear, please retake (attempt {{Attempt}} of {{Attempts}}).", "Attempt", "Attempts"),
+        // 2026-12-14 (the user: a photo of a screen was accepted): the head-turned second selfie (liveness).
+        App("app.consultant.punch.face.notLiveTitle", "Punch in / out pop-up: face check: the head-turned selfie showed no live face (title)", ConsultantApp, Consultancy, "Not a live selfie"),
+        App("app.consultant.punch.face.notLive", "Punch in / out pop-up: face check: the head-turned selfie showed no live face, retake (with the attempt)", ConsultantApp, Consultancy, "The selfie did not look like a live person. Take the selfie again, then turn your head slightly for the second one (attempt {{Attempt}} of {{Attempts}}).", "Attempt", "Attempts"),
+        App("app.consultant.punch.turn.title", "Punch in / out pop-up: head-turned selfie: prompt after the first selfie (title)", ConsultantApp, Consultancy, "Turn your head slightly"),
+        App("app.consultant.punch.turn.text", "Punch in / out pop-up: head-turned selfie: prompt after the first selfie", ConsultantApp, Consultancy, "Now take a second selfie with your head turned slightly to the left or right. This shows the selfie is of a live person, not a photo."),
+        App("app.consultant.punch.turn.go", "Punch in / out pop-up: head-turned selfie: prompt button", ConsultantApp, Consultancy, "Take second selfie"),
+        App("app.consultant.punch.turn.needed", "Punch in / out pop-up: head-turned selfie box: not taken yet", ConsultantApp, Consultancy, "Head-turned selfie needed"),
+        App("app.consultant.punch.turn.taken", "Punch in / out pop-up: head-turned selfie box: taken", ConsultantApp, Consultancy, "Head-turned selfie taken"),
+        App("app.consultant.punch.turn.hint", "Punch in / out pop-up: head-turned selfie box: hint", ConsultantApp, Consultancy, "Turn your head slightly to one side for this selfie"),
+        App("app.consultant.punch.turn.capture", "Punch in / out pop-up: head-turned selfie box: capture button", ConsultantApp, Consultancy, "Take head-turned selfie"),
+        App("app.consultant.punch.turn.retake", "Punch in / out pop-up: head-turned selfie box: retake button", ConsultantApp, Consultancy, "Retake head-turned selfie"),
+        App("app.consultant.punch.turnRequired", "Punch in / out pop-up: submit without the head-turned selfie (snackbar)", ConsultantApp, Consultancy, "Please take the head-turned selfie"),
 
         // Consultant app: allocation alert (src/screens/AllocationScreens.tsx, AlertScreen)
         App("app.consultant.alert.title", "Allocation status: title", ConsultantApp, Consultancy, "Parameter Allocation"),

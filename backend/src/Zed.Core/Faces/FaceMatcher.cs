@@ -23,13 +23,22 @@ public enum FaceStatus
     NoReference,
     /// <summary>The engine failed (models missing, unreadable image): not checked, never blocks the punch.</summary>
     Error,
+    /// <summary>
+    /// 2026-12-14 (the user: a photo of a screen or a printed photo was accepted): the head-turned second shot did not show a live
+    /// face (the face did not turn in depth, or the second shot is not the same face); see <see cref="FaceLiveness"/>.
+    /// </summary>
+    NotLive,
 }
 
 /// <summary>A comparison: the status and, when both faces were found, the cosine similarity (-1..1).</summary>
 public sealed record FaceCheckResult(FaceStatus Status, double? Score = null);
 
-/// <summary>One image's face feature (SFace, 128 floats as 512 bytes), or why there is none (NoFace, MultipleFaces, Error).</summary>
-public sealed record FaceFeatureResult(byte[]? Feature, FaceStatus? Problem)
+/// <summary>
+/// One image's face feature (SFace, 128 floats as 512 bytes), or why there is none (NoFace, MultipleFaces, Error). 2026-12-14:
+/// with the face's five landmarks (YuNet: right eye, left eye, nose tip, right and left mouth corner; x, y each) for the
+/// liveness check.
+/// </summary>
+public sealed record FaceFeatureResult(byte[]? Feature, FaceStatus? Problem, float[]? Landmarks = null)
 {
     public bool Found => Feature is not null;
 }
@@ -148,7 +157,7 @@ public sealed class OpenCvFaceMatcher : IFaceMatcher, IDisposable
                     var faces = Detect(e, turned);
                     if (faces.Count == 0) continue;
                     if (faces.Count > 1) return new(null, FaceStatus.MultipleFaces);
-                    return new(FeatureOf(e, turned, faces[0]), null);
+                    return new(FeatureOf(e, turned, faces[0]), null, faces[0][4..14]);
                 }
                 return new(null, FaceStatus.NoFace);
             }

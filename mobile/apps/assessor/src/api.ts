@@ -45,7 +45,7 @@ export type FormCorrectionsResponse = BaseServiceResponse & { corrections?: Form
  * NoFace, MultipleFaces, NoReference or Error; retake true when the app asks for another selfie (the Admin's attempts not used up).
  */
 export type FaceCheckResponse = BaseServiceResponse & {
-  faceStatus?: 'Match' | 'Mismatch' | 'NoFace' | 'MultipleFaces' | 'NoReference' | 'Error' | null;
+  faceStatus?: 'Match' | 'Mismatch' | 'NoFace' | 'MultipleFaces' | 'NoReference' | 'Error' | 'NotLive' | null;
   score?: number | null;
   attempt?: number | null;
   attemptsAllowed?: number | null;
@@ -201,21 +201,25 @@ export class SaApi {
       fields.push({ name: 'selfieMetadata', value: JSON.stringify(meta, (_k, v) => (v === null ? undefined : v)) });
       fields.push({ name: 'files', file: selfieFile(a.selfie) });
     }
+    // 2026-12-14: the head-turned second selfie (the server's liveness check).
+    if (a.turned) fields.push({ name: 'turned', file: selfieFile(a.turned) });
     fields.push(...contextFields(this.ctx()));
     return this.retrofit.postMultipart<BaseServiceResponse>(this.base + 'SubmitAttendance', fields);
   }
 
   /**
    * 2026-12-04 (the user): SA/CheckFace, the punch selfie matched with the registered photo before the punch is submitted
-   * (multipart saId, zedId, certificationType, attempt and the selfie as `files`). Nothing is stored by it.
+   * (multipart saId, zedId, certificationType, attempt and the selfie as `files`). Nothing is stored by it. 2026-12-14: the
+   * head-turned second selfie as `turned` (the server answers NotLive when it shows no live face).
    */
-  checkFace(selfie: NonNullable<Attendance['selfie']>, saId: string, zedId: string, certificationType: string, attempt: number) {
+  checkFace(selfie: NonNullable<Attendance['selfie']>, turned: Attendance['turned'], saId: string, zedId: string, certificationType: string, attempt: number) {
     const fields: MultipartField[] = [
       { name: 'saId', value: saId },
       { name: 'zedId', value: zedId },
       { name: 'certificationType', value: certificationType },
       { name: 'attempt', value: String(attempt) },
       { name: 'files', file: selfieFile(selfie) },
+      ...(turned ? [{ name: 'turned', file: selfieFile(turned) }] : []),
       ...contextFields(this.ctx()),
     ];
     return this.retrofit.postMultipart<FaceCheckResponse>(this.base + 'CheckFace', fields);

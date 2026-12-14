@@ -105,6 +105,7 @@ describe('ZED SA Clear data and the opening meeting', () => {
     await press(r, 'punch-in');
     jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     await press(r, 'punch-selfie');
+    await press(r, 'punch-turned');
     await press(r, 'punch-done');
     expect(fake.last('SubmitAttendance')?.fields?.attendanceType).toBe('LOGIN');
     expect(app.details!.attendanceData!.attendanceList.map(a => a.attendanceType)).toEqual(['LOGIN']);
@@ -159,10 +160,12 @@ describe('ZED SA Clear data and the opening meeting', () => {
     jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     await press(r, 'punch-out');
     await press(r, 'punch-selfie');
+    await press(r, 'punch-turned');
     await press(r, 'punch-done');
     expect(fake.last('SubmitAttendance')?.fields?.attendanceType).toBe('LOGOUT');
     await press(r, 'punch-in');
     await press(r, 'punch-selfie');
+    await press(r, 'punch-turned');
     await press(r, 'punch-done');
     expect(fake.last('SubmitAttendance')?.fields?.attendanceType).toBe('LOGIN');
     expect(app.details!.attendanceData!.attendanceList.map(a => a.attendanceType)).toEqual(['LOGIN', 'LOGOUT', 'LOGIN']);

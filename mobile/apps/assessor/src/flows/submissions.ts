@@ -4,6 +4,7 @@ import {
   isNetworkError,
   photosInAnswers,
   isSuccess,
+  removePhoto,
   type BaseServiceResponse,
   type PhotoData,
 } from '@zed/shared';
@@ -332,6 +333,11 @@ export async function submitAttendance(app: SaApp, a: Attendance): Promise<BaseS
   const r = await app.api.submitAttendance(a, app.saId, app.zedId, app.certificationType);
   if (isSuccess(r)) {
     a.isSubmitted = true;
+    // 2026-12-14: the head-turned second selfie was only for the server's liveness check.
+    if (a.turned) {
+      await removePhoto(app.photos, a.turned).catch(() => undefined);
+      a.turned = null;
+    }
     await app.queue.remove(jobKey(app, 'attendance', a.time));
   }
   return r;

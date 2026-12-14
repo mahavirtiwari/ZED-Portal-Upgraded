@@ -1747,6 +1747,28 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.punch.face.unclearTitle": "Face not clear",
   // Punch in / out pop-up: face check: no face or more than one face, retake (with the attempt) (Consultancy)
   "app.consultant.punch.face.unclear": "Face not clear, please retake (attempt {{Attempt}} of {{Attempts}}).",
+  // Punch in / out pop-up: face check: the head-turned selfie showed no live face (title) (Consultancy)
+  "app.consultant.punch.face.notLiveTitle": "Not a live selfie",
+  // Punch in / out pop-up: face check: the head-turned selfie showed no live face, retake (with the attempt) (Consultancy)
+  "app.consultant.punch.face.notLive": "The selfie did not look like a live person. Take the selfie again, then turn your head slightly for the second one (attempt {{Attempt}} of {{Attempts}}).",
+  // Punch in / out pop-up: head-turned selfie: prompt after the first selfie (title) (Consultancy)
+  "app.consultant.punch.turn.title": "Turn your head slightly",
+  // Punch in / out pop-up: head-turned selfie: prompt after the first selfie (Consultancy)
+  "app.consultant.punch.turn.text": "Now take a second selfie with your head turned slightly to the left or right. This shows the selfie is of a live person, not a photo.",
+  // Punch in / out pop-up: head-turned selfie: prompt button (Consultancy)
+  "app.consultant.punch.turn.go": "Take second selfie",
+  // Punch in / out pop-up: head-turned selfie box: not taken yet (Consultancy)
+  "app.consultant.punch.turn.needed": "Head-turned selfie needed",
+  // Punch in / out pop-up: head-turned selfie box: taken (Consultancy)
+  "app.consultant.punch.turn.taken": "Head-turned selfie taken",
+  // Punch in / out pop-up: head-turned selfie box: hint (Consultancy)
+  "app.consultant.punch.turn.hint": "Turn your head slightly to one side for this selfie",
+  // Punch in / out pop-up: head-turned selfie box: capture button (Consultancy)
+  "app.consultant.punch.turn.capture": "Take head-turned selfie",
+  // Punch in / out pop-up: head-turned selfie box: retake button (Consultancy)
+  "app.consultant.punch.turn.retake": "Retake head-turned selfie",
+  // Punch in / out pop-up: submit without the head-turned selfie (snackbar) (Consultancy)
+  "app.consultant.punch.turnRequired": "Please take the head-turned selfie",
   // Allocation status: title (Consultancy)
   "app.consultant.alert.title": "Parameter Allocation",
   // Allocation status: allocation from the lead still pending (Consultancy)

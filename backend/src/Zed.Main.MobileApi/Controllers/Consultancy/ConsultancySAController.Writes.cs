@@ -878,7 +878,7 @@ public sealed partial class ConsultancySAController
     /// </summary>
     [HttpPost]
     [DeviceBound(App, "saId", TokenRequired = true)]
-    public Task<IActionResult> SubmitAttendance(SubmitAttendanceRequest request, IFormFile? files, CancellationToken ct) => Guarded(nameof(SubmitAttendance), async () =>
+    public Task<IActionResult> SubmitAttendance(SubmitAttendanceRequest request, IFormFile? files, IFormFile? turned, CancellationToken ct) => Guarded(nameof(SubmitAttendance), async () =>
     {
         var certification = RequireCertification(request.certificationType);
         var roles = await RolesAsync(request.saId, request.zedId, certification, ct);
@@ -940,7 +940,7 @@ public sealed partial class ConsultancySAController
         if (answer.status == "1")
         {
             var attempts = Math.Max(request.faceAttempts ?? 0, FaceChecksCounted(request.saId));
-            await FaceChecks.RecordPunchAsync(HttpContext, db, Zed.Core.Faces.FacePunch.ConsultantTable, files, storage.MaxFileBytes, request.zedId,
+            await FaceChecks.RecordPunchAsync(HttpContext, db, Zed.Core.Faces.FacePunch.ConsultantTable, files, turned, storage.MaxFileBytes, request.zedId,
                 request.certificationType, request.saId?.Trim(), selfie.photoId, attempts > 0 ? attempts : request.faceAttempts, log, ct);
             ResetFaceChecks(request.saId);
         }

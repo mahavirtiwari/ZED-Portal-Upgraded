@@ -1,3 +1,4 @@
+import { faceMismatchCount } from './attendance-board';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PunchFace, faceTag } from './punch-face';
 
@@ -20,6 +21,8 @@ describe('PunchFace', () => {
     expect(faceTag('MultipleFaces')?.label).toBe('More than one face');
     expect(faceTag('NoReference')?.label).toBe('No reference photo');
     expect(faceTag('Error')?.label).toBe('Face not checked');
+    // 2026-12-14: the head-turned selfie showed no live face (a photo of a screen or a print).
+    expect(faceTag('NotLive')).toEqual({ label: 'Not a live photo', tone: 'bad' });
     expect(faceTag(null)).toBeNull();
     expect(faceTag('')).toBeNull();
   });
@@ -54,5 +57,16 @@ describe('PunchFace', () => {
     const text = el.querySelector('[data-drawer="punch-face"]')!.textContent ?? '';
     expect(text).toContain('No registered photo');
     expect(text).toContain('offline queue');
+  });
+});
+
+// 2026-12-14: a selfie that was not live is flagged like a mismatch in the attendance summary.
+describe('faceMismatchCount', () => {
+  it('counts the mismatches and the selfies that were not live', () => {
+    expect(faceMismatchCount([
+      { LoginFaceStatus: 'Mismatch', LogoutFaceStatus: 'NotLive' },
+      { LoginFaceStatus: 'Match', LogoutFaceStatus: 'NoReference' },
+      { LoginFaceStatus: 'NotLive', LogoutFaceStatus: null },
+    ])).toBe(3);
   });
 });

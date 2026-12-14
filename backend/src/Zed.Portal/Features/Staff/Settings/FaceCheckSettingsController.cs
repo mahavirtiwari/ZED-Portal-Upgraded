@@ -11,7 +11,8 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// <summary>
 /// 2026-12-04 (the user): Admin → Face Check, the punch selfie face check of the ZED SA and ZED Consultant apps
 /// (<see cref="FaceCheckSettings"/>): the match threshold (cosine score of the selfie and the registered photo, 0.20 - 0.90,
-/// default 0.363) and the selfies a punch may take before it is accepted and flagged (1 - 5, default 3). Main's dbo.V4Settings,
+/// default 0.363) and the selfies a punch may take before it is accepted and flagged (1 - 5, default 3). 2026-12-14: the liveness
+/// minimum of the head-turned second shot (<see cref="FaceLiveness"/>, 0.02 - 0.40, default 0.08). Main's dbo.V4Settings,
 /// read by the three app APIs through IMainSettings (the Admin of all three portals works on main).
 /// </summary>
 [Route("api/staff/settings/face-check")]
@@ -20,20 +21,24 @@ namespace Zed.Portal.Features.Staff.Settings;
 public sealed class FaceCheckSettingsController(IPortalSettings settings, ILogger<FaceCheckSettingsController> log) : StaffApiController
 {
     public sealed record FaceCheckSettingsResponse(double Threshold, int Attempts, double DefaultThreshold, int DefaultAttempts,
-        double MinThreshold, double MaxThreshold, int MinAttempts, int MaxAttempts);
+        double MinThreshold, double MaxThreshold, int MinAttempts, int MaxAttempts,
+        double Liveness, double DefaultLiveness, double MinLiveness, double MaxLiveness);
 
     /// <param name="Attempts">2026-12-13 (Admin audit follow-up): read as a number, so 2.5 gets the page's message (an int gave a binding error).</param>
-    public sealed record FaceCheckSettingsRequest(double? Threshold, double? Attempts);
+    /// <param name="Liveness">2026-12-14; left out: kept as it is.</param>
+    public sealed record FaceCheckSettingsRequest(double? Threshold, double? Attempts, double? Liveness = null);
 
     /// <summary>2026-12-13 (Admin audit follow-up): what was stored (the threshold rounded to 3 decimals), for the page to show.</summary>
-    public sealed record FaceCheckSaved(string Message, double Threshold, int Attempts);
+    public sealed record FaceCheckSaved(string Message, double Threshold, int Attempts, double Liveness);
 
     [HttpGet]
     public async Task<FaceCheckSettingsResponse> Get(CancellationToken ct) => new(
         FaceCheckSettings.Threshold(await settings.GetAsync(FaceCheckSettings.ThresholdKey, ct)),
         FaceCheckSettings.Attempts(await settings.GetAsync(FaceCheckSettings.AttemptsKey, ct)),
         FaceCheckSettings.DefaultThreshold, FaceCheckSettings.DefaultAttempts,
-        FaceCheckSettings.MinThreshold, FaceCheckSettings.MaxThreshold, FaceCheckSettings.MinAttempts, FaceCheckSettings.MaxAttempts);
+        FaceCheckSettings.MinThreshold, FaceCheckSettings.MaxThreshold, FaceCheckSettings.MinAttempts, FaceCheckSettings.MaxAttempts,
+        FaceCheckSettings.Liveness(await settings.GetAsync(FaceCheckSettings.LivenessKey, ct)), FaceCheckSettings.DefaultLiveness,
+        FaceCheckSettings.MinLiveness, FaceCheckSettings.MaxLiveness);
 
     [HttpPut]
     public async Task<IActionResult> Save(FaceCheckSettingsRequest req, CancellationToken ct)
@@ -43,19 +48,25 @@ public sealed class FaceCheckSettingsController(IPortalSettings settings, ILogge
                 $"Please enter a match threshold from {FaceCheckSettings.MinThreshold:0.00} to {FaceCheckSettings.MaxThreshold:0.00}."));
         if (req.Attempts is not { } count || count != Math.Floor(count) || count < FaceCheckSettings.MinAttempts || count > FaceCheckSettings.MaxAttempts)
             return this.Problem400($"Please enter the selfies allowed per punch, from {FaceCheckSettings.MinAttempts} to {FaceCheckSettings.MaxAttempts}.");
+        if (req.Liveness is { } l && (double.IsNaN(l) || l < FaceCheckSettings.MinLiveness || l > FaceCheckSettings.MaxLiveness))
+            return this.Problem400(string.Create(CultureInfo.InvariantCulture,
+                $"Please enter a liveness minimum from {FaceCheckSettings.MinLiveness:0.00} to {FaceCheckSettings.MaxLiveness:0.00}."));
         var attempts = (int)count;
         var stored = Math.Round(threshold, 3);
+        var liveness = req.Liveness is { } live ? Math.Round(live, 3) : (double?)null;
         try
         {
             await settings.SetAsync(FaceCheckSettings.ThresholdKey, stored.ToString("0.###", CultureInfo.InvariantCulture), UserId, ct);
             await settings.SetAsync(FaceCheckSettings.AttemptsKey, attempts.ToString(CultureInfo.InvariantCulture), UserId, ct);
+            if (liveness is { } lv) await settings.SetAsync(FaceCheckSettings.LivenessKey, lv.ToString("0.###", CultureInfo.InvariantCulture), UserId, ct);
+            else liveness = FaceCheckSettings.Liveness(await settings.GetAsync(FaceCheckSettings.LivenessKey, ct));
         }
         catch (SqlException ex)
         {
             log.LogError(ex, "Could not save the face check settings (is migration 0011 applied?)");
             return this.Problem400("The setting could not be saved. Please ask the administrator to apply database migration 0011.");
         }
-        log.LogInformation("Face check set to threshold {Threshold}, {Attempts} selfies by {UserId}", stored, attempts, UserId);
-        return Ok(new FaceCheckSaved("Face check settings saved.", stored, attempts));
+        log.LogInformation("Face check set to threshold {Threshold}, {Attempts} selfies, liveness {Liveness} by {UserId}", stored, attempts, liveness, UserId);
+        return Ok(new FaceCheckSaved("Face check settings saved.", stored, attempts, liveness!.Value));
     }
 }
