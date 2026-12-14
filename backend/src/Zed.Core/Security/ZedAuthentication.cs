@@ -192,6 +192,9 @@ public static class ZedAuthenticationExtensions
             // don't overwrite each other; main's path base is empty, so "/".
             Path = context.Request.PathBase.HasValue ? context.Request.PathBase.Value : "/",
         });
+        // 2026-12-15 (first Consultancy sign-in refused): the same token in the answer, so the page sends exactly this one and
+        // not another portal's same-named cookie (main's at "/") or one left by an earlier session (xsrf-retry.ts).
+        context.Response.Headers[XsrfHeaderName] = tokens.RequestToken;
     }
 
     /// <summary>True when the portal's public address (<c>Portal:PublicBaseUrl</c>) is https: every cookie is then Secure.</summary>

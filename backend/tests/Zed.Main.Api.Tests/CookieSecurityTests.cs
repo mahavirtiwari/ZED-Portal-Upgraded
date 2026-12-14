@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -39,6 +40,35 @@ public sealed class CookieSecurityTests
         Assert.Equal(CookieSecurePolicy.Always, auth.Cookie.SecurePolicy);
         // Not Always: antiforgery would refuse plain-http requests; the cookie policy makes its cookie Secure (above).
         Assert.NotEqual(CookieSecurePolicy.Always, host.Services.GetRequiredService<IOptions<AntiforgeryOptions>>().Value.Cookie.SecurePolicy);
+    }
+
+    [Fact]
+    public async Task Every_token_answer_also_carries_the_token_so_the_page_sends_this_portals_own()
+    {
+        // 2026-12-15 (first Consultancy sign-in refused): another portal's same-named XSRF-TOKEN cookie (main's at "/") can come
+        // first in the browser; the page now sends the token named in the answer header, which the check accepts.
+        using var host = new TestHost();
+        var client = host.CreateClient(new() { HandleCookies = false });
+
+        var me = await client.GetAsync("/api/auth/me");
+        var header = Assert.Single(me.Headers.GetValues("X-XSRF-TOKEN"));
+        var setCookies = me.Headers.GetValues("Set-Cookie").ToList();
+        Assert.Contains(setCookies, c => c.StartsWith("XSRF-TOKEN=" + Uri.EscapeDataString(header) + ";", StringComparison.Ordinal)
+            || c.StartsWith("XSRF-TOKEN=" + header + ";", StringComparison.Ordinal));
+        var af = setCookies.Single(c => c.StartsWith("zed.main.AF=", StringComparison.Ordinal)).Split(';')[0];
+
+        Task<HttpResponseMessage> Login(string token)
+        {
+            var post = new HttpRequestMessage(HttpMethod.Post, "/api/staff/auth/login") { Content = JsonContent.Create(new { userId = "", password = "" }) };
+            post.Headers.Add("Cookie", af + "; XSRF-TOKEN=someone-elses");
+            post.Headers.Add("X-XSRF-TOKEN", token);
+            return client.SendAsync(post);
+        }
+        // The other cookie's value is refused; the header's token passes the check (and reaches the sign-in's own answer).
+        Assert.Contains("session token has expired", await (await Login("someone-elses")).Content.ReadAsStringAsync());
+        var ok = await Login(header);
+        Assert.Equal(HttpStatusCode.BadRequest, ok.StatusCode);
+        Assert.Contains("Please enter your User ID and password.", await ok.Content.ReadAsStringAsync());
     }
 
     [Fact]

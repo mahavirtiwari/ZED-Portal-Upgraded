@@ -2,7 +2,8 @@ import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalE
 import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { reloadOnStaleBuild } from './stale-build';
 import { provideZedHttp } from '@zed/shared';
-import { xsrfRetryInterceptor } from './xsrf-retry';
+import { IssuedXsrfTokenExtractor, xsrfRetryInterceptor } from './xsrf-retry';
+import { HttpXsrfTokenExtractor } from '@angular/common/http';
 import { apiBaseInterceptor } from './api-base';
 import { editGuardInterceptor } from './staff/edit-guard';
 import { adminPortalInterceptor } from './staff/admin-portal';
@@ -21,6 +22,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler((e) => { reloadOnStaleBuild(e); })),
     // 2026-12-04: the edit guard first (it reads the case's addresses before the base path is added; staff/edit-guard.ts).
     provideZedHttp([editGuardInterceptor, adminPortalInterceptor, apiBaseInterceptor, xsrfRetryInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
+    // 2026-12-15: the token this portal's API issued last, not whichever same-named cookie comes first (xsrf-retry.ts).
+    { provide: HttpXsrfTokenExtractor, useClass: IssuedXsrfTokenExtractor },
     // None of these holds up the start (2026-12-13: one initializer, in the same order, to keep the main bundle under 1 MB).
     provideAppInitializer(() => {
       // 2026-11-15: Maintenance mode: whether this portal is down.

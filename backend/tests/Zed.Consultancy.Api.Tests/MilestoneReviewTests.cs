@@ -705,7 +705,8 @@ public sealed class MilestoneReviewTests : IDisposable
             var src = sa(args);
             var sets = Enumerable.Range(0, Math.Max(src.Count, 20)).Select(i => src[i]).ToList();
             IReadOnlyList<IDictionary<string, object?>> Rows(params object[] rows) => FakeSql.Sets(rows)[0];
-            sets[0] = Rows(new { Id = 1L, NcCount = 1, name = "Site Exterior Photo", AssessorId = Lead, src = "x" });
+            sets[0] = Rows(new { Id = 1L, NcCount = 1, name = "Site Exterior Photo", AssessorId = Lead, src = "x", Latitude = "28.5686397", Longitude = "77.1913931", TimeStamp = "Dec 5, 2026 7:54 PM" });
+            sets[16] = Rows(new { Id = 41L, NcCount = 2, name = "Training photo", AssessorId = Lead, src = "x", Latitude = "28.56", Longitude = "77.19", TimeStamp = "Dec 9, 2026 2:24 PM" });
             sets[6] = Rows(new { Id = 21L, NcCount = 1, name = "1. Unit Entrance & Signage", AssessorId = Lead, src = "x" },
                 new { Id = 22L, NcCount = 1, name = "1. Unit Entrance & Signage", AssessorId = CoConsultant, src = "x" });
             sets[15] = Rows(new { Id = 32L, TrainingType = "HouseholdingTraining", NcCount = 1, AssessorId = Lead },
@@ -740,6 +741,11 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(2, lead.GetProperty("siteTour").GetArrayLength());
         Assert.Equal(1, lead.GetProperty("basicInformation").GetArrayLength());
         Assert.Equal(2, lead.GetProperty("coConsultants").GetArrayLength());
+        // 2026-12-15 (the user): the site exterior and training photos carry where and when the app took them.
+        var exterior = lead.GetProperty("siteExterior")[0];
+        Assert.Equal(("28.5686397", "77.1913931", "Dec 5, 2026 7:54 PM"),
+            (exterior.GetProperty("latitude").GetString(), exterior.GetProperty("longitude").GetString(), exterior.GetProperty("takenAt").GetString()));
+        Assert.Equal("28.56", lead.GetProperty("handholdingTrainingPhotos")[0].GetProperty("latitude").GetString());
     }
 
     [Fact]

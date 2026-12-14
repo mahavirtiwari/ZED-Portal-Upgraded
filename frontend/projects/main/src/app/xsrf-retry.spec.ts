@@ -2,7 +2,7 @@ import { HttpClient, HttpXsrfTokenExtractor, provideHttpClient, withInterceptors
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { xsrfRetryInterceptor } from './xsrf-retry';
+import { IssuedXsrfTokenExtractor, resetIssuedXsrfToken, xsrfRetryInterceptor } from './xsrf-retry';
 
 describe('xsrfRetryInterceptor', () => {
   let http: HttpClient;
@@ -22,7 +22,10 @@ describe('xsrfRetryInterceptor', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    backend.verify();
+    resetIssuedXsrfToken();
+  });
 
   it('fetches a fresh token and sends a refused sign-in once more with it', async () => {
     const call = firstValueFrom(http.post<{ ok: boolean }>('/api/auth/login', { userId: 'ZEDCC0207' }));
@@ -33,6 +36,36 @@ describe('xsrfRetryInterceptor', () => {
     expect(again.request.body).toEqual({ userId: 'ZEDCC0207' });
     again.flush({ ok: true });
     expect(await call).toEqual({ ok: true });
+  });
+
+  it('sends the token the API issued in its answer, not a same-named cookie of another portal', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([xsrfRetryInterceptor])), provideHttpClientTesting(),
+        { provide: HttpXsrfTokenExtractor, useClass: IssuedXsrfTokenExtractor },
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    backend = TestBed.inject(HttpTestingController);
+    document.cookie = 'XSRF-TOKEN=mains; path=/';
+    const extractor = TestBed.inject(HttpXsrfTokenExtractor);
+    expect(extractor.getToken()).toBe('mains');   // before any answer: the cookie
+
+    const read = firstValueFrom(http.get('/api/auth/me'));
+    backend.expectOne('/api/auth/me').flush(null, { headers: { 'X-XSRF-TOKEN': 'own' } });
+    await read;
+    expect(extractor.getToken()).toBe('own');
+
+    // A refusal's retry uses the token named by the GET's answer.
+    const call = firstValueFrom(http.post('/api/staff/auth/login', {}));
+    backend.expectOne('/api/staff/auth/login').flush(refused, { status: 400, statusText: 'Bad Request' });
+    backend.expectOne('/api/auth/me').flush(null, { headers: { 'X-XSRF-TOKEN': 'renewed' } });
+    const again = backend.expectOne('/api/staff/auth/login');
+    expect(again.request.headers.get('X-XSRF-TOKEN')).toBe('renewed');
+    again.flush({});
+    await call;
+    document.cookie = 'XSRF-TOKEN=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
   });
 
   it('tries only once: a second refusal reaches the page', async () => {

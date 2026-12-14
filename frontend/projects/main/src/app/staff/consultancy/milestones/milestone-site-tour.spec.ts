@@ -99,29 +99,10 @@ describe('MilestoneSiteTour', () => {
     expect(card('entrance').querySelector('.mst-seg button.on')!.textContent).toContain('Milestone 3');
   });
 
-  it('View details opens the section in the right-hand panel with what to capture, who it is for and each photo', () => {
-    render([
-      photo(2, 1, '2. Raw Material Inward & Store - GRN', { takenAt: 'Nov 17, 2026 9:05 AM', latitude: '28.61', longitude: '77.20', assessorName: 'Lead Consultant' }),
-    ]);
+  it('opens no side panel: no View details (2026-12-15)', () => {
+    render([photo(2, 1, '2. Raw Material Inward & Store - GRN')]);
     pick('inward');
-    (card('inward').querySelector('.mst-view') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    const drawer = el().querySelector('[data-drawer="site-tour-drawer"]') as HTMLElement;
-    expect(drawer).toBeTruthy();
-    expect(text(drawer.querySelector('h3'))).toBe('Raw Material Inward & Store');
-    expect(text(drawer.querySelector('.sd-badge'))).toBe('2');
-    expect(text(drawer.querySelector('small'))).toBe('Milestone 1 · ZEDMSME000836');
-    expect(text(drawer)).toContain('Raw Material Inward & Store hint');
-    expect(Array.from(drawer.querySelectorAll('.mst-used span')).map(text)).toEqual(['Gold', 'NIC 24']);
-    const caption = text(drawer.querySelector('figcaption'));
-    expect(caption).toContain('GRN');
-    // 2026-12-03 (the owner): "Captured on … · lat, lng" on one line, 5 decimals.
-    expect(caption).toContain('Captured on 17 Nov 2026, 09:05 AM');
-    expect(caption).toContain('28.61000, 77.20000');
-    expect(caption).toContain('Lead Consultant');
-
-    (drawer.querySelector('.sd-x') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(el().querySelector('[data-drawer="site-tour-drawer"]')).toBeNull();
+    expect(el().querySelector('.mst-view')).toBeNull();
+    expect(el().textContent).not.toContain('View details');
   });
 });

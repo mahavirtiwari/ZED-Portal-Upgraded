@@ -59,7 +59,7 @@ describe('FacePhotoPanel', () => {
     expect(el.querySelector('input[type=file]')).toBeNull();
   });
 
-  it('uploads a replacement of a saved user at once and shows the refusal of a photo without a face', async () => {
+  it('uploads the first photo of a saved user at once and shows the refusal of a photo without a face', async () => {
     await create('ASR001', true);
     http.expectOne('/api/staff/face-photos/ASR001/info').flush({ url: null, source: null, date: null });
     await settle();
@@ -71,6 +71,15 @@ describe('FacePhotoPanel', () => {
     put.flush({ title: 'No face was found in the photo.' }, { status: 400, statusText: 'Bad Request' });
     await settle();
     expect(el.querySelector('[role=alert]')).not.toBeNull();
+  });
+
+  it('offers no Replace once a photo is there (uploaded or from the training portal), and links the full picture', async () => {
+    await create('ASR001', true);
+    http.expectOne('/api/staff/face-photos/ASR001/info').flush({ url: 'https://training.zed.org.in/professional/x.jpg', source: 'Training', date: null });
+    await settle();
+    expect(el.querySelector('input[type=file]')).toBeNull();
+    expect(el.textContent).not.toContain('Replace photo');
+    expect(el.querySelector('a.fp-open')?.getAttribute('href')).toBe('https://training.zed.org.in/professional/x.jpg');
   });
 
   it('keeps the photo of a new user until the form is created', async () => {

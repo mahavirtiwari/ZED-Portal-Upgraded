@@ -1,8 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { TextPipe } from '../../../content/page-text';
-import { SideDrawer } from '../../side-drawer';
-import { PhotoGeo, PhotoMeta, PhotoName } from '../../photo-caption';
+import { PhotoGeo } from '../../photo-caption';
 import type { MilestonePhoto, MilestoneTourSection } from './milestones.api';
 
 /** The milestones whose visit has the site tour (ConsultancySAController.SiteTourMilestones). */
@@ -23,13 +22,12 @@ type TourState = 'met' | 'short' | 'none';
 /**
  * 2026-12-01 (approved): the Site tour tab of the handholding milestone page. One card per Admin site tour section (Admin →
  * Site Tour Sections, the unit's) in the Admin's order, each with its own Milestone 1 / Milestone 3 switch (milestones 1 and 3
- * have the tour, each with its own photos), the photos of the milestone chosen against the section's minimum, and "View
- * details", which opens the section in the History-style right-hand panel. Photos filed under no section come last.
+ * have the tour, each with its own photos), the photos of the milestone chosen against the section's minimum. Photos filed under no section come last. 2026-12-15 (the
+ * user: "why you are opening side panel. it is not required"): no View details panel.
  */
 @Component({
   selector: 'zed-milestone-site-tour',
-  imports: [NgTemplateOutlet, TextPipe, SideDrawer, PhotoName, PhotoMeta, PhotoGeo],
-  host: { '(document:keydown.escape)': 'view.set(null)' },
+  imports: [NgTemplateOutlet, TextPipe, PhotoGeo],
   template: `
     <!-- 2026-12-14 (the user, approved): a summary per milestone on top; the sections in a left panel with each milestone's
          count against the minimum; the chosen section on the right with a Milestone 1 / Milestone 3 / Compare switch. Compare puts
@@ -115,9 +113,6 @@ type TourState = 'met' | 'short' | 'none';
             } @else if (c.section) {
               <p class="st-empty">{{ 'No photo taken at milestone {n} for this section.' | t: 'staff.milestoneSiteTour.emptyAt' : { n: v } }}</p>
             }
-            <div class="mst-foot">
-              <button type="button" class="btn mst-view" (click)="view.set({ key: c.key, milestone: v === 'compare' ? 3 : v })">{{ 'View details' | t: 'staff.milestoneSiteTour.view' }}</button>
-            </div>
           </section>
         }
       </div>
@@ -142,45 +137,6 @@ type TourState = 'met' | 'short' | 'none';
       </div>
     </ng-template>
 
-    @if (viewed(); as v) {
-      @let s = v.card.section;
-      @let list = v.card.photos[v.milestone];
-      <zed-side-drawer id="site-tour-drawer" [tone]="'teal'" [badge]="s ? '' + s.number : '·'"
-                       [title]="s?.title ?? ('Other photos' | t: 'staff.milestoneSiteTour.other.title')"
-                       [subtitle]="('Milestone {n}' | t: 'staff.milestoneSiteTour.milestone' : { n: v.milestone }) + ' · ' + zedId()" (closed)="view.set(null)">
-        @if (s) {
-          <h6 class="mst-label">{{ 'What to capture' | t: 'staff.milestoneSiteTour.drawer.capture' }}</h6>
-          <p class="mst-capture">{{ s.hint || ('No guidance set for this section.' | t: 'staff.milestoneSiteTour.drawer.noHint') }}</p>
-          <div class="mst-dtiles">
-            <div><span>{{ 'Photos needed' | t: 'staff.milestoneSiteTour.drawer.needed' }}</span><b>{{ s.min }} – {{ s.max }}</b></div>
-            <div [class]="state(v.card, v.milestone)"><span>{{ 'Taken' | t: 'staff.milestoneSiteTour.drawer.taken' }}</span><b>{{ list.length }}</b></div>
-          </div>
-          <h6 class="mst-label">{{ 'Used for' | t: 'staff.milestoneSiteTour.drawer.usedFor' }}</h6>
-          <div class="mst-used">
-            @for (l of s.levels; track l) { <span>{{ l }}</span> } @empty { <span>{{ 'All levels' | t: 'staff.milestoneSiteTour.drawer.allLevels' }}</span> }
-            @for (n of s.nicSectors; track n) { <span>{{ 'NIC {code}' | t: 'staff.milestoneSiteTour.drawer.nic' : { code: n } }}</span> } @empty { <span>{{ 'All sectors' | t: 'staff.milestoneSiteTour.drawer.allSectors' }}</span> }
-          </div>
-        }
-        <h6 class="mst-label">{{ 'Photos of milestone {n}' | t: 'staff.milestoneSiteTour.drawer.photos' : { n: v.milestone } }}</h6>
-        @for (p of list; track $index) {
-          <figure class="mst-photo">
-            @if (p.url) {
-              <button type="button" class="mst-big" (click)="openImage.emit(p.url)"><img [src]="p.url" [alt]="p.name ?? ('Site tour photo' | t: 'staff.milestoneSiteTour.photoAlt')" /></button>
-            } @else {
-              <span class="mst-big missing">{{ 'Photo not available' | t: 'staff.milestoneSiteTour.noFile' }}</span>
-            }
-            <figcaption>
-              @if (remark(p, s); as r) { <b><zed-photo-name [name]="r" /></b> }
-              <!-- 2026-12-03 (the owner): "Captured on … · [pin] lat, lng" on one line. -->
-              <zed-photo-meta class="start" [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [showNone]="true" />
-              <span>{{ 'Consultant' | t: 'staff.milestoneSiteTour.drawer.consultant' }}: {{ p.assessorName || p.assessorId || '—' }}</span>
-            </figcaption>
-          </figure>
-        } @empty {
-          <p class="mst-capture">{{ 'No photo taken yet' | t: 'staff.milestoneSiteTour.noPhoto' }}</p>
-        }
-      </zed-side-drawer>
-    }
   `,
   styles: `
     .mst-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #23656b; border-radius: 8px; overflow: hidden; }
@@ -190,29 +146,13 @@ type TourState = 'met' | 'short' | 'none';
     .met { background: #dff3e4; color: #1e6b34; }
     .short { background: #fdf0d5; color: #8a5a00; }
     .none { background: #fde4e1; color: #a3271b; }
-    .mst-foot { display: flex; justify-content: flex-end; padding: 0 18px 14px; }
     .mst-hint { display: block; font-size: 12px; font-weight: 400; opacity: 0.85; margin-top: 2px; }
     .mst-seg { flex: none; }
     .mst-seg { border-color: #fff; }
     .mst-seg button + button { border-left-color: #fff; }
     .mst-seg button { background: transparent; color: #fff; }
     .mst-seg button.on { background: #fff; color: #1f5c61; }
-    .mst-missing, .mst-big.missing { display: grid; place-items: center; font-size: 11px; color: #5c7072; text-align: center; }
-    .mst-view { margin-left: auto; background: #1d4f54; border-color: #1d4f54; color: #fff; font-size: 13px; font-weight: 600; padding: 5px 14px; }
-    .mst-view:hover, .mst-view:focus { background: #163f43; color: #fff; }
-    .mst-label { margin: 14px 0 6px; font-size: 12px; font-weight: 700; color: #23656b; text-transform: uppercase; }
-    .mst-capture { margin: 0; font-size: 13px; color: #3d5559; }
-    .mst-dtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .mst-dtiles div { border: 1px solid #dde7e8; border-radius: 10px; padding: 8px 12px; }
-    .mst-dtiles span { display: block; font-size: 12px; }
-    .mst-dtiles b { font-size: 18px; }
-    .mst-used { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mst-used span { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #eef6f6; color: #23474a; border: 1px solid #cfe1e2; }
-    .mst-photo { margin: 0 0 14px; border: 1px solid #dde7e8; border-radius: 10px; overflow: hidden; }
-    .mst-big { display: block; width: 100%; min-height: 120px; padding: 0; border: 0; background: #f4f7f7; }
-    .mst-big img { display: block; width: 100%; max-height: 320px; object-fit: contain; }
-    .mst-photo figcaption { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; font-size: 12px; color: #3d5559; overflow-wrap: anywhere; }
-    .mst-photo figcaption b { font-size: 13px; color: #17373b; }
+    .mst-missing { display: grid; place-items: center; font-size: 11px; color: #5c7072; text-align: center; }
     .mst-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
     .mst-k { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 6px 12px; font-size: 13px; color: #23474a; }
     .mst-k b { font-size: 16px; margin-right: 4px; color: #17373b; }
@@ -247,7 +187,6 @@ export class MilestoneSiteTour {
   protected readonly milestones = SITE_TOUR_MILESTONES;
   /** The view picked (a milestone or Compare); it stays as the sections change, where the section has it. */
   protected readonly picked = signal<TourMilestone | 'compare' | null>(null);
-  protected readonly view = signal<{ key: string; milestone: TourMilestone } | null>(null);
 
   private readonly start = computed<TourMilestone>(() => (this.milestone() >= 3 ? 3 : 1));
 
@@ -274,12 +213,6 @@ export class MilestoneSiteTour {
     return cards;
   });
 
-
-  protected readonly viewed = computed(() => {
-    const v = this.view();
-    const card = v ? this.cards().find((c) => c.key === v.key) : undefined;
-    return v && card ? { card, milestone: v.milestone } : null;
-  });
 
   /** Compare needs photos at both milestones. */
   protected canCompare(c: TourCard): boolean {

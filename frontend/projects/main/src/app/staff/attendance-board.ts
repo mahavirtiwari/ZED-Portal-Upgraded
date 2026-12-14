@@ -103,10 +103,11 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
                       <td [class.abm-mis]="side.x.mismatch" [attr.data-punch]="side.k">
                         <div class="abm-punch">
                           @if (side.x.photo) {
-                            <button type="button" class="abm-pic" (click)="image.emit(side.x.photo)"><img [src]="side.x.photo" [alt]="side.k === 'in' ? ('Punch-in selfie' | t: 'staff.attendance.inSelfieAlt') : ('Punch-out selfie' | t: 'staff.attendance.outSelfieAlt')" /></button>
+                            <button type="button" class="abm-pic" (click)="image.emit(side.x.photo)"><img [src]="side.x.photo" [alt]="side.k === 'in' ? ('Punch-in selfie' | t: 'staff.attendance.inSelfieAlt') : ('Punch-out selfie' | t: 'staff.attendance.outSelfieAlt')" />@if (side.x.mismatch && e.person.reference) { <em>{{ 'Selfie' | t: 'staff.attendance.selfieTag' }}</em> }</button>
                           }
                           @if (side.x.mismatch && e.person.reference) {
-                            <button type="button" class="abm-pic" (click)="image.emit(e.person.reference)"><img [src]="e.person.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /></button>
+                            <!-- 2026-12-15 (the user: "not able to distinguish, which one is registered"): each picture named under it. -->
+                            <button type="button" class="abm-pic" (click)="image.emit(e.person.reference)"><img [src]="e.person.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /><em>{{ 'Registered' | t: 'staff.attendance.referenceTag' }}</em></button>
                           }
                           <div>
                             <div class="abm-tm">
@@ -242,6 +243,8 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
     .ab-pics { display: flex; gap: 4px; flex: none; }
     .ab-pics button { position: relative; border: 0; padding: 0; background: none; }
     .ab-pics img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; display: block; }
+    .abm-pic { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .abm-pic em { font-style: normal; font-size: 11px; font-weight: 700; color: #2f5357; }
     .ab-pics em { position: absolute; left: 2px; bottom: 2px; font-style: normal; font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, .92); border-radius: 4px; padding: 0 3px; color: #2f5357; }
     .ab-info { min-width: 0; }
     .ab-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #4d6467; }

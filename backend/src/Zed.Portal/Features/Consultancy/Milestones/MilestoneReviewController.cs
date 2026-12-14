@@ -332,14 +332,14 @@ public sealed class MilestoneReviewController(
             numbers.Numbered(Pick(da[6].Where(OwnSection), SubOptionFields)),
             bullets,
             Trainings(sa[13].Where(Mine)),
-            Photos(sa[14].Where(Mine), z, level, "src"),
+            Placed(sa[14].Where(Mine).ToList(), z, level),
             Trainings(sa[15].Where(Mine)),
-            Photos(sa[16].Where(Mine), z, level, "src"),
+            Placed(sa[16].Where(Mine).ToList(), z, level),
             co ? [] : Pick(sa[17], BasicInfoFields),   // the lead's (the unit's figures)
             // The meetings are the lead's (their AssessorId); a co-consultant's own final submit is not among them.
             Meetings(sa[1].Where(Mine), sa[2], sa[5], z, level, MeetingEditor(ctx, OpenMeeting) ? ctx.Milestone : null),
             Meetings(sa[3].Where(Mine), sa[4], sa[8], z, level, MeetingEditor(ctx, CloseMeeting) ? ctx.Milestone : null),
-            Photos(sa[0].Where(Mine), z, level, "src"),
+            Placed(sa[0].Where(Mine).ToList(), z, level),
             siteTour,
             Photos(sa[12].Where(Mine), z, level, "PhotoPath", "src"),
             attendance,
@@ -384,6 +384,19 @@ public sealed class MilestoneReviewController(
             AssessorName = p.AssessorId?.Trim() is { Length: > 0 } id ? names.GetValueOrDefault(id) : null,
         }).ToList();
     }
+
+    /// <summary>
+    /// 2026-12-15 (the user: "show lat long for captured picture", "Location is there on picture, then why it is showing location
+    /// not recorded?"): the basic information's site exterior / interior photos and the training photos with where and when the
+    /// app took them (the rows' Latitude, Longitude and TimeStamp; left empty where a set has none).
+    /// </summary>
+    internal static List<Photo> Placed(IReadOnlyList<IDictionary<string, object?>> rows, string zedId, string level) =>
+        Photos(rows, zedId, level, "src").Select((p, i) => p with
+        {
+            Latitude = NullIfBlank(Str(rows[i], "Latitude")),
+            Longitude = NullIfBlank(Str(rows[i], "Longitude")),
+            TakenAt = NullIfBlank(Str(rows[i], "TimeStamp")) ?? p.CreatedDate,
+        }).ToList();
 
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 

@@ -27,8 +27,8 @@ export function facePhotoProblem(file: File): string | null {
 
 /**
  * 2026-12-04 (the user): the registered photo of an assessor / consultant (the reference of the punch selfie face check of the
- * ZED SA and ZED Consultant apps). Shows the current photo (the form's upload, else the training portal's); an editor chooses a
- * JPEG or PNG (up to 5 MB, one face; the server checks it). A saved user's photo is uploaded at once; a new user's is kept
+ * ZED SA and ZED Consultant apps). Shows the current photo (the form's upload, else the training portal's); without one, an
+ * editor chooses a JPEG or PNG (up to 5 MB, one face; the server checks it), once only (2026-12-15: no Replace). A saved user's photo is uploaded at once; a new user's is kept
  * until the form is created and then sent with uploadFor(newUserId).
  */
 @Component({
@@ -40,7 +40,8 @@ export function facePhotoProblem(file: File): string | null {
       <div class="fp-body">
         <div class="fp-frame">
           @if (preview() || info()?.url; as src) {
-            <img [src]="preview() || src" [alt]="'Registered photo' | t: 'staff.facePhoto.alt'" />
+            <!-- 2026-12-15 (the user: "Not able to see the full picture"): the whole photo, opened in full size on a click. -->
+            <a class="fp-open" [href]="preview() || src" target="_blank" rel="noopener"><img [src]="preview() || src" [alt]="'Registered photo' | t: 'staff.facePhoto.alt'" /></a>
           } @else {
             <span class="fp-none">{{ 'No photo' | t: 'staff.facePhoto.none' }}</span>
           }
@@ -54,9 +55,11 @@ export function facePhotoProblem(file: File): string | null {
             <p>{{ 'Without a photo the punch selfies are not matched.' | t: 'staff.facePhoto.noneNote' }}</p>
           }
           <p class="fp-note">{{ 'The punch-in and punch-out selfies of the app are matched with this photo.' | t: 'staff.facePhoto.note' }}</p>
-          @if (editable()) {
+          <!-- 2026-12-15 (the user): no Replace. The photo comes through the training portal's API or is uploaded once only;
+               before saving, another file may still be chosen. -->
+          @if (editable() && !info()?.url) {
             <label class="btn btn-secondary btn-sm fp-pick" [class.disabled]="busy()">
-              {{ info()?.url || preview() ? ('Replace photo' | t: 'staff.facePhoto.replaceButton') : ('Upload photo' | t: 'staff.facePhoto.uploadButton') }}
+              {{ 'Upload photo' | t: 'staff.facePhoto.uploadButton' }}
               <input type="file" accept="image/jpeg,image/png" [disabled]="busy()" (change)="chosen($event)" />
             </label>
             @if (preview() && userId()) {
@@ -74,8 +77,9 @@ export function facePhotoProblem(file: File): string | null {
     .fp-card { padding: 16px; }
     .fp-head { font-size: 15px; font-weight: 700; color: #23474a; margin: 0 0 10px; }
     .fp-body { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
-    .fp-frame { flex: 0 0 112px; height: 136px; border: 1px solid #dfe9ea; border-radius: 10px; background: #f6f9f9; display: grid; place-items: center; overflow: hidden; }
-    .fp-frame img { width: 100%; height: 100%; object-fit: cover; }
+    .fp-frame { flex: 0 0 150px; height: 190px; border: 1px solid #dfe9ea; border-radius: 10px; background: #f6f9f9; display: grid; place-items: center; overflow: hidden; }
+    .fp-open { display: block; width: 100%; height: 100%; }
+    .fp-frame img { width: 100%; height: 100%; object-fit: contain; }
     .fp-none { font-size: 12px; color: #6b7b7c; }
     .fp-text { flex: 1 1 160px; min-width: 0; font-size: 13px; color: #34494b; }
     .fp-text p { margin: 0 0 6px; overflow-wrap: anywhere; }

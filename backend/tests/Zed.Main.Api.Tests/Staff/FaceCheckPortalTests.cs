@@ -138,6 +138,22 @@ public sealed class FaceCheckPortalTests : IDisposable
     }
 
     [Fact]
+    public async Task A_registered_photo_cannot_be_replaced_whether_uploaded_or_from_the_training_portal()
+    {
+        // 2026-12-15 (the user): "Replace photo is not required"; it comes through the API or is uploaded once only.
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        foreach (var (path, source) in new[] { ("FacePhotos/Main/ZEDAS0001.jpg", "Upload"), ("https://training.zed.org.in/professional/x.jpg", "Training") })
+        {
+            _host.Sql.Queries[FacePhotos.ReadSql] = _ =>
+                [new { UserId = "ZEDAS0001", FacePhotoPath = path, FacePhotoSource = source, FacePhotoDate = new DateTime(2026, 12, 4), HasFeature = true }];
+            var r = await master.PutAsync("/api/staff/face-photos/ZEDAS0001", Upload(Asset("synth0.png"), "me.png", "image/png"));
+            Assert.Equal(StaffFacePhotosController.AlreadyRegisteredMessage, await r.ProblemTitle());
+        }
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == FacePhotos.SaveSql);
+        Assert.False(Directory.Exists(Path.Combine(_host.StorageRoot, "FacePhotos")));
+    }
+
+    [Fact]
     public async Task A_photo_without_a_face_or_not_an_image_is_refused()
     {
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");

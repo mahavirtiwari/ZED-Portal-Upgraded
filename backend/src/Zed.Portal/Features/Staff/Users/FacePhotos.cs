@@ -152,6 +152,7 @@ public sealed class StaffFacePhotosController(
     public const string NoFaceMessage = "No face was found in the photo. Please upload a clear front photo of the person.";
     public const string ManyFacesMessage = "The photo has more than one face. Please upload a photo of the person alone.";
     public const string NotCheckedMessage = "The photo could not be checked. Please try again.";
+    public const string AlreadyRegisteredMessage = "The registered photo is already there. It cannot be replaced.";
 
     /// <param name="Url">The page's address of the photo (the portal's file or the training portal's), null without one.</param>
     /// <param name="Source">"Upload" or "Training".</param>
@@ -195,7 +196,10 @@ public sealed class StaffFacePhotosController(
         return PhysicalFile(full, "image/jpeg");
     }
 
-    /// <summary>Saves (or replaces) the registered photo: JPEG or PNG up to 5 MB with exactly one face.</summary>
+    /// <summary>
+    /// Saves the registered photo: JPEG or PNG up to 5 MB with exactly one face. 2026-12-15 (the user): once only. A photo
+    /// already there (uploaded, or the training portal's through its API) cannot be replaced.
+    /// </summary>
     [HttpPut("{userId}")]
     [StaffRoles(UserRole.MasterAdmin, UserRole.Agency)]
     [RequestSizeLimit(FacePhotos.MaxBytes + 64 * 1024)]
@@ -205,6 +209,8 @@ public sealed class StaffFacePhotosController(
         // Main (assessors) and Consultancy (consultants / experts) only; the surveillance portal shows main's photos.
         if (host.System == PortalSystem.Surveillance) return NotFound();
         if (!await MayAsync(userId, ct)) return NotFound();
+        if (FacePhotos.Url((await FacePhotos.ReadAsync(db, [userId], log, ct)).GetValueOrDefault(userId.Trim())) is not null)
+            return this.Problem400(AlreadyRegisteredMessage);
         var (_, error) = await MasterUploads.CheckAsync(file, FacePhotos.Types, FacePhotos.MaxBytes, ct);
         if (error is not null) return this.Problem400(error);
         byte[] upload;
