@@ -92,7 +92,8 @@ export function progressOptions(certification: string, flow: string | null | und
     kind: certificationKind(certification),
     milestone: milestoneNumber(certification),
     hasDesktop: f !== 'Remote' && f !== 'Onsite',
-    hasSite: levelMode(certificationLevel(certification)) !== 'Desktop',
+    // 2026-12-14: the flow decides (a Bronze Desktop + Onsite case has its onsite step); without one, the level's mode.
+    hasSite: f ? f !== 'Desktop' : levelMode(certificationLevel(certification)) !== 'Desktop',
     siteTitle: f === 'Remote' || f === 'DesktopRemote' ? t('msme.certification.step.remote', 'Remote assessment')
       : f === 'Onsite' || f === 'DesktopOnsite' ? t('msme.certification.step.onsite', 'Onsite assessment') : t('msme.certification.step.remoteOnsite', 'Remote/onsite assessment'),
   };
@@ -105,11 +106,12 @@ function rules(o: ProgressOptions): StepRule[] {
   const incentives: StepRule = { label: t('msme.certification.step.incentives', 'Avail incentives'), done: [], incentives: true };
   const desktop = t('msme.certification.step.desktop', 'Desktop verification');
   switch (o.kind) {
+    // 2026-12-14 (the user): Bronze follows its flow as the other levels do (Desktop + Onsite: desktop, then onsite assessment).
     case 'bronze':
-      return [received, info, { label: desktop, done: ['BronzeDesktopVerification', 'CompletedOn'] }, certified, incentives];
     case 'silverGold': {
       const list = [received, info];
-      if (o.hasDesktop) list.push({ label: desktop, done: o.hasSite ? ['DesktopVerification'] : ['DesktopVerification', 'CompletedOn'] });
+      const desktopOnly = o.kind === 'bronze' ? ['BronzeDesktopVerification', 'DesktopVerification', 'CompletedOn'] : ['DesktopVerification', 'CompletedOn'];
+      if (o.hasDesktop) list.push({ label: desktop, done: o.hasSite ? ['DesktopVerification'] : desktopOnly });
       if (o.hasSite) list.push({ label: o.siteTitle, done: ['CompletedOn'], note: ['ScheduledOn'] });
       return [...list, certified, incentives];
     }

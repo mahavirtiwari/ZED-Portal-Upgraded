@@ -162,6 +162,39 @@ describe('CertificationDetailsPage', () => {
     expect(timelineTitles()).toEqual(['Remote assessment', 'Application received']);
   });
 
+  it("follows the case's own flow: a Bronze Desktop + Onsite case has its onsite step (2026-12-14)", async () => {
+    // The level is Desktop only now; the case keeps the Desktop + Onsite flow it started with.
+    TestBed.inject(PublicLevels).levels.set([{ code: 'Bronze', name: 'Bronze', logoUrl: null, assessmentFlow: 'Desktop' }]);
+    await open('Bronze', {
+      ...details('Bronze', {
+        ApplicationReceived: 'Application received on Dec 14, 2026',
+        BasicInfoStatus: 'Submitted on Dec 14, 2026',
+        BronzeDesktopVerification: 'In-progress',
+        DesktopVerification: 'In-progress',
+      }),
+      flow: 'DesktopOnsite',
+    });
+    expect(trackerSteps()).toEqual([
+      'Application received', 'Information & documents', 'Desktop verification', 'Onsite assessment', 'Certified', 'Avail incentives',
+    ]);
+    expect(currentStep()).toBe('Desktop verification');
+  });
+
+  it('a Bronze Desktop + Onsite case moves to the onsite step once the desktop verification is done', async () => {
+    await open('Bronze', {
+      ...details('Bronze', {
+        ApplicationReceived: 'Application received on Dec 1, 2026',
+        BasicInfoStatus: 'Submitted on Dec 2, 2026',
+        BronzeDesktopVerification: 'In-progress',
+        DesktopVerification: 'Completed on Dec 5, 2026',
+        ScheduledOn: 'Scheduled on Dec 20, 2026',
+      }),
+      flow: 'DesktopOnsite',
+    });
+    expect(currentStep()).toBe('Onsite assessment');
+    expect(el.querySelector('zed-step-tracker .st-now .st-note')!.textContent).toContain('20 Dec 2026');
+  });
+
   it('links the certificate and report of this portal and the incentives once certified', async () => {
     await open('Silver', details('Silver', {
       ApplicationReceived: 'Received',

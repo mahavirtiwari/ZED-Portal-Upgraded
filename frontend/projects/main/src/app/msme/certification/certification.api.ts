@@ -17,6 +17,8 @@ export interface CertificationData {
   status: Row;
   /** 2026-11-18: the level's validity and surveillance months (Administration → Certification Levels); null for a milestone. */
   validity?: LevelValidity | null;
+  /** 2026-12-14: the case's own assessment flow (Desktop, DesktopRemote, DesktopOnsite, Remote, Onsite), else its level's; null for a milestone / surveillance. */
+  flow?: string | null;
 }
 
 /** A level's code: Bronze, Silver, Gold, ZEDX (ZED-X) or a level the Admin added (2026-11-08), which works as ZED-X does. */

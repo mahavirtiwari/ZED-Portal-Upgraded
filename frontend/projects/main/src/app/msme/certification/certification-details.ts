@@ -213,8 +213,13 @@ export class CertificationDetailsPage {
   protected readonly reportAction = computed(() => this.actions().find((a) => a.icon === 'report' && a.enabled) ?? null);
   protected readonly ncRoute = computed(() => this.actions().find((a) => a.icon === 'non-conformance')?.route ?? null);
 
-  /** The level's flow (Admin → Certification Levels): Remote only / Onsite only have no desktop step. */
+  /**
+   * The case's flow (it keeps the one it started with, migration 0117), else the level's (Admin → Certification Levels):
+   * Remote only / Onsite only have no desktop step, Desktop only no site step.
+   */
   private readonly flow = computed(() => {
+    const own = this.data()?.flow;
+    if (own) return own;
     const code = this.level().toLowerCase();
     return this.levels.levels()?.find((l) => l.code.toLowerCase() === code)?.assessmentFlow ?? null;
   });

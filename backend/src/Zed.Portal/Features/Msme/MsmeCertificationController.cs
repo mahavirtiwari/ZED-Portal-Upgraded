@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
@@ -57,13 +58,16 @@ public sealed class MsmeCertificationController(ISqlExecutor db, ILogger<MsmeCer
 
     /// <param name="Validity">2026-11-18 (the user's applicant designs, zed-msme-01): the level's validity and surveillance months
     /// (Administration → Certification Levels), for the header's "Valid till" and "Next surveillance"; null for a milestone.</param>
+    /// <param name="Flow">2026-12-14 (the user: a Bronze Desktop + Onsite case showed no onsite step): the case's own assessment flow
+    /// (<see cref="CaseFlows"/>, migration 0117), else its level's; null for a milestone or a surveillance.</param>
     public sealed record CertificationResponse(
         string Certification,
         Dictionary<string, object?> Msme,
         Dictionary<string, object?> BasicInfo,
         Dictionary<string, object?> CertStatus,
         Dictionary<string, object?> Status,
-        LevelValidity? Validity = null);
+        LevelValidity? Validity = null,
+        string? Flow = null);
 
     /// <summary>
     /// How long a certificate of the level is valid and the months after certification its surveillance visits fall due
@@ -88,7 +92,24 @@ public sealed class MsmeCertificationController(ISqlExecutor db, ILogger<MsmeCer
             Pick(sets[1].FirstOrDefault(), BasicInfoFields),
             Pick(sets[2].FirstOrDefault(), CertStatusFields),
             Pick(sets[3].FirstOrDefault(), StatusFields),
-            await ValidityAsync(type, ct));
+            await ValidityAsync(type, ct),
+            await FlowAsync(type, ct));
+    }
+
+    /// <summary>The case's flow of a level (its stored one, else the level's); null for a milestone, a surveillance or when unreadable.</summary>
+    private async Task<string?> FlowAsync(string type, CancellationToken ct)
+    {
+        if (System.Text.RegularExpressions.Regex.IsMatch(type, @"(Milestone\d|Surveillance)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            || string.Equals(type, "Techupgrade", StringComparison.OrdinalIgnoreCase)) return null;
+        try
+        {
+            return await CaseFlows.FlowAsync(db, ZedId, type, log, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Flow of {ZedId} {Level} not readable: the page uses the level's flow", ZedId, type);
+            return null;
+        }
     }
 
     /// <summary>The level's validity and surveillance months (a level or its surveillance; null for a milestone or an unknown level).</summary>

@@ -144,6 +144,22 @@ public sealed class MsmeCertificationTests : IDisposable
         Assert.Equal(JsonValueKind.Null, milestone.GetProperty("validity").ValueKind);
     }
 
+    // 2026-12-14 (the user: a Bronze Desktop + Onsite case showed no onsite step): the case's own flow for the progress bar.
+    [Fact]
+    public async Task Gives_the_case_flow_of_a_level_and_none_for_a_milestone()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.CertLevels.CaseFlows.ReadSql] = args =>
+            FakeSql.Arg(args, "ZedId") == "ZEDMSME000001" && FakeSql.Arg(args, "Certification") == "Bronze" ? [new { AssessmentFlow = "DesktopOnsite" }] : [];
+        var client = await SignedInAsync();
+
+        var bronze = await client.GetFromJsonAsync<JsonElement>("/api/msme/certifications/Bronze");
+        Assert.Equal("DesktopOnsite", bronze.GetProperty("flow").GetString());
+        var milestone = await client.GetFromJsonAsync<JsonElement>("/api/msme/certifications/SilverMilestone1");
+        Assert.Equal(JsonValueKind.Null, milestone.GetProperty("flow").ValueKind);
+        var surveillance = await client.GetFromJsonAsync<JsonElement>("/api/msme/certifications/BronzeSurveillance");
+        Assert.Equal(JsonValueKind.Null, surveillance.GetProperty("flow").ValueKind);
+    }
+
     [Fact]
     public async Task Missing_status_history_gives_empty_status_fields()
     {
