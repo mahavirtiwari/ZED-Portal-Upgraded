@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12743,
+  "count": 12749,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -95452,6 +95452,32 @@
       ]
     },
     {
+      "key": "staff.milestoneSiteTour.cmp.notTaken",
+      "standard": "Not taken at milestone {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneSiteTour.compare",
+      "standard": "Compare",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
       "key": "staff.milestoneSiteTour.count",
       "standard": "{count} of min {min}",
       "kind": "label",
@@ -95619,9 +95645,9 @@
       ]
     },
     {
-      "key": "staff.milestoneSiteTour.nav.all",
-      "standard": "All sections",
-      "kind": "text",
+      "key": "staff.milestoneSiteTour.nav.aria",
+      "standard": "Site tour sections",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "milestoneSiteTour",
       "pageName": "Milestone site tour",
@@ -95631,9 +95657,23 @@
       ]
     },
     {
-      "key": "staff.milestoneSiteTour.nav.aria",
-      "standard": "Site tour sections",
-      "kind": "tooltip",
+      "key": "staff.milestoneSiteTour.nav.m",
+      "standard": "M{n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneSiteTour.nav.section",
+      "standard": "Section",
+      "kind": "text",
       "portal": "staff",
       "page": "milestoneSiteTour",
       "pageName": "Milestone site tour",
@@ -95768,9 +95808,52 @@
       ]
     },
     {
-      "key": "staff.milestoneSiteTour.switchAria",
-      "standard": "Milestone",
-      "kind": "tooltip",
+      "key": "staff.milestoneSiteTour.sum.met",
+      "standard": "{met} of {total} sections met",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [
+        "met",
+        "total"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneSiteTour.sum.notYet",
+      "standard": "Milestone {n} · not taken yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneSiteTour.sum.photos",
+      "standard": "photos at milestone {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneSiteTour",
+      "pageName": "Milestone site tour",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneSiteTour.sum.sections",
+      "standard": "sections",
+      "kind": "text",
       "portal": "staff",
       "page": "milestoneSiteTour",
       "pageName": "Milestone site tour",
@@ -95780,9 +95863,9 @@
       ]
     },
     {
-      "key": "staff.milestoneSiteTour.tile.sections",
-      "standard": "Sections",
-      "kind": "text",
+      "key": "staff.milestoneSiteTour.switchAria",
+      "standard": "Milestone",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "milestoneSiteTour",
       "pageName": "Milestone site tour",
