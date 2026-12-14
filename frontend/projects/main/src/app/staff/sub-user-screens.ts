@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { ActivatedRoute, CanActivateChildFn, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@zed/shared';
 import { TextPipe } from '../content/page-text';
+import { consultancyScreenUrl } from '../consultancy-urls';
 import { INCENTIVES_DASHBOARD_ROUTE, INCENTIVES_SUB_ROLE, isIncentivesAdmin, menuFor, subUserAlwaysOpen } from './staff-menu';
 
 /**
@@ -31,7 +32,8 @@ export const subUserScreenGuard: CanActivateChildFn = (_route, state) => {
   // 2026-11-24: the Incentives Master Admin's dashboard is the incentives one (the Master Admin's shows the assessments).
   if (isIncentivesAdmin(user) && /^\/staff\/dashboard(?:[/?#]|$)/.test(state.url)) return inject(Router).parseUrl(INCENTIVES_DASHBOARD_ROUTE);
   if (!user?.permissionRoutes) return true;
-  const blocked = blockedScreen(state.url, user.roleId, user.subRoles ?? [], user.permissionRoutes);
+  // 2026-12-15: the Consultancy portal's addresses (consultants…) are checked as the screens they open (assessors…).
+  const blocked = blockedScreen(consultancyScreenUrl(state.url), user.roleId, user.subRoles ?? [], user.permissionRoutes);
   return blocked ? inject(Router).createUrlTree(['/staff/no-access'], { queryParams: { screen: blocked } }) : true;
 };
 

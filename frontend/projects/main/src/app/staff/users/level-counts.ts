@@ -53,7 +53,7 @@ export function levelCountTiles(list: readonly LevelCount[] | null | undefined):
       <span class="lcs" role="list" [attr.aria-label]="label() || ('Allocated per level' | t: 'staff.userLists.levelCounts.aria')">
         @for (c of list; track c.code) {
           <span role="listitem" [class]="'lcs-chip' + (c.allotted ? '' : ' is-zero')" [attr.data-level]="c.code" [title]="tip(c)" [attr.aria-label]="tip(c)">
-            <span [class]="'lcs-dot lcs-' + key(c.code)" aria-hidden="true"></span>{{ c.name }}&ngsp;<b>{{ c.allotted }}</b>
+            <span [class]="'lcs-dot lcs-' + (milestones() ? 'm' + c.code : key(c.code))" aria-hidden="true"></span>{{ c.name }}&ngsp;@if (milestones()) { <span class="lcs-sep" aria-hidden="true"></span> }<b>{{ c.allotted }}</b>
           </span>
         }
       </span>
@@ -76,6 +76,11 @@ export function levelCountTiles(list: readonly LevelCount[] | null | undefined):
     .lcs-gold { background: #c9a23f; }
     .lcs-zedx { background: #3c8f99; }
     .lcs-none { color: #8a9899; }
+    /* 2026-12-15 (the user, Consultant Organisations): milestone chips, light to dark teal, a separator before the number. */
+    .lcs-m1 { background: #a9d3d6; }
+    .lcs-m2 { background: #3c8f99; }
+    .lcs-m3 { background: #1f5c61; }
+    .lcs-sep { width: 1px; align-self: stretch; margin: 0 1px; background: #c9d8d9; }
   `,
 })
 export class LevelCounts {
@@ -83,6 +88,8 @@ export class LevelCounts {
   readonly counts = input<readonly LevelCount[] | null | undefined>(null);
   /** The list's aria-label; empty: the standard "Allocated per level" (Admin → Texts → Page wording). */
   readonly label = input('');
+  /** 2026-12-15: the chips are handholding milestones (code 1, 2, 3…), not levels: milestone dots and a separator before the number. */
+  readonly milestones = input(false);
 
   protected readonly tip = levelCountTip;
   protected readonly key = levelKey;

@@ -6,6 +6,7 @@ import { ToastService } from '../toast';
 import { setPageTexts } from '../../content/page-text';
 import { AgenciesPage } from './agencies';
 import { AgencyRow } from './users.api';
+import { STAFF_SYSTEM } from '../staff-menu';
 
 describe('AgenciesPage', () => {
   let fixture: ComponentFixture<AgenciesPage>;
@@ -30,10 +31,10 @@ describe('AgenciesPage', () => {
     [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === label) as HTMLButtonElement | undefined;
   const rows = () => [...el.querySelectorAll('tbody tr')];
 
-  async function create(mode: string) {
+  async function create(mode: string, system: 'main' | 'consultancy' = 'main') {
     await TestBed.configureTestingModule({
       imports: [AgenciesPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { data: { mode } } } }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { data: { mode } } } }, { provide: STAFF_SYSTEM, useValue: system }],
     }).compileComponents();
     fixture = TestBed.createComponent(AgenciesPage);
     http = TestBed.inject(HttpTestingController);
@@ -305,6 +306,25 @@ describe('AgenciesPage', () => {
     // Not counted: a dash, the rest of the row unchanged.
     expect(rows()[1].querySelector('td[data-label="Allocated"]')!.textContent!.trim()).toBe('—');
     expect(rows()[1].textContent).toContain('9876543210');
+  });
+
+  it('shows a Consultant Organisation\'s cases per milestone, with separators, on the Consultancy portal (2026-12-15)', async () => {
+    await create('all', 'consultancy');
+    const MilestoneCounts = [
+      { code: '1', name: 'Milestone 1', allotted: 2, inProgress: 1, completed: 1, rejected: 0 },
+      { code: '2', name: 'Milestone 2', allotted: 1, inProgress: 1, completed: 0, rejected: 0 },
+      { code: '3', name: 'Milestone 3', allotted: 0, inProgress: 0, completed: 0, rejected: 0 },
+    ];
+    http.expectOne('/api/staff/users/agencies').flush([agency('ZEDCO0207', { MilestoneCounts })]);
+    await settle();
+    const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(heads.indexOf('Allocated')).toBe(heads.indexOf('SPOC') + 1);
+    expect(el.querySelector('table')!.classList).toContain('is-cols');
+    const cell = rows()[0].querySelector('[data-milestone-counts]')!;
+    expect([...cell.querySelectorAll('.lcs-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Milestone 1 2', 'Milestone 2 1', 'Milestone 3 0']);
+    expect(cell.querySelectorAll('.lcs-sep').length).toBe(3);
+    expect(cell.querySelector('.lcs-m1')).not.toBeNull();
+    expect(cell.querySelector('[data-level="1"]')!.getAttribute('title')).toBe('Milestone 1: 2 allocated · 1 in progress · 1 completed');
   });
 
   it('has no Allocated column on the level allocation page', async () => {

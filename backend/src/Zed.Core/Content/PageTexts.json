@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12748,
+  "count": 12750,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -28091,6 +28091,20 @@
       ]
     },
     {
+      "key": "staff.agencies.milestone.name",
+      "standard": "Milestone {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
       "key": "staff.agencies.po.closeButton",
       "standard": "Close purchase orders",
       "kind": "button",
@@ -28181,6 +28195,20 @@
     {
       "key": "staff.agencies.row.menuAria",
       "standard": "More actions for {name}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
+      "key": "staff.agencies.row.milestonesAria",
+      "standard": "Cases allocated to {name} per milestone",
       "kind": "tooltip",
       "portal": "staff",
       "page": "agencies",

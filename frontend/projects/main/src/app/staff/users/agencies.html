@@ -37,12 +37,13 @@
 
 <div class="zed-card ag-card">
   <div class="table-responsive">
-    <table class="table table-zed ag-table" [class.is-levels]="mode === 'levels'" [class.has-alloc]="showsAllocated">
+    <table class="table table-zed ag-table" [class.is-levels]="mode === 'levels'" [class.has-alloc]="showsAllocated || showsMilestones" [class.is-cols]="showsMilestones">
       <thead>
         <tr>
           <th class="c-ag">{{ consultancy ? ('Consultant Organisation' | t: 'staff.agencies.column.organisation') : ('Agency' | t: 'staff.agencies.column.agency') }}</th>
           @if (mode === 'all') { <th class="c-spoc">{{ 'SPOC' | t: 'staff.agencies.column.spoc' }}</th> }
           @if (!consultancy) { <th class="c-cat">{{ 'Category and sector type' | t: 'staff.agencies.column.category' }}</th> }
+          @if (showsMilestones) { <th class="c-alloc">{{ 'Allocated' | t: 'staff.agencies.column.allocated' }}</th> }
           @if (showsAllocated) { <th class="c-alloc">{{ 'Allocated' | t: 'staff.agencies.column.allocated' }}</th> }
           @if (mode === 'levels') {
             @for (l of levels(); track l.code) { <th class="text-center c-lv">{{ l.name }}</th> }
@@ -88,6 +89,12 @@
                   @if (a.SectorActivity) { <span class="is-sector" [title]="'Sector type' | t: 'staff.agencies.filter.sector'">{{ a.SectorActivity }}</span> }
                   @else { <span class="is-unset">{{ 'Sector type not set' | t: 'staff.agencies.row.noSector' }}</span> }
                 </div>
+              </td>
+            }
+            @if (showsMilestones) {
+              <!-- 2026-12-15 (the user): cases allotted to the Consultant Organisation per milestone, as the assessment list's level chips. -->
+              <td class="ag-alloc" [attr.data-label]="'Allocated' | t: 'staff.agencies.column.allocated'" data-milestone-counts>
+                <zed-level-counts [counts]="milestoneCounts(a)" [milestones]="true" [label]="'Cases allocated to {name} per milestone' | t: 'staff.agencies.row.milestonesAria' : { name: a.UserName }" />
               </td>
             }
             @if (showsAllocated) {

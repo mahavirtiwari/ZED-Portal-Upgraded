@@ -19,7 +19,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { STAFF_SYSTEM } from '../staff-menu';
 import { ToastService } from '../toast';
 import { PoCard } from '../expenditure/po-card';
-import { LevelCounts } from './level-counts';
+import { LevelCount, LevelCounts } from './level-counts';
 import { HistoryItem, UserHistoryPanel, blockHistoryItems } from './history-panel';
 import { ReasonAsk, ReasonDialog } from './reason-dialog';
 import { initialsOf, resetLinkAsk, sentTo } from './user-display';
@@ -80,6 +80,9 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
     .ag-table.is-levels th.c-cat { width: 280px; }
     .ag-table th.c-lv { width: 150px; }
     .ag-table td { vertical-align: middle; }
+    /* 2026-12-15 (the user, Consultant Organisations): separator lines between the columns. */
+    .ag-table.is-cols th + th, .ag-table.is-cols td + td { border-left: 1px solid #d9e4e5; }
+    .ag-table.is-cols th + th { border-left-color: rgba(255, 255, 255, 0.28); }
     .ag-table tr.is-off .ag-name { color: #6f8487; }
     .ag { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
     .initials { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #e6f2f3; color: #24666b; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; }
@@ -151,6 +154,13 @@ export class AgenciesPage {
     this.consultancy ? t('staff.agencies.row.consultantsButton', 'Consultants') : t('staff.agencies.row.assessorsButton', '{assessors}', { assessors: this.labels.assessors }));
   /** 2026-11-18 (the user): units allocated per certification level, beside the category (main list only). */
   protected readonly showsAllocated = this.mode === 'all' && !this.consultancy;
+  /** 2026-12-15 (the user): the Consultant Organisations list's cases allotted per milestone. */
+  protected readonly showsMilestones = this.mode === 'all' && this.consultancy;
+
+  /** The row's milestone counts named "Milestone 1"… (Admin → Texts); null when the server could not count them. */
+  protected milestoneCounts(a: AgencyRow): LevelCount[] | null {
+    return a.MilestoneCounts?.map((c) => ({ ...c, name: t('staff.agencies.milestone.name', 'Milestone {n}', { n: c.code }) })) ?? null;
+  }
   /** 2026-11-18 (expenditure monitoring): the agency (organisation) whose purchase orders card is open. */
   protected readonly poFor = signal<AgencyRow | null>(null);
 

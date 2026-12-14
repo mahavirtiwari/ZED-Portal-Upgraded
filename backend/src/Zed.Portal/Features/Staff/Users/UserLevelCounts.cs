@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using Zed.Core.Data;
 
 namespace Zed.Portal.Features.Staff.Users;
@@ -102,6 +102,53 @@ public static class UserLevelCounts
 
         private static LevelCount Make(string code, (int Allotted, int Completed, int Rejected) t) =>
             new(code, LevelRegistry.NameOf(code), t.Allotted, Math.Max(0, t.Allotted - t.Completed - t.Rejected), t.Completed, t.Rejected);
+    }
+
+    /// <summary>
+    /// 2026-12-15 (the user: "one more column showing no. of cases allocated by Milestone wise", in the assessment list's
+    /// style): the Consultancy portal's Consultant Organisations, per handholding milestone. ZED_CONSULTANT has one
+    /// MsmeCertifications row per milestone (SP_MSME_ZERO_PAYMENT_DETAILS inserts milestone n with NcCount = n and the CO in
+    /// CertificationBodyUserId); a row counts for its CO unless the CO rejected it (ReasonForRejection) or it was set aside
+    /// (IdDisabled = 'Yes'). Completed: 16 (the CO completed it) or 100 (the unit accepted it); rejected: 99; in progress: the rest.
+    /// </summary>
+    public const string MilestoneSql =
+        "SELECT /* consultant organisation milestone counts */ LTRIM(RTRIM(C.CertificationBodyUserId)) AS UserId, CAST(C.NcCount AS varchar(10)) AS Code, " +
+        "COUNT(*) AS Allotted, SUM(CASE WHEN C.CertificationStatus IN (16, 100) THEN 1 ELSE 0 END) AS Completed, " +
+        "SUM(CASE WHEN C.CertificationStatus = 99 THEN 1 ELSE 0 END) AS Rejected " +
+        "FROM dbo.MsmeCertifications C " +
+        "WHERE ISNULL(C.CertificationBodyUserId, '') <> '' AND ISNULL(C.ReasonForRejection, '') = '' AND ISNULL(C.IdDisabled, '') <> 'Yes' AND C.NcCount >= 1 " +
+        "AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) " +
+        "GROUP BY LTRIM(RTRIM(C.CertificationBodyUserId)), C.NcCount;";
+
+    /// <summary>The handholding milestones every Consultant Organisation row shows (more when a unit has one past them).</summary>
+    public const int Milestones = 3;
+
+    /// <summary>A Consultant Organisation's counts per milestone: 1..3 always (zero when none), then any later one it has.</summary>
+    public static IReadOnlyList<LevelCount> MilestonesOf(IReadOnlyList<Row> rows, string? userId)
+    {
+        var own = rows.Where(r => userId is not null && string.Equals(r.UserId?.Trim(), userId.Trim(), StringComparison.OrdinalIgnoreCase))
+            .GroupBy(r => int.TryParse(r.Code, out var n) ? n : 0).Where(g => g.Key > 0)
+            .ToDictionary(g => g.Key, g => (Allotted: g.Sum(r => r.Allotted), Completed: g.Sum(r => r.Completed), Rejected: g.Sum(r => r.Rejected)));
+        return Enumerable.Range(1, Math.Max(Milestones, own.Keys.DefaultIfEmpty(0).Max())).Select(n =>
+        {
+            var t = own.GetValueOrDefault(n);
+            return new LevelCount(n.ToString(System.Globalization.CultureInfo.InvariantCulture), $"Milestone {n}", t.Allotted,
+                Math.Max(0, t.Allotted - t.Completed - t.Rejected), t.Completed, t.Rejected);
+        }).ToList();
+    }
+
+    /// <summary>The Consultant Organisations' milestone rows (all); null when they cannot be read (the list still loads).</summary>
+    public static async Task<IReadOnlyList<Row>?> ConsultantOrganisationsAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return await db.QuerySqlAsync<Row>(MilestoneSql, Parameters(null), ct);
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or System.Data.DataException)
+        {
+            log.LogWarning(ex, "Milestone-wise allotment counts of the consultant organisations not read");
+            return null;
+        }
     }
 
     /// <summary>Agencies' counts (all, or one agency's); null when they cannot be read (the list still loads, without them).</summary>

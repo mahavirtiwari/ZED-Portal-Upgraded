@@ -35,6 +35,8 @@ export interface AgencyRow {
   SectorActivity?: SectorActivity | null;
   /** Main (2026-11-18): units allocated per enabled level; null when they could not be counted. */
   LevelCounts?: LevelCount[] | null;
+  /** Consultancy (2026-12-15): cases allotted to the Consultant Organisation per milestone (code 1, 2, 3); null when not counted. */
+  MilestoneCounts?: LevelCount[] | null;
   /** 2026-11-08: the levels the Admin added, Allow{Code}Assessments (NULL / missing = allowed). */
   [column: string]: unknown;
 }

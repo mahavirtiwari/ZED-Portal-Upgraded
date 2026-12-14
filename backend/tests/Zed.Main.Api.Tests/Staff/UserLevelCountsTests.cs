@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Portal.Features.Staff.Users;
@@ -35,6 +35,27 @@ public sealed class UserLevelCountsTests : IDisposable
         row.GetProperty("LevelCounts").EnumerateArray().Single(l => string.Equals(l.GetProperty("code").GetString(), code, StringComparison.OrdinalIgnoreCase));
 
     private IReadOnlyList<(string Name, object? Args)> CountQueries(string sql) => _host.Sql.Calls.Where(c => c.Name == sql).ToList();
+
+    [Fact]
+    public void A_consultant_organisation_has_milestones_1_to_3_always_and_its_split_per_milestone()
+    {
+        // 2026-12-15 (the user): the Consultancy portal's Consultant Organisations list, cases allotted per milestone.
+        UserLevelCounts.Row R(string user, string code, int allotted, int completed, int rejected = 0) =>
+            new() { UserId = user, Code = code, Allotted = allotted, Completed = completed, Rejected = rejected };
+        var rows = new[] { R("ZEDCO0207 ", "1", 2, 1), R("zedco0207", "2", 1, 0), R("ZEDCO0209", "1", 4, 2, 1), R("ZEDCO0209", "4", 1, 0) };
+
+        var co = UserLevelCounts.MilestonesOf(rows, "ZEDCO0207");
+        Assert.Equal(["1", "2", "3"], co.Select(c => c.Code));
+        Assert.Equal(["Milestone 1", "Milestone 2", "Milestone 3"], co.Select(c => c.Name));
+        Assert.Equal((2, 1, 1), (co[0].Allotted, co[0].InProgress, co[0].Completed));
+        Assert.Equal((1, 1, 0), (co[1].Allotted, co[1].InProgress, co[1].Completed));
+        Assert.Equal(0, co[2].Allotted);
+
+        var other = UserLevelCounts.MilestonesOf(rows, "ZEDCO0209");
+        Assert.Equal(["1", "2", "3", "4"], other.Select(c => c.Code));
+        Assert.Equal((4, 1, 2, 1), (other[0].Allotted, other[0].InProgress, other[0].Completed, other[0].Rejected));
+        Assert.All(UserLevelCounts.MilestonesOf(rows, "ZEDCO9999"), c => Assert.Equal(0, c.Allotted));
+    }
 
     [Fact]
     public async Task The_agency_list_carries_each_agencys_allotments_per_level_from_one_grouped_query()

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
 using Zed.Core.Email;
@@ -84,6 +84,8 @@ public sealed class StaffAgenciesController(
         if (!host.IsConsultancy()) (addedLevels, addedByUser) = await AgencyLevels.AddedAsync(db, log, ct);
         // 2026-11-18 (the user): units allotted per level (UserLevelCounts has the rule), one grouped query for the whole list.
         var allotted = host.IsConsultancy() ? null : await UserLevelCounts.AgenciesAsync(db, null, log, ct);
+        // 2026-12-15 (the user): on the Consultancy portal, the cases allotted to each Consultant Organisation per milestone.
+        var milestones = host.IsConsultancy() ? await UserLevelCounts.ConsultantOrganisationsAsync(db, log, ct) : null;
         // 2026-11-16: an operation admin limited to some agencies sees only those.
         var scope = await HttpContext.LoginScopeAsync(ct);
         // 2026-11-20: the incentive verification agencies (desktop and onsite) have their own page (not these lists).
@@ -97,6 +99,7 @@ public sealed class StaffAgenciesController(
             row["AllowBronzeAssessments"] = StaffUserRules.Bool(r, "AllowBronzeAssessments");
             row["SectorActivity"] = activities.GetValueOrDefault(r.Text("UserId"));
             row["BlockedUntil"] = row["IsActive"] is true ? null : StaffBlockStore.Of(blockEnds, r.Text("UserId"));
+            if (host.IsConsultancy()) row["MilestoneCounts"] = milestones is null ? null : UserLevelCounts.MilestonesOf(milestones, r.Text("UserId"));
             if (!host.IsConsultancy())
             {
                 // The levels it may be allotted (2026-11-08): NULL = allowed.
