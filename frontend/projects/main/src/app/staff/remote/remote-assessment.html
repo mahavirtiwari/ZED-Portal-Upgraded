@@ -1046,8 +1046,9 @@
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.remote.closeAria'" (click)="finalSubmit.set(null)"></button>
         </div>
         <div class="modal-body">
-          <zed-submit-summary [summary]="editGuard.summary()" />
-          @if (f.check.raisesNc) {
+          <!-- 2026-12-14 (the user, approved design): the summary says what happens (the NC warning is part of it). -->
+          <zed-submit-summary [summary]="editGuard.summary()" design="cards" />
+          @if (f.check.raisesNc && !editGuard.summary()) {
             <div class="alert alert-warning" role="status">{{ 'Non-conformance(s) will be raised for this unit.' | t: 'staff.remote.finalSubmit.ncWarning.text' }}</div>
           }
           @if (ncProducts().length) {
@@ -1081,7 +1082,8 @@
             </table>
           }
           @if (ncRequirements().length) {
-            <table class="table table-zed table-bordered">
+            <div class="fw-semibold mb-1 mt-2" data-nc-list-head>{{ 'Requirements that do not conform ({count})' | t: 'staff.editGuard.summary.cards.listTitle' : { count: ncRequirements().length } }}</div>
+            <table class="table table-zed table-bordered fs-list">
               <thead><tr><th class="text-center">{{ 'Code' | t: 'staff.remote.finalSubmit.column.code' }}</th><th>{{ 'Requirement' | t: 'staff.remote.finalSubmit.column.requirement' }}</th><th>{{ 'Assessor Remark' | t: 'staff.remote.finalSubmit.column.remark' }}</th></tr></thead>
               <tbody>
                 @for (r of ncRequirements(); track t(r, 'Id')) {
@@ -1120,7 +1122,7 @@
         </div>
         <div class="modal-footer">
           <input type="button" class="btn btn-default" [value]="'Cancel' | t: 'staff.remote.cancelButton'" (click)="finalSubmit.set(null)" />
-          <input type="button" class="btn btn-primary submit" [value]="'Submit' | t: 'staff.remote.finalSubmit.submitButton'" [disabled]="!canSubmit(f) || busy()" (click)="submit()" />
+          <input type="button" class="btn btn-primary submit" [value]="finalSubmitLabel()" [disabled]="!canSubmit(f) || busy()" (click)="submit()" />
         </div>
       </div>
     </div>

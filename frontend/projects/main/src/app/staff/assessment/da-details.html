@@ -1081,7 +1081,8 @@
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.daDetails.dialog.closeAria'" (click)="finalSubmitEdit.set(null)"></button>
         </div>
         <div class="modal-body">
-          <zed-submit-summary [summary]="editGuard.summary()" />
+          <!-- 2026-12-14 (the user, approved design): what happens first, then the count tiles. -->
+          <zed-submit-summary [summary]="editGuard.summary()" design="cards" />
           @if (bronze && t(sr.photos[0], 'IsVerified') === 'No') {
             <table class="table table-striped">
               <thead><tr><th>{{ 'Site Exterior Photos' | t: 'staff.daDetails.finalSubmit.column.photos' }}</th><th>{{ 'Assessor Remarks' | t: 'staff.daDetails.finalSubmit.column.remarks' }}</th></tr></thead>
@@ -1115,7 +1116,8 @@
             </table>
           }
           @if (bronze && noRows(sr.requirements, 'Conformance').length > 0) {
-            <table class="table table-bordered">
+            <div class="fw-semibold mb-1 mt-2" data-nc-list-head>{{ 'Requirements that do not conform ({count})' | t: 'staff.editGuard.summary.cards.listTitle' : { count: noRows(sr.requirements, 'Conformance').length } }}</div>
+            <table class="table table-bordered fs-list">
               <thead><tr><th class="text-center">{{ 'Code' | t: 'staff.daDetails.finalSubmit.column.code' }}</th><th>{{ 'Requirement' | t: 'staff.daDetails.finalSubmit.column.requirement' }}</th><th>{{ 'Assessor Remark' | t: 'staff.daDetails.finalSubmit.column.remark' }}</th></tr></thead>
               <tbody>
                 @for (s of sr.sections; track t(s, 'Id')) {
@@ -1134,10 +1136,6 @@
               </tbody>
             </table>
           }
-          <div class="mb-3">
-            <label class="form-label" for="daFsRemarks">{{ 'Assessor Final Remarks' | t: 'staff.daDetails.finalSubmit.remarks.label' }}<span class="req">*</span></label>
-            <textarea id="daFsRemarks" class="form-control" maxlength="2000" rows="4" [(ngModel)]="e.remarks"></textarea>
-          </div>
           <!-- 2026-12-14 (the user): the assessor's Yes / No, shown to the Master Admin, operation admins and the agency (migration 0166). -->
           <fieldset class="mb-3" data-eligible>
             <legend class="form-label fs-6 mb-1">{{ 'Is the MSME eligible for higher level certification?' | t: 'staff.daDetails.finalSubmit.eligible.label' }}<span class="req">*</span></legend>
@@ -1148,6 +1146,10 @@
               <input type="radio" class="option-input no radio" name="daFsEligible" value="No" [(ngModel)]="e.eligible" data-eligible-no /> {{ 'No' | t: 'staff.daDetails.finalSubmit.eligible.no' }}
             </label>
           </fieldset>
+          <div class="mb-3">
+            <label class="form-label" for="daFsRemarks">{{ 'Assessor Final Remarks' | t: 'staff.daDetails.finalSubmit.remarks.label' }}<span class="req">*</span></label>
+            <textarea id="daFsRemarks" class="form-control" maxlength="2000" rows="4" [(ngModel)]="e.remarks"></textarea>
+          </div>
           <div class="ps-3">
             <label class="checkbox-inline">
               <input type="checkbox" class="option-input1 yes checkbox" [(ngModel)]="e.confirmed" />
@@ -1162,7 +1164,7 @@
         </div>
         <div class="modal-footer">
           <input type="button" class="btn btn-default" [value]="'Cancel' | t: 'staff.daDetails.dialog.cancelButton'" (click)="finalSubmitEdit.set(null)" />
-          <input type="button" class="btn btn-primary" [value]="'Submit' | t: 'staff.daDetails.dialog.submitButton'" [disabled]="!canFinalSubmit(e) || busy()" (click)="finalSubmit()" />
+          <input type="button" class="btn btn-primary" [value]="finalSubmitLabel()" [disabled]="!canFinalSubmit(e) || busy()" (click)="finalSubmit()" />
         </div>
       </div>
     </div>

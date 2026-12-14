@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12659,
+  "count": 12672,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -46410,7 +46410,8 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.html",
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -55659,6 +55660,176 @@
       ]
     },
     {
+      "key": "staff.editGuard.summary.button.qc",
+      "standard": "Submit to quality check",
+      "kind": "button",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.button.raise",
+      "standard": "Submit and raise {count} NC(s)",
+      "kind": "button",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.conform",
+      "standard": "{count} conform",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.listTitle",
+      "standard": "Requirements that do not conform ({count})",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/da-details.html",
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.nc",
+      "standard": "{count} non-conformity(ies) will be raised to the unit.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.notConform",
+      "standard": "{count} do not conform",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.nothingPending",
+      "standard": "Nothing pending",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.other",
+      "standard": "Your answers are submitted.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.qc",
+      "standard": "Every requirement conforms. The case goes to the agency's quality check.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.qcWithGaps",
+      "standard": "{count} requirement(s) do not conform. They are not raised to the unit at this stage: the next assessment stage checks them. The case goes to the agency's quality check.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.rejected",
+      "standard": "The case is rejected.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.title",
+      "standard": "What happens when you submit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.todoLabel",
+      "standard": "Still to do",
+      "kind": "label",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
       "key": "staff.editGuard.summary.checkpointsLabel",
       "standard": "Checkpoints",
       "kind": "label",
@@ -55667,7 +55838,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55679,7 +55850,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55691,7 +55862,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55703,7 +55874,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55715,7 +55886,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55727,7 +55898,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55739,7 +55910,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55751,7 +55922,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55763,7 +55934,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55775,7 +55946,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55787,7 +55958,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55799,7 +55970,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55811,7 +55982,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55823,7 +55994,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55835,7 +56006,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55847,7 +56018,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55859,7 +56030,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55871,7 +56042,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55883,7 +56054,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -55895,7 +56066,7 @@
       "pageName": "Edit guard",
       "placeholders": [],
       "files": [
-        "staff/edit-guard.ts"
+        "staff/submit-summary.ts"
       ]
     },
     {
@@ -122409,7 +122580,7 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html",
+        "staff/remote/remote-assessment.ts",
         "staff/site-review/sa-assessor.ts"
       ]
     },

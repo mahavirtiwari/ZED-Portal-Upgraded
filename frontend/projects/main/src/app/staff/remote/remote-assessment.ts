@@ -38,7 +38,8 @@ import { ToastService } from '../toast';
 import { NewTab } from '../new-tab';
 import { paramNo } from '../../msme/shared/parameter-number';
 import { ExemptionProof, exemptionOf } from '../assessment/exemption-proof';
-import { EditLeaseBanner, SubmitSummaryPanel, pageEditGuard } from '../edit-guard';
+import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
+import { SubmitSummaryPanel, submitButtonLabel } from '../submit-summary';
 
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
@@ -273,6 +274,8 @@ export class RemoteAssessmentPage {
    * banner offers "Edit here instead"); an answer changed in another window reloads the page (staff/edit-guard.ts).
    */
   protected readonly editGuard = pageEditGuard(() => void this.load());
+  /** 2026-12-14: the final submit button says where the case goes. */
+  protected readonly finalSubmitLabel = computed(() => submitButtonLabel(this.editGuard.summary(), t('staff.remote.finalSubmit.submitButton', 'Submit')));
   protected readonly canAssess = computed(() => (this.data()?.permissions.canAssess ?? false) && this.editGuard.editing() && !this.nc());
   /**
    * 2026-11-30 (the owner): a site assessment done onsite with the SA app is reviewed here, but its evidence stays as the app

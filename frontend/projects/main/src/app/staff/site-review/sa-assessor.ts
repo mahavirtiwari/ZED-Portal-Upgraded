@@ -13,7 +13,8 @@ import { BasicField, FinalSubmitCheck, RemoteApi, RemoteDetails, Row, appConform
 import { ToastService } from '../toast';
 import { SaNcRound } from './site-review.api';
 import { paramNo } from '../../msme/shared/parameter-number';
-import { SubmitSummary, SubmitSummaryPanel } from '../edit-guard';
+import { SubmitSummary } from '../edit-guard';
+import { SubmitSummaryPanel, submitButtonLabel } from '../submit-summary';
 
 interface Choice { kind: 'conformance' | 'product' | 'siteExterior'; id: number | null; title: string; value: string; remarks: string; max: number; appNo?: boolean }
 interface TextEdit { kind: 'basicInfo' | 'ofi' | 'meeting'; id: number | null; column: string; title: string; value: string; yesNo: boolean; field?: BasicField; unit?: string; picked?: string[] }
@@ -130,8 +131,8 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
               <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.remote.closeAria'" (click)="finalSubmit.set(null)"></button>
             </div>
             <div class="modal-body">
-              <zed-submit-summary [summary]="summary()" />
-              @if (f.check.raisesNc) { <div class="alert alert-warning" role="status">{{ 'Non-conformance(s) will be raised for this unit.' | t: 'staff.remote.finalSubmit.ncWarning.text' }}</div> }
+              <zed-submit-summary [summary]="summary()" design="cards" />
+              @if (f.check.raisesNc && !summary()) { <div class="alert alert-warning" role="status">{{ 'Non-conformance(s) will be raised for this unit.' | t: 'staff.remote.finalSubmit.ncWarning.text' }}</div> }
               @if (ncProducts().length) {
                 <table class="table table-zed zm-fs-table">
                   <thead><tr><th>{{ 'Product Name' | t: 'staff.remote.finalSubmit.column.product' }}</th><th>{{ 'Assessor Remarks' | t: 'staff.remote.finalSubmit.column.remarks' }}</th></tr></thead>
@@ -139,6 +140,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
                 </table>
               }
               @if (ncRequirements().length) {
+                <div class="fw-semibold mb-1 mt-2" data-nc-list-head>{{ 'Requirements that do not conform ({count})' | t: 'staff.editGuard.summary.cards.listTitle' : { count: ncRequirements().length } }}</div>
                 <table class="table table-zed zm-fs-table">
                   <thead><tr><th class="zm-no">{{ 'Code' | t: 'staff.remote.finalSubmit.column.code' }}</th><th>{{ 'Requirement' | t: 'staff.remote.finalSubmit.column.requirement' }}</th><th>{{ 'Assessor Remark' | t: 'staff.remote.finalSubmit.column.remark' }}</th></tr></thead>
                   <tbody>
@@ -159,7 +161,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
             </div>
             <div class="modal-footer">
               <input type="button" class="btn btn-default" [value]="'Cancel' | t: 'staff.remote.cancelButton'" (click)="finalSubmit.set(null)" />
-              <input type="button" class="btn btn-primary submit" [value]="'Submit' | t: 'staff.remote.finalSubmit.submitButton'" [disabled]="!canSubmit(f) || busy()" (click)="submit()" />
+              <input type="button" class="btn btn-primary submit" [value]="finalSubmitLabel()" [disabled]="!canSubmit(f) || busy()" (click)="submit()" />
             </div>
           </div>
         </div>
@@ -179,6 +181,8 @@ export class SaAssessor {
   readonly checkpoints = input<Checkpoint[]>([]);
   /** 2026-12-04: the confirm step's summary (the page's edit guard, staff/edit-guard.ts); its digest goes with the submit. */
   readonly summary = input<SubmitSummary | null>(null);
+  /** 2026-12-14: the final submit button says where the case goes. */
+  protected readonly finalSubmitLabel = computed(() => submitButtonLabel(this.summary(), t('staff.remote.finalSubmit.submitButton', 'Submit')));
   /** A change was saved: the page reloads. */
   readonly changed = output<void>();
 

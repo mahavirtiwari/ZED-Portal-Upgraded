@@ -35,7 +35,8 @@ import { NewTab } from '../../new-tab';
 import { MilestoneSiteTour } from './milestone-site-tour';
 import { paramNo } from '../../../msme/shared/parameter-number';
 import { PhotoMeta, PhotoName } from '../../photo-caption';
-import { EditLeaseBanner, SubmitSummaryPanel, pageEditGuard } from '../../edit-guard';
+import { EditLeaseBanner, pageEditGuard } from '../../edit-guard';
+import { SubmitSummaryPanel } from '../../submit-summary';
 
 // 2026-11-19 ("All page wording"): the wording below is read through getters (the Admin's, Texts → Page wording,
 // staff.milestoneDetails.*, or the standard one), so the page follows the Admin's wording; fields and codes stay as they are.

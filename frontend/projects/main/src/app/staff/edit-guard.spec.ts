@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { CaseGuard, EDIT_LEASE_HEADER, EditGuards, EditLeaseBanner, SubmitSummary, conflictCode, editGuardInterceptor } from './edit-guard';
+import { SubmitSummaryPanel, submitButtonLabel } from './submit-summary';
 
 const BASE = '/api/staff/assessment/da/ZEDMSME000001/Bronze';
 
@@ -155,5 +156,44 @@ describe('Edit guard (2026-12-04: one editing window per case, stale saves, subm
       fetchSpy.mockRestore();
       vi.useRealTimers();
     }
+  });
+});
+
+// 2026-12-14 (the user, approved design; main + surveillance): what happens first, the count tiles, the button's words.
+describe('Final submit summary cards', () => {
+  const base: SubmitSummary = {
+    requirements: 4, conforming: 1, notConforming: 3, pending: 0, checkpointsYes: 4, checkpointsPartial: 3, checkpointsNo: 2,
+    checkpointsOpen: 0, productsNotVerified: 0, evidencesNotVerified: 0, nonConformities: 3, outcome: 'QC', round: 0, digest: 'd',
+  };
+  const render = (s: SubmitSummary, design: 'cards' | 'classic' = 'cards') => {
+    const f = TestBed.createComponent(SubmitSummaryPanel);
+    f.componentRef.setInput('summary', s);
+    f.componentRef.setInput('design', design);
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  };
+
+  it('explains a QC outcome with gaps instead of "no non-conformity"', () => {
+    const el = render(base);
+    const text = el.querySelector('[data-outcome]')!.textContent!;
+    expect(el.querySelector('[data-outcome]')!.getAttribute('data-outcome')).toBe('QC');
+    expect(text).toContain('3 requirement(s) do not conform');
+    expect(text).toContain('not raised to the unit at this stage');
+    expect(el.textContent).not.toContain('no non-conformity');
+    expect([...el.querySelectorAll('.ss-tile-value')].map((v) => v.textContent!.trim())).toEqual(['4', '9', '0']);
+    expect(el.textContent).toContain('Nothing pending');
+  });
+
+  it('says NCs are raised on an NC outcome, and keeps the classic layout for consultancy', () => {
+    expect(render({ ...base, outcome: 'NC' }).querySelector('[data-outcome]')!.textContent).toContain('3 non-conformity(ies) will be raised to the unit.');
+    const classic = render(base, 'classic');
+    expect(classic.querySelector('[data-summary-cards]')).toBeNull();
+    expect(classic.textContent).toContain('Summary of what you submit');
+  });
+
+  it('names where the case goes on the button', () => {
+    expect(submitButtonLabel({ ...base, outcome: 'NC' }, 'Submit')).toBe('Submit and raise 3 NC(s)');
+    expect(submitButtonLabel(base, 'Submit')).toBe('Submit to quality check');
+    expect(submitButtonLabel(null, 'Submit')).toBe('Submit');
   });
 });

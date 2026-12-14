@@ -39,7 +39,8 @@ import { RoundState, TrackItem, aboveCapacity, basicMissing, ncTracker } from '.
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DaAllotmentBanner } from './da-allotment-banner';
 import { cleanAddress } from '../address';
-import { EditLeaseBanner, SubmitSummaryPanel, pageEditGuard } from '../edit-guard';
+import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
+import { SubmitSummaryPanel, submitButtonLabel } from '../submit-summary';
 import { SentBackNoteComponent } from '../sent-back-note';
 import { NewTab } from '../new-tab';
 import { paramNo } from '../../msme/shared/parameter-number';
@@ -205,6 +206,8 @@ export class DaDetailsPage {
    * banner offers "Edit here instead"); an answer changed in another window reloads the page (staff/edit-guard.ts).
    */
   protected readonly editGuard = pageEditGuard(() => void this.reload());
+  /** 2026-12-14: the final submit button says where the case goes ("Submit and raise 3 NC(s)", "Submit to quality check"). */
+  protected readonly finalSubmitLabel = computed(() => submitButtonLabel(this.editGuard.summary(), t('staff.daDetails.dialog.submitButton', 'Submit')));
   private readonly serverPerms = computed(() => this.data()?.permissions ?? { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW });
   protected readonly perms = computed(() => {
     const p = this.serverPerms();
