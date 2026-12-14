@@ -23,6 +23,9 @@ public sealed partial class ConsultancySAController
     [EnableRateLimiting(RateLimitPolicies.MobileFaceCheck)]
     public Task<IActionResult> CheckFace(CheckFaceRequest request, IFormFile? files, IFormFile? turned, CancellationToken ct) => Guarded(nameof(CheckFace), async () =>
     {
+        // 2026-12-14: an app below the Admin's minimum version is asked to update.
+        if (await AppVersionGate.PunchRefusalAsync(HttpContext, AppVersionGate.Consultant, ct) is { } update)
+            return LegacyJson(new ServiceResponse { status = "2", errorMessage = update });
         var certification = RequireCertification(request.certificationType);
         if (await RefuseAsync(nameof(CheckFace), request.saId, request.zedId, certification, Role.TeamOrDfo, ct) is { } refused) return refused;
         if (await FaceChecks.BytesAsync(files, storage.MaxFileBytes, ct) is not { } selfie) return Fail("Consultant selfie data not found.");

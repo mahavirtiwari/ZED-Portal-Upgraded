@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12749,
+  "count": 12757,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -65795,6 +65795,102 @@
     {
       "key": "staff.faceCheck.title",
       "standard": "Face Check",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.versions.assessor",
+      "standard": "ZED SA app",
+      "kind": "label",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.versions.consultant",
+      "standard": "ZED Consultant app",
+      "kind": "label",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.versions.error",
+      "standard": "Please enter a version such as 2.0.790 (numbers with dots), or leave it blank for no minimum.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.versions.note.blank",
+      "standard": "Leave it blank for no minimum. Set it only after the new APK is available to everyone.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.versions.note.effect",
+      "standard": "An app older than this version cannot sign in or punch; it asks the user to update. A punch it could not send is kept on the phone and sent by the updated app.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.versions.note.where",
+      "standard": "The version is shown in the app (Profile → About) and on its APK release, for example 2.0.790. Apps built before the version numbers began show 2.0.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.versions.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.versions.title",
+      "standard": "Minimum app version",
       "kind": "heading",
       "portal": "staff",
       "page": "faceCheck",

@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using Zed.Core.Data;
 using Zed.Core.Faces;
 using Zed.Core.Http;
+using Zed.Core.Mobile;
 using Zed.Core.Security;
 
 namespace Zed.Portal.Features.Staff.Settings;
@@ -13,7 +14,9 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// (<see cref="FaceCheckSettings"/>): the match threshold (cosine score of the selfie and the registered photo, 0.20 - 0.90,
 /// default 0.363) and the selfies a punch may take before it is accepted and flagged (1 - 5, default 3). 2026-12-14: the liveness
 /// minimum of the head-turned second shot (<see cref="FaceLiveness"/>, 0.02 - 0.40, default 0.08). Main's dbo.V4Settings,
-/// read by the three app APIs through IMainSettings (the Admin of all three portals works on main).
+/// read by the three app APIs through IMainSettings (the Admin of all three portals works on main). 2026-12-14 (the user: "Add a
+/// minimum app version"): the least version of the ZED SA and ZED Consultant apps (<see cref="AppVersions"/>, blank: none), saved
+/// on its own; an older app cannot sign in or punch.
 /// </summary>
 [Route("api/staff/settings/face-check")]
 [StaffRoles(UserRole.Admin)]
@@ -22,7 +25,13 @@ public sealed class FaceCheckSettingsController(IPortalSettings settings, ILogge
 {
     public sealed record FaceCheckSettingsResponse(double Threshold, int Attempts, double DefaultThreshold, int DefaultAttempts,
         double MinThreshold, double MaxThreshold, int MinAttempts, int MaxAttempts,
-        double Liveness, double DefaultLiveness, double MinLiveness, double MaxLiveness);
+        double Liveness, double DefaultLiveness, double MinLiveness, double MaxLiveness,
+        string AssessorAppMinimum = "", string ConsultantAppMinimum = "");
+
+    /// <summary>2026-12-14: the least app versions; blank: no minimum.</summary>
+    public sealed record AppVersionsRequest(string? AssessorAppMinimum, string? ConsultantAppMinimum);
+
+    public sealed record AppVersionsSaved(string Message, string AssessorAppMinimum, string ConsultantAppMinimum);
 
     /// <param name="Attempts">2026-12-13 (Admin audit follow-up): read as a number, so 2.5 gets the page's message (an int gave a binding error).</param>
     /// <param name="Liveness">2026-12-14; left out: kept as it is.</param>
@@ -38,7 +47,36 @@ public sealed class FaceCheckSettingsController(IPortalSettings settings, ILogge
         FaceCheckSettings.DefaultThreshold, FaceCheckSettings.DefaultAttempts,
         FaceCheckSettings.MinThreshold, FaceCheckSettings.MaxThreshold, FaceCheckSettings.MinAttempts, FaceCheckSettings.MaxAttempts,
         FaceCheckSettings.Liveness(await settings.GetAsync(FaceCheckSettings.LivenessKey, ct)), FaceCheckSettings.DefaultLiveness,
-        FaceCheckSettings.MinLiveness, FaceCheckSettings.MaxLiveness);
+        FaceCheckSettings.MinLiveness, FaceCheckSettings.MaxLiveness,
+        await StoredVersionAsync(AppVersions.AssessorKey, ct), await StoredVersionAsync(AppVersions.ConsultantKey, ct));
+
+    private async Task<string> StoredVersionAsync(string key, CancellationToken ct)
+    {
+        var stored = (await settings.GetAsync(key, ct))?.Trim();
+        return AppVersions.IsVersion(stored) ? stored! : "";
+    }
+
+    /// <summary>2026-12-14: the least app versions (blank: none). An app below its minimum is asked to update.</summary>
+    [HttpPut("app-versions")]
+    public async Task<IActionResult> SaveAppVersions(AppVersionsRequest req, CancellationToken ct)
+    {
+        var assessor = req.AssessorAppMinimum?.Trim() ?? "";
+        var consultant = req.ConsultantAppMinimum?.Trim() ?? "";
+        if ((assessor.Length > 0 && !AppVersions.IsVersion(assessor)) || (consultant.Length > 0 && !AppVersions.IsVersion(consultant)))
+            return this.Problem400("Please enter a version such as 2.0.790 (numbers with dots), or leave it blank for no minimum.");
+        try
+        {
+            await settings.SetAsync(AppVersions.AssessorKey, assessor, UserId, ct);
+            await settings.SetAsync(AppVersions.ConsultantKey, consultant, UserId, ct);
+        }
+        catch (SqlException ex)
+        {
+            log.LogError(ex, "Could not save the minimum app versions (is migration 0011 applied?)");
+            return this.Problem400("The setting could not be saved. Please ask the administrator to apply database migration 0011.");
+        }
+        log.LogInformation("Minimum app versions set to ZED SA {Assessor}, ZED Consultant {Consultant} by {UserId}", assessor, consultant, UserId);
+        return Ok(new AppVersionsSaved("Minimum app versions saved.", assessor, consultant));
+    }
 
     [HttpPut]
     public async Task<IActionResult> Save(FaceCheckSettingsRequest req, CancellationToken ct)

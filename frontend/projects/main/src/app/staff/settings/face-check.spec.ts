@@ -104,4 +104,26 @@ describe('FaceCheckSettingsPage', () => {
     expect(save().disabled).toBe(true);
     expect(el.textContent).toContain('Not a live photo');
   });
+  // 2026-12-14 (the user: "Add a minimum app version"): the least version of each app, saved on its own; blank is no minimum.
+  it('saves the minimum app versions on their own, blank meaning none', async () => {
+    const saveVersions = () => el.querySelector('.fc-versions button[type=submit]') as HTMLButtonElement;
+    expect((el.querySelector('#fc-min-assessor') as HTMLInputElement).value).toBe('');
+    expect(saveVersions().disabled).toBe(true);
+    type('fc-min-assessor', 'v2.0');
+    saveVersions().click();
+    await settle();
+    expect(el.querySelector('.alert-danger')?.textContent).toContain('Please enter a version such as 2.0.790 (numbers with dots), or leave it blank for no minimum.');
+    http.expectNone((r) => r.method === 'PUT');
+    type('fc-min-assessor', ' 2.0.790 ');
+    saveVersions().click();
+    const put = http.expectOne('/api/staff/settings/face-check/app-versions');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ assessorAppMinimum: '2.0.790', consultantAppMinimum: '' });
+    put.flush({ message: 'Minimum app versions saved.', assessorAppMinimum: '2.0.790', consultantAppMinimum: '' });
+    await settle();
+    expect(el.querySelector('.alert-success')?.textContent).toContain('Minimum app versions saved.');
+    expect(saveVersions().disabled).toBe(true);
+    // The face check's own Save is untouched.
+    expect(save().disabled).toBe(true);
+  });
 });

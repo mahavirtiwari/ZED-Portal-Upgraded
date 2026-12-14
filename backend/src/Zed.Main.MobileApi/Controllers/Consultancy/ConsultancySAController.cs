@@ -225,8 +225,11 @@ public sealed partial class ConsultancySAController(
 
         // The old mobile Web.config had no checkSAVersion, so the old code failed before its try; here the check is
         // off unless Mobile:CheckSaVersion is set for this deployment.
-        if (config.GetValue<bool>("Mobile:CheckSaVersion") &&
-            !string.Equals(config["Mobile:SaVersion"] ?? "", version, StringComparison.Ordinal))
+        // 2026-12-14: the deployment's Mobile:SaVersion is the least version (it was an exact match): the APKs are now named
+        // 2.0.<build>, which is not below "2.0". Then the Admin's minimum (Admin → Face Check, AppVersions).
+        if (config.GetValue<bool>("Mobile:CheckSaVersion") && AppVersions.IsBelow(version, config["Mobile:SaVersion"]))
+            return Refuse("2", UpdateAppMessage);
+        if (await AppVersionGate.IsOutdatedAsync(HttpContext, AppVersionGate.Consultant, version, ct))
             return Refuse("2", UpdateAppMessage);
 
         var userId = typedUserId?.Trim();

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Zed.Core.Faces;
+using Zed.Core.Mobile;
 using Zed.Portal.Features.Staff.Settings;
 using Zed.Portal.Features.Staff.SiteReview;
 using Zed.Portal.Features.Staff.Users;
@@ -97,6 +98,28 @@ public sealed class FaceCheckPortalTests : IDisposable
         Assert.Equal(0.123, (await saved.Content.ReadFromJsonAsync<FaceCheckSettingsController.FaceCheckSaved>())!.Liveness);
         var merge = _host.Sql.Calls.Last(c => c.Name.StartsWith("MERGE dbo.V4Settings") && FakeSql.Arg(c.Args, "SettingKey") == FaceCheckSettings.LivenessKey);
         Assert.Equal("0.123", FakeSql.Arg(merge.Args, "SettingValue"));
+    }
+
+    // 2026-12-14 (the user: "Add a minimum app version"): the least version of each app, saved on its own; blank: none.
+    [Fact]
+    public async Task The_Admin_sets_the_minimum_app_versions_or_leaves_them_blank()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var current = (await admin.GetFromJsonAsync<FaceCheckSettingsController.FaceCheckSettingsResponse>("/api/staff/settings/face-check"))!;
+        Assert.Equal(("", ""), (current.AssessorAppMinimum, current.ConsultantAppMinimum));
+        Assert.Equal("Please enter a version such as 2.0.790 (numbers with dots), or leave it blank for no minimum.",
+            await (await admin.PutAsJsonAsync("/api/staff/settings/face-check/app-versions", new { assessorAppMinimum = "v2.0", consultantAppMinimum = "" })).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => FakeSql.Arg(c.Args, "SettingKey")?.StartsWith("MobileApp.") == true);
+
+        var saved = await admin.PutAsJsonAsync("/api/staff/settings/face-check/app-versions", new { assessorAppMinimum = " 2.0.790 ", consultantAppMinimum = "" });
+        saved.EnsureSuccessStatusCode();
+        var answer = (await saved.Content.ReadFromJsonAsync<FaceCheckSettingsController.AppVersionsSaved>())!;
+        Assert.Equal(("2.0.790", ""), (answer.AssessorAppMinimum, answer.ConsultantAppMinimum));
+        var merge = _host.Sql.Calls.Last(c => c.Name.StartsWith("MERGE dbo.V4Settings") && FakeSql.Arg(c.Args, "SettingKey") == AppVersions.AssessorKey);
+        Assert.Equal("2.0.790", FakeSql.Arg(merge.Args, "SettingValue"));
+        // Blank: the row is removed (no minimum), never stored as a value.
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings") && FakeSql.Arg(c.Args, "SettingKey") == AppVersions.ConsultantKey);
+        Assert.Contains(_host.Sql.Calls, c => FakeSql.Arg(c.Args, "SettingKey") == AppVersions.ConsultantKey);
     }
 
     // ---------------------------------------------------------------- the registered photo

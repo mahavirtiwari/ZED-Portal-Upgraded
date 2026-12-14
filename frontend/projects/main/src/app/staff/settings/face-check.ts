@@ -18,13 +18,20 @@ interface FaceCheckSettings {
   defaultLiveness: number;
   minLiveness: number;
   maxLiveness: number;
+  /** 2026-12-14: the least app versions (blank: none). */
+  assessorAppMinimum?: string;
+  consultantAppMinimum?: string;
 }
+
+/** 2026-12-14: up to four numbers with dots (the server's AppVersions.IsVersion). */
+const VERSION = /^\d{1,6}(\.\d{1,6}){0,3}$/;
 
 /**
  * 2026-12-04 (the user): Admin → Face Check. The punch-in / punch-out selfie of the ZED SA and ZED Consultant apps is matched
  * on the server with the assessor's or consultant's registered photo. The match threshold and the selfies a punch may take
  * (after the last one the punch is accepted and flagged for the Admin's review). Main portal (the three app APIs read it).
- * 2026-12-14 (the user: a photo of a screen was accepted): the liveness minimum of the head-turned second selfie.
+ * 2026-12-14 (the user: a photo of a screen was accepted): the liveness minimum of the head-turned second selfie; (the user: "Add
+ * a minimum app version") the least version of each app, saved on its own: an older app cannot sign in or punch.
  */
 @Component({
   selector: 'zed-staff-face-check-settings',
@@ -77,6 +84,29 @@ interface FaceCheckSettings {
           <button type="submit" class="btn btn-primary" [disabled]="busy() || !dirty()">{{ 'Save' | t: 'staff.faceCheck.saveButton' }}</button>
         </div>
       </form>
+      <form class="zed-card fc-versions" (ngSubmit)="saveVersions()" novalidate>
+        <h5 class="card-title">{{ 'Minimum app version' | t: 'staff.faceCheck.versions.title' }}</h5>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="fc-min-assessor">{{ 'ZED SA app' | t: 'staff.faceCheck.versions.assessor' }}</label>
+            <input id="fc-min-assessor" name="assessorAppMinimum" type="text" class="form-control" inputmode="decimal" placeholder="2.0.790"
+                   [ngModel]="minAssessor()" (ngModelChange)="minAssessor.set($event)" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="fc-min-consultant">{{ 'ZED Consultant app' | t: 'staff.faceCheck.versions.consultant' }}</label>
+            <input id="fc-min-consultant" name="consultantAppMinimum" type="text" class="form-control" inputmode="decimal" placeholder="2.0.790"
+                   [ngModel]="minConsultant()" (ngModelChange)="minConsultant.set($event)" />
+          </div>
+        </div>
+        <ul class="fc-notes">
+          <li>{{ 'An app older than this version cannot sign in or punch; it asks the user to update. A punch it could not send is kept on the phone and sent by the updated app.' | t: 'staff.faceCheck.versions.note.effect' }}</li>
+          <li>{{ 'The version is shown in the app (Profile → About) and on its APK release, for example 2.0.790. Apps built before the version numbers began show 2.0.' | t: 'staff.faceCheck.versions.note.where' }}</li>
+          <li>{{ 'Leave it blank for no minimum. Set it only after the new APK is available to everyone.' | t: 'staff.faceCheck.versions.note.blank' }}</li>
+        </ul>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="busy() || !versionsDirty()">{{ 'Save' | t: 'staff.faceCheck.versions.saveButton' }}</button>
+        </div>
+      </form>
     }
     @if (busy()) {
       <div class="loadingdiv"><div class="loader"></div></div>
@@ -85,6 +115,7 @@ interface FaceCheckSettings {
   styles: `
     .fc-notes { margin: 16px 0 0; padding-left: 18px; color: #4b5f61; font-size: 13px; }
     .fc-notes li { margin-bottom: 4px; }
+    .fc-versions { margin-top: 16px; }
     .form-text { font-size: 12px; color: #5f6f70; }
     .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
@@ -101,6 +132,12 @@ export class FaceCheckSettingsPage {
   protected readonly dirty = computed(() => {
     const v = this.s();
     return !!v && (Number(this.threshold()) !== v.threshold || Number(this.attempts()) !== v.attempts || Number(this.liveness()) !== v.liveness);
+  });
+  protected readonly minAssessor = signal('');
+  protected readonly minConsultant = signal('');
+  protected readonly versionsDirty = computed(() => {
+    const v = this.s();
+    return !!v && (`${this.minAssessor() ?? ''}`.trim() !== (v.assessorAppMinimum ?? '') || `${this.minConsultant() ?? ''}`.trim() !== (v.consultantAppMinimum ?? ''));
   });
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -156,6 +193,34 @@ export class FaceCheckSettingsPage {
     }
   }
 
+  /** 2026-12-14: the least app versions (blank: none). */
+  protected async saveVersions(): Promise<void> {
+    const v = this.s();
+    if (!v) return;
+    this.error.set('');
+    this.success.set('');
+    const assessorAppMinimum = `${this.minAssessor() ?? ''}`.trim();
+    const consultantAppMinimum = `${this.minConsultant() ?? ''}`.trim();
+    if ([assessorAppMinimum, consultantAppMinimum].some(x => x !== '' && !VERSION.test(x))) {
+      this.error.set(t('staff.faceCheck.versions.error', 'Please enter a version such as 2.0.790 (numbers with dots), or leave it blank for no minimum.'));
+      return;
+    }
+    this.busy.set(true);
+    try {
+      const r = await firstValueFrom(this.http.put<{ message: string; assessorAppMinimum?: string; consultantAppMinimum?: string }>(
+        FaceCheckSettingsPage.url + '/app-versions', { assessorAppMinimum, consultantAppMinimum }));
+      const saved = { ...v, assessorAppMinimum: r.assessorAppMinimum ?? assessorAppMinimum, consultantAppMinimum: r.consultantAppMinimum ?? consultantAppMinimum };
+      this.s.set(saved);
+      this.minAssessor.set(saved.assessorAppMinimum);
+      this.minConsultant.set(saved.consultantAppMinimum);
+      this.success.set(r.message);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   private async load(): Promise<void> {
     this.busy.set(true);
     try {
@@ -163,6 +228,8 @@ export class FaceCheckSettingsPage {
       this.threshold.set(v.threshold);
       this.attempts.set(v.attempts);
       this.liveness.set(v.liveness);
+      this.minAssessor.set(v.assessorAppMinimum ?? '');
+      this.minConsultant.set(v.consultantAppMinimum ?? '');
       this.s.set(v);
     } catch (err) {
       this.error.set(apiErrorMessage(err));

@@ -139,6 +139,9 @@ jobs:
           fi
 
       - uses: actions/checkout@v4
+        with:
+          # 2026-12-14: the whole history, for the build number (the commit count) of the ZED SA and ZED Consultant APKs.
+          fetch-depth: 0
 
       - name: Free disk space (unused preinstalled tools)
         run: |
@@ -203,6 +206,16 @@ jobs:
         run: |
           set -euo pipefail
           export ZED_UPLOAD_STORE_FILE="$KEYSTORE"
+          # 2026-12-14 (minimum app version): the ZED SA and ZED Consultant APKs are numbered by the commit count unless a version is
+          # given: versionCode <count>, versionName 2.0.<count>. The apps send the versionName with every request, and the server
+          # refuses an app below the Admin's minimum (Admin > Face Check). The count only grows on main; a store release given its
+          # own version code must be above it.
+          if [ -z "$VERSION_CODE" ] && { [ "$APP" = assessor ] || [ "$APP" = consultant ]; }; then
+            build=$(git rev-list --count HEAD)
+            VERSION_CODE="$build"
+            if [ -z "$VERSION_NAME" ]; then VERSION_NAME="2.0.$build"; fi
+            echo "Build number $build: version $VERSION_NAME ($VERSION_CODE)"
+          fi
           args=(assembleRelease "-PzedEnvironment=$ZED_ENVIRONMENT" --no-daemon)
           if [ -n "$VERSION_CODE" ]; then args+=("-PzedVersionCode=$VERSION_CODE"); fi
           if [ -n "$VERSION_NAME" ]; then args+=("-PzedVersionName=$VERSION_NAME"); fi

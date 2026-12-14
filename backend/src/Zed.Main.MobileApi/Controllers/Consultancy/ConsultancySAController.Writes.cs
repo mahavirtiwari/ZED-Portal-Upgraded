@@ -880,6 +880,9 @@ public sealed partial class ConsultancySAController
     [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitAttendance(SubmitAttendanceRequest request, IFormFile? files, IFormFile? turned, CancellationToken ct) => Guarded(nameof(SubmitAttendance), async () =>
     {
+        // 2026-12-14: an app below the Admin's minimum version is asked to update (it keeps the punch and sends it once updated).
+        if (await AppVersionGate.PunchRefusalAsync(HttpContext, AppVersionGate.Consultant, ct) is { } update)
+            return LegacyJson(new ServiceResponse { status = "2", errorMessage = update });
         var certification = RequireCertification(request.certificationType);
         var roles = await RolesAsync(request.saId, request.zedId, certification, ct);
         if (!Has(roles, Role.TeamOrDfo)) return NotAllotted(nameof(SubmitAttendance), request.saId, request.zedId);

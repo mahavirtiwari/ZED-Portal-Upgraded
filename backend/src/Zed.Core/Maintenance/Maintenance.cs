@@ -76,7 +76,8 @@ public sealed class MainSettings(PortalHost host, IPortalSettings own, IConfigur
 {
     // 2026-12-04: "FaceCheck." (the punch selfie face check: threshold and retakes, Admin → Settings → Face Check).
     // 2026-12-13 (Admin audit follow-up; the user: "Use main's links"): "Portal." (Admin → Links), shown by every portal's pages.
-    private static readonly string[] Prefixes = ["Maintenance.", "Branding.", "FaceCheck.", "Portal."];
+    // 2026-12-14: "MobileApp." (the least version of the ZED SA and ZED Consultant apps, Admin → Face Check; AppVersions).
+    private static readonly string[] Prefixes = ["Maintenance.", "Branding.", "FaceCheck.", "Portal.", "MobileApp."];
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
     private volatile Cached? cached;
 

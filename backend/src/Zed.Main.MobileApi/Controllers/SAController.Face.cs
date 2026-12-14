@@ -20,6 +20,9 @@ public sealed partial class SAController
     [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> CheckFace(CheckFaceRequest request, IFormFile? files, IFormFile? turned, CancellationToken ct) => Guarded(nameof(CheckFace), async () =>
     {
+        // 2026-12-14: an app below the Admin's minimum version is asked to update.
+        if (await AppVersionGate.PunchRefusalAsync(HttpContext, AppVersionGate.Assessor, ct) is { } update)
+            return LegacyJson(new ServiceResponse { status = "2", errorMessage = update });
         RequireCertification(request.certificationType);
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
             return NotAllotted(nameof(CheckFace), request.saId, request.zedId);

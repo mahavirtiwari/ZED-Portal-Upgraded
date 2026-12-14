@@ -138,8 +138,11 @@ public sealed partial class SAController(
     {
         static SignInCheck Refuse(string status, string message) => new(new SignInRefusal(status, message), null, null, null);
 
-        if (config.GetValue<bool>("Mobile:CheckSaVersion") &&
-            !string.Equals(config["Mobile:SaVersion"] ?? "", version, StringComparison.Ordinal))
+        // 2026-12-14: the deployment's Mobile:SaVersion is the least version (it was an exact match): the APKs are now named
+        // 2.0.<build>, which is not below "2.0". Then the Admin's minimum (Admin → Face Check, AppVersions).
+        if (config.GetValue<bool>("Mobile:CheckSaVersion") && AppVersions.IsBelow(version, config["Mobile:SaVersion"]))
+            return Refuse("2", UpdateAppMessage);
+        if (await AppVersionGate.IsOutdatedAsync(HttpContext, AppVersionGate.Assessor, version, ct))
             return Refuse("2", UpdateAppMessage);
 
         var assessorId = typedAssessorId?.Trim();
@@ -592,6 +595,9 @@ public sealed partial class SAController(
     [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitAttendance(SubmitAttendanceRequest request, IFormFile? files, IFormFile? turned, CancellationToken ct) => Guarded(nameof(SubmitAttendance), async () =>
     {
+        // 2026-12-14: an app below the Admin's minimum version is asked to update (it keeps the punch and sends it once updated).
+        if (await AppVersionGate.PunchRefusalAsync(HttpContext, AppVersionGate.Assessor, ct) is { } update)
+            return LegacyJson(new ServiceResponse { status = "2", errorMessage = update });
         RequireCertification(request.certificationType);
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
             return NotAllotted(nameof(SubmitAttendance), request.saId, request.zedId);
