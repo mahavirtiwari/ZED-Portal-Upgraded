@@ -36,7 +36,9 @@ public static class QualityObservations
     /// observation can be about besides its requirements, kept as QoRefType 'Section' with the code as QoRefId (no new column;
     /// QoRefLabel keeps the wording shown when it was raised). The pages show the code in the Admin's wording.
     /// </summary>
-    public static readonly string[] Sections = ["plan", "opening", "basic", "siteTour", "evidence", "closing", "attendance", "esg"];
+    public static readonly string[] Sections = ["plan", "opening", "basic", "siteTour", "evidence", "closing", "attendance", "esg",
+        // 2026-12-14: a handholding milestone's own parts (consultancy plan, trainings, owner video bytes; the rest shared).
+        "consultancyPlan", "trainings", "ownerVideo"];
     // 2026-11-17 (approved): the reasons (categories) and the severity each carries are the Admin's (ObservationReasons).
 
     public const int MaxText = 2000;

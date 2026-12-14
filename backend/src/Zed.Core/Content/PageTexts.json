@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12713,
+  "count": 12719,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -118056,6 +118056,30 @@
       ]
     },
     {
+      "key": "staff.quality.raise.target.consultancy.hint",
+      "standard": "The whole milestone, one of its sections or a parameter.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.raise.target.hint",
+      "standard": "The whole assessment, one of its sections or a parameter.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
       "key": "staff.quality.raise.target.label",
       "standard": "About",
       "kind": "label",
@@ -118087,6 +118111,20 @@
       "page": "quality",
       "pageName": "Quality",
       "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.raise.text.count",
+      "standard": "{count} / 2000",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/quality/quality-observations-panel.ts"
       ]
@@ -118365,6 +118403,18 @@
       ]
     },
     {
+      "key": "staff.quality.section.consultancyPlan.label",
+      "standard": "Consultancy plan",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
       "key": "staff.quality.section.esg.label",
       "standard": "ESG compliance",
       "kind": "label",
@@ -118401,6 +118451,18 @@
       ]
     },
     {
+      "key": "staff.quality.section.ownerVideo.label",
+      "standard": "Owner video bytes",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
       "key": "staff.quality.section.plan.label",
       "standard": "Assessment plan",
       "kind": "label",
@@ -118415,6 +118477,18 @@
     {
       "key": "staff.quality.section.siteTour.label",
       "standard": "Site tour",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.trainings.label",
+      "standard": "Trainings",
       "kind": "label",
       "portal": "staff",
       "page": "quality",

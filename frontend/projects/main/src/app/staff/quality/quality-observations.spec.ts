@@ -11,6 +11,7 @@ import { QualityObservationsPanel } from './quality-observations-panel';
 import { QoButton } from './qo-button';
 import { QoObservation, QoSection, QoTarget, QoUnitView, severityLabel } from './quality.api';
 import { verifyHttp } from '../login-scope.testing';
+import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 
 const API = '/api/staff/quality-observations';
 
@@ -58,6 +59,16 @@ class DrawerHost {
 class SectionsHost {
   targets: QoTarget[] = [{ type: 'Requirement', id: '51', label: '3.2 Process control' }];
   sections: QoSection[] = ['basic', 'esg'];
+}
+
+/** 2026-12-14: the handholding milestone page on the Consultancy portal (it passes no sections). */
+@Component({
+  imports: [QualityObservationsPanel],
+  providers: [{ provide: ASSESSMENT_SYSTEM, useValue: 'consultancy' }],
+  template: `<zed-qo-panel zedId="ZEDMSME000001" certification="Silver" [targets]="targets" [sections]="[]" [abouts]="['Lead', 'Co', 'Agency']" />`,
+})
+class MilestoneHost {
+  targets: QoTarget[] = [{ type: 'Requirement', id: '51', label: '3.2 Process control' }];
 }
 
 describe('Quality observations (2026-11-16)', () => {
@@ -296,6 +307,23 @@ describe('Quality observations (2026-11-16)', () => {
     const sections = el.querySelector('#qo-target [data-qo-sections]')!;
     expect([...sections.querySelectorAll('option')].map((o) => o.getAttribute('value'))).toEqual(['Section|basic', 'Section|esg']);
     expect([...sections.querySelectorAll('option')].map((o) => o.textContent!.trim())).toEqual(['Basic information', 'ESG compliance']);
+  });
+
+  it("offers a handholding milestone's own sections on the Consultancy portal, as numbered steps (2026-12-14)", async () => {
+    const f = TestBed.createComponent(MilestoneHost);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [] }));
+    await settle(f);
+    el.querySelector<HTMLButtonElement>('.qo-add')!.click();
+    await settle(f);
+    const options = [...el.querySelectorAll<HTMLOptionElement>('#qo-target option')];
+    expect(options[0].textContent!.trim()).toBe('Whole milestone');
+    expect([...el.querySelectorAll('#qo-target [data-qo-sections] option')].map((o) => o.textContent!.trim())).toEqual([
+      'Consultancy plan', 'Attendance', 'Opening meeting', 'Basic information', 'Site tour', 'Trainings', 'Owner video bytes', 'Closing meeting']);
+    expect([...el.querySelectorAll('#qo-target [data-qo-parameters] option')].map((o) => o.textContent!.trim())).toEqual(['3.2 Process control']);
+    expect([...el.querySelectorAll('.qo-steps .qo-n')].map((n) => n.textContent!.trim())).toEqual(['1', '2', '3', '4', '5']);
+    expect(el.querySelector('[data-qo-count]')!.textContent!.trim()).toBe('0 / 2000');
   });
 
   it('sends follow-ups or closes from the side panel, the thread open and each follow-up numbered (2026-12-14)', async () => {

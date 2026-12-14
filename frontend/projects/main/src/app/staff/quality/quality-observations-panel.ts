@@ -9,7 +9,7 @@ import { QualityObservationItem } from './quality-observation-item';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { AttentionService } from '../attention';
 import { ToastService } from '../toast';
-import { QO_SITE_SECTIONS, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, byTurn, sectionLabel, severityLabel } from './quality.api';
+import { QO_MILESTONE_SECTIONS, QO_SITE_SECTIONS, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, byTurn, sectionLabel, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /** Points of each severity in the ranking (QualityObservations.Points on the server). */
@@ -80,59 +80,75 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
 
     <ng-template #fieldsTpl>
       @if (form(); as f) {
+        <!-- 2026-12-14 (the user: "also enhance the design"): numbered steps on one rail, each with its own short hint. -->
+        <div class="qo-steps">
+          <div class="qo-f">
+            <label class="qo-fl" for="qo-target"><span class="qo-n">1</span>{{ 'About' | t: 'staff.quality.raise.target.label' }}</label>
+            <!-- 2026-12-03 (the user): the case's sections (opening meeting, site tour…) as well as its parameters (requirements). -->
+            <select id="qo-target" class="form-select" name="target" [ngModel]="f.targetKey" (ngModelChange)="patch('targetKey', $event)">
+              <option [value]="key(overall())">{{ overall().label }}</option>
+              @if (sectionTargets().length) {
+                <optgroup [label]="'Sections' | t: 'staff.quality.raise.target.sections.label'" data-qo-sections>
+                  @for (t of sectionTargets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
+                </optgroup>
+              }
+              @if (targets().length) {
+                <optgroup [label]="'Parameters' | t: 'staff.quality.raise.target.parameters.label'" data-qo-parameters>
+                  @for (t of targets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
+                </optgroup>
+              }
+            </select>
+            <small class="qo-fh">{{ system === 'consultancy'
+              ? ('The whole milestone, one of its sections or a parameter.' | t: 'staff.quality.raise.target.consultancy.hint')
+              : ('The whole assessment, one of its sections or a parameter.' | t: 'staff.quality.raise.target.hint') }}</small>
+          </div>
 
-              <label for="qo-target">{{ 'About' | t: 'staff.quality.raise.target.label' }}</label>
-              <!-- 2026-12-03 (the user): the case's sections (opening meeting, site tour…) as well as its parameters (requirements). -->
-              <select id="qo-target" class="form-select" name="target" [ngModel]="f.targetKey" (ngModelChange)="patch('targetKey', $event)">
-                <option [value]="key(overall())">{{ overall().label }}</option>
-                @if (sectionTargets().length) {
-                  <optgroup [label]="'Sections' | t: 'staff.quality.raise.target.sections.label'" data-qo-sections>
-                    @for (t of sectionTargets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
-                  </optgroup>
-                }
-                @if (targets().length) {
-                  <optgroup [label]="'Parameters' | t: 'staff.quality.raise.target.parameters.label'" data-qo-parameters>
-                    @for (t of targets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
-                  </optgroup>
-                }
-              </select>
+          <div class="qo-f">
+            <span class="qo-fl" id="qo-about-l"><span class="qo-n">2</span>{{ 'Whose work' | t: 'staff.quality.raise.about.label' }}</span>
+            <div class="qo-seg" role="radiogroup" aria-labelledby="qo-about-l" data-qo-about>
+              @for (a of abouts(); track a) {
+                <button type="button" role="radio" [attr.aria-checked]="f.about === a" [class.on]="f.about === a" [attr.data-about]="a"
+                  (click)="patch('about', a)">{{ aboutLabel(a) }}</button>
+              }
+            </div>
+          </div>
 
-              <span class="qo-l" id="qo-about-l">{{ 'Whose work' | t: 'staff.quality.raise.about.label' }}</span>
-              <div class="qo-seg" role="radiogroup" aria-labelledby="qo-about-l" data-qo-about>
-                @for (a of abouts(); track a) {
-                  <button type="button" role="radio" [attr.aria-checked]="f.about === a" [class.on]="f.about === a" [attr.data-about]="a"
-                    (click)="patch('about', a)">{{ aboutLabel(a) }}</button>
-                }
-              </div>
+          <div class="qo-f">
+            <!-- 2026-11-17 (approved): the Admin's reasons; the severity comes from the reason. -->
+            <label class="qo-fl" for="qo-category"><span class="qo-n">3</span>{{ 'Category' | t: 'staff.quality.raise.category.label' }}</label>
+            <select id="qo-category" class="form-select" name="category" [ngModel]="f.category" (ngModelChange)="patch('category', $event)">
+              <option value="">{{ 'Select' | t: 'staff.quality.raise.category.option' }}</option>
+              @for (r of view()?.reasons ?? []; track r.id) { <option [value]="r.id">{{ r.text }}</option> }
+            </select>
+          </div>
 
-              <!-- 2026-11-17 (approved): the Admin's reasons; the severity comes from the reason. -->
-              <label for="qo-category">{{ 'Category' | t: 'staff.quality.raise.category.label' }}</label>
-              <select id="qo-category" class="form-select" name="category" [ngModel]="f.category" (ngModelChange)="patch('category', $event)">
-                <option value="">{{ 'Select' | t: 'staff.quality.raise.category.option' }}</option>
-                @for (r of view()?.reasons ?? []; track r.id) { <option [value]="r.id">{{ r.text }}</option> }
-              </select>
+          <div class="qo-f">
+            <span class="qo-fl"><span class="qo-n">4</span>{{ 'Severity' | t: 'staff.quality.raise.severity.label' }}</span>
+            <div class="qo-sevs" role="radiogroup" [attr.aria-label]="'Severity (set by the reason)' | t: 'staff.quality.raise.severity.aria'" aria-describedby="qo-sev-note">
+              @for (s of severities; track s) {
+                <span class="qo-sev-card" role="radio" aria-disabled="true" [attr.aria-checked]="reason()?.severity === s" [class.on]="reason()?.severity === s"
+                  [attr.data-sev]="s">
+                  <span class="qo-dot" aria-hidden="true"></span>
+                  <span><b>{{ severityLabel(s) }}</b>&ngsp;<small>{{ points[s] === 1 ? ('{count} point' | t: 'staff.quality.raise.point.label' : { count: points[s] })
+                    : ('{count} points' | t: 'staff.quality.raise.points.label' : { count: points[s] }) }}</small></span>
+                </span>
+              }
+            </div>
+            <small class="qo-sev-note qo-fh" id="qo-sev-note" data-qo-severity>
+              @if (reason(); as r) { {{ '{severity}: set by the Admin for this reason.' | t: 'staff.quality.raise.severity.set.note' : { severity: severityLabel(r.severity) } }} }
+              @else { {{ 'Choose the reason: its severity is set by the Admin.' | t: 'staff.quality.raise.severity.choose.note' }} }
+            </small>
+          </div>
 
-              <span class="qo-l">{{ 'Severity' | t: 'staff.quality.raise.severity.label' }}</span>
-              <div class="qo-sevs" role="radiogroup" [attr.aria-label]="'Severity (set by the reason)' | t: 'staff.quality.raise.severity.aria'" aria-describedby="qo-sev-note">
-                @for (s of severities; track s) {
-                  <span class="qo-sev-card" role="radio" aria-disabled="true" [attr.aria-checked]="reason()?.severity === s" [class.on]="reason()?.severity === s"
-                    [attr.data-sev]="s">
-                    <span class="qo-dot" aria-hidden="true"></span>
-                    <span><b>{{ severityLabel(s) }}</b>&ngsp;<small>{{ points[s] === 1 ? ('{count} point' | t: 'staff.quality.raise.point.label' : { count: points[s] })
-                      : ('{count} points' | t: 'staff.quality.raise.points.label' : { count: points[s] }) }}</small></span>
-                  </span>
-                }
-              </div>
-              <small class="qo-sev-note" id="qo-sev-note" data-qo-severity>
-                @if (reason(); as r) { {{ '{severity}: set by the Admin for this reason.' | t: 'staff.quality.raise.severity.set.note' : { severity: severityLabel(r.severity) } }} }
-                @else { {{ 'Choose the reason: its severity is set by the Admin.' | t: 'staff.quality.raise.severity.choose.note' }} }
-              </small>
-
-              <label for="qo-text">{{ 'Observation' | t: 'staff.quality.raise.text.label' }}<span class="req">*</span></label>
-              <textarea id="qo-text" class="form-control" name="text" rows="3" maxlength="2000" [placeholder]="'What you observed, in a sentence or two' | t: 'staff.quality.raise.text.placeholder'"
-                [ngModel]="f.text" (ngModelChange)="patch('text', $event)"></textarea>
-              @if (holds()) { <p class="qo-warn" role="status">{{ blockingHint() }}</p> }
-              @if (formError()) { <div class="alert alert-danger py-1 mb-0 mt-2" role="alert">{{ formError() }}</div> }
+          <div class="qo-f">
+            <label class="qo-fl" for="qo-text"><span class="qo-n">5</span>{{ 'Observation' | t: 'staff.quality.raise.text.label' }}<span class="req">*</span></label>
+            <textarea id="qo-text" class="form-control" name="text" rows="3" maxlength="2000" [placeholder]="'What you observed, in a sentence or two' | t: 'staff.quality.raise.text.placeholder'"
+              [ngModel]="f.text" (ngModelChange)="patch('text', $event)"></textarea>
+            <small class="qo-fh qo-count" data-qo-count>{{ '{count} / 2000' | t: 'staff.quality.raise.text.count' : { count: f.text.length } }}</small>
+          </div>
+        </div>
+        @if (holds()) { <p class="qo-warn" role="status">{{ blockingHint() }}</p> }
+        @if (formError()) { <div class="alert alert-danger py-1 mb-0 mt-2" role="alert">{{ formError() }}</div> }
       }
     </ng-template>
 
@@ -224,11 +240,10 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-dlg-t p { margin: 2px 0 0; font-size: 13px; color: #5f6f70; overflow-wrap: anywhere; }
     .qo-x { border: 0; background: #eef2f2; border-radius: 8px; width: 32px; height: 32px; font-size: 20px; line-height: 1; color: #3d4f50; }
     .qo-dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 28px 16px; display: flex; flex-direction: column; }
-    .qo-dlg-body label, .qo-l { font-size: 12.5px; color: #3d5559; margin: 10px 0 5px; font-weight: 600; }
     .qo-dlg-body textarea { height: 60px; min-height: 60px; resize: vertical; }
     .req { color: #c0392b; }
-    .qo-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; align-self: flex-start; background: #eef2f2; border-radius: 10px; padding: 3px; }
-    .qo-seg button { border: 1px solid transparent; background: none; border-radius: 8px; padding: 6px 16px; font-size: 13.5px; color: #3d4f50; }
+    .qo-seg { display: flex; flex-wrap: wrap; gap: 3px; background: #eef2f2; border-radius: 10px; padding: 3px; }
+    .qo-seg button { flex: 1 1 auto; border: 1px solid transparent; background: none; border-radius: 8px; padding: 7px 14px; font-size: 13.5px; color: #3d4f50; }
     .qo-seg button.on { background: #fff; border-color: var(--zt-dark, #1f5c61); color: var(--zt-ink, #173f44); font-weight: 700; }
     .qo-sevs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .qo-sev-card { display: flex; align-items: center; gap: 10px; border: 1px solid #dfe7e8; border-radius: 10px; padding: 9px 12px; color: #7a8a8b; }
@@ -256,7 +271,14 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-drawer-list .qo-chips { padding: 8px 0 0; }
     .qo-drawer-list .qo-list { padding: 10px 0 0; }
     .qo-drawer-form { display: flex; flex-direction: column; }
-    .qo-drawer-form label, .qo-drawer-form .qo-l { font-size: 12.5px; color: #3d5559; margin: 10px 0 5px; font-weight: 600; }
+    .qo-steps { position: relative; display: grid; gap: 4px; }
+    .qo-steps::before { content: ''; position: absolute; left: 12px; top: 14px; bottom: 30px; border-left: 2px solid #dbe8e8; }
+    .qo-f { position: relative; padding: 8px 0 10px 36px; display: flex; flex-direction: column; }
+    .qo-fl { display: flex; align-items: center; gap: 8px; margin: 0 0 7px -36px; font-size: 13.5px; font-weight: 700; color: var(--zt-ink, #173f44); }
+    .qo-n { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 12px; margin-right: 2px; box-shadow: 0 0 0 4px #fff; }
+    .qo-fh { margin-top: 5px; font-size: 12px; color: #5f6f70; }
+    .qo-count { align-self: flex-end; }
+    .qo-f .form-select, .qo-f .form-control { border-radius: 9px; }
     .qo-drawer-form textarea { min-height: 90px; resize: vertical; }
     .qo-drawer-foot { display: contents; }
     .qo-drawer-foot .btn { min-height: 40px; border-radius: 9px; padding: 0 22px; font-weight: 700; }
@@ -268,7 +290,7 @@ export class QualityObservationsPanel {
   private readonly api = inject(QualityApi);
   private readonly toast = inject(ToastService);
   private readonly attention = inject(AttentionService);
-  private readonly system = inject(ASSESSMENT_SYSTEM);
+  protected readonly system = inject(ASSESSMENT_SYSTEM);
   protected readonly severityLabel = severityLabel;
   /** The whole assessment (the whole milestone in handholding). */
   protected readonly overall = computed((): QoTarget => ({
@@ -304,7 +326,9 @@ export class QualityObservationsPanel {
    * (sa-details passes none); the desktop and remote pages pass their own, the handholding milestone page none.
    */
   readonly sections = input<QoSection[]>(QO_SITE_SECTIONS);
-  protected readonly sectionTargets = computed((): QoTarget[] => this.sections().map((code) => ({ type: 'Section', id: code, label: sectionLabel(code) })));
+  /** 2026-12-14: on the Consultancy portal always a milestone's own parts (the milestone page passed none before). */
+  protected readonly sectionTargets = computed((): QoTarget[] => (this.system === 'consultancy' ? QO_MILESTONE_SECTIONS : this.sections())
+    .map((code) => ({ type: 'Section', id: code, label: sectionLabel(code) })));
   /** Which assessors the page has (Desktop / Lead / Co); the agency is always offered. */
   readonly abouts = input<string[]>(['Lead', 'Co', 'Desktop', 'Agency']);
   /** Set by the page's "+ Observation" button of an item: opens the pop-up on it. */

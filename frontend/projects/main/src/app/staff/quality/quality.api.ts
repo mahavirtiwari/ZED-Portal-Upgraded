@@ -75,10 +75,17 @@ export interface QoTarget {
  * the case an observation can be about besides its requirements, kept as QoRefType 'Section' with the code below as QoRefId
  * (QualityObservations.Sections on the server).
  */
-export type QoSection = 'plan' | 'opening' | 'basic' | 'siteTour' | 'evidence' | 'closing' | 'attendance' | 'esg';
+export type QoSection = 'plan' | 'opening' | 'basic' | 'siteTour' | 'evidence' | 'closing' | 'attendance' | 'esg'
+  | 'consultancyPlan' | 'trainings' | 'ownerVideo';
 
 /** The site assessment page's parts (sa-details tabs): the panel's default. */
 export const QO_SITE_SECTIONS: QoSection[] = ['plan', 'opening', 'basic', 'siteTour', 'closing', 'attendance'];
+
+/**
+ * 2026-12-14 (the user: "In consultancy … site tour, training, etc. are missing like in assessment"): a handholding milestone's own
+ * parts, in the order of the consultant app's milestones; its parameters follow in their own group.
+ */
+export const QO_MILESTONE_SECTIONS: QoSection[] = ['consultancyPlan', 'attendance', 'opening', 'basic', 'siteTour', 'trainings', 'ownerVideo', 'closing'];
 
 /** A section as shown (read when showing, so the Admin's wording shows); an unknown code shows as it is. */
 export function sectionLabel(code: string | null | undefined): string {
@@ -91,6 +98,9 @@ export function sectionLabel(code: string | null | undefined): string {
     case 'closing': return t('staff.quality.section.closing.label', 'Closing meeting');
     case 'attendance': return t('staff.quality.section.attendance.label', 'Attendance');
     case 'esg': return t('staff.quality.section.esg.label', 'ESG compliance');
+    case 'consultancyPlan': return t('staff.quality.section.consultancyPlan.label', 'Consultancy plan');
+    case 'trainings': return t('staff.quality.section.trainings.label', 'Trainings');
+    case 'ownerVideo': return t('staff.quality.section.ownerVideo.label', 'Owner video bytes');
     default: return code ?? '';
   }
 }
