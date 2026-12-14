@@ -197,6 +197,8 @@ export class RemoteAssessmentPage {
   private readonly qoAuth = inject(QoAuth);
   /** Only the Master Admin (and its operation admins) raise them; the panel hides what the login may not see. */
   protected readonly qoMaster = computed(() => this.qoAuth.currentUser()?.roleId === 7);
+  /** 2026-12-14: an assessor's own view (role 3): the desktop assessor is not named. */
+  protected readonly qoAssessor = computed(() => this.qoAuth.currentUser()?.roleId === 3);
   protected readonly qoTargets = computed<QoTarget[]>(() =>
     (this.data()?.requirements ?? []).map((r) => ({
       type: 'Requirement' as const,

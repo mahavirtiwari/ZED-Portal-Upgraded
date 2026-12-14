@@ -204,10 +204,9 @@ export class SaDetailsPage {
       const none = t('staff.saDetails.place.none', 'Location not recorded.');
       const desk: CaseCell[] = [];
       if (!this.isQc()) {
-        desk.push(
-          { label: t('staff.saDetails.fact.agency.label', 'Assessment agency'), ...named('CertificationBodyUserId', 'AgencyName'), key: 'agency' },
-          { label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'desktop-assessor' },
-        );
+        desk.push({ label: t('staff.saDetails.fact.agency.label', 'Assessment agency'), ...named('CertificationBodyUserId', 'AgencyName'), key: 'agency' });
+        // 2026-12-14 (the user): the site assessor does not see who the desktop assessor is (the agency and admins do).
+        if (!this.isAssessorRole()) desk.push({ label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'desktop-assessor' });
       }
       desk.push(
         { label: t('staff.saDetails.fact.submitted.label', 'Documents submitted'), value: v('BasicInfoStatus'), key: 'submitted' },
@@ -261,7 +260,7 @@ export class SaDetailsPage {
       { label: remote ? t('staff.saDetails.fact.remoteCompleted.label', 'Remote assessment completed') : t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' },
     );
     if (!this.isQc()) {
-      work.push({ label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'desktop-assessor' });
+      if (!this.isAssessorRole()) work.push({ label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'desktop-assessor' });
       if (v('CoAssessorId')) work.push({ label: t('staff.saDetails.fact.coAssessor.label', 'Co-assessor'), ...named('CoAssessorId', 'CoAssessorName'), key: 'co-assessor' });
     }
     work.push(
@@ -389,6 +388,8 @@ export class SaDetailsPage {
   protected readonly perms = computed(() => this.data()?.permissions ?? { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: false });
   protected readonly review = computed(() => this.perms().review ?? NO_REVIEW);
   protected readonly isQc = computed(() => this.data()?.role === 'QC');
+  /** 2026-12-14: an assessor's own view (site / co-assessor): the desktop assessor is not named. */
+  protected readonly isAssessorRole = computed(() => this.data()?.role === 'DesktopAssessor');
   /** Surveillance: the original certification's blocks were shown to MasterAdmin only. */
   protected readonly isAdmin = computed(() => this.data()?.role === 'MasterAdmin');
   /** NC tabs of the old page: NC n when NcCount > n - 1. */

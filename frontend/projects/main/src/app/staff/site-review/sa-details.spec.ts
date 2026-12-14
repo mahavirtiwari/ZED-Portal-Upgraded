@@ -522,6 +522,21 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('not available');
   });
 
+  // 2026-12-14 (the user): the site assessor does not see who the desktop assessor is; the agency does.
+  it('names the desktop assessor to the agency but not to the site assessor', async () => {
+    const msme = { ...details().msme, DesktopAssessorId: 'DA9', DesktopAssessorName: 'Deepa', DesktopVerificationCompleted: '03 Nov 2026', SiteAssessorId: 'AS1', SiteAssessorName: 'Asha' };
+    await open(details({ role: 'DesktopAssessor', msme, permissions: { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: true } }));
+    expect(el.textContent).not.toContain('Deepa');
+    expect(el.textContent).not.toContain('DA9');
+    expect(el.textContent).toContain('Asha');
+  });
+
+  it('names the desktop assessor to the agency', async () => {
+    const msme = { ...details().msme, DesktopAssessorId: 'DA9', DesktopAssessorName: 'Deepa', DesktopVerificationCompleted: '03 Nov 2026' };
+    await open(details({ msme }));
+    expect(el.textContent).toContain('Deepa');
+  });
+
   it('shows read-only roles no actions; only a remote-mode case links its assessor to its assessment page (2026-12-03)', async () => {
     await open(details({ role: 'DesktopAssessor', permissions: { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: true } }));
     // "One page": no banner sending the assessor to a second page.

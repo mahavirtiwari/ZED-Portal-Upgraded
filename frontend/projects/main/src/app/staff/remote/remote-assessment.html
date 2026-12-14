@@ -155,7 +155,10 @@
                     <tr><th>{{ 'Unit Address' | t: 'staff.remote.overview.address.label' }}</th><td>{{ t(msme(), 'PlantAddress') }}</td></tr>
                     <tr><th>{{ 'Document Verification Allocation Date' | t: 'staff.remote.overview.daAllocation.label' }}</th><td>{{ t(msme(), 'DaAllocationDate') }}</td></tr>
                     <tr><th>{{ 'Document Verification Date' | t: 'staff.remote.overview.daDate.label' }}</th><td>{{ t(msme(), 'DaVerificationDate') }}</td></tr>
-                    <tr><th>{{ 'Desktop Assessor Name' | t: 'staff.remote.overview.desktopAssessor.label' }}</th><td>{{ t(msme(), 'DesktopAssessorId') }} - {{ t(msme(), 'DesktopAssessorName') }}</td></tr>
+                    <!-- 2026-12-14 (the user): the site / remote assessor does not see who the desktop assessor is. -->
+                    @if (!qoAssessor()) {
+                      <tr><th>{{ 'Desktop Assessor Name' | t: 'staff.remote.overview.desktopAssessor.label' }}</th><td>{{ t(msme(), 'DesktopAssessorId') }} - {{ t(msme(), 'DesktopAssessorName') }}</td></tr>
+                    }
                   </tbody>
                 </table>
               </div>
