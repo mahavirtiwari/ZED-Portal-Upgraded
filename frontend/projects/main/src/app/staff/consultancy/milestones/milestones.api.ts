@@ -71,6 +71,10 @@ export interface MilestoneMeeting {
   participants: Row[];
   /** The user may change the remarks ("Edit Remarks"). */
   editable: boolean;
+  /** 2026-12-14: when and where the meeting was held. */
+  heldOn?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
 }
 
 export type BulletType = 'BaselineDiagnostic' | 'HandholdingActionPlan' | 'TechnologyIntervention';

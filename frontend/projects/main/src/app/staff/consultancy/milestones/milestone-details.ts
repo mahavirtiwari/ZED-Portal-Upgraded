@@ -533,6 +533,30 @@ export class MilestoneDetailsPage {
     return /lead/i.test(text(a, 'AssessorRank'));
   }
 
+  /** 2026-12-14 (meeting redesign): the milestone whose meeting is shown; by default the latest held. */
+  protected readonly meetingMilestone = signal<number | null>(null);
+  protected meetingMilestones(list: MilestoneMeeting[]): number[] {
+    const held = (list ?? []).map((m) => m.ncCount ?? 0).filter((x) => x > 0);
+    const upTo = Math.max(1, this.milestone(), ...held);
+    return [...new Set([...Array.from({ length: Math.min(3, upTo) }, (_, i) => i + 1), ...held])].sort((a, b) => a - b);
+  }
+  protected meetingShown(list: MilestoneMeeting[]): number {
+    const all = this.meetingMilestones(list);
+    const picked = this.meetingMilestone();
+    if (picked && all.includes(picked)) return picked;
+    const held = (list ?? []).map((m) => m.ncCount ?? 0).filter((x) => x > 0);
+    return held.length ? Math.max(...held) : all[0];
+  }
+  protected meetingOf(list: MilestoneMeeting[], n: number): MilestoneMeeting | null {
+    return (list ?? []).find((m) => (m.ncCount ?? 0) === n) ?? null;
+  }
+  /** A participant's role from the designation the app records ("Lead Consultant", "Consultant" / "Co consultant"). */
+  protected participantRole(p: Row): 'lead' | 'co' | '' {
+    const d = text(p, 'Designation');
+    if (/lead\s*consultant/i.test(d)) return 'lead';
+    return /^(co[-\s]?)?consultant$/i.test(d) ? 'co' : '';
+  }
+
   protected requirementsOf(section: Row): Row[] {
     return (this.data()?.requirements ?? []).filter((r) => text(r, 'SectionCode') === text(section, 'SectionCode'));
   }

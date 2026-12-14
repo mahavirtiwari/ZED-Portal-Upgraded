@@ -122,7 +122,9 @@ public sealed class MilestoneReviewController(
         IReadOnlyList<string> Levels, IReadOnlyList<string> NicSectors, IReadOnlyList<long> PhotoIds);
 
     /// <summary>An opening or closing meeting; <c>Editable</c>: the user may change its remarks ("Edit Remarks").</summary>
-    public sealed record Meeting(long? Id, int? NcCount, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants, bool Editable);
+    /// <remarks>2026-12-14 (approved meeting redesign): when it was held and where (Meetings.CreatedDate, Latitude, Longitude).</remarks>
+    public sealed record Meeting(long? Id, int? NcCount, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants, bool Editable,
+        string? HeldOn = null, string? Latitude = null, string? Longitude = null);
 
     public sealed record Bullet(long Id, string? RequirementId, string? ReqType, string? Text, int? NcCount, bool Editable);
 
@@ -1024,7 +1026,8 @@ public sealed class MilestoneReviewController(
         meetings.Select(m => new Meeting(Long(m, "Id"), Int(m, "NcCount"), Str(m, "Comments"),
             Photos(photos.Where(p => SameText(p, "NcCount", m, "NcCount")), zedId, level, "src", "PhotoPath"),
             Pick(participants.Where(p => SameText(p, "NcCount", m, "NcCount")), ["Name", "Designation"]),
-            editableMilestone is not null && Long(m, "Id") is not null && Int(m, "NcCount") == editableMilestone)).ToList();
+            editableMilestone is not null && Long(m, "Id") is not null && Int(m, "NcCount") == editableMilestone,
+            Str(m, "CreatedDate"), Str(m, "Latitude"), Str(m, "Longitude"))).ToList();
 
     private static List<Photo> Photos(IEnumerable<IDictionary<string, object?>> rows, string zedId, string level, params string[] columns) =>
         rows.Select(r => new Photo(Long(r, "Id"), Str(r, "name") ?? Str(r, "Name"),

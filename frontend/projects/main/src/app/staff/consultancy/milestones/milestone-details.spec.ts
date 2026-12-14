@@ -390,7 +390,7 @@ describe('MilestoneDetailsPage', () => {
     });
     await open(co);
     await tab('Closing Meeting');
-    expect(el.textContent).toContain('Consultant Final Comments :');
+    expect(el.textContent).toContain('Consultant final comments');
     button('Edit Remarks')!.click();
     await settle();
     expect(el.querySelector<HTMLTextAreaElement>('#milestoneDialogText')!.value).toBe('Milestone done');
@@ -625,7 +625,8 @@ describe('MilestoneDetailsPage', () => {
     await tab('Closing Meeting');
     expect(button('Edit Remarks')).toBeUndefined();
     await tab('Opening Meeting');
-    expect(el.textContent).toContain('1. Owner');
+    expect(el.querySelector('[data-participants] tbody')!.textContent).toContain('Owner');
+    expect(el.querySelector('[data-meeting="open"] [data-held]')).not.toBeNull();
     button('Edit Remarks')!.click();
     await settle();
     expect(el.querySelector<HTMLTextAreaElement>('#milestoneDialogText')!.value).toBe('Opening held');

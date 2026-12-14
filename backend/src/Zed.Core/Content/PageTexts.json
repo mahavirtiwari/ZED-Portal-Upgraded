@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12720,
+  "count": 12729,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -93251,9 +93251,9 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.closing.finalCommentsLabel",
-      "standard": "Consultant Final Comments :",
-      "kind": "label",
+      "key": "staff.milestoneDetails.closing.finalCommentsTitle",
+      "standard": "Consultant final comments",
+      "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -93727,8 +93727,8 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.meeting.closingPhotoTitle",
-      "standard": "Closing Meeting Photo:",
+      "key": "staff.milestoneDetails.meeting.closePhotoTitle",
+      "standard": "Closing meeting photo",
       "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
@@ -93739,8 +93739,32 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.meeting.empty",
-      "standard": "No meeting recorded yet.",
+      "key": "staff.milestoneDetails.meeting.closeTitle",
+      "standard": "Closing Meeting",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.held",
+      "standard": "Held",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.heldState",
+      "standard": "held",
       "kind": "note",
       "portal": "staff",
       "page": "milestoneDetails",
@@ -93751,8 +93775,68 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.meeting.openingPhotoTitle",
-      "standard": "Opening Meeting Photo:",
+      "key": "staff.milestoneDetails.meeting.nameColumn",
+      "standard": "Name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.noParticipants",
+      "standard": "No participants recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.noPhoto",
+      "standard": "No photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.notHeld",
+      "standard": "Not held yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.notYetState",
+      "standard": "not yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.openPhotoTitle",
+      "standard": "Opening meeting photo",
       "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
@@ -93763,13 +93847,27 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.meeting.participantsTitle",
-      "standard": "PARTICIPANTS",
+      "key": "staff.milestoneDetails.meeting.openTitle",
+      "standard": "Opening Meeting",
       "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.participantCount",
+      "standard": "{count} participants",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
@@ -93787,15 +93885,25 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.meeting.title",
-      "standard": "MILESTONE {n}",
+      "key": "staff.milestoneDetails.meeting.remarksTitle",
+      "standard": "Consultant remarks",
       "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.roleColumn",
+      "standard": "Role / designation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
