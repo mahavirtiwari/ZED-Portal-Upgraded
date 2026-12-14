@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
@@ -391,12 +391,7 @@ public sealed class MilestoneReviewController(
     /// app took them (the rows' Latitude, Longitude and TimeStamp; left empty where a set has none).
     /// </summary>
     internal static List<Photo> Placed(IReadOnlyList<IDictionary<string, object?>> rows, string zedId, string level) =>
-        Photos(rows, zedId, level, "src").Select((p, i) => p with
-        {
-            Latitude = NullIfBlank(Str(rows[i], "Latitude")),
-            Longitude = NullIfBlank(Str(rows[i], "Longitude")),
-            TakenAt = NullIfBlank(Str(rows[i], "TimeStamp")) ?? p.CreatedDate,
-        }).ToList();
+        Photos(rows, zedId, level, "src");
 
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
@@ -1042,10 +1037,20 @@ public sealed class MilestoneReviewController(
             editableMilestone is not null && Long(m, "Id") is not null && Int(m, "NcCount") == editableMilestone,
             Str(m, "CreatedDate"), Str(m, "Latitude"), Str(m, "Longitude"))).ToList();
 
+    /// <summary>
+    /// The photos of a set. 2026-12-15 (the user: the fixes in every screen of the module): each with where and when the app took
+    /// it (the row's Latitude, Longitude and TimeStamp, which every photo set of SP_ASSESSMENT_SA_DETAILS carries), so the
+    /// parameters' evidences and the product photos show their location as the site and training photos do.
+    /// </summary>
     private static List<Photo> Photos(IEnumerable<IDictionary<string, object?>> rows, string zedId, string level, params string[] columns) =>
         rows.Select(r => new Photo(Long(r, "Id"), Str(r, "name") ?? Str(r, "Name"),
             columns.Select(c => MilestoneFiles.Url(zedId, level, r.Text(c))).FirstOrDefault(u => u is not null),
-            Str(r, "CreatedDate"), Int(r, "NcCount"), Str(r, "AssessorId"))).ToList();
+            Str(r, "CreatedDate"), Int(r, "NcCount"), Str(r, "AssessorId"))
+        {
+            Latitude = NullIfBlank(Str(r, "Latitude")),
+            Longitude = NullIfBlank(Str(r, "Longitude")),
+            TakenAt = NullIfBlank(Str(r, "TimeStamp")) ?? Str(r, "CreatedDate"),
+        }).ToList();
 
     private static bool SameText(IDictionary<string, object?> a, string columnA, IDictionary<string, object?> b, string columnB)
     {
