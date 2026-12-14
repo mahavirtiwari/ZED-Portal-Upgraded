@@ -371,6 +371,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.milestone.lock.waitingForLead": "Waiting for the Lead Consultant's allocation",
   // Milestone: section lock note, no punch-in today (Consultancy)
   "app.consultant.milestone.lock.punchIn": "Locked · punch in first",
+  // Milestone: section lock note before the milestone's scheduled date (2026-12-14) (Consultancy)
+  "app.consultant.milestone.lock.scheduled": "Locked · starts on {{Date}}",
+  // Milestone: alert on a section before the milestone's scheduled date (2026-12-14) (Consultancy)
+  "app.consultant.milestone.scheduledAlert": "This visit is scheduled for {{Date}}. You can start it on that day.",
   // Milestone: section lock note, punched out (2026-12-04) (Consultancy)
   "app.consultant.milestone.lock.punchedOut": "Locked · punched out, punch in again",
   // Milestone: section lock note, opening meeting not done (Consultancy)

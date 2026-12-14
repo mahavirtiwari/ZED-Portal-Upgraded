@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Zed.Core.Data;
+using Zed.Main.MobileApi.Controllers;
 
 namespace Zed.Main.MobileApi.Tests;
 
@@ -31,12 +32,12 @@ public sealed class AppSourceContractTests : IDisposable
         Assert.Equal(single.GetProperty("errorMessage").GetString(), doubled.GetProperty("errorMessage").GetString());
     }
 
-    private static MultipartFormDataContent Attendance(string saId, string? metadata = """{"photoId":"att1","latitude":"28.6","longitude":"77.2","timeStamp":"2026-10-22 09:00"}""")
+    private static MultipartFormDataContent Attendance(string saId, string? metadata = """{"photoId":"att1","latitude":"28.6","longitude":"77.2","timeStamp":"2026-10-22 09:00"}""", string type = "PunchIn")
     {
         var form = new MultipartFormDataContent
         {
             { new StringContent(saId), "saId" }, { new StringContent(Zed), "zedId" }, { new StringContent("Silver"), "certificationType" },
-            { new StringContent("PunchIn"), "attendanceType" }, { new StringContent("on site"), "comments" },
+            { new StringContent(type), "attendanceType" }, { new StringContent("on site"), "comments" },
         };
         if (metadata is not null) form.Add(new StringContent(metadata), "selfieMetadata");
         var file = new ByteArrayContent([0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10]);
@@ -50,6 +51,20 @@ public sealed class AppSourceContractTests : IDisposable
         var r = await _t.Client.PostAsync("/SA/SubmitAttendance", form);
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
+    }
+
+    /// <summary>2026-12-14 (the user): the site assessor cannot punch in before the visit's scheduled date.</summary>
+    [Fact]
+    public async Task SubmitAttendance_waits_for_the_scheduled_date()
+    {
+        _t.Sql.Allot(Zed, "Silver", Lead);
+        _t.Fake.Procs["SP_APP_SA_INSERT_DAILY_ATTENDANCE"] = _ => FakeSql.Sets([new { Status = 1, Message = "ok" }]);
+        _t.Fake.Queries[ScheduledStart.AheadSql] = _ => [new { ScheduledFor = (DateTime?)new DateTime(2026, 12, 15) }];
+
+        var refused = await PostAttendance(Attendance(Lead, type: "LOGIN"));
+        Assert.Equal("0", refused.GetProperty("status").GetString());
+        Assert.Equal("This visit is scheduled for 15 Dec 2026. You can start it on that day.", refused.GetProperty("errorMessage").GetString());
+        Assert.Empty(_t.CallsTo("SP_APP_SA_INSERT_DAILY_ATTENDANCE"));
     }
 
     [Fact]

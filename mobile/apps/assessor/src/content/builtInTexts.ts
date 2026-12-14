@@ -1633,6 +1633,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.workspace.lock.openingMeeting": "Locked · finish Opening Meeting",
   // Case: workspace: lock note (lead, parameters not allocated) (Main)
   "app.assessor.workspace.lock.allocateFirst": "Locked · allocate parameters first",
+  // Case: workspace: lock note before the scheduled visit date (2026-12-14) (Main)
+  "app.assessor.workspace.lock.scheduled": "Locked · starts on {{Date}}",
+  // Case: workspace: alert on a step before the scheduled visit date (2026-12-14) (Main)
+  "app.assessor.workspace.scheduledAlert": "This visit is scheduled for {{Date}}. You can start it on that day.",
   // Case: workspace: lock note (co-assessor, allocation pending) (Main)
   "app.assessor.workspace.lock.waitingForLead": "Waiting for the Lead Assessor's allocation",
   // Case: workspace: lock note (site photos not done) (Main)

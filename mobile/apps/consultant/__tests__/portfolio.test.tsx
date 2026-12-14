@@ -7,7 +7,7 @@ import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { openAssessment, signIn } from '../src/flows/login';
 import { milestoneProgress, milestoneSections } from '../src/milestone';
-import { counts, matches, milestoneLabel, milestonesOf, visitRange, type AssessmentSummary } from '../src/portfolio';
+import { counts, matches, milestoneLabel, milestonesOf, scheduledAhead, visitRange, type AssessmentSummary } from '../src/portfolio';
 import { Status } from '../src/models';
 import { stageOf } from '../src/screens/HomeScreen';
 import { FakeServer, makeApp } from './helpers/harness';
@@ -453,5 +453,20 @@ describe('the case card dates (2026-12-04)', () => {
   it('shows the visit range chosen at the allotment, else the assessment date', () => {
     expect(visitRange({ assessmentDate: '2026-11-16T09:00:00', visitFromDate: '2026-11-16T00:00:00', visitToDate: '2026-11-18T00:00:00' })).toBe('16 – 18 Nov 2026');
     expect(visitRange({ assessmentDate: '2026-11-16T09:00:00' })).toBe('16 Nov 2026');
+  });
+});
+
+// 2026-12-14 (the user): a visit allotted for tomorrow cannot start today.
+describe('scheduledAhead', () => {
+  const now = new Date(2026, 11, 14, 18, 30);
+  it('holds a visit scheduled for a later day', () => {
+    expect(scheduledAhead('2026-12-15T00:00:00', now)).toBe(true);
+    expect(scheduledAhead('2027-01-02T00:00:00', now)).toBe(true);
+  });
+  it('lets a visit start on its day or after, and without a date', () => {
+    expect(scheduledAhead('2026-12-14T00:00:00', now)).toBe(false);
+    expect(scheduledAhead('2026-12-01T10:00:00', now)).toBe(false);
+    expect(scheduledAhead(null, now)).toBe(false);
+    expect(scheduledAhead('', now)).toBe(false);
   });
 });

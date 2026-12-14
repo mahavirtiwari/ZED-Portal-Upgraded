@@ -6,7 +6,7 @@ import { useT } from '../content/texts';
 import { isAttendanceTakenToday, isLoggedOutToday, latestEntry } from '../attendance';
 import { clearMeetingDraft, newAssessmentRequest, sitePhotosDone } from '../flows/submissions';
 import { areAllParametersCompletedOrSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, IN_PROGRESS, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED } from '../models';
-import { formatDate, formatRange, labelOf, progressOf, softToneOf, toneOf } from '../portfolio';
+import { formatDate, formatRange, labelOf, progressOf, scheduledAhead, softToneOf, toneOf } from '../portfolio';
 import { sectionsOf, takesSiteTour, tourCounts, tourShortfall } from '../siteTour';
 import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, levelOf, ListRow, Page, ProgressBar, SectionLabel, Strip, useBottomInset, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { openMap } from './assessmentActions';
@@ -171,6 +171,11 @@ export function AssessmentDetailScreen() {
   const attendanceToday = isAttendanceTakenToday(d.attendanceData);
   const meetingLock = lead && !d.isOpenMeetingSubmitted ? t('workspace.lock.openingMeeting') : null;
   const allocationLock = !available ? (userType === 1 ? t('workspace.lock.allocateFirst') : t('workspace.lock.waitingForLead')) : null;
+  // 2026-12-14 (the user): nothing starts before the visit's scheduled date; the server refuses the punch-in and the opening
+  // meeting too (ScheduledStart). Parameter allocation and sync stay open.
+  const scheduledFor = !d.isOpenMeetingSubmitted && scheduledAhead(summary?.assessmentDate) ? formatDate(summary?.assessmentDate) : null;
+  const scheduleLock = scheduledFor ? t('workspace.lock.scheduled', { Date: scheduledFor }) : null;
+  const held = (action: (() => void) | undefined) => (scheduledFor && action ? () => ui.showAlert(t('workspace.scheduledAlert', { Date: scheduledFor })) : action);
   const photosDone = sitePhotosDone(app);
   // 07: soft chips, Completed green and In progress amber.
   const done = <Badge label={t('workspace.badge.completed')} tone="success" soft small />;
@@ -277,7 +282,8 @@ export function AssessmentDetailScreen() {
             title={t('workspace.attendance.title')}
             subtitle={t('workspace.attendance.subtitle')}
             badge={attendanceToday ? <Badge label={t('workspace.attendance.punchedIn')} tone="success" soft small /> : null}
-            onPress={() => nav.push('Attendance')}
+            locked={scheduleLock}
+            onPress={held(() => nav.push('Attendance'))}
             testID="option-attendance"
           />
           {lead ? (
@@ -286,8 +292,8 @@ export function AssessmentDetailScreen() {
               title={t('workspace.sitePhotos.title')}
               subtitle={t('workspace.sitePhotos.subtitle')}
               badge={photosDone ? done : null}
-              locked={d.isOpenMeetingSubmitted ? null : allocationLock}
-              onPress={d.isOpenMeetingSubmitted ? undefined : sitePhotos}
+              locked={d.isOpenMeetingSubmitted ? null : allocationLock ?? scheduleLock}
+              onPress={d.isOpenMeetingSubmitted ? undefined : held(sitePhotos)}
               testID="option-site-photos"
             />
           ) : null}
@@ -297,8 +303,8 @@ export function AssessmentDetailScreen() {
               title={t('workspace.openingMeeting.title')}
               subtitle={t('workspace.openingMeeting.subtitle')}
               badge={d.isOpenMeetingSubmitted ? done : photosDone ? inProgress : null}
-              locked={d.isOpenMeetingSubmitted ? null : allocationLock ?? (photosDone ? null : t('workspace.lock.sitePhotos'))}
-              onPress={d.isOpenMeetingSubmitted ? undefined : openMeeting}
+              locked={d.isOpenMeetingSubmitted ? null : allocationLock ?? scheduleLock ?? (photosDone ? null : t('workspace.lock.sitePhotos'))}
+              onPress={d.isOpenMeetingSubmitted ? undefined : held(openMeeting)}
               testID="option-open-meeting"
             />
           ) : null}
@@ -307,8 +313,8 @@ export function AssessmentDetailScreen() {
             title={t('workspace.siteTour.title')}
             subtitle={t('workspace.siteTour.subtitle')}
             badge={tourByMe && d.isSiteTourSubmitted ? done : null}
-            locked={!tourByMe ? t('workspace.lock.leadOnly') : d.isSiteTourSubmitted ? null : allocationLock ?? meetingLock}
-            onPress={tourByMe && d.isSiteTourSubmitted ? undefined : siteTour}
+            locked={!tourByMe ? t('workspace.lock.leadOnly') : d.isSiteTourSubmitted ? null : allocationLock ?? scheduleLock ?? meetingLock}
+            onPress={tourByMe && d.isSiteTourSubmitted ? undefined : held(siteTour)}
             testID="option-site-tour"
           />
           {lead ? (
@@ -317,8 +323,8 @@ export function AssessmentDetailScreen() {
               title={t('workspace.basicInfo.title')}
               subtitle={t('workspace.basicInfo.subtitle')}
               badge={isSaBasicInfoSubmitted(d) ? done : isSaBasicInfoCompleted(d) ? inProgress : null}
-              locked={isSaBasicInfoSubmitted(d) ? null : allocationLock ?? meetingLock}
-              onPress={step(() => nav.push('BasicInformation'))}
+              locked={isSaBasicInfoSubmitted(d) ? null : allocationLock ?? scheduleLock ?? meetingLock}
+              onPress={held(step(() => nav.push('BasicInformation')))}
               testID="option-basic-info"
             />
           ) : null}
@@ -327,8 +333,8 @@ export function AssessmentDetailScreen() {
             title={t('workspace.checklist.title')}
             subtitle={t('workspace.checklist.subtitle')}
             badge={allDone ? done : started ? inProgress : null}
-            locked={allocationLock ?? meetingLock}
-            onPress={startAssessment}
+            locked={allocationLock ?? scheduleLock ?? meetingLock}
+            onPress={held(startAssessment)}
             testID="option-start-assessment"
           />
           {lead ? (

@@ -11,7 +11,7 @@ import { openAssessment, signIn } from '../src/flows/login';
 import { saveOpenMeetingOffline } from '../src/flows/submissions';
 import { bulletsOf, bulletText, initialChecks, listedProblem } from '../src/listedEvidence';
 import { decodeTourComment, encodeTourComment, sectionsOf, tourCounts, tourShortfall, withSection } from '../src/siteTour';
-import { counts, formatRange, levelFilters, matches, progressOf, type AssessmentSummary } from '../src/portfolio';
+import { counts, formatRange, levelFilters, matches, progressOf, scheduledAhead, type AssessmentSummary } from '../src/portfolio';
 import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
@@ -387,5 +387,20 @@ describe('listed evidence rules and comment bullets', () => {
     expect(bulletsOf('• a\n• b')).toEqual(['a', 'b']);
     expect(bulletsOf('free text of an older version')).toEqual(['free text of an older version']);
     expect(bulletText(['a', ' b '])).toBe('• a\n• b');
+  });
+});
+
+// 2026-12-14 (the user): a visit allotted for tomorrow cannot start today.
+describe('scheduledAhead', () => {
+  const now = new Date(2026, 11, 14, 18, 30);
+  it('holds a visit scheduled for a later day', () => {
+    expect(scheduledAhead('2026-12-15T00:00:00', now)).toBe(true);
+    expect(scheduledAhead('2027-01-02T00:00:00', now)).toBe(true);
+  });
+  it('lets a visit start on its day or after, and without a date', () => {
+    expect(scheduledAhead('2026-12-14T00:00:00', now)).toBe(false);
+    expect(scheduledAhead('2026-12-01T10:00:00', now)).toBe(false);
+    expect(scheduledAhead(null, now)).toBe(false);
+    expect(scheduledAhead('', now)).toBe(false);
   });
 });

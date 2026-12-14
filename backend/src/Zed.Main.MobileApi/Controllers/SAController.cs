@@ -597,6 +597,9 @@ public sealed partial class SAController(
             return NotAllotted(nameof(SubmitAttendance), request.saId, request.zedId);
         if (files is null || files.Length <= 0) return Fail("Assessor selfie data not found.");
         if (request.attendanceType?.Length > 50 || request.comments?.Length > 4000) return Fail("Invalid Data.");
+        // 2026-12-14: no punch-in before the visit's scheduled date (ScheduledStart).
+        if (ScheduledStart.IsPunchIn(request.attendanceType)
+            && await ScheduledStart.RefusalAsync(db, request.zedId, request.certificationType, ct) is { } early) return Fail(early);
 
         PhotoInformation? selfie = null;
         try
@@ -922,6 +925,8 @@ public sealed partial class SAController(
         // 2026-12-13 (code review): a retry (the app's queue sends the meeting again when the first answer was lost) succeeds when
         // this assessor's opening meeting of the current round is already recorded; nothing is saved twice.
         if (await MeetingRecordedAsync(nameof(SubmitStartAssessment), request, "Open Meeting", ct)) return LegacyJson(new ServiceResponse { status = "1" });
+        // 2026-12-14: no opening meeting before the visit's scheduled date (ScheduledStart).
+        if (await ScheduledStart.RefusalAsync(db, request.zedId, request.certificationType, ct) is { } early) return Fail(early);
         // 2026-11-21: one onsite assessment at a time (AssessorBusyDays), on the day the meeting photo was taken (2026-12-13).
         if (await BusyElsewhereAsync(request.saId, request.zedId, request.certificationType, ct,
                 PunchDay(request.assessmentPhotos?.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.timeStamp))?.timeStamp)) is { } busyStart)

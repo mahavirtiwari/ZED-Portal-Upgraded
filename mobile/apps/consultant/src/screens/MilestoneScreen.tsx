@@ -20,7 +20,7 @@ import {
   Status,
   type ParametersModule,
 } from '../models';
-import { formatDate, formatRange, milestoneLabel } from '../portfolio';
+import { formatDate, formatRange, milestoneLabel, scheduledAhead } from '../portfolio';
 import { sectionsOf, tourCounts, tourShortfall } from '../siteTour';
 import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, ListRow, Page, ProgressBar, SectionLabel, useBottomInset, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { openMap } from './assessmentActions';
@@ -204,6 +204,9 @@ export function MilestoneScreen() {
   };
 
   /** The checks every section but the attendance starts with (AssessmentOptionsActivity). */
+  // 2026-12-14 (the user): nothing starts before the milestone's scheduled date (the allotment's start date); the server
+  // refuses the punch-in and the opening meeting too (ScheduledStart).
+  const scheduledFor = !m4 && !d.isOpenMeetingSubmitted && scheduledAhead(summary?.assessmentDate) ? formatDate(summary?.assessmentDate) : null;
   const step = (action: () => void | Promise<void>, needsOpenMeeting = true) => () => {
     if (!allocationReady()) return;
     if (!attendanceTaken()) return ui.snackbar(punchedOut() ? t('messages.punchedOut') : t('messages.attendanceAlert'));
@@ -280,6 +283,7 @@ export function MilestoneScreen() {
   const lockOf = (s: Section): string | null => {
     if (s.submitted || s.id === 'parameter-allocation') return null;
     if (allocationLock) return allocationLock;
+    if (scheduledFor && s.id !== 'sync-data') return t('milestone.lock.scheduled', { Date: scheduledFor });
     if (s.id === 'attendance' || s.id === 'closing-meeting' || s.id === 'final-submission' || s.id === 'sync-data') return null;
     if (!attendanceTaken()) return punchedOut() ? t('milestone.lock.punchedOut') : t('milestone.lock.punchIn');
     const needsMeeting = !['site-photos', 'open-meeting', 'site-tour'].includes(s.id);
@@ -420,7 +424,13 @@ export function MilestoneScreen() {
               subtitle={s.id === 'parameter-allocation' && canReallocate ? t('milestone.subtitle.parameterReallocation') : SUBTITLES[s.id]}
               badge={s.submitted || (s.id !== 'closing-meeting' && s.id !== 'final-submission') ? badgeOf(s) : null}
               locked={lockOf(s)}
-              onPress={s.submitted ? () => ui.snackbar(t('milestone.alreadySubmitted')) : actions[s.id]}
+              onPress={
+                s.submitted
+                  ? () => ui.snackbar(t('milestone.alreadySubmitted'))
+                  : scheduledFor && s.id !== 'sync-data'
+                    ? () => ui.showAlert(t('milestone.scheduledAlert', { Date: scheduledFor }))
+                    : actions[s.id]
+              }
               last={listed && i === sections.length - 1}
               testID={`option-${s.id}`}
             />

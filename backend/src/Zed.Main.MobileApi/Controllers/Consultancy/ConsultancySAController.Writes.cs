@@ -298,6 +298,8 @@ public sealed partial class ConsultancySAController
         // consultant's opening meeting of the current milestone is already recorded; nothing is saved twice.
         if (await MeetingRecordedAsync(nameof(SubmitStartAssessment), request, certification, "Open Meeting", ct)) return LegacyJson(new ServiceResponse { status = "1" });
 
+        // 2026-12-14: no opening meeting before the milestone's scheduled date (ScheduledStart).
+        if (await ScheduledStart.RefusalAsync(db, request.zedId, certification, ct) is { } early) return Fail(early);
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
         if (st.OpenMeetingSubmitted) return Fail(OpenSubmitted + request.zedId);
@@ -861,6 +863,9 @@ public sealed partial class ConsultancySAController
         var roles = await RolesAsync(request.saId, request.zedId, certification, ct);
         if (!Has(roles, Role.TeamOrDfo)) return NotAllotted(nameof(SubmitAttendance), request.saId, request.zedId);
         if (Has(roles, Role.Team) && await RefuseClosedAttendanceAsync(request, certification, CoOnly(roles), ct) is { } closed) return closed;
+        // 2026-12-14: no punch-in before the milestone's scheduled date (ScheduledStart); the TU verifier's visit is not held.
+        if (Has(roles, Role.Team) && ScheduledStart.IsPunchIn(request.attendanceType)
+            && await ScheduledStart.RefusalAsync(db, request.zedId, certification, ct) is { } early) return Fail(early);
         if (files is null || files.Length <= 0) return Fail("Consultant selfie data not found.");
 
         PhotoInformation? selfie = null;

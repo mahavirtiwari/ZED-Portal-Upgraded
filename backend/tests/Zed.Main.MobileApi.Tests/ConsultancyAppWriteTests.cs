@@ -2,6 +2,7 @@
 using System.Text;
 using System.Text.Json;
 using Zed.Core.Mobile;
+using Zed.Main.MobileApi.Controllers;
 using Zed.Main.MobileApi.Controllers.Consultancy;
 
 namespace Zed.Main.MobileApi.Tests;
@@ -179,6 +180,38 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         }), "SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR");
         AssertNotAllotted(await _t.Json("/SA/SubmitEndAssessment", new { saId = Expert, zedId = Zed, certificationType = "Silver", userType = 1 }),
             "SP_SA_APP_INSERT_OPEN_MEETING");
+    }
+
+    /// <summary>
+    /// 2026-12-14 (the user: a milestone allotted to start tomorrow could be started today): no punch-in and no opening meeting
+    /// before the milestone's scheduled date; the punch-out and the DFO (TU verifier) are not held.
+    /// </summary>
+    [Fact]
+    public async Task Punch_in_and_opening_meeting_wait_for_the_scheduled_date()
+    {
+        const string early = "This visit is scheduled for 15 Dec 2026. You can start it on that day.";
+        _t.Fake.Queries[ScheduledStart.AheadSql] = _ => [new { ScheduledFor = (DateTime?)new DateTime(2026, 12, 15) }];
+
+        AssertFail(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Lead)), early);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_INSERT_DAILY_ATTENDANCE"));
+        var args = _t.LastArgs(ScheduledStart.AheadSql);
+        Assert.Equal([Zed, "Silver"], new[] { "ZedId", "Certification" }.Select(n => FakeSql.Arg(args, n)));
+
+        _flags["OpenMeetingSubmitted"] = false;
+        _t.Fake.Queries[ConsultancySAController.MeetingTeamSql] = _ => [new { Lead = 1, UserName = "Ravi Kumar" }];
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = "start",
+            assessmentPhotos = new[] { Photo("om1", "Opening Meeting Photo") },
+            startParticipants = new[] { new { name = "Unit Head", designation = "Manager" } },
+        }), early);
+        Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
+
+        AssertOk(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Dfo)));
+
+        // On the day (no row: the date is not ahead) the punch-in goes through.
+        _t.Fake.Queries[ScheduledStart.AheadSql] = _ => [];
+        AssertOk(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Lead)));
     }
 
     [Fact]

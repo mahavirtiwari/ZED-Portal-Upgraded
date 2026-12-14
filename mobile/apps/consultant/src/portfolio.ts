@@ -288,3 +288,15 @@ export function matches(a: AssessmentSummary, query: string, level: string): boo
 /** The visit's dates as the card shows them: the allotment's range, else the assessment date. */
 export const visitRange = (a: { assessmentDate?: string | null; assessmentEndDate?: string | null; visitFromDate?: string | null; visitToDate?: string | null }) =>
   a.visitFromDate ? formatRange(a.visitFromDate, a.visitToDate) : formatRange(a.assessmentDate, a.assessmentEndDate);
+
+/**
+ * 2026-12-14 (the user: a milestone allotted to start tomorrow could be started today): the visit's scheduled date
+ * ("yyyy-MM-dd…", the server's assessmentDate) is still ahead of the phone's today. Its steps stay locked until that day; the
+ * server refuses the punch-in and the opening meeting too (Zed.Main.MobileApi ScheduledStart).
+ */
+export function scheduledAhead(iso: string | null | undefined, now: Date = new Date()): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec((iso ?? '').trim());
+  if (!m) return false;
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return `${m[1]}-${m[2]}-${m[3]}` > today;
+}
