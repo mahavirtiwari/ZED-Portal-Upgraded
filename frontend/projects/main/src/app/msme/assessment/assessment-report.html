@@ -62,20 +62,41 @@
                                  photos as tiles; the product picture only under "Product manufactured". -->
                             <div class="tab-pane fade show active p-t-0 bi-pane" role="tabpanel">
                               <div class="bi-grid bi-g2">
-                                <section class="bi-card" data-field="selfie">
-                                  <h4 class="bi-head"><span class="bi-ic bi-teal"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'selfie' }" /></span>{{ 'Unit Representative Selfie' | t: 'msme.assessment.basic.selfieLabel' }}</h4>
-                                  <div class="bi-body">
-                                    @if (selfies().length) {
+                                <!-- 2026-12-14 (the user: "Selfie is missing"): the old app's selfie only when there is one; the photo fields the
+                                     Admin added to the app's Basic Information (e.g. "MSME Selfie") as cards with their own labels. -->
+                                @if (selfies().length) {
+                                  <section class="bi-card" data-field="selfie">
+                                    <h4 class="bi-head"><span class="bi-ic bi-teal"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'selfie' }" /></span>{{ 'Unit Representative Selfie' | t: 'msme.assessment.basic.selfieLabel' }}</h4>
+                                    <div class="bi-body">
+                                      @if (selfies().length) {
+                                        <div class="bi-tiles">
+                                          @for (p of selfies(); track $index) {
+                                            <ng-container *ngTemplateOutlet="tile; context: { $implicit: p, alt: ('Unit representative selfie' | t: 'msme.assessment.basic.selfieAlt') }" />
+                                          }
+                                        </div>
+                                      } @else {
+                                        <div class="bi-empty">-</div>
+                                      }
+                                    </div>
+                                  </section>
+                                }
+                                @for (v of extraPhotos(); track v.key) {
+                                  <section class="bi-card" [attr.data-field]="v.key">
+                                    <h4 class="bi-head"><span class="bi-ic bi-teal"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'selfie' }" /></span>{{ v.label }}</h4>
+                                    <div class="bi-body">
                                       <div class="bi-tiles">
-                                        @for (p of selfies(); track $index) {
-                                          <ng-container *ngTemplateOutlet="tile; context: { $implicit: p, alt: ('Unit representative selfie' | t: 'msme.assessment.basic.selfieAlt') }" />
+                                        @for (u of v.photoUrls; track u) {
+                                          <figure class="bi-tile">
+                                            <div class="bi-tile-im">
+                                              <img [src]="u" [alt]="v.label" />
+                                              <button type="button" class="btn btn-primary" (click)="preview.set(u)">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
+                                            </div>
+                                          </figure>
                                         }
                                       </div>
-                                    } @else {
-                                      <div class="bi-empty">-</div>
-                                    }
-                                  </div>
-                                </section>
+                                    </div>
+                                  </section>
+                                }
                                 <section class="bi-card" data-field="exterior">
                                   <h4 class="bi-head"><span class="bi-ic bi-teal"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'camera' }" /></span>{{ 'Site Exterior Photos' | t: 'msme.assessment.basic.exteriorLabel' }}</h4>
                                   <div class="bi-body">
@@ -162,6 +183,16 @@
                                   <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: joined(answers()['MonthlyUtilizationValue'], answers()['MonthlyUtilizationUnits']) }" /></div>
                                 </section>
                               </div>
+                              @if (extraOthers().length) {
+                                <div class="bi-grid bi-g3">
+                                  @for (v of extraOthers(); track v.key) {
+                                    <section class="bi-card" [attr.data-field]="v.key">
+                                      <h4 class="bi-head"><span class="bi-ic bi-blue"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'form' }" /></span>{{ v.label }}</h4>
+                                      <div class="bi-body"><ng-container *ngTemplateOutlet="answer; context: { $implicit: v.text }" /></div>
+                                    </section>
+                                  }
+                                </div>
+                              }
                             </div>
                           }
 
@@ -698,7 +729,8 @@
         @if (gi >= 0) {
           @let g = gallery()[gi];
           <div class="bi-mf">
-            <span>{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: g.timeStamp } }}<br />{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: g.createdDate } }}</span>
+            <!-- A photo of the Admin's own field has no times. -->
+            <span>@if (g.timeStamp || g.createdDate) {{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: g.timeStamp } }}<br />{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: g.createdDate } }}}</span>
             @if (many) {
               <span class="bi-strip">
                 @for (x of gallery(); track $index) {

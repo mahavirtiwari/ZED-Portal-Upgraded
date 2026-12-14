@@ -5,7 +5,7 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { CertificationApi, CertificationData } from '../certification/certification.api';
-import { AssessmentApi, AssessmentReport, NcHelpReport, NcHelpRequirement, NcHelpTemplate, NonConformanceReport, Row, assessmentType } from './assessment.api';
+import { AppFormValue, AssessmentApi, AssessmentReport, NcHelpReport, NcHelpRequirement, NcHelpTemplate, NonConformanceReport, Row, assessmentType } from './assessment.api';
 import { FileItem, NcRequirementView, NcSectionView, SectionView, basicInfoSections, nonConformanceRounds, photosOfType } from './assessment-view';
 import { ParameterNav } from '../shared/parameter-status';
 import { ThreadMessage, hasContent, message } from '../shared/nc-thread';
@@ -84,11 +84,17 @@ export class AssessmentReportView {
   protected readonly answers = computed<Row>(() => this.basic()?.assessment ?? {});
 
   protected readonly selfies = computed(() => photosOfType(this.basic()?.photos ?? [], 'Selfie'));
+  /** 2026-12-14 (the user: "Selfie is missing"): answers to the Admin's own fields (an "MSME Selfie" photo field and the like). */
+  protected readonly extra = signal<AppFormValue[]>([]);
+  protected readonly extraPhotos = computed(() => this.extra().filter((v) => v.type === 'photo'));
+  protected readonly extraOthers = computed(() => this.extra().filter((v) => v.type !== 'photo'));
   protected readonly exteriorPhotos = computed(() => photosOfType(this.basic()?.photos ?? [], 'SiteExteriorPhotos'));
   /** 2026-12-14 (design v2): the Basic Information photos the preview moves between (selfie, then site exterior). */
-  protected readonly gallery = computed(() => [...this.selfies(), ...this.exteriorPhotos()]
-    .filter((p) => !!p['FileUrl'])
-    .map((p) => ({ url: this.value(p['FileUrl']), timeStamp: p['TimeStamp'], createdDate: p['CreatedDate'] })));
+  protected readonly gallery = computed(() => [
+    ...this.selfies().filter((p) => !!p['FileUrl']).map((p) => ({ url: this.value(p['FileUrl']), timeStamp: p['TimeStamp'], createdDate: p['CreatedDate'] })),
+    ...this.extraPhotos().flatMap((v) => v.photoUrls.map((url) => ({ url, timeStamp: null as unknown, createdDate: null as unknown }))),
+    ...this.exteriorPhotos().filter((p) => !!p['FileUrl']).map((p) => ({ url: this.value(p['FileUrl']), timeStamp: p['TimeStamp'], createdDate: p['CreatedDate'] })),
+  ]);
   /** The previewed picture's place in the gallery; -1 for a picture from elsewhere (product, NC replies). */
   protected readonly previewIndex = computed(() => this.gallery().findIndex((g) => g.url === this.preview()));
   protected readonly sections = computed(() => (this.basic() ? basicInfoSections(this.basic()!) : []));
@@ -253,9 +259,13 @@ export class AssessmentReportView {
       // 2026-12-14: the Basic information page has no facts strip, so it does not ask for it.
       const unit = mode === 'basic-info' ? Promise.resolve(null) : firstValueFrom(this.certifications.get(type)).catch(() => null);
       if (mode === 'basic-info') {
+        // The Admin's own fields are an extra: the page works without them.
+        const extra = firstValueFrom(this.api.appFormValues(type)).catch(() => [] as AppFormValue[]);
         const report = await firstValueFrom(this.api.basicInfo(type));
         if (request !== this.request) return;
         this.basic.set(report);
+        this.extra.set(await extra);
+        if (request !== this.request) return;
       } else {
         // The help is an extra: the page works without it (Bronze has none, no NC rounds).
         const help = /^bronze/i.test(type) ? Promise.resolve(null) : firstValueFrom(this.api.ncHelp(type)).catch(() => null);

@@ -123,6 +123,11 @@ export class AssessmentApi {
     return this.http.get<AssessmentReport>(`/api/msme/assessment/${encodeURIComponent(certification)}/basic-info`);
   }
 
+  /** 2026-12-14: the unit's answers to the Admin's own fields of the ZED MSME app's Basic Information (photos as addresses). */
+  appFormValues(certification: string): Observable<AppFormValue[]> {
+    return this.http.get<AppFormValue[]>(`/api/msme/assessment/${encodeURIComponent(certification)}/app-form-values`);
+  }
+
   nonConformances(certification: string): Observable<NonConformanceReport> {
     return this.http.get<NonConformanceReport>(`/api/msme/assessment/${encodeURIComponent(certification)}/non-conformances`);
   }
@@ -135,4 +140,13 @@ export class AssessmentApi {
   ncSampleUrl(certification: string, template: NcHelpTemplate): string {
     return `/api/msme/assessment/${encodeURIComponent(certification)}/nc-help/samples/${encodeURIComponent(String(template.id))}`;
   }
+}
+
+/** An answer to a field the Admin added to the ZED MSME app's Basic Information (Admin → App Forms). */
+export interface AppFormValue {
+  key: string;
+  label: string;
+  type: string;
+  text: string;
+  photoUrls: string[];
 }

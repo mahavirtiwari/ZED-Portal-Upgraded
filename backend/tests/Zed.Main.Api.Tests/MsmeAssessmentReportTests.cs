@@ -386,4 +386,35 @@ public sealed class MsmeAssessmentReportTests : IDisposable
         Assert.Null(AssessmentFileLinks.Servable($"//evil/mobileapi/Photos/{Me}/a.jpg", Me));
         Assert.Null(AssessmentFileLinks.Servable(null, Me));
     }
+
+    /// <summary>
+    /// 2026-12-14 (the user: "Selfie is missing", a photo field the Admin added to the ZED MSME app's Basic Information): the unit
+    /// reads its own answers to the Admin's fields, photos included; a photo that is not one of its answers is not served.
+    /// </summary>
+    [Fact]
+    public async Task The_unit_sees_its_answers_to_the_admins_own_fields_with_their_photos()
+    {
+        const string Form = Zed.Core.Forms.AppFormCatalogue.MsmeBasicInfo;
+        _host.Sql.Queries[Zed.Core.Forms.SqlAppFormStore.FieldsSql] = args => FakeSql.Arg(args, "FormKey") == Form
+            ? [new Zed.Core.Forms.AppFormFieldRow(Form, "cf_msme_selfie_2", true, "MSME Selfie", null, "photo", true, true, 5, "basic", null, "ADMIN1", null),
+               new Zed.Core.Forms.AppFormFieldRow(Form, "cf_note", true, "Note", null, "text", false, true, 200, "basic", null, "ADMIN1", null)]
+            : [];
+        _host.Sql.Queries[Zed.Core.Forms.SqlAppFormStore.ValuesSql] = args => FakeSql.Arg(args, "ZedId") == Me
+            ? [new Zed.Core.Forms.AppFormValueRow(Form, Me, "Bronze", "cf_note", "Exports soon", Me, null),
+               new Zed.Core.Forms.AppFormValueRow(Form, Me, "Bronze", "cf_msme_selfie_2", "[\"P1\"]", Me, null)]
+            : [];
+        WriteFile($"mobileapi/Photos/{Me}/Bronze/BasicInfo/P1.jpg", "jpeg");
+        WriteFile($"mobileapi/Photos/{Me}/Bronze/BasicInfo/P2.jpg", "jpeg");
+        var client = await SignInAsync();
+
+        var values = (await client.GetFromJsonAsync<List<Zed.Portal.Features.Msme.MsmeAppFormValuesController.Value>>("/api/msme/assessment/Bronze/app-form-values"))!;
+        Assert.Equal([("cf_msme_selfie_2", "MSME Selfie", "photo"), ("cf_note", "Note", "text")], values.Select(v => (v.Key, v.Label, v.Type)));
+        Assert.Equal("Exports soon", values[1].Text);
+        var url = Assert.Single(values[0].PhotoUrls);
+        Assert.Equal("/api/msme/assessment/Bronze/app-form-values/photos/P1", url);
+        Assert.Equal("jpeg", await client.GetStringAsync(url));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/msme/assessment/Bronze/app-form-values/photos/P2")).StatusCode);
+        Assert.Empty((await (await SignInAsync(Other)).GetFromJsonAsync<List<Zed.Portal.Features.Msme.MsmeAppFormValuesController.Value>>("/api/msme/assessment/Bronze/app-form-values"))!);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/msme/assessment/Platinum/app-form-values")).StatusCode);
+    }
 }

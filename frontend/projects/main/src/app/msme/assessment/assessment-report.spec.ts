@@ -87,13 +87,15 @@ describe('Assessment pages (MSME, read-only)', () => {
     for (const r of http.match(`/api/msme/assessment/${cert}/nc-help`)) r.flush(help ?? { certification: cert, ncCount: 0, requirements: [] });
   }
 
-  async function open<T>(page: Type<T>, route: string, api: string, body: object, cert: string, help?: NcHelpReport) {
+  async function open<T>(page: Type<T>, route: string, api: string, body: object, cert: string, help?: NcHelpReport, extra: object[] = []) {
     const fixture = TestBed.createComponent(page);
     fixture.componentRef.setInput('certification', route);
     await settle(fixture);
     const req = http.expectOne(api);
     expect(req.request.method).toBe('GET');
     flushHelp(cert, help);
+    // 2026-12-14: the answers to the Admin's own Basic Information fields.
+    for (const r of http.match(`/api/msme/assessment/${cert}/app-form-values`)) r.flush(extra);
     req.flush(body);
     // 2026-12-14: the Basic information page has no facts strip and does not ask for the unit.
     if (api.endsWith('/basic-info')) http.expectNone(`/api/msme/certifications/${cert}`);
@@ -155,6 +157,24 @@ describe('Assessment pages (MSME, read-only)', () => {
     // A product picture is not one of the page's photos: no arrows.
     expect(el.querySelector('.preview-modal .bi-nav')).toBeNull();
     expectReadOnly(el);
+  });
+
+  it('basic information: the Admin\'s own fields (an "MSME Selfie" photo field) as cards; no old selfie card without a photo', async () => {
+    const data = assessment();
+    data.photos = data.photos.filter((p) => p['PhotoType'] !== 'Selfie');
+    const extra = [
+      { key: 'cf_msme_selfie_2', label: 'MSME Selfie', type: 'photo', text: 'P1', photoUrls: ['/api/msme/assessment/Bronze/app-form-values/photos/P1'] },
+      { key: 'cf_note', label: 'Note', type: 'text', text: 'Exports soon', photoUrls: [] },
+    ];
+    const { fixture, el } = await open(BasicInfoPage, 'Bronze', '/api/msme/assessment/Bronze/basic-info', data, 'Bronze', undefined, extra);
+    expect(el.querySelector('.bi-card[data-field="selfie"]')).toBeNull();
+    const selfie = el.querySelector<HTMLElement>('.bi-card[data-field="cf_msme_selfie_2"]')!;
+    expect(selfie.querySelector('.bi-head')!.textContent!.trim()).toBe('MSME Selfie');
+    expect(selfie.querySelector('img')!.getAttribute('src')).toBe('/api/msme/assessment/Bronze/app-form-values/photos/P1');
+    expect(el.querySelector('.bi-card[data-field="cf_note"] .bi-val')!.textContent!.trim()).toBe('Exports soon');
+    selfie.querySelector<HTMLButtonElement>('.btn')!.click();
+    await settle(fixture);
+    expect(el.querySelector('.bi-mf')!.textContent).not.toContain('captured at');
   });
 
   it('basic information: the preview moves between the selfie and site exterior photos, Esc closes it', async () => {
