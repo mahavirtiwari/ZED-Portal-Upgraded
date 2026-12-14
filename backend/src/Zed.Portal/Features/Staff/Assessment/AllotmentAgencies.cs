@@ -56,6 +56,9 @@ internal static class AllotmentAgencies
         // reject it in time), in the Master Admin's list as in the automatic re-allotment.
         if (AgencyAcceptance.Supported(host.System))
             disabled.UnionWith(await AgencyAcceptance.LapsedAgenciesAsync(db, zedId, level, log, ct));
+        // 2026-12-14 (the user: the agency that rejected the case was still in the Master Admin's Re-allot list): never an agency that
+        // rejected the unit's level, as the automatic re-allotment after a rejection (RejectedAgencies, migrations 0103 / 0122).
+        disabled.UnionWith(await AgencyRejections.RejectedAgenciesAsync(db, zedId, level, log, ct));
         // 2026-11-18 (expenditure monitoring): each agency's PO for the level; a used-up PO stops its allotment (main, Consultancy).
         var (poRows, poFailed) = await Expenditure.PoLimits.ReadStatusAsync(db, host, null, level, log, ct);
         var po = poRows.ToDictionary(s => s.PartyId, StringComparer.OrdinalIgnoreCase);

@@ -80,6 +80,26 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
 
     private sealed record TextRow(string? RejectedAgencies);
 
+    /// <summary>
+    /// 2026-12-14 (the user: an agency that rejected the case was still offered on the Master Admin's Re-allot): the agencies that
+    /// rejected the unit's level (its latest row; on Consultancy the latest milestone's), empty when unreadable (before 0103 / 0122).
+    /// </summary>
+    public static async Task<HashSet<string>> RejectedAgenciesAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var text = (await db.QuerySqlAsync<TextRow>(RejectedSql,
+                new { ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50), Milestone = (int?)null }, ct)).FirstOrDefault()?.RejectedAgencies;
+            foreach (var a in (text ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)) set.Add(a);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Agencies that rejected {ZedId} {Level} not readable (is migration 0103 / 0122 applied?)", zedId, level);
+        }
+        return set;
+    }
+
     private sealed record LastRow(string? AgencyId);
 
     public Task<IReadOnlyList<RejectionReason>> ReasonsAsync(CancellationToken ct) => RejectionReasons.LoadAsync(settings, ct, host.System);

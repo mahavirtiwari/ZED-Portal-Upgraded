@@ -182,6 +182,17 @@ public sealed class AgencyAcceptanceTests : IDisposable
         Assert.Equal("ZEDMSME000001", FakeSql.Arg(Calls(AgencyAcceptance.LapsedAgenciesSql).First().Args, "ZedId"));
     }
 
+    [Fact]
+    public async Task An_agency_that_rejected_the_unit_is_not_offered_it_again()
+    {
+        _host.Sql.Queries[AgencyRejections.RejectedSql] = _ => [new { RejectedAgencies = "AGENCY1, AGENCYX" }];
+        var client = await DaTestUsers.SignInAsync(_host, "MADMIN");
+        var agencies = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/allot/agencies?zedId=ZEDMSME000001&certification=Bronze");
+        Assert.DoesNotContain("AGENCY1", agencies.EnumerateArray().Select(a => a.GetProperty("userId").GetString()));
+        Assert.Contains("AGENCY3", agencies.EnumerateArray().Select(a => a.GetProperty("userId").GetString()));
+        Assert.Equal("ZEDMSME000001", FakeSql.Arg(Calls(AgencyRejections.RejectedSql).First().Args, "ZedId"));
+    }
+
     // ------------------------------------------------------------------ the Master Admin's list and Re-allot now
 
     [Fact]
