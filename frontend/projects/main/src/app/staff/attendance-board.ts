@@ -356,7 +356,7 @@ export class AttendanceBoard {
     const rows = this.rows() ?? [];
     const dateOf = this.dateOf();
     const people = this.board().people;
-    const isLead = (type: string) => !/co/i.test(type);
+    const isLead = (type: string) => !/^\s*co[-\s]?consultant/i.test(type);
     const nos = [...new Set([1, 2, 3, ...rows.map((r) => n(r, 'MileStoneNo')).filter((x) => x > 0)])].sort((a, b) => a - b);
     const ms = (no: number) => rows.filter((r) => n(r, 'MileStoneNo') === no);
     const milestones = nos.map((no) => {

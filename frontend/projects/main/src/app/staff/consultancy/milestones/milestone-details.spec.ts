@@ -529,6 +529,8 @@ describe('MilestoneDetailsPage', () => {
     await settle();
     expect([...el.querySelectorAll('[data-attendance-pair-time]')].map((x) => x.textContent!.trim())).toEqual(['6 h 40 m', '45 m']);
     expect([...el.querySelectorAll('[data-attendance-day-total]')].map((x) => x.textContent!.trim())).toEqual(['7 h 25 m']);
+    // "Consultant" is the lead, "CoConsultant" the co-consultant.
+    expect([...el.querySelectorAll('[data-attendance-role]')].map((x) => x.textContent!.trim())).toContain('Lead consultant');
   });
 
   it('shows the basic information by section and milestone', async () => {
@@ -610,9 +612,10 @@ describe('MilestoneDetailsPage', () => {
     expect(card.querySelector('[data-owner-name]')!.textContent!.trim()).toBe('R. Sharma');
     expect(card.querySelector('[data-owner-designation]')!.textContent!.trim()).toBe('Proprietor');
     expect(card.textContent).toContain('Milestone 3');
-    expect(card.textContent).toContain('Owner photograph');
+    expect(card.textContent).toContain('View photograph');
     expect(card.textContent).toContain('Dec 01, 2026 10:15 AM');
-    expect(card.textContent).toContain('58 seconds');
+    expect(card.querySelector('[data-owner-length]')!.textContent!.trim()).toBe('58 s');
+    expect(card.textContent).toContain('28.61000, 77.20000');
   });
 
   it('shows the owner video empty state while nothing has been sent', async () => {
@@ -620,7 +623,11 @@ describe('MilestoneDetailsPage', () => {
     await tab('Owner video bytes');
     expect(el.querySelector('[data-owner-video]')).toBeNull();
     expect(el.querySelector('.tab-pane video')).toBeNull();
-    expect(el.querySelector('.tab-pane .ms-empty')!.textContent!.trim()).toBe('No owner video yet.');
+    const empty = el.querySelector('[data-owner-video-empty]')!;
+    expect(empty.querySelector('.ms-empty')!.textContent).toContain('No owner video yet.');
+    // Where the unit is: milestone 1 in progress, milestone 3 brings the owner video.
+    expect(empty.querySelector('[data-owner-step="1"]')!.classList).toContain('now');
+    expect(empty.querySelector('[data-owner-step="3"]')!.textContent).toContain('owner video');
   });
 
   it('lays the tabs out as an even bar and keeps Observations out of it', async () => {

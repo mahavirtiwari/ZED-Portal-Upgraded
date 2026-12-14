@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12757,
+  "count": 12780,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -93576,18 +93576,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.consultantRemarkTitle",
-      "standard": "CONSULTANT REMARK",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.crumb.milestone",
       "standard": "Milestone {n}",
       "kind": "label",
@@ -93967,18 +93955,6 @@
       "key": "staff.milestoneDetails.loadingText",
       "standard": "Loading…",
       "kind": "note",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.location.mapLink",
-      "standard": "Click here to view map",
-      "kind": "button",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -94538,32 +94514,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.ownerVideo.designationLabel",
-      "standard": "Designation",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.ownerVideo.durationText",
-      "standard": "{seconds} seconds",
-      "kind": "note",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "seconds"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.ownerVideo.empty",
       "standard": "No owner video yet.",
       "kind": "note",
@@ -94572,67 +94522,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.ownerVideo.nameLabel",
-      "standard": "Name",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.ownerVideo.photoLabel",
-      "standard": "Owner photograph",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.ownerVideo.recordedLabel",
-      "standard": "Recorded",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.ownerVideo.title",
-      "standard": "Owner video bytes",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.ownerVideo.videoLabel",
-      "standard": "Video",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
@@ -94979,20 +94869,6 @@
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.photo.capturedNote",
-      "standard": "Captured at {time}",
-      "kind": "note",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "time"
-      ],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
@@ -95426,125 +95302,259 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.attendanceTitle",
-      "standard": "Attendance Record",
+      "key": "staff.milestoneOwnerVideo.emptyText",
+      "standard": "The lead consultant records a short video of the owner of the unit in the ZED Consultant app during the milestone 3 visit, before the closing meeting.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.emptyTitle",
+      "standard": "The owner video byte is recorded at milestone 3",
       "kind": "heading",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.dateTitle",
-      "standard": "Training Date",
-      "kind": "heading",
+      "key": "staff.milestoneOwnerVideo.fromUnit",
+      "standard": "{distance} from the unit",
+      "kind": "note",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [
+        "distance"
+      ],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.dateUpperTitle",
-      "standard": "TRAINING DATE",
-      "kind": "heading",
+      "key": "staff.milestoneOwnerVideo.inProgress",
+      "standard": "in progress",
+      "kind": "text",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.editAria",
-      "standard": "Edit consultant remark",
-      "kind": "tooltip",
+      "key": "staff.milestoneOwnerVideo.length",
+      "standard": "Length",
+      "kind": "text",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.editButton",
-      "standard": "Edit",
+      "key": "staff.milestoneOwnerVideo.map",
+      "standard": "View on map",
       "kind": "button",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.handholdingTitle",
-      "standard": "Milestone {n} - TRAINING ON HANDHOLDING IMPLEMENTATION PLAN",
-      "kind": "heading",
+      "key": "staff.milestoneOwnerVideo.milestone",
+      "standard": "Milestone {n}",
+      "kind": "text",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [
         "n"
       ],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.photoAlt",
-      "standard": "Training photo",
+      "key": "staff.milestoneOwnerVideo.noLocation",
+      "standard": "Location not recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.noPhoto",
+      "standard": "No photograph",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.noVideo",
+      "standard": "The video has not arrived yet.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.owner",
+      "standard": "Owner",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.ownerVideoStep",
+      "standard": "owner video",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.photo",
+      "standard": "Owner photograph",
       "kind": "tooltip",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.topicTitle",
-      "standard": "Training Topic",
-      "kind": "heading",
+      "key": "staff.milestoneOwnerVideo.recorded",
+      "standard": "Recorded",
+      "kind": "text",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.topicUpperTitle",
-      "standard": "TRAINING TOPIC",
-      "kind": "heading",
+      "key": "staff.milestoneOwnerVideo.recordedOn",
+      "standard": "Recorded on",
+      "kind": "text",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
-      "key": "staff.milestoneDetails.training.zedTitle",
-      "standard": "TRAINING ON ZED",
+      "key": "staff.milestoneOwnerVideo.title",
+      "standard": "Owner video byte",
       "kind": "heading",
       "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.viewPhoto",
+      "standard": "View photograph",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.where",
+      "standard": "Where recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.willOwner",
+      "standard": "the owner photograph, name and designation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.willVideo",
+      "standard": "Will show: the video",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneOwnerVideo.willWhen",
+      "standard": "when and where it was recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneOwnerVideo",
+      "pageName": "Milestone owner video",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-owner-video.ts"
       ]
     },
     {
@@ -95980,6 +95990,274 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-site-tour.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.co",
+      "standard": "Co-consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.count",
+      "standard": "{count} trainings recorded",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.countOne",
+      "standard": "1 training recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.edit",
+      "standard": "Edit remark",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.empty",
+      "standard": "No training recorded yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.heldOn",
+      "standard": "Held on",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.lead",
+      "standard": "Lead consultant",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.listAria",
+      "standard": "Trainings",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.milestone",
+      "standard": "Milestone {n}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.noFile",
+      "standard": "Photo not available",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.noPhoto",
+      "standard": "No training photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.noSheet",
+      "standard": "No attendance sheet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.photo",
+      "standard": "Training photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.planLong",
+      "standard": "Training on handholding implementation plan",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.planTitle",
+      "standard": "Handholding implementation plan",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.recorded",
+      "standard": "Recorded in app",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.remark",
+      "standard": "Consultant remark",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.sheet",
+      "standard": "Attendance sheet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.switchAria",
+      "standard": "Milestone",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.time",
+      "standard": "Time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.topic",
+      "standard": "Topic",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneTrainings.zedTitle",
+      "standard": "Training on ZED",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneTrainings",
+      "pageName": "Milestone trainings",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-trainings.ts"
       ]
     },
     {

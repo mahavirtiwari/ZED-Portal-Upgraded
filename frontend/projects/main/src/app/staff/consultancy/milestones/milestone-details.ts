@@ -32,6 +32,8 @@ import { oneVisitRange } from '../../site-assessment/site-assessment.api';
 import { QoSection, QoTarget } from '../../quality/quality.api';
 import { TextPipe, t } from '../../../content/page-text';
 import { NewTab } from '../../new-tab';
+import { MilestoneTrainings } from './milestone-trainings';
+import { MilestoneOwnerVideoTab } from './milestone-owner-video';
 import { MilestoneSiteTour } from './milestone-site-tour';
 import { paramNo } from '../../../msme/shared/parameter-number';
 import { PhotoMeta, PhotoName } from '../../photo-caption';
@@ -250,7 +252,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'meetingRemarks' | 
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, MilestoneTrainings, MilestoneOwnerVideoTab, PhotoName, PhotoMeta, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
@@ -737,6 +739,12 @@ export class MilestoneDetailsPage {
   protected canAddBullet(r: Row): boolean {
     return r['Editable'] === true && !!this.perms()?.canEditBullets;
   }
+
+  /** The training whose remark is being edited (its Id), for the Trainings tab. */
+  protected readonly editingTrainingId = computed(() => {
+    const e = this.editing();
+    return e?.kind === 'training' ? e.id : null;
+  });
 
   protected isEditing(e: Editing): boolean {
     const cur = this.editing();

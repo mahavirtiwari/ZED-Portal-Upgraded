@@ -296,13 +296,10 @@
       <!-- ================================================= trainings -->
       @if (tab() === 8) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <ng-container [ngTemplateOutlet]="training"
-                        [ngTemplateOutletContext]="{ $implicit: d.zedTrainings[0] ?? {}, photos: d.zedTrainingPhotos, upper: true, title: ('TRAINING ON ZED' | t: 'staff.milestoneDetails.training.zedTitle') }" />
-
-          @for (hht of d.handholdingTrainings; track $index) {
-            <ng-container [ngTemplateOutlet]="training"
-                          [ngTemplateOutletContext]="{ $implicit: hht, photos: trainingPhotos(d.handholdingTrainingPhotos, hht), upper: false, title: ('Milestone {n} - TRAINING ON HANDHOLDING IMPLEMENTATION PLAN' | t: 'staff.milestoneDetails.training.handholdingTitle' : { n: t(hht, 'NcCount') }) }" />
-          }
+          <!-- 2026-12-14 (the user chose option A): the milestone's trainings listed on the left, the chosen one on the right. -->
+          <zed-milestone-trainings [zed]="d.zedTrainings" [zedPhotos]="d.zedTrainingPhotos" [plan]="d.handholdingTrainings" [planPhotos]="d.handholdingTrainingPhotos"
+                                   [milestone]="d.milestone" [unit]="unitPoint()" [editor]="editor" [editingId]="editingTrainingId()"
+                                   (openImage)="openImage($event)" (edit)="startEdit({ kind: 'training', id: $event['Id'] }, $event['Remarks'])" />
         </div>
       }
 
@@ -491,51 +488,8 @@
       <!-- ================================================= owner video bytes (milestone 3, migration 0123) -->
       @if (tab() === 11) {
         <div class="tab-pane fade show active" role="tabpanel">
-          @if (d.ownerVideo; as ov) {
-            <section class="uv-card" aria-labelledby="msOwnerTitle" data-owner-video>
-              <div class="uv-card-head">
-                <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 10l6-3v10l-6-3" /></svg></span>
-                <h4 id="msOwnerTitle">{{ 'Owner video bytes' | t: 'staff.milestoneDetails.ownerVideo.title' }}</h4>
-                <span class="uv-chip info">{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: 3 } }}</span>
-              </div>
-              <div class="ms-body">
-                <div class="meeting">
-                  <div>
-                    <p class="ms-label">{{ 'Video' | t: 'staff.milestoneDetails.ownerVideo.videoLabel' }}</p>
-                    @if (ov.videoUrl) {
-                      <video class="ms-video" controls preload="metadata" playsinline [src]="ov.videoUrl"></video>
-                    } @else {
-                      <span class="muted">{{ 'No owner video yet.' | t: 'staff.milestoneDetails.ownerVideo.empty' }}</span>
-                    }
-                  </div>
-                  <div>
-                    <p class="ms-label">{{ 'Owner photograph' | t: 'staff.milestoneDetails.ownerVideo.photoLabel' }}</p>
-                    @if (ov.photoUrl) {
-                      <button type="button" class="ms-thumb ms-owner" [attr.aria-label]="'View' | t: 'staff.milestoneDetails.photo.viewButton'" (click)="openImage(ov.photoUrl)"><img [src]="ov.photoUrl" [alt]="'Owner photograph' | t: 'staff.milestoneDetails.ownerVideo.photoLabel'" /></button>
-                    } @else {
-                      <span class="muted">{{ 'No Documents Uploaded' | t: 'staff.milestoneDetails.photo.empty' }}</span>
-                    }
-                  </div>
-                </div>
-                <dl class="uv-facts ms-facts">
-                  <div class="fact"><dt>{{ 'Name' | t: 'staff.milestoneDetails.ownerVideo.nameLabel' }}</dt><dd data-owner-name>{{ ov.name || '—' }}</dd></div>
-                  <div class="fact"><dt>{{ 'Designation' | t: 'staff.milestoneDetails.ownerVideo.designationLabel' }}</dt><dd data-owner-designation>{{ ov.designation || '—' }}</dd></div>
-                  <div class="fact">
-                    <dt>{{ 'Recorded' | t: 'staff.milestoneDetails.ownerVideo.recordedLabel' }}</dt>
-                    <dd>
-                      {{ ov.recordedAt || '—' }}
-                      @if (ov.durationSeconds) { <small class="muted d-block">{{ '{seconds} seconds' | t: 'staff.milestoneDetails.ownerVideo.durationText' : { seconds: ov.durationSeconds } }}</small> }
-                      @if (mapUrl(ov.latitude ?? '', ov.longitude ?? ''); as href) {
-                        <a class="d-block" [href]="href" target="_blank" rel="noopener">{{ 'Click here to view map' | t: 'staff.milestoneDetails.location.mapLink' }}</a>
-                      }
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            </section>
-          } @else {
-            <p class="ms-empty">{{ 'No owner video yet.' | t: 'staff.milestoneDetails.ownerVideo.empty' }}</p>
-          }
+          <!-- 2026-12-14 (the user, approved design): the video large, the owner and the recording beside it; before milestone 3, what comes. -->
+          <zed-milestone-owner-video [video]="d.ownerVideo" [milestone]="d.milestone" [unit]="unitPoint()" (openImage)="openImage($event)" />
         </div>
       }
 
@@ -763,50 +717,6 @@
 </ng-template>
 
 <!-- A training: photos, topic, date, attendance sheet, the consultant's remark. -->
-<ng-template #training let-tr let-photos="photos" let-upper="upper" let-title="title">
-  <section class="uv-card" [attr.aria-label]="title">
-    <div class="uv-card-head">
-      <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM7 9v5c0 2 2.5 3 5 3s5-1 5-3V9" /></svg></span>
-      <h4>{{ title }}</h4>
-      @if (!upper && t(tr, 'AssessorRank')) { <span class="uv-chip info">{{ t(tr, 'AssessorRank') }}</span> }
-    </div>
-    <div class="ms-body">
-      <div class="ms-photos">
-        @for (pp of named($any(photos), 'Training Photo'); track $index) {
-          @if (pp.url) {
-            <button type="button" class="ms-thumb" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Training photo' | t: 'staff.milestoneDetails.training.photoAlt'" /></button>
-          }
-        }
-      </div>
-      <dl class="uv-facts ms-facts">
-        <div class="fact"><dt>{{ upper ? ('TRAINING TOPIC' | t: 'staff.milestoneDetails.training.topicUpperTitle') : ('Training Topic' | t: 'staff.milestoneDetails.training.topicTitle') }}</dt><dd>{{ t(tr, 'TrainingTopic') || '—' }}</dd></div>
-        <div class="fact"><dt>{{ upper ? ('TRAINING DATE' | t: 'staff.milestoneDetails.training.dateUpperTitle') : ('Training Date' | t: 'staff.milestoneDetails.training.dateTitle') }}</dt><dd>{{ shortDate(t(tr, 'CreatedDate')) || '—' }}</dd></div>
-        @for (pp of named($any(photos), 'Attendance Sheet'); track $index) {
-          <div class="fact span-2">
-            <dt>{{ 'Attendance Record' | t: 'staff.milestoneDetails.training.attendanceTitle' }}</dt>
-            <dd class="ms-att">
-              @if (pp.url) {
-                <button type="button" class="ms-thumb ms-thumb-sm" (click)="openImage(pp.url)"><img [src]="pp.url" alt="" /></button>
-              }
-              <span class="muted">{{ 'Captured at {time}' | t: 'staff.milestoneDetails.photo.capturedNote' : { time: pp.createdDate } }}</span>
-              <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!pp.url" (click)="openImage(pp.url)">{{ 'View' | t: 'staff.milestoneDetails.photo.viewButton' }}</button>
-            </dd>
-          </div>
-        }
-      </dl>
-      <p class="ms-label">{{ 'CONSULTANT REMARK' | t: 'staff.milestoneDetails.consultantRemarkTitle' }}</p>
-      @if (tr['Id'] !== undefined && isEditing({ kind: 'training', id: tr['Id'] })) {
-        <ng-container [ngTemplateOutlet]="editor" />
-      } @else {
-        <div class="value-box">{{ t(tr, 'Remarks') }}</div>
-        @if (tr['Editable'] === true) {
-          <input type="button" [value]="'Edit' | t: 'staff.milestoneDetails.training.editButton'" class="btn btn-outline-primary btn-sm mt-2" [attr.aria-label]="'Edit consultant remark' | t: 'staff.milestoneDetails.training.editAria'" (click)="startEdit({ kind: 'training', id: tr['Id'] }, tr['Remarks'])" />
-        }
-      }
-    </div>
-  </section>
-</ng-template>
-
 <ng-template #editor>
   <div class="editor">
     <textarea class="form-control" maxlength="2000" [attr.aria-label]="'Text' | t: 'staff.milestoneDetails.editor.textAria'" [ngModel]="draft()" (ngModelChange)="draft.set($event)"></textarea>
