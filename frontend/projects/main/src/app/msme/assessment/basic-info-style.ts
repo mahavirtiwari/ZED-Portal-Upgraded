@@ -33,9 +33,12 @@ import { Component, ViewEncapsulation } from '@angular/core';
     .bi-yes { background: #e3f4e8; color: #1f7a41; } .bi-no { background: #fde4e1; color: #a3271b; }
     .bi-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
     .bi-tile { margin: 0; border: 1px solid #dbe6e7; border-radius: 10px; overflow: hidden; }
-    .bi-tile-im { position: relative; aspect-ratio: 4 / 3; background: #eef3f3; }
-    .bi-tile-im img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .bi-tile-im .btn, .bi-shot .btn { position: absolute; right: 8px; bottom: 8px; padding: 3px 12px; font-size: 12px; }
+    /* 2026-12-14 (the user, zedv3 product pop-up: a tall phone photo stretched its box and the View button): the picture is laid
+       over its 4:3 box (absolute), so a large photo can no longer grow the box; View keeps its own size in the corner. */
+    .bi-tile-im { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #eef3f3; }
+    .bi-tile-im img, .bi-shot img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+    .bi-tile-im .btn, .bi-shot .btn { position: absolute; inset: auto 8px 8px auto; width: auto; height: auto; place-self: end; z-index: 1;
+      padding: 3px 12px; font-size: 12px; line-height: 1.5; }
     .bi-tile figcaption { padding: 7px 9px; font-size: 12px; line-height: 17px; color: #4d6467; overflow-wrap: anywhere; }
     .bi-list { display: flex; flex-direction: column; gap: 8px; }
     .bi-item { display: flex; align-items: center; gap: 12px; border: 1px solid #e2eaeb; border-radius: 10px; padding: 8px 10px; }
@@ -66,8 +69,7 @@ export class BasicInfoStyle {}
       background: rgba(255, 255, 255, .16); color: #fff; }
     .bi-modal .modal-body > .bi-card { margin-bottom: 12px; }
     .bi-modal .bi-grid { margin-bottom: 0; }
-    .bi-shot { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; background: #eef3f3; }
-    .bi-shot img { width: 100%; height: 100%; object-fit: cover; }
+    .bi-shot { position: relative; aspect-ratio: 4 / 3; overflow: hidden; display: grid; place-items: center; background: #eef3f3; }
     .bi-shot-pdf { background: #fdecea; color: #b8392f; }
     .bi-shot-pdf > .bi-svg { width: 44px; height: 44px; }
     .bi-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
