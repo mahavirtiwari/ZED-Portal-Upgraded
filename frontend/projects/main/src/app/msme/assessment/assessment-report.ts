@@ -64,6 +64,8 @@ export class AssessmentReportView {
   protected readonly loading = signal(false);
   /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
   protected readonly no = paramNo;
+  /** 2026-12-14 (the user): only the documents the unit uploaded (a generated time). */
+  protected readonly uploaded = (evidences: readonly Row[]) => evidences.filter((e) => !!e['GeneratedTime']);
   protected readonly error = signal('');
   protected readonly unit = signal<CertificationData | null>(null);
   protected readonly basic = signal<AssessmentReport | null>(null);

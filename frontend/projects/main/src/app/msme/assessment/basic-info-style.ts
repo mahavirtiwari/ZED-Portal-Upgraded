@@ -12,8 +12,22 @@ import { Component, ViewEncapsulation } from '@angular/core';
   styles: `
     .report-v2 .nav-tabs .nav-link { display: inline-flex; align-items: center; gap: 8px; }
     .report-v2 .nav-tabs .bi-svg { width: 16px; height: 16px; }
+    /* 2026-12-14 (the user approved option A): segmented tabs on a light strip, every tab at full strength, the chosen one dark
+       teal. The legacy ".zed-tabs" strip (teal bar, tabs faded to 40%) is outweighed by an id. */
+    .nav.nav-tabs.bi-seg:not(#zed-y) { display: flex; flex-wrap: wrap; gap: 6px; width: fit-content; max-width: 100%; margin: 0 0 16px; padding: 6px;
+      background: #eef5f5; border: 1px solid #d6e6e7; border-radius: 14px; }
+    .bi-seg .nav-item { margin: 0; }
+    .bi-seg .nav-link:not(#zed-y) { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 10px 18px; border: 0; border-radius: 10px;
+      background: transparent; color: #1f5c61; font-size: 14px; font-weight: 700; opacity: 1; box-shadow: none; text-transform: none; }
+    .bi-seg .nav-link:not(#zed-y):hover { background: #fff; color: #1f5c61; }
+    .bi-seg .nav-link.active:not(#zed-y) { background: #1f5c61; color: #fff; box-shadow: 0 2px 6px rgba(31, 92, 97, .25); }
+    .bi-seg .nav-link:not(#zed-y):focus-visible { outline: 2px solid #2a8a8c; outline-offset: 2px; }
+    .bi-seg .nav-link .bi-svg { width: 17px; height: 17px; }
+    .bi-seg .nav-link:not(#zed-y)::after, .bi-seg .nav-link:not(#zed-y)::before { content: none; display: none; }
     .bi-svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .bi-pane { padding: 0; }
+    .zp-cp.bi-cpn { grid-template-columns: 22px minmax(0, 1fr) auto; }
+    .zp-cp.bi-cpn > .zp-cp-no { margin-top: 1px; }
     .bi-grid { display: grid; gap: 12px; margin-bottom: 12px; }
     .bi-g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .bi-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

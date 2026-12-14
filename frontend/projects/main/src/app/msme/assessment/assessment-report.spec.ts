@@ -234,13 +234,14 @@ describe('Assessment pages (MSME, read-only)', () => {
     expect(text()).toContain('Has a quality policy');
     expect(text()).toContain('Written and displayed');
     expect(text()).toContain('Generated at May 2, 2024');
-    // Not generated yet, and a requirement without documents.
-    expect(text()).toContain('No Documents uploaded');
+    // A requirement without documents.
     expect(text()).toContain('No Documents necessary');
-    // 2026-12-14 (design v2): document rows; the one not generated yet has the red chip and no link.
+    // 2026-12-14 (the user: "show only those evidence that are uploaded"): the one not generated yet is not listed.
     const docs = Array.from(el.querySelectorAll<HTMLElement>('.bi-doc'));
-    expect(docs.map((d) => d.classList.contains('bi-doc-ok'))).toEqual([true, false]);
-    expect(docs[1].querySelector('.bi-chip.bi-no')!.textContent!.trim()).toBe('No Documents uploaded');
+    expect(docs.map((d) => d.classList.contains('bi-doc-ok'))).toEqual([true]);
+    expect(el.querySelector('.bi-chip.bi-no')).toBeNull();
+    // The checkpoints are numbered.
+    expect(Array.from(el.querySelectorAll('.zp-req')[0].querySelectorAll('.zp-cp-no')).map((n) => n.textContent!.trim())[0]).toBe('1');
     const view = Array.from(el.querySelectorAll<HTMLAnchorElement>('.bi-doc a'));
     expect(view.map((a) => a.getAttribute('href'))).toEqual([F('Bronze', 'da', 'Photos/Z/B/Evidences/E1.pdf')]);
     expect(view[0].target).toBe('_blank');

@@ -44,7 +44,7 @@
                 <div class="row">
                   <div class="col-sm-12">
                     <div class="panel-body">
-                      <ul class="nav nav-tabs" role="tablist">
+                      <ul class="nav nav-tabs bi-seg" role="tablist">
                         <li class="nav-item" role="presentation">
                           <button class="nav-link" [class.active]="basicTab() === 'basicInfo'" type="button" role="tab" [attr.aria-selected]="basicTab() === 'basicInfo'" (click)="basicTab.set('basicInfo')"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'form' }" />{{ 'Basic Information' | t: 'msme.assessment.basic.tab.basicInfo' }}</button>
                         </li>
@@ -227,7 +227,8 @@
                                             <div class="zp-block zp-checkpoints">
                                               <div class="zp-block-head">{{ 'Checkpoints' | t: 'msme.assessment.checkpoints.heading' }}</div>
                                               @for (o of r.options; track $index) {
-                                                <div class="zp-cp">
+                                                <div class="zp-cp bi-cpn">
+                                                  <span class="zp-cp-no">{{ $index + 1 }}</span>
                                                   <div class="zp-cp-text">
                                                     {{ o.option['OptionName'] }}
                                                     @if (o.subOptions.length) {
@@ -242,22 +243,22 @@
                                             </div>
                                             <div class="zp-block zp-evidences">
                                               <div class="zp-block-head">{{ 'Documents uploaded' | t: 'msme.assessment.evidence.heading' }}</div>
+                                              <!-- 2026-12-14 (the user: "show only those evidence that are uploaded"): the documents the unit sent. -->
+                                              @let sent = uploaded(r.evidences);
                                               @if (r.evidences.length === 0) {
                                                 <div class="zp-block-empty">{{ 'No Documents necessary' | t: 'msme.assessment.evidence.noneNeeded' }}</div>
+                                              } @else if (sent.length === 0) {
+                                                <div class="zp-block-empty">{{ 'No Documents uploaded' | t: 'msme.assessment.evidence.notUploadedChip' }}</div>
                                               } @else {
-                                                <!-- 2026-12-14 (design v2): each document a row: red "No Documents uploaded", or teal with its time and View PDF. -->
                                                 <div class="bi-docs">
-                                                  @for (e of r.evidences; track $index) {
-                                                    @let done = !!e['GeneratedTime'];
-                                                    <div class="bi-doc" [class.bi-doc-ok]="done">
-                                                      <span class="bi-doc-ic"><ng-container *ngTemplateOutlet="ico; context: { $implicit: done ? 'docOk' : 'doc' }" /></span>
+                                                  @for (e of sent; track $index) {
+                                                    <div class="bi-doc bi-doc-ok">
+                                                      <span class="bi-doc-ic"><ng-container *ngTemplateOutlet="ico; context: { $implicit: 'docOk' }" /></span>
                                                       <span class="bi-doc-text">
                                                         <b>{{ e['EvidenceName'] }}</b>
-                                                        @if (done) { <small>{{ 'Generated at {time}' | t: 'msme.assessment.evidence.generatedText' : { time: e['GeneratedTime'] } }}</small> }
+                                                        <small>{{ 'Generated at {time}' | t: 'msme.assessment.evidence.generatedText' : { time: e['GeneratedTime'] } }}</small>
                                                       </span>
-                                                      @if (!done) {
-                                                        <span class="bi-chip bi-no">{{ 'No Documents uploaded' | t: 'msme.assessment.evidence.notUploadedChip' }}</span>
-                                                      } @else if (e['FileUrl']) {
+                                                      @if (e['FileUrl']) {
                                                         <a class="btn btn-primary" [href]="e['FileUrl']" target="_blank" rel="noopener">{{ 'View PDF' | t: 'msme.assessment.viewPdfLink' }}</a>
                                                       }
                                                     </div>
@@ -446,7 +447,8 @@
                                             <div class="zp-block zp-checkpoints">
                                               <div class="zp-block-head">{{ 'Checkpoints' | t: 'msme.assessment.checkpoints.heading' }}</div>
                                               @for (o of req.options; track $index) {
-                                                <div class="zp-cp">
+                                                <div class="zp-cp bi-cpn">
+                                                  <span class="zp-cp-no">{{ $index + 1 }}</span>
                                                   <div class="zp-cp-text">
                                                     {{ o.option['OptionName'] }}
                                                     @if (o.subOptions.length) {
