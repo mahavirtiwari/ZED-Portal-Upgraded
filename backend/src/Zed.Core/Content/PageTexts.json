@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12752,
+  "count": 12747,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -95462,20 +95462,6 @@
       ]
     },
     {
-      "key": "staff.milestoneSiteTour.nav.m",
-      "standard": "M{n}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
       "key": "staff.milestoneSiteTour.nav.section",
       "standard": "Section",
       "kind": "text",
@@ -95591,61 +95577,6 @@
     {
       "key": "staff.milestoneSiteTour.remark",
       "standard": "Consultant remark",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneSiteTour.sum.met",
-      "standard": "{met} of {total} sections met",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [
-        "met",
-        "total"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneSiteTour.sum.notYet",
-      "standard": "Milestone {n} · not taken yet",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneSiteTour.sum.photos",
-      "standard": "photos at milestone {n}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneSiteTour.sum.sections",
-      "standard": "sections",
       "kind": "text",
       "portal": "staff",
       "page": "milestoneSiteTour",

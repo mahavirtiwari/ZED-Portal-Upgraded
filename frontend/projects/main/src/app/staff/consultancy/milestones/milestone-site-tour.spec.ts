@@ -40,19 +40,15 @@ describe('MilestoneSiteTour', () => {
       photo(4, 3, '1. Unit Entrance & Signage - board'),
       photo(9, 1, 'old app photo'),
     ]);
-    // The left panel: per section, milestone 1 and milestone 3 counts against the minimum.
+    // The left panel (2026-12-15, option B): number and name, a dot per section (green: the page's milestone has its minimum).
     const items = Array.from(el().querySelectorAll('.st-si')).map((c) => Array.from(c.children).map(text).join(' ').trim());
-    expect(items).toEqual([
-      '1 Unit Entrance & Signage 1/1 1/1',
-      '2 Raw Material Inward & Store 1/2 0/2',
-      '3 Production / Machine Shop 0/3 0/3',
-      '· Other photos 1 0',
-    ]);
-    expect(el().querySelector('[data-tour-chip="inward"] [data-tour-count="1"]')!.classList).toContain('short');
-    expect(el().querySelector('[data-tour-chip="production"] [data-tour-count="1"]')!.classList).toContain('none');
-    // The summary per milestone.
-    expect(text(el().querySelector('[data-tour-summary-milestone="1"]'))).toBe('3 photos at milestone 1 · 1 of 3 sections met');
-    expect(text(el().querySelector('[data-tour-summary-milestone="3"]'))).toBe('1 photos at milestone 3 · 1 of 3 sections met');
+    expect(items).toEqual(['1 Unit Entrance & Signage', '2 Raw Material Inward & Store', '3 Production / Machine Shop', '· Other photos']);
+    const dot = (k: string) => el().querySelector(`[data-tour-chip="${k}"] [data-tour-dot]`)?.getAttribute('data-tour-dot');
+    expect(['entrance', 'inward', 'production', '__other'].map(dot)).toEqual(['met', 'short', 'short', undefined]);
+    expect(el().querySelector('[data-tour-chip="inward"] [data-tour-dot]')!.getAttribute('title')).toBe('1 of min 2');
+    // No summary row, no M1 / M3 columns.
+    expect(el().querySelector('[data-tour-summary]')).toBeNull();
+    expect(el().querySelector('[data-tour-count]')).toBeNull();
     // One section at a time: the first opens, as Compare when both milestones have photos.
     expect(Array.from(el().querySelectorAll('[data-section]')).map((c) => c.getAttribute('data-section'))).toEqual(['entrance']);
     expect(card('entrance').querySelector('[data-tour-compare]')).not.toBeNull();
@@ -85,8 +81,9 @@ describe('MilestoneSiteTour', () => {
   it('says "not yet" before milestone 3 has photos, and has no Compare then', () => {
     render([photo(1, 1, '1. Unit Entrance & Signage - gate'), photo(2, 1, '2. Raw Material Inward & Store')]);
     expect(text(card('entrance').querySelector('.mst-seg'))).toBe('Milestone 1 · 1 Milestone 3 · not yet');
-    expect(text(el().querySelector('[data-tour-summary-milestone="3"]'))).toBe('Milestone 3 · not taken yet');
     view('3');
+    // The dots follow the milestone picked: nothing at milestone 3 yet.
+    expect(el().querySelector('[data-tour-chip="entrance"] [data-tour-dot]')!.getAttribute('data-tour-dot')).toBe('short');
     expect(text(card('entrance').querySelector('.st-count'))).toBe('0 of min 1');
     expect(card('entrance').querySelectorAll('[data-tour-photo]').length).toBe(0);
     // The view stays as the section changes.

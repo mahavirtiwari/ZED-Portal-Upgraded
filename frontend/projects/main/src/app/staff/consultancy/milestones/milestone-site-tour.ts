@@ -29,37 +29,23 @@ type TourState = 'met' | 'short' | 'none';
   selector: 'zed-milestone-site-tour',
   imports: [NgTemplateOutlet, TextPipe, PhotoGeo],
   template: `
-    <!-- 2026-12-14 (the user, approved): a summary per milestone on top; the sections in a left panel with each milestone's
-         count against the minimum; the chosen section on the right with a Milestone 1 / Milestone 3 / Compare switch. Compare puts
-         the same photo of each milestone side by side (before and after); one milestone shows its photos as tiles. -->
-    <div class="mst-sum" data-tour-summary>
-      <span class="mst-k"><b>{{ sectionCount() }}</b>&nbsp;{{ 'sections' | t: 'staff.milestoneSiteTour.sum.sections' }}</span>
-      @for (sm of summary(); track sm.n) {
-        <span class="mst-k" [attr.data-tour-summary-milestone]="sm.n">
-          @if (sm.photos) {
-            <b>{{ sm.photos }}</b>&nbsp;{{ 'photos at milestone {n}' | t: 'staff.milestoneSiteTour.sum.photos' : { n: sm.n } }}
-            @if (sectionCount()) { · <span [class]="sm.met === sectionCount() ? 'mst-ok' : 'mst-warn'">{{ '{met} of {total} sections met' | t: 'staff.milestoneSiteTour.sum.met' : { met: sm.met, total: sectionCount() } }}</span> }
-          } @else {
-            <span class="mst-dim">{{ 'Milestone {n} · not taken yet' | t: 'staff.milestoneSiteTour.sum.notYet' : { n: sm.n } }}</span>
-          }
-        </span>
-      }
-    </div>
-
+    <!-- 2026-12-14 (the user, approved): the sections in a left panel; the chosen section on the right with a Milestone 1 /
+         Milestone 3 / Compare switch. Compare puts the same photo of each milestone side by side (before and after); one milestone
+         shows its photos as tiles. 2026-12-15 (the user chose option B): no summary row and no M1 / M3 counts in the panel; a dot
+         per section instead, green when the milestone shown has its minimum, amber when short. -->
     <div class="st-layout" [class.st-one]="cards().length <= 1">
       @if (cards().length > 1) {
         <nav class="st-nav" [attr.aria-label]="'Site tour sections' | t: 'staff.milestoneSiteTour.nav.aria'">
-          <div class="mst-nh">
-            <span></span><span>{{ 'Section' | t: 'staff.milestoneSiteTour.nav.section' }}</span>
-            @for (n of milestones; track n) { <span class="mst-cc">{{ 'M{n}' | t: 'staff.milestoneSiteTour.nav.m' : { n } }}</span> }
-          </div>
+          <div class="st-nav-h">{{ 'Section' | t: 'staff.milestoneSiteTour.nav.section' }}</div>
           @for (c of cards(); track c.key) {
             <button type="button" class="st-si mst-si" [class.on]="cur()?.key === c.key" [attr.aria-current]="cur()?.key === c.key ? 'true' : null"
                     [attr.data-tour-chip]="c.key" (click)="only.set(c.key)">
               <em>{{ c.section?.number ?? '·' }}</em><span class="st-nm">{{ c.section?.title ?? ('Other photos' | t: 'staff.milestoneSiteTour.other.title') }}</span>
-              @for (n of milestones; track n) {
-                <span class="mst-c" [class]="c.section ? state(c, n) : 'plain'" [attr.data-tour-count]="n">{{ c.section ? c.photos[n].length + '/' + c.section.min : c.photos[n].length }}</span>
-              }
+              @if (c.section; as sc) {
+                @let n = navMilestone();
+                <i class="mst-dot" [class.met]="state(c, n) === 'met'" [attr.data-tour-dot]="state(c, n) === 'met' ? 'met' : 'short'"
+                   [title]="'{count} of min {min}' | t: 'staff.milestoneSiteTour.count' : { count: c.photos[n].length, min: sc.min }"></i>
+              } @else { <i></i> }
             </button>
           }
         </nav>
@@ -153,17 +139,10 @@ type TourState = 'met' | 'short' | 'none';
     .mst-seg button { background: transparent; color: #fff; }
     .mst-seg button.on { background: #fff; color: #1f5c61; }
     .mst-missing { display: grid; place-items: center; font-size: 11px; color: #5c7072; text-align: center; }
-    .mst-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
-    .mst-k { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 6px 12px; font-size: 13px; color: #23474a; }
-    .mst-k b { font-size: 16px; margin-right: 4px; color: #17373b; }
-    .mst-ok { color: #1e6b34; font-weight: 600; }
-    .mst-warn { color: #8a5a00; font-weight: 600; }
-    .mst-dim { color: #5c7072; }
-    .mst-nh, .st-si.mst-si { display: grid; grid-template-columns: 26px minmax(0, 1fr) 46px 46px; column-gap: 8px; align-items: center; }
-    .mst-nh { padding: 4px 10px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4d6467; border-bottom: 1px solid #e6eeee; }
-    .mst-cc { text-align: center; }
-    .mst-c { font-size: 11.5px; font-weight: 700; text-align: center; border-radius: 10px; padding: 1px 0; }
-    .mst-c.plain { background: #eef3f3; color: #3d5559; }
+    .st-si.mst-si { grid-template-columns: 26px minmax(0, 1fr) auto; }
+    .mst-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: #d99a00; }
+    .mst-dot.met { background: #2e8b57; }
+    .st-si.on .mst-dot.met { background: #8fe0b0; }
     .mst-cmp { display: grid; grid-template-columns: 70px repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 16px 18px; align-items: start; }
     .mst-ch { font-size: 12px; font-weight: 700; color: #4d6467; }
     .mst-miss { aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 8px; border: 1px dashed #b5c6c7; border-radius: 10px; color: #5c7072; font-size: 12px; text-align: center; }
@@ -233,13 +212,11 @@ export class MilestoneSiteTour {
     return Array.from({ length: rows }, (_, i) => SITE_TOUR_MILESTONES.map((m) => c.photos[m][i] ?? null));
   }
 
-  /** Per milestone: the photos taken and how many sections met their minimum. */
-  protected readonly sectionCount = computed(() => this.cards().filter((c) => c.section).length);
-  protected readonly summary = computed(() => SITE_TOUR_MILESTONES.map((n) => ({
-    n,
-    photos: this.cards().reduce((sum, c) => sum + c.photos[n].length, 0),
-    met: this.cards().filter((c) => c.section && this.state(c, n) === 'met').length,
-  })));
+  /** The milestone the panel's dots show: the one picked, else the page's (Compare shows both; the dots the page's). */
+  protected readonly navMilestone = computed<TourMilestone>(() => {
+    const p = this.picked();
+    return p === 1 || p === 3 ? p : this.start();
+  });
 
   protected state(c: TourCard, m: TourMilestone): TourState {
     const n = c.photos[m].length;
