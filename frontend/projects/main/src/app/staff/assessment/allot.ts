@@ -595,7 +595,7 @@ export class AllotDialog {
 type Tab = 'allot' | 'reallot';
 
 /** 2026-12-11: the stages of status(), in the Status filter's order. */
-const STAGE_ORDER = ['waiting', 'rejected', 'assessorRejected', 'accepted', 'remoteToAllot', 'siteToAllot', 'desktopDoneRemote', 'desktopDoneSite', 'pending'] as const;
+const STAGE_ORDER = ['waiting', 'rejected', 'assessorRejected', 'assessorToAccept', 'accepted', 'remoteToAllot', 'siteToAllot', 'desktopDoneRemote', 'desktopDoneSite', 'pending'] as const;
 type StageKey = (typeof STAGE_ORDER)[number];
 
 /**
@@ -1040,6 +1040,10 @@ export class AllotPage {
       return { key: 'rejected', label: co ? t('staff.allot.stage.rejectedCo', 'Rejected by the CO') : t('staff.allot.stage.rejectedAgency', 'Rejected by the agency'), cls: 'is-rejected', tone: 'bad' };
     if (text(s, 'DesktopReasonForRejection'))
       return { key: 'assessorRejected', label: co ? t('staff.allot.stage.rejectedConsultant', 'Rejected by the consultant') : t('staff.allot.stage.rejectedAssessor', 'Rejected by the desktop assessor'), cls: 'is-rejected', tone: 'bad' };
+    // 2026-12-14 (the user, ZEDM000041): the agency gave it to an assessor who has not accepted it yet; it stays here, to re-allot,
+    // until the assessor accepts (then Assessment Monitoring).
+    if (text(s, 'DesktopAssessorId') && !co && !['true', '1'].includes(String(s['DesktopAccepted'] ?? '').toLowerCase()))
+      return { key: 'assessorToAccept', label: t('staff.allot.stage.assessorToAccept', 'Assessor yet to accept'), cls: 'is-info', tone: 'warn' };
     if (text(s, 'DesktopAssessorId'))
       return { key: 'accepted', label: co ? t('staff.allot.stage.acceptedCo', 'Accepted by the CO') : t('staff.allot.stage.acceptedAgency', 'Accepted by the agency'), cls: 'is-success', tone: 'good' };
     // 2026-11-26 (the user): an Onsite / Remote only unit is with its agency, which has not yet allotted the visit's assessor.

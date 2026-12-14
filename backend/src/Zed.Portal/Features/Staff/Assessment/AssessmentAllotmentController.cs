@@ -370,6 +370,9 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
     internal static bool Allottable(IDictionary<string, object?> r) =>
         string.IsNullOrWhiteSpace(r.Text("CertificationBodyUserId"))
         || string.IsNullOrWhiteSpace(r.Text("DesktopAssessorId"))
+        // 2026-12-14 (the user, ZEDM000041): the agency gave it to an assessor who has not accepted it yet: still listed, to re-allot
+        // (it reaches Assessment Monitoring only once the assessor accepts).
+        || !AllotmentLists.Flag(r, "DesktopAccepted")
         || string.Equals(r.Text("TimeDuration"), "Reallot", StringComparison.OrdinalIgnoreCase)
         || !string.IsNullOrWhiteSpace(r.Text("ReasonForRejection"))
         || !string.IsNullOrWhiteSpace(r.Text("DesktopReasonForRejection"));

@@ -244,6 +244,21 @@ describe('assessment list pages', () => {
     expect(row('ZEDM000005').querySelector('.al-act')!.textContent!.trim()).toBe('Re-allot');
   });
 
+  it('Allot: a case its assessor has not accepted yet stays on To re-allot, "Assessor yet to accept" (2026-12-14, zedv3 ZEDM000041)', async () => {
+    const fixture = await create(AllotPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [
+      { ZedId: 'ZEDM000041', Certification: 'Bronze', CertificationStatus: 2, CertificationBodyUserId: 'ZEDAA0080', AgencyName: 'Mahavir Agency',
+        DesktopAssessorId: 'DA1', DesktopAccepted: null },
+    ] });
+    await settle(fixture);
+    chip(el, 'To re-allot').click();
+    await settle(fixture);
+    const row = el.querySelector('tbody tr')!;
+    expect(row.querySelector('[data-stage]')!.textContent!.trim()).toBe('Assessor yet to accept');
+    expect(row.querySelector('.al-act')!.textContent!.trim()).toBe('Re-allot');
+  });
+
   it('Allot: a desktop assessor\'s rejection is a rejection, with its reason; no 72-hour chip (2026-12-11, zedv3 ZEDM000033)', async () => {
     const fixture = await create(AllotPage);
     const el: HTMLElement = fixture.nativeElement;

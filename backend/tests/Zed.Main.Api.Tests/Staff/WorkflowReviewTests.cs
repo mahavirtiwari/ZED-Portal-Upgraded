@@ -34,15 +34,19 @@ public sealed class WorkflowReviewTests
     [Fact]
     public void The_master_admin_re_allots_only_stuck_cases()
     {
-        Dictionary<string, object?> Row(string? agency, string? time = null, string? reason = null, string? daReason = null, string? assessor = "DA1") => new()
+        Dictionary<string, object?> Row(string? agency, string? time = null, string? reason = null, string? daReason = null, string? assessor = "DA1",
+            bool? accepted = true) => new()
         {
             ["CertificationBodyUserId"] = agency, ["TimeDuration"] = time, ["ReasonForRejection"] = reason, ["DesktopReasonForRejection"] = daReason,
-            ["DesktopAssessorId"] = agency is null ? null : assessor,
+            ["DesktopAssessorId"] = agency is null ? null : assessor, ["DesktopAccepted"] = accepted,
         };
         Assert.True(AssessmentAllotmentController.Allottable(Row(null)));                       // not allotted yet
         // 2026-11-30 (the owner): allotted, and the agency has not accepted it yet (no desktop assessor): listed, to re-allot.
         Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", assessor: null)));
-        Assert.False(AssessmentAllotmentController.Allottable(Row("AG1")));                     // accepted by its agency, on time
+        Assert.False(AssessmentAllotmentController.Allottable(Row("AG1")));                     // accepted by its assessor, on time
+        // 2026-12-14 (the user, ZEDM000041): given to an assessor who has not accepted it yet: listed, to re-allot.
+        Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", accepted: null)));
+        Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", accepted: false)));
         Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", time: "Reallot")));     // no assessor accepted within 72 hours
         Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", reason: "No capacity")));
         Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", daReason: "Conflict of interest")));

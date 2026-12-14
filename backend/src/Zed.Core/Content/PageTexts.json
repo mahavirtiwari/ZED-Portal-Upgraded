@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12764,
+  "count": 12765,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -32137,6 +32137,18 @@
     {
       "key": "staff.allot.stage.acceptedCo",
       "standard": "Accepted by the CO",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.stage.assessorToAccept",
+      "standard": "Assessor yet to accept",
       "kind": "text",
       "portal": "staff",
       "page": "allot",
