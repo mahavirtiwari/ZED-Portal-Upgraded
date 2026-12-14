@@ -106,6 +106,21 @@ interface BasicInfoField {
   readonly heading?: string;
 }
 
+/**
+ * 2026-12-14 (Basic Information redesign): which way a figure should move between milestones; a change the better way is
+ * green, the other way red. Figures not listed (deliveries, energy units and shares, text answers) show no colour.
+ */
+const BASIC_INFO_BETTER: Record<string, 'lower' | 'higher'> = {
+  NumOfAccedents: 'lower', NumOfNearMisses: 'lower', ManHoursLast: 'lower', LosttimeInjuryfreqRate: 'lower',
+  NumOfDeliveriesOntimeFull: 'higher', MeanTimeToRepair: 'lower', MeanTimeBetweenFailure: 'higher', TotalCost: 'lower',
+  Cox: 'lower', Nox: 'lower', Sox: 'lower', SuspPertiMaterial: 'lower', TotSuspenSolid: 'lower', BioChemOxyDemand: 'lower',
+  SolidWaste: 'lower', PlasticWaste: 'lower', Ewaste: 'lower', hazardWaste: 'lower', NoiseLevel: 'lower',
+  EmpEngagedInActivities: 'higher', NumOfSuggestions: 'higher', Defects: 'lower', ReWork: 'lower', CustRejections: 'lower',
+  NumOfCustComplaints: 'lower', NumOfComplaintsResolved: 'higher', CustSatisLevel: 'higher', CostOfPoorQuality: 'lower',
+  Water: 'lower', Minarals: 'lower', Wood: 'lower', WaterRecycling: 'higher', Waterreuse: 'higher', RainWaterHarvest: 'higher',
+  NumofTreesPlanted: 'higher', TurnOver: 'higher', GrossProfit: 'higher',
+};
+
 /** The energy sources (column prefix) of the Energy Management section. */
 const ENERGY_SOURCES = ['Electri', 'Solar', 'Wind', 'Fossil', 'Gas', 'Others'] as const;
 
@@ -555,6 +570,52 @@ export class MilestoneDetailsPage {
     const d = text(p, 'Designation');
     if (/lead\s*consultant/i.test(d)) return 'lead';
     return /^(co[-\s]?)?consultant$/i.test(d) ? 'co' : '';
+  }
+
+  /** 2026-12-14 (Basic Information redesign): each captured milestone's basic information, in order. */
+  protected readonly biMilestones = computed(() =>
+    (this.data()?.basicInformation ?? []).map((row) => ({ n: num(row, 'NcCount'), row })).filter((b) => b.n > 0).sort((a, b) => a.n - b.n));
+
+  /** The change of a figure from the first captured milestone to the latest, green when it moved the better way. */
+  protected biChange(field: string): { text: string; tone: 'good' | 'bad' | 'same' | 'plain'; better: boolean | null } | null {
+    const all = this.biMilestones();
+    if (all.length < 2) return null;
+    const value = (r: Row) => { const v = text(r, field).replace(/,/g, ''); return v === '' ? NaN : Number(v); };
+    const a = value(all[0].row);
+    const b = value(all[all.length - 1].row);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+    const diff = b - a;
+    if (diff === 0) return { text: t('staff.milestoneDetails.basicInfo.noChange', 'No change'), tone: 'same', better: null };
+    const round = (x: number) => String(Math.round(x * 100) / 100);
+    const pct = a !== 0 ? ` (${diff > 0 ? '+' : '−'}${round(Math.abs(diff / a) * 100)}%)` : '';
+    const dir = BASIC_INFO_BETTER[field];
+    const better = dir ? (dir === 'lower') === (diff < 0) : null;
+    return { text: `${diff > 0 ? '▲' : '▼'} ${round(Math.abs(diff))}${pct}`, tone: better === null ? 'plain' : better ? 'good' : 'bad', better };
+  }
+
+  /** How many figures with a better direction improved, got worse or stayed the same. */
+  protected readonly biSummary = computed(() => {
+    const sum = { good: 0, bad: 0, same: 0 };
+    for (const f of Object.keys(BASIC_INFO_BETTER)) {
+      const ch = this.biChange(f);
+      if (!ch) continue;
+      if (ch.tone === 'same') sum.same++;
+      else if (ch.better === true) sum.good++;
+      else if (ch.better === false) sum.bad++;
+    }
+    return sum;
+  });
+
+  /** The site photos as a grid: a row per photo (Site Exterior, Site Interior …), a column per milestone. */
+  protected readonly sitePhotoGrid = computed(() => {
+    const photos = this.data()?.siteExterior ?? [];
+    const milestones = [...new Set([...this.biMilestones().map((b) => b.n), ...photos.map((p) => p.ncCount ?? 0).filter((n) => n > 0)])].sort((a, b) => a - b);
+    const names = [...new Set(photos.map((p) => (p.name ?? '').trim()).filter(Boolean))];
+    return { milestones, rows: names.map((name) => ({ name, cells: milestones.map((n) => photos.filter((p) => (p.name ?? '').trim() === name && p.ncCount === n)) })) };
+  });
+
+  protected jumpTo(id: string): void {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected requirementsOf(section: Row): Row[] {

@@ -164,38 +164,98 @@
       <!-- ================================================= basic information -->
       @if (tab() === 6) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <section class="uv-card" aria-labelledby="msExteriorTitle">
+          <!-- 2026-12-14 (the user: "comparable ... milestone 3", "site photos are also captured during milestone 2"): every
+               captured milestone side by side. A summary of what improved / got worse since milestone 1, section chips to jump,
+               the site photos as a grid (photo x milestone), then each section with the change since milestone 1. -->
+          @let bm = biMilestones();
+          <div class="bi-top">
+            @if (bm.length > 1) {
+              @let sum = biSummary();
+              <span class="uv-chip good" data-bi-improved>{{ '{count} improved' | t: 'staff.milestoneDetails.basicInfo.improved' : { count: sum.good } }}</span>
+              <span class="uv-chip bad" data-bi-worse>{{ '{count} worse' | t: 'staff.milestoneDetails.basicInfo.worse' : { count: sum.bad } }}</span>
+              <span class="uv-chip plain">{{ '{count} unchanged' | t: 'staff.milestoneDetails.basicInfo.unchanged' : { count: sum.same } }}</span>
+              <span class="zm-muted">{{ 'Change since milestone {n}' | t: 'staff.milestoneDetails.basicInfo.since' : { n: bm[0].n } }}</span>
+            } @else if (bm.length === 1) {
+              <span class="zm-muted">{{ 'Captured at milestone {n}. Later milestones show beside it once captured.' | t: 'staff.milestoneDetails.basicInfo.onlyOne' : { n: bm[0].n } }}</span>
+            }
+          </div>
+          <nav class="bi-nav" [attr.aria-label]="'Sections' | t: 'staff.milestoneDetails.basicInfo.sectionsAria'">
+            <button type="button" class="zc-round" (click)="jumpTo('bi-photos')">{{ 'Site photos' | t: 'staff.milestoneDetails.basicInfo.photosTitle' }}</button>
+            @for (section of basicInfoSections; track section.title; let i = $index) {
+              <button type="button" class="zc-round" (click)="jumpTo('bi-sec-' + i)">{{ section.title }}</button>
+            }
+          </nav>
+
+          <section class="uv-card bi-card" id="bi-photos" data-bi-photos>
             <div class="uv-card-head">
               <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6" /></svg></span>
-              <h4 id="msExteriorTitle">{{ 'Site Exterior Photos' | t: 'staff.milestoneDetails.siteExterior.title' }}</h4>
+              <h4>{{ 'Site photos' | t: 'staff.milestoneDetails.basicInfo.photosTitle' }}</h4>
             </div>
-            @for (om of d.openMeetings; track $index) {
-              <ng-container [ngTemplateOutlet]="photoGroup" [ngTemplateOutletContext]="{ n: om.ncCount ?? '', photos: byMilestone(d.siteExterior, om.ncCount), note: 'captured' }" />
+            @let grid = sitePhotoGrid();
+            @if (grid.rows.length) {
+              <div class="table-responsive">
+                <table class="table table-zed bi-photos">
+                  <thead><tr>
+                    <th>{{ 'Photo' | t: 'staff.milestoneDetails.basicInfo.photoColumn' }}</th>
+                    @for (n of grid.milestones; track n) { <th>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n } }}</th> }
+                  </tr></thead>
+                  <tbody>
+                    @for (r of grid.rows; track r.name) {
+                      <tr>
+                        <th scope="row"><zed-photo-name [name]="r.name" /></th>
+                        @for (cell of r.cells; track $index) {
+                          <td [attr.data-bi-photo-milestone]="grid.milestones[$index]">
+                            @for (p of cell; track $index) {
+                              <figure class="bi-ph">
+                                @if (p.url) { <button type="button" class="bi-thumb" (click)="openImage(p.url)"><img [src]="p.url" [alt]="p.name ?? ('Photo' | t: 'staff.milestoneDetails.photoAlt')" /></button> }
+                                <figcaption><zed-photo-meta [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" /></figcaption>
+                              </figure>
+                            } @empty { <span class="zm-muted">{{ 'Not captured' | t: 'staff.milestoneDetails.basicInfo.notCaptured' }}</span> }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="ms-empty">{{ 'No Documents Uploaded' | t: 'staff.milestoneDetails.photo.empty' }}</p>
             }
           </section>
 
-          @for (section of basicInfoSections; track section.title) {
-            <section class="uv-card" [attr.aria-label]="section.title">
+          @for (section of basicInfoSections; track section.title; let i = $index) {
+            <section class="uv-card bi-card" [id]="'bi-sec-' + i" [attr.aria-label]="section.title">
               <div class="uv-card-head"><h4>{{ section.title }}</h4></div>
-              <table class="table ms-table info-table">
-                <thead>
-                  <tr>
-                    <th class="col-label">{{ 'Item' | t: 'staff.milestoneDetails.basicInfo.itemColumn' }}</th>
-                    @for (b of d.basicInformation; track $index) { <th>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: t(b, 'NcCount') } }}</th> }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (f of section.fields; track f.field) {
-                    @if (f.heading) {
-                      <tr class="info-heading"><td [attr.colspan]="d.basicInformation.length + 1">{{ f.heading }}</td></tr>
-                    }
+              <div class="table-responsive">
+                <table class="table table-zed bi-table info-table">
+                  <thead>
                     <tr>
-                      <th scope="row" class="col-label">{{ f.label }}</th>
-                      @for (b of d.basicInformation; track $index) { <td [attr.data-field]="f.field" [attr.aria-label]="f.label" [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: t(b, 'NcCount') }">{{ t(b, f.field) || '—' }}</td> }
+                      <th class="col-label">{{ 'Item' | t: 'staff.milestoneDetails.basicInfo.itemColumn' }}</th>
+                      @for (b of bm; track b.n) { <th class="bi-num">{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: b.n } }}</th> }
+                      @if (bm.length > 1) { <th class="bi-num">{{ 'Change' | t: 'staff.milestoneDetails.basicInfo.changeColumn' }}</th> }
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (f of section.fields; track f.field) {
+                      @if (f.heading) {
+                        <tr class="info-heading"><td [attr.colspan]="bm.length + (bm.length > 1 ? 2 : 1)">{{ f.heading }}</td></tr>
+                      }
+                      @let ch = biChange(f.field);
+                      <tr>
+                        <th scope="row" class="col-label">{{ f.label }}</th>
+                        @for (b of bm; track b.n) {
+                          <td class="bi-num" [attr.data-field]="f.field" [attr.aria-label]="f.label" [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: b.n }">{{ t(b.row, f.field) || '—' }}</td>
+                        }
+                        @if (bm.length > 1) {
+                          <td class="bi-num" [attr.data-bi-change]="f.field">
+                            @if (ch) { <span [class]="'bi-ch ' + ch.tone">{{ ch.text }}</span> }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             </section>
           }
         </div>

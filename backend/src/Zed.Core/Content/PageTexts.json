@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12729,
+  "count": 12739,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -92531,6 +92531,18 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.basicInfo.changeColumn",
+      "standard": "Change",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.basicInfo.complaints.label",
       "standard": "Number of Customer Complaints",
       "kind": "label",
@@ -92831,6 +92843,20 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.basicInfo.improved",
+      "standard": "{count} improved",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.basicInfo.itemColumn",
       "standard": "Item",
       "kind": "label",
@@ -92939,6 +92965,18 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.basicInfo.noChange",
+      "standard": "No change",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.basicInfo.noise.label",
       "standard": "Noise Level (dB)",
       "kind": "label",
@@ -92948,6 +92986,18 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.basicInfo.notCaptured",
+      "standard": "Not captured",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -92963,6 +93013,20 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.basicInfo.onlyOne",
+      "standard": "Captured at milestone {n}. Later milestones show beside it once captured.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.basicInfo.otif.label",
       "standard": "Number of Deliveries made On Time In Full (OTIF) per month",
       "kind": "label",
@@ -92972,6 +93036,30 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.basicInfo.photoColumn",
+      "standard": "Photo",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.basicInfo.photosTitle",
+      "standard": "Site photos",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -93071,6 +93159,32 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.basicInfo.sectionsAria",
+      "standard": "Sections",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.basicInfo.since",
+      "standard": "Change since milestone {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.basicInfo.solidWaste.label",
       "standard": "Solid Waste (Kg/Month)",
       "kind": "label",
@@ -93155,6 +93269,20 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.basicInfo.unchanged",
+      "standard": "{count} unchanged",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.basicInfo.water.label",
       "standard": "Water (Litres)",
       "kind": "label",
@@ -93200,6 +93328,20 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.basicInfo.worse",
+      "standard": "{count} worse",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -94947,18 +95089,6 @@
     {
       "key": "staff.milestoneDetails.sentBack.title",
       "standard": "Sent back by the Consultant Organisation:",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.siteExterior.title",
-      "standard": "Site Exterior Photos",
       "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",

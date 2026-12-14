@@ -545,6 +545,34 @@ describe('MilestoneDetailsPage', () => {
     expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1']);
   });
 
+  it('compares the basic information and site photos of every captured milestone (2026-12-14)', async () => {
+    const photo = (name: string, ncCount: number) => ({ id: ncCount, name, url: FILES + `x/${name}-${ncCount}.jpg`, createdDate: 'December 1, 2026', ncCount, assessorId: null });
+    await open(details({
+      basicInformation: [
+        { NcCount: 3, NumOfAccedents: '3', NumOfDeliveriesOntimeFull: '10', ManHoursLast: '9', NumOfDeliveries: '6', LosttimeInjuryfreqRate: '7' },
+        { NcCount: 1, NumOfAccedents: '9', NumOfDeliveriesOntimeFull: '7', ManHoursLast: '7', NumOfDeliveries: '4', LosttimeInjuryfreqRate: '7' },
+      ],
+      siteExterior: [photo('Site Exterior Photo', 1), photo('Site Interior Photo', 1), photo('Site Exterior Photo', 2), photo('Site Exterior Photo', 3)],
+    }));
+    await tab('Basic Information');
+    expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1', 'Milestone 3', 'Change']);
+    const change = (field: string) => el.querySelector(`[data-bi-change="${field}"] .bi-ch`);
+    expect(change('NumOfAccedents')!.textContent!.trim()).toBe('▼ 6 (−66.67%)');
+    expect(change('NumOfAccedents')!.className).toContain('good');
+    expect(change('ManHoursLast')!.className).toContain('bad');
+    expect(change('NumOfDeliveriesOntimeFull')!.className).toContain('good');
+    expect(change('NumOfDeliveries')!.className).toContain('plain');
+    expect(change('LosttimeInjuryfreqRate')!.textContent!.trim()).toBe('No change');
+    expect(el.querySelector('[data-bi-improved]')!.textContent).toContain('2 improved');
+    expect(el.querySelector('[data-bi-worse]')!.textContent).toContain('1 worse');
+    // Site photos: a row per photo, a column per milestone (2 included); a photo not taken at a milestone says so.
+    const grid = el.querySelector('[data-bi-photos] table')!;
+    expect(Array.from(grid.querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Photo', 'Milestone 1', 'Milestone 2', 'Milestone 3']);
+    const interior = grid.querySelectorAll('tbody tr')[1];
+    expect(interior.querySelectorAll('img').length).toBe(1);
+    expect(interior.textContent).toContain('Not captured');
+  });
+
   it("plays milestone 3's owner video and shows the owner's photograph, name and designation", async () => {
     const video = FILES + 'consultancymobileapi/SaPhotos/ZEDMSME000836/Silver/OwnerVideo/OV-1.mp4';
     const photo = FILES + 'consultancymobileapi/SaPhotos/ZEDMSME000836/Silver/OwnerPhoto/OP-1.jpg';
