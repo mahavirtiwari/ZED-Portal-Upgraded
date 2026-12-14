@@ -371,11 +371,8 @@ export class DaDetailsPage {
     const seRaised = text(this.siteExterior()[0], 'IsVerified') === 'No';
     return rows.map((r) => ({ ...r, raised: r.key === 'siteExteriorPhotos' ? seRaised || missing.siteExterior : r.key === 'productDetailsList' ? productRaised : false }));
   });
-  protected readonly basicAttentionCount = computed(() => this.basicRowsAll().filter((r) => r.raised).length);
-  protected readonly basicRowsShown = computed(() => {
-    const f = this.basicFilter();
-    return this.basicRowsAll().filter((r) => f === 'all' || (f === 'attention') === !!r.raised);
-  });
+  /** 2026-12-14 (the user): every row; the All / Needs attention / Accepted chips are gone. */
+  protected readonly basicRowsShown = this.basicRowsAll;
   /** The App Forms section label ("Basic Information"). */
   protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.daDetails.basic.fallbackTitle', 'Basic Information'));
   /** "Desktop submitted 13 Nov 2026 · Site 18 Dec 2026". */
@@ -498,8 +495,6 @@ export class DaDetailsPage {
     return i.row ? this.ncThread(i.row, this.round(i.last), i.last) : [];
   }
 
-  /** Basic information: All / Needs attention (not accepted) / Accepted / Differences (2026-12-02: the site answer differs). */
-  protected readonly basicFilter = signal<'all' | 'attention' | 'accepted'>('all');
 
   /** Parameters tab: requirement cards closed by the user (all open at first). */
   protected readonly closedReqs = signal<ReadonlySet<string>>(new Set());
@@ -610,7 +605,7 @@ export class DaDetailsPage {
       items.push({
         key: 'basic',
         lead: unchecked === 1 ? t('staff.daDetails.gate.basicOne', 'Basic information: 1 item needs attention') : t('staff.daDetails.gate.basicMany', 'Basic information: {count} items need attention', { count: unchecked }),
-        go: () => { this.tab.set(2); this.basicFilter.set('attention'); },
+        go: () => this.tab.set(2),
       });
     }
     return items;

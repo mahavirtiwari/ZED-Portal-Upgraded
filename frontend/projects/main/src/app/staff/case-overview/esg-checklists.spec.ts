@@ -15,12 +15,13 @@ class Host {
 }
 
 describe('ESG check lists', () => {
-  it('shows the count tiles and filter chips, which filter both lists', async () => {
+  it('shows the filter chips with their counts (no count tiles, 2026-12-14), which filter both lists', async () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const tile = (k: string) => el.querySelector(`[data-tile="${k}"] b`)!.textContent!.trim();
-    expect([tile('all'), tile('yes'), tile('no'), tile('na')]).toEqual(['4', '2', '1', '1']);
+    expect(el.querySelector('.ze-tiles, [data-tile]')).toBeNull();
+    const chip = (k: string) => el.querySelector(`[data-filter="${k}"] span`)!.textContent!.trim();
+    expect([chip('all'), chip('yes'), chip('no'), chip('na')]).toEqual(['4', '2', '1', '1']);
     el.querySelector<HTMLButtonElement>('[data-filter="yes"]')!.click();
     fixture.detectChanges();
     expect([...el.querySelectorAll('.ze-card')].map((c) => c.querySelectorAll('.ze-row').length)).toEqual([1, 1]);

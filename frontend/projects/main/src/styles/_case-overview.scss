@@ -199,7 +199,7 @@ $zc-teal: var(--zt-dark, #24666b);
 
 // The filter chips of the tab (All, Needs attention, Accepted, Differences) and its top line.
 .zb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
-.zb-when { font-size: 12.5px; color: $zc-muted; }
+.zb-when { margin-left: auto; font-size: 12.5px; color: $zc-muted; }
 .zb-bar .bi-chips, .nc-bar .bi-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .zb-bar .bi-chip, .nc-bar .bi-chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff;
   font-size: 13px; font-weight: 500; color: $zc-ink; }
@@ -220,13 +220,6 @@ $zc-teal: var(--zt-dark, #24666b);
 }
 
 // 2026-12-02 (approved): the ESG compliance tab (case-overview/esg-checklists.ts).
-.ze-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
-.ze-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: #fff; border: 1px solid #dde7e8; border-radius: 12px; }
-.ze-tile b { font-size: 22px; font-weight: 800; color: $zc-ink; line-height: 1.2; }
-.ze-tile span { font-size: 12px; font-weight: 600; color: $zc-muted; }
-.ze-tile.ze-yes b { color: #2a8a4d; }
-.ze-tile.ze-no b { color: #b8392f; }
-.ze-tile.ze-na b { color: #5f6f70; }
 .ze-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .ze-chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff;
   font-size: 13px; font-weight: 500; color: $zc-ink; }
@@ -253,7 +246,6 @@ $zc-teal: var(--zt-dark, #24666b);
 .ze-a-yes { background: #e5f5ea; color: #2a8a4d; }
 .ze-a-no { background: #fbe9e7; color: #b8392f; }
 .ze-empty { margin: 0; padding: 14px 18px; color: $zc-muted; font-size: 13px; }
-@media (max-width: 767.98px) { .ze-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 575.98px) {
   .ze-row { grid-template-columns: 40px minmax(0, 1fr); }
   .ze-row > .ze-ans { grid-column: 2; border-left: 0; border-top: 1px dashed $zc-line; justify-content: flex-start; min-width: 0; padding-top: 8px; }

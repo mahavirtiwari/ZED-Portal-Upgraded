@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12775,
+  "count": 12766,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -46136,42 +46136,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.chip.accepted",
-      "standard": "Accepted",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.chip.all",
-      "standard": "All",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.chip.attention",
-      "standard": "Needs attention",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.basic.conformance.label",
       "standard": "Conformance",
       "kind": "label",
@@ -46219,18 +46183,6 @@
       "placeholders": [],
       "files": [
         "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.filterAria",
-      "standard": "Show",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
       ]
     },
     {
@@ -49002,20 +48954,6 @@
       "placeholders": [],
       "files": [
         "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.tab.basicCount.label",
-      "standard": "{count} items",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
       ]
     },
     {
@@ -57607,54 +57545,6 @@
     {
       "key": "staff.esg.ifYes",
       "standard": "If yes",
-      "kind": "text",
-      "portal": "staff",
-      "page": "esg",
-      "pageName": "Esg",
-      "placeholders": [],
-      "files": [
-        "staff/case-overview/esg-checklists.ts"
-      ]
-    },
-    {
-      "key": "staff.esg.tile.na",
-      "standard": "Not applicable",
-      "kind": "text",
-      "portal": "staff",
-      "page": "esg",
-      "pageName": "Esg",
-      "placeholders": [],
-      "files": [
-        "staff/case-overview/esg-checklists.ts"
-      ]
-    },
-    {
-      "key": "staff.esg.tile.no",
-      "standard": "No",
-      "kind": "text",
-      "portal": "staff",
-      "page": "esg",
-      "pageName": "Esg",
-      "placeholders": [],
-      "files": [
-        "staff/case-overview/esg-checklists.ts"
-      ]
-    },
-    {
-      "key": "staff.esg.tile.questions",
-      "standard": "Questions",
-      "kind": "text",
-      "portal": "staff",
-      "page": "esg",
-      "pageName": "Esg",
-      "placeholders": [],
-      "files": [
-        "staff/case-overview/esg-checklists.ts"
-      ]
-    },
-    {
-      "key": "staff.esg.tile.yes",
-      "standard": "Yes",
       "kind": "text",
       "portal": "staff",
       "page": "esg",

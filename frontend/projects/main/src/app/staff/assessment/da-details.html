@@ -56,7 +56,6 @@
           <!-- 2026-11-21 (Assessment Agency UI audit, item 10): each tab named by its label for screen readers. -->
           <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.id]="'da-tab-' + id" [attr.aria-label]="tabLabel(id)" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">
             <span class="uv-tab-name">{{ tabLabel(id) }}</span>
-            @if (id === 2 && basicRowsAll().length) { <span class="uv-tab-n">{{ '{count} items' | t: 'staff.daDetails.tab.basicCount.label' : { count: basicRowsAll().length } }}</span> }
             @if (id === 3) { <span class="uv-tab-n">{{ previewMode() ? ('{count} parameters' | t: 'staff.daDetails.tab.paramCount.label' : { count: d.sections.length }) : ('{done} of {total}' | t: 'staff.daDetails.tab.paramDone.label' : { done: completeCount(), total: d.sections.length }) }}</span> }
           </button>
         </li>
@@ -157,13 +156,7 @@
           @let se = siteExterior()[0];
           @let seRaised = t(se, 'IsVerified') === 'No';
           <div class="zb-bar">
-            @if (!previewMode()) {
-            <div class="bi-chips" role="group" [attr.aria-label]="'Show' | t: 'staff.daDetails.basic.filterAria'">
-              <button type="button" class="bi-chip" [class.on]="basicFilter() === 'all'" [attr.aria-pressed]="basicFilter() === 'all'" (click)="basicFilter.set('all')">{{ 'All' | t: 'staff.daDetails.basic.chip.all' }} <span>{{ basicRowsAll().length }}</span></button>
-              <button type="button" class="bi-chip" [class.on]="basicFilter() === 'attention'" [attr.aria-pressed]="basicFilter() === 'attention'" (click)="basicFilter.set('attention')">{{ 'Needs attention' | t: 'staff.daDetails.basic.chip.attention' }} <span>{{ basicAttentionCount() }}</span></button>
-              <button type="button" class="bi-chip" [class.on]="basicFilter() === 'accepted'" [attr.aria-pressed]="basicFilter() === 'accepted'" (click)="basicFilter.set('accepted')">{{ 'Accepted' | t: 'staff.daDetails.basic.chip.accepted' }} <span>{{ basicRowsAll().length - basicAttentionCount() }}</span></button>
-            </div>
-            }
+            <!-- 2026-12-14 (the user): no All / Needs attention / Accepted chips and no item count on the tab. -->
             <span class="zb-when" data-basic-when>{{ basicWhen() }}</span>
           </div>
           @if (basicInfoFailed()) {

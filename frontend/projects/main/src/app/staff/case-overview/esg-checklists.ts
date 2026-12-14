@@ -44,12 +44,7 @@ export function esgFollowUp(r: EsgRow): { kind: 'yes' | 'no'; question: string; 
   host: { class: 'd-block ze' },
   template: `
     @if (summary()) {
-    <div class="ze-tiles">
-      <div class="ze-tile" data-tile="all"><b>{{ counts().all }}</b><span>{{ 'Questions' | t: 'staff.esg.tile.questions' }}</span></div>
-      <div class="ze-tile ze-yes" data-tile="yes"><b>{{ counts().yes }}</b><span>{{ 'Yes' | t: 'staff.esg.tile.yes' }}</span></div>
-      <div class="ze-tile ze-no" data-tile="no"><b>{{ counts().no }}</b><span>{{ 'No' | t: 'staff.esg.tile.no' }}</span></div>
-      <div class="ze-tile ze-na" data-tile="na"><b>{{ counts().na }}</b><span>{{ 'Not applicable' | t: 'staff.esg.tile.na' }}</span></div>
-    </div>
+    <!-- 2026-12-14 (the user: "remove the highlighted part for all"): no count tiles; the chips keep their counts. -->
     <div class="ze-chips" role="group" [attr.aria-label]="'Show' | t: 'staff.esg.filterAria'">
       @for (f of filters; track f) {
         <button type="button" class="ze-chip" [class.on]="filter() === f" [attr.aria-pressed]="filter() === f" [attr.data-filter]="f" (click)="filter.set(f)">

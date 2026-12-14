@@ -581,10 +581,10 @@ describe('DaDetailsPage', () => {
     expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-sa th')].map((h) => h.textContent!.trim())).toEqual(['Name of Raw Material', '% of raw material imported', 'Name of Country']);
     expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 13 Nov 2026 · Site 18 Dec 2026');
     expect(el.querySelector('[data-filter="differs"]')).toBeNull();
-    // Needs attention still works.
-    (el.querySelector<HTMLButtonElement>('.bi-chip:nth-child(2)'))!.click();
-    await settle();
-    expect([...el.querySelectorAll('zed-basic-compare .zb-row:not(.zb-heads)')].map((r) => r.getAttribute('data-q'))).toEqual([]);
+    // 2026-12-14 (the user): no All / Needs attention / Accepted chips and no item count on the tab.
+    expect(el.querySelector('.zb-bar .bi-chips')).toBeNull();
+    expect(el.textContent).not.toContain('Needs attention');
+    expect([...el.querySelectorAll('.nav-link .uv-tab-n')].map((n) => n.textContent!.trim()).some((x) => x.endsWith('items'))).toBe(false);
   });
 
   it('says "Not captured yet" on the site side before the site visit (2026-12-02)', async () => {
