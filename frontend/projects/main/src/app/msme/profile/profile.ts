@@ -9,6 +9,7 @@ import { PageHead } from '../shared/page-head';
 import { TextPipe, t } from '../../content/page-text';
 import { ProfileApi, ProfileDashboard, ProfileRow, UdyamActivity } from './profile.api';
 import { PROFILE_PAGE_SECTIONS, ProfileSection, ProfileShell } from './profile-shell';
+import { ProfileStyle } from './profile-style';
 
 /** One row of the Udyam details: label and the column it shows. */
 interface InfoRow {
@@ -130,7 +131,7 @@ const certifiedStatus = (code: string, desktopPath?: Record<string, boolean>): n
 @Component({
   selector: 'zed-msme-profile',
   host: { class: 'd-block' },
-  imports: [AlertDialog, FormsModule, RouterLink, PageHead, ProfileShell, TextPipe],
+  imports: [AlertDialog, FormsModule, RouterLink, PageHead, ProfileShell, TextPipe, ProfileStyle],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

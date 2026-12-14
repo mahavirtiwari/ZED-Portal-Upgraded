@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -25,7 +26,7 @@ interface MenuItem {
  */
 @Component({
   selector: 'zed-profile-shell',
-  imports: [RouterLink, TextPipe],
+  imports: [RouterLink, TextPipe, NgTemplateOutlet],
   host: { class: 'd-block' },
   template: `
     <div class="ps">
@@ -36,14 +37,14 @@ interface MenuItem {
               <li>
                 @if (i.link) {
                   <a [routerLink]="i.link" [class.on]="active() === i.id" [attr.aria-current]="active() === i.id ? 'page' : null">
-                    <span>{{ i.label }}</span>@if (i.note) { <small>{{ i.note }}</small> }
+                    <ng-container *ngTemplateOutlet="lbl; context: { $implicit: i }" />@if (i.note) { <small>{{ i.note }}</small> }
                   </a>
                 } @else if (here()) {
                   <button type="button" [class.on]="active() === i.id" [attr.aria-current]="active() === i.id ? 'true' : null" (click)="pick.emit(i.id)">
-                    <span>{{ i.label }}</span>@if (i.note) { <small>{{ i.note }}</small> }
+                    <ng-container *ngTemplateOutlet="lbl; context: { $implicit: i }" />@if (i.note) { <small>{{ i.note }}</small> }
                   </button>
                 } @else {
-                  <a routerLink="/msme/profile" [fragment]="i.id"><span>{{ i.label }}</span>@if (i.note) { <small>{{ i.note }}</small> }</a>
+                  <a routerLink="/msme/profile" [fragment]="i.id"><ng-container *ngTemplateOutlet="lbl; context: { $implicit: i }" />@if (i.note) { <small>{{ i.note }}</small> }</a>
                 }
               </li>
             }
@@ -53,6 +54,19 @@ interface MenuItem {
       </div>
       <div class="ps-main"><ng-content /></div>
     </div>
+    <!-- 2026-12-14 (the user approved the profile redesign): each section with its coloured icon. -->
+    <ng-template #lbl let-i>
+      <span class="ps-l"><span class="ps-ic" [attr.data-id]="i.id" aria-hidden="true"><svg viewBox="0 0 24 24">
+                  @switch (i.id) {
+                    @case ('enterprise') { <path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" /> }
+                    @case ('contact') { <path d="M3 6h18v12H3zM3 7l9 6 9-6" /> }
+                    @case ('units') { <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /> }
+                    @case ('activity') { <path d="M3 21V9l6 4V9l6 4V5h6v16z" /> }
+                    @case ('security') { <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" /> }
+                    @default { <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /> }
+                  }
+                </svg></span><span>{{ i.label }}</span></span>
+    </ng-template>
   `,
   styles: `
     .ps { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -66,6 +80,14 @@ interface MenuItem {
     .ps-nav a:hover, .ps-nav button:hover { background: #f1f7f6; }
     .ps-nav .on { background: #e6f2f3; border-left-color: var(--zt-dark, #24666b); color: var(--zt-dark, #24666b); font-weight: 700; }
     .ps-nav small { color: #6f8487; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+    .ps-nav a, .ps-nav button { height: 48px; }
+    .ps-l { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+    .ps-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #1f7a72; color: #fff; }
+    .ps-ic[data-id='contact'] { background: #2f6fb0; }
+    .ps-ic[data-id='units'], .ps-ic[data-id='activity'] { background: #c08a2b; }
+    .ps-ic[data-id='security'] { background: #7a56b8; }
+    .ps-ic[data-id='history'] { background: #b8455a; }
+    .ps-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
     .ps-main { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
     @media (max-width: 991.98px) {
       .ps { grid-template-columns: minmax(0, 1fr); gap: 14px; }

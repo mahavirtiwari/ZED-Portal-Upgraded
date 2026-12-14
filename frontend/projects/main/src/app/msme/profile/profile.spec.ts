@@ -154,6 +154,10 @@ describe('ProfilePage', () => {
   it('shows the header chips from the dashboard, the menu counts and the pledge link', async () => {
     await loaded();
     const hero = el.querySelector('.hero')!;
+    // 2026-12-14 (the approved redesign): coloured section headings and menu icons; no completeness ring in the header.
+    expect([...el.querySelectorAll('.pc-head')].map((h) => h.getAttribute('data-tone'))).toEqual([null, 'blue', 'amber']);
+    expect([...el.querySelectorAll('.ps-ic')].map((i) => i.getAttribute('data-id'))).toEqual(['enterprise', 'contact', 'units', 'activity', 'security', 'history']);
+    expect(hero.querySelector('[role=progressbar]')).toBeNull();
     // 2026-12-12: the hero names the unit (plant) chosen at registration.
     expect(hero.querySelector('h3')!.textContent).toBe('Acme Unit 1');
     expect(hero.textContent).toContain('Bronze certified');
