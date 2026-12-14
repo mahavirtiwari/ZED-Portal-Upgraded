@@ -509,19 +509,26 @@ describe('MilestoneDetailsPage', () => {
     const row = (id: string, ms: number, h: number, m: number) => ({ ConsultantId: id, MileStoneNo: ms, RowNumber: 1, TimeStamps: '02 Dec 2026', LoginTime: '09:00 AM', LogoutTime: '05:00 PM',
       NoOfHours: h, NoOfMinutes: m });
     await open(details({
-      attendanceConsultants: [{ ConsultantId: 'ZEDCC1', AssessorName: 'Lead', AssessorType: 'Consultant' }, { ConsultantId: 'ZEDCC2', AssessorName: 'Co', AssessorType: 'Consultant' }],
+      attendanceConsultants: [{ ConsultantId: 'ZEDCC1', AssessorName: 'Lead', AssessorType: 'Consultant' }, { ConsultantId: 'ZEDCC2', AssessorName: 'Co', AssessorType: 'CoConsultant' }],
       // A day without the punch-out (no duration) counts nothing.
       attendance: [row('ZEDCC1', 1, 6, 40), row('ZEDCC1', 2, 2, 30), row('ZEDCC2', 1, 0, 45), { ConsultantId: 'ZEDCC2', MileStoneNo: 2, RowNumber: 1, TimeStamps: '03 Dec 2026', LoginTime: '09:00 AM', NoOfMinutes: null }],
     }));
     await tab('Attendance');
-    expect([...el.querySelectorAll('[data-attendance-total] b')].map((x) => x.textContent!.trim())).toEqual(['9 h 10 m', '45 m']);
-    expect(el.querySelector('[data-attendance-grand] b')!.textContent!.trim()).toBe('9 h 55 m');
-    expect(el.querySelector('[data-attendance-grand] small')!.textContent!.trim()).toBe('Lead 9 h 10 m · Co 45 m');
-    // 2026-12-11: the days by milestone; the open pair shows no time.
-    expect([...el.querySelectorAll('[data-attendance-day]')].map((x) => x.firstChild!.textContent!.trim()))
-      .toEqual(['Milestone 1 · Day 1 · 02 Dec 2026', 'Milestone 2 · Day 1 · 02 Dec 2026', 'Milestone 1 · Day 1 · 02 Dec 2026', 'Milestone 2 · Day 1 · 03 Dec 2026']);
-    expect([...el.querySelectorAll('[data-attendance-pair-time]')].map((x) => x.textContent!.trim())).toEqual(['6 h 40 m', '2 h 30 m', '45 m', '-']);
-    expect(el.querySelector('[data-attendance-summary]')!.textContent).toContain('Consultants');
+    // 2026-12-14 (option B): a card per milestone with each consultant's hours; the latest milestone with attendance is open.
+    const cards = [...el.querySelectorAll<HTMLButtonElement>('[data-attendance-milestone]')];
+    expect(cards.map((c) => c.getAttribute('data-attendance-milestone'))).toEqual(['1', '2', '3']);
+    expect(cards[0].textContent).toContain('7 h 25 m');
+    expect(cards[0].textContent).toContain('Lead');
+    expect(cards[2].textContent).toContain('Not started');
+    expect(cards[1].getAttribute('aria-pressed')).toBe('true');
+    // Milestone 2: one table per day, every consultant's pairs together; the open pair shows no time.
+    expect([...el.querySelectorAll('[data-attendance-day] .abm-dh span:first-child')].map((x) => x.textContent!.trim())).toEqual(['Day 1 · 02 Dec 2026', 'Day 1 · 03 Dec 2026']);
+    expect([...el.querySelectorAll('[data-attendance-pair-time]')].map((x) => x.textContent!.trim())).toEqual(['2 h 30 m', '-']);
+    expect(el.querySelector('[data-punch="out"] .uv-chip')!.textContent).toBeDefined();
+    cards[0].click();
+    await settle();
+    expect([...el.querySelectorAll('[data-attendance-pair-time]')].map((x) => x.textContent!.trim())).toEqual(['6 h 40 m', '45 m']);
+    expect([...el.querySelectorAll('[data-attendance-day-total]')].map((x) => x.textContent!.trim())).toEqual(['7 h 25 m']);
   });
 
   it('shows the basic information by section and milestone', async () => {

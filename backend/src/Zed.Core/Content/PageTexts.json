@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12700,
+  "count": 12713,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -41013,6 +41013,54 @@
       ]
     },
     {
+      "key": "staff.attendance.coRole",
+      "standard": "Co-consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.coShort",
+      "standard": "Co",
+      "kind": "note",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.col.consultant",
+      "standard": "Consultant",
+      "kind": "label",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.col.hours",
+      "standard": "Hours",
+      "kind": "label",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
       "key": "staff.attendance.dayLabel",
       "standard": "Day {number} · {date}",
       "kind": "label",
@@ -41022,6 +41070,34 @@
       "placeholders": [
         "number",
         "date"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.dayShort",
+      "standard": "Day {number}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.dayTotal",
+      "standard": "{day} total",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "day"
       ],
       "files": [
         "staff/attendance-board.ts"
@@ -41066,6 +41142,30 @@
       ]
     },
     {
+      "key": "staff.attendance.leadRole",
+      "standard": "Lead consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.leadShort",
+      "standard": "Lead",
+      "kind": "note",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
       "key": "staff.attendance.map",
       "standard": "Map",
       "kind": "button",
@@ -41073,6 +41173,20 @@
       "page": "attendance",
       "pageName": "Attendance",
       "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.milestone",
+      "standard": "Milestone {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "n"
+      ],
       "files": [
         "staff/attendance-board.ts"
       ]
@@ -41088,6 +41202,30 @@
         "milestone",
         "day"
       ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.milestoneEmpty",
+      "standard": "No attendance recorded for this milestone yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.milestonesAria",
+      "standard": "Attendance",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
       "files": [
         "staff/attendance-board.ts"
       ]
@@ -41165,6 +41303,18 @@
       ]
     },
     {
+      "key": "staff.attendance.noOut",
+      "standard": "No punch-out",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
       "key": "staff.attendance.notIn",
       "standard": "Not punched in",
       "kind": "text",
@@ -41179,6 +41329,18 @@
     {
       "key": "staff.attendance.notOut",
       "standard": "Not punched out",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.notStarted",
+      "standard": "Not started",
       "kind": "text",
       "portal": "staff",
       "page": "attendance",
@@ -41243,7 +41405,7 @@
     {
       "key": "staff.attendance.punchIn",
       "standard": "Punch-in",
-      "kind": "text",
+      "kind": "label",
       "portal": "staff",
       "page": "attendance",
       "pageName": "Attendance",
@@ -41255,7 +41417,7 @@
     {
       "key": "staff.attendance.punchOut",
       "standard": "Punch-out",
-      "kind": "text",
+      "kind": "label",
       "portal": "staff",
       "page": "attendance",
       "pageName": "Attendance",

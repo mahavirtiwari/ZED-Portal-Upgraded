@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { TextPipe, t } from '../content/page-text';
 import { PunchFace } from './punch-face';
 import { distanceM, distanceText, hoursText } from './case-overview/case-overview';
@@ -64,79 +64,146 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
         </div>
       </div>
     }
-    @if (b.people.length) {
-      <div class="ab-sum" data-attendance-summary>
-        <div class="ab-big"><b data-attendance-sum-total>{{ hours(b.minutes) }}</b><small>{{ totalLabel(b.people.length) }}</small></div>
-        <div><b>{{ b.days }}</b><small>{{ dayWord(b.days) }}</small></div>
-        <div><b>{{ b.pairs }}</b><small>{{ 'Punch-in / punch-out pairs' | t: 'staff.attendance.sum.pairs' }}</small></div>
-        <div><b>{{ b.people.length }}</b><small>{{ peopleWord(b.people.length) }}</small></div>
-        @if (b.faceShown) {
-          <div [class.ab-bad]="b.mismatches.length" data-attendance-sum-mismatch><b>{{ b.mismatches.length }}</b><small>{{ 'Selfie mismatches' | t: 'staff.attendance.sum.mismatches' }}</small></div>
+    @if (milestones()) {
+      <!-- 2026-12-14 (the user chose option B): handholding attendance by milestone. One card per milestone with each
+           consultant's hours and days; the chosen milestone's days below, every consultant's punch pairs of a day in one table. -->
+      @let v = msView();
+      <div class="abm-cards" role="group" [attr.aria-label]="'Attendance' | t: 'staff.attendance.milestonesAria'">
+        @for (m of v.milestones; track m.no) {
+          <button type="button" class="abm-card" [class.on]="m.no === v.shown" [attr.aria-pressed]="m.no === v.shown" [attr.data-attendance-milestone]="m.no" (click)="picked.set(m.no)">
+            <span class="abm-ct"><b>{{ 'Milestone {n}' | t: 'staff.attendance.milestone' : { n: m.no } }}</b>@if (m.started) { <span>{{ hours(m.minutes) }}</span> }</span>
+            @for (p of m.people; track p.name) {
+              <span class="abm-pr"><span>{{ p.name }} <small>{{ p.lead ? ('Lead' | t: 'staff.attendance.leadShort') : ('Co' | t: 'staff.attendance.coShort') }}</small></span><span>{{ hours(p.minutes) }} · {{ p.days }} {{ dayWord(p.days).toLowerCase() }}</span></span>
+            } @empty { <span class="abm-none">{{ 'Not started' | t: 'staff.attendance.notStarted' }}</span> }
+          </button>
         }
       </div>
-    }
-    @for (p of b.people; track p.id) {
-      <section class="ab-card" data-attendance-person>
-        <div class="ab-head">
-          @if (p.reference) {
-            <button type="button" class="ab-av" (click)="image.emit(p.reference)"><img [src]="p.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /></button>
-          } @else { <span class="ab-av">{{ p.initials }}</span> }
-          <div class="ab-who"><h3>{{ p.name }}</h3><small>{{ p.id }}@if (p.type) { · {{ p.type }} }</small></div>
-          <div class="ab-tot">
-            <div><b data-attendance-person-total>{{ hours(p.minutes) }}</b><small>{{ 'Total hours' | t: 'staff.attendance.sum.total' }}</small></div>
-            @if (p.days.length) { <div><b>{{ p.days.length }}</b><small>{{ dayWord(p.days.length) }}</small></div> }
-            @if (p.mismatches) { <div class="ab-mm"><b>{{ p.mismatches }}</b><small>{{ 'Mismatch' | t: 'staff.attendance.personMismatch' }}</small></div> }
+      @for (d of v.days; track d.key) {
+        <section class="abm-day" data-attendance-day>
+          <div class="abm-dh"><span>{{ d.label }}</span><span data-attendance-day-total>{{ hours(d.minutes) }}</span></div>
+          <div class="table-responsive">
+            <table class="table table-zed abm-table">
+              <thead><tr>
+                <th>{{ 'Consultant' | t: 'staff.attendance.col.consultant' }}</th>
+                <th>{{ 'Punch-in' | t: 'staff.attendance.punchIn' }}</th>
+                <th>{{ 'Punch-out' | t: 'staff.attendance.punchOut' }}</th>
+                <th class="abm-h">{{ 'Hours' | t: 'staff.attendance.col.hours' }}</th>
+              </tr></thead>
+              <tbody>
+                @for (e of d.entries; track $index) {
+                  <tr [class.abm-flag]="e.pair.in.mismatch || e.pair.out.mismatch" data-attendance-row>
+                    <td>
+                      <span class="abm-who">{{ e.person.name }} <small>{{ e.person.id }}</small></span>
+                      <span [class]="'uv-chip ' + (e.lead ? 'info' : 'plain')" data-attendance-role>{{ e.lead ? ('Lead consultant' | t: 'staff.attendance.leadRole') : ('Co-consultant' | t: 'staff.attendance.coRole') }}</span>
+                    </td>
+                    @for (side of [{ k: 'in', x: e.pair.in }, { k: 'out', x: e.pair.out }]; track side.k) {
+                      <td [class.abm-mis]="side.x.mismatch" [attr.data-punch]="side.k">
+                        <div class="abm-punch">
+                          @if (side.x.photo) {
+                            <button type="button" class="abm-pic" (click)="image.emit(side.x.photo)"><img [src]="side.x.photo" [alt]="side.k === 'in' ? ('Punch-in selfie' | t: 'staff.attendance.inSelfieAlt') : ('Punch-out selfie' | t: 'staff.attendance.outSelfieAlt')" /></button>
+                          }
+                          @if (side.x.mismatch && e.person.reference) {
+                            <button type="button" class="abm-pic" (click)="image.emit(e.person.reference)"><img [src]="e.person.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /></button>
+                          }
+                          <div>
+                            <div class="abm-tm">
+                              @if (side.x.time) { {{ side.x.time }} } @else { <span class="uv-chip warn">{{ side.k === 'in' ? ('Not punched in' | t: 'staff.attendance.notIn') : ('No punch-out' | t: 'staff.attendance.noOut') }}</span> }
+                              <zed-punch-face [status]="side.x.face" [score]="side.x.score" [attempts]="side.x.attempts" [selfieUrl]="side.x.photo" [referenceUrl]="e.person.reference"
+                                              [subtitle]="e.person.name + ' · ' + d.label + ' · ' + side.x.time" />
+                            </div>
+                            @if (side.x.place; as pl) {
+                              <div class="abm-ll" data-latlng>@if (side.x.distance) { <span [class.ab-far]="side.x.far">{{ '{distance} from the unit' | t: 'staff.attendance.fromUnit' : { distance: side.x.distance } }}</span> · }<a [href]="pl.url" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.attendance.map' }}</a></div>
+                            }
+                          </div>
+                        </div>
+                      </td>
+                    }
+                    <td class="abm-h" data-attendance-pair-time>{{ e.pair.timed ? hours(e.pair.minutes) : '-' }}</td>
+                  </tr>
+                }
+                <tr class="abm-tot"><td colspan="3">{{ '{day} total' | t: 'staff.attendance.dayTotal' : { day: d.short } }}</td><td class="abm-h">{{ hours(d.minutes) }}</td></tr>
+              </tbody>
+            </table>
           </div>
-        </div>
-        @for (d of p.days; track d.key) {
-          <div class="ab-day" data-attendance-day>{{ d.label }}<span>{{ hours(d.minutes) }}</span></div>
-          @for (r of d.pairs; track r.no) {
-            <div class="ab-pair" [class.ab-flag]="r.in.mismatch || r.out.mismatch" data-attendance-row>
-              <span class="ab-no">{{ 'Pair {n}' | t: 'staff.attendance.pair' : { n: r.no } }}</span>
-              @for (side of [{ k: 'in', x: r.in }, { k: 'out', x: r.out }]; track side.k) {
-                @if (side.k === 'out') { <span class="ab-arr" aria-hidden="true">→</span> }
-                <div class="ab-punch" [class.ab-mis]="side.x.mismatch" [attr.data-punch]="side.k">
-                  <span class="ab-pics">
-                    @if (side.x.mismatch && p.reference) {
-                      <button type="button" (click)="image.emit(p.reference)"><img [src]="p.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /><em>{{ 'Registered' | t: 'staff.attendance.referenceTag' }}</em></button>
-                    }
-                    @if (side.x.photo) {
-                      <button type="button" (click)="image.emit(side.x.photo)"><img [src]="side.x.photo" [alt]="side.k === 'in' ? ('Punch-in selfie' | t: 'staff.attendance.inSelfieAlt') : ('Punch-out selfie' | t: 'staff.attendance.outSelfieAlt')" />@if (side.x.mismatch) { <em>{{ 'Selfie' | t: 'staff.attendance.selfieTag' }}</em> }</button>
-                    }
-                  </span>
-                  <div class="ab-info">
-                    <div class="ab-k">{{ side.k === 'in' ? ('Punch-in' | t: 'staff.attendance.punchIn') : ('Punch-out' | t: 'staff.attendance.punchOut') }}</div>
-                    <div class="ab-tm">
-                      @if (side.x.time) { {{ side.x.time }} } @else { <span class="ab-none">{{ side.k === 'in' ? ('Not punched in' | t: 'staff.attendance.notIn') : ('Not punched out' | t: 'staff.attendance.notOut') }}</span> }
-                      <zed-punch-face [status]="side.x.face" [score]="side.x.score" [attempts]="side.x.attempts" [selfieUrl]="side.x.photo" [referenceUrl]="p.reference"
-                                      [subtitle]="p.name + ' · ' + d.label + ' · ' + side.x.time" />
-                      @if (side.x.mismatch && side.x.retakes) { <span class="ab-retakes">{{ '{count} retakes' | t: 'staff.attendance.retakes' : { count: side.x.retakes } }}</span> }
-                    </div>
-                    @if (side.x.place; as pl) {
-                      <div class="ab-ll" data-latlng>{{ pl.lat }}, {{ pl.lng }}@if (side.x.distance) { · <span [class.ab-far]="side.x.far">{{ '{distance} from the unit' | t: 'staff.attendance.fromUnit' : { distance: side.x.distance } }}</span> }<a [href]="pl.url" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.attendance.map' }}</a></div>
-                    }
-                  </div>
-                </div>
-              }
-              <span class="ab-dur" data-attendance-pair-time>{{ r.timed ? hours(r.minutes) : '-' }}</span>
-            </div>
+        </section>
+      } @empty {
+        <p class="ab-empty" data-attendance-empty>{{ 'No attendance recorded for this milestone yet.' | t: 'staff.attendance.milestoneEmpty' }}</p>
+      }
+    } @else {
+    @if (b.people.length) {
+        <div class="ab-sum" data-attendance-summary>
+          <div class="ab-big"><b data-attendance-sum-total>{{ hours(b.minutes) }}</b><small>{{ totalLabel(b.people.length) }}</small></div>
+          <div><b>{{ b.days }}</b><small>{{ dayWord(b.days) }}</small></div>
+          <div><b>{{ b.pairs }}</b><small>{{ 'Punch-in / punch-out pairs' | t: 'staff.attendance.sum.pairs' }}</small></div>
+          <div><b>{{ b.people.length }}</b><small>{{ peopleWord(b.people.length) }}</small></div>
+          @if (b.faceShown) {
+            <div [class.ab-bad]="b.mismatches.length" data-attendance-sum-mismatch><b>{{ b.mismatches.length }}</b><small>{{ 'Selfie mismatches' | t: 'staff.attendance.sum.mismatches' }}</small></div>
           }
-        } @empty {
-          <p class="ab-empty" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.attendance.empty' }}</p>
-        }
-        @if (p.days.length) {
-          <div class="ab-foot" data-attendance-total>{{ 'Total hours, {name}' | t: 'staff.attendance.personTotal' : { name: p.name } }}<b>{{ hours(p.minutes) }}</b></div>
-        }
-      </section>
-    } @empty {
-      <p class="ab-empty" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.attendance.empty' }}</p>
-    }
-    @if (b.people.length > 1) {
-      <div class="ab-grand" data-attendance-grand>
-        <span>{{ totalLabel(2) }}</span>
-        <b>{{ hours(b.minutes) }}</b>
-        <small>{{ b.each }}</small>
-      </div>
+        </div>
+      }
+      @for (p of b.people; track p.id) {
+        <section class="ab-card" data-attendance-person>
+          <div class="ab-head">
+            @if (p.reference) {
+              <button type="button" class="ab-av" (click)="image.emit(p.reference)"><img [src]="p.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /></button>
+            } @else { <span class="ab-av">{{ p.initials }}</span> }
+            <div class="ab-who"><h3>{{ p.name }}</h3><small>{{ p.id }}@if (p.type) { · {{ p.type }} }</small></div>
+            <div class="ab-tot">
+              <div><b data-attendance-person-total>{{ hours(p.minutes) }}</b><small>{{ 'Total hours' | t: 'staff.attendance.sum.total' }}</small></div>
+              @if (p.days.length) { <div><b>{{ p.days.length }}</b><small>{{ dayWord(p.days.length) }}</small></div> }
+              @if (p.mismatches) { <div class="ab-mm"><b>{{ p.mismatches }}</b><small>{{ 'Mismatch' | t: 'staff.attendance.personMismatch' }}</small></div> }
+            </div>
+          </div>
+          @for (d of p.days; track d.key) {
+            <div class="ab-day" data-attendance-day>{{ d.label }}<span>{{ hours(d.minutes) }}</span></div>
+            @for (r of d.pairs; track r.no) {
+              <div class="ab-pair" [class.ab-flag]="r.in.mismatch || r.out.mismatch" data-attendance-row>
+                <span class="ab-no">{{ 'Pair {n}' | t: 'staff.attendance.pair' : { n: r.no } }}</span>
+                @for (side of [{ k: 'in', x: r.in }, { k: 'out', x: r.out }]; track side.k) {
+                  @if (side.k === 'out') { <span class="ab-arr" aria-hidden="true">→</span> }
+                  <div class="ab-punch" [class.ab-mis]="side.x.mismatch" [attr.data-punch]="side.k">
+                    <span class="ab-pics">
+                      @if (side.x.mismatch && p.reference) {
+                        <button type="button" (click)="image.emit(p.reference)"><img [src]="p.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /><em>{{ 'Registered' | t: 'staff.attendance.referenceTag' }}</em></button>
+                      }
+                      @if (side.x.photo) {
+                        <button type="button" (click)="image.emit(side.x.photo)"><img [src]="side.x.photo" [alt]="side.k === 'in' ? ('Punch-in selfie' | t: 'staff.attendance.inSelfieAlt') : ('Punch-out selfie' | t: 'staff.attendance.outSelfieAlt')" />@if (side.x.mismatch) { <em>{{ 'Selfie' | t: 'staff.attendance.selfieTag' }}</em> }</button>
+                      }
+                    </span>
+                    <div class="ab-info">
+                      <div class="ab-k">{{ side.k === 'in' ? ('Punch-in' | t: 'staff.attendance.punchIn') : ('Punch-out' | t: 'staff.attendance.punchOut') }}</div>
+                      <div class="ab-tm">
+                        @if (side.x.time) { {{ side.x.time }} } @else { <span class="ab-none">{{ side.k === 'in' ? ('Not punched in' | t: 'staff.attendance.notIn') : ('Not punched out' | t: 'staff.attendance.notOut') }}</span> }
+                        <zed-punch-face [status]="side.x.face" [score]="side.x.score" [attempts]="side.x.attempts" [selfieUrl]="side.x.photo" [referenceUrl]="p.reference"
+                                        [subtitle]="p.name + ' · ' + d.label + ' · ' + side.x.time" />
+                        @if (side.x.mismatch && side.x.retakes) { <span class="ab-retakes">{{ '{count} retakes' | t: 'staff.attendance.retakes' : { count: side.x.retakes } }}</span> }
+                      </div>
+                      @if (side.x.place; as pl) {
+                        <div class="ab-ll" data-latlng>{{ pl.lat }}, {{ pl.lng }}@if (side.x.distance) { · <span [class.ab-far]="side.x.far">{{ '{distance} from the unit' | t: 'staff.attendance.fromUnit' : { distance: side.x.distance } }}</span> }<a [href]="pl.url" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.attendance.map' }}</a></div>
+                      }
+                    </div>
+                  </div>
+                }
+                <span class="ab-dur" data-attendance-pair-time>{{ r.timed ? hours(r.minutes) : '-' }}</span>
+              </div>
+            }
+          } @empty {
+            <p class="ab-empty" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.attendance.empty' }}</p>
+          }
+          @if (p.days.length) {
+            <div class="ab-foot" data-attendance-total>{{ 'Total hours, {name}' | t: 'staff.attendance.personTotal' : { name: p.name } }}<b>{{ hours(p.minutes) }}</b></div>
+          }
+        </section>
+      } @empty {
+        <p class="ab-empty" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.attendance.empty' }}</p>
+      }
+      @if (b.people.length > 1) {
+        <div class="ab-grand" data-attendance-grand>
+          <span>{{ totalLabel(2) }}</span>
+          <b>{{ hours(b.minutes) }}</b>
+          <small>{{ b.each }}</small>
+        </div>
+      }
     }
   `,
   styles: `
@@ -277,6 +344,46 @@ export class AttendanceBoard {
       faceShown: rows.some((a) => s(a, 'LoginFaceStatus') || s(a, 'LogoutFaceStatus')),
       each: people.map((p) => `${p.name} ${hoursText(p.minutes)}`).join(' · '),
     };
+  });
+
+  /** 2026-12-14 (option B): the milestone whose days are shown; by default the latest with attendance. */
+  protected readonly picked = signal<number | null>(null);
+
+  protected readonly msView = computed(() => {
+    const rows = this.rows() ?? [];
+    const dateOf = this.dateOf();
+    const people = this.board().people;
+    const isLead = (type: string) => !/co/i.test(type);
+    const nos = [...new Set([1, 2, 3, ...rows.map((r) => n(r, 'MileStoneNo')).filter((x) => x > 0)])].sort((a, b) => a - b);
+    const ms = (no: number) => rows.filter((r) => n(r, 'MileStoneNo') === no);
+    const milestones = nos.map((no) => {
+      const mine = ms(no);
+      const each = people.map((p) => {
+        const theirs = mine.filter((r) => s(r, 'ConsultantId').toUpperCase() === p.id.toUpperCase());
+        return { name: p.name, lead: isLead(p.type), rows: theirs.length, minutes: theirs.reduce((m, r) => m + (pairMinutes(r) ?? 0), 0), days: new Set(theirs.map((r) => `${s(r, 'RowNumber')}|${dateOf(r)}`)).size };
+      }).filter((p) => p.rows);
+      return { no, started: mine.length > 0, minutes: each.reduce((m, p) => m + p.minutes, 0), people: each };
+    });
+    const picked = this.picked();
+    const shown = picked && nos.includes(picked) ? picked : ([...milestones].reverse().find((m) => m.started)?.no ?? 1);
+    const days: { key: string; label: string; short: string; minutes: number; entries: { person: BoardPerson; lead: boolean; pair: BoardPair }[] }[] = [];
+    for (const p of people) {
+      for (const r of ms(shown).filter((x) => s(x, 'ConsultantId').toUpperCase() === p.id.toUpperCase())) {
+        const date = dateOf(r);
+        const key = `${s(r, 'RowNumber')}|${date}`;
+        let day = days.find((d) => d.key === key);
+        if (!day) {
+          const short = t('staff.attendance.dayShort', 'Day {number}', { number: s(r, 'RowNumber') || days.length + 1 });
+          days.push((day = { key, short, label: t('staff.attendance.dayLabel', 'Day {number} · {date}', { number: s(r, 'RowNumber') || days.length + 1, date }), minutes: 0, entries: [] }));
+        }
+        const minutes = pairMinutes(r);
+        const pairNo = day.entries.filter((e) => e.person.id === p.id).length + 1;
+        day.entries.push({ person: p, lead: isLead(p.type), pair: { no: pairNo, in: this.punch(r, 'Login'), out: this.punch(r, 'Logout'), minutes: minutes ?? 0, timed: minutes !== null } });
+        day.minutes += minutes ?? 0;
+      }
+    }
+    days.sort((x, y) => (Number(x.key.split('|')[0]) || 0) - (Number(y.key.split('|')[0]) || 0));
+    return { milestones, shown, days };
   });
 
   private punch(a: Row, side: 'Login' | 'Logout'): BoardPunch {
