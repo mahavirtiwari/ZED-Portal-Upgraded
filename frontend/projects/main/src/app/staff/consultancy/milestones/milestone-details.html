@@ -67,57 +67,8 @@
           <!-- 2026-12-10 (the user: "duplicate cases like in assessment"): the same-PAN check before the summary, as the assessment
                overview's "Before you accept" (the Master Admin reads it as "Checks on this unit"). -->
           <zed-before-accept [zedId]="d.zedId" [accepting]="!qoMaster()" />
-          <!-- 2026-12-02 (approved redesign): the unit and the handholding as two cards with separated cells. -->
+          <!-- 2026-12-14 (approved redesign): the unit card, then one card per milestone that has its details. -->
           <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
-          <!-- 2026-12-06 (the approved design): the three milestones side by side in one card. -->
-          @if (milestoneRows().length) {
-          <section class="zc-card zc-ms-card" [attr.aria-label]="'Milestones' | t: 'staff.milestoneDetails.overview.milestonesTitle'">
-            <div class="zc-card-head"><h3 class="zc-card-title">{{ 'Milestones' | t: 'staff.milestoneDetails.overview.milestonesTitle' }}</h3></div>
-            <div class="zc-ms">
-          @for (m of milestoneRows(); track $index; let i = $index) {
-            <section class="zc-m" [attr.aria-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 }" data-milestone-card>
-              <div class="zc-m-head">
-                <span class="ms-num" aria-hidden="true">{{ i + 1 }}</span>
-                <h4 class="zc-m-title">{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 } }}</h4>
-                @if (completedOn(m)) { <span class="uv-chip good">{{ 'Completed' | t: 'staff.milestoneDetails.overview.completedChip' }}</span> }
-                @else if (withCo(m)) { <span class="uv-chip info">{{ 'Submitted, with the consultant organisation' | t: 'staff.milestoneDetails.overview.withCoChip' }}</span> }
-              </div>
-              <dl class="zc-m-facts">
-                <div class="fact">
-                  <dt>{{ 'Dates' | t: 'staff.milestoneDetails.overview.card.datesLabel' }}</dt>
-                  <dd>
-                    @switch (i) {
-                      @case (0) {
-                        @if (oneVisit(m)) {
-                          <!-- 2026-12-10 (the user): one visit range since 2026-12-01 (stored as BDS and HAP alike). -->
-                          <span class="d-block">{{ 'Site visit From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.visitDates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span>
-                        } @else {
-                        <!-- 2026-11-21 (UI audit): the abbreviations spelt out on hover. -->
-                        <span class="abbr-help d-block" [title]="'Baseline Diagnostic Study Report' | t: 'staff.milestoneDetails.overview.bdsrTitle'">{{ 'BDSR From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.bdsrDates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span>
-                        <span class="abbr-help d-block" [title]="'Handholding Action Plan' | t: 'staff.milestoneDetails.overview.hapTitle'">{{ 'HAP From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.hapDates' : { from: t(m, 'HapFromDate'), to: t(m, 'HapToDate') } }}</span>
-                        }
-                      }
-                      @case (1) { <span class="abbr-help" [title]="'Progress review 1' | t: 'staff.milestoneDetails.overview.review1Title'">{{ 'PR 1 From: {from} PR 1 To: {to}' | t: 'staff.milestoneDetails.overview.review1Dates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span> }
-                      @default { <span class="abbr-help" [title]="'Progress review 2' | t: 'staff.milestoneDetails.overview.review2Title'">{{ 'PR 2 From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.review2Dates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span> }
-                    }
-                  </dd>
-                </div>
-                <div class="fact"><dt>{{ 'Completed on' | t: 'staff.milestoneDetails.overview.card.completedLabel' }}</dt><dd>{{ completedOn(m) || '—' }}</dd></div>
-                <div class="fact"><dt>{{ 'Consultant Organisation (ID - name)' | t: 'staff.milestoneDetails.overview.card.coLabel' }}</dt><dd>{{ t(m, 'CertificationBodyUserId') }} - {{ t(m, 'AgencyName') }}</dd></div>
-                <div class="fact"><dt>{{ 'Lead consultant (ID - name)' | t: 'staff.milestoneDetails.overview.card.leadLabel' }}</dt><dd>{{ t(m, 'SiteAssessorId') }} - {{ t(m, 'SiteAssessorName') }}</dd></div>
-                @if (t(m, 'CoAssessorId')) {
-                  <div class="fact"><dt>{{ 'Co-consultant (ID - name)' | t: 'staff.milestoneDetails.overview.card.coConsultantLabel' }}</dt><dd>{{ t(m, 'CoAssessorId') }} - {{ t(m, 'CoAssessorName') }}</dd></div>
-                }
-                @if (t(m, 'TechExpert')) {
-                  <div class="fact"><dt>{{ 'Technical expert (ID - name)' | t: 'staff.milestoneDetails.overview.card.expertLabel' }}</dt><dd>{{ t(m, 'TechExpert') }} - {{ t(m, 'TechExpertName') }}</dd></div>
-                }
-              </dl>
-            </section>
-          }
-            </div>
-          </section>
-          }
-
           <!-- The old page also drew a Google static map above each table; V4 links to the map instead. 2026-12-06: the ZED and the
                milestone locations are on the overview's location card with its map. -->
         </div>

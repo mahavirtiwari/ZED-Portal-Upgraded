@@ -393,7 +393,6 @@ export class MilestoneDetailsPage {
   protected readonly summaryCards = computed<CaseCard[]>(() => {
     const d = this.data();
     const m1 = this.milestoneRow(1);
-    const latest = [3, 2, 1].map((n) => this.milestoneRow(n)).find((r) => r && text(r, 'SiteAssessorId')) ?? m1;
     const v = (r: Row | null, c: string) => text(r, c);
     const idName = (r: Row | null, id: string, name: string) => ({ value: v(r, name) || v(r, id), sub: v(r, name) ? v(r, id) : '', personId: v(r, id) });
     const zl = d?.zedLocation;
@@ -415,23 +414,44 @@ export class MilestoneDetailsPage {
         value: coords(loc['SaLatitude'], loc['SaLongitude']), map: { coords: '', url: mapLink(loc['SaLatitude'], loc['SaLongitude']) },
       })),
     ];
-    const st = this.stage();
-    const status = this.headChips().find((c) => c.key === 'result');
-    const work: CaseCell[] = [
-      { label: t('staff.milestoneDetails.overview.card.coLabel', 'Consultant Organisation (ID - name)'), ...idName(m1, 'CertificationBodyUserId', 'AgencyName'), key: 'agency' },
-      { label: t('staff.milestoneDetails.overview.card.leadLabel', 'Lead consultant (ID - name)'), ...idName(latest, 'SiteAssessorId', 'SiteAssessorName'), key: 'assessor' },
-      { label: t('staff.milestoneDetails.overview.modeLabel', 'Mode'), value: t('staff.milestoneDetails.modeChip', 'Handholding'), key: 'mode' },
-      { label: t('staff.milestoneDetails.overview.statusLabel', 'Status'), value: status?.label ?? '', chip: status?.tone ?? 'info', key: 'result' },
-      { label: t('staff.milestoneDetails.facts.milestoneLabel', 'Current milestone'), value: this.milestone() ? t('staff.milestoneDetails.facts.milestoneValue', '{n} of 3', { n: this.milestone() }) : '', key: 'milestone' },
+    // 2026-12-14 (the user, approved design): one card per milestone in place of the Handholding card and the Milestones
+    // section, as main shows its desktop and onsite stages apart; a milestone shows only once it has its details (allotted to
+    // a consultant organisation or a lead consultant). The location map stays on the unit card.
+    const cards: CaseCard[] = [{ title: t('staff.milestoneDetails.overview.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' }];
+    const titles = [
+      t('staff.milestoneDetails.overview.m1Title', 'Milestone 1 · Baseline Diagnostic Study and Handholding Action Plan'),
+      t('staff.milestoneDetails.overview.m2Title', 'Milestone 2 · Progress Review 1'),
+      t('staff.milestoneDetails.overview.m3Title', 'Milestone 3 · Progress Review 2'),
     ];
-    if (v(latest, 'CoAssessorId')) work.push({ label: t('staff.milestoneDetails.overview.card.coConsultantLabel', 'Co-consultant (ID - name)'), ...idName(latest, 'CoAssessorId', 'CoAssessorName'), key: 'co-consultant' });
-    const done = st.current >= st.steps.length ? v(this.milestoneRow(3), 'CertificationStatusDate') : '';
-    // 2026-12-02 (four to a row): Current milestone | Completed | the co-consultant.
-    work.splice(5, 0, { label: t('staff.milestoneDetails.overview.completedLabel', 'Completed'), value: done || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' });
-    return [
-      { title: t('staff.milestoneDetails.overview.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
-      { title: t('staff.milestoneDetails.overview.handholdingCard.title', 'Handholding'), icon: 'assessment', cells: work, key: 'assessment' },
-    ];
+    const notYet = t('staff.caseOverview.notYet', 'Not yet');
+    const range = (r: Row | null, from: string, to: string) =>
+      v(r, from) ? t('staff.milestoneDetails.overview.card.range', '{from} to {to}', { from: v(r, from), to: v(r, to) || v(r, from) }) : t('staff.milestoneDetails.overview.card.notScheduled', 'Not scheduled');
+    for (const n of [1, 2, 3]) {
+      const r = this.milestoneRow(n);
+      if (!r || (!v(r, 'CertificationBodyUserId') && !v(r, 'SiteAssessorId'))) continue;
+      const k = `m${n}-`;
+      const cells: CaseCell[] = [
+        { label: t('staff.milestoneDetails.overview.card.coLabel', 'Consultant Organisation (ID - name)'), ...idName(r, 'CertificationBodyUserId', 'AgencyName'), key: k + 'agency' },
+        { label: t('staff.milestoneDetails.overview.card.leadLabel', 'Lead consultant (ID - name)'), ...(v(r, 'SiteAssessorId') ? idName(r, 'SiteAssessorId', 'SiteAssessorName') : { value: t('staff.milestoneDetails.overview.card.notAllotted', 'Not allotted yet') }), key: k + 'lead' },
+      ];
+      if (v(r, 'CoAssessorId')) cells.push({ label: t('staff.milestoneDetails.overview.card.coConsultantLabel', 'Co-consultant (ID - name)'), ...idName(r, 'CoAssessorId', 'CoAssessorName'), key: k + 'co' });
+      if (v(r, 'TechExpert')) cells.push({ label: t('staff.milestoneDetails.overview.card.expertLabel', 'Technical expert (ID - name)'), ...idName(r, 'TechExpert', 'TechExpertName'), key: k + 'expert' });
+      if (n === 1 && !this.oneVisit(r)) {
+        cells.push(
+          { label: t('staff.milestoneDetails.overview.card.bdsLabel', 'Baseline Diagnostic Study dates'), value: range(r, 'BdsFromDate', 'BdsToDate'), key: k + 'bds' },
+          { label: t('staff.milestoneDetails.overview.card.hapLabel', 'Handholding Action Plan dates'), value: range(r, 'HapFromDate', 'HapToDate'), key: k + 'hap' },
+        );
+      } else {
+        cells.push({ label: t('staff.milestoneDetails.overview.card.visitLabel', 'Site visit dates'), value: range(r, 'BdsFromDate', 'BdsToDate'), key: k + 'visit' });
+      }
+      cells.push({ label: t('staff.milestoneDetails.overview.card.completedLabel', 'Completed on'), value: this.completedOn(r) || notYet, key: k + 'completed' });
+      const badge = this.completedOn(r) ? { label: t('staff.milestoneDetails.overview.completedChip', 'Completed'), tone: 'good' as const }
+        : this.withCo(r) ? { label: t('staff.milestoneDetails.overview.withCoChip', 'Submitted, with the consultant organisation'), tone: 'info' as const }
+        : v(r, 'SiteAssessorId') ? { label: t('staff.milestoneDetails.overview.inProgressChip', 'In progress'), tone: 'warn' as const }
+        : { label: t('staff.milestoneDetails.overview.awaitingChip', 'Awaiting consultants'), tone: 'plain' as const };
+      cards.push({ title: titles[n - 1], icon: 'assessment', cells, key: `milestone-${n}`, badge });
+    }
+    return cards;
   });
 
 
