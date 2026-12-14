@@ -133,7 +133,14 @@ describe('CertificationDetailsPage', () => {
     for (const label of ['Download certificate (PDF)', 'View assessment report', 'View my incentives']) {
       expect(action(label)!.classList).toContain('qa-off');
       expect(link(label)).toBeNull();
+      // 2026-12-14 (Option A): faded with "Not yet".
+      expect(action(label)!.querySelector('.qa-notyet')!.textContent!.trim()).toBe('Not yet');
     }
+    // Each action in its own colour, by its kind.
+    expect(basic.getAttribute('data-icon')).toBe('basicInfo');
+    expect(ncAction.getAttribute('data-icon')).toBe('non-conformance');
+    expect(action('Download certificate (PDF)')!.getAttribute('data-icon')).toBe('certificate');
+    expect(basic.querySelector('.qa-notyet')).toBeNull();
   });
 
   it('asks for a response while the last NC round is not answered', async () => {

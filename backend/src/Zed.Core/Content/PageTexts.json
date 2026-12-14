@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12777,
+  "count": 12778,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -6255,6 +6255,18 @@
       "placeholders": [],
       "files": [
         "msme/certification/certification-details.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.action.notYet",
+      "standard": "Not yet",
+      "kind": "button",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-details.html"
       ]
     },
     {

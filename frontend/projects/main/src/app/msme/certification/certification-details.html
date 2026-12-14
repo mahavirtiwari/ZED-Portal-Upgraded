@@ -109,12 +109,15 @@
           </section>
         }
 
-        <section class="rail-card" aria-labelledby="actionsTitle">
-          <h3 id="actionsTitle" class="rail-head">{{ 'Quick actions' | t: 'msme.certification.actions.title' }}</h3>
+        <!-- 2026-12-14 (the user approved Option A): a teal head, each action a soft row in its own colour with a filled icon box; one not
+             available yet is faded with "Not yet". -->
+        <section class="rail-card rail-qa" aria-labelledby="actionsTitle">
+          <h3 id="actionsTitle" class="rail-head"><svg class="qa-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z" /></svg>{{ 'Quick actions' | t: 'msme.certification.actions.title' }}</h3>
           <ul class="qa">
             @for (a of actions(); track $index) {
-              <li class="qa-row" [class.qa-off]="!a.enabled" [class.qa-danger]="a.danger">
+              <li class="qa-row" [class.qa-off]="!a.enabled" [class.qa-danger]="a.danger" [attr.data-icon]="a.danger ? 'non-conformance' : a.icon">
                 <ng-template #body>
+                  <span class="qa-ib">
                   @switch (a.icon) {
                     @case ('non-conformance') { <svg class="qa-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01" /></svg> }
                     @case ('certificate') { <svg class="qa-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg> }
@@ -122,6 +125,7 @@
                     @case ('incentives') { <svg class="qa-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM3 7h18v3H3zm9 0v13M12 7s-1-4-4-4-2 4 0 4m4 0s1-4 4-4 2 4 0 4" /></svg> }
                     @default { <svg class="qa-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8" /></svg> }
                   }
+                  </span>
                   <span class="qa-label">{{ a.label }}</span>
                 </ng-template>
                 @if (a.route && a.enabled) {
@@ -132,7 +136,7 @@
                     <ng-container *ngTemplateOutlet="body" /><ng-container *ngTemplateOutlet="chevron" />
                   </a>
                 } @else if (a.route || a.href !== undefined) {
-                  <span class="qa-link" aria-disabled="true"><ng-container *ngTemplateOutlet="body" /></span>
+                  <span class="qa-link" aria-disabled="true"><ng-container *ngTemplateOutlet="body" /><small class="qa-notyet">{{ 'Not yet' | t: 'msme.certification.action.notYet' }}</small></span>
                 } @else {
                   <span class="qa-link"><ng-container *ngTemplateOutlet="body" /><small class="soon-note" [title]="'This page is being moved to the new portal.' | t: 'msme.certification.action.soonTooltip'">{{ 'Available soon' | t: 'msme.certification.action.soonNote' }}</small></span>
                 }

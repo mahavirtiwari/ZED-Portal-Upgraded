@@ -30,9 +30,32 @@ a.qa-link:hover { background: #f4f8f8; color: #24666b; }
 .qa-none { padding: 12px 24px; font-size: 13px; color: #6f8487; }
 .soon-note { flex: none; white-space: nowrap; color: #8d8f90; font-size: 12px; font-weight: 600; }
 
+// 2026-12-14 (the user approved Option A): Quick actions in colour. A teal head; on a pale ground, each action a soft row in
+// its own colour (documents teal, non-conformance red, certificate amber, report blue, incentives purple) with a filled
+// icon box; one not available yet faded with "Not yet".
+.rail-qa { overflow: hidden; }
+.rail-qa .rail-head { display: flex; align-items: center; gap: 10px; background: linear-gradient(90deg, #1f5c61, #2a7b7f); color: #fff; border-bottom: 0; }
+.qa-bolt { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.rail-qa .qa { display: grid; gap: 8px; padding: 12px; background: #f6fafa; }
+.rail-qa .qa-row + .qa-row::before { display: none; }
+.rail-qa .qa-link { padding: 10px 12px; border-radius: 12px; font-weight: 600; color: var(--qa-ink); background: var(--qa-bg); }
+.rail-qa a.qa-link:hover { color: var(--qa-ink); background: var(--qa-bg); filter: brightness(.97); }
+.qa-ib { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--qa-fill); }
+.rail-qa .qa-ico { width: 18px; height: 18px; stroke: #fff; }
+.rail-qa .qa-off .qa-link { color: var(--qa-ink); opacity: .55; }
+.rail-qa .qa-off .qa-ico { stroke: #fff; }
+.qa-notyet { flex: none; padding: 1px 8px; border: 1px solid #d5e0e1; border-radius: 999px; background: #fff; color: #5c7072; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.qa-row { --qa-bg: #e3f3f1; --qa-ink: #17504f; --qa-fill: #1f7a72; }
+.qa-row[data-icon='non-conformance'] { --qa-bg: #fdecea; --qa-ink: #8a2318; --qa-fill: #b8392f; }
+.qa-row[data-icon='certificate'] { --qa-bg: #fdf3e1; --qa-ink: #6b4a10; --qa-fill: #c08a2b; }
+.qa-row[data-icon='report'] { --qa-bg: #e8f1fb; --qa-ink: #1d4f6e; --qa-fill: #2f6fb0; }
+.qa-row[data-icon='incentives'] { --qa-bg: #f1ecfa; --qa-ink: #4b2f7a; --qa-fill: #7a56b8; }
+.rail-qa .qa-none { padding: 4px 6px; }
+
 @media (max-width: 575.98px) {
   .rail-next, .rail-further { padding: 16px; }
   .rail-head, .qa-link, .qa-none { padding-left: 16px; padding-right: 16px; }
+  .rail-qa .qa-link { padding-left: 12px; padding-right: 12px; }
   .qa-row + .qa-row::before { margin: 0 16px; }
   .rail-further { flex-wrap: wrap; }
 }
