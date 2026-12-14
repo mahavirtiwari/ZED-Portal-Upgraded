@@ -496,6 +496,33 @@ export class MilestoneDetailsPage {
   protected readonly planMilestones = computed(() =>
     [...new Set((this.data()?.allotments ?? []).map((a) => num(a, 'NcCount')).filter((n) => n > 0))].sort((a, b) => a - b));
 
+  /** 2026-12-14: the milestone whose plan is shown (the current one by default, else the first with a plan). */
+  protected readonly planMilestone = signal<number | null>(null);
+  protected readonly planShown = computed(() => {
+    const all = this.planMilestones();
+    const picked = this.planMilestone();
+    if (picked && all.includes(picked)) return picked;
+    const now = this.milestone();
+    return now && all.includes(now) ? now : (all[0] ?? null);
+  });
+
+  /** 2026-12-14: how many parameters each consultant has in the shown milestone's plan, most first. */
+  protected readonly planCounts = computed(() => {
+    const n = this.planShown();
+    const counts = new Map<string, number>();
+    for (const a of this.data()?.allotments ?? []) {
+      if (n === null || num(a, 'NcCount') !== n) continue;
+      const name = text(a, 'AllotedAssessorName') || text(a, 'AllotedAssessorId');
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return [...counts].map(([name, count]) => ({ name, count })).sort((x, y) => y.count - x.count);
+  });
+
+  /** The lead consultant's allotment (the rank reads "Lead Consultant"). */
+  protected isLead(a: Row): boolean {
+    return /lead/i.test(text(a, 'AssessorRank'));
+  }
+
   protected requirementsOf(section: Row): Row[] {
     return (this.data()?.requirements ?? []).filter((r) => text(r, 'SectionCode') === text(section, 'SectionCode'));
   }

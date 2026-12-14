@@ -82,30 +82,50 @@
               <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></span>
               <h4 id="msPlanTitle">{{ 'Consultancy Plan' | t: 'staff.milestoneDetails.plan.title' }}</h4>
             </div>
-            <table class="table ms-table ms-stack plan-table">
-              <thead>
-                <tr>
-                  <th class="col-param">{{ 'Parameter' | t: 'staff.milestoneDetails.plan.parameterTitle' }}</th>
-                  @for (n of planMilestones(); track n) { <th>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n } }}</th> }
-                </tr>
-              </thead>
-              <tbody>
-                @for (pl of d.sections; track $index) {
-                  <tr>
-                    <td class="col-param" [attr.data-label]="'Parameter' | t: 'staff.milestoneDetails.plan.parameterTitle'"><b>{{ t(pl, 'ShownAs') || t(pl, 'SectionsOrder') || t(pl, 'SectionCode') }}. {{ t(pl, 'SectionName') }}</b></td>
+            <!-- 2026-12-14 (the user, approved design): as the assessment plan: one milestone at a time (a switch once a later
+                 milestone has its own plan), #, parameter, consultant with ID, role chip; the counts per consultant above. -->
+            @let pm = planShown();
+            @if (planMilestones().length > 1 || planCounts().length) {
+              <div class="ms-plan-bar">
+                @if (planMilestones().length > 1) {
+                  <div class="zc-rounds ms-plan-switch" role="group" [attr.aria-label]="'Consultancy Plan' | t: 'staff.milestoneDetails.plan.title'">
                     @for (n of planMilestones(); track n) {
-                      <td [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n }">
-                        <div>
-                          @for (a of allotmentsOf(pl, n); track $index) {
-                            <span class="d-block">{{ t(a, 'AllotedAssessorName') }}</span><small class="muted d-block">{{ t(a, 'AssessorRank') }}</small>
-                          } @empty { <span class="muted">—</span> }
-                        </div>
-                      </td>
+                      <button type="button" class="zc-round" [class.on]="n === pm" [attr.aria-pressed]="n === pm" [attr.data-plan-milestone]="n" (click)="planMilestone.set(n)">{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n } }}</button>
                     }
-                  </tr>
+                  </div>
                 }
-              </tbody>
-            </table>
+                @if (planCounts().length) {
+                  <span class="zm-muted" data-plan-counts>{{ '{count} parameters' | t: 'staff.milestoneDetails.plan.count' : { count: d.sections.length } }}@for (c of planCounts(); track c.name) { · {{ c.name }} {{ c.count }} }</span>
+                }
+              </div>
+            }
+            <div class="table-responsive">
+              <table class="table table-zed zm-plan plan-table" data-plan>
+                <thead><tr>
+                  <th class="zm-no">#</th>
+                  <th>{{ 'Parameter' | t: 'staff.milestoneDetails.plan.parameterTitle' }}</th>
+                  <th>{{ 'Consultant' | t: 'staff.milestoneDetails.plan.consultantTitle' }}</th>
+                  <th>{{ 'Role' | t: 'staff.milestoneDetails.plan.roleTitle' }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (pl of d.sections; track $index) {
+                    @let people = allotmentsOf(pl, pm ?? undefined);
+                    <tr>
+                      <td class="zm-no">{{ t(pl, 'ShownAs') || t(pl, 'SectionsOrder') || t(pl, 'SectionCode') }}</td>
+                      <td>{{ t(pl, 'SectionName') }}</td>
+                      @if (people.length) {
+                        <td>@for (a of people; track $index) { <span class="d-block">{{ t(a, 'AllotedAssessorName') }}@if (t(a, 'AllotedAssessorId')) { <span class="zm-muted">{{ t(a, 'AllotedAssessorId') }}</span> }</span> }</td>
+                        <td>@for (a of people; track $index) { <span class="d-block"><span [class]="'uv-chip ' + (isLead(a) ? 'info' : 'plain')" data-plan-role>{{ isLead(a) ? ('Lead consultant' | t: 'staff.milestoneDetails.plan.leadRole') : ('Co-consultant' | t: 'staff.milestoneDetails.plan.coRole') }}</span></span> }</td>
+                      } @else {
+                        <td colspan="2" data-not-allocated><span class="zm-muted">{{ 'Not allocated yet: the lead consultant allocates the parameters in the consultant app' | t: 'staff.milestoneDetails.plan.notAllocated' }}</span></td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="4" class="zm-muted">{{ 'No parameters.' | t: 'staff.milestoneDetails.plan.empty' }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </section>
         </div>
       }

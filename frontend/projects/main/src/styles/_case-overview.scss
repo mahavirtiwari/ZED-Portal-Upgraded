@@ -357,6 +357,9 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .zc-rounds { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .zc-round { border: 1px solid #dde7e8; border-radius: 16px; background: #fff; padding: 5px 14px; font-size: 13px; font-weight: 600; color: #23474a; }
 .zc-round.on { background: #24666b; border-color: #24666b; color: #fff; }
+// 2026-12-14: the Consultancy Plan's milestone switch and its counts on one line.
+.ms-plan-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.ms-plan-bar .zc-rounds { margin: 0; }
 .zc-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 14px; background: #fff; border: 1px solid #dde7e8; border-radius: 12px; overflow: hidden; }
 .zc-sum > div { padding: 10px 16px; }
 .zc-sum > div + div { border-left: 1px solid #e1eaeb; }

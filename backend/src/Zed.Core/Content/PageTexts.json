@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12693,
+  "count": 12700,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -93641,7 +93641,7 @@
     {
       "key": "staff.milestoneDetails.milestoneText",
       "standard": "Milestone {n}",
-      "kind": "label",
+      "kind": "button",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -94491,8 +94491,94 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.plan.coRole",
+      "standard": "Co-consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.plan.consultantTitle",
+      "standard": "Consultant",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.plan.count",
+      "standard": "{count} parameters",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.plan.empty",
+      "standard": "No parameters.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.plan.leadRole",
+      "standard": "Lead consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.plan.notAllocated",
+      "standard": "Not allocated yet: the lead consultant allocates the parameters in the consultant app",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.plan.parameterTitle",
       "standard": "Parameter",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.plan.roleTitle",
+      "standard": "Role",
       "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",

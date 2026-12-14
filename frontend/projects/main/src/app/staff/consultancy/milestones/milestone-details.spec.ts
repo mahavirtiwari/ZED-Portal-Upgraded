@@ -589,21 +589,27 @@ describe('MilestoneDetailsPage', () => {
     expect(Array.from(bar.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toContain('Consultants Selfie');
   });
 
-  it('shows the consultancy plan as a table with a column per milestone', async () => {
+  it('shows the consultancy plan one milestone at a time, as the assessment plan (2026-12-14)', async () => {
     await open(details({
-      sections: [{ SectionCode: '1', SectionName: 'Quality', SectionsOrder: '1' }],
+      milestone: 1,
+      sections: [{ SectionCode: '1', SectionName: 'Quality', SectionsOrder: '1' }, { SectionCode: '2', SectionName: 'Safety', SectionsOrder: '2' }],
       allotments: [
-        { SectionCode: '1', NcCount: 2, AllotedAssessorName: 'Lead', AssessorRank: 'Lead consultant' },
-        { SectionCode: '1', NcCount: 1, AllotedAssessorName: 'Co', AssessorRank: 'Co consultant' },
+        { SectionCode: '1', NcCount: 2, AllotedAssessorId: 'ZEDCC1', AllotedAssessorName: 'Lead', AssessorRank: 'Lead Consultant' },
+        { SectionCode: '1', NcCount: 1, AllotedAssessorId: 'ZEDCC2', AllotedAssessorName: 'Co', AssessorRank: 'Co consultant' },
       ],
     }));
     await tab('Consultancy Plan');
-    const table = el.querySelector('.plan-table')!;
-    expect(Array.from(table.querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Parameter', 'Milestone 1', 'Milestone 2']);
-    const cells = Array.from(table.querySelectorAll('tbody td'));
-    expect(cells.map((c) => c.getAttribute('data-label'))).toEqual(['Parameter', 'Milestone 1', 'Milestone 2']);
-    expect(cells[1].textContent).toContain('Co');
-    expect(cells[2].textContent).toContain('Lead consultant');
+    const table = () => el.querySelector('[data-plan]')!;
+    expect(Array.from(table().querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['#', 'Parameter', 'Consultant', 'Role']);
+    const row = (i: number) => table().querySelectorAll('tbody tr')[i];
+    expect(row(0).textContent).toContain('ZEDCC2');
+    expect(row(0).querySelector('[data-plan-role]')!.textContent!.trim()).toBe('Co-consultant');
+    expect(row(1).querySelector('[data-not-allocated]')).not.toBeNull();
+    expect(el.querySelector('[data-plan-counts]')!.textContent).toContain('2 parameters · Co 1');
+    el.querySelector<HTMLButtonElement>('[data-plan-milestone="2"]')!.click();
+    await settle();
+    expect(row(0).querySelector('[data-plan-role]')!.textContent!.trim()).toBe('Lead consultant');
+    expect(row(0).textContent).toContain('ZEDCC1');
   });
 
   it('edits the remarks of a meeting the server marks editable', async () => {
