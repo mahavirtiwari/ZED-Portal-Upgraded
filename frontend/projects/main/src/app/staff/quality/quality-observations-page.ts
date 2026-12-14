@@ -14,7 +14,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { QualityObservationItem } from './quality-observation-item';
-import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, severityLabel } from './quality.api';
+import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, byTurn, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 import { LoginScopeService } from '../login-scope';
 
@@ -100,14 +100,19 @@ export class QualityObservationsPage {
   protected readonly status = signal<QoStatus | ''>('');
   protected readonly items = signal<QoObservation[]>([]);
   protected readonly canClose = signal(false);
+  /** 2026-12-14: the agency (and its sub-users) replies here; an assessor only reads (the server says which). */
+  protected readonly canRespond = signal(false);
   protected readonly dash = signal<QoDashboard | null>(null);
   protected readonly error = signal('');
-  protected readonly shown = computed(() => (this.status() ? this.items().filter((o) => o.status === this.status()) : this.items()));
+  protected readonly shown = computed(() =>
+    byTurn(this.status() ? this.items().filter((o) => o.status === this.status()) : this.items(), this.canClose()));
   protected readonly statusChips = computed<FilterChip[]>(() => {
     const by = (s: QoStatus) => this.items().filter((o) => o.status === s).length;
     return [
       { key: '', label: t('staff.quality.chip.all', 'All'), count: this.items().length },
-      { key: 'Open', label: t('staff.quality.chip.awaiting', 'Awaiting reply'), count: by('Open') },
+      // 2026-12-14: Open = awaiting the agency's reply, first round or after a follow-up (each card says which).
+      { key: 'Open', label: this.canRespond() ? t('staff.quality.chip.awaitingYours', 'Awaiting your reply') : t('staff.quality.chip.awaiting', 'Awaiting reply'),
+        count: by('Open') },
       { key: 'Responded', label: t('staff.quality.chip.replied', 'Replied'), count: by('Responded') },
       { key: 'Closed', label: t('staff.quality.chip.closed', 'Closed'), count: by('Closed') },
     ];
@@ -211,6 +216,7 @@ export class QualityObservationsPage {
       if (n !== this.loads) return;
       this.items.set(list.items);
       this.canClose.set(list.canClose);
+      this.canRespond.set(!!list.canRespond);
       if (this.master()) {
         const dash = await firstValueFrom(this.api.dashboard(filter));
         if (n === this.loads) this.dash.set(dash);

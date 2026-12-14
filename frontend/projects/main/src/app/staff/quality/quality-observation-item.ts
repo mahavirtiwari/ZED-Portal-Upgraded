@@ -35,7 +35,7 @@ import { TextPipe, t } from '../../content/page-text';
             [attr.aria-label]="'Select observation {id} to close' | t: 'staff.quality.item.select.aria' : { id: o.id }" />
         }
         <span class="qo-chip" [attr.data-sev]="o.severity">{{ severityLabel(o.severity) }}</span>
-        <span class="qo-status" [attr.data-status]="o.status" [attr.data-follow]="o.followUps || null" data-qo-state>{{ stateLabel(o) }}</span>
+        <span class="qo-status" [attr.data-status]="o.status" [attr.data-follow]="o.followUps || null" data-qo-state>{{ stateLabel(o, canRespond()) }}</span>
       </div>
       <b class="qo-cat">{{ o.category }}</b>
       @if (showUnit()) { <div class="qo-unit">{{ o.zedId }} · {{ o.certification }}</div> }
@@ -73,13 +73,33 @@ import { TextPipe, t } from '../../content/page-text';
         </div>
       }
       @if (canRespond() && o.status !== 'Closed') {
-        <div class="qo-act">
+        <!-- 2026-12-14 (the user: "follow-up should be there, reply properly"): whose turn it is, the follow-up being answered, and a
+             reply box for each state: a reply (to follow-up N) while awaiting, "Add to your reply" once replied. -->
+        <div class="qo-act qo-decide qo-answer" data-qo-answer [attr.data-turn]="o.status === 'Open' ? 'yours' : 'team'">
+          <p class="qo-wait" data-qo-wait>{{ o.status === 'Open'
+            ? (o.followUps ? ('The ZED team has sent follow-up {count}. Please reply.' | t: 'staff.quality.item.answer.followUp.hint' : { count: o.followUps })
+              : ('The ZED team is waiting for your reply.' | t: 'staff.quality.item.answer.waiting.hint'))
+            : ('You have replied. The ZED team will close the observation or send a follow-up. You can add to your reply.' | t: 'staff.quality.item.answer.replied.hint') }}</p>
+          @if (o.status === 'Open' && lastFollowUp(o); as f) {
+            <blockquote class="qo-quote" data-qo-quote><b>{{ 'Follow-up {count}' | t: 'staff.quality.step.followUpN.label' : { count: o.followUps } }}</b> {{ f }}</blockquote>
+          }
           <textarea class="form-control" rows="2" maxlength="2000" [attr.aria-label]="'Reply to observation {id}' | t: 'staff.quality.item.reply.aria' : { id: o.id }"
-            [placeholder]="o.followUps ? ('Your reply to follow-up {count}' | t: 'staff.quality.item.replyFollowUp.placeholder' : { count: o.followUps })
+            [placeholder]="o.status === 'Responded' ? ('Add to your reply' | t: 'staff.quality.item.replyMore.placeholder')
+              : o.followUps ? ('Your reply to follow-up {count}' | t: 'staff.quality.item.replyFollowUp.placeholder' : { count: o.followUps })
               : ('Your reply' | t: 'staff.quality.item.reply.placeholder')"
             [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
-          <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() || !note().trim()" (click)="act(api.respond(o.id, note().trim()))">{{ 'Reply' | t: 'staff.quality.item.reply.button' }}</button>
+          <div class="qo-btns">
+            <button type="button" class="btn btn-sm" [class.btn-primary]="o.status === 'Open'" [class.btn-outline-primary]="o.status !== 'Open'" data-qo-reply
+              [disabled]="busy() || !note().trim()" (click)="act(api.respond(o.id, note().trim()))">{{ o.status === 'Open'
+                ? (o.followUps ? ('Reply to follow-up {count}' | t: 'staff.quality.item.replyFollowUp.button' : { count: o.followUps }) : ('Reply' | t: 'staff.quality.item.reply.button'))
+                : ('Add to reply' | t: 'staff.quality.item.replyMore.button') }}</button>
+          </div>
         </div>
+      } @else if (!canRespond() && !canClose() && o.status !== 'Closed') {
+        <!-- 2026-12-14: an assessor reads the thread; the agency replies and the ZED team closes. -->
+        <p class="qo-wait qo-readonly" data-qo-wait>{{ o.status === 'Open'
+          ? (handholding ? ('Waiting for the organisation to reply.' | t: 'staff.quality.item.readonly.waitingCo.hint') : ('Waiting for the agency to reply.' | t: 'staff.quality.item.readonly.waiting.hint'))
+          : ('Replied. The ZED team will close it or send a follow-up.' | t: 'staff.quality.item.readonly.replied.hint') }}</p>
       }
       @if (canClose() && o.status === 'Closed') {
         <div class="qo-act">
@@ -157,6 +177,9 @@ import { TextPipe, t } from '../../content/page-text';
     .qo-act .btn { border-radius: 8px; font-weight: 600; white-space: nowrap; }
     .qo-decide { flex-direction: column; align-items: stretch; }
     .qo-wait { margin: 0; font-size: 12.5px; color: #5f6f70; }
+    .qo-answer[data-turn='yours'] .qo-wait { color: #92400e; font-weight: 600; }
+    .qo-readonly { margin-top: 10px; }
+    .qo-quote { margin: 0; padding: 8px 10px; border-left: 3px solid #b45309; background: #fff7ed; border-radius: 6px; font-size: 13px; color: #3f3f46; white-space: pre-line; overflow-wrap: anywhere; }
     .qo-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   `,
 })
@@ -166,6 +189,11 @@ export class QualityObservationItem implements OnInit {
   protected readonly handholding = this.system === 'consultancy';
   protected readonly severityLabel = severityLabel;
   protected readonly stateLabel = stateLabel;
+  /** The text of the newest follow-up (the one the agency answers now). */
+  protected lastFollowUp(o: QoObservation): string {
+    for (let i = o.history.length - 1; i >= 0; i--) if (o.history[i].kind === 'FollowUp') return o.history[i].text ?? '';
+    return '';
+  }
   protected readonly refText = refText;
 
   readonly item = input.required<QoObservation>();

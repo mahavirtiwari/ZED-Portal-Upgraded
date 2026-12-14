@@ -202,8 +202,8 @@ export class QualityApi {
     return this.http.post<MessageResponse>(`${API}/items/${id}/reopen`, { text });
   }
 
-  list(status: QoStatus | '' = '', filter: QoFilter = {}): Observable<{ items: QoObservation[]; canClose: boolean }> {
-    return this.http.get<{ items: QoObservation[]; canClose: boolean }>(withQuery(API, filter, status));
+  list(status: QoStatus | '' = '', filter: QoFilter = {}): Observable<{ items: QoObservation[]; canClose: boolean; canRespond?: boolean }> {
+    return this.http.get<{ items: QoObservation[]; canClose: boolean; canRespond?: boolean }>(withQuery(API, filter, status));
   }
 
   dashboard(filter: QoFilter = {}): Observable<QoDashboard> {
@@ -302,10 +302,26 @@ export function stepLabel(kind: QoStep['kind'] | string): string {
  * 2026-12-14 (the user: follow-ups on observations): where an observation stands, as its chip shows it: waiting for the agency's
  * (or consultant organisation's) reply, after which follow-up; replied (the ZED team closes it or follows up); closed.
  */
-export function stateLabel(o: Pick<QoObservation, 'status' | 'followUps'>): string {
+export function stateLabel(o: Pick<QoObservation, 'status' | 'followUps'>, mine = false): string {
   if (o.status === 'Closed') return statusLabel('Closed');
   if (o.status === 'Responded') return statusLabel('Responded');
+  // 2026-12-14 (agency and assessor logins): the one who answers reads "your reply".
+  if (mine)
+    return o.followUps > 0
+      ? t('staff.quality.state.followUpYours.label', 'Follow-up {count} · awaiting your reply', { count: o.followUps })
+      : t('staff.quality.state.awaitingYours.label', 'Awaiting your reply');
   return o.followUps > 0
     ? t('staff.quality.state.followUp.label', 'Follow-up {count} · awaiting reply', { count: o.followUps })
     : t('staff.quality.state.awaiting.label', 'Awaiting reply');
+}
+
+/**
+ * 2026-12-14 (the user: many observations on a case; the agency and assessor list): what waits on the login first (the ZED team:
+ * replied, to close or follow up; the others: awaiting the agency's reply), then the other open ones, the closed ones last; the
+ * order given (newest first) within each.
+ */
+export function byTurn<T extends Pick<QoObservation, 'status'>>(items: readonly T[], team: boolean): T[] {
+  const first = team ? 'Responded' : 'Open';
+  const rank = (o: T) => (o.status === first ? 0 : o.status === 'Closed' ? 2 : 1);
+  return [...items].sort((a, b) => rank(a) - rank(b));
 }

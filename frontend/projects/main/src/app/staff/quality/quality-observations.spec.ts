@@ -453,6 +453,63 @@ describe('Quality observations (2026-11-16)', () => {
     expect(on.textContent!.replace(/\s+/g, ' ').trim()).toBe('Awaiting reply 1');
   });
 
+  it("gives the agency its list with its turn first, the follow-up thread and a reply box for each state (2026-12-14)", async () => {
+    role.set(2);
+    const f = TestBed.createComponent(QualityObservationsPage);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    const step = (kind: 'Raised' | 'Responded' | 'FollowUp', text: string | null) => ({ kind, text, at: '2026-12-01T10:00:00', by: 'X', byName: 'X' });
+    http.expectOne(`${API}?days=90`).flush({
+      canClose: false, canRespond: true,
+      items: [
+        obs({ id: 201, status: 'Closed', history: [step('Raised', null), step('Responded', 'Done.')] }),
+        obs({ id: 202, status: 'Responded', history: [step('Raised', null), step('Responded', 'Re-checked.')] }),
+        obs({ id: 203, status: 'Open', followUps: 2, history: [step('Raised', null), step('FollowUp', 'Any update?'), step('Responded', 'Soon.'), step('FollowUp', 'Send the photo of the sheet.')] }),
+      ],
+    });
+    await settle(f);
+    // No dashboard for the agency; its turn first, the closed one last.
+    expect([...el.querySelectorAll('[data-qo]')].map((e) => e.getAttribute('data-qo'))).toEqual(['203', '202', '201']);
+    expect([...el.querySelectorAll('.cf-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim()))
+      .toEqual(['All 3', 'Awaiting your reply 1', 'Replied 1', 'Closed 1']);
+    const card = (id: number) => el.querySelector(`[data-qo="${id}"]`)!;
+    expect(card(203).querySelector('[data-qo-state]')!.textContent!.trim()).toBe('Follow-up 2 · awaiting your reply');
+    // The thread is open on the open ones, folded on the closed one.
+    expect([...card(203).querySelectorAll('[data-qo-history] li b')].map((b) => b.textContent!.trim()))
+      .toEqual(['Raised', 'Follow-up 1', 'Agency replied', 'Follow-up 2']);
+    expect(card(201).querySelector('[data-qo-history]')).toBeNull();
+    expect(card(201).querySelector('textarea')).toBeNull();
+    expect(card(203).querySelector('[data-qo-quote]')!.textContent).toContain('Send the photo of the sheet.');
+    expect(card(203).querySelector<HTMLTextAreaElement>('textarea')!.placeholder).toBe('Your reply to follow-up 2');
+    expect(card(203).querySelector('[data-qo-reply]')!.textContent!.trim()).toBe('Reply to follow-up 2');
+    expect(card(202).querySelector('[data-qo-wait]')!.textContent).toContain('You have replied.');
+    expect(card(202).querySelector('[data-qo-reply]')!.textContent!.trim()).toBe('Add to reply');
+    const box = card(203).querySelector<HTMLTextAreaElement>('textarea')!;
+    box.value = 'Photo uploaded.';
+    box.dispatchEvent(new Event('input'));
+    await settle(f);
+    card(203).querySelector<HTMLButtonElement>('[data-qo-reply]')!.click();
+    await settle(f);
+    const reply = http.expectOne(`${API}/items/203/respond`);
+    expect(reply.request.body).toEqual({ text: 'Photo uploaded.' });
+    reply.flush({ message: 'Reply sent.' });
+    await settle(f);
+    http.expectOne(`${API}?days=90`).flush({ canClose: false, canRespond: true, items: [] });
+    await settle(f);
+  });
+
+  it('shows an assessor the thread with no reply box (2026-12-14)', async () => {
+    role.set(3);
+    const f = TestBed.createComponent(QualityObservationsPage);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    http.expectOne(`${API}?days=90`).flush({ canClose: false, canRespond: false, items: [obs({ followUps: 1 })] });
+    await settle(f);
+    expect(el.querySelector('[data-qo="101"] textarea')).toBeNull();
+    expect(el.querySelector('[data-qo="101"] [data-qo-wait]')!.textContent).toContain('Waiting for the agency to reply.');
+    expect(el.querySelector('[data-qo="101"] [data-qo-state]')!.textContent!.trim()).toBe('Follow-up 1 · awaiting reply');
+  });
+
   it('asks for nothing when the login cannot see observations (an MSME)', async () => {
     role.set(4);
     const f = TestBed.createComponent(Host);

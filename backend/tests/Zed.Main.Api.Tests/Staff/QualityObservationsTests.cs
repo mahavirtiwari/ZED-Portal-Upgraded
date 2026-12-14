@@ -176,6 +176,15 @@ public sealed class QualityObservationsTests : IDisposable
         var view = (await assessor.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
         Assert.Equal(["Late."], view.Items.Select(i => i.Text));
         Assert.False(view.CanRespond || view.CanRaise || view.CanClose);
+        // 2026-12-14 (agency and assessor list page): the assessor's list has no reply box; the agency's has.
+        var list = (await assessor.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!;
+        Assert.Equal(["Late."], list.Items.Select(i => i.Text));
+        Assert.False(list.CanRespond || list.CanClose);
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var mine = (await agency.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!;
+        Assert.Equal(2, mine.Items.Count);
+        Assert.True(mine.CanRespond);
+        Assert.False(mine.CanClose);
     }
 
     [Fact]

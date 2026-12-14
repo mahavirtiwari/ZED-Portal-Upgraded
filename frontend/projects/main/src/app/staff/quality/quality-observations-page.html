@@ -132,7 +132,8 @@
     <zed-chip-filter [label]="'Status' | t: 'staff.quality.status.label'" [chips]="statusChips()" [value]="status()" (valueChange)="status.set($any($event))" />
   </div>
   @for (o of shown(); track o.id) {
-    <zed-qo-item [item]="o" [showUnit]="true" [canRespond]="!master()" [canClose]="canClose()" (changed)="changed($event)" />
+    <!-- 2026-12-14 (agency and assessor logins): the thread open on the open ones, the closed ones folded; the reply box only where allowed. -->
+    <zed-qo-item [item]="o" [showUnit]="true" [canRespond]="canRespond()" [canClose]="canClose()" [expanded]="o.status !== 'Closed'" (changed)="changed($event)" />
   } @empty {
     <div class="qo-card qo-empty"><zed-dash-icon name="checkCircle" [size]="28" /><b>{{ 'No observations.' | t: 'staff.quality.list.empty' }}</b></div>
   }

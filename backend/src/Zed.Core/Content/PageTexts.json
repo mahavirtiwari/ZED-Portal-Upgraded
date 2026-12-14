@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12672,
+  "count": 12684,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -116551,6 +116551,18 @@
       ]
     },
     {
+      "key": "staff.quality.chip.awaitingYours",
+      "standard": "Awaiting your reply",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
       "key": "staff.quality.chip.closed",
       "standard": "Closed",
       "kind": "label",
@@ -116808,6 +116820,44 @@
       ]
     },
     {
+      "key": "staff.quality.item.answer.followUp.hint",
+      "standard": "The ZED team has sent follow-up {count}. Please reply.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.answer.replied.hint",
+      "standard": "You have replied. The ZED team will close the observation or send a follow-up. You can add to your reply.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.answer.waiting.hint",
+      "standard": "The ZED team is waiting for your reply.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
       "key": "staff.quality.item.closeObservation.button",
       "standard": "Close observation",
       "kind": "button",
@@ -117000,6 +117050,42 @@
       ]
     },
     {
+      "key": "staff.quality.item.readonly.replied.hint",
+      "standard": "Replied. The ZED team will close it or send a follow-up.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.readonly.waiting.hint",
+      "standard": "Waiting for the agency to reply.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.readonly.waitingCo.hint",
+      "standard": "Waiting for the organisation to reply.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
       "key": "staff.quality.item.reopen.button",
       "standard": "Reopen",
       "kind": "button",
@@ -117076,6 +117162,20 @@
       ]
     },
     {
+      "key": "staff.quality.item.replyFollowUp.button",
+      "standard": "Reply to follow-up {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
       "key": "staff.quality.item.replyFollowUp.placeholder",
       "standard": "Your reply to follow-up {count}",
       "kind": "placeholder",
@@ -117085,6 +117185,30 @@
       "placeholders": [
         "count"
       ],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.replyMore.button",
+      "standard": "Add to reply",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.replyMore.placeholder",
+      "standard": "Add to your reply",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
       "files": [
         "staff/quality/quality-observation-item.ts"
       ]
@@ -118154,8 +118278,34 @@
       ]
     },
     {
+      "key": "staff.quality.state.awaitingYours.label",
+      "standard": "Awaiting your reply",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
       "key": "staff.quality.state.followUp.label",
       "standard": "Follow-up {count} · awaiting reply",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.state.followUpYours.label",
+      "standard": "Follow-up {count} · awaiting your reply",
       "kind": "label",
       "portal": "staff",
       "page": "quality",

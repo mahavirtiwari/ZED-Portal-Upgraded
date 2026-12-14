@@ -43,7 +43,8 @@ public sealed class QualityObservationsController(
 
     public sealed record TextRequest(string? Text);
 
-    public sealed record ListView(IReadOnlyList<QualityObservations.Observation> Items, bool CanClose);
+    /// <param name="CanRespond">2026-12-14: the agency (or its sub-user) replies on the list page; an assessor only reads.</param>
+    public sealed record ListView(IReadOnlyList<QualityObservations.Observation> Items, bool CanClose, bool CanRespond = false);
 
     public sealed record DashboardView(
         IReadOnlyList<QualityObservations.Standing> Agencies, IReadOnlyList<QualityObservations.Standing> Assessors,
@@ -69,7 +70,10 @@ public sealed class QualityObservationsController(
         // An assessor sees what is about its own work.
         if (RoleId == (int)UserRole.DesktopAssessor)
             items = items.Where(o => o.About != "Agency" && string.Equals(o.AboutUserId, UserId, StringComparison.OrdinalIgnoreCase)).ToList();
-        var agency = RoleId == (int)UserRole.Agency && Same(record!.CertificationBodyUserId, UserId);
+        // 2026-12-14 (an agency sub-user scoped to Kerala got "Not Found" replying on a Tripura case): the reply box only where the reply
+        // is allowed, the login's scope included (as Respond checks).
+        var agency = RoleId == (int)UserRole.Agency && Same(record!.CertificationBodyUserId, UserId)
+            && await ScopeFilter.AllowsAsync(HttpContext, zedId, level, ct);
         var reasons = IsMaster
             ? (await ObservationReasons.LoadAsync(settings, Milestones, ct)).Where(r => r.Active).Select(r => new ReasonOption(r.Id, r.Text, r.Severity)).ToList()
             : [];
@@ -216,7 +220,7 @@ public sealed class QualityObservationsController(
         if (Period(days, from, to, level, out var period) is { } bad) return bad;
         var items = await VisibleAsync(period, ct);
         if (status is not null) items = items.Where(o => string.Equals(o.Status, status, StringComparison.OrdinalIgnoreCase)).ToList();
-        return new ListView(items, IsMaster);
+        return new ListView(items, IsMaster, RoleId == (int)UserRole.Agency);
     }
 
     [HttpGet("dashboard")]
@@ -284,9 +288,10 @@ public sealed class QualityObservationsController(
             return [];
         }
         var items = QualityObservations.Build(rows, await NamesAsync(rows, ct));
-        if (RoleId == (int)UserRole.Agency) return items.Where(o => Same(o.AgencyId, UserId)).ToList();
-        if (RoleId == (int)UserRole.DesktopAssessor)
-            return items.Where(o => o.About != "Agency" && Same(o.AboutUserId, UserId)).ToList();
+        if (RoleId == (int)UserRole.Agency) items = items.Where(o => Same(o.AgencyId, UserId)).ToList();
+        else if (RoleId == (int)UserRole.DesktopAssessor) items = items.Where(o => o.About != "Agency" && Same(o.AboutUserId, UserId)).ToList();
+        // 2026-12-14: every login's scope, an agency sub-user's states included (it listed its agency's whole list, then its reply on a
+        // unit outside its states answered "Not Found").
         return await ScopeFilter.ApplyAsync(HttpContext, items, o => o.ZedId, o => o.Certification, ct);
     }
 

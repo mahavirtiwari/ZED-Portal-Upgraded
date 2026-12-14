@@ -9,7 +9,7 @@ import { QualityObservationItem } from './quality-observation-item';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { AttentionService } from '../attention';
 import { ToastService } from '../toast';
-import { QO_SITE_SECTIONS, QoObservation, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, sectionLabel, severityLabel } from './quality.api';
+import { QO_SITE_SECTIONS, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, byTurn, sectionLabel, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /** Points of each severity in the ranking (QualityObservations.Points on the server). */
@@ -325,10 +325,7 @@ export class QualityObservationsPanel {
    * newest first within each.
    */
   protected readonly shownItems = computed(() => {
-    const items = this.scope() && this.scoped() ? this.inScope() : this.view()?.items ?? [];
-    const first = this.view()?.canClose ? 'Responded' : 'Open';
-    const rank = (o: QoObservation) => (o.status === first ? 0 : o.status === 'Closed' ? 2 : 1);
-    return [...items].sort((a, b) => rank(a) - rank(b));
+    return byTurn(this.scope() && this.scoped() ? this.inScope() : this.view()?.items ?? [], !!this.view()?.canClose);
   });
 
   protected readonly view = signal<QoUnitView | null>(null);
