@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12753,
+  "count": 12751,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -28101,7 +28101,8 @@
         "n"
       ],
       "files": [
-        "staff/users/agencies.ts"
+        "staff/users/agencies.ts",
+        "staff/users/assessor-list.ts"
       ]
     },
     {
@@ -40703,8 +40704,8 @@
       ]
     },
     {
-      "key": "staff.assessors.row.menuAria",
-      "standard": "More actions for {name}",
+      "key": "staff.assessors.row.completedAria",
+      "standard": "Milestones {name} completed",
       "kind": "tooltip",
       "portal": "staff",
       "page": "assessors",
@@ -40717,50 +40718,14 @@
       ]
     },
     {
-      "key": "staff.assessors.row.milestone1",
-      "standard": "Milestone 1:",
-      "kind": "text",
-      "portal": "staff",
-      "page": "assessors",
-      "pageName": "Assessors",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-list.ts"
-      ]
-    },
-    {
-      "key": "staff.assessors.row.milestone2",
-      "standard": "Milestone 2:",
-      "kind": "text",
-      "portal": "staff",
-      "page": "assessors",
-      "pageName": "Assessors",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-list.ts"
-      ]
-    },
-    {
-      "key": "staff.assessors.row.milestone3",
-      "standard": "Milestone 3:",
-      "kind": "text",
-      "portal": "staff",
-      "page": "assessors",
-      "pageName": "Assessors",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-list.ts"
-      ]
-    },
-    {
-      "key": "staff.assessors.row.milestonesInProgress",
-      "standard": "{count} in progress",
-      "kind": "note",
+      "key": "staff.assessors.row.menuAria",
+      "standard": "More actions for {name}",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "assessors",
       "pageName": "Assessors",
       "placeholders": [
-        "count"
+        "name"
       ],
       "files": [
         "staff/users/assessor-list.ts"
@@ -40986,6 +40951,18 @@
     {
       "key": "staff.assessors.type.bronzeAssessor",
       "standard": "Bronze Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessors",
+      "pageName": "Assessors",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-list.ts"
+      ]
+    },
+    {
+      "key": "staff.assessors.type.consultant",
+      "standard": "Consultant",
       "kind": "text",
       "portal": "staff",
       "page": "assessors",

@@ -16,6 +16,8 @@ import { FindAnyone } from './linkage/find-anyone';
 import { LinkagePanel } from './linkage/linkage-panel';
 import { LinkageService } from './linkage/linkage.api';
 import { ScreenSearch } from './screen-search';
+import { consultancyAddress } from './users/consultancy-paths';
+import { PORTAL_SYSTEM } from '../portal-system';
 
 /**
  * Frame of the staff pages: header, role-based menu and footer. Port of the staff branches of
@@ -138,7 +140,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                         @for (item of section.items; track item.label + (item.route ?? item.legacyPath)) {
                           <li>
                             @if (item.route) {
-                              <a class="dropdown-item" [class.ps-4]="section.heading" [routerLink]="item.route" [queryParams]="item.queryParams" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions(item)">{{ menuText(item.label) }}</a>
+                              <a class="dropdown-item" [class.ps-4]="section.heading" [routerLink]="link(item)" [queryParams]="item.queryParams" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions(item)">{{ menuText(item.label) }}</a>
                             } @else {
                               <a class="dropdown-item" [class.ps-4]="section.heading" [href]="legacy(item)" [title]="'Opens the current portal' | t: 'staff.layout.menu.legacyTooltip'">{{ menuText(item.label) }}</a>
                             }
@@ -150,7 +152,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                 } @else {
                   <li class="nav-item tag" [class.d-lg-none]="$index >= fit()">
                     @if (entry.item.route) {
-                      <a class="nav-link" [routerLink]="entry.item.route" [queryParams]="entry.item.queryParams" routerLinkActive="active">{{ menuText(entry.item.label) }}</a>
+                      <a class="nav-link" [routerLink]="link(entry.item)" [queryParams]="entry.item.queryParams" routerLinkActive="active">{{ menuText(entry.item.label) }}</a>
                     } @else {
                       <a class="nav-link" [href]="legacy(entry.item)" [title]="'Opens the current portal' | t: 'staff.layout.menu.legacyTooltip'">{{ menuText(entry.item.label) }}</a>
                     }
@@ -170,7 +172,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                           @for (item of entry.items; track item.label + (item.route ?? item.legacyPath) + item.group) {
                             <li>
                               @if (item.route) {
-                                <a class="dropdown-item ps-4" [routerLink]="item.route" [queryParams]="item.queryParams" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions(item)">{{ menuText(item.label) }}</a>
+                                <a class="dropdown-item ps-4" [routerLink]="link(item)" [queryParams]="item.queryParams" routerLinkActive="active" [routerLinkActiveOptions]="activeOptions(item)">{{ menuText(item.label) }}</a>
                               } @else {
                                 <a class="dropdown-item ps-4" [href]="legacy(item)" [title]="'Opens the current portal' | t: 'staff.layout.menu.legacyTooltip'">{{ menuText(item.label) }}</a>
                               }
@@ -179,7 +181,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                         } @else {
                           <li>
                             @if (entry.item.route) {
-                              <a class="dropdown-item" [routerLink]="entry.item.route" [queryParams]="entry.item.queryParams" routerLinkActive="active">{{ menuText(entry.item.label) }}</a>
+                              <a class="dropdown-item" [routerLink]="link(entry.item)" [queryParams]="entry.item.queryParams" routerLinkActive="active">{{ menuText(entry.item.label) }}</a>
                             } @else {
                               <a class="dropdown-item" [href]="legacy(entry.item)" [title]="'Opens the current portal' | t: 'staff.layout.menu.legacyTooltip'">{{ menuText(entry.item.label) }}</a>
                             }
@@ -490,6 +492,13 @@ export class StaffLayout {
   }
 
   /** Entries that differ only by query parameters (incentive types) are active only for their own parameters. */
+  private readonly consultancyPortal = PORTAL_SYSTEM === 'consultancy';
+
+  /** 2026-12-15: on the Consultancy portal the Consultants / Consultant Organisations screens have their own addresses. */
+  protected link(item: StaffMenuItem): string | undefined {
+    return this.consultancyPortal && item.route ? consultancyAddress(item.route) : item.route;
+  }
+
   protected activeOptions(item: StaffMenuItem): { exact: boolean } | { paths: 'subset'; queryParams: 'exact'; matrixParams: 'ignored'; fragment: 'ignored' } {
     return item.queryParams ? { paths: 'subset', queryParams: 'exact', matrixParams: 'ignored', fragment: 'ignored' } : { exact: false };
   }

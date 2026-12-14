@@ -93,9 +93,10 @@ describe('staff pages per system', () => {
     await settle();
     expect(el.querySelector('h2')!.textContent).toBe('Consultant Organisations');
     // 2026-11-17 redesign: the ID under the organisation's name, the SPOC in its own column (contact in full since 2026-11-18).
-    expect(headers()).toEqual(['Consultant Organisation', 'SPOC', 'No. of Consultant', 'Status', 'Actions']);
+    // 2026-12-15: the cases allocated per milestone after the SPOC.
+    expect(headers()).toEqual(['Consultant Organisation', 'SPOC', 'Allocated', 'No. of Consultant', 'Status', 'Actions']);
     const row = el.querySelector('tbody tr')!;
-    expect(row.querySelectorAll('td').length).toBe(5);
+    expect(row.querySelectorAll('td').length).toBe(6);
     for (const value of ['ZEDCO0001', 'CO One', 'Spoc', '7', 'Active']) expect(row.textContent).toContain(value);
     expect(el.textContent).not.toContain('DA');
   });
@@ -111,7 +112,7 @@ describe('staff pages per system', () => {
     // V4 layout: the consultant's ID under the name, the status after the counts.
     expect(headers()).toEqual(['S.No', 'Consultant Details', 'Consultant Organisation Details', 'Consultancies Completed', 'Status', 'Action(s)']);
     const body = el.querySelector('tbody')!.textContent!;
-    for (const value of ['ZEDCC0001', 'Lead', 'CO One', 'Milestone 1: 0', 'Active']) expect(body).toContain(value);
+    for (const value of ['ZEDCC0001', 'Lead', 'CO One', 'Milestone 1', 'Active']) expect(body).toContain(value);
   });
 
   it("lists the CO's Consultants/Experts with their ID, type and contact", async () => {

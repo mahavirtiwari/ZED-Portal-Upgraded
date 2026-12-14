@@ -696,6 +696,12 @@ describe('AssessorListPage (consultancy)', () => {
     expect(rows.length).toBe(2);
     expect(rows[0].querySelector('[data-expert]')).toBeNull();
     expect(rows[1].querySelector('[data-expert]')!.textContent!.trim()).toBe('Technical Expert');
+    // 2026-12-15 (approved design): every row has its role tag, column lines, icons, and the milestone chips (no "in progress").
+    expect(rows[0].querySelector('.as-role')!.textContent!.trim()).toBe('Consultant');
+    expect((fixture.nativeElement as HTMLElement).querySelector('table')!.classList).toContain('is-cons');
+    expect(rows[0].querySelectorAll('.as-icons svg').length).toBe(1);
+    expect([...rows[0].querySelectorAll('.lcs-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Milestone 1 0', 'Milestone 2 0', 'Milestone 3 0']);
+    expect(rows[0].querySelector('[data-in-progress]')).toBeNull();
   });
 });
 

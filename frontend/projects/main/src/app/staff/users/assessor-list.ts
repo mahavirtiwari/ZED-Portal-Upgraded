@@ -26,7 +26,7 @@ import { plain, resetLinkAsk, sentTo } from './user-display';
 import { HistoryItem, UserHistoryPanel, blockHistoryItems } from './history-panel';
 import { PhoneChip, PhoneSummary, hasPhone, loadPhones, phonesById, releaseMobileAsk, releasePhone } from './assessor-phone';
 import { canSeeAssessorMobile } from './assessor-mobile';
-import { LevelCounts } from './level-counts';
+import { LevelCount, LevelCounts } from './level-counts';
 import { PersonLink } from '../linkage/person-link';
 import { BlockPeriodRequest, blockedLabel } from './block-duration';
 
@@ -186,16 +186,16 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
 
     <div class="zed-card as-list">
       <div class="table-responsive">
-        <table class="table table-zed as-table" [class.is-main]="!consultancy">
+        <table class="table table-zed as-table" [class.is-main]="!consultancy" [class.is-cons]="consultancy">
           <thead>
             <tr>
               @if (consultancy) {
                 <!-- ZEDCS_CONSULTANCY Frontend/User/AssessorList.cshtml -->
                 <th class="text-center" style="width: 56px">{{ 'S.No' | t: 'staff.assessors.column.sno' }}</th>
                 <th>{{ 'Consultant Details' | t: 'staff.assessors.column.consultant' }}</th>
-                <th>{{ 'Consultant Organisation Details' | t: 'staff.assessors.column.organisation' }}</th>
-                <th class="text-center">{{ 'Consultancies Completed' | t: 'staff.assessors.column.completed' }}</th>
-                <th class="text-center">{{ 'Status' | t: 'staff.assessors.column.status' }}</th>
+                <th class="c-org">{{ 'Consultant Organisation Details' | t: 'staff.assessors.column.organisation' }}</th>
+                <th class="c-done">{{ 'Consultancies Completed' | t: 'staff.assessors.column.completed' }}</th>
+                <th class="text-center c-cst">{{ 'Status' | t: 'staff.assessors.column.status' }}</th>
                 <th class="text-end">{{ 'Action(s)' | t: 'staff.assessors.column.consultancyActions' }}</th>
               } @else {
                 <th class="c-who">{{ 'Assessor' | t: 'staff.assessors.column.assessor' }}</th>
@@ -216,12 +216,16 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
                 <td class="as-person">
                   <div class="as-user">
                     <span class="as-avatar" aria-hidden="true">{{ initials(s.UserName) }}</span>
-                    <span class="as-who"><span class="as-name"><zed-person-link [id]="s.UserId" [name]="s.UserName" [bold]="false" /></span><span class="as-id">{{ s.UserId }}</span>@if (consultancy && s.UserType === 'TechnicalExpert') { <span class="as-type" data-expert>{{ typeLabel(s.UserType) }}</span> }</span>
+                    <span class="as-who"><span class="as-name"><zed-person-link [id]="s.UserId" [name]="s.UserName" [bold]="false" /></span><span class="as-id">{{ s.UserId }}</span>@if (consultancy) {
+                      <!-- 2026-12-15 (approved design): the role as a small tag under the ID. -->
+                      <span class="as-role" [class.is-expert]="s.UserType === 'TechnicalExpert'" [attr.data-expert]="s.UserType === 'TechnicalExpert' ? '' : null">{{ s.UserType === 'TechnicalExpert' ? typeLabel(s.UserType) : ('Consultant' | t: 'staff.assessors.type.consultant') }}</span>
+                    }</span>
                   </div>
                   @if (consultancy) {
-                    <div class="as-contact as-under">
-                      <span [class.no-mobile]="!s.MobileNo">{{ s.MobileNo ? mobile(s.MobileNo) : ('Mobile not saved' | t: 'staff.assessors.row.noMobile') }}</span>
-                      @if (s.Email) { <span class="as-sub" [title]="s.Email">{{ email(s.Email) }}</span> }
+                    <!-- 2026-12-15 (the user: "Please put email and mobile icons"). -->
+                    <div class="as-contact as-under as-icons">
+                      <span [class.no-mobile]="!s.MobileNo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>{{ s.MobileNo ? mobile(s.MobileNo) : ('Mobile not saved' | t: 'staff.assessors.row.noMobile') }}</span>
+                      @if (s.Email) { <span class="as-sub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm8 7.2L4.8 7v10h14.4V7z"/></svg>{{ email(s.Email) }}</span> }
                     </div>
                   }
                 </td>
@@ -254,11 +258,10 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
                   </div>
                 </td>
                 @if (consultancy) {
-                  <!-- 2026-11-21 (UI audit): the consultant's milestones completed (the live page printed a fixed 0), and those in progress. -->
-                  <td class="text-center as-milestones" [attr.data-label]="'Consultancies Completed' | t: 'staff.assessors.column.completed'">
-                    @let mc = milestonesOf(s);
-                    <div>{{ 'Milestone 1:' | t: 'staff.assessors.row.milestone1' }} <strong>{{ mc.m1 }}</strong></div><div>{{ 'Milestone 2:' | t: 'staff.assessors.row.milestone2' }} <strong>{{ mc.m2 }}</strong></div><div>{{ 'Milestone 3:' | t: 'staff.assessors.row.milestone3' }} <strong>{{ mc.m3 }}</strong></div>
-                    @if (mc.inProgress) { <small class="as-sub" data-in-progress>{{ '{count} in progress' | t: 'staff.assessors.row.milestonesInProgress' : { count: mc.inProgress } }}</small> }
+                  <!-- 2026-11-21 (UI audit): the consultant's milestones completed (the live page printed a fixed 0). 2026-12-15 (approved
+                       design): as the Consultant Organisations milestone chips; no "in progress" line (the user: "in progress not required"). -->
+                  <td class="as-milestones" [attr.data-label]="'Consultancies Completed' | t: 'staff.assessors.column.completed'">
+                    <zed-level-counts [counts]="completedChips(s)" [milestones]="true" [label]="'Milestones {name} completed' | t: 'staff.assessors.row.completedAria' : { name: s.UserName || s.UserId }" />
                   </td>
                 }
                 <td class="text-center as-status" [attr.data-label]="'Status' | t: 'staff.assessors.column.status'">
@@ -351,6 +354,16 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     .as-table .c-st { width: 12.5%; }
     .as-table .c-act { width: 144px; }
     .as-table td { vertical-align: middle; font-size: 13.5px; }
+    /* 2026-12-15 (approved design): Consultants, column lines, narrower organisation and status columns, role tag, icons. */
+    .as-table.is-cons th + th, .as-table.is-cons td + td { border-left: 1px solid #d9e4e5; }
+    .as-table.is-cons th + th { border-left-color: rgba(255,255,255,.28); }
+    .as-table .c-org { width: 17%; }
+    .as-table .c-done { width: 17%; }
+    .as-table .c-cst { width: 19%; }
+    .as-role { align-self: flex-start; margin: 3px 0 1px; padding: 2px 9px; border-radius: 999px; background: #e3f0f1; color: #1f5c61; font-size: 11px; font-weight: 700; }
+    .as-role.is-expert { background: #f1ecfa; color: #5b3f99; }
+    .as-icons > span { display: flex; align-items: center; gap: 6px; }
+    .as-icons svg { flex: none; width: 13px; height: 13px; fill: #5c7072; }
     .as-sno { color: #6f8487; }
     .as-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .as-who, div.as-agency, div.as-contact { min-width: 0; display: flex; flex-direction: column; }
@@ -607,6 +620,16 @@ export class AssessorListPage {
   /** 2026-11-21: Consultancy, the milestones each consultant completed and has in progress, by user id (upper case). */
   private readonly milestoneCounts = signal<Map<string, { m1: number; m2: number; m3: number; inProgress: number }>>(new Map());
   private static readonly NoMilestones = { m1: 0, m2: 0, m3: 0, inProgress: 0 };
+
+  /** 2026-12-15: the completed milestones as the level-count chips (number = completed). */
+  protected completedChips(s: AssessorRow): LevelCount[] {
+    const mc = this.milestonesOf(s);
+    return [mc.m1, mc.m2, mc.m3].map((n, i) => ({
+      code: String(i + 1),
+      name: t('staff.agencies.milestone.name', 'Milestone {n}', { n: i + 1 }),
+      allotted: n, inProgress: 0, completed: n, rejected: 0,
+    }));
+  }
 
   protected milestonesOf(s: AssessorRow): { m1: number; m2: number; m3: number; inProgress: number } {
     return this.milestoneCounts().get((s.UserId ?? '').trim().toUpperCase()) ?? AssessorListPage.NoMilestones;

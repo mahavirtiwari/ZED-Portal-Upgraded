@@ -1,7 +1,5 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { UrlSerializer, provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
-import { PORTAL_SYSTEM } from './portal-system';
-import { ConsultancyUrlSerializer } from './consultancy-urls';
+import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
 import { reloadOnStaleBuild } from './stale-build';
 import { provideZedHttp } from '@zed/shared';
 import { IssuedXsrfTokenExtractor, xsrfRetryInterceptor } from './xsrf-retry';
@@ -26,8 +24,6 @@ export const appConfig: ApplicationConfig = {
     provideZedHttp([editGuardInterceptor, adminPortalInterceptor, apiBaseInterceptor, xsrfRetryInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
     // 2026-12-15: the token this portal's API issued last, not whichever same-named cookie comes first (xsrf-retry.ts).
     { provide: HttpXsrfTokenExtractor, useClass: IssuedXsrfTokenExtractor },
-    // 2026-12-15: the Consultancy portal's addresses say consultants / consultant-organisations (consultancy-urls.ts).
-    ...(PORTAL_SYSTEM === 'consultancy' ? [{ provide: UrlSerializer, useClass: ConsultancyUrlSerializer }] : []),
     // None of these holds up the start (2026-12-13: one initializer, in the same order, to keep the main bundle under 1 MB).
     provideAppInitializer(() => {
       // 2026-11-15: Maintenance mode: whether this portal is down.

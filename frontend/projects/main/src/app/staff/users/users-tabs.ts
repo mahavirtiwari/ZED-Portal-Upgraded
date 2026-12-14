@@ -20,19 +20,22 @@ import { PORTAL_SYSTEM } from '../../portal-system';
     </nav>
   `,
   styles: `
-    .ut { display: flex; flex-wrap: wrap; gap: 4px; margin: -8px 0 18px; border-bottom: 1px solid #d7e3e4; }
-    .ut-tab { padding: 9px 16px; margin-bottom: -1px; border: 1px solid transparent; border-radius: 8px 8px 0 0; color: #3d5559;
-      font-size: 13px; font-weight: 600; text-decoration: none; }
-    .ut-tab:hover { color: #17373b; background: #f1f6f6; }
-    .ut-tab.active { border-color: #d7e3e4; border-bottom-color: #fff; background: #fff; color: #1f6f78; }
+    /* 2026-12-15 (the user: "Put some dark color in the section"): a white bar, the open tab dark teal (the milestone page's tabs). */
+    .ut { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 18px; padding: 6px; border-radius: 14px; background: #fff;
+      box-shadow: 0 2px 10px rgba(23, 55, 59, .06); }
+    .ut-tab { padding: 9px 18px; border-radius: 10px; color: #17373b; font-size: 13.5px; font-weight: 600; text-decoration: none; }
+    .ut-tab:hover { background: #e3f0f1; color: #17373b; }
+    .ut-tab.active { background: #1f5c61; color: #fff; font-weight: 700; }
   `,
 })
 export class UsersTabs {
   protected readonly tabs = computed(() => {
     const surveillance = PORTAL_SYSTEM === 'surveillance';
+    const consultancy = PORTAL_SYSTEM === 'consultancy';
     return [
-      { label: PORTAL_LABELS.agencies, link: surveillance ? '/staff/users/surveillance-agencies' : '/staff/users/agencies' },
-      { label: PORTAL_LABELS.assessors, link: surveillance ? '/staff/users/surveillance-assessors' : '/staff/users/assessors' },
+      // 2026-12-15: the Consultancy portal's own addresses (users.routes.ts consultancyPaths), so the open tab is marked.
+      { label: PORTAL_LABELS.agencies, link: surveillance ? '/staff/users/surveillance-agencies' : consultancy ? '/staff/users/consultant-organisations' : '/staff/users/agencies' },
+      { label: PORTAL_LABELS.assessors, link: surveillance ? '/staff/users/surveillance-assessors' : consultancy ? '/staff/users/consultants' : '/staff/users/assessors' },
       { label: t('staff.usersTabs.tree', 'Organisation tree'), link: '/staff/users/organisation-tree' },
     ];
   });

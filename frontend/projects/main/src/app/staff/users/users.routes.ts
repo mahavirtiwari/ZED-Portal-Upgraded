@@ -1,5 +1,8 @@
-import { Routes } from '@angular/router';
-import { authGuard } from '@zed/shared';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { AuthService, authGuard } from '@zed/shared';
+import { blockedScreen } from '../sub-user-screens';
+import { CONSULTANCY_PATHS, consultancyScreen } from './consultancy-paths';
 import { StaffRole } from '../staff-menu';
 import { PORTAL_SYSTEM } from '../../portal-system';
 import { unsavedChangesGuard } from '../unsaved-changes.guard';
@@ -128,5 +131,24 @@ export const USERS_ROUTES: Routes =
   PORTAL_SYSTEM === 'surveillance'
     ? SURVEILLANCE_USERS_ROUTES
     : PORTAL_SYSTEM === 'consultancy'
-      ? MAIN_USERS_ROUTES.filter((r) => r.path !== 'bronze-agencies')
+      ? consultancyPaths(MAIN_USERS_ROUTES.filter((r) => r.path !== 'bronze-agencies'))
       : MAIN_USERS_ROUTES;
+
+/** A sub-user's screen check under the new address (subUserScreenGuard knows the screens by their shared paths). */
+const consultancyScreenGuard: CanActivateFn = (_route, state) => {
+  const user = inject(AuthService).currentUser();
+  if (!user?.permissionRoutes) return true;
+  const blocked = blockedScreen(consultancyScreen(state.url), user.roleId, user.subRoles ?? [], user.permissionRoutes);
+  return blocked ? inject(Router).createUrlTree(['/staff/no-access'], { queryParams: { screen: blocked } }) : true;
+};
+
+/** Each agencies / assessors / my-assessors route under its consultancy name, and the old path forwarding to it. */
+export function consultancyPaths(routes: Routes): Routes {
+  return routes.flatMap((r) => {
+    const [head, ...rest] = (r.path ?? '').split('/');
+    const to = CONSULTANCY_PATHS[head];
+    if (!to) return [r];
+    const path = [to, ...rest].join('/');
+    return [{ ...r, path, canActivate: [...(r.canActivate ?? []), consultancyScreenGuard] }, { path: r.path, redirectTo: path, pathMatch: 'full' as const }];
+  });
+}
