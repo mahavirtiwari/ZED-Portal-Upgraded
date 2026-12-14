@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthService } from '@zed/shared';
 import { BHASHINI_PLUGIN_SRC, BhashiniMenu } from './bhashini-menu';
 import { MsmeLayout, sectionOf } from './msme-layout';
@@ -135,5 +135,35 @@ describe('NotificationBell', () => {
     (fixture.nativeElement.querySelector('.nb-btn') as HTMLButtonElement).click();
     await settle(fixture);
     expect(fixture.nativeElement.querySelector('[data-no-notifications]')).not.toBeNull();
+  });
+});
+
+// 2026-12-14 (the user: "Home button is not functioning. It is not routing to dashboard."): the router kept the scroll
+// position, so Home from the dashboard's Certifications section left the page where it was.
+describe('MsmeLayout scroll on navigation', () => {
+  @Component({ template: '<p>page</p>' })
+  class Page {}
+
+  it('opens Home and every new page at the top; a query change keeps its place', async () => {
+    await TestBed.configureTestingModule({
+      imports: [MsmeLayout],
+      providers: [provideRouter([{ path: 'msme/dashboard', component: Page }, { path: 'msme/documents', component: Page }]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(MsmeLayout);
+    await settle(fixture);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/msme/documents');
+    expect(scroll).toHaveBeenCalledWith({ top: 0 });
+    scroll.mockClear();
+    await router.navigateByUrl('/msme/documents?type=cert');
+    expect(scroll).not.toHaveBeenCalled();
+    await router.navigateByUrl('/msme/dashboard#certifications');
+    expect(scroll).not.toHaveBeenCalled();
+    await router.navigateByUrl('/msme/dashboard');
+    expect(scroll).toHaveBeenCalledWith({ top: 0 });
+    scroll.mockRestore();
+    TestBed.inject(HttpTestingController).match(() => true);
   });
 });

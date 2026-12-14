@@ -143,6 +143,7 @@ export class MsmeLayout {
   protected readonly userMenuOpen = signal(false);
   /** The menu item of the page shown (the dashboard's sections by its fragment; the pages under them by their path). */
   protected readonly section = signal(sectionOf(this.router.url));
+  private lastPath = pathOf(this.router.url);
 
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
@@ -153,6 +154,11 @@ export class MsmeLayout {
         // The dashboard's sections (Certifications, Incentives): scrolled to once the page has drawn them.
         const fragment = this.router.parseUrl(e.urlAfterRedirects).fragment;
         if (fragment) setTimeout(() => document.getElementById(fragment)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+        // 2026-12-14 (the user: "Home button is not functioning"): the router keeps the scroll position, so Home from a
+        // dashboard section (or from a page scrolled down) left the dashboard's top out of view. A new page, and Home,
+        // open at the top; a filter or tab change on the same page (only its query) keeps its place.
+        else if (pathOf(e.urlAfterRedirects) !== this.lastPath || sectionOf(e.urlAfterRedirects) === 'home') window.scrollTo({ top: 0 });
+        this.lastPath = pathOf(e.urlAfterRedirects);
       }
     });
   }
@@ -189,6 +195,11 @@ export class MsmeLayout {
     }
     await this.router.navigateByUrl('/msme/login');
   }
+}
+
+/** A URL without its query and fragment. */
+export function pathOf(url: string): string {
+  return url.split(/[?#]/)[0];
 }
 
 /** The menu item a page belongs to (2026-11-17 designs: certification and apply pages under Certifications, the
