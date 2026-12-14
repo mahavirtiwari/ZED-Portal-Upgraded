@@ -37,7 +37,8 @@ import { Component, ViewEncapsulation } from '@angular/core';
        over its 4:3 box (absolute), so a large photo can no longer grow the box; View keeps its own size in the corner. */
     .bi-tile-im { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #eef3f3; }
     .bi-tile-im img, .bi-shot img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-    .bi-tile-im .btn, .bi-shot .btn { position: absolute; inset: auto 8px 8px auto; width: auto; height: auto; place-self: end; z-index: 1;
+    /* The legacy ".zed-legacy .btn { top: 0 }" pinned its top (zedv3): an id's weight wins over it. */
+    .bi-tile-im .btn:not(#zed-y), .bi-shot .btn:not(#zed-y) { position: absolute; inset: auto 8px 8px auto; width: auto; height: auto; place-self: end; z-index: 1;
       padding: 3px 12px; font-size: 12px; line-height: 1.5; }
     .bi-tile figcaption { padding: 7px 9px; font-size: 12px; line-height: 17px; color: #4d6467; overflow-wrap: anywhere; }
     .bi-list { display: flex; flex-direction: column; gap: 8px; }
