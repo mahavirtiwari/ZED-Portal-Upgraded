@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12690,
+  "count": 12693,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -116582,18 +116582,6 @@
       ]
     },
     {
-      "key": "staff.quality.consultancy.list.column.unit",
-      "standard": "ZED ID · milestone level",
-      "kind": "label",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
       "key": "staff.quality.consultancy.master.sub",
       "standard": "Observations of the ZED team on the handholding milestones, the consultant organisations' replies, and how each organisation and consultant ranks.",
       "kind": "note",
@@ -116627,6 +116615,18 @@
       "placeholders": [],
       "files": [
         "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.consultancy.units.column.level",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -116748,8 +116748,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observation-item.ts",
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observation-item.ts"
       ]
     },
     {
@@ -117205,18 +117204,6 @@
       ]
     },
     {
-      "key": "staff.quality.item.trail.title",
-      "standard": "Trail",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observation-item.ts"
-      ]
-    },
-    {
       "key": "staff.quality.item.wholeAssessment.label",
       "standard": "Whole assessment",
       "kind": "label",
@@ -117265,90 +117252,6 @@
       ]
     },
     {
-      "key": "staff.quality.list.column.about",
-      "standard": "About",
-      "kind": "label",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
-      "key": "staff.quality.list.column.last",
-      "standard": "Last activity",
-      "kind": "label",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
-      "key": "staff.quality.list.column.observation",
-      "standard": "Observation",
-      "kind": "label",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
-      "key": "staff.quality.list.column.severity",
-      "standard": "Severity",
-      "kind": "label",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
-      "key": "staff.quality.list.column.status",
-      "standard": "Status",
-      "kind": "label",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
-      "key": "staff.quality.list.column.unit",
-      "standard": "ZED ID · level",
-      "kind": "label",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
-      "key": "staff.quality.list.drawer.title",
-      "standard": "Quality observation",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
       "key": "staff.quality.list.empty",
       "standard": "No observations.",
       "kind": "note",
@@ -117356,21 +117259,6 @@
       "page": "quality",
       "pageName": "Quality",
       "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.html"
-      ]
-    },
-    {
-      "key": "staff.quality.list.open.aria",
-      "standard": "Open observation {id}: {title}",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [
-        "id",
-        "title"
-      ],
       "files": [
         "staff/quality/quality-observations-page.html"
       ]
@@ -118675,6 +118563,20 @@
       ]
     },
     {
+      "key": "staff.quality.units.awaitingYours.label",
+      "standard": "{count} awaiting your reply",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
       "key": "staff.quality.units.column",
       "standard": "Assessments",
       "kind": "label",
@@ -118682,6 +118584,150 @@
       "page": "quality",
       "pageName": "Quality",
       "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.units.column.action",
+      "standard": "Action",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.column.last",
+      "standard": "Last activity",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.column.level",
+      "standard": "Certification level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.column.observations",
+      "standard": "Observations",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.column.severity",
+      "standard": "Highest open severity",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.column.unit",
+      "standard": "Unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.noneOpen",
+      "standard": "None open",
+      "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.open.aria",
+      "standard": "Observations of {zedId} {level}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "zedId",
+        "level"
+      ],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.open.button",
+      "standard": "Observations ({count})",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.units.summary.label",
+      "standard": "{total} in all · {open} awaiting reply · {replied} replied · {closed} closed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "total",
+        "open",
+        "replied",
+        "closed"
+      ],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.units.toDecide.label",
+      "standard": "{count} replied: close or follow up",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/quality/quality-observations-page.ts"
       ]

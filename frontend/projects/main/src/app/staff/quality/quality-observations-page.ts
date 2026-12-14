@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -14,9 +14,8 @@ import { ChipFilter, FilterChip } from '../chip-filter';
 import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
-import { QualityObservationItem } from './quality-observation-item';
-import { SideDrawer } from '../side-drawer';
-import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, aboutLabels, byTurn, refText, severityLabel, stateLabel, stepTitle } from './quality.api';
+import { QualityObservationsPanel } from './quality-observations-panel';
+import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, severityLabel, stepTitle } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 import { LoginScopeService } from '../login-scope';
 
@@ -41,7 +40,7 @@ import { LoginScopeService } from '../login-scope';
  */
 @Component({
   selector: 'zed-staff-quality-observations',
-  imports: [FormsModule, DatePipe, QualityObservationItem, SideDrawer, PageHead, ChipFilter, TextPipe, DashIcon],
+  imports: [FormsModule, DatePipe, QualityObservationsPanel, PageHead, ChipFilter, TextPipe, DashIcon],
   templateUrl: './quality-observations-page.html',
   styleUrl: './quality-observations-page.scss',
 })
@@ -115,8 +114,7 @@ export class QualityObservationsPage {
   protected readonly canRespond = signal(false);
   protected readonly dash = signal<QoDashboard | null>(null);
   protected readonly error = signal('');
-  protected readonly shown = computed(() =>
-    byTurn(this.status() ? this.items().filter((o) => o.status === this.status()) : this.items(), this.canClose()));
+  protected readonly shown = computed(() => (this.status() ? this.items().filter((o) => o.status === this.status()) : this.items()));
   protected readonly statusChips = computed<FilterChip[]>(() => {
     const by = (s: QoStatus) => this.items().filter((o) => o.status === s).length;
     return [
@@ -130,9 +128,12 @@ export class QualityObservationsPage {
   });
 
   constructor() {
-    // An observation that leaves the list (another filter, a period) closes its side panel.
+    // The side panel closed: what was done in it (replies, follow-ups, closes) shows in the list.
     effect(() => {
-      if (this.selectedId() !== null && !this.selected()) this.selectedId.set(null);
+      if (!this.panelOpen() && untracked(this.openUnit)) {
+        this.openUnit.set(null);
+        void this.load();
+      }
     });
     // The header bell links here with ?status=Open: the list, filtered.
     inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => {
@@ -146,25 +147,53 @@ export class QualityObservationsPage {
   }
 
   protected readonly severityLabel = severityLabel;
-  protected readonly stateLabel = stateLabel;
-  protected readonly refText = refText;
+  /** The ZED ID's unit (plant) names, from the list. */
+  protected readonly unitNames = signal<Record<string, string>>({});
 
-  /** 2026-12-14: the observation open in the side panel (its trail and this login's reply / follow-up / close). */
-  protected readonly selectedId = signal<number | null>(null);
-  protected readonly selected = computed(() => this.items().find((o) => o.id === this.selectedId()) ?? null);
+  /**
+   * 2026-12-14 (the user: one row per unit with an Observations button): the shown observations grouped by unit and level; a unit
+   * with something waiting on this login first (the agency: awaiting its reply; the ZED team: replied), then the newest activity.
+   */
+  protected readonly units = computed<QoUnitRow[]>(() => {
+    const by = new Map<string, QoObservation[]>();
+    for (const o of this.shown()) {
+      const key = `${o.zedId}|${o.certification}`;
+      by.set(key, [...(by.get(key) ?? []), o]);
+    }
+    const rank: Record<string, number> = { Critical: 3, Major: 2, Minor: 1 };
+    const rows = [...by.entries()].map(([key, list]) => {
+      const first = list[0];
+      const count = (s: QoStatus) => list.filter((o) => o.status === s).length;
+      const waiting = list.filter((o) => this.yourTurn(o)).length;
+      const open = list.filter((o) => o.status !== 'Closed');
+      const severity = open.map((o) => o.severity).filter((v): v is QoSeverity => !!v).sort((a, b) => (rank[b] ?? 0) - (rank[a] ?? 0))[0] ?? null;
+      const last = [...list].sort((a, b) => (this.lastAt(b) ?? '').localeCompare(this.lastAt(a) ?? ''))[0];
+      return {
+        key, zedId: first.zedId, certification: first.certification, unitName: this.unitNames()[first.zedId] ?? null, total: list.length,
+        yours: waiting > 0,
+        yoursLabel: this.canClose()
+          ? t('staff.quality.units.toDecide.label', '{count} replied: close or follow up', { count: waiting })
+          : t('staff.quality.units.awaitingYours.label', '{count} awaiting your reply', { count: waiting }),
+        summary: t('staff.quality.units.summary.label', '{total} in all · {open} awaiting reply · {replied} replied · {closed} closed',
+          { total: list.length, open: count('Open'), replied: count('Responded'), closed: count('Closed') }),
+        severity, lastStep: this.lastStep(last), lastAt: this.lastAt(last),
+      };
+    });
+    return rows.sort((a, b) => Number(b.yours) - Number(a.yours) || (b.lastAt ?? '').localeCompare(a.lastAt ?? ''));
+  });
 
-  protected openRow(o: QoObservation): void {
-    this.selectedId.set(o.id);
+  /** The unit whose observations are open in the side panel. */
+  protected readonly openUnit = signal<QoUnitRow | null>(null);
+  protected readonly panelOpen = signal(false);
+
+  protected openPanel(u: QoUnitRow): void {
+    this.openUnit.set(u);
+    this.panelOpen.set(true);
   }
 
   /** What waits on this login: the agency's reply (awaiting), the ZED team's close or follow-up (replied). */
   protected yourTurn(o: QoObservation): boolean {
     return (this.canRespond() && o.status === 'Open') || (this.canClose() && o.status === 'Responded');
-  }
-
-  protected aboutText(o: QoObservation): string {
-    const who = (o.about && aboutLabels(this.system)[o.about]) || t('staff.quality.item.aboutAssessment.label', 'the assessment');
-    return o.aboutName ? `${who}: ${o.aboutName}` : who;
   }
 
   protected lastStep(o: QoObservation): string {
@@ -260,6 +289,7 @@ export class QualityObservationsPage {
       this.items.set(list.items);
       this.canClose.set(list.canClose);
       this.canRespond.set(!!list.canRespond);
+      this.unitNames.set(list.units ?? {});
       if (this.master()) {
         const dash = await firstValueFrom(this.api.dashboard(filter));
         if (n === this.loads) this.dash.set(dash);
@@ -285,4 +315,19 @@ export class QualityObservationsPage {
 /** yyyy-MM-dd of a date in the browser's time zone. */
 function isoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** 2026-12-14: one row of the list: a unit and level with its observations. */
+interface QoUnitRow {
+  key: string;
+  zedId: string;
+  certification: string;
+  unitName: string | null;
+  total: number;
+  yours: boolean;
+  yoursLabel: string;
+  summary: string;
+  severity: QoSeverity | null;
+  lastStep: string;
+  lastAt: string | null;
 }

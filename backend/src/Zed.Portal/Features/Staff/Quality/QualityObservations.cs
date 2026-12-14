@@ -109,6 +109,11 @@ public static class QualityObservations
 
     public sealed record UserRow(string? UserId, string? UserName, string? Email);
 
+    /// <summary>2026-12-14: the unit (plant) names of the list's ZED IDs.</summary>
+    internal static readonly string UnitNamesSql = $"SELECT M.ZedId, {UnitNames.Sql("M")} AS UnitName FROM dbo.Msme M WHERE M.ZedId IN @Ids;";
+
+    public sealed record UnitNameRow(string? ZedId, string? UnitName);
+
     /// <summary>The stage of the application when the observation is raised.</summary>
     public static string StageOf(CertificationRecord r, bool milestone) =>
         milestone ? $"Milestone {r.Nc}"

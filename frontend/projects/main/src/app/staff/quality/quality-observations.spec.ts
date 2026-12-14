@@ -9,7 +9,7 @@ import { AttentionService } from '../attention';
 import { QualityObservationsPage } from './quality-observations-page';
 import { QualityObservationsPanel } from './quality-observations-panel';
 import { QoButton } from './qo-button';
-import { QoObservation, QoSection, QoTarget, QoUnitView } from './quality.api';
+import { QoObservation, QoSection, QoTarget, QoUnitView, severityLabel } from './quality.api';
 import { verifyHttp } from '../login-scope.testing';
 
 const API = '/api/staff/quality-observations';
@@ -447,48 +447,50 @@ describe('Quality observations (2026-11-16)', () => {
     await settle(f);
     http.expectOne(`${API}/dashboard?days=90`).flush({ agencies: [], assessors: [], total: 2, open: 1, responded: 0, closed: 1, avgReplyHours: null, avgCloseHours: null, categories: [] });
     await settle(f);
-    expect(el.querySelectorAll('[data-qo-row]').length).toBe(1);
-    expect(el.querySelector('[data-qo-row="101"]')).not.toBeNull();
+    expect(el.querySelectorAll('[data-qo-unit]').length).toBe(1);
+    expect(el.querySelector('[data-qo-unit="ZEDMSME000001|Silver"] [data-qo-open-unit]')!.textContent!.trim()).toBe('Observations (1)');
     const on = el.querySelector('.cf-chip.on')!;
     expect(on.textContent!.replace(/\s+/g, ' ').trim()).toBe('Awaiting reply 1');
   });
 
-  it("gives the agency its list with its turn first, the follow-up thread and a reply box for each state (2026-12-14)", async () => {
+  it("lists one row per unit; its Observations button opens the case's side panel, where the agency replies (2026-12-14)", async () => {
     role.set(2);
     const f = TestBed.createComponent(QualityObservationsPage);
     const el: HTMLElement = f.nativeElement;
     await settle(f);
     const step = (kind: 'Raised' | 'Responded' | 'FollowUp', text: string | null) => ({ kind, text, at: '2026-12-01T10:00:00', by: 'X', byName: 'X' });
-    http.expectOne(`${API}?days=90`).flush({
-      canClose: false, canRespond: true,
-      items: [
-        obs({ id: 201, status: 'Closed', history: [step('Raised', null), step('Responded', 'Done.')] }),
-        obs({ id: 202, status: 'Responded', history: [step('Raised', null), step('Responded', 'Re-checked.')] }),
-        obs({ id: 203, status: 'Open', followUps: 2, history: [step('Raised', null), step('FollowUp', 'Any update?'), step('Responded', 'Soon.'), step('FollowUp', 'Send the photo of the sheet.')] }),
-      ],
-    });
+    const a203 = obs({ id: 203, status: 'Open', followUps: 2, history: [step('Raised', null), step('FollowUp', 'Any update?'), step('Responded', 'Soon.'), { ...step('FollowUp', 'Send the photo of the sheet.'), at: '2026-12-03T10:00:00' }] });
+    const a202 = obs({ id: 202, status: 'Responded', severity: 'Critical', history: [step('Raised', null), step('Responded', 'Re-checked.')] });
+    const a201 = obs({ id: 201, status: 'Closed', history: [step('Raised', null), step('Responded', 'Done.')] });
+    const b301 = obs({ id: 301, zedId: 'ZEDMSME000002', certification: 'Bronze', status: 'Closed', history: [{ ...step('Raised', null), at: '2026-12-05T10:00:00' }] });
+    http.expectOne(`${API}?days=90`).flush({ canClose: false, canRespond: true, units: { ZEDMSME000001: 'Acme Castings' }, items: [b301, a201, a202, a203] });
     await settle(f);
-    // No dashboard for the agency; slim rows, its turn first (marked), the closed one last.
-    const rows = () => [...el.querySelectorAll<HTMLTableRowElement>('[data-qo-list] tbody tr[data-qo-row]')];
-    expect(rows().map((r) => r.getAttribute('data-qo-row'))).toEqual(['203', '202', '201']);
-    expect(rows().map((r) => r.getAttribute('data-turn'))).toEqual(['yours', null, null]);
+    // One row per unit and level; the one waiting on the agency first even though the other moved later.
+    const rows = () => [...el.querySelectorAll<HTMLTableRowElement>('[data-qo-list] tbody tr[data-qo-unit]')];
+    expect(rows().map((r) => r.getAttribute('data-qo-unit'))).toEqual(['ZEDMSME000001|Silver', 'ZEDMSME000002|Bronze']);
+    expect(rows().map((r) => r.getAttribute('data-turn'))).toEqual(['yours', null]);
+    const [a, b] = rows();
+    expect(a.querySelector('.qo-uname')!.textContent!.trim()).toBe('Acme Castings');
+    expect(a.querySelector('[data-qo-yours]')!.textContent!.trim()).toBe('1 awaiting your reply');
+    expect(a.querySelector('.qo-counts small')!.textContent!.trim()).toBe('3 in all · 1 awaiting reply · 1 replied · 1 closed');
+    expect(a.querySelector('.qo-sevchip')!.textContent!.trim()).toBe(severityLabel('Critical'));
+    expect(a.querySelector('.qo-last')!.textContent).toContain('Follow-up 2');
+    expect(a.querySelector('[data-qo-open-unit]')!.textContent!.trim()).toBe('Observations (3)');
+    expect(b.querySelector('.qo-uname')!.textContent!.trim()).toBe('ZEDMSME000002');
+    expect(b.querySelector('.qo-sevchip')).toBeNull();
+    expect(b.querySelector('[data-qo-open-unit]')!.textContent!.trim()).toBe('Observations (1)');
     expect([...el.querySelectorAll('.cf-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim()))
-      .toEqual(['All 3', 'Awaiting your reply 1', 'Replied 1', 'Closed 1']);
-    expect(rows()[0].querySelector('.qo-state')!.textContent!.trim()).toBe('Follow-up 2 · awaiting your reply');
-    expect(rows()[0].querySelector('.qo-last')!.textContent).toContain('Follow-up 2');
-    // No cards, no Show history on the page: the trail is in the side panel.
+      .toEqual(['All 4', 'Awaiting your reply 1', 'Replied 1', 'Closed 2']);
+    // No observation cards on the page itself.
     expect(el.querySelector('[data-qo]')).toBeNull();
-    expect(el.querySelector('.qo-toggle')).toBeNull();
-    rows()[0].click();
+    a.querySelector<HTMLButtonElement>('[data-qo-open-unit]')!.click();
     await settle(f);
-    const drawer = () => el.querySelector('[data-drawer="qo-list-drawer"]')!;
-    const card = () => drawer().querySelector('[data-qo]')!;
-    expect(card().getAttribute('data-qo')).toBe('203');
-    expect(drawer().querySelector('.qo-toggle')).toBeNull();
-    expect([...card().querySelectorAll('[data-qo-history] li b')].map((b) => b.textContent!.trim()))
-      .toEqual(['Raised', 'Follow-up 1', 'Agency replied', 'Follow-up 2']);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: true, items: [a201, a202, a203] }));
+    await settle(f);
+    const drawer = () => el.querySelector('[data-drawer="qo-drawer"]')!;
+    expect([...drawer().querySelectorAll('[data-qo]')].map((c) => c.getAttribute('data-qo'))).toEqual(['203', '202', '201']);
+    const card = () => drawer().querySelector('[data-qo="203"]')!;
     expect(card().querySelector('[data-qo-quote]')!.textContent).toContain('Send the photo of the sheet.');
-    expect(card().querySelector<HTMLTextAreaElement>('textarea')!.placeholder).toBe('Your reply to follow-up 2');
     expect(card().querySelector('[data-qo-reply]')!.textContent!.trim()).toBe('Reply to follow-up 2');
     const box = card().querySelector<HTMLTextAreaElement>('textarea')!;
     box.value = 'Photo uploaded.';
@@ -500,17 +502,17 @@ describe('Quality observations (2026-11-16)', () => {
     expect(reply.request.body).toEqual({ text: 'Photo uploaded.' });
     reply.flush({ message: 'Reply sent.' });
     await settle(f);
-    // The list reloads; the side panel stays on the observation, now replied, with "Add to reply".
-    http.expectOne(`${API}?days=90`).flush({
-      canClose: false, canRespond: true,
-      items: [obs({ id: 203, status: 'Responded', followUps: 2, history: [step('Raised', null), step('FollowUp', 'Any update?'), step('Responded', 'Soon.'), step('FollowUp', 'Send the photo of the sheet.'), step('Responded', 'Photo uploaded.')] })],
-    });
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: true, items: [a201, a202, { ...a203, status: 'Responded' }] }));
     await settle(f);
-    expect(card().querySelector('[data-qo-wait]')!.textContent).toContain('You have replied.');
-    expect(card().querySelector('[data-qo-reply]')!.textContent!.trim()).toBe('Add to reply');
+    // Closing the side panel refreshes the list.
+    el.querySelector<HTMLElement>('.sd-back')!.click();
+    await settle(f);
+    expect(el.querySelector('[data-drawer="qo-drawer"]')).toBeNull();
+    http.expectOne(`${API}?days=90`).flush({ canClose: false, canRespond: true, items: [] });
+    await settle(f);
   });
 
-  it('shows an assessor the thread with no reply box (2026-12-14)', async () => {
+  it('shows an assessor its units, and the observations on its work read only in the side panel (2026-12-14)', async () => {
     role.set(3);
     const f = TestBed.createComponent(QualityObservationsPage);
     const el: HTMLElement = f.nativeElement;
@@ -519,15 +521,16 @@ describe('Quality observations (2026-11-16)', () => {
     await settle(f);
     expect(el.textContent).toContain('Your agency replies to them; open one to see its trail.');
     expect(el.textContent).not.toContain('Please reply to each');
-    const row = el.querySelector<HTMLTableRowElement>('[data-qo-row="101"]')!;
+    const row = el.querySelector<HTMLTableRowElement>('[data-qo-unit="ZEDMSME000001|Silver"]')!;
     expect(row.getAttribute('data-turn')).toBeNull();
-    expect(row.querySelector('.qo-state')!.textContent!.trim()).toBe('Follow-up 1 · awaiting reply');
-    row.querySelector<HTMLButtonElement>('.qo-rowbtn')!.click();
+    row.querySelector<HTMLButtonElement>('[data-qo-open-unit]')!.click();
     await settle(f);
-    const card = el.querySelector('[data-drawer="qo-list-drawer"] [data-qo="101"]')!;
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: false, items: [obs({ followUps: 1 })] }));
+    await settle(f);
+    const card = el.querySelector('[data-drawer="qo-drawer"] [data-qo="101"]')!;
     expect(card.querySelector('textarea')).toBeNull();
     expect(card.querySelector('[data-qo-wait]')!.textContent).toContain('Waiting for the agency to reply.');
-    expect(card.querySelector('[data-qo-history]')).not.toBeNull();
+    expect(card.querySelector('[data-qo-state]')!.textContent!.trim()).toBe('Follow-up 1 · awaiting reply');
   });
 
   it('asks for nothing when the login cannot see observations (an MSME)', async () => {

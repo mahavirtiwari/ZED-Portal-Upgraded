@@ -100,17 +100,14 @@ $green: #1e8a4c;
   .qo-f { flex: 1 1 140px; }
 }
 
-// 2026-12-14 (the user: "show the observations and its trail as a side panel"): slim rows; a row opens the side panel.
+// 2026-12-14 (the user: one row per unit with an Observations button that opens the side panel).
 .qo-tablecard { padding: 0; overflow: hidden; }
 .qo-list { margin: 0; }
 .qo-list td { vertical-align: top; font-size: 13px; }
-.qo-list tbody tr { cursor: pointer; }
 .qo-list tbody tr:hover td { background: #f4f9f9; }
 .qo-list tbody tr.on td { background: #e8f3f3; }
 .qo-list tbody tr[data-turn='yours'] td:first-child { box-shadow: inset 4px 0 0 #d97706; }
-.qo-list tbody tr[data-turn='yours'] .qo-rowbtn { font-weight: 700; }
 .qo-list small { display: block; color: $grey; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
-.qo-rowbtn { border: 0; background: none; padding: 0; text-align: left; font-weight: 600; color: var(--zt-dark, #1f5c61); text-decoration: underline; text-underline-offset: 2px; }
 .qo-nowrap { white-space: nowrap; }
 .qo-sevchip, .qo-state { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
 .qo-sevchip { background: #eef2f2; color: #3f4754; }
@@ -121,3 +118,7 @@ $green: #1e8a4c;
 .qo-state[data-follow] { background: #fde8d7; color: #9a3412; }
 .qo-state[data-status='Responded'] { background: #e6f2f3; color: var(--zt-dark, #1f5c61); }
 .qo-state[data-status='Closed'] { background: #e7f5ec; color: #1f7a43; }
+.qo-uname { display: block; color: $ink; font-weight: 700; }
+.qo-counts .qo-state { margin-bottom: 3px; }
+.qo-obsbtn { white-space: nowrap; font-weight: 700; }
+.qo-list tbody tr[data-turn='yours'] .qo-uname { color: #92400e; }

@@ -202,8 +202,8 @@ export class QualityApi {
     return this.http.post<MessageResponse>(`${API}/items/${id}/reopen`, { text });
   }
 
-  list(status: QoStatus | '' = '', filter: QoFilter = {}): Observable<{ items: QoObservation[]; canClose: boolean; canRespond?: boolean }> {
-    return this.http.get<{ items: QoObservation[]; canClose: boolean; canRespond?: boolean }>(withQuery(API, filter, status));
+  list(status: QoStatus | '' = '', filter: QoFilter = {}): Observable<{ items: QoObservation[]; canClose: boolean; canRespond?: boolean; units?: Record<string, string> }> {
+    return this.http.get<{ items: QoObservation[]; canClose: boolean; canRespond?: boolean; units?: Record<string, string> }>(withQuery(API, filter, status));
   }
 
   dashboard(filter: QoFilter = {}): Observable<QoDashboard> {

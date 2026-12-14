@@ -180,11 +180,15 @@ public sealed class QualityObservationsTests : IDisposable
         var list = (await assessor.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!;
         Assert.Equal(["Late."], list.Items.Select(i => i.Text));
         Assert.False(list.CanRespond || list.CanClose);
+        // 2026-12-14 (one row per unit on the list page): the unit (plant) names of the listed ZED IDs.
+        _host.Sql.Queries[QualityObservations.UnitNamesSql] = args =>
+            ((IEnumerable<string>)args!.GetType().GetProperty("Ids")!.GetValue(args)!).Contains(Zed) ? [new { ZedId = Zed, UnitName = "Acme Castings Unit 2" }] : [];
         var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
         var mine = (await agency.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!;
         Assert.Equal(2, mine.Items.Count);
         Assert.True(mine.CanRespond);
         Assert.False(mine.CanClose);
+        Assert.Equal("Acme Castings Unit 2", mine.Units![Zed]);
     }
 
     [Fact]

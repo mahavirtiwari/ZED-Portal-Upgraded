@@ -44,7 +44,9 @@ public sealed class QualityObservationsController(
     public sealed record TextRequest(string? Text);
 
     /// <param name="CanRespond">2026-12-14: the agency (or its sub-user) replies on the list page; an assessor only reads.</param>
-    public sealed record ListView(IReadOnlyList<QualityObservations.Observation> Items, bool CanClose, bool CanRespond = false);
+    /// <param name="Units">2026-12-14 (the user: one row per unit with an Observations button): the unit (plant) name of each ZED ID.</param>
+    public sealed record ListView(IReadOnlyList<QualityObservations.Observation> Items, bool CanClose, bool CanRespond = false,
+        IReadOnlyDictionary<string, string>? Units = null);
 
     public sealed record DashboardView(
         IReadOnlyList<QualityObservations.Standing> Agencies, IReadOnlyList<QualityObservations.Standing> Assessors,
@@ -220,7 +222,7 @@ public sealed class QualityObservationsController(
         if (Period(days, from, to, level, out var period) is { } bad) return bad;
         var items = await VisibleAsync(period, ct);
         if (status is not null) items = items.Where(o => string.Equals(o.Status, status, StringComparison.OrdinalIgnoreCase)).ToList();
-        return new ListView(items, IsMaster, RoleId == (int)UserRole.Agency);
+        return new ListView(items, IsMaster, RoleId == (int)UserRole.Agency, await UnitNamesAsync(items, ct));
     }
 
     [HttpGet("dashboard")]
@@ -341,6 +343,29 @@ public sealed class QualityObservationsController(
         var users = await db.QuerySqlAsync<QualityObservations.UserRow>(QualityObservations.NamesSql, new { Ids = ids }, ct);
         return users.Where(u => !string.IsNullOrWhiteSpace(u.UserId) && !string.IsNullOrWhiteSpace(u.UserName))
             .GroupBy(u => u.UserId!.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().UserName!.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The unit (plant) names of the listed ZED IDs (a copy's "_" suffix read as its base unit); none when the read fails.</summary>
+    private async Task<IReadOnlyDictionary<string, string>> UnitNamesAsync(IReadOnlyList<QualityObservations.Observation> items, CancellationToken ct)
+    {
+        var ids = items.Select(o => o.ZedId).Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (ids.Length == 0) return result;
+        var bases = ids.Select(AssessmentInput.BaseZedId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        try
+        {
+            var rows = await db.QuerySqlAsync<QualityObservations.UnitNameRow>(QualityObservations.UnitNamesSql, new { Ids = bases }, ct);
+            var byBase = rows.Where(r => !string.IsNullOrWhiteSpace(r.ZedId) && !string.IsNullOrWhiteSpace(r.UnitName))
+                .GroupBy(r => r.ZedId!.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().UnitName!.Trim(), StringComparer.OrdinalIgnoreCase);
+            foreach (var id in ids)
+                if (byBase.TryGetValue(AssessmentInput.BaseZedId(id), out var name)) result[id] = name;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogWarning(e, "Quality observations: the unit names could not be read.");
+        }
+        return result;
     }
 
     /// <summary>A follow-up mail's own parts: its number, the observation as raised and the agency's last reply.</summary>
