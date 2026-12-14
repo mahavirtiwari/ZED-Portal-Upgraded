@@ -160,7 +160,8 @@ describe('assessment list pages', () => {
     expect(rows[0].textContent).toContain('Plot 4, Kanpur');
     expect(rows[1].textContent).toContain('Pune, Maharashtra');
     expect(rows[1].textContent).toContain('3 days');
-    expect(rows[1].textContent).toContain('Small');
+    // 2026-12-14 (the user): no Size column.
+    expect(rows[1].textContent).not.toContain('Small');
     expect(el.textContent).toContain('Allotment Pending');
     const page = fixture.componentInstance as unknown as { href(s: object, k: string): string };
     expect(page.href(allotRows()[0], 'profile')).toBe('/staff/msme-profile/ZEDMSME000001');
@@ -218,7 +219,7 @@ describe('assessment list pages', () => {
     expect(heads()).not.toContain('Paid on');
     const rows = [...el.querySelectorAll('tbody tr')];
     const row = (id: string) => rows.find((r) => r.textContent!.includes(id))!;
-    expect(row('ZEDM000018').textContent).toContain('7 days');
+    expect(row('ZEDM000018').querySelector('[data-waiting]')!.textContent!.trim()).toBe('7 days');
     expect(row('ZEDM000018').textContent).not.toContain('14 days');
     expect(row('ZEDM000018').querySelector('[data-stage]')!.textContent!.trim()).toBe('Waiting for the agency to accept');
     expect(row('ZEDM000014').textContent).toContain('Not recorded');
@@ -276,8 +277,12 @@ describe('assessment list pages', () => {
       { ZedId: 'ZEDM000030', Certification: 'Gold', CertificationStatus: 2, AssessmentFlow: 'DesktopOnsite' },
     ] });
     await settle(fixture);
-    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toContain('Mode of assessment');
-    expect(el.querySelector('[data-mode]')!.textContent!.trim()).toBe('Desktop + Onsite');
+    // 2026-12-14 (the user approved the design): no Size column; the mode under the level, Waiting under the date.
+    const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(heads).not.toContain('Size');
+    expect(heads).not.toContain('Mode of assessment');
+    expect(heads).not.toContain('Waiting');
+    expect(el.querySelector('tbody tr td zed-level-medal')!.parentElement!.querySelector('[data-mode]')!.textContent!.trim()).toBe('Desktop + Onsite');
     expect(el.querySelector('#allotStatus')).toBeNull();
     chip(el, 'To re-allot').click();
     await settle(fixture);

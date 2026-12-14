@@ -22,6 +22,7 @@ import { PersonLink } from '../linkage/person-link';
 import { SamePanCount } from '../msme-profile/same-pan';
 import { SideDrawer } from '../side-drawer';
 import { LoginScopeService } from '../login-scope';
+import { AllotListStyle } from './allot-list-style';
 
 // ---------------------------------------------------------------- dates (shared with the results and monitoring pages)
 
@@ -614,7 +615,7 @@ type StageKey = (typeof STAGE_ORDER)[number];
  */
 @Component({
   selector: 'zed-staff-allot',
-  imports: [FormsModule, PagerComponent, PageHead, ChipFilter, RowMenu, AllotDialog, LevelMedal, TextPipe, PersonLink, SamePanCount],
+  imports: [FormsModule, PagerComponent, PageHead, ChipFilter, RowMenu, AllotDialog, LevelMedal, TextPipe, PersonLink, SamePanCount, AllotListStyle],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()" />
@@ -675,9 +676,12 @@ type StageKey = (typeof STAGE_ORDER)[number];
       </div>
     }
 
+    <!-- 2026-12-14 (the user approved the design): no Size column; the mode under the level, Waiting under the date; column
+         separators; the agency's stage on its own line without words broken in the middle. -->
+    <zed-allot-list-style />
     <div class="list-card">
       <div class="table-responsive">
-        <table class="table table-zed">
+        <table class="table table-zed al-list">
           <thead>
             <tr>
               <th class="al-ck"><input type="checkbox" class="form-check-input" [attr.aria-label]="'Select the units of this page' | t: 'staff.allot.selectPageAria'" [checked]="allOnPage()" (change)="selectPage($any($event.target).checked)" /></th>
@@ -685,11 +689,8 @@ type StageKey = (typeof STAGE_ORDER)[number];
               <!-- 2026-12-11 (the user, legacy comparison): the unit's SPOC as the old Allot page showed it (name, mobile, e-mail). -->
               <th class="al-spoc">{{ 'SPOC details' | t: 'staff.allot.column.spoc' }}</th>
               <th>{{ consultancy ? ('Level / Milestone' | t: 'staff.allot.column.levelMilestone') : surveillance ? ('Level / Surveillance No' | t: 'staff.allot.column.levelSurveillance') : ('Level' | t: 'staff.allot.column.level') }}</th>
-              <th>{{ 'Size' | t: 'staff.allot.column.size' }}</th>
-              @if (main) { <th class="al-mode">{{ 'Mode of assessment' | t: 'staff.allot.column.mode' }}</th> }
               <!-- 2026-12-10 (the user, approved): To re-allot shows the date of the allotment to the agency / CO, and Waiting counts from it. -->
               <th>{{ tab() === 'allot' ? ('Paid on' | t: 'staff.allot.column.paidOn') : ('Allotted on' | t: 'staff.allot.column.allottedOn') }}</th>
-              <th>{{ 'Waiting' | t: 'staff.allot.column.waiting' }}</th>
               <th>{{ tab() === 'allot' ? ('Status' | t: 'staff.allot.column.status') : consultancy ? ('CO' | t: 'staff.allot.column.co') : ('Agency' | t: 'staff.allot.column.agency') }}</th>
               @if (tab() === 'reallot') { <th>{{ 'Reason for rejection' | t: 'staff.allot.column.reason' }}</th> }
               <th class="text-end">{{ 'Action' | t: 'staff.allot.column.action' }}</th>
@@ -701,8 +702,10 @@ type StageKey = (typeof STAGE_ORDER)[number];
                 <td class="al-ck"><input type="checkbox" class="form-check-input" [attr.aria-label]="'Select {zedId}' | t: 'staff.allot.row.selectAria' : { zedId: col(s, 'ZedId') }" [checked]="isPicked(s)" (change)="toggle(s)" /></td>
                 <td class="unit-cell">
                   <b>{{ col(s, 'PUnitName') }}</b>
-                  <span class="dash-text-clr al-id">{{ col(s, 'ZedId') }}</span>
-                  <small class="al-addr" [title]="col(s, 'UnitAddress')">{{ place(s) }}</small>
+                  <span class="al-id">{{ col(s, 'ZedId') }}</span>
+                  @if (place(s)) {
+                    <small class="al-addr" [title]="col(s, 'UnitAddress')"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>{{ place(s) }}</small>
+                  }
                   @if (main && col(s, 'UdyamStatus') === 'Duplicate') { <span class="chip is-warn">{{ 'Duplicate Udyam' | t: 'staff.allot.row.chip.duplicate' }}</span> }
                   <!-- 2026-12-10 (Handholding): the other ZED units of the unit's PAN, as the Consultant Organisation sees them. -->
                   @if (consultancy && num(s, 'SamePanCount') > 0) { <zed-same-pan-count class="al-pan" variant="pan" [zedId]="col(s, 'ZedId')" [count]="num(s, 'SamePanCount')" /> }
@@ -710,19 +713,20 @@ type StageKey = (typeof STAGE_ORDER)[number];
                 <td class="al-spoc" data-spoc-cell>
                   @if (col(s, 'UnitSpocName') || col(s, 'UnitSpocMobileNo') || col(s, 'UnitSpocEmailId')) {
                     @if (col(s, 'UnitSpocName')) { <b>{{ col(s, 'UnitSpocName') }}</b> }
-                    @if (col(s, 'UnitSpocMobileNo')) { <span>{{ col(s, 'UnitSpocMobileNo') }}</span> }
-                    @if (col(s, 'UnitSpocEmailId')) { <span class="al-mail">{{ col(s, 'UnitSpocEmailId') }}</span> }
+                    @if (col(s, 'UnitSpocMobileNo')) { <span class="al-line"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>{{ col(s, 'UnitSpocMobileNo') }}</span> }
+                    @if (col(s, 'UnitSpocEmailId')) { <span class="al-line al-mail"><svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>{{ col(s, 'UnitSpocEmailId') }}</span> }
                   } @else { <span class="al-none">{{ 'Not given' | t: 'staff.allot.row.spocNone' }}</span> }
                 </td>
                 <td>
                   <zed-level-medal [level]="col(s, 'Certification')" />
                   @if (consultancy) { <small class="sub">{{ 'Milestone {milestone}' | t: 'staff.allot.row.milestoneLabel' : { milestone: col(s, 'NcCount') } }}</small> }
                   @if (surveillance) { <small class="sub">{{ col(s, 'SurveillanceNo') }}</small> }
+                  @if (main) { <span class="al-mode" data-mode [title]="'Mode of assessment' | t: 'staff.allot.column.mode'">{{ flow(s) }}</span> }
                 </td>
-                <td>{{ col(s, 'EnterpriseTypee') }}</td>
-                @if (main) { <td class="al-mode" data-mode>{{ flow(s) }}</td> }
-                <td class="text-nowrap">@if (dateOf(s)) { {{ dateOf(s) }} } @else if (tab() === 'reallot') { <span class="al-none">{{ 'Not recorded' | t: 'staff.allot.row.allottedNone' }}</span> }</td>
-                <td>@if (waitDays(s); as w) { <span class="chip" [class.is-warn]="w.days >= 5 && w.days < 10" [class.is-bad]="w.days >= 10">{{ w.label }}</span> }</td>
+                <td>
+                  @if (dateOf(s)) { <span class="al-date">{{ dateOf(s) }}</span> } @else if (tab() === 'reallot') { <span class="al-none">{{ 'Not recorded' | t: 'staff.allot.row.allottedNone' }}</span> }
+                  @if (waitDays(s); as w) { <span class="chip al-wait" [class.is-warn]="w.days >= 5 && w.days < 10" [class.is-bad]="w.days >= 10" data-waiting>{{ w.label }}</span> }
+                </td>
                 @if (tab() === 'allot') {
                   <td><span class="status-badge" [class]="'status-badge ' + status(s).cls">{{ status(s).label }}</span>
                     @if (coAllot(s); as how) { <span class="chip al-how" [class.is-warn]="how.warn" data-testid="co-allot">{{ how.label }}</span> }
@@ -732,7 +736,16 @@ type StageKey = (typeof STAGE_ORDER)[number];
                   <td class="al-agency">
                     <div class="al-who"><span class="al-name"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /></span>
                       <small class="al-aid">{{ col(s, 'CertificationBodyUserId') }}</small></div>
-                    <span class="al-stage" [attr.data-tone]="status(s).tone" data-stage>{{ status(s).label }}</span>
+                    <span class="al-stage" [attr.data-tone]="status(s).tone" data-stage>
+                      <svg class="al-svg" viewBox="0 0 24 24" aria-hidden="true">
+                        @switch (status(s).tone) {
+                          @case ('good') { <path d="M5 12l5 5 9-10" /> }
+                          @case ('bad') { <circle cx="12" cy="12" r="9" /><path d="M15 9l-6 6M9 9l6 6" /> }
+                          @case ('warn') { <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /> }
+                          @default { <circle cx="12" cy="12" r="9" /><path d="M12 8h.01M12 11v5" /> }
+                        }
+                      </svg><span>{{ status(s).label }}</span>
+                    </span>
                     @if (coAllot(s); as how) { <span class="chip al-how" [class.is-warn]="how.warn" data-testid="co-allot">{{ how.label }}</span> }
                     @if (surveillance && col(s, 'CertificationBodyUserId') && col(s, 'AutoAllocationDate')) {
                       <small class="sub">{{ 'Auto Alloted on: {date}' | t: 'staff.allot.row.autoAllottedLabel' : { date: col(s, 'AutoAllocationDate') } }}</small>
@@ -778,7 +791,6 @@ type StageKey = (typeof STAGE_ORDER)[number];
     /* 2026-12-11: To re-allot adds the Status drop-down, wide enough for its longest stage. */
     /* 2026-12-13 (UI audit): the search on its own row there (squeezed to 180px, its placeholder was cut at every width). */
     .al-filters.al-s { grid-template-columns: 160px 140px 120px 130px minmax(0, 375px); } .al-s .al-q { grid-column: 1 / -1; }
-    .al-mode { min-width: 96px; max-width: 120px; }
     .al-q { position: relative; }
     .al-q svg { position: absolute; left: 12px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; }
     .al-q input { padding-left: 36px; background-image: none !important; }
@@ -791,8 +803,6 @@ type StageKey = (typeof STAGE_ORDER)[number];
     .al-ck .form-check-input { width: 18px; height: 18px; margin: 0; }
     tr.al-on > td { background: #f2f9f8; }
     tr.al-flag > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
-    .al-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
-    .al-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .unit-cell { min-width: 200px; }
     .al-spoc { min-width: 150px; max-width: 200px; font-size: 13px; line-height: 1.45; }
     .al-spoc b, .al-spoc span { display: block; overflow-wrap: anywhere; } .al-spoc b { font-weight: 600; color: #17373b; } .al-spoc .al-mail { color: #4d6467; }
@@ -806,12 +816,6 @@ type StageKey = (typeof STAGE_ORDER)[number];
     .al-name ::ng-deep .zpl-btn { text-decoration: none; }
     .al-name ::ng-deep .zpl-btn:hover, .al-name ::ng-deep .zpl-btn:focus-visible { text-decoration: underline; }
     .al-aid { font-size: 11.5px; color: #6f8487; }
-    .al-stage { display: block; width: fit-content; max-width: 100%; margin-top: 6px; padding: 3px 10px; border-radius: 12px; background: #eef3f3; color: #3d5559;
-      font-size: 12px; font-weight: 600; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
-    .al-stage[data-tone='warn'] { background: #fdf1dc; color: #7a4f05; }
-    .al-stage[data-tone='info'] { background: #e6f0fb; color: #24508f; }
-    .al-stage[data-tone='good'] { background: #e3f4ea; color: #1f7a45; }
-    .al-stage[data-tone='bad'] { background: #fbe7e5; color: #a8372c; }
     .al-none { font-size: 12px; color: #6f8487; }
     .al-remarks { display: block; margin-top: 4px; font-size: 12px; color: #6f8487; overflow-wrap: break-word; }
     td .status-badge { margin-top: 4px; }
@@ -901,7 +905,7 @@ export class AllotPage {
     return STAGE_ORDER.filter((k) => seen.has(k)).map((key) => ({ key, label: seen.get(key)! }));
   });
   /** The table's columns (the empty row spans them). */
-  protected readonly columns = computed(() => 8 + (this.main ? 1 : 0) + (this.tab() === 'reallot' ? 1 : 0));
+  protected readonly columns = computed(() => 7 + (this.tab() === 'reallot' ? 1 : 0));
   protected readonly view = new PagedView(() => this.shown(), 10);
   protected readonly picked = computed(() => this.shown().filter((r) => this.selected().has(this.key(r))));
   protected readonly allOnPage = computed(() => {
