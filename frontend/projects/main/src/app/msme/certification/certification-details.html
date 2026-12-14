@@ -75,7 +75,8 @@
       <zed-certification-timeline [items]="timeline()" [ncRoute]="ncRoute()" />
 
       <aside class="cd-rail">
-        @if (next(); as n) {
+        <!-- 2026-12-14 (the user): only a step the unit acts on (a button); a step with ZED was the step tracker again. -->
+        @if (nextAction(); as n) {
           <section class="rail-next" aria-labelledby="nextTitle">
             <p class="rail-kicker">{{ 'YOUR NEXT STEP' | t: 'msme.certification.next.kicker' }}</p>
             <h3 id="nextTitle">{{ n.title }}</h3>

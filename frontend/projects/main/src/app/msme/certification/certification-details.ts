@@ -267,6 +267,12 @@ export class CertificationDetailsPage {
     };
   });
 
+  /** 2026-12-14 (the user: remove the card showing "Desktop verification · In-progress"): the card only when there is something to do. */
+  protected readonly nextAction = computed(() => {
+    const n = this.next();
+    return n && n.label && (n.route || n.href) ? n : null;
+  });
+
   /** "Go further": the next enabled level once this one is certified and the next is not paid for yet. */
   protected readonly further = signal<GoFurther | null>(null);
   protected readonly furtherLogo = computed(() => (this.further() ? levelLogo(this.further()!.level) : ''));

@@ -119,7 +119,8 @@ describe('CertificationDetailsPage', () => {
     expect(nc.querySelector('.nc-view')!.getAttribute('href')).toBe('/msme/assessment/non-conformances/Bronze');
     // Basic information submitted: no app banner.
     expect(el.querySelector('.cd-app')).toBeNull();
-    expect(el.querySelector('.rail-next h3')!.textContent).toBe('Desktop verification');
+    // 2026-12-14 (the user): no "Your next step" card while the step is with ZED (nothing to press).
+    expect(el.querySelector('.rail-next')).toBeNull();
 
     // Basic information opens once BronzeStatus > 1, on the assessment report pages.
     const basic = action('View basic information & documents')!;
