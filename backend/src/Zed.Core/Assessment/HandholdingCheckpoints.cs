@@ -29,6 +29,43 @@ public static class HandholdingCheckpoints
         _ => null,
     };
 
+    /// <summary>
+    /// 2026-12-14 (the user: "In milestone 2 and 3, there are two types of confirmers. Keep only each proposed activity completed
+    /// section. The above yes partial no is not required."): only the baseline (milestone 1) answers the checkpoints. The progress
+    /// reviews (milestones 2 and 3) answer each requirement once, "Is proposed activity completed" (Yes conforms); the checkpoints
+    /// are shown for reference. Review answers given per checkpoint before (MsmeOptions.HhReview1 / HhReview2) are still shown.
+    /// </summary>
+    public static bool AnswersCheckpoints(CheckpointAnswers.Stage stage) => stage == CheckpointAnswers.Stage.Baseline;
+
+    /// <summary>The refusal of a checkpoint answer at a progress review (<see cref="AnswersCheckpoints"/>).</summary>
+    public const string ReviewAnswersRequirement =
+        "At the progress reviews (milestones 2 and 3) the checkpoints are not answered: each requirement is answered by \"Is proposed activity completed\".";
+
+    /// <summary>
+    /// 2026-12-14: a requirement not asked at a progress review (it stays done): at review 1, one whose every checkpoint was answered
+    /// Yes at the baseline; at review 2, also one whose proposed activity was completed (Yes) at review 1, and one whose every
+    /// checkpoint was confirmed Yes at the baseline or, per checkpoint before 2026-12-14, at review 1 (<see cref="CheckpointAnswers.Carried"/>).
+    /// </summary>
+    /// <param name="checkpoints">The requirement's checkpoints (none: only the review 1 answer counts).</param>
+    /// <param name="review1Proposed">The plan row's IsProposedActivityCompleted (review 1's answer).</param>
+    public static bool RequirementCarried(IReadOnlyCollection<CheckpointAnswers.Checkpoint> checkpoints, CheckpointAnswers.Stage stage, string? review1Proposed)
+    {
+        if (stage is not (CheckpointAnswers.Stage.Review1 or CheckpointAnswers.Stage.Review2)) return false;
+        if (checkpoints.Count > 0 && checkpoints.All(c => CheckpointAnswers.Carried(c, stage))) return true;
+        return stage == CheckpointAnswers.Stage.Review2 && CheckpointAnswers.Normalise(review1Proposed) == CheckpointAnswers.Yes;
+    }
+
+    /// <summary>
+    /// 2026-12-14: a progress review's answer of a requirement, as the ZED Consultant app checks it (models.ts isProgressReviewValid):
+    /// Yes, Partial or No; Yes and Partial need at least one evidence photo of the requirement. Null when it may be saved.
+    /// </summary>
+    public static string? ProposedActivityProblem(string? requirementCode, string? answer, bool hasPhoto)
+    {
+        var name = $"Requirement {requirementCode?.Trim()}";
+        if (CheckpointAnswers.Normalise(answer) is not { } value) return $"{name}: please answer whether the proposed activity is completed (Yes, Partial or No).";
+        return value != CheckpointAnswers.No && !hasPhoto ? $"{name}: Yes or Partial needs at least one evidence photo." : null;
+    }
+
     public const string PhotoCountSql =
         "SELECT COUNT(*) AS Total FROM SaRequirementPhotos p WHERE p.ZedId = @ZedId AND p.Certification = @Certification " +
         "AND p.RequirementId = (SELECT TOP 1 r.RequirementId FROM MsmeRequirements r WHERE r.Id = @Id AND r.ZedId = @ZedId AND r.SectionType = @Certification)";
@@ -57,6 +94,7 @@ public static class HandholdingCheckpoints
         CheckpointAnswers.SaveRequest req, string userId, ILogger log, CancellationToken ct, bool photoInRequest = false, bool fromWeb = false, bool enforceAppFloor = true)
     {
         if (StageOf(milestone) is not { } stage) return new("The checkpoints are answered in milestones 1 to 3.", 0);
+        if (!AnswersCheckpoints(stage)) return new(ReviewAnswersRequirement, 0);
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level, requirementId, Master, log, ct);
         var args = new { Id = requirementId, ZedId = Ansi(zedId), Certification = Ansi(level) };
         // The app sends the requirement's photos with the same submit (they are stored after the answers are checked).

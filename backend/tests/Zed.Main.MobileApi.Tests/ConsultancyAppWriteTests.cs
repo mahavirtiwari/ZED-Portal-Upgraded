@@ -492,6 +492,34 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         Assert.Equal(["c1"], AssessorTestHost.Tvp(args, "PhotoList")!.Rows.Cast<System.Data.DataRow>().Select(r => r["PhotoId"].ToString()));
     }
 
+    private static object ReviewRequirement(string? proposed, bool photo, object? checkpointAnswers = null) => new
+    {
+        id = 210, code = "1.2", comments = "remark", isProposedActivityCompleted = proposed,
+        capturedEvidences = photo ? new[] { new { photoId = "c1", name = "captured" } } : [],
+        checkpointAnswers,
+    };
+
+    [Theory]
+    [InlineData(null, true, "Requirement 1.2: please answer whether the proposed activity is completed (Yes, Partial or No).")]
+    [InlineData("Maybe", true, "Requirement 1.2: please answer whether the proposed activity is completed (Yes, Partial or No).")]
+    [InlineData("Yes", false, "Requirement 1.2: Yes or Partial needs at least one evidence photo.")]
+    [InlineData("Partial", false, "Requirement 1.2: Yes or Partial needs at least one evidence photo.")]
+    public async Task A_progress_review_needs_the_proposed_activity_answer_and_a_photo_for_yes_or_partial(string? proposed, bool photo, string message)
+    {
+        AssertFail(await _t.Json("/SA/SubmitProgressReview", Parameter(Lead, ReviewRequirement(proposed, photo))), message);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
+    }
+
+    [Fact]
+    public async Task A_progress_review_answered_No_needs_no_photo_and_ignores_checkpoint_answers_from_an_older_app()
+    {
+        var older = new[] { new { optionId = 901, answer = "Yes" } };
+        AssertOk(await _t.Json("/SA/SubmitProgressReview", Parameter(Lead, ReviewRequirement("no", photo: false, older))));
+        var args = _t.LastArgs("SP_APP_SA_SAVE_PARAMETER");
+        Assert.Equal("No", AssessorTestHost.Tvp(args, "RequirementsList")!.Rows[0]["Conformance"]);
+        Assert.DoesNotContain(_t.Fake.Calls, c => c.Name.Contains("MsmeOptions", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public async Task A_parameter_screen_without_requirements_fails_as_before()
     {

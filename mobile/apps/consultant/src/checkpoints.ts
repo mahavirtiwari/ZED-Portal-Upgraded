@@ -2,8 +2,8 @@
  * 2026-11-16 (approved): Yes / Partial / No for each checkpoint of a requirement, as on the milestone page (server: Zed.Core
  * HandholdingCheckpoints / CheckpointAnswers, which checks the same rules again). The baseline (milestone 1) takes the actions
  * needed for Partial / No (or what is needed, when the Admin listed none), and those actions join the requirement's
- * Handholding Action Plan, where the consultant can add more or delete them. The progress reviews (milestones 2 and 3) take
- * the answer only. A Yes on a checkpoint with mandatory evidence needs a photo on the requirement (handholding keeps its
+ * Handholding Action Plan, where the consultant can add more or delete them. The progress reviews (milestones 2 and 3) answer
+ * no checkpoints since 2026-12-14, only each requirement's "Is proposed activity completed" (stageOptions). A Yes on a checkpoint with mandatory evidence needs a photo on the requirement (handholding keeps its
  * photos per requirement).
  */
 import { isProgressReviewValid, NO, PARTIAL, SUBMITTED, YES, type BaselineDiagnosticStudyData, type CheckpointAnswer, type CheckpointInfo, type Option, type RequirementDetails } from './models';
@@ -44,16 +44,30 @@ export function isCarried(c: CheckpointInfo, stage: CheckpointStage): boolean {
   return false;
 }
 
-/** The checkpoints asked at this stage (all at the baseline; at a review, those not confirmed Yes before). */
+/**
+ * The checkpoints answered at this stage: all at the baseline, none at a progress review (2026-12-14, the user: "In milestone 2
+ * and 3, there are two types of confirmers. Keep only each proposed activity completed section. The above yes partial no is not
+ * required."; server: HandholdingCheckpoints.AnswersCheckpoints). A review answers each requirement's "Is proposed activity
+ * completed" once, with its checkpoints shown for reference.
+ */
 export function stageOptions(q: RequirementDetails, stage: CheckpointStage): Option[] {
-  return checkpointOptions(q).filter(o => !isCarried(o.checkpoint!, stage));
+  return stage === 'baseline' ? checkpointOptions(q) : [];
 }
 
-/** A requirement with checkpoints, every one confirmed Yes before: it drops out of the progress review. */
-export const isCarriedRequirement = (q: RequirementDetails, stage: CheckpointStage) => hasCheckpoints(q) && stageOptions(q, stage).length === 0;
+/**
+ * A requirement that drops out of a progress review (it stays done; server: HandholdingCheckpoints.RequirementCarried): every
+ * checkpoint confirmed Yes before (at the baseline; at review 2 also per checkpoint at review 1, as answered before 2026-12-14),
+ * or at review 2 its proposed activity completed (Yes) at review 1.
+ */
+export function isCarriedRequirement(q: RequirementDetails, stage: CheckpointStage): boolean {
+  if (stage === 'baseline') return false;
+  const all = checkpointOptions(q);
+  if (all.length > 0 && all.every(o => isCarried(o.checkpoint!, stage))) return true;
+  return stage === 'review2' && q.review1ProposedActivity === YES;
+}
 
 /**
- * The progress review's copy without the requirements confirmed before, and without the parameters left empty (a parameter
+ * The progress review's copy without the requirements done before (isCarriedRequirement), and without the parameters left empty (a parameter
  * already submitted is left alone). Returns whether anything was dropped.
  */
 export function dropCarried(data: BaselineDiagnosticStudyData, stage: CheckpointStage): boolean {
@@ -212,6 +226,17 @@ export function requirementResult(answers: readonly CheckpointAnswer[], t: T = s
   const partial = answers.findIndex(a => a.answer === PARTIAL);
   if (partial >= 0) return { state: 'gap', reason: t('cpflow.reason.partial', { Number: partial + 1 }) };
   return { state: 'conforms', reason: t('cpflow.reason.allYes') };
+}
+
+/**
+ * 2026-12-14: a progress review requirement's automatic result, from its "Is proposed activity completed" (Yes conforms, Partial
+ * and No are a gap identified; none yet: pending).
+ */
+export function proposedResult(proposed: string | null | undefined, t: T = standardT): { state: RequirementState; reason: string } {
+  if (proposed === YES) return { state: 'conforms', reason: t('cpflow.reason.proposedYes') };
+  if (proposed === PARTIAL) return { state: 'gap', reason: t('cpflow.reason.proposedPartial') };
+  if (proposed === NO) return { state: 'gap', reason: t('cpflow.reason.proposedNo') };
+  return { state: 'pending', reason: t('cpflow.reason.proposedPending') };
 }
 
 /** The code of a requirement on the checklist: "<parameter number>.<n>". */

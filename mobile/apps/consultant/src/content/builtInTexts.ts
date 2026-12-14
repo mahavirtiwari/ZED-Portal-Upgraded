@@ -804,7 +804,33 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Progress review checkpoint: error, proposed activity not answered (Consultancy)
   "app.consultant.cpflow.error.proposed": "Please answer whether the proposed activity is completed.",
   // Progress review checkpoint: error, no photo for a completed or partly completed activity (Consultancy)
-  "app.consultant.cpflow.error.proposedPhoto": "Please add at least one evidence photo to a checkpoint (needed when the activity is completed or partly completed).",
+  "app.consultant.cpflow.error.proposedPhoto": "Please add at least one evidence photo (needed when the activity is completed or partly completed).",
+  // Progress review checklist: requirements answered (summary) (Consultancy)
+  "app.consultant.checklist.reviewAnswered": "Proposed activity answered: {{Answered}} of {{Total}}",
+  // Progress review checklist: note above the parameters (Consultancy)
+  "app.consultant.checklist.reviewNote": "Tap a requirement to answer whether its proposed activity is completed.",
+  // Progress review checklist: requirement, its answer (Consultancy)
+  "app.consultant.checklist.proposedAnswer": "Proposed activity completed: {{Answer}}",
+  // Progress review checklist: requirement not answered yet (Consultancy)
+  "app.consultant.checklist.proposedNone": "Proposed activity not answered yet",
+  // Progress review requirement: subtitle (which review) (Consultancy)
+  "app.consultant.cpflow.reviewSubtitle": "Progress Review {{Number}}",
+  // Progress review requirement: heading of its checkpoints (for reference) (Consultancy)
+  "app.consultant.cpflow.reviewCheckpoints": "CHECKPOINTS ({{Count}})",
+  // Progress review requirement: a checkpoint's baseline answer (Consultancy)
+  "app.consultant.cpflow.baselineAnswer": "Baseline: {{Answer}}",
+  // Progress review requirement: a checkpoint's answer at progress review 1 (older cases) (Consultancy)
+  "app.consultant.cpflow.review1Answer": "Progress Review 1: {{Answer}}",
+  // Progress review requirement: when the evidence is needed (Consultancy)
+  "app.consultant.cpflow.evidenceReview": "Required for Yes or Partial",
+  // Progress review requirement: result reason, activity completed (Consultancy)
+  "app.consultant.cpflow.reason.proposedYes": "The proposed activity is completed",
+  // Progress review requirement: result reason, activity partly completed (Consultancy)
+  "app.consultant.cpflow.reason.proposedPartial": "The proposed activity is partly completed",
+  // Progress review requirement: result reason, activity not completed (Consultancy)
+  "app.consultant.cpflow.reason.proposedNo": "The proposed activity is not completed",
+  // Progress review requirement: result reason, not answered (Consultancy)
+  "app.consultant.cpflow.reason.proposedPending": "Answer whether the proposed activity is completed",
   // Progress review checkpoint: error, the requirement's points too long in all (Consultancy)
   "app.consultant.cpflow.error.requirementRemarksTooLong": "The points of this requirement can be up to {{Max}} characters in all; please shorten them.",
   // Site tour: title (Consultancy)

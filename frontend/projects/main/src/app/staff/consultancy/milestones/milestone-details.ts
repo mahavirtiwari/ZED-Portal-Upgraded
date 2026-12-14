@@ -82,6 +82,16 @@ export function carriedCheckpoint(c: Checkpoint, stage: string | null | undefine
   return false;
 }
 
+/**
+ * 2026-12-14 (the user: milestones 2 and 3 answer only "Is proposed activity completed"): a requirement not asked at a progress
+ * review (server: HandholdingCheckpoints.RequirementCarried): every checkpoint confirmed Yes before, or at review 2 its proposed
+ * activity completed (Yes) at review 1.
+ */
+export function carriedRequirement(checkpoints: readonly Checkpoint[], stage: 'Review1' | 'Review2', review1Proposed: unknown): boolean {
+  if (checkpoints.length > 0 && checkpoints.every((c) => carriedCheckpoint(c, stage))) return true;
+  return stage === 'Review2' && String(review1Proposed ?? '').trim().toLowerCase() === 'yes';
+}
+
 export const PROGRESS_REVIEWS = [
   { milestone: 2, get title() { return t('staff.milestoneDetails.review1.title', 'Progress Review 1'); }, completed: 'IsProposedActivityCompleted', field: 'ProgressReviewRemarks', stage: 'Review1' as const },
   { milestone: 3, get title() { return t('staff.milestoneDetails.review2.title', 'Progress Review 2'); }, completed: 'IsProposedActivityCompleted2', field: 'ProgressReviewRemarks2', stage: 'Review2' as const },
@@ -825,7 +835,12 @@ export class MilestoneDetailsPage {
     return list.filter((x): x is { label: string; value: CheckpointValue } => !!x.value);
   }
 
-  /** The stage the user answers now (Baseline in milestone 1, Review1 / Review2 in milestones 2 / 3), or null. */
+  /** 2026-12-14: the requirement was not asked at this progress review (confirmed before; see carriedRequirement). */
+  protected notAskedAt(r: Row, stage: 'Review1' | 'Review2'): boolean {
+    return carriedRequirement(checkpointsOf(this.data()?.checkpoints, r['Id']), stage, r['IsProposedActivityCompleted']);
+  }
+
+  /** The stage the user answers now (Baseline in milestone 1; since 2026-12-14 the progress reviews answer no checkpoints), or null. */
   protected checkpointStage(): string | null {
     return this.data()?.checkpointStage ?? null;
   }

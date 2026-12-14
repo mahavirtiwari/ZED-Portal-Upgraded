@@ -361,20 +361,26 @@ public sealed class MilestoneReviewTests : IDisposable
         // Handholding sets no conformance.
         Assert.Empty(CallsTo("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"));
 
-        // Milestone 2 records progress review 1; a co-consultant answers only its own sections.
-        _milestone = 2;
-        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
-            new { answers = new object[] { new { id = 801, answer = "Partial" }, new { id = 802, answer = "Yes" } } })).StatusCode);
-        Assert.Contains(_host.Sql.Calls, c => c.Name.Contains(CheckpointAnswers.UpdateSql(CheckpointAnswers.Stage.Review1, 0)));
+        // 2026-12-14 (the user: "In milestone 2 and 3 ... Keep only each proposed activity completed section. The above yes partial no
+        // is not required."): the progress reviews answer no checkpoints, on the page or in the app; nor do later milestones.
         Assert.Equal(2, CallsTo("SP_CONSULTANCY_INSERT_BULLETS").Count());
-        Assert.Equal(HttpStatusCode.Forbidden, (await (await As(CoConsultant)).PostAsJsonAsync(Base + "/requirements/11/checkpoints", new { answers = Array.Empty<object>() })).StatusCode);
-        _milestone = 3;
-        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
-            new { answers = new object[] { new { id = 801, answer = "Yes" }, new { id = 802, answer = "Yes" } } })).StatusCode);
-        Assert.Contains(_host.Sql.Calls, c => c.Name.Contains(CheckpointAnswers.UpdateSql(CheckpointAnswers.Stage.Review2, 0)));
-        // Later milestones answer no checkpoints.
-        _milestone = 4;
         var calls = _host.Sql.Calls.Count;
+        foreach (var m in new[] { 2, 3 })
+        {
+            _milestone = m;
+            Assert.Null((await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("checkpointStage").GetString());
+            var review = await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
+                new { answers = new object[] { new { id = 801, answer = "Partial" }, new { id = 802, answer = "Yes" } } });
+            Assert.Equal(HttpStatusCode.Forbidden, review.StatusCode);
+            Assert.Contains("Is proposed activity completed", await review.Content.ReadAsStringAsync());
+        }
+        Assert.DoesNotContain(_host.Sql.Calls.Skip(calls), c => c.Name.Contains("UPDATE dbo.MsmeOptions", StringComparison.Ordinal));
+        var direct = await HandholdingCheckpoints.SaveAsync(_host.Sql, Zed, "Silver", 2, 11,
+            new CheckpointAnswers.SaveRequest([new(801, "Yes", null, null), new(802, "Yes", null, null)], null), Lead,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None, photoInRequest: true);
+        Assert.Equal(HandholdingCheckpoints.ReviewAnswersRequirement, direct.Problem);
+        _milestone = 4;
+        calls = _host.Sql.Calls.Count;
         Assert.NotEqual(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
             new { answers = new object[] { new { id = 801, answer = "Yes" }, new { id = 802, answer = "Yes" } } })).StatusCode);
         Assert.DoesNotContain(_host.Sql.Calls.Skip(calls), c => c.Name.Contains("UPDATE dbo.MsmeOptions", StringComparison.Ordinal));
@@ -594,17 +600,35 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.StartsWith("Final Submission of milestone 2 in the ZED Consultant app", missing[1]);
         Assert.All(CallsTo(MilestoneCompleteness.FactsSql), a => Assert.Equal(CoConsultant, FakeSql.Arg(a, "UserId")));
 
-        // Its own parameter's progress review (checkpoints answered, a checkpoint confirmed Yes at the baseline carried).
+        // Its own parameter's progress review: 2026-12-14, "Is proposed activity completed" per requirement, not the checkpoints.
         _facts = 1;
+        string? review1 = null;
+        _host.Sql.Queries[MilestoneCompleteness.RequirementsSql] = _ =>
+            [new { Id = 12L, SectionCode = "2", RequirementCode = "1", SaConformance = "No", EstimatedTimeInDays = "5", Intervention = "why",
+                IsProposedActivityCompleted = review1, IsProposedActivityCompleted2 = (string?)null }];
         _host.Sql.Queries[CheckpointAnswers.CheckpointSql(HandholdingCheckpoints.Master)] = _ =>
             [new { RequirementRowId = 12L, Id = 901L, OptionCode = "1", OptionName = "a", HhAnswer = "Yes" },
-             new { RequirementRowId = 12L, Id = 902L, OptionCode = "2", OptionName = "b", HhAnswer = "No", HhReview1 = (string?)null }];
-        missing = (await (await co.PostAsync(Base + "/consultant/check", null)).Content.ReadFromJsonAsync<JsonElement>())
+             new { RequirementRowId = 12L, Id = 902L, OptionCode = "2", OptionName = "b", HhAnswer = "No", HhReview1 = "Yes" }];
+        async Task<List<string>> Missing() => (await (await co.PostAsync(Base + "/consultant/check", null)).Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("missing").EnumerateArray().Select(e => e.GetString()!).ToList();
-        Assert.Equal(["Progress Review 1: answer requirement 2.1."], missing);
+        // A checkpoint answered Yes at review 1 does not answer the requirement any more.
+        Assert.Equal(["Progress Review 1: answer requirement 2.1."], await Missing());
+        review1 = "Partial";
+        Assert.Empty(await Missing());
+        // Review 2: asked again after a Partial (902 answered No at review 1 per checkpoint, before 2026-12-14); not asked after a
+        // Yes at review 1, nor when every checkpoint was confirmed Yes before.
+        _milestone = 3;
         _host.Sql.Queries[CheckpointAnswers.CheckpointSql(HandholdingCheckpoints.Master)] = _ =>
             [new { RequirementRowId = 12L, Id = 901L, OptionCode = "1", OptionName = "a", HhAnswer = "Yes" },
-             new { RequirementRowId = 12L, Id = 902L, OptionCode = "2", OptionName = "b", HhAnswer = "No", HhReview1 = "Partial" }];
+             new { RequirementRowId = 12L, Id = 902L, OptionCode = "2", OptionName = "b", HhAnswer = "No", HhReview1 = "No" }];
+        Assert.Equal(["Progress Review 2: answer requirement 2.1."], await Missing());
+        review1 = "Yes";
+        Assert.Empty(await Missing());
+        review1 = null;
+        _milestone = 2;
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql(HandholdingCheckpoints.Master)] = _ =>
+            [new { RequirementRowId = 12L, Id = 901L, OptionCode = "1", OptionName = "a", HhAnswer = "Yes" },
+             new { RequirementRowId = 12L, Id = 902L, OptionCode = "2", OptionName = "b", HhAnswer = "Yes" }];
         Assert.True((await (await co.PostAsync(Base + "/consultant/check", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("allowed").GetBoolean());
     }
 

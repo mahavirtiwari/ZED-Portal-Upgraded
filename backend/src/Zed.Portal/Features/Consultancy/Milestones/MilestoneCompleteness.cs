@@ -206,13 +206,11 @@ public static class MilestoneCompleteness
         if (HandholdingCheckpoints.StageOf(m) is { } stage && stage != CheckpointAnswers.Stage.Baseline)
         {
             var review = stage == CheckpointAnswers.Stage.Review1 ? 1 : 2;
+            // 2026-12-14 (the user): a progress review answers each requirement's "Is proposed activity completed" only, not its
+            // checkpoints; a requirement confirmed before (HandholdingCheckpoints.RequirementCarried) is not asked, so it is done.
             var unanswered = x.Requirements.Where(r =>
-            {
-                var cps = CheckpointsOf(r);
-                // A checkpoint confirmed Yes earlier is not answered again (CheckpointAnswers.Carried); all carried = done.
-                if (cps.Count > 0) return cps.Where(c => !CheckpointAnswers.Carried(c, stage)).Any(c => (review == 1 ? c.Review1 : c.Review2) is null);
-                return Blank(review == 1 ? r.IsProposedActivityCompleted : r.IsProposedActivityCompleted2);
-            }).ToList();
+                !HandholdingCheckpoints.RequirementCarried(CheckpointsOf(r), stage, r.IsProposedActivityCompleted)
+                && Blank(review == 1 ? r.IsProposedActivityCompleted : r.IsProposedActivityCompleted2)).ToList();
             if (unanswered.Count > 0) Add("ProgressReview", $"Progress Review {review}: answer requirement {List(unanswered)}.");
         }
         if (x.Lead)

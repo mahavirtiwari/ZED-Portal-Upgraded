@@ -162,6 +162,7 @@ public sealed class ConsultancyAppLoginTests : IDisposable
     private object? _userType = 1;
     private bool _siteVerification = true;
     private bool _openMeeting = true;
+    private int _milestone = 2;
     private string? _failure;
 
     public ConsultancyAppLoginTests()
@@ -192,7 +193,7 @@ public sealed class ConsultancyAppLoginTests : IDisposable
                 ["LeadAssessorId"] = Lead, ["LeadAssessorName"] = "Lead", ["CoAssessorId"] = co, ["CoAssessorName"] = coName,
                 ["ZedId"] = Zed, ["CertificationType"] = "Silver", ["AuditsConducted"] = "Yes", ["DomesticCustomers"] = "D",
                 ["InternationalCustomers"] = "I", ["RawMaterialImported"] = "No", ["OutsourcedProcesses"] = "O", ["EnergySources"] = "Solar,Grid",
-                ["Milestone"] = 2, ["BdsFromDate"] = "01-02-2024", ["BdsToDate"] = "02-02-2024", ["HapFromDate"] = "03-02-2024", ["HapToDate"] = "04-02-2024",
+                ["Milestone"] = _milestone, ["BdsFromDate"] = "01-02-2024", ["BdsToDate"] = "02-02-2024", ["HapFromDate"] = "03-02-2024", ["HapToDate"] = "04-02-2024",
                 ["PAddress"] = "Plot 1", ["PDistrictName"] = "Agra", ["PStateName"] = "UP", ["PPincode"] = "282001",
             };
             return FakeSql.Sets(
@@ -271,6 +272,29 @@ public sealed class ConsultancyAppLoginTests : IDisposable
         _failure = "Invalid Credentials. Please check";
         await Login();
         Assert.Single(_t.Fake.Calls, c => c.Name.Contains("INSERT INTO dbo.V4AppSessions", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task At_milestone_3_a_requirement_carries_review_1s_answer_and_starts_from_its_own_review_2_answer()
+    {
+        // 2026-12-14 (the user: milestones 2 and 3 answer only "Is proposed activity completed"). The plan row is PrevReqId 21.
+        _t.Fake.Queries[ConsultancySAController.ProposedActivitySql] = _ =>
+            [new { Id = 21L, Review1 = " partial ", Review2 = (string?)null }, new { Id = 99L, Review1 = "Yes", Review2 = "Yes" }];
+        _milestone = 3;
+        var r = (await Login()).GetProperty("allottedParameters")[0].GetProperty("requirements")[0];
+        Assert.Equal("Partial", r.GetProperty("review1ProposedActivity").GetString());
+        Assert.False(r.TryGetProperty("isProposedActivityCompleted", out var pa) && pa.ValueKind == JsonValueKind.String);
+
+        _t.Fake.Queries[ConsultancySAController.ProposedActivitySql] = _ => [new { Id = 21L, Review1 = "Yes", Review2 = "no" }];
+        r = (await Login()).GetProperty("allottedParameters")[0].GetProperty("requirements")[0];
+        Assert.Equal("Yes", r.GetProperty("review1ProposedActivity").GetString());
+        Assert.Equal("No", r.GetProperty("isProposedActivityCompleted").GetString());
+
+        // Milestone 2 keeps the procedure's (review 1's) answer and reads nothing more.
+        _milestone = 2;
+        r = (await Login()).GetProperty("allottedParameters")[0].GetProperty("requirements")[0];
+        Assert.Equal("No", r.GetProperty("isProposedActivityCompleted").GetString());
+        Assert.False(r.TryGetProperty("review1ProposedActivity", out _));
     }
 
     [Fact]

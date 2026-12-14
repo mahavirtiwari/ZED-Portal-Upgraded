@@ -456,7 +456,47 @@ public sealed partial class ConsultancySAController(
             AppParameterNumbers.Apply(numbers, response.inputParameters);
         }
         if (!dfo) await AttachCheckpointsAsync(response.allottedParameters, zedId, certification, ct);
+        if (!dfo && response.milestone == 3) await AttachProposedActivityAsync(response.allottedParameters, zedId, certification, ct);
         return new UnitAnswer(response, null);
+    }
+
+    /// <summary>Both progress reviews' answers of the unit's plan rows (milestone 1's MsmeRequirements, where the procedure keeps them).</summary>
+    public const string ProposedActivitySql =
+        "SELECT CAST(Id AS bigint) AS Id, IsProposedActivityCompleted AS Review1, IsProposedActivityCompleted2 AS Review2 " +
+        "FROM dbo.MsmeRequirements WHERE ZedId = @ZedId AND SectionType = @Level AND NcCount = 1;";
+
+    public sealed class ProposedActivityRow
+    {
+        public long Id { get; init; }
+        public string? Review1 { get; init; }
+        public string? Review2 { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-14 (the user: milestones 2 and 3 answer only "Is proposed activity completed"): at milestone 3 a requirement starts
+    /// from its own review 2 answer (the procedure answers review 1's, IsProposedActivityCompleted, in every milestone), and carries
+    /// review 1's (review1ProposedActivity): one completed (Yes) at review 1 is not asked again (HandholdingCheckpoints.RequirementCarried).
+    /// </summary>
+    private async Task AttachProposedActivityAsync(List<AllottedParameters>? parameters, string zedId, string level, CancellationToken ct)
+    {
+        if (parameters is null || level.Length == 0) return;
+        IReadOnlyList<ProposedActivityRow> rows;
+        try
+        {
+            rows = await db.QuerySqlAsync<ProposedActivityRow>(ProposedActivitySql, new { ZedId = Ansi(zedId), Level = Ansi(level) }, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Progress review answers of {ZedId} {Level} not readable", zedId, level);
+            return;
+        }
+        var byId = rows.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());
+        foreach (var r in parameters.SelectMany(p => p.requirements ?? []))
+        {
+            if (!byId.TryGetValue(r.planRequirementId ?? r.id, out var row)) continue;
+            r.review1ProposedActivity = CheckpointAnswers.Normalise(row.Review1);
+            r.isProposedActivityCompleted = CheckpointAnswers.Normalise(row.Review2);
+        }
     }
 
     /// <summary>

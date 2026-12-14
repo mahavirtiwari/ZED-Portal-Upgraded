@@ -5,15 +5,17 @@ import { useSa } from '../app/context';
 import { useSaPhotoCapture } from '../photo/capture';
 import {
   addActionsToPlan,
+  answerLabel,
   baselineCounts,
   baselineState,
-  allRemarks,
+  checkpointOptions,
   checkpointProblem,
   conformanceOf,
   gapPoints,
   initialAnswers,
   parameterState,
   plannedFrom,
+  proposedResult,
   remarkPoints,
   requirementCode,
   requirementResult,
@@ -41,7 +43,7 @@ import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { useT, type T } from '../content/texts';
 import { usePresentPhotos } from '../ui/inputs';
 import { C, Card, HeroHeader, Page, ProgressBar, ProgressRing, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
-import { BulletComments, bulletText, type useBulletComment } from './MeetingScreens';
+import { BulletComments, bulletText, useBulletComment } from './MeetingScreens';
 import { moduleData, moduleTitle } from './ModuleScreens';
 
 /** The modules answered checkpoint-wise on the checklist: the baseline (milestone 1) and the progress reviews (2, 3). */
@@ -147,12 +149,22 @@ export function BaselineChecklist({ module = 'baselineDiagnostic', stage = 'base
     .reduce((a, c) => ({ answered: a.answered + c.answered, total: a.total + c.total }), { answered: 0, total: 0 });
   const share = states.length ? decided / states.length : 0;
 
+  // 2026-12-14 (the user): a progress review answers each requirement on one screen ("Is proposed activity completed").
+  const review = stage !== 'baseline';
   const openRequirement = (p: AllottedParameters, q: RequirementDetails) => {
     const parameterIndex = data.parameters.indexOf(p);
     const requirementIndex = (p.requirements ?? []).indexOf(q);
-    if (stageOptions(q, stage).length > 0) nav.push('CheckpointFlow', { module, parameterIndex, requirementIndex });
+    if (review) nav.push('ReviewRequirement', { parameterIndex, requirementIndex });
+    else if (stageOptions(q, stage).length > 0) nav.push('CheckpointFlow', { module, parameterIndex, requirementIndex });
     else nav.push('Requirements', { module, parameterIndex, start: requirementIndex });
   };
+  /** A requirement's line under its title: its checkpoints answered (baseline) or its proposed activity's answer (review). */
+  const metaOf = (q: RequirementDetails, c: { answered: number; total: number }) =>
+    !review
+      ? t('checklist.checkpointsOf', { Answered: c.answered, Total: c.total })
+      : q.isProposedActivityCompleted
+        ? t('checklist.proposedAnswer', { Answer: answerLabel(t, q.isProposedActivityCompleted) })
+        : t('checklist.proposedNone');
 
   const toggle = (i: number) =>
     setOpen(s => {
@@ -175,7 +187,7 @@ export function BaselineChecklist({ module = 'baselineDiagnostic', stage = 'base
                 {t('checklist.requirementsOf', { Done: decided, Total: states.length })}
               </Text>
               <Text style={styles.cpLine} testID="checklist-checkpoints">
-                {t('checklist.checkpoints', { Answered: cps.answered, Total: cps.total })}
+                {review ? t('checklist.reviewAnswered', { Answered: cps.answered, Total: cps.total }) : t('checklist.checkpoints', { Answered: cps.answered, Total: cps.total })}
               </Text>
             </View>
           </View>
@@ -192,7 +204,7 @@ export function BaselineChecklist({ module = 'baselineDiagnostic', stage = 'base
         </Card>
         <View style={styles.infoNote}>
           <ZIcon name="info" size={16} color={C.primaryDark} />
-          <Text style={styles.noteText}>{t('checklist.note')}</Text>
+          <Text style={styles.noteText}>{review ? t('checklist.reviewNote') : t('checklist.note')}</Text>
         </View>
         {all.map((p, i) => (
           <ParameterCard
@@ -200,7 +212,7 @@ export function BaselineChecklist({ module = 'baselineDiagnostic', stage = 'base
             p={p}
             number={parameterNo(p) || String(i + 1)}
             reqStates={statesOf(p)}
-            counts={requirementsOf(p).map(q => baselineCounts(q, answersOf(p, q), stage))}
+            metas={requirementsOf(p).map(q => metaOf(q, baselineCounts(q, answersOf(p, q), stage)))}
             codeOf={(q, j) => checklistCode(app.details, p, q, j)}
             expanded={open.has(i)}
             onToggle={() => toggle(i)}
@@ -219,7 +231,7 @@ function ParameterCard({
   p,
   number,
   reqStates,
-  counts,
+  metas,
   codeOf,
   expanded,
   onToggle,
@@ -230,7 +242,8 @@ function ParameterCard({
   /** The parameter's number on screen: its "Shown as", else its code (migration 0126). */
   number: string;
   reqStates: RequirementState[];
-  counts: { answered: number; total: number }[];
+  /** Each requirement's line under its title. */
+  metas: string[];
   codeOf: (q: RequirementDetails, index: number) => string;
   expanded: boolean;
   onToggle: () => void;
@@ -275,7 +288,6 @@ function ParameterCard({
       </Pressable>
       {expanded
         ? reqs.map((q, j) => {
-            const c = counts[j]!;
             const title = q.questionDescription?.trim() || (q.options ?? []).find(o => o?.label?.trim())?.label || t('checklist.requirementFallback', { Number: j + 1 });
             const code = codeOf(q, j);
             return (
@@ -284,7 +296,7 @@ function ParameterCard({
                   <Text style={styles.clause}>{code}</Text>
                   <Text style={styles.reqTitle}>{title}</Text>
                   <Text style={styles.reqMeta} testID={`${testID}-req-${j}-checkpoints`}>
-                    {t('checklist.checkpointsOf', { Answered: c.answered, Total: c.total })}
+                    {metas[j]}
                   </Text>
                 </View>
                 {/* 2026-11-08: the Admin's video for the requirement. */}
@@ -316,9 +328,8 @@ const evidenceLabel = (t: T, e: { name?: string | null }, i: number) => e.name?.
  * whose actions are planned in the Handholding Action Plan). "Save and next" keeps the answers on the phone (Back too); the last
  * checkpoint's "Submit requirement" decides the requirement (all Yes conforms, else a gap) into the same fields as before
  * (checkpointAnswers, conformance, gapsIdentified, comments, capturedEvidences) and returns to the checklist.
- * 2026-12-04 (the user): the progress reviews (milestones 2 and 3) the same way, with the checkpoints not confirmed Yes before;
- * their last checkpoint also asks "Is proposed activity completed", the earlier sections can be viewed, and the points become
- * the requirement's remarks (checkpointAnswers, isProposedActivityCompleted, comments, capturedEvidences).
+ * 2026-12-14 (the user): the progress reviews (milestones 2 and 3) no longer answer the checkpoints; they use
+ * ReviewRequirementScreen.
  */
 export function CheckpointFlowScreen() {
   const app = useSa();
@@ -327,26 +338,17 @@ export function CheckpointFlowScreen() {
   const t = useT();
   const bottomInset = useBottomInset();
   const capturer = useSaPhotoCapture();
-  const { params } = useRoute<{ module?: ChecklistModule; parameterIndex: number; requirementIndex: number }>();
-  // 2026-12-04 (the user): the progress reviews (milestones 2 and 3) answer the checkpoints still open the same way.
-  const module: ChecklistModule = params.module ?? 'baselineDiagnostic';
-  const review = module === 'progressReview';
-  const milestoneStage = stageOf(app.details?.milestone);
-  const stage: CheckpointStage | null = review ? (milestoneStage === 'review1' || milestoneStage === 'review2' ? milestoneStage : null) : 'baseline';
-  const data = app.details && stage ? moduleData(app, module) : null;
+  const { params } = useRoute<{ parameterIndex: number; requirementIndex: number }>();
+  const module: ChecklistModule = 'baselineDiagnostic';
+  const stage: CheckpointStage = 'baseline';
+  const data = app.details ? moduleData(app, module) : null;
   const parameter = data?.parameters?.[params.parameterIndex] ?? null;
   const question = parameter?.requirements?.[params.requirementIndex] ?? null;
   const draftKey = parameter && question ? baselineDraftKey(parameter, params.parameterIndex, question, params.requirementIndex) : null;
-  const options = useMemo(() => (question && stage ? stageOptions(question, stage) : []), [question, stage]);
+  const options = useMemo(() => (question ? stageOptions(question, stage) : []), [question, stage]);
   const [answers, setAnswers] = useState<CheckpointAnswer[]>(() =>
-    data && parameter && question && stage ? shownAnswers(data, parameter, params.parameterIndex, question, params.requirementIndex, stage) : [],
+    data && parameter && question ? shownAnswers(data, parameter, params.parameterIndex, question, params.requirementIndex, stage) : [],
   );
-  // A progress review's "Is proposed activity completed" (the requirement's, asked with its last checkpoint).
-  const [proposed, setProposed] = useState<string | null>(() =>
-    review && data && draftKey ? (data.drafts?.[draftKey]?.proposed ?? question?.isProposedActivityCompleted ?? null) : null,
-  );
-  const proposedRef = useRef(proposed);
-  proposedRef.current = proposed;
   const [step, setStep] = useState(() => {
     const first = answers.findIndex(a => !a.answer);
     return first >= 0 ? first : 0;
@@ -375,11 +377,11 @@ export function CheckpointFlowScreen() {
     if (!data || !draftKey || !pending.current) return;
     data.drafts = {
       ...(data.drafts ?? {}),
-      [draftKey]: { ...(data.drafts?.[draftKey] ?? {}), answers: pending.current, ...(review ? { proposed: proposedRef.current } : {}) },
+      [draftKey]: { ...(data.drafts?.[draftKey] ?? {}), answers: pending.current },
     };
     pending.current = null;
     app.update();
-  }, [app, data, draftKey, review]);
+  }, [app, data, draftKey]);
   useEffect(() => {
     if (firstRun.current) {
       firstRun.current = false;
@@ -388,7 +390,7 @@ export function CheckpointFlowScreen() {
     pending.current = answers;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(keepDraft, 500);
-  }, [answers, proposed, keepDraft]);
+  }, [answers, keepDraft]);
   useEffect(() => () => keepDraft(), [keepDraft]);
 
   useBackHandler(() => {
@@ -396,7 +398,7 @@ export function CheckpointFlowScreen() {
     return true;
   });
 
-  if (!data || !stage || !parameter || !question || options.length === 0) {
+  if (!data || !parameter || !question || options.length === 0) {
     return (
       <Page>
         <HeroHeader title={parameter?.parameterName ?? ''} subtitle={app.zedId} onBack={() => nav.pop()} />
@@ -407,7 +409,6 @@ export function CheckpointFlowScreen() {
   const code = checklistCode(app.details, parameter, question, params.requirementIndex);
   const count = options.length;
   const option: Option = options[step]!;
-  const cp = option.checkpoint!;
   const answer = answers[step]!;
   const last = step === count - 1;
   const result = requirementResult(answers, t);
@@ -546,21 +547,9 @@ export function CheckpointFlowScreen() {
     const dropped = new Set(list.flatMap(a => (a.answer === NO ? (a.photoIds ?? []) : [])));
     const kept = photos.filter(p => !dropped.has(p.photoId));
     const final = list.map(a => (a.answer === NO ? { ...a, photoIds: null } : a));
-    // A progress review: "Is proposed activity completed" answered; Yes / Partial needs an evidence photo (isProgressReviewValid).
-    if (review) {
-      const missing = !proposed ? t('cpflow.error.proposed') : proposed !== NO && kept.length === 0 ? t('cpflow.error.proposedPhoto') : null;
-      if (missing) {
-        setStep(count - 1);
-        setErrors({ proposed: missing });
-        return;
-      }
-    }
     // The server's rules once more (the same wording as it answers).
     const problem = checkpointProblem(question, final, stage, kept.length > 0, t);
     if (problem) return ui.snackbar(problem);
-    // A progress review keeps the checkpoints' points as the requirement's remarks (the server keeps its answers only).
-    const reviewRemarks = review ? allRemarks(final) : null;
-    if (reviewRemarks && reviewRemarks.length > REQUIREMENT_REMARKS_MAX) return ui.snackbar(t('cpflow.error.requirementRemarksTooLong', { Max: REQUIREMENT_REMARKS_MAX }));
     leaving.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -574,19 +563,13 @@ export function CheckpointFlowScreen() {
     question.capturedEvidences = kept;
     question.reviewNeeded = false;
     for (const p of photos) if (dropped.has(p.photoId)) void removePhoto(app.photos, p);
-    if (review) {
-      // The same fields as the progress review's page: its answer (sent as the conformance) and remarks.
-      question.isProposedActivityCompleted = proposed;
-      question.comments = reviewRemarks;
-    } else {
-      const comments = yesRemarks(final);
-      question.conformance = conformanceOf(final);
-      question.gapsIdentified = gapPoints(final).length > 0 ? gapPoints(final) : null;
-      question.comments = comments && comments.length <= REQUIREMENT_REMARKS_MAX ? comments : null;
-      // As before: the actions the server already has for a Partial / No join the requirement's action plan on the phone.
-      const added = addActionsToPlan(moduleData(app, 'handholdingActionPlan', true), question, plannedFrom(final));
-      if (added > 0) ui.toast(t(added === 1 ? 'requirement.actionsAdded.one' : 'requirement.actionsAdded.other', { Count: added }));
-    }
+    const comments = yesRemarks(final);
+    question.conformance = conformanceOf(final);
+    question.gapsIdentified = gapPoints(final).length > 0 ? gapPoints(final) : null;
+    question.comments = comments && comments.length <= REQUIREMENT_REMARKS_MAX ? comments : null;
+    // As before: the actions the server already has for a Partial / No join the requirement's action plan on the phone.
+    const added = addActionsToPlan(moduleData(app, 'handholdingActionPlan', true), question, plannedFrom(final));
+    if (added > 0) ui.toast(t(added === 1 ? 'requirement.actionsAdded.one' : 'requirement.actionsAdded.other', { Count: added }));
     onRequirementUpdated(parameter, module);
     await app.update();
     nav.pop();
@@ -614,24 +597,6 @@ export function CheckpointFlowScreen() {
               <View key={i} style={[styles.stepSeg, a.answer ? { backgroundColor: ANSWER_FILL[a.answer] } : null, i === step && styles.stepCurrent]} testID={`cp-step-${i}`} />
             ))}
           </View>
-          {/* A progress review: the earlier sections of this requirement, read-only (as on its page). */}
-          {review ? (
-            <View style={styles.earlier} testID="cp-earlier">
-              <Text style={styles.caps}>{t('review.earlierSections')}</Text>
-              {REVIEW_ROWS.map(m => (
-                <View key={m} style={styles.earlierRow} testID={`review-${m}`}>
-                  <Text style={styles.earlierLabel}>{moduleTitle(t, m)}</Text>
-                  <ZButton
-                    title={t('review.view')}
-                    small
-                    variant="outline"
-                    onPress={() => nav.push('RequirementReview', { module, parameterIndex: params.parameterIndex, requirementIndex: params.requirementIndex, review: m })}
-                    testID={`review-${m}-view`}
-                  />
-                </View>
-              ))}
-            </View>
-          ) : null}
         </Card>
 
         <Card style={errors.answer || errors.evidence || errors.remarks ? styles.cardError : null} testID="cp-card">
@@ -712,7 +677,7 @@ export function CheckpointFlowScreen() {
             <View style={styles.remarksBox}>
               <BulletComments b={remarks} placeholder={gapAnswer ? t('cpflow.gapPlaceholder') : t('cpflow.remarksPlaceholder')} error={errors.remarks} testID="cp-remark" />
             </View>
-            {gapAnswer && !review ? (
+            {gapAnswer ? (
               <View style={styles.hapNote} testID="cp-hap-note">
                 <ZIcon name="info" size={14} color={C.warningText} />
                 <Text style={styles.hapNoteText}>{t('cpflow.hapNote')}</Text>
@@ -721,37 +686,6 @@ export function CheckpointFlowScreen() {
           </View>
         </Card>
 
-        {/* A progress review: the requirement's "Is proposed activity completed", with its last checkpoint. */}
-        {review && last ? (
-          <Card style={[styles.proposedCard, errors.proposed ? styles.cardError : null]} testID="cp-proposed">
-            <Text style={styles.caps}>
-              {t('cpflow.proposed')}
-              <Text style={styles.star}> *</Text>
-            </Text>
-            <View style={styles.answers}>
-              {[YES, PARTIAL, NO].map(v => {
-                const on = proposed === v;
-                return (
-                  <Pressable
-                    key={v}
-                    style={[styles.answer, on && { backgroundColor: ANSWER_FILL[v], borderColor: ANSWER_FILL[v] }]}
-                    onPress={() => {
-                      setProposed(v);
-                      setErrors(e => ({ ...e, proposed: undefined }));
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    testID={`cp-proposed-${v.toLowerCase()}`}
-                  >
-                    <Text style={[styles.answerText, on && { color: C.tInverse }]}>{t(ANSWER_LABEL[v]!)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text style={styles.sectionNote}>{t('cpflow.proposedNote')}</Text>
-            {errors.proposed ? <Text style={styles.error}>{errors.proposed}</Text> : null}
-          </Card>
-        ) : null}
       </ZScroll>
       {/* Clear of the phone's navigation bar. */}
       <View style={[styles.footer, { paddingBottom: 14 + bottomInset }]}>
@@ -785,6 +719,315 @@ export function CheckpointFlowScreen() {
           ) : (
             <ZButton title={t('cpflow.saveNext')} onPress={saveNext} style={styles.flex} testID="cp-save-next" />
           )}
+        </View>
+      </View>
+    </Page>
+  );
+}
+
+/** The chip colours of an earlier answer shown with a checkpoint (Yes conforms, Partial in progress, No a gap). */
+const ANSWER_CHIP: Record<string, { bg: string; fg: string }> = { [YES]: CHIP.conforms, [PARTIAL]: CHIP.inProgress, [NO]: CHIP.gap };
+
+/**
+ * 2026-12-14 (the user: "In consultants mobile app. In milestone 2 and 3, there are two types of confirmers. Keep only each
+ * proposed activity completed section. The above yes partial no is not required."): a progress review requirement on one
+ * screen. Its checkpoints for reference (with the answers given before), the earlier sections to view, the evidence photos (at
+ * least one for Yes / Partial), the remarks as points (required) and "Is proposed activity completed"; the result follows that
+ * answer (Yes conforms, Partial / No a gap). "Submit requirement" keeps it in the same fields as the progress review's page
+ * (isProposedActivityCompleted, comments, capturedEvidences; no checkpoint answers) and returns to the checklist; Back keeps the
+ * entries on the phone.
+ */
+export function ReviewRequirementScreen() {
+  const app = useSa();
+  const ui = useUi();
+  const nav = useNavigation();
+  const t = useT();
+  const bottomInset = useBottomInset();
+  const capturer = useSaPhotoCapture();
+  const { params } = useRoute<{ parameterIndex: number; requirementIndex: number }>();
+  const milestoneStage = stageOf(app.details?.milestone);
+  const stage = milestoneStage === 'review1' || milestoneStage === 'review2' ? milestoneStage : null;
+  const data = app.details && stage ? moduleData(app, 'progressReview') : null;
+  const parameter = data?.parameters?.[params.parameterIndex] ?? null;
+  const question = parameter?.requirements?.[params.requirementIndex] ?? null;
+  const draftKey = parameter && question ? baselineDraftKey(parameter, params.parameterIndex, question, params.requirementIndex) : null;
+  const [draft] = useState(() => (data && draftKey ? data.drafts?.[draftKey] : undefined));
+  const [proposed, setProposed] = useState<string | null>(draft?.proposed !== undefined ? draft.proposed : (question?.isProposedActivityCompleted ?? null));
+  const remarks = useBulletComment(REMARKS_MAX, draft?.remarks ?? question?.comments ?? '');
+  const [errors, setErrors] = useState<StepErrors>({});
+  const present = usePresentPhotos(question?.capturedEvidences, app.photos, kept => {
+    if (question) question.capturedEvidences = kept;
+    app.update();
+  });
+  const [photos, setPhotos] = useState<ConsultantPhoto[]>([]);
+  useEffect(() => {
+    if (present) setPhotos(present as ConsultantPhoto[]);
+  }, [present]);
+  const busy = useRef(false);
+  const leaving = useRef(false);
+
+  // As the requirement pages (audit M1): the entries are kept half a second after each change, and at once when the screen
+  // closes (Back keeps them); the photos are on the requirement already.
+  const pending = useRef<{ proposed: string | null; remarks: string } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const firstRun = useRef(true);
+  const keepDraft = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (!data || !draftKey || !pending.current) return;
+    data.drafts = { ...(data.drafts ?? {}), [draftKey]: { ...(data.drafts?.[draftKey] ?? {}), ...pending.current } };
+    pending.current = null;
+    app.update();
+  }, [app, data, draftKey]);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    if (leaving.current) return;
+    pending.current = { proposed, remarks: remarks.comment };
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(keepDraft, 500);
+  }, [proposed, remarks.comment, keepDraft]);
+  useEffect(() => () => keepDraft(), [keepDraft]);
+
+  useBackHandler(() => {
+    nav.pop();
+    return true;
+  });
+
+  if (!data || !stage || !parameter || !question) {
+    return (
+      <Page>
+        <HeroHeader title={parameter?.parameterName ?? ''} subtitle={app.zedId} onBack={() => nav.pop()} />
+      </Page>
+    );
+  }
+
+  const code = checklistCode(app.details, parameter, question, params.requirementIndex);
+  const checkpoints = checkpointOptions(question);
+  const result = proposedResult(proposed, t);
+  const tone = CHIP[result.state];
+  const photoNeeded = proposed === YES || proposed === PARTIAL;
+
+  const setPhotoList = (list: ConsultantPhoto[]) => {
+    setPhotos(list);
+    question.capturedEvidences = list;
+    app.update();
+  };
+  const capture = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const taken = await capturer.capture('camera');
+      if (!taken) return;
+      setPhotoList([...photos, taken]);
+      setErrors(e => ({ ...e, evidence: undefined }));
+    } finally {
+      busy.current = false;
+    }
+  };
+  const remove = (photo: ConsultantPhoto) =>
+    ui.alert(
+      null,
+      t('cpflow.removePhotoConfirm'),
+      [
+        { text: t('common.no'), style: 'cancel' },
+        {
+          text: t('common.yes'),
+          onPress: () => {
+            setPhotoList(photos.filter(p => p.photoId !== photo.photoId));
+            void removePhoto(app.photos, photo);
+          },
+        },
+      ],
+      true,
+    );
+
+  const submitRequirement = async () => {
+    if (leaving.current || present == null) return;
+    const comment = remarks.final();
+    if (comment == null) return;
+    const problems: StepErrors = {};
+    if (!proposed) problems.proposed = t('cpflow.error.proposed');
+    else if (proposed !== NO && photos.length === 0) problems.evidence = t('cpflow.error.proposedPhoto');
+    if (remarkPoints(comment).length === 0) problems.remarks = t('cpflow.error.remarks');
+    setErrors(problems);
+    if (Object.keys(problems).length > 0) return;
+    leaving.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    pending.current = null;
+    if (data.drafts?.[draftKey!]) {
+      const rest = { ...data.drafts };
+      delete rest[draftKey!];
+      data.drafts = rest;
+    }
+    // The same fields as the progress review's page: its answer (sent as the conformance), remarks and photos.
+    question.isProposedActivityCompleted = proposed;
+    question.comments = comment;
+    question.capturedEvidences = photos;
+    question.checkpointAnswers = null;
+    question.reviewNeeded = false;
+    onRequirementUpdated(parameter, 'progressReview');
+    await app.update();
+    nav.pop();
+  };
+
+  /** An earlier answer of a checkpoint as a chip ("Baseline: Partial"), or nothing. */
+  const earlierChip = (key: string, value: string | null | undefined, testID: string) =>
+    value && ANSWER_CHIP[value] ? (
+      <View style={[styles.chip, { backgroundColor: ANSWER_CHIP[value]!.bg }]}>
+        <Text style={[styles.chipText, { color: ANSWER_CHIP[value]!.fg }]} testID={testID}>
+          {t(key, { Answer: answerLabel(t, value) })}
+        </Text>
+      </View>
+    ) : null;
+
+  return (
+    <Page testID="review-requirement">
+      <HeroHeader
+        title={t('cpflow.header', { Parameter: parameter.parameterName ?? '', Code: code })}
+        subtitle={t('cpflow.reviewSubtitle', { Number: stage === 'review1' ? 1 : 2 })}
+        onBack={() => nav.pop()}
+      />
+      <ZScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Card>
+          <View style={z.rowBetween}>
+            <Text style={styles.reqHead}>{t('cpflow.requirement', { Code: code })}</Text>
+            <RequirementVideoButton url={question.videoUrl} code={code} />
+          </View>
+          {question.questionDescription?.trim() ? <Text style={styles.reqText}>{question.questionDescription.trim()}</Text> : null}
+          {/* The earlier sections of this requirement, read-only (as on its page). */}
+          <View style={styles.earlier} testID="cp-earlier">
+            <Text style={styles.caps}>{t('review.earlierSections')}</Text>
+            {REVIEW_ROWS.map(m => (
+              <View key={m} style={styles.earlierRow} testID={`review-${m}`}>
+                <Text style={styles.earlierLabel}>{moduleTitle(t, m)}</Text>
+                <ZButton
+                  title={t('review.view')}
+                  small
+                  variant="outline"
+                  onPress={() => nav.push('RequirementReview', { module: 'progressReview', parameterIndex: params.parameterIndex, requirementIndex: params.requirementIndex, review: m })}
+                  testID={`review-${m}-view`}
+                />
+              </View>
+            ))}
+          </View>
+        </Card>
+
+        {/* The checkpoints for reference: answered at the baseline only (and per checkpoint at review 1 before 2026-12-14). */}
+        {checkpoints.length > 0 ? (
+          <Card style={styles.proposedCard} testID="rv-checkpoints">
+            <Text style={styles.caps}>{t('cpflow.reviewCheckpoints', { Count: checkpoints.length })}</Text>
+            {checkpoints.map((o, i) => (
+              <View key={`${o.checkpoint!.id}-${i}`} style={[styles.rvCheckpoint, i > 0 && styles.evBlockDivider]} testID={`rv-checkpoint-${i}`}>
+                <Text style={styles.rvNumber}>{`${i + 1}.`}</Text>
+                <View style={styles.flex}>
+                  <Text style={styles.rvText} testID={`rv-checkpoint-${i}-text`}>
+                    {o.label ?? ''}
+                  </Text>
+                  <View style={styles.rvChips}>
+                    {earlierChip('cpflow.baselineAnswer', o.checkpoint!.baselineAnswer, `rv-checkpoint-${i}-baseline`)}
+                    {stage === 'review2' ? earlierChip('cpflow.review1Answer', o.checkpoint!.review1Answer, `rv-checkpoint-${i}-review1`) : null}
+                  </View>
+                </View>
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        <Card style={[styles.proposedCard, errors.evidence || errors.remarks ? styles.cardError : null]} testID="rv-card">
+          <View testID="cp-evidence">
+            <View style={styles.sectionHead}>
+              <Text style={styles.caps}>
+                {t('cpflow.evidence')}
+                {photoNeeded ? <Text style={styles.star}> *</Text> : null}
+              </Text>
+              <Text style={styles.sectionNote} testID="cp-evidence-note">
+                {t('cpflow.evidenceReview')}
+              </Text>
+            </View>
+            <View style={styles.evBlock} testID="cp-ev-free">
+              <View style={styles.evRow}>
+                <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: photos.length, Max: FREE_PHOTOS_MAX })}</Text>
+                {photos.length < FREE_PHOTOS_MAX ? <CaptureButton label={t('cpflow.capture')} onPress={capture} testID="cp-ev-free-capture" /> : null}
+              </View>
+              <PhotoStrip photos={photos} max={FREE_PHOTOS_MAX} onRemove={remove} testID="cp-ev-free" />
+            </View>
+            {errors.evidence ? <Text style={styles.error}>{errors.evidence}</Text> : null}
+          </View>
+
+          <View style={styles.section} testID="cp-remarks">
+            <View style={styles.sectionHead}>
+              <Text style={styles.caps} testID="cp-remarks-heading">
+                {t('cpflow.remarks')}
+                <Text style={styles.star}> *</Text>
+              </Text>
+              <Text style={styles.sectionNote}>{`${remarks.used}/${REMARKS_MAX}`}</Text>
+            </View>
+            <View style={styles.remarksBox}>
+              <BulletComments
+                b={{
+                  ...remarks,
+                  add: () => {
+                    remarks.add();
+                    setErrors(e => ({ ...e, remarks: undefined }));
+                  },
+                }}
+                placeholder={t('cpflow.remarksPlaceholder')}
+                error={errors.remarks}
+                testID="cp-remark"
+              />
+            </View>
+          </View>
+        </Card>
+
+        <Card style={[styles.proposedCard, errors.proposed ? styles.cardError : null]} testID="cp-proposed">
+          <Text style={styles.caps}>
+            {t('cpflow.proposed')}
+            <Text style={styles.star}> *</Text>
+          </Text>
+          <View style={styles.answers}>
+            {[YES, PARTIAL, NO].map(v => {
+              const on = proposed === v;
+              return (
+                <Pressable
+                  key={v}
+                  style={[styles.answer, on && { backgroundColor: ANSWER_FILL[v], borderColor: ANSWER_FILL[v] }]}
+                  onPress={() => {
+                    setProposed(v);
+                    setErrors(e => ({ ...e, proposed: undefined, evidence: undefined }));
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  testID={`cp-proposed-${v.toLowerCase()}`}
+                >
+                  <Text style={[styles.answerText, on && { color: C.tInverse }]}>{t(ANSWER_LABEL[v]!)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.sectionNote}>{t('cpflow.proposedNote')}</Text>
+          {errors.proposed ? <Text style={styles.error}>{errors.proposed}</Text> : null}
+        </Card>
+      </ZScroll>
+      {/* Clear of the phone's navigation bar. */}
+      <View style={[styles.footer, { paddingBottom: 14 + bottomInset }]}>
+        <View style={styles.result} testID="cp-result">
+          <Text style={styles.resultLabel}>{t('cpflow.result')}</Text>
+          <View style={[styles.chip, { backgroundColor: tone.bg }]}>
+            <Text style={[styles.chipText, { color: tone.fg }]} testID="cp-result-state">
+              {t(STATE[result.state].label)}
+            </Text>
+          </View>
+          <Text style={styles.resultReason} testID="cp-result-reason">
+            {result.reason}
+          </Text>
+        </View>
+        <View style={styles.footerButtons}>
+          <ZButton title={t('common.back')} variant="outline" onPress={() => nav.pop()} style={styles.flex} testID="cp-back" />
+          <ZButton title={t('cpflow.submitRequirement')} onPress={submitRequirement} style={[styles.flex, styles.submitRequirement]} testID="cp-submit" />
         </View>
       </View>
     </Page>
@@ -893,4 +1136,8 @@ const styles = StyleSheet.create({
   earlierRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   earlierLabel: { flex: 1, fontSize: 13, fontWeight: '600', color: C.tPrimary },
   proposedCard: { marginTop: 12 },
+  rvCheckpoint: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 10 },
+  rvNumber: { fontSize: 14, fontWeight: '800', color: C.primaryDark, lineHeight: 20 },
+  rvText: { fontSize: 14, fontWeight: '600', color: C.tPrimary, lineHeight: 20 },
+  rvChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
 });

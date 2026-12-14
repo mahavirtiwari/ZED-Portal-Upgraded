@@ -188,11 +188,13 @@ export type RequirementDetails = {
   technologyInterventionRationale?: string | null;
   /** Progress review */
   isProposedActivityCompleted?: string | null;
+  /** 2026-12-14: at milestone 3, progress review 1's answer (SA/Login); Yes = not asked at review 2. Absent elsewhere. */
+  review1ProposedActivity?: string | null;
   /** 2026-11-08: the Admin's video for the requirement (SA/Login); absent when none. */
   videoUrl?: string | null;
   /** 2026-11-16: the plan row (milestone 1's requirement) the checkpoints hang off. */
   planRequirementId?: number | null;
-  /** 2026-11-16: the checkpoint answers of this section (baseline, or the progress review of milestone 2 / 3). */
+  /** 2026-11-16: the checkpoint answers of the baseline (2026-12-14: the progress reviews no longer answer checkpoints). */
   checkpointAnswers?: CheckpointAnswer[] | null;
 };
 

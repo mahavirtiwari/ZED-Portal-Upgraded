@@ -368,16 +368,15 @@
                             <div [class]="'zp-block zp-milestone milestone-' + pr.milestone">
                               <div class="zp-block-head">{{ 'Milestone {n} : {title}' | t: 'staff.milestoneDetails.parameters.review.title' : { n: pr.milestone, title: pr.title } }}</div>
                               <div class="zp-block-body">
-                                @if (checkpointStage() === pr.stage && checkpointsToAnswer(r).length) {
-                                  <div class="zp-label">{{ 'CHECKPOINTS' | t: 'staff.milestoneDetails.parameters.checkpointsLabel' }}</div>
-                                  <zed-checkpoint-dialog [inline]="true" [title]="no(s) + '.' + t(r, 'RequirementCode')" [checkpoints]="checkpointsToAnswer(r)"
-                                    [stage]="pr.stage" [busy]="busy()" [error]="checkpointErrorOf(r)" (saved)="saveCheckpoints($event, r)" />
-                                }
+                                <!-- 2026-12-14 (the user): milestones 2 and 3 answer only "Is proposed activity completed" (in the consultant
+                                     app); the checkpoints are not answered again (their earlier answers show under Milestone 1). -->
                                 @if (!isExempted) {
                                   <ng-container [ngTemplateOutlet]="evidence" [ngTemplateOutletContext]="{ $implicit: photosOf(r, pr.milestone) }" />
                                   <div class="zp-row my-2">
                                     <span class="zp-label m-0">{{ 'Is proposed activity completed' | t: 'staff.milestoneDetails.parameters.completedLabel' }}</span>
-                                    @if (t(r, pr.completed)) { <span class="zp-chip" [attr.data-v]="t(r, pr.completed)">{{ t(r, pr.completed) }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.milestoneDetails.parameters.notGiven' }}</span> }
+                                    @if (t(r, pr.completed)) { <span class="zp-chip" [attr.data-v]="t(r, pr.completed)">{{ t(r, pr.completed) }}</span> }
+                                    @else if (notAskedAt(r, pr.stage)) { <span class="zp-chip" data-v="Yes" data-not-asked>{{ 'Not asked: confirmed Yes earlier' | t: 'staff.milestoneDetails.parameters.notAsked' }}</span> }
+                                    @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.milestoneDetails.parameters.notGiven' }}</span> }
                                   </div>
                                   <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ r, f: pr.field, label: ('REMARKS, IF ANY' | t: 'staff.milestoneDetails.parameters.remarksLabel') }" />
                                 } @else {

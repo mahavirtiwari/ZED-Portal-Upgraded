@@ -133,6 +133,12 @@ public sealed class RequirementDetails
     public List<string>? suggestedTechnologyIntervention { get; set; }
     // SubmitProgressReview
     public string? isProposedActivityCompleted { get; set; }
+    /// <summary>
+    /// 2026-12-14: at milestone 3, progress review 1's answer (the plan row's IsProposedActivityCompleted); Yes = the requirement is
+    /// not asked at review 2. Absent elsewhere.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? review1ProposedActivity { get; set; }
     public string? baselineRemarks { get; set; }
     public string? handholdingActionPlanRemarks { get; set; }
     public string? technologyInterventionRemarks { get; set; }

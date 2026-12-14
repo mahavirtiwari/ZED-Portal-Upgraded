@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { carriedCheckpoint, MilestoneDetailsPage } from './milestone-details';
+import { carriedCheckpoint, carriedRequirement, MilestoneDetailsPage } from './milestone-details';
 import { MilestoneDetails } from './milestones.api';
 
 const API = '/api/consultancy/milestones/ZEDMSME000836/Silver';
@@ -656,5 +656,20 @@ describe('carriedCheckpoint', () => {
     expect(carriedCheckpoint(point('Partial', 'No'), 'Review2')).toBe(false);
     expect(carriedCheckpoint(point('Yes'), 'Baseline')).toBe(false);
     expect(carriedCheckpoint(point('Yes'), null)).toBe(false);
+  });
+});
+
+// 2026-12-14 (the user): the progress reviews answer only "Is proposed activity completed", per requirement.
+describe('carriedRequirement', () => {
+  const point = (baseline: 'Yes' | 'Partial' | 'No' | null, review1: 'Yes' | 'Partial' | 'No' | null = null) =>
+    ({ id: 1, requirementId: 1, optionCode: '1', text: 'x', actions: [], evidences: [], desktop: null, site: null,
+      baseline: baseline ? { value: baseline, actions: [], remarks: null } : null, review1, review2: null }) as never;
+  it('drops a requirement all Yes at the baseline, and one completed (Yes) at review 1 from review 2', () => {
+    expect(carriedRequirement([point('Yes'), point('Yes')], 'Review1', null)).toBe(true);
+    expect(carriedRequirement([point('Yes'), point('No')], 'Review1', null)).toBe(false);
+    expect(carriedRequirement([], 'Review1', 'Yes')).toBe(false);
+    expect(carriedRequirement([point('No')], 'Review2', ' yes ')).toBe(true);
+    expect(carriedRequirement([point('No')], 'Review2', 'Partial')).toBe(false);
+    expect(carriedRequirement([point('Yes')], 'Review2', null)).toBe(true);
   });
 });

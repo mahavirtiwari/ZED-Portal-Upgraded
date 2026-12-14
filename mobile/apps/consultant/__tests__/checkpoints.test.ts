@@ -10,6 +10,7 @@ import {
   initialAnswers,
   isCarriedRequirement,
   plannedFrom,
+  proposedResult,
   setAnswer,
   stageOf,
   stageOptions,
@@ -46,7 +47,8 @@ describe('consultant checkpoints', () => {
       { id: 801, answer: 'No', actions: ['Display it'], remarks: null },
       { id: 802, answer: null, actions: [], remarks: null },
     ]);
-    expect(initialAnswers(r, 'review1').map(a => a.answer)).toEqual([null, 'Partial']);
+    // 2026-12-14: the progress reviews answer no checkpoints.
+    expect(initialAnswers(r, 'review1')).toEqual([]);
   });
 
   it('checks the answers as the server does', () => {
@@ -56,12 +58,12 @@ describe('consultant checkpoints', () => {
     answers = setAnswer(answers, 802, 'Partial');
     // No actions listed by the Admin: what is needed must be written.
     expect(checkpointProblem(r, answers, 'baseline', false)).toBe('Checkpoint 2: please write what is needed.');
-    // A progress review takes the answer only.
+    // A progress review asks no checkpoint (2026-12-14).
     expect(checkpointProblem(r, answers, 'review1', false)).toBeNull();
     answers = setAnswer(answers, 801, 'Yes');
     expect(answers[0]!.actions).toEqual([]);
-    expect(checkpointProblem(r, answers, 'review1', false)).toBe('Checkpoint 1: Yes needs the mandatory evidence; please add a photo of it to this parameter first.');
-    expect(checkpointProblem(r, answers, 'review1', true)).toBeNull();
+    expect(checkpointProblem(r, answers, 'baseline', false)).toBe('Checkpoint 1: Yes needs the mandatory evidence; please add a photo of it to this parameter first.');
+    expect(checkpointProblem(r, answers, 'baseline', true)).toBe('Checkpoint 2: please write what is needed.');
     expect(conformanceOf(answers)).toBe('Partial');
     expect(conformanceOf(setAnswer(answers, 802, 'Yes'))).toBe('Yes');
     expect(conformanceOf(setAnswer(setAnswer(answers, 801, 'No'), 802, 'No'))).toBe('No');
@@ -96,8 +98,12 @@ describe('numberedParameter (2026-12-03, migration 0126)', () => {
   });
 });
 
-/** 2026-12-04 (the user): what was confirmed Yes at the baseline (or at review 1) does not go to the next milestone. */
-describe('checkpoints confirmed Yes are not asked at the later progress reviews', () => {
+/**
+ * 2026-12-14 (the user: "In milestone 2 and 3 ... Keep only each proposed activity completed section. The above yes partial no
+ * is not required."): the progress reviews answer no checkpoints; a requirement confirmed before drops out (2026-12-04 carry-over,
+ * now per requirement).
+ */
+describe('progress reviews: no checkpoint answers, requirements confirmed before drop out', () => {
   function reviewed(): RequirementDetails {
     return {
       id: '310',
@@ -111,23 +117,28 @@ describe('checkpoints confirmed Yes are not asked at the later progress reviews'
     };
   }
 
-  it('review 1 hides the baseline Yes; review 2 hides the baseline Yes and the review 1 Yes', () => {
+  it('the baseline asks every checkpoint; the reviews none', () => {
     const q = reviewed();
     expect(stageOptions(q, 'baseline').map(o => o.checkpoint!.id)).toEqual([901, 902, 903]);
-    expect(stageOptions(q, 'review1').map(o => o.checkpoint!.id)).toEqual([902, 903]);
-    expect(stageOptions(q, 'review2').map(o => o.checkpoint!.id)).toEqual([903]);
-    expect(initialAnswers(q, 'review1').map(a => a.id)).toEqual([902, 903]);
-    expect(initialAnswers(q, 'review2')).toEqual([{ id: 903, answer: null, actions: [], remarks: null }]);
-    // Only what is asked is checked.
-    expect(checkpointProblem(q, [{ id: 903, answer: 'Yes', actions: [], remarks: null }], 'review2', false)).toBeNull();
-    expect(checkpointProblem(q, [{ id: 903, answer: 'Yes', actions: [], remarks: null }], 'review1', false)).toBe('Checkpoint 2: please choose Yes, Partial or No.');
+    expect(stageOptions(q, 'review1')).toEqual([]);
+    expect(stageOptions(q, 'review2')).toEqual([]);
+    expect(initialAnswers(q, 'review2')).toEqual([]);
+    expect(checkpointProblem(q, [], 'review1', false)).toBeNull();
   });
 
-  it('the carried checkpoints count as Yes: the rest all Yes conforms', () => {
+  it('review 1 drops a requirement all Yes at the baseline; review 2 also one completed (Yes) at review 1', () => {
     const q = reviewed();
-    expect(conformanceOf([{ id: 903, answer: 'Yes', actions: [], remarks: null }])).toBe('Yes');
-    expect(conformanceOf(setAnswer(initialAnswers(q, 'review1'), 902, 'Yes').map(a => ({ ...a, answer: 'Yes' })))).toBe('Yes');
-    expect(conformanceOf([{ id: 903, answer: 'No', actions: [], remarks: null }])).toBe('No');
+    expect(isCarriedRequirement(q, 'review1')).toBe(false);
+    // Per checkpoint (answered so before 2026-12-14): 903 was No at review 1, so it is asked at review 2.
+    expect(isCarriedRequirement(q, 'review2')).toBe(false);
+    q.options![2]!.checkpoint!.review1Answer = 'Yes';
+    expect(isCarriedRequirement(q, 'review2')).toBe(true);
+    const plain: RequirementDetails = { id: '320', reviewNeeded: false, options: [{ id: 6, code: '1', label: 'No checkpoints' }], review1ProposedActivity: 'Yes' };
+    expect(isCarriedRequirement(plain, 'review1')).toBe(false);
+    expect(isCarriedRequirement(plain, 'review2')).toBe(true);
+    expect(isCarriedRequirement({ ...reviewed(), review1ProposedActivity: 'Partial' }, 'review2')).toBe(false);
+    expect(isCarriedRequirement({ ...reviewed(), review1ProposedActivity: 'Yes' }, 'review2')).toBe(true);
+    expect(isCarriedRequirement({ ...reviewed(), review1ProposedActivity: 'Yes' }, 'baseline')).toBe(false);
   });
 
   it('a requirement with nothing left drops out of the progress review, and a parameter with no requirement left', () => {
@@ -150,6 +161,11 @@ describe('checkpoints confirmed Yes are not asked at the later progress reviews'
     expect(data.parameters[0]!.requirements!.map(r => r.id)).toEqual(['310', '312']);
     expect(dropCarried(data, 'review1')).toBe(false);
   });
+
+  it('the carried checkpoints count as Yes at the baseline conformance', () => {
+    expect(conformanceOf([{ id: 903, answer: 'Yes', actions: [], remarks: null }])).toBe('Yes');
+    expect(conformanceOf([{ id: 903, answer: 'No', actions: [], remarks: null }])).toBe('No');
+  });
 });
 
 describe('the baseline gap identified (2026-12-04, BDS redesign)', () => {
@@ -164,26 +180,32 @@ describe('the baseline gap identified (2026-12-04, BDS redesign)', () => {
 });
 
 describe('the progress review checklist (2026-12-04, as the baseline)', () => {
-  it('a review requirement is decided once submitted with its answers and its proposed activity (photo rule as before)', () => {
+  it('a review requirement is decided by its proposed activity alone (Yes conforms; Yes / Partial need a photo)', () => {
     const r = requirement();
-    r.options![0]!.checkpoint!.baselineAnswer = 'Yes';
-    // Review 1: only 802 is asked (801 confirmed Yes at the baseline); the web's Partial is shown, not yet submitted.
+    // Checkpoints, none asked: one answer per requirement.
+    expect(baselineCounts(r, undefined, 'review1')).toEqual({ answered: 0, total: 1 });
+    expect(baselineState(r, undefined, 'review1')).toBe('pending');
+    // An older app's checkpoint answers count for nothing.
+    r.checkpointAnswers = [{ id: 802, answer: 'No', actions: [], remarks: null }];
+    r.isProposedActivityCompleted = 'Yes';
     expect(baselineCounts(r, undefined, 'review1')).toEqual({ answered: 1, total: 1 });
     expect(baselineState(r, undefined, 'review1')).toBe('inProgress');
-    r.checkpointAnswers = [{ id: 802, answer: 'Partial', actions: [], remarks: '• Two not trained' }];
-    r.isProposedActivityCompleted = 'Yes';
-    // Yes needs a photo (isProgressReviewValid).
-    expect(baselineState(r, undefined, 'review1')).toBe('inProgress');
     r.capturedEvidences = [{ photoId: 'p1', associatedId: '', status: 0, isPdf: false }];
-    expect(baselineState(r, undefined, 'review1')).toBe('gap');
-    r.checkpointAnswers = [{ id: 802, answer: 'Yes', actions: [], remarks: null }];
     expect(baselineState(r, undefined, 'review1')).toBe('conforms');
-    // A requirement without checkpoints: its proposed activity (Yes conforms).
-    const plain: RequirementDetails = { id: '9', code: 'R9', reviewNeeded: false, options: [] };
-    expect(baselineState(plain, undefined, 'review2')).toBe('pending');
-    plain.isProposedActivityCompleted = 'No';
-    expect(baselineState(plain, undefined, 'review2')).toBe('gap');
-    expect(baselineCounts(plain, undefined, 'review2')).toEqual({ answered: 1, total: 1 });
+    r.isProposedActivityCompleted = 'Partial';
+    expect(baselineState(r, undefined, 'review2')).toBe('gap');
+    r.isProposedActivityCompleted = 'No';
+    r.capturedEvidences = [];
+    expect(baselineState(r, undefined, 'review2')).toBe('gap');
+    r.reviewNeeded = true;
+    expect(baselineState(r, undefined, 'review2')).toBe('inProgress');
+  });
+
+  it('the result follows the proposed activity', () => {
+    expect(proposedResult(null)).toEqual({ state: 'pending', reason: 'Answer whether the proposed activity is completed' });
+    expect(proposedResult('Yes')).toEqual({ state: 'conforms', reason: 'The proposed activity is completed' });
+    expect(proposedResult('Partial')).toEqual({ state: 'gap', reason: 'The proposed activity is partly completed' });
+    expect(proposedResult('No')).toEqual({ state: 'gap', reason: 'The proposed activity is not completed' });
   });
 
   it("a review's points become the requirement's remarks, once each", () => {

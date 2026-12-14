@@ -18,7 +18,7 @@ import { ForgotPasswordScreen, LoginScreen, SplashScreen } from './src/screens/L
 import { MeetingScreen, SiteImagesScreen } from './src/screens/MeetingScreens';
 import { MilestoneScreen } from './src/screens/MilestoneScreen';
 import { ModuleScreen, ProgressReviewSelfieScreen, RequirementReviewScreen, RequirementsScreen } from './src/screens/ModuleScreens';
-import { CheckpointFlowScreen } from './src/screens/BaselineScreens';
+import { CheckpointFlowScreen, ReviewRequirementScreen } from './src/screens/BaselineScreens';
 import { SubmitParametersScreen } from './src/screens/SubmitParametersScreen';
 import { TechnologyUpgradationScreen } from './src/screens/TechnologyUpgradationScreens';
 import { OwnerVideoScreen } from './src/screens/OwnerVideoScreen';
@@ -68,6 +68,7 @@ export const SCREENS: ScreenMap = {
   ProgressReviewSelfie: withAssessment(ProgressReviewSelfieScreen),
   Requirements: withAssessment(RequirementsScreen),
   CheckpointFlow: withAssessment(CheckpointFlowScreen),
+  ReviewRequirement: withAssessment(ReviewRequirementScreen),
   RequirementReview: withAssessment(RequirementReviewScreen),
   BasicInformation: withAssessment(BasicInformationScreen),
   BasicInfoSection: withAssessment(BasicInfoSectionScreen),
