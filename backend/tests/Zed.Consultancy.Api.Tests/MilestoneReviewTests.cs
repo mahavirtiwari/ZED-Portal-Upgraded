@@ -121,7 +121,7 @@ public sealed class MilestoneReviewTests : IDisposable
              new { Id = 999999999L, RequirementId = "11", ReqType = "HandholdingActionPlan", BulletPoints = (string?)null, NcCount = 1 }],
             [new { SectionCode = "1", AllotedAssessorId = Lead, AllotedAssessorName = "LEAD", NcCount = 1, AssessorRank = "Lead Consultant" }]);
         _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }]);
-        _host.Sql.Procs["SP_RA_GET_CERTIFICATE_DETAILS"] = _ => FakeSql.Sets([new { EmailId = "unit@x.test", EstablishmentName = "Acme <Castings>", NcCount = _milestone, MobileNo = "9" }]);
+        _host.Sql.Procs["SP_RA_GET_CERTIFICATE_DETAILS"] = _ => FakeSql.Sets([new { EmailId = "unit@x.test", EnterpriseName = "Udyam Enterprise Ltd", EstablishmentName = "Udyam Enterprise Ltd", PUnitName = "Acme <Castings>", NcCount = _milestone, MobileNo = "9" }]);
     }
 
     public void Dispose()
@@ -787,7 +787,9 @@ public sealed class MilestoneReviewTests : IDisposable
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("unit@x.test", mail.To);
         Assert.Contains("Handholding Support (Milestone 2) Report", mail.Subject);
+        // 2026-12-12 (deb44876): the unit is named by its plant name (PUnitName), HTML-encoded; not the Udyam enterprise name.
         Assert.Contains("Acme &lt;Castings&gt;", mail.HtmlBody);
+        Assert.DoesNotContain("Udyam Enterprise Ltd", mail.HtmlBody);
         Assert.Null(mail.Attachments);
         Assert.Contains("/msme/report/milestone/Silver?milestone=2", mail.HtmlBody);
         Assert.DoesNotContain("/Consultancy/msme/report", mail.HtmlBody);
