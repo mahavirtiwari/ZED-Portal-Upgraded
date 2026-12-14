@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12780,
+  "count": 12777,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -44969,7 +44969,8 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts"
+        "staff/assessment/cp-card.ts",
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -45006,7 +45007,8 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts"
+        "staff/assessment/cp-card.ts",
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -45032,7 +45034,8 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts"
+        "staff/assessment/cp-card.ts",
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -45044,7 +45047,8 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts"
+        "staff/assessment/cp-card.ts",
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -45068,7 +45072,8 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts"
+        "staff/assessment/cp-card.ts",
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -45117,6 +45122,7 @@
       "placeholders": [],
       "files": [
         "staff/assessment/cp-card.ts",
+        "staff/consultancy/milestones/milestone-details.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -45204,6 +45210,7 @@
       "placeholders": [],
       "files": [
         "staff/assessment/cp-card.ts",
+        "staff/consultancy/milestones/milestone-details.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -92598,42 +92605,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.answer.baseline",
-      "standard": "Baseline",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.answer.review1",
-      "standard": "PR 1",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.answer.review2",
-      "standard": "PR 2",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.backButton",
       "standard": "Back",
       "kind": "button",
@@ -94526,69 +94497,9 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.parameters.actionPlan.title",
-      "standard": "Milestone 1 : Handholding Action Plan",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.baseline.title",
-      "standard": "Milestone 1 : Basic Diagnostic Study",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.baselineConformanceLabel",
-      "standard": "Conformance (basic diagnostic study)",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.parameters.checkpointsEmpty",
       "standard": "No checkpoints.",
       "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.checkpointsLabel",
-      "standard": "CHECKPOINTS",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.completedLabel",
-      "standard": "Is proposed activity completed",
-      "kind": "label",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -94622,39 +94533,27 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.parameters.estimatedTimeLabel",
-      "standard": "ESTIMATED TIME (IN DAYS)",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.evidenceLabel",
-      "standard": "EVIDENCE",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.exemptChip",
-      "standard": "Exempt",
+      "key": "staff.milestoneDetails.parameters.evidenceNotUploaded",
+      "standard": "Not uploaded by the unit",
       "kind": "text",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.evidenceUploaded",
+      "standard": "Uploaded by the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -94682,33 +94581,9 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.parameters.gapsLabel",
-      "standard": "GAPS IDENTIFIED",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.parameters.infoAria",
       "standard": "Information",
       "kind": "tooltip",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.intervention.title",
-      "standard": "Milestone 1 : Technology Intervention",
-      "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -94757,9 +94632,163 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.parameters.plannedLabel",
-      "standard": "PLANNED ACTIVITIES",
-      "kind": "label",
+      "key": "staff.milestoneDetails.parameters.panel.checkpoints",
+      "standard": "Checkpoints",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.completed",
+      "standard": "Activity completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.days",
+      "standard": "{n} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.diagnostic",
+      "standard": "Milestone 1 · Basic diagnostic study",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.estimated",
+      "standard": "Estimated time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.gaps",
+      "standard": "Gaps identified",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.notReached",
+      "standard": "Milestone {n} · {title}: not reached yet.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "n",
+        "title"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.plan",
+      "standard": "Milestone 1 · Handholding action plan",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.rationale",
+      "standard": "Rationale",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.review",
+      "standard": "Milestone {n} · {title}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "n",
+        "title"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.submitted",
+      "standard": "Submitted {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.suggested",
+      "standard": "Suggested technology",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.panel.technology",
+      "standard": "Milestone 1 · Technology intervention",
+      "kind": "text",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -94799,30 +94828,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.parameters.rationaleLabel",
-      "standard": "RATIONALE FOR TECHNOLOGY INTERVENTION",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.remarksLabel",
-      "standard": "REMARKS, IF ANY",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.parameters.requirementFallback",
       "standard": "Requirement",
       "kind": "text",
@@ -94847,28 +94852,15 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.parameters.review.title",
-      "standard": "Milestone {n} : {title}",
-      "kind": "heading",
+      "key": "staff.milestoneDetails.parameters.trailMilestone",
+      "standard": "M{n}",
+      "kind": "text",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [
-        "n",
-        "title"
+        "n"
       ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.parameters.suggestedLabel",
-      "standard": "SUGGESTED TECHNOLOGY INTERVENTION",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
@@ -94881,20 +94873,6 @@
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.photo.generatedNote",
-      "standard": "Generated at {time}",
-      "kind": "note",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "time"
-      ],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]

@@ -62,8 +62,6 @@
 .ms-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; color: #17373b; }
 .ms-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; padding: 16px 20px; }
 .ms-group .ms-tiles { padding: 0 0 16px; }
-.ms-evidence { margin: 10px 0; }
-.ms-evidence .ms-tiles { padding: 4px 0 0; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
 .ms-tile { display: flex; flex-direction: column; margin: 0; border: 1px solid #dde7e8; border-radius: 10px; overflow: hidden; background: #fff; }
 .ms-tile figcaption { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
 .ms-tile figcaption small { font-size: 12px; }
@@ -80,11 +78,10 @@
 .ms-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 20px; }
 @media (max-width: 639.98px) {
   .meeting { grid-template-columns: minmax(0, 1fr); }
-  .ms-tiles, .ms-evidence .ms-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ms-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Parameters tab (bullets, values, in-page editor). */
-.value-box { padding: 10px; min-height: 70px; background: #fff; border: 1px solid #dfe9ea; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .add-more { list-style: none; margin-top: 6px; }
 .editor textarea { max-width: 100%; }
 .preview-img { max-width: 100%; }

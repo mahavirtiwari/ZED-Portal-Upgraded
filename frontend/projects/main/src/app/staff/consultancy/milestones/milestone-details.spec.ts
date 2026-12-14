@@ -129,11 +129,10 @@ describe('MilestoneDetailsPage', () => {
     // The first parameter is shown.
     expect(el.querySelector('[data-requirement]')).not.toBeNull();
     await expand('Leadership');
-    expect(el.textContent).toContain('Milestone 1 : Basic Diagnostic Study');
-    // The requirement has no evidence: the old page's empty row.
-    expect(el.textContent).toContain('No Documents Uploaded');
-    // Progress reviews are not shown before the section reaches milestone 2.
-    expect(el.textContent).not.toContain('Progress Review 1');
+    expect(el.textContent).toContain('Milestone 1 · Basic diagnostic study');
+    // Progress reviews are a "not reached yet" line before the section reaches milestone 2 (2026-12-14 design).
+    expect(el.querySelector('[data-ms-panel="review-2"]')!.textContent).toContain('Milestone 2 · Progress Review 1: not reached yet.');
+    expect(el.querySelector('section[data-ms-panel="review-2"]')).toBeNull();
     el.querySelector<HTMLInputElement>('input[aria-label="Edit Baseline Diagnostic Remarks"]')!.click();
     await settle();
     type('textarea', 'new remarks');
@@ -169,9 +168,11 @@ describe('MilestoneDetailsPage', () => {
     expect(items.map((i) => i.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['Partial', 'Yes', 'Exempt']);
     expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['0 of 1 requirement', '2 of 2 requirements', 'Exempted']);
     expect(el.querySelector('.zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters · 2 of 3 complete');
-    expect(el.querySelector('.zp-main .zp-req .zp-foot .zp-chip')!.textContent!.trim()).toBe('Partial');
-    expect(Array.from(el.querySelectorAll('.zp-main .zp-milestone .zp-block-head')).map((h) => h.textContent!.trim())).toEqual([
-      'Milestone 1 : Basic Diagnostic Study', 'Milestone 1 : Handholding Action Plan', 'Milestone 1 : Technology Intervention',
+    // 2026-12-14 (approved design): one result per requirement, M1 › M2 › M3 in its head; the milestone panels one below the other.
+    expect(Array.from(el.querySelectorAll('.zp-main .zp-req [data-trail] .zp-chip')).map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['M1 Partial', 'M2 –', 'M3 –']);
+    expect(el.querySelector('.zp-main .zp-foot')).toBeNull();
+    expect(Array.from(el.querySelectorAll('.zp-main section.mp-panel .cpk-st-h span')).map((h) => h.textContent!.trim())).toEqual([
+      'Milestone 1 · Basic diagnostic study', 'Milestone 1 · Handholding action plan', 'Milestone 1 · Technology intervention',
     ]);
 
     items[1].click();
@@ -179,7 +180,8 @@ describe('MilestoneDetailsPage', () => {
     expect(el.querySelector('.zp-head h5')!.textContent).toContain('Safety');
     expect(Array.from(el.querySelectorAll('.zp-main .zp-req .zp-code')).map((c) => c.textContent!.trim())).toEqual(['2.1', '2.2']);
     // The section reached milestone 2: its progress review block is shown.
-    expect(el.querySelector('.zp-main')!.textContent).toContain('Milestone 2 :');
+    expect(el.querySelector('.zp-main section[data-ms-panel="review-2"] .cpk-st-h')!.textContent).toContain('Milestone 2 · Progress Review 1');
+    expect(el.querySelector('.zp-main section[data-ms-panel="review-3"]')).toBeNull();
   });
 
   it('answers the baseline checkpoints in place inside the Basic Diagnostic Study (2026-11-16)', async () => {
@@ -219,7 +221,44 @@ describe('MilestoneDetailsPage', () => {
     await tab('Parameters');
     await expand('Leadership');
     expect(el.querySelector('[data-checkpoints-inline]')).toBeNull();
-    expect(el.querySelector('.zp-checkpoints')).not.toBeNull();
+    expect(el.querySelector('.mp-cps')).not.toBeNull();
+  });
+
+  it('shows each milestone section as its own panel: checkpoint cards, gaps, action items with their checkpoint, remarks as bullets (2026-12-14)', async () => {
+    const checkpoint = { id: 801, requirementId: 11, optionCode: '1', text: 'Policy', actions: ['Write the policy'],
+      evidences: [{ id: 91, name: 'Policy document', mandatory: true, uploaded: false, verified: null }], desktop: null, site: null,
+      baseline: { value: 'No' as const, actions: ['Write the policy'], remarks: 'Not written\nNot displayed' }, review1: null, review2: null };
+    const options = [{ SectionCode: '1', RequirementCode: '1', OptionCode: '1', OptionName: 'Written quality policy' }];
+    const base = details();
+    await open(details({
+      options, checkpoints: [checkpoint], checkpointStage: null,
+      requirements: [{ ...base.requirements[0], SaConformance: 'No', HActionPlanRemarks: 'First\nSecond', BaselineDate: 'December 01, 2026 04:10 PM',
+        Photos: [{ id: 5, name: 'Site photo', url: '/p/1.jpg', createdDate: 'December 01, 2026 12:35 PM', ncCount: 1, assessorId: null }] }],
+      bullets: [{ id: 1, requirementId: '11', reqType: 'HandholdingActionPlan', text: 'Write the policy', ncCount: 1, editable: false },
+        { id: 2, requirementId: '11', reqType: 'BaselineDiagnostic', text: 'No policy', ncCount: 1, editable: false }],
+    }));
+    await tab('Parameters');
+    await expand('Leadership');
+    const diag = el.querySelector('section[data-ms-panel="diagnostic"]')!;
+    expect(diag.querySelector('.cpk-st-h')!.textContent).toContain('Submitted December 01, 2026 04:10 PM');
+    const card = diag.querySelector('[data-ms-checkpoint]')!;
+    expect(card.querySelector('.cpk-num')!.textContent!.trim()).toBe('1.1.1');
+    expect(card.querySelector('.cpk-text')!.textContent!.trim()).toBe('Written quality policy');
+    const rows = Array.from(card.querySelectorAll('.cpk-evr')).map((r) => r.textContent!.replace(/\s+/g, ' ').trim());
+    expect(rows[0].replace(/\s/g, '')).toBe('PolicydocumentMandatoryNotuploadedbytheunit');
+    expect(rows[1]).toContain('Site photo');
+    expect(card.querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
+    expect(Array.from(card.querySelectorAll('.cpk-list li')).map((l) => l.textContent!.trim())).toEqual(['Not written', 'Not displayed']);
+    expect(diag.querySelector('[data-bullets="BaselineDiagnostic"]')!.textContent).toContain('No policy');
+    const plan = el.querySelector('section[data-ms-panel="plan"]')!;
+    const action = plan.querySelector('[data-bullets="HandholdingActionPlan"] li')!;
+    expect(action.querySelector('.mp-ano')!.textContent!.trim()).toBe('1.1.1');
+    expect(action.textContent).toContain('Write the policy');
+    expect(Array.from(plan.querySelectorAll('[data-field="HActionPlanRemarks"] li')).map((l) => l.textContent!.trim())).toEqual(['First', 'Second']);
+    // No action items in the diagnostic study, no gaps in the plan, one result per requirement.
+    expect(diag.querySelector('[data-bullets="HandholdingActionPlan"]')).toBeNull();
+    expect(plan.querySelector('[data-bullets="BaselineDiagnostic"]')).toBeNull();
+    expect(el.querySelector('[data-trail-milestone="1"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('M1 No');
   });
 
   it("can't raise the ZED Consultant app's Partial or No to Yes (2026-12-04)", async () => {

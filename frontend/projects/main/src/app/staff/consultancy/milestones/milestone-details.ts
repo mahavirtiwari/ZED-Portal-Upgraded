@@ -11,7 +11,7 @@ import { ContentTextComponent } from '../../../content/content-text';
 import { num, text } from '../../assessment/assessment-shared';
 import { isZedId } from '../../assessment/assessment.api';
 import { UNIT_VIEW_STYLES } from '../../assessment/da-details.layout';
-import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointValue, checkpointsOf } from '../../assessment/checkpoint-dialog';
+import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, checkpointsOf } from '../../assessment/checkpoint-dialog';
 import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, MilestonePhoto, MilestonesApi, Row, milestoneLevel } from './milestones.api';
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
 import { ParameterNav } from '../../../msme/shared/parameter-status';
@@ -35,6 +35,8 @@ import { NewTab } from '../../new-tab';
 import { MilestoneTrainings } from './milestone-trainings';
 import { MilestoneOwnerVideoTab } from './milestone-owner-video';
 import { MilestoneSiteTour } from './milestone-site-tour';
+import { MilestoneParamStyle } from './milestone-param-style';
+import { CpEvidence, photoEvidence } from '../../assessment/cp-card';
 import { paramNo } from '../../../msme/shared/parameter-number';
 import { PhotoMeta, PhotoName } from '../../photo-caption';
 import { EditLeaseBanner, pageEditGuard } from '../../edit-guard';
@@ -252,7 +254,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'meetingRemarks' | 
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, MilestoneTrainings, MilestoneOwnerVideoTab, PhotoName, PhotoMeta, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, MilestoneTrainings, MilestoneOwnerVideoTab, MilestoneParamStyle, PhotoName, PhotoMeta, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
@@ -948,18 +950,44 @@ export class MilestoneDetailsPage {
     return d?.checkpointStage && r['Editable'] ? (this.checkpointsByRow().get(String(r['Id'])) ?? NO_CHECKPOINTS) : NO_CHECKPOINTS;
   }
 
-  /** A checkpoint's handholding answers: baseline, progress reviews 1 and 2. */
-  protected answersOf(r: Row, o: Row): { label: string; value: CheckpointValue }[] {
-    const c = checkpointsOf(this.data()?.checkpoints, r['Id']).find((x) => x.optionCode === text(o, 'OptionCode').trim());
-    const list: { label: string; value: CheckpointValue | null | undefined }[] =
-      [{ label: t('staff.milestoneDetails.answer.baseline', 'Baseline'), value: c?.baseline?.value },
-        { label: t('staff.milestoneDetails.answer.review1', 'PR 1'), value: c?.review1 }, { label: t('staff.milestoneDetails.answer.review2', 'PR 2'), value: c?.review2 }];
-    return list.filter((x): x is { label: string; value: CheckpointValue } => !!x.value);
-  }
-
   /** 2026-12-14: the requirement was not asked at this progress review (confirmed before; see carriedRequirement). */
   protected notAskedAt(r: Row, stage: 'Review1' | 'Review2'): boolean {
     return carriedRequirement(checkpointsOf(this.data()?.checkpoints, r['Id']), stage, r['IsProposedActivityCompleted']);
+  }
+
+  /** 2026-12-14 (Parameters design): a checkpoint of a requirement row, by its option. */
+  protected checkpointOf(r: Row, o: Row): Checkpoint | undefined {
+    return checkpointsOf(this.data()?.checkpoints, r['Id']).find((x) => x.optionCode === text(o, 'OptionCode').trim());
+  }
+
+  /** A checkpoint's evidences (the Admin's list: name, Mandatory, sent or not) and photos (where, when, how far; View). */
+  protected checkpointEvidence(cp: Checkpoint | undefined, photos: MilestonePhoto[]): CpEvidence[] {
+    const docs: CpEvidence[] = (cp?.evidences ?? []).map((e) => ({
+      name: e.name, url: null, photo: false, mandatory: e.mandatory, missing: !e.uploaded,
+      detail: e.uploaded ? t('staff.milestoneDetails.parameters.evidenceUploaded', 'Uploaded by the unit') : t('staff.milestoneDetails.parameters.evidenceNotUploaded', 'Not uploaded by the unit'),
+    }));
+    const unit = this.unitPoint();
+    return [...docs, ...photos.map((p) => photoEvidence({ name: p.name, url: p.url, createdDate: p.takenAt || p.createdDate, latitude: p.latitude, longitude: p.longitude }, unit))];
+  }
+
+  /** 2026-12-14 (the user: "remark will be in bullets"): a remark's lines, as bullets. */
+  protected lines(v: unknown): string[] {
+    return String(v ?? '').split(/\r?\n/).map((x) => x.replace(/^[\s\u2022*-]+/, '').trim()).filter(Boolean);
+  }
+
+  /** The place (1, 2, ...) of the checkpoint whose Partial / No added this action to the plan, or null. */
+  protected actionNo(r: Row, action: string | null): number | null {
+    const a = (action ?? '').trim().toLowerCase();
+    if (!a) return null;
+    const i = this.optionsOf(r).findIndex((o) => (this.checkpointOf(r, o)?.baseline?.actions ?? []).some((x) => x.trim().toLowerCase() === a));
+    return i >= 0 ? i + 1 : null;
+  }
+
+  /** The requirement's one result per milestone (M1 the basic diagnostic study's conformance, M2 / M3 "activity completed"). */
+  protected trailOf(r: Row, exempted: boolean): { n: number; value: string }[] {
+    if (exempted) return [{ n: 1, value: 'Exempt' }];
+    return [{ n: 1, value: text(r, 'SaConformance') },
+      ...PROGRESS_REVIEWS.map((pr) => ({ n: pr.milestone, value: text(r, pr.completed) || (this.notAskedAt(r, pr.stage) ? 'Yes' : '') }))];
   }
 
   /** The stage the user answers now (Baseline in milestone 1; since 2026-12-14 the progress reviews answer no checkpoints), or null. */

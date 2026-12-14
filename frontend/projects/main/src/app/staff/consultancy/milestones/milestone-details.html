@@ -306,6 +306,7 @@
       <!-- ================================================= parameters -->
       @if (tab() === 9) {
         <div class="tab-pane fade show active" role="tabpanel">
+          <zed-ms-param-style />
           @let cur = pn.active();
           <!-- 2026-12-11 (the user, approved Parameters design): the list, heads and numbered checkpoint cards of the other pages. -->
           <div class="zp-layout zp-v3">
@@ -352,28 +353,43 @@
                   </div>
 
                   @for (r of requirementsOf(s); track $index) {
-                    @let rst = pn.requirementStatus(r);
-                    <article class="zp-req requirement" [attr.data-requirement]="t(r, 'Id')" [attr.data-v]="rst">
+                    <!-- 2026-12-14 (the user approved the Parameters design): one result per requirement (M1 › M2 › M3 in its head),
+                         then each milestone section as a full-width panel, one below the other, as the assessment's checkpoint cards. -->
+                    <article class="zp-req requirement" [attr.data-requirement]="t(r, 'Id')">
                       <div class="zp-req-title">
                         <span class="zp-code">{{ no(s) }}.{{ t(r, 'RequirementCode') }}</span>
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.milestoneDetails.parameters.requirementFallback') }}</span>
                         <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="no(s) + '.' + t(r, 'RequirementCode')" [compact]="true" />
-                        <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ rst }}</span>
+                        <span class="mp-trail" data-trail>
+                          @for (m of trailOf(r, isExempted); track m.n; let first = $first) {
+                            @if (!first) { <i aria-hidden="true">›</i> }
+                            <span class="zp-chip" [attr.data-v]="m.value" [attr.data-trail-milestone]="m.n">{{ 'M{n}' | t: 'staff.milestoneDetails.parameters.trailMilestone' : { n: m.n } }} {{ m.value || '–' }}</span>
+                          }
+                        </span>
                       </div>
 
-                      <div class="zp-req-body">
-                        <!-- Milestone 1 : Basic Diagnostic Study -->
-                        <div class="zp-block zp-milestone milestone-1">
-                          <div class="zp-block-head">{{ 'Milestone 1 : Basic Diagnostic Study' | t: 'staff.milestoneDetails.parameters.baseline.title' }}</div>
-                          <div class="zp-block-body">
-                            <!-- 2026-11-16 (approved): the checkpoints inside the baseline, answered in place (as in the consultant app). -->
-                            <div class="zp-checkpoints">
-                              <div class="zp-label">{{ 'CHECKPOINTS' | t: 'staff.milestoneDetails.parameters.checkpointsLabel' }}</div>
+                      <div class="mp-body">
+                        @if (isExempted) {
+                          <span class="zp-muted">{{ 'Exempted from Remote/Site Assessment' | t: 'staff.milestoneDetails.parameters.exemptedNote' }}</span>
+                        } @else {
+                          @let cps = optionsOf(r);
+                          @let m1Photos = photosOf(r, 1);
+                          <!-- Milestone 1 : Basic Diagnostic Study -->
+                          <section class="cpk-stage mp-panel mp-diag milestone-1" data-ms-panel="diagnostic">
+                            <div class="cpk-st-h">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></svg>
+                              <span>{{ 'Milestone 1 · Basic diagnostic study' | t: 'staff.milestoneDetails.parameters.panel.diagnostic' }}</span>
+                              @if (t(r, 'BaselineDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: t(r, 'BaselineDate') } }}</small> }
+                            </div>
+                            <div class="cpk-blk mp-cps">
+                              <div class="cpk-lbl">{{ 'Checkpoints' | t: 'staff.milestoneDetails.parameters.panel.checkpoints' }}</div>
                               @if (checkpointStage() === 'Baseline' && checkpointsToAnswer(r).length) {
                                 <zed-checkpoint-dialog [inline]="true" [title]="no(s) + '.' + t(r, 'RequirementCode')" [checkpoints]="checkpointsToAnswer(r)"
                                   stage="Baseline" [busy]="busy()" [error]="checkpointErrorOf(r)" (saved)="saveCheckpoints($event, r)" />
                               } @else {
-                                @for (o of optionsOf(r); track $index) {
+                                @for (o of cps; track $index) {
+                                  @let cp = checkpointOf(r, o);
+                                  @let ev = checkpointEvidence(cp, cps.length === 1 ? m1Photos : []);
                                   <section class="cpk-card" data-ms-checkpoint>
                                     <div class="cpk-head">
                                       <span class="cpk-num">{{ no(s) }}.{{ t(r, 'RequirementCode') }}.{{ $index + 1 }}</span>
@@ -383,94 +399,82 @@
                                         }
                                       </span>
                                     </div>
-                                    @if (answersOf(r, o).length) {
-                                      <div class="cpk-kvr" data-answer-row>
-                                        <span class="cpk-lbl">{{ 'Answer' | t: 'staff.cpCard.answer' }}</span>
-                                        <span class="cpk-kvv">@for (a of answersOf(r, o); track a.label) { <span class="cp-chip" [attr.data-v]="a.value">{{ a.label }}: {{ a.value }}</span> }</span>
-                                      </div>
-                                    }
+                                    <ng-container [ngTemplateOutlet]="evRows" [ngTemplateOutletContext]="{ $implicit: ev }" />
+                                    <div class="cpk-kvr" data-answer-row>
+                                      <span class="cpk-lbl">{{ 'Answer' | t: 'staff.cpCard.answer' }}</span>
+                                      <span class="cpk-kvv">
+                                        @if (cp?.baseline?.value; as v) { <span [class]="'cpk-chip cpk-' + v.toLowerCase()" data-answer-chip>{{ v }}</span> }
+                                        @else { <span class="cpk-muted">{{ 'Not answered' | t: 'staff.cpCard.notAnswered' }}</span> }
+                                      </span>
+                                    </div>
+                                    <div class="cpk-kvr">
+                                      <span class="cpk-lbl">{{ 'Remarks' | t: 'staff.cpCard.remarks' }}</span>
+                                      <span class="cpk-kvv"><ng-container [ngTemplateOutlet]="lineList" [ngTemplateOutletContext]="{ $implicit: cp?.baseline?.remarks }" /></span>
+                                    </div>
                                   </section>
                                 } @empty {
-                                  <div class="zp-block-empty">{{ 'No checkpoints.' | t: 'staff.milestoneDetails.parameters.checkpointsEmpty' }}</div>
+                                  <div class="cpk-none">{{ 'No checkpoints.' | t: 'staff.milestoneDetails.parameters.checkpointsEmpty' }}</div>
                                 }
                               }
+                              @if (cps.length !== 1 && m1Photos.length) {
+                                <div class="mp-sub"><ng-container [ngTemplateOutlet]="evRows" [ngTemplateOutletContext]="{ $implicit: checkpointEvidence(undefined, m1Photos) }" /></div>
+                              }
                             </div>
-                            @if (!isExempted) {
-                              <ng-container [ngTemplateOutlet]="evidence" [ngTemplateOutletContext]="{ $implicit: photosOf(r, 1) }" />
-                              <ng-container [ngTemplateOutlet]="bullets" [ngTemplateOutletContext]="{ r, type: 'BaselineDiagnostic', label: ('GAPS IDENTIFIED' | t: 'staff.milestoneDetails.parameters.gapsLabel') }" />
-                              <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ r, f: 'BaselineRemarks', label: ('REMARKS, IF ANY' | t: 'staff.milestoneDetails.parameters.remarksLabel') }" />
-                            } @else {
-                              <span class="zp-muted">{{ 'Exempted from Remote/Site Assessment' | t: 'staff.milestoneDetails.parameters.exemptedNote' }}</span>
+                            <ng-container [ngTemplateOutlet]="kvBullets" [ngTemplateOutletContext]="{ r, type: 'BaselineDiagnostic', label: ('Gaps identified' | t: 'staff.milestoneDetails.parameters.panel.gaps') }" />
+                            @if (t(r, 'BaselineRemarks') || canEditField(r, 'BaselineRemarks')) {
+                              <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: 'BaselineRemarks', label: ('Remarks' | t: 'staff.cpCard.remarks'), list: true }" />
                             }
-                          </div>
-                        </div>
+                          </section>
 
-                        <!-- Milestone 1 : Handholding Action Plan -->
-                        <div class="zp-block zp-milestone milestone-1">
-                          <div class="zp-block-head">{{ 'Milestone 1 : Handholding Action Plan' | t: 'staff.milestoneDetails.parameters.actionPlan.title' }}</div>
-                          <div class="zp-block-body">
-                            @if (!isExempted) {
-                              <ng-container [ngTemplateOutlet]="bullets" [ngTemplateOutletContext]="{ r, type: 'HandholdingActionPlan', label: ('PLANNED ACTIVITIES' | t: 'staff.milestoneDetails.parameters.plannedLabel') }" />
-                              <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ r, f: 'EstimatedTimeInDays', label: ('ESTIMATED TIME (IN DAYS)' | t: 'staff.milestoneDetails.parameters.estimatedTimeLabel') }" />
-                              <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ r, f: 'HActionPlanRemarks', label: ('REMARKS, IF ANY' | t: 'staff.milestoneDetails.parameters.remarksLabel') }" />
-                            } @else {
-                              <span class="zp-muted">{{ 'Exempted from Remote/Site Assessment' | t: 'staff.milestoneDetails.parameters.exemptedNote' }}</span>
-                            }
-                          </div>
-                        </div>
+                          <!-- Milestone 1 : Handholding Action Plan (the actions of the checkpoints answered Partial / No) -->
+                          <section class="cpk-stage mp-panel mp-plan milestone-1" data-ms-panel="plan">
+                            <div class="cpk-st-h">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
+                              <span>{{ 'Milestone 1 · Handholding action plan' | t: 'staff.milestoneDetails.parameters.panel.plan' }}</span>
+                              @if (t(r, 'HActionPlanDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: t(r, 'HActionPlanDate') } }}</small> }
+                            </div>
+                            <ng-container [ngTemplateOutlet]="kvBullets" [ngTemplateOutletContext]="{ r, s, type: 'HandholdingActionPlan', label: ('Action items' | t: 'staff.cpCard.actions') }" />
+                            <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: 'EstimatedTimeInDays', label: ('Estimated time' | t: 'staff.milestoneDetails.parameters.panel.estimated'), days: true }" />
+                            <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: 'HActionPlanRemarks', label: ('Remarks' | t: 'staff.cpCard.remarks'), list: true }" />
+                          </section>
 
-                        <!-- Milestone 1 : Technology Intervention -->
-                        <div class="zp-block zp-milestone milestone-1">
-                          <div class="zp-block-head">{{ 'Milestone 1 : Technology Intervention' | t: 'staff.milestoneDetails.parameters.intervention.title' }}</div>
-                          <div class="zp-block-body">
-                            @if (!isExempted) {
-                              <ng-container [ngTemplateOutlet]="bullets" [ngTemplateOutletContext]="{ r, type: 'TechnologyIntervention', label: ('SUGGESTED TECHNOLOGY INTERVENTION' | t: 'staff.milestoneDetails.parameters.suggestedLabel') }" />
-                              <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ r, f: 'Intervention', label: ('RATIONALE FOR TECHNOLOGY INTERVENTION' | t: 'staff.milestoneDetails.parameters.rationaleLabel') }" />
-                              <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ r, f: 'InterventionRemarks', label: ('REMARKS, IF ANY' | t: 'staff.milestoneDetails.parameters.remarksLabel') }" />
-                            } @else {
-                              <span class="zp-muted">{{ 'Exempted from Remote/Site Assessment' | t: 'staff.milestoneDetails.parameters.exemptedNote' }}</span>
-                            }
-                          </div>
-                        </div>
+                          <!-- Milestone 1 : Technology Intervention -->
+                          <section class="cpk-stage mp-panel mp-tech milestone-1" data-ms-panel="technology">
+                            <div class="cpk-st-h">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" /></svg>
+                              <span>{{ 'Milestone 1 · Technology intervention' | t: 'staff.milestoneDetails.parameters.panel.technology' }}</span>
+                              @if (t(r, 'InterventionDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: t(r, 'InterventionDate') } }}</small> }
+                            </div>
+                            <ng-container [ngTemplateOutlet]="kvBullets" [ngTemplateOutletContext]="{ r, type: 'TechnologyIntervention', label: ('Suggested technology' | t: 'staff.milestoneDetails.parameters.panel.suggested') }" />
+                            <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: 'Intervention', label: ('Rationale' | t: 'staff.milestoneDetails.parameters.panel.rationale') }" />
+                            <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: 'InterventionRemarks', label: ('Remarks' | t: 'staff.cpCard.remarks'), list: true }" />
+                          </section>
 
-                        @for (pr of progressReviews; track pr.milestone) {
-                          @if (n(s, 'NcCount') >= pr.milestone) {
-                            <div [class]="'zp-block zp-milestone milestone-' + pr.milestone">
-                              <div class="zp-block-head">{{ 'Milestone {n} : {title}' | t: 'staff.milestoneDetails.parameters.review.title' : { n: pr.milestone, title: pr.title } }}</div>
-                              <div class="zp-block-body">
-                                <!-- 2026-12-14 (the user): milestones 2 and 3 answer only "Is proposed activity completed" (in the consultant
-                                     app); the checkpoints are not answered again (their earlier answers show under Milestone 1). -->
-                                @if (!isExempted) {
-                                  <ng-container [ngTemplateOutlet]="evidence" [ngTemplateOutletContext]="{ $implicit: photosOf(r, pr.milestone) }" />
-                                  <div class="zp-row my-2">
-                                    <span class="zp-label m-0">{{ 'Is proposed activity completed' | t: 'staff.milestoneDetails.parameters.completedLabel' }}</span>
-                                    @if (t(r, pr.completed)) { <span class="zp-chip" [attr.data-v]="t(r, pr.completed)">{{ t(r, pr.completed) }}</span> }
-                                    @else if (notAskedAt(r, pr.stage)) { <span class="zp-chip" data-v="Yes" data-not-asked>{{ 'Not asked: confirmed Yes earlier' | t: 'staff.milestoneDetails.parameters.notAsked' }}</span> }
-                                    @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.milestoneDetails.parameters.notGiven' }}</span> }
-                                  </div>
-                                  <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ r, f: pr.field, label: ('REMARKS, IF ANY' | t: 'staff.milestoneDetails.parameters.remarksLabel') }" />
+                          @for (pr of progressReviews; track pr.milestone) {
+                            @if (n(s, 'NcCount') >= pr.milestone) {
+                              <section [class]="'cpk-stage mp-panel mp-review milestone-' + pr.milestone" [attr.data-ms-panel]="'review-' + pr.milestone">
+                                <div class="cpk-st-h">
+                                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                                  <span>{{ 'Milestone {n} · {title}' | t: 'staff.milestoneDetails.parameters.panel.review' : { n: pr.milestone, title: pr.title } }}</span>
+                                </div>
+                                @if (notAskedAt(r, pr.stage) && !t(r, pr.completed)) {
+                                  <div class="cpk-kvr"><span class="cpk-lbl">{{ 'Activity completed' | t: 'staff.milestoneDetails.parameters.panel.completed' }}</span>
+                                    <span class="cpk-kvv"><span class="cpk-chip cpk-yes" data-not-asked>{{ 'Not asked: confirmed Yes earlier' | t: 'staff.milestoneDetails.parameters.notAsked' }}</span></span></div>
                                 } @else {
-                                  <span class="zp-muted">{{ 'Exempted from Remote/Site Assessment' | t: 'staff.milestoneDetails.parameters.exemptedNote' }}</span>
+                                  <ng-container [ngTemplateOutlet]="evRows" [ngTemplateOutletContext]="{ $implicit: checkpointEvidence(undefined, photosOf(r, pr.milestone)) }" />
+                                  <div class="cpk-kvr" data-completed-row><span class="cpk-lbl">{{ 'Activity completed' | t: 'staff.milestoneDetails.parameters.panel.completed' }}</span>
+                                    <span class="cpk-kvv">
+                                      @if (t(r, pr.completed); as v) { <span [class]="'cpk-chip cpk-' + v.toLowerCase()">{{ v }}</span> }
+                                      @else { <span class="cpk-muted">{{ 'Not given' | t: 'staff.milestoneDetails.parameters.notGiven' }}</span> }
+                                    </span></div>
+                                  <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: pr.field, label: ('Remarks' | t: 'staff.cpCard.remarks'), list: true }" />
                                 }
-                              </div>
-                            </div>
+                              </section>
+                            } @else {
+                              <div class="mp-wait" [attr.data-ms-panel]="'review-' + pr.milestone">{{ 'Milestone {n} · {title}: not reached yet.' | t: 'staff.milestoneDetails.parameters.panel.notReached' : { n: pr.milestone, title: pr.title } }}</div>
+                            }
                           }
                         }
-                      </div>
-
-                      <div class="zp-foot">
-                        <div class="zp-conf">
-                          <div class="zp-label">{{ 'Conformance (basic diagnostic study)' | t: 'staff.milestoneDetails.parameters.baselineConformanceLabel' }}</div>
-                          <div class="zp-row">
-                            @if (isExempted) {
-                              <span class="zp-chip" data-v="Exempt">{{ 'Exempt' | t: 'staff.milestoneDetails.parameters.exemptChip' }}</span>
-                            } @else if (t(r, 'SaConformance')) {
-                              <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span>
-                            } @else {
-                              <span class="zp-chip">{{ 'Not given' | t: 'staff.milestoneDetails.parameters.notGiven' }}</span>
-                            }
-                          </div>
-                        </div>
                       </div>
                     </article>
                   } @empty {
@@ -556,73 +560,87 @@
 </ng-template>
 
 <!-- A requirement's photos of one milestone ("Generated at"). -->
-<ng-template #evidence let-photos>
-  <!-- 2026-12-01: the photos as even tiles (as the other tabs), not rows with the time floating in the middle. -->
-  <div class="ms-evidence">
-    <div class="zp-label">{{ 'EVIDENCE' | t: 'staff.milestoneDetails.parameters.evidenceLabel' }}</div>
-    <div class="ms-tiles ms-tiles-sm">
-      @for (pp of $any(photos); track $index) {
-        <figure class="ms-tile">
-          @if (pp.url) {
-            <button type="button" class="ms-thumb" [attr.aria-label]="'View' | t: 'staff.milestoneDetails.photo.viewButton'" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="pp.name ?? ('Photo' | t: 'staff.milestoneDetails.photoAlt')" /></button>
-          } @else {
-            <span class="ms-thumb ms-nophoto">{{ 'Photo not available' | t: 'staff.milestoneDetails.siteTour.noPhotoNote' }}</span>
-          }
-          <figcaption>
-            @if (pp.name) { <b><zed-photo-name [name]="pp.name" /></b> }
-            <small class="muted">{{ 'Generated at {time}' | t: 'staff.milestoneDetails.photo.generatedNote' : { time: pp.createdDate } }}</small>
-          </figcaption>
-        </figure>
-      } @empty {
-        <p class="ms-empty m-0">{{ 'No Documents Uploaded' | t: 'staff.milestoneDetails.photo.empty' }}</p>
-      }
-    </div>
-  </div>
-</ng-template>
-
-<!-- A bullet list of a requirement (milestone 1): edit and delete icons, "Add More". -->
-<ng-template #bullets let-r="r" let-type="type" let-label="label">
-  <div class="label-highlight label-highlight-assesor-remark">
-    <div><strong>{{ label }}</strong></div>
-    <ul>
-      @for (b of bulletsOf(r, type); track b.id) {
-        <li>
-          @if (isEditing({ kind: 'bullet', id: b.id })) {
-            <ng-container [ngTemplateOutlet]="editor" />
-          } @else {
-            <span>{{ b.text }}</span>
-            @if (b.editable) {
-              <button type="button" class="btn btn-link p-0 ms-1 cursor-pointer" [title]="'Edit' | t: 'staff.milestoneDetails.bullet.editAria'" [attr.aria-label]="'Edit' | t: 'staff.milestoneDetails.bullet.editAria'" (click)="startEdit({ kind: 'bullet', id: b.id }, b.text)"><i class="fa fa-pencil-square-o" aria-hidden="true"></i></button>
-              <button type="button" class="btn btn-link p-0 ms-1 cursor-pointer" [title]="'Delete' | t: 'staff.milestoneDetails.bullet.deleteAria'" [attr.aria-label]="'Delete' | t: 'staff.milestoneDetails.bullet.deleteAria'" (click)="deleteBullet(b)"><i class="fa fa-trash" aria-hidden="true"></i></button>
-            }
-          }
-        </li>
-      }
-      @if (canAddBullet(r)) {
-        <li class="add-more">
-          @if (isEditing({ kind: 'newBullet', requirementId: r['Id'], type })) {
-            <ng-container [ngTemplateOutlet]="editor" />
-          } @else {
-            <input type="button" [value]="'Add More' | t: 'staff.milestoneDetails.bullet.addButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="startEdit({ kind: 'newBullet', requirementId: r['Id'], type }, '')" />
-          }
-        </li>
-      }
-    </ul>
-  </div>
-</ng-template>
-
-<!-- A requirement column: the value, then EDIT for the user who may change it. -->
-<ng-template #field let-r="r" let-f="f" let-label="label">
-  <div class="label-highlight label-highlight-assesor-remark">
-    <div><strong>{{ label }}</strong></div>
-    @if (isEditing({ kind: 'field', id: r['Id'], field: f })) {
-      <ng-container [ngTemplateOutlet]="editor" />
+<!-- 2026-12-14 (Parameters design): evidence rows as the assessment's checkpoint cards (name, Mandatory, status; a photo with View). -->
+<ng-template #evRows let-list>
+  <div class="cpk-blk">
+    <div class="cpk-lbl">{{ 'Evidences' | t: 'staff.cpCard.evidences' }}</div>
+    @if ($any(list).length) {
+      <div class="cpk-evl">
+        @for (e of $any(list); track $index) {
+          <div class="cpk-evr" [attr.data-evidence-row]="e.photo ? 'photo' : 'doc'">
+            <span class="cpk-evn">{{ e.name }}@if (e.mandatory) { <span class="cpk-tag">{{ 'Mandatory' | t: 'staff.cpCard.mandatory' }}</span> }
+              <small [class.cpk-far]="e.far" [class.mp-miss]="e.missing">{{ e.detail }}</small></span>
+            @if (e.url) { <button type="button" class="cpk-view" (click)="openImage(e.url)">{{ 'View' | t: 'staff.cpCard.view' }}</button> }
+          </div>
+        }
+      </div>
     } @else {
-      <div class="value-box">{{ t(r, f) }}</div>
-      @if (canEditField(r, f)) {
-        <input type="button" [value]="'Edit' | t: 'staff.milestoneDetails.field.editButton'" class="btn btn-outline-primary btn-sm zp-btn mt-2" [attr.aria-label]="'Edit {field}' | t: 'staff.milestoneDetails.field.editAria' : { field: fieldInfo[f].label }" (click)="startEdit({ kind: 'field', id: r['Id'], field: f }, r[f])" />
-      }
+      <p class="cpk-none">{{ 'No evidence' | t: 'staff.cpCard.noEvidence' }}</p>
     }
+  </div>
+</ng-template>
+
+<!-- A remark as bullets (2026-12-14, the user: "remark will be in bullets"), one per line; a dash when blank. -->
+<ng-template #lineList let-v>
+  @let ls = lines(v);
+  @if (ls.length) { <ul class="cpk-list">@for (l of ls; track $index) { <li>{{ l }}</li> }</ul> } @else { <span class="cpk-muted">—</span> }
+</ng-template>
+
+<!-- A requirement's bullet list as a panel row: edit and delete icons, "Add More"; an action item shows its checkpoint's number. -->
+<ng-template #kvBullets let-r="r" let-s="s" let-type="type" let-label="label">
+  <div class="cpk-kvr" [attr.data-bullets]="type">
+    <span class="cpk-lbl">{{ label }}</span>
+    <span class="cpk-kvv">
+      @let list = bulletsOf(r, type);
+      @if (list.length || canAddBullet(r)) {
+        <ul class="cpk-list">
+          @for (b of list; track b.id) {
+            <li>
+              @if (isEditing({ kind: 'bullet', id: b.id })) {
+                <ng-container [ngTemplateOutlet]="editor" />
+              } @else {
+                @if (s && actionNo(r, b.text); as k) { <span class="cpk-num mp-ano">{{ no(s) }}.{{ t(r, 'RequirementCode') }}.{{ k }}</span> }
+                <span>{{ b.text }}</span>
+                @if (b.editable) {
+                  <button type="button" class="btn btn-link p-0 ms-1 cursor-pointer" [title]="'Edit' | t: 'staff.milestoneDetails.bullet.editAria'" [attr.aria-label]="'Edit' | t: 'staff.milestoneDetails.bullet.editAria'" (click)="startEdit({ kind: 'bullet', id: b.id }, b.text)"><i class="fa fa-pencil-square-o" aria-hidden="true"></i></button>
+                  <button type="button" class="btn btn-link p-0 ms-1 cursor-pointer" [title]="'Delete' | t: 'staff.milestoneDetails.bullet.deleteAria'" [attr.aria-label]="'Delete' | t: 'staff.milestoneDetails.bullet.deleteAria'" (click)="deleteBullet(b)"><i class="fa fa-trash" aria-hidden="true"></i></button>
+                }
+              }
+            </li>
+          }
+          @if (canAddBullet(r)) {
+            <li class="add-more">
+              @if (isEditing({ kind: 'newBullet', requirementId: r['Id'], type })) {
+                <ng-container [ngTemplateOutlet]="editor" />
+              } @else {
+                <input type="button" [value]="'Add More' | t: 'staff.milestoneDetails.bullet.addButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="startEdit({ kind: 'newBullet', requirementId: r['Id'], type }, '')" />
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <span class="cpk-muted">—</span>
+      }
+    </span>
+  </div>
+</ng-template>
+
+<!-- A requirement column as a panel row: the value (a remark as bullets, the estimate in days), then Edit for who may change it. -->
+<ng-template #kvField let-r="r" let-f="f" let-label="label" let-list="list" let-days="days">
+  <div class="cpk-kvr" [attr.data-field]="f">
+    <span class="cpk-lbl">{{ label }}</span>
+    <span class="cpk-kvv">
+      @if (isEditing({ kind: 'field', id: r['Id'], field: f })) {
+        <ng-container [ngTemplateOutlet]="editor" />
+      } @else {
+        @if (list) { <ng-container [ngTemplateOutlet]="lineList" [ngTemplateOutletContext]="{ $implicit: r[f] }" /> }
+        @else if (t(r, f)) { {{ days ? ('{n} days' | t: 'staff.milestoneDetails.parameters.panel.days' : { n: t(r, f) }) : t(r, f) }} }
+        @else { <span class="cpk-muted">—</span> }
+        @if (canEditField(r, f)) {
+          <input type="button" [value]="'Edit' | t: 'staff.milestoneDetails.field.editButton'" class="btn btn-outline-primary btn-sm zp-btn mt-1 d-block" [attr.aria-label]="'Edit {field}' | t: 'staff.milestoneDetails.field.editAria' : { field: fieldInfo[f].label }" (click)="startEdit({ kind: 'field', id: r['Id'], field: f }, r[f])" />
+        }
+      }
+    </span>
   </div>
 </ng-template>
 
