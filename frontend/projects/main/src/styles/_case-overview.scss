@@ -460,11 +460,26 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .abm-tot td { background: #f4f9f9; font-weight: 700; color: #23474a; }
 
 // 2026-12-14: the handholding Basic Information tab, every captured milestone side by side with the change since the first.
-.bi-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; }
-.bi-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-.bi-nav .zc-round { font-weight: 500; }
-.bi-card { scroll-margin-top: 90px; }
-.bi-card .table-responsive { margin: 0; }
+// The sections in a left panel (as the site tour), the chosen one on the right with a Milestone / Compare switch.
+.bi-wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .bi-wrap { grid-template-columns: minmax(0, 1fr); } }
+.bi-left { display: flex; flex-direction: column; background: #fff; border: 1px solid #dde7e8; border-radius: 12px; overflow: hidden; position: sticky; top: 90px; }
+.bi-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border: 0; border-top: 1px solid #e8efef; background: #fff; text-align: left; font-size: 13.5px; color: #23474a; }
+.bi-li:first-child { border-top: 0; }
+.bi-li:hover { background: #f4f9f9; }
+.bi-li.on { background: #e6f2f3; box-shadow: inset 4px 0 0 #24666b; font-weight: 700; color: #17373b; }
+.bi-counts { display: inline-flex; gap: 4px; flex: none; }
+.bi-counts .uv-chip { font-size: 11px; padding: 1px 7px; }
+.bi-dots { display: inline-flex; gap: 4px; flex: none; }
+.bi-dots i { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 1px solid #b5c6c7; }
+.bi-dots i.on { background: #24666b; border-color: #24666b; }
+.bi-right { margin: 0; overflow: hidden; }
+.bi-rh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border-bottom: 1px solid #e8efef; }
+.bi-rh h4 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+.bi-rh .zc-rounds { margin: 0; }
+.bi-rh .zc-round:disabled { opacity: .45; cursor: not-allowed; }
+.bi-right .table-responsive { margin: 0; }
+.bi-tiles { padding: 14px 16px; }
 .bi-table, .bi-photos { margin: 0; }
 .bi-table th.col-label { width: 44%; font-weight: 500; }
 .bi-num { text-align: right; white-space: nowrap; }

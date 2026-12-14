@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12739,
+  "count": 12738,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -92543,6 +92543,18 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.basicInfo.compare",
+      "standard": "Compare",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.basicInfo.complaints.label",
       "standard": "Number of Customer Complaints",
       "kind": "label",
@@ -92845,7 +92857,7 @@
     {
       "key": "staff.milestoneDetails.basicInfo.improved",
       "standard": "{count} improved",
-      "kind": "text",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -93001,6 +93013,18 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.basicInfo.notCapturedYet",
+      "standard": "Not captured yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.basicInfo.nox.label",
       "standard": "NOx (please mention unit)",
       "kind": "label",
@@ -93010,20 +93034,6 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.basicInfo.onlyOne",
-      "standard": "Captured at milestone {n}. Later milestones show beside it once captured.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -93059,7 +93069,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -93171,20 +93181,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.basicInfo.since",
-      "standard": "Change since milestone {n}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.basicInfo.solidWaste.label",
       "standard": "Solid Waste (Kg/Month)",
       "kind": "label",
@@ -93269,20 +93265,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.basicInfo.unchanged",
-      "standard": "{count} unchanged",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.basicInfo.water.label",
       "standard": "Water (Litres)",
       "kind": "label",
@@ -93333,7 +93315,7 @@
     {
       "key": "staff.milestoneDetails.basicInfo.worse",
       "standard": "{count} worse",
-      "kind": "text",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",

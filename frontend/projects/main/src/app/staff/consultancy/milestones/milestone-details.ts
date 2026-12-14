@@ -593,19 +593,6 @@ export class MilestoneDetailsPage {
     return { text: `${diff > 0 ? '▲' : '▼'} ${round(Math.abs(diff))}${pct}`, tone: better === null ? 'plain' : better ? 'good' : 'bad', better };
   }
 
-  /** How many figures with a better direction improved, got worse or stayed the same. */
-  protected readonly biSummary = computed(() => {
-    const sum = { good: 0, bad: 0, same: 0 };
-    for (const f of Object.keys(BASIC_INFO_BETTER)) {
-      const ch = this.biChange(f);
-      if (!ch) continue;
-      if (ch.tone === 'same') sum.same++;
-      else if (ch.better === true) sum.good++;
-      else if (ch.better === false) sum.bad++;
-    }
-    return sum;
-  });
-
   /** The site photos as a grid: a row per photo (Site Exterior, Site Interior …), a column per milestone. */
   protected readonly sitePhotoGrid = computed(() => {
     const photos = this.data()?.siteExterior ?? [];
@@ -614,8 +601,50 @@ export class MilestoneDetailsPage {
     return { milestones, rows: names.map((name) => ({ name, cells: milestones.map((n) => photos.filter((p) => (p.name ?? '').trim() === name && p.ncCount === n)) })) };
   });
 
-  protected jumpTo(id: string): void {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /** 2026-12-14 (left-panel design): the chosen section ('photos' or the index of BASIC_INFO_SECTIONS) and view. */
+  private readonly biSectionPicked = signal<string>('photos');
+  private readonly biViewPicked = signal<number | 'compare' | null>(null);
+  protected readonly biSection = this.biSectionPicked.asReadonly();
+  /** Milestones 1-3 (and any later one captured), for the switch and the dots. */
+  protected readonly biAll = computed(() =>
+    [...new Set([1, 2, 3, ...this.biMilestones().map((b) => b.n), ...(this.data()?.siteExterior ?? []).map((p) => p.ncCount ?? 0).filter((n) => n > 0)])].sort((a, b) => a - b));
+
+  /** The milestones that captured something in a section. */
+  protected biCaptured(key: string): number[] {
+    if (key === 'photos') return [...new Set((this.data()?.siteExterior ?? []).map((p) => p.ncCount ?? 0).filter((n) => n > 0))].sort((a, b) => a - b);
+    const fields = BASIC_INFO_SECTIONS[+key]?.fields ?? [];
+    return this.biMilestones().filter((b) => fields.some((f) => text(b.row, f.field) !== '')).map((b) => b.n);
+  }
+
+  protected biTitle(key: string): string {
+    return key === 'photos' ? t('staff.milestoneDetails.basicInfo.photosTitle', 'Site photos') : BASIC_INFO_SECTIONS[+key]?.title ?? '';
+  }
+
+  /** The left panel: each section with how many of its figures improved / got worse, and which milestones captured it. */
+  protected readonly biNav = computed(() => ['photos', ...BASIC_INFO_SECTIONS.map((_, i) => String(i))].map((key) => {
+    let good = 0;
+    let bad = 0;
+    if (key !== 'photos') {
+      for (const f of BASIC_INFO_SECTIONS[+key].fields) {
+        const ch = this.biChange(f.field);
+        if (ch?.better === true) good++;
+        else if (ch?.better === false) bad++;
+      }
+    }
+    return { key, title: this.biTitle(key), good, bad, captured: this.biCaptured(key) };
+  }));
+
+  /** The view of the chosen section: the one picked if the section has it, else Compare with two or more, else the latest. */
+  protected readonly biView = Object.assign(computed<number | 'compare'>(() => {
+    const captured = this.biCaptured(this.biSectionPicked());
+    const picked = this.biViewPicked();
+    if (picked === 'compare' && captured.length > 1) return 'compare';
+    if (typeof picked === 'number' && captured.includes(picked)) return picked;
+    return captured.length > 1 ? 'compare' : (captured[captured.length - 1] ?? 1);
+  }), { set: (v: number | 'compare') => this.biViewPicked.set(v) });
+
+  protected biPick(key: string): void {
+    this.biSectionPicked.set(key);
   }
 
   protected requirementsOf(section: Row): Row[] {

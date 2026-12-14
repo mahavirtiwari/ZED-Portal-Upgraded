@@ -536,11 +536,17 @@ describe('MilestoneDetailsPage', () => {
     await tab('Basic Information');
     expect(el.textContent).toContain('Occupational (Workplace) Safety');
     expect(el.textContent).toContain('Financial Performance (Previous Financial Year)');
+    // 2026-12-14: the sections in the left panel; one at a time on the right.
+    const pick = async (title: string) => {
+      [...el.querySelectorAll<HTMLButtonElement>('[data-bi-section]')].find((b) => b.textContent!.includes(title))!.click();
+      await settle();
+    };
+    await pick('Energy Management');
     expect(el.textContent).toContain('Electrical');
+    await pick('Occupational (Workplace) Safety');
     // 2026-12-01: one table per section, a column per milestone (no read-only input boxes).
     const value = (label: string) => el.querySelector<HTMLElement>(`td[aria-label="${label}"]`)?.textContent?.trim();
     expect(value('No. of accidents (incl. fatalities & disabilities caused, if any)')).toBe('2');
-    expect(value('Turnover')).toBe('10 Cr');
     expect(value('No. of near misses')).toBe('—');
     expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1']);
   });
@@ -555,22 +561,35 @@ describe('MilestoneDetailsPage', () => {
       siteExterior: [photo('Site Exterior Photo', 1), photo('Site Interior Photo', 1), photo('Site Exterior Photo', 2), photo('Site Exterior Photo', 3)],
     }));
     await tab('Basic Information');
-    expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1', 'Milestone 3', 'Change']);
-    const change = (field: string) => el.querySelector(`[data-bi-change="${field}"] .bi-ch`);
-    expect(change('NumOfAccedents')!.textContent!.trim()).toBe('▼ 6 (−66.67%)');
-    expect(change('NumOfAccedents')!.className).toContain('good');
-    expect(change('ManHoursLast')!.className).toContain('bad');
-    expect(change('NumOfDeliveriesOntimeFull')!.className).toContain('good');
-    expect(change('NumOfDeliveries')!.className).toContain('plain');
-    expect(change('LosttimeInjuryfreqRate')!.textContent!.trim()).toBe('No change');
-    expect(el.querySelector('[data-bi-improved]')!.textContent).toContain('2 improved');
-    expect(el.querySelector('[data-bi-worse]')!.textContent).toContain('1 worse');
-    // Site photos: a row per photo, a column per milestone (2 included); a photo not taken at a milestone says so.
+    // Site photos open first, as Compare (photo x milestone, milestone 2 included).
     const grid = el.querySelector('[data-bi-photos] table')!;
     expect(Array.from(grid.querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Photo', 'Milestone 1', 'Milestone 2', 'Milestone 3']);
     const interior = grid.querySelectorAll('tbody tr')[1];
     expect(interior.querySelectorAll('img').length).toBe(1);
     expect(interior.textContent).toContain('Not captured');
+    el.querySelector<HTMLButtonElement>('[data-bi-view="2"]')!.click();
+    await settle();
+    expect(el.querySelectorAll('[data-bi-photo-tiles] img').length).toBe(1);
+    // The left panel counts what improved / got worse per section.
+    const safety = el.querySelector<HTMLButtonElement>('[data-bi-section="0"]')!;
+    expect(safety.querySelector('.uv-chip.good')!.textContent).toContain('1');
+    expect(safety.querySelector('.uv-chip.bad')!.textContent).toContain('1');
+    safety.click();
+    await settle();
+    expect(el.querySelector<HTMLButtonElement>('[data-bi-view="2"]')!.disabled).toBe(true);
+    expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1', 'Milestone 3', 'Change']);
+    const change = (field: string) => el.querySelector(`[data-bi-change="${field}"] .bi-ch`);
+    expect(change('NumOfAccedents')!.textContent!.trim()).toBe('▼ 6 (−66.67%)');
+    expect(change('NumOfAccedents')!.className).toContain('good');
+    expect(change('ManHoursLast')!.className).toContain('bad');
+    expect(change('LosttimeInjuryfreqRate')!.textContent!.trim()).toBe('No change');
+    el.querySelector<HTMLButtonElement>('[data-bi-section="1"]')!.click();
+    await settle();
+    expect(change('NumOfDeliveriesOntimeFull')!.className).toContain('good');
+    expect(change('NumOfDeliveries')!.className).toContain('plain');
+    el.querySelector<HTMLButtonElement>('[data-bi-view="1"]')!.click();
+    await settle();
+    expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1']);
   });
 
   it("plays milestone 3's owner video and shows the owner's photograph, name and designation", async () => {
