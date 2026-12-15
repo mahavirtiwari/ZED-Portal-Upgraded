@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, Routes } from '@angular/router';
 import { AuthService, authGuard } from '@zed/shared';
 import { blockedScreen } from '../sub-user-screens';
 import { CONSULTANCY_PATHS, consultancyScreen } from './consultancy-paths';
@@ -123,24 +123,16 @@ const SURVEILLANCE_USERS_ROUTES: Routes = [
   },
 ];
 
-/**
- * The user screens of this build. Consultancy: the same pages for Consultant Organisations and Consultants/Experts,
- * without Bronze assessment agencies.
- */
-export const USERS_ROUTES: Routes =
-  PORTAL_SYSTEM === 'surveillance'
-    ? SURVEILLANCE_USERS_ROUTES
-    : PORTAL_SYSTEM === 'consultancy'
-      ? consultancyPaths(MAIN_USERS_ROUTES.filter((r) => r.path !== 'bronze-agencies'))
-      : MAIN_USERS_ROUTES;
-
 /** A sub-user's screen check under the new address (subUserScreenGuard knows the screens by their shared paths). */
-const consultancyScreenGuard: CanActivateFn = (_route, state) => {
+// 2026-12-15 (the user: Consultant Organisations / Consultants menu "not working"): a function declaration, defined before the
+// routes below are built; as a const declared after USERS_ROUTES the production build put undefined among the guards and every
+// visit to these screens failed ("Cannot convert undefined or null to object").
+export function consultancyScreenGuard(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot): ReturnType<CanActivateFn> {
   const user = inject(AuthService).currentUser();
   if (!user?.permissionRoutes) return true;
   const blocked = blockedScreen(consultancyScreen(state.url), user.roleId, user.subRoles ?? [], user.permissionRoutes);
   return blocked ? inject(Router).createUrlTree(['/staff/no-access'], { queryParams: { screen: blocked } }) : true;
-};
+}
 
 /** Each agencies / assessors / my-assessors route under its consultancy name, and the old path forwarding to it. */
 export function consultancyPaths(routes: Routes): Routes {
@@ -152,3 +144,14 @@ export function consultancyPaths(routes: Routes): Routes {
     return [{ ...r, path, canActivate: [...(r.canActivate ?? []), consultancyScreenGuard] }, { path: r.path, redirectTo: path, pathMatch: 'full' as const }];
   });
 }
+
+/**
+ * The user screens of this build. Consultancy: the same pages for Consultant Organisations and Consultants/Experts,
+ * without Bronze assessment agencies.
+ */
+export const USERS_ROUTES: Routes =
+  PORTAL_SYSTEM === 'surveillance'
+    ? SURVEILLANCE_USERS_ROUTES
+    : PORTAL_SYSTEM === 'consultancy'
+      ? consultancyPaths(MAIN_USERS_ROUTES.filter((r) => r.path !== 'bronze-agencies'))
+      : MAIN_USERS_ROUTES;

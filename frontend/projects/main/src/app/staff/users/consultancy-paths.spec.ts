@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { consultancyAddress, consultancyScreen } from './consultancy-paths';
-import { consultancyPaths } from './users.routes';
+import { consultancyPaths, consultancyScreenGuard } from './users.routes';
 
 // 2026-12-15 (the user): the Consultancy portal's addresses name consultants and consultant organisations.
 describe('consultancy addresses', () => {
@@ -22,5 +22,9 @@ describe('consultancy addresses', () => {
       ['consultants', ''], ['assessors', 'consultants'], ['consultants/:userId', ''], ['assessors/:userId', 'consultants/:userId'], ['organisation-tree', ''],
     ]);
     expect(out[0].canActivate!.length).toBe(1);
+    // 2026-12-15 (the menu items "not working" on zedv3): the screen check itself, never undefined (the production build
+    // built these routes before a const guard declared further down existed).
+    expect(out[0].canActivate![0]).toBe(consultancyScreenGuard);
+    expect(typeof consultancyScreenGuard).toBe('function');
   });
 });
