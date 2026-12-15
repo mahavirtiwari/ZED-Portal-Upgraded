@@ -8,6 +8,7 @@ import { PersonLink } from '../linkage/person-link';
 import { LinkTree, LinkageApi, TreeMember, TreeOrganisation, roleWord } from '../linkage/linkage.api';
 import { staffCrumbs } from '../staff-crumbs';
 import { UsersTabs } from './users-tabs';
+import { OrgPeoplePanel } from './org-people-panel';
 
 type ActiveFilter = '' | 'active' | 'disabled';
 
@@ -21,11 +22,12 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
  */
 @Component({
   selector: 'zed-organisation-tree',
-  imports: [FormsModule, PageHead, UsersTabs, PersonLink, TextPipe],
+  imports: [FormsModule, PageHead, UsersTabs, PersonLink, OrgPeoplePanel, TextPipe],
   template: `
     <zed-page-head [crumbs]="crumbs" [title]="'Organisation tree' | t: 'staff.orgTree.title'"
                    [subtitle]="'Each {agency} with its {people}. Click a name for its links and open cases.' | t: 'staff.orgTree.subtitle' : { agency: labels.agency, people: labels.assessors }" />
-    <zed-users-tabs />
+    <!-- 2026-12-15 (the user: "numbers can be shown in top section only and card can be removed"): the counts in the tabs bar. -->
+    <zed-users-tabs [counts]="totals()" />
 
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 
@@ -54,17 +56,8 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
       <label class="ot-field ot-grow"><span>{{ 'Name or ID' | t: 'staff.orgTree.filter.text' }}</span>
         <input class="form-control" type="search" [ngModel]="text()" (ngModelChange)="text.set($event)" />
       </label>
-      <div class="ot-actions">
-        <button type="button" class="btn btn-default" (click)="expandAll(true)">{{ 'Expand all' | t: 'staff.orgTree.expandAll' }}</button>
-        <button type="button" class="btn btn-default" (click)="expandAll(false)">{{ 'Collapse all' | t: 'staff.orgTree.collapseAll' }}</button>
-      </div>
     </div>
 
-    <div class="ot-counts" data-counts>
-      <span>{{ labels.agencies }}: <b>{{ totals().organisations }}</b></span>
-      <span>{{ labels.assessors }}: <b>{{ totals().people }}</b></span>
-      <span>{{ 'Open cases of the organisations' | t: 'staff.orgTree.openCases' }}: <b>{{ totals().open }}</b></span>
-    </div>
 
     @if (loading()) {
       <p class="text-muted">{{ 'Loading…' | t: 'staff.orgTree.loading' }}</p>
@@ -73,12 +66,9 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
     } @else {
       <ul class="ot-list">
         @for (g of shown(); track g.org?.id ?? '-') {
-          <li class="ot-org" [attr.data-org]="g.org?.id ?? 'unlinked'">
+          <li class="ot-org" [class.sel]="isOpen(g)" [attr.data-org]="g.org?.id ?? 'unlinked'">
             <div class="ot-head">
-              <button type="button" class="ot-toggle" [attr.aria-expanded]="isOpen(g)" (click)="toggle(g)"
-                      [attr.aria-label]="toggleLabel(g)">
-                <svg viewBox="0 0 24 24" aria-hidden="true" [class.open]="isOpen(g)"><path d="m9 6 6 6-6 6" /></svg>
-              </button>
+              <span class="ot-av" aria-hidden="true">{{ (g.org?.name || g.org?.id || '–').charAt(0).toUpperCase() }}</span>
               <div class="ot-who">
                 @if (g.org; as o) {
                   <span class="ot-name"><zed-person-link [id]="o.id" [name]="o.name" /></span>
@@ -93,59 +83,29 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
                 <span class="ot-chip info">{{ '{n} people' | t: 'staff.orgTree.peopleCount' : { n: g.members.length } }}</span>
                 <span class="ot-chip" [class.warn]="g.open > 0">{{ '{n} open' | t: 'staff.orgTree.openCount' : { n: g.open } }}</span>
               </div>
+              <!-- 2026-12-15 (the user: "Side panel can be used to show the consultants list"). -->
+              <button type="button" class="btn btn-primary btn-sm ot-people" (click)="toggle(g)" [attr.aria-label]="toggleLabel(g)">{{ labels.assessors }} ›</button>
             </div>
-            @if (isOpen(g)) {
-              @if (g.members.length) {
-                <table class="table ot-table">
-                  <thead>
-                    <tr>
-                      <th>{{ 'Name' | t: 'staff.orgTree.column.name' }}</th>
-                      <th>{{ 'Role' | t: 'staff.orgTree.column.role' }}</th>
-                      <th>{{ 'Levels' | t: 'staff.orgTree.column.levels' }}</th>
-                      <th>{{ 'States' | t: 'staff.orgTree.column.states' }}</th>
-                      <th class="text-center">{{ 'Open cases' | t: 'staff.orgTree.column.open' }}</th>
-                      <th class="text-center">{{ 'Status' | t: 'staff.orgTree.column.status' }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (m of g.members; track m.id) {
-                      <tr [attr.data-member]="m.id">
-                        <td><zed-person-link [id]="m.id" [name]="m.name" /><small class="ot-sub">{{ m.id }}</small></td>
-                        <td>{{ roleWord(m.roleId) }}</td>
-                        <td>{{ m.levels.join(', ') || '—' }}</td>
-                        <td>{{ stateList(m.states) || '—' }}</td>
-                        <td class="text-center">{{ m.openCases }}</td>
-                        <td class="text-center">
-                          @if (m.active) { <span class="ot-chip good">{{ 'Active' | t: 'staff.orgTree.activeChip' }}</span> }
-                          @else { <span class="ot-chip bad">{{ 'Disabled' | t: 'staff.orgTree.disabledChip' }}</span> }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              } @else {
-                <p class="ot-none">{{ 'No {people} match these filters.' | t: 'staff.orgTree.noMembers' : { people: labels.assessors } }}</p>
-              }
-            }
           </li>
         }
       </ul>
     }
+    @if (openGroup(); as g) {
+      <zed-org-people-panel [orgId]="g.org?.id ?? ''" [name]="groupName(g)" [members]="g.members"
+        [subtitle]="(g.org ? g.org.id + ' · ' : '') + ('{n} people' | t: 'staff.orgTree.peopleCount' : { n: g.members.length }) + ' · ' + ('{n} open' | t: 'staff.orgTree.openCount' : { n: g.open })"
+        (closed)="selected.set(null)" />
+    }
   `,
   styles: `
-    .ot-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 0 0 14px; }
+    .ot-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(23, 55, 59, .06); }
     .ot-field { display: flex; flex-direction: column; gap: 4px; min-width: 160px; margin: 0; font-size: 12px; font-weight: 600; color: #3d5559; }
     .ot-grow { flex: 1; min-width: 200px; }
-    .ot-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .ot-counts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 12px; font-size: 13px; color: #3d5559; }
-    .ot-counts b { color: #17373b; font-size: 15px; }
     .ot-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-    .ot-org { border: 1px solid #d7e3e4; border-radius: 10px; background: #fff; }
-    .ot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; }
-    .ot-toggle { flex: none; display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; border: 1px solid #cfdcdd;
-      border-radius: 8px; background: #f6f9f9; color: #17373b; }
-    .ot-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; transition: transform 0.15s; }
-    .ot-toggle svg.open { transform: rotate(90deg); }
+    .ot-org { border: 1px solid #d7e3e4; border-radius: 12px; background: #fff; }
+    .ot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; }
+    .ot-av { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #e3f0f1; color: #1f5c61; font-weight: 800; }
+    .ot-org.sel { border: 2px solid #1f5c61; background: #f4fafa; }
+    .ot-people { white-space: nowrap; }
     .ot-who { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
     .ot-name { font-size: 14px; }
     .ot-who small, .ot-sub { font-size: 11.5px; color: #6f8487; }
@@ -156,9 +116,6 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
     .ot-chip.bad { background: #fbe7e5; color: #a8372c; }
     .ot-chip.warn { background: #fdf1dc; color: #8a5a07; }
     .ot-chip.info { background: #e3f1f3; color: #1f6f78; }
-    .ot-table { margin: 0; border-top: 1px solid #e6eeef; font-size: 12.5px; }
-    .ot-table td { vertical-align: top; overflow-wrap: anywhere; }
-    .ot-none { margin: 0; padding: 10px 14px 12px 56px; font-size: 12.5px; color: #6f8487; }
   `,
 })
 export class OrganisationTreePage {
@@ -174,8 +131,8 @@ export class OrganisationTreePage {
   protected readonly state = signal('');
   protected readonly active = signal<ActiveFilter>('');
   protected readonly text = signal('');
-  /** Expanded organisations (by ID; '-' the unlinked group). */
-  private readonly expanded = signal<ReadonlySet<string>>(new Set());
+  /** The organisation whose people the side panel shows (by ID; '-' the unlinked group). */
+  protected readonly selected = signal<string | null>(null);
 
   protected readonly levels = computed(() => this.tree()?.levels ?? []);
   /**
@@ -252,22 +209,22 @@ export class OrganisationTreePage {
   }
 
   protected isOpen(g: ShownOrganisation): boolean {
-    return this.expanded().has(g.org?.id ?? '-');
+    return this.selected() === (g.org?.id ?? '-');
+  }
+
+  /** The group in the side panel, as the filters show it now. */
+  protected readonly openGroup = computed(() => this.shown().find((g) => this.isOpen(g)) ?? null);
+
+  protected groupName(g: ShownOrganisation): string {
+    return g.org?.name || g.org?.id || t('staff.orgTree.unlinked', 'Not linked to any organisation');
   }
 
   protected toggleLabel(g: ShownOrganisation): string {
-    const name = g.org?.name || g.org?.id || t('staff.orgTree.unlinked', 'Not linked to any organisation');
-    return this.isOpen(g) ? t('staff.orgTree.collapse', 'Collapse {name}', { name }) : t('staff.orgTree.expand', 'Expand {name}', { name });
+    return t('staff.orgTree.showPeople', 'Show the {people} of {name}', { people: this.labels.assessors, name: this.groupName(g) });
   }
 
   protected toggle(g: ShownOrganisation): void {
     const key = g.org?.id ?? '-';
-    const next = new Set(this.expanded());
-    if (next.has(key)) next.delete(key); else next.add(key);
-    this.expanded.set(next);
-  }
-
-  protected expandAll(open: boolean): void {
-    this.expanded.set(open ? new Set(this.shown().map((g) => g.org?.id ?? '-')) : new Set());
+    this.selected.set(this.selected() === key ? null : key);
   }
 }

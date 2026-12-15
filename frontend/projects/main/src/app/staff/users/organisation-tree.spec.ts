@@ -42,18 +42,23 @@ describe('OrganisationTreePage', () => {
     f.detectChanges();
   }
 
-  it('lists each organisation with counts, and its people when expanded', async () => {
+  // 2026-12-15 (the user): the counts in the tabs bar (no count cards), the people in a side panel (no expanding rows).
+  it('lists each organisation with the counts in the tabs, and its people in the side panel', async () => {
     const f = create();
     await settle(f);
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelectorAll('[data-org]').length).toBe(3);
-    expect(el.querySelector('[data-counts]')!.textContent).toMatch(/: 2.*: 4.*: 6/s);
+    expect([...el.querySelectorAll('.ut-n')].map((x) => x.textContent!.trim())).toEqual(['2', '4', '6']);
+    expect(el.querySelector('[data-open-count]')!.textContent).toContain('6');
     expect(el.querySelector('[data-member]')).toBeNull();
-    (el.querySelector('[data-org="AGY001"] .ot-toggle') as HTMLButtonElement).click();
+    (el.querySelector('[data-org="AGY001"] .ot-people') as HTMLButtonElement).click();
     f.detectChanges();
-    expect(el.querySelectorAll('[data-org="AGY001"] [data-member]').length).toBe(2);
-    expect(el.querySelector('[data-org="AGY001"] [data-link-id="ASR001"]')).not.toBeNull();
-    expect(el.querySelector('[data-org="AGY001"] thead')).not.toBeNull();
+    const panel = el.querySelector('[data-drawer="org-people"]')!;
+    expect(panel.querySelector('h3')!.textContent).toBe('Alpha Agency');
+    expect(panel.querySelectorAll('[data-member]').length).toBe(2);
+    expect(panel.querySelector('[data-link-id="ASR001"]')).not.toBeNull();
+    expect(el.querySelector('[data-org="AGY001"]')!.classList).toContain('sel');
+    expect(panel.querySelector('.op-all')!.getAttribute('href')).toBe('/staff/users/assessors?agencyId=AGY001');
   });
 
   it('lists the states of the chosen level only and clears a state the level does not have', async () => {
@@ -85,7 +90,7 @@ describe('OrganisationTreePage', () => {
     page.active.set('disabled');
     f.detectChanges();
     expect([...el.querySelectorAll('[data-org]')].map((x) => x.getAttribute('data-org'))).toEqual(['AGY001']);
-    (el.querySelector('[data-org="AGY001"] .ot-toggle') as HTMLButtonElement).click();
+    (el.querySelector('[data-org="AGY001"] .ot-people') as HTMLButtonElement).click();
     f.detectChanges();
     expect([...el.querySelectorAll('[data-member]')].map((x) => x.getAttribute('data-member'))).toEqual(['ASR002']);
 

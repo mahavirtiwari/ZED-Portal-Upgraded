@@ -1,4 +1,4 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TextPipe, t } from '../../content/page-text';
 import { PORTAL_LABELS } from '../../portal-labels';
@@ -15,8 +15,9 @@ import { PORTAL_SYSTEM } from '../../portal-system';
     <nav class="ut" [attr.aria-label]="'User lists' | t: 'staff.usersTabs.aria'">
       @for (tab of tabs(); track tab.link) {
         <a class="ut-tab" [routerLink]="tab.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-           ariaCurrentWhenActive="page">{{ tab.label }}</a>
+           ariaCurrentWhenActive="page">{{ tab.label }}@if (tab.count !== null) { <b class="ut-n">{{ tab.count }}</b> }</a>
       }
+      @if (counts(); as c) { <span class="ut-open" data-open-count>{{ 'Open cases of the organisations' | t: 'staff.orgTree.openCases' }} <b class="ut-n warn">{{ c.open }}</b></span> }
     </nav>
   `,
   styles: `
@@ -26,17 +27,26 @@ import { PORTAL_SYSTEM } from '../../portal-system';
     .ut-tab { padding: 9px 18px; border-radius: 10px; color: #17373b; font-size: 13.5px; font-weight: 600; text-decoration: none; }
     .ut-tab:hover { background: #e3f0f1; color: #17373b; }
     .ut-tab.active { background: #1f5c61; color: #fff; font-weight: 700; }
+    .ut { align-items: center; }
+    .ut-n { display: inline-block; min-width: 24px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e3f0f1; color: #1f5c61; font-size: 12px;
+      font-weight: 800; text-align: center; }
+    .ut-tab.active .ut-n { background: rgba(255, 255, 255, .2); color: #fff; }
+    .ut-n.warn { background: #fdf1d8; color: #8a5a00; }
+    .ut-open { margin-left: auto; padding: 0 10px; color: #3d5559; font-size: 13.5px; font-weight: 600; }
   `,
 })
 export class UsersTabs {
+  /** 2026-12-15: the Organisation tree's counts, shown in the tabs (organisations, people, open cases). */
+  readonly counts = input<{ organisations: number; people: number; open: number } | null>(null);
+
   protected readonly tabs = computed(() => {
     const surveillance = PORTAL_SYSTEM === 'surveillance';
     const consultancy = PORTAL_SYSTEM === 'consultancy';
     return [
       // 2026-12-15: the Consultancy portal's own addresses (users.routes.ts consultancyPaths), so the open tab is marked.
-      { label: PORTAL_LABELS.agencies, link: surveillance ? '/staff/users/surveillance-agencies' : consultancy ? '/staff/users/consultant-organisations' : '/staff/users/agencies' },
-      { label: PORTAL_LABELS.assessors, link: surveillance ? '/staff/users/surveillance-assessors' : consultancy ? '/staff/users/consultants' : '/staff/users/assessors' },
-      { label: t('staff.usersTabs.tree', 'Organisation tree'), link: '/staff/users/organisation-tree' },
+      { count: this.counts()?.organisations ?? null, label: PORTAL_LABELS.agencies, link: surveillance ? '/staff/users/surveillance-agencies' : consultancy ? '/staff/users/consultant-organisations' : '/staff/users/agencies' },
+      { count: this.counts()?.people ?? null, label: PORTAL_LABELS.assessors, link: surveillance ? '/staff/users/surveillance-assessors' : consultancy ? '/staff/users/consultants' : '/staff/users/assessors' },
+      { count: null, label: t('staff.usersTabs.tree', 'Organisation tree'), link: '/staff/users/organisation-tree' },
     ];
   });
 }
