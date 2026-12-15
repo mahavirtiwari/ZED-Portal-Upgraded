@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
 import { distanceM, distanceText } from '../case-overview/case-overview';
 import { photoCoordinates, photoTime } from '../photo-caption';
@@ -118,6 +118,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     .cpk-badge { margin-left: auto; font-size: 11.5px; font-weight: 700; border-radius: 10px; padding: 1px 9px; background: #fff; border: 1px solid #e9cf9c; color: #7a4b00; }
     .cpk-badge[data-v='review'] { color: #24467a; border-color: #b9cbe8; }
     .cpk-badge[data-v='done'] { color: #1f7a41; border-color: #a9d8b8; }
+    .cpk-evn small.cpk-gone { color: #b3261e; font-weight: 600; }
     .cpk-comment { margin: 8px 0 0; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
     .cpk-note { display: block; margin-top: 5px; font-size: 12px; color: #6f8487; }
   `,
@@ -140,12 +141,13 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           @for (e of evidence(); track $index) {
             <div class="cpk-evr" [attr.data-evidence-row]="e.photo ? 'photo' : 'doc'">
               <span class="cpk-evn">{{ e.name }}@if (e.mandatory) { <span class="cpk-tag">{{ 'Mandatory' | t: 'staff.cpCard.mandatory' }}</span> }@for (g of e.tags ?? []; track g) { <span class="cpk-tag">{{ g }}</span> }
-                <small [class.cpk-far]="e.far">{{ e.detail }}</small></span>
+                <small [class.cpk-far]="e.far">{{ e.detail }}</small>
+                @if (e.url && gone().has(e.url)) { <small class="cpk-gone" data-file-missing>{{ 'This file is not on the server. Ask the unit to upload it again.' | t: 'staff.cpCard.fileMissing' }}</small> }</span>
               @if (e.url) {
                 @if (e.photo) {
                   <button type="button" class="cpk-view" (click)="open.emit(e.url)">{{ 'View' | t: 'staff.cpCard.view' }}</button>
                 } @else {
-                  <a class="cpk-view" [class.cpk-opened]="e.opened" [href]="e.url" target="_blank" rel="noopener" (click)="doc.emit(e)">{{ e.opened ? ('Opened' | t: 'staff.cpCard.opened') : ('View' | t: 'staff.cpCard.view') }}</a>
+                  <a class="cpk-view" [class.cpk-opened]="e.opened" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)">{{ e.opened ? ('Opened' | t: 'staff.cpCard.opened') : ('View' | t: 'staff.cpCard.view') }}</a>
                 }
               }
             </div>
@@ -241,6 +243,40 @@ export class CpSide extends CheckpointAnswerRow {
   readonly open = output<string>();
   /** A unit document opened (the remote assessment page records it). */
   readonly doc = output<CpEvidence>();
+
+  /** 2026-12-15: documents found missing from the server when opened (their row says so). */
+  protected readonly gone = signal<ReadonlySet<string>>(new Set());
+
+  /**
+   * 2026-12-15 (the user: "whenever I am clicking on view, it is showing some script, not the picture"): a document whose file is
+   * not on the server opened a tab with the server's error text. The file is asked for first (one byte); when it is not there the
+   * row says so and no tab stays open. A Ctrl / middle click opens the link as before.
+   */
+  protected async viewDoc(ev: MouseEvent, e: CpEvidence): Promise<void> {
+    if (!e.url || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || typeof fetch !== 'function') {
+      this.doc.emit(e);
+      return;
+    }
+    ev.preventDefault();
+    const url = e.url;
+    // Opened at once (still the click), filled in once the file is known to be there.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    let found = true;
+    try {
+      found = (await fetch(url, { headers: { Range: 'bytes=0-0' }, credentials: 'same-origin' })).ok;
+    } catch {
+      found = true; // No answer: let the tab try.
+    }
+    if (!found) {
+      tab?.close();
+      this.gone.update((s) => new Set([...s, url]));
+      return;
+    }
+    this.doc.emit(e);
+    if (tab) tab.location.href = url;
+    else window.open(url, '_blank', 'noopener');
+  }
 }
 
 /**

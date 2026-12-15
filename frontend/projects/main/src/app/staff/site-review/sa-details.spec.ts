@@ -893,6 +893,47 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('[data-checkpoint="501"] [data-side="site"] .cpk-opt.on')!.getAttribute('data-answer')).toBe('Yes');
   });
 
+  // 2026-12-15 (the user: "Why in site assessment section uploaded by the unit picture is visible. And whenever I am clicking on
+  // view, it is showing some script, not the picture").
+  it('shows the unit documents on the desktop side only, and says so when a document is not on the server', async () => {
+    await openAssessor(onsite({
+      requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', RequirementName: 'Quality policy', SaConformance: null, SaAssessorRemarks: null,
+        Photos: [photo(FILES + 'r/1.jpg', 'Quality policy board')] }],
+      evidences: [{ Id: 31, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Quality policy', SyncedDate: 'Apr 01, 2024', FileUrl: FILES + 'e/338.pdf' }],
+    }), remote());
+    tab('Parameters');
+    await settle();
+    const row = el.querySelector<HTMLElement>('[data-checkpoint="501"]')!;
+    const desk = row.querySelector('[data-side="desktop"]')!;
+    const site = row.querySelector('[data-side="site"]')!;
+    expect(desk.querySelectorAll('[data-evidence-row="doc"]')).toHaveLength(1);
+    expect(site.querySelectorAll('[data-evidence-row="doc"]')).toHaveLength(0);
+    expect(site.querySelectorAll('[data-evidence-row="photo"]')).toHaveLength(1);
+
+    // The file is not on the server: no tab of error text, the row says so.
+    const tab_ = { opener: {}, close: vi.fn(), location: { href: '' } };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab_ as never);
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+    vi.stubGlobal('fetch', fetchMock);
+    desk.querySelector<HTMLAnchorElement>('[data-evidence-row="doc"] a.cpk-view')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    await settle();
+    expect(fetchMock).toHaveBeenCalledWith(FILES + 'e/338.pdf', expect.objectContaining({ headers: { Range: 'bytes=0-0' } }));
+    expect(tab_.close).toHaveBeenCalled();
+    expect(tab_.location.href).toBe('');
+    expect(desk.querySelector('[data-file-missing]')!.textContent).toContain('This file is not on the server');
+
+    // A file that is there opens in the tab.
+    fetchMock.mockResolvedValue({ ok: true, status: 206 });
+    const tab2 = { opener: {}, close: vi.fn(), location: { href: '' } };
+    open.mockReturnValue(tab2 as never);
+    desk.querySelector<HTMLAnchorElement>('[data-evidence-row="doc"] a.cpk-view')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    await settle();
+    expect(tab2.location.href).toBe(FILES + 'e/338.pdf');
+    expect(tab2.opener).toBeNull();
+    vi.unstubAllGlobals();
+    open.mockRestore();
+  });
+
   /** 2026-12-04 (migration 0133): the ZED SA app's No cannot be made Yes in the onsite review; its Yes can be lowered. */
   it('keeps Yes closed on a checkpoint the ZED SA app answered No', async () => {
     await openAssessor(onsite(), remote({ checkpoints: [{ ...CHECKPOINTS[0], siteApp: 'Yes' }, { ...CHECKPOINTS[1], siteApp: 'No' }] }));

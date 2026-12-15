@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13122,
+  "count": 13123,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -45369,6 +45369,18 @@
       "files": [
         "staff/assessment/cp-card.ts",
         "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.fileMissing",
+      "standard": "This file is not on the server. Ask the unit to upload it again.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
       ]
     },
     {

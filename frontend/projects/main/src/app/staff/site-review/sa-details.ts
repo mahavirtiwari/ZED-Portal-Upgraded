@@ -894,8 +894,9 @@ export class SaDetailsPage {
   protected cpDocs(c: Checkpoint, all: Checkpoint[], files: CpFile[]): CpEvidence[] {
     return checkpointFiles(c, all, files);
   }
-  protected siteEvidenceOf(docs: CpEvidence[], photos: CpEvidence[]): CpEvidence[] {
-    return [...docs, ...photos];
+  /** 2026-12-15 (the user: "Why in site assessment section uploaded by the unit picture is visible"): the photos taken at the site only; the unit's documents stay in the desktop column. */
+  protected siteEvidenceOf(_docs: CpEvidence[], photos: CpEvidence[]): CpEvidence[] {
+    return photos;
   }
   protected cpFallback(n: number): string {
     return t('staff.saDetails.params.checkpoints.number', 'Checkpoint {number}', { number: n });
