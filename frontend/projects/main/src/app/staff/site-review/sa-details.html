@@ -4,6 +4,12 @@
 <!-- 2026-12-11 (the user: "can be removed as the same is already there in Assessment section"): no facts strip and no status line in the header; the overview cards and the Timeline carry them. On the surveillance portal the strip stays: it is the only place of the original certificate. -->
 <zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()"
   [facts]="surveillance ? facts() : []" [label]="'Stage of the assessment' | t: 'staff.saDetails.tracker.aria'">
+  <!-- 2026-12-15 (the user, approved design): Observations in the header before Back and Refresh, as on the handholding page (no second row under the tabs). -->
+  @if (qoPanel(); as qo) {
+    @if (qo.shown()) {
+      <zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" />
+    }
+  }
   <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.saDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.saDetails.refreshButton' }}</button>
   <!-- 2026-12-03 (the product owner: "One page"): the lead assessor's Review NC and Final Submit on the page itself. -->
@@ -140,10 +146,6 @@
         <li class="nav-item" role="presentation">
           <button class="nav-link" [class.active]="ncRoundNumber() > 0" type="button" role="tab" [attr.aria-selected]="ncRoundNumber() > 0" (click)="tab.set(ncTabs()[ncTabs().length - 1] + 7)">{{ 'NC rounds' | t: 'staff.saDetails.tab.ncRounds.label' }}</button>
         </li>
-      }
-      @if (qo.shown()) {
-        <!-- 2026-11-22 (the product owner): the observations open as the History-style side panel (no right rail). -->
-        <li class="uv-qo" role="presentation"><zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" /></li>
       }
     </ul>
 

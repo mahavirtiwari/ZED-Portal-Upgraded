@@ -2,6 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { QualityObservationsPanel } from '../quality/quality-observations-panel';
+import { QoUnitView } from '../quality/quality.api';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { NO_REVIEW } from '../monitoring/review.api';
 import { setAllLevels } from '../../msme/shared/levels';
@@ -99,6 +102,29 @@ describe('SaDetailsPage', () => {
     // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
     for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
+  });
+
+  // 2026-12-15 (the user, approved design): Observations in the header before Back and Refresh, as on the handholding page;
+  // nothing of it left under the tabs.
+  it('puts the Observations button in the header, before Back and Refresh, with the open count (2026-12-15)', async () => {
+    await open(details());
+    expect(el.querySelector('zed-qo-button')).toBeNull();
+    const panel = fixture.debugElement.query(By.directive(QualityObservationsPanel)).componentInstance as QualityObservationsPanel;
+    const view = (panel as unknown as { view: { set(v: QoUnitView): void } }).view;
+    view.set({ canRaise: true, canRespond: false, canClose: false, reasons: [], items: [{ status: 'Open' }, { status: 'Closed' }] as unknown as QoUnitView['items'] });
+    await settle();
+    const qo = el.querySelector('zed-case-header zed-qo-button')!;
+    expect(qo).not.toBeNull();
+    expect(qo.querySelector('.qob-n')!.textContent!.trim()).toBe('1');
+    const actions = [...el.querySelectorAll('zed-case-header button')].map((b) => b.textContent!.replace(/\s+/g, ' ').trim());
+    expect(actions.slice(0, 3)).toEqual(['Observations 1', 'Back', 'Refresh']);
+    expect(el.querySelector('.zed-tabs zed-qo-button, .uv-tabs .uv-qo')).toBeNull();
+    view.set({ canRaise: true, canRespond: false, canClose: false, reasons: [], items: [] });
+    await settle();
+    expect(qo.querySelector('.qob-n')).toBeNull();
+    qo.querySelector<HTMLButtonElement>('[data-qo-open]')!.click();
+    await settle();
+    expect(panel.open()).toBe(true);
   });
 
   // 2026-12-11 (the user: "ESG section is also missing. The data captured during DA should be visible here").

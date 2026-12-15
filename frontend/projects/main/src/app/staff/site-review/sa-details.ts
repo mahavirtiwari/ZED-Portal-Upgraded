@@ -109,6 +109,8 @@ export class SaDetailsPage {
   protected readonly qoTarget = signal<QoTarget | null>(null);
   /** 2026-11-22: the observations side panel is open. */
   protected readonly qoOpen = signal(false);
+  /** 2026-12-15 (the user, approved design): the observations panel, for its button in the header (as on the handholding page). */
+  protected readonly qoPanel = viewChild(QualityObservationsPanel);
   private readonly qoAuth = inject(QoAuth);
   /** Only the Master Admin (and its operation admins) raise them; the panel hides what the login may not see. */
   protected readonly qoMaster = computed(() => this.qoAuth.currentUser()?.roleId === 7);
