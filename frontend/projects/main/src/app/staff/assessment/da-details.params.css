@@ -1,3 +1,8 @@
 /* 2026-11-18 (staff-14b): the DA page's own bits over the shared parameters look. 2026-12-02: the list, the header card and
    the requirement card are in the shared look (styles/_zed-parameters.scss) for every page. */
 .qo-add { min-height: 32px; font-weight: 700; }
+
+/* 2026-12-15 (the user: "highlight the selected part with different color"): the exemption question in its own tinted box. */
+.zd-exempt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0; padding: 10px 16px;
+  background: #fff6e0; border: 1px solid #f0d28c; border-radius: 10px; color: #6b4a00; font-weight: 600; }
+.zd-exempt-yes { background: #e8f6ec; border-color: #9fd3ae; color: #1d5b32; }

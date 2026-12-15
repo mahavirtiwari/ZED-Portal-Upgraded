@@ -360,7 +360,7 @@
                   </div>
 
                   @if (n(s, 'ValidationRequired') > 0 && !previewMode()) {
-                    <h5 class="zp-section-note">
+                    <h5 class="zp-section-note zd-exempt" [class.zd-exempt-yes]="t(s, 'IsAssessmentExcempted') === 'Yes'" data-exempt-row>
                       @if (canChange(0) && perms().canExempt) {
                         <span>{{ 'Exempted from Remote/Site Assessment' | t: 'staff.daDetails.params.exempt.label' }}</span>
                         <label class="radio-label ms-2">

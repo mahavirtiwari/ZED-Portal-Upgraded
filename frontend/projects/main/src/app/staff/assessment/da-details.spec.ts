@@ -694,6 +694,8 @@ describe('DaDetailsPage', () => {
     await settle();
     expect(el.textContent).toContain('Exempted from Remote/Site Assessment');
     expect(el.querySelectorAll('.zp-section-note input.option-input').length).toBe(2);
+    // 2026-12-15 (the user): the question stands out in its own tinted box.
+    expect(el.querySelector('[data-exempt-row]')!.classList).toContain('zd-exempt');
   });
 
   // 2026-12-09 (the user: "When desktop assessor is exempting any parameter, he has to provide verification url and screenshot for the
