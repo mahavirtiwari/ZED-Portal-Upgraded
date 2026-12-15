@@ -1,0 +1,46 @@
+// 2026-12-15 (approved design po-panel-design.html): "Add purchase orders" (several cards) and the Edit / Reopen forms inside the panel.
+.po-add { margin-bottom: 22px; padding: 14px; border: 1px solid #cfe0e1; border-radius: 14px; background: #f7fbfb; }
+.po-add-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 10px; }
+.po-add-top b { font-size: 15px; color: #16353a; }
+.po-add-top span { font-size: 12.5px; color: #5d7275; }
+
+.po-draft { margin-bottom: 10px; padding: 12px 14px; border: 1px solid #e2eaea; border-radius: 12px; background: #fff; scroll-margin-top: 12px; }
+.po-draft-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13.5px; }
+.po-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #e4f0f0; color: #1f5c61; font-size: 12px; font-weight: 800; }
+.po-rm { margin-left: auto; border: 0; background: none; font-size: 12.5px; font-weight: 700; color: #b3362b; }
+
+// Level, PO number, PO date, Cases in a row: wide enough for "ZED-X (Export)" and "QCI/ZED/PO/2026/118".
+.po-grid { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.4fr) minmax(140px, 1fr) minmax(76px, .55fr); gap: 10px; }
+.po-grid.po-grid3 { grid-template-columns: minmax(180px, 1.4fr) minmax(140px, 1fr) minmax(76px, .55fr); }
+@media (max-width: 760px) {
+  .po-grid, .po-grid.po-grid3 { grid-template-columns: 1fr 1fr; }
+}
+.po-f { display: block; min-width: 0; margin: 0; }
+.po-f > span { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: #5d7275; }
+.po-f > span i { font-style: normal; color: #b3362b; }
+.po-f .form-control, .po-f .form-select { width: 100%; font-size: 13.5px; }
+.po-wide { margin-top: 10px; }
+.po-ferr { display: block; margin-top: 3px; font-size: 11.5px; color: #b3362b; overflow-wrap: anywhere; }
+
+.po-file { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px dashed #b9cfd1; border-radius: 8px;
+  background: #fff; font-size: 12.5px; color: #5d7275; }
+.po-file.is-invalid { border-color: #b3362b; }
+.po-file b { color: #16353a; overflow-wrap: anywhere; }
+.po-file label.po-link { position: relative; margin: 0 0 0 auto; }
+.po-file label.po-link:last-child, .po-file label.po-link + .po-link { margin-left: 0; }
+.po-file input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.po-pdf { border-radius: 6px; padding: 3px 6px; background: #fbe8e5; color: #b3362b; font-size: 11px; font-weight: 800; }
+
+.po-more { width: 100%; padding: 11px; border: 1.5px dashed #9cc8cc; border-radius: 12px; background: #fff; font-size: 13.5px; font-weight: 800; color: #1f5c61; }
+// The total stays in view while the cards scroll.
+.po-total { position: sticky; bottom: -20px; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
+  margin: 12px -14px -14px; padding: 10px 14px; border-top: 1px solid #cfe0e1; border-radius: 0 0 14px 14px; background: #f7fbfb; font-size: 13px; color: #5d7275; }
+.po-total b { color: #16353a; }
+
+.po-inline { display: grid; gap: 10px; padding: 12px 14px; border-bottom: 1px solid #e2eaea; background: #f7fbfb; }
+.po-edit-row > td { padding: 0 !important; }
+.po-edit-row .po-inline { border-bottom: 0; }
+.po-radios { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+.po-radios label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.po-short { max-width: 160px; }
+.po-inline-foot { display: flex; justify-content: flex-end; gap: 8px; }

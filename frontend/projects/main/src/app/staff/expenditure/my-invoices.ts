@@ -60,6 +60,12 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
     .bar i.stop { background: #c8473c; }
     .mi-acts { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; }
     .mi-note { margin: 0; padding: 10px 16px; font-size: 12.5px; color: #6f8487; border-top: 1px solid #dde7e8; }
+    .mi-lv > td { background: #fafcfc; }
+    .mi-po > td { font-size: 13px; }
+    .mi-muted { color: #6f8487; font-size: 12.5px; }
+    .mi-wrap { overflow-wrap: anywhere; }
+    .mi-nowrap { white-space: nowrap; }
+    .mi-showall { border: 0; padding: 0; background: none; font-size: 12.5px; font-weight: 700; color: #1f5c61; }
     .mi-gate { margin: 0; padding: 10px 16px; font-size: 13px; color: #9a5f06; background: #fdf6e9; border-bottom: 1px solid #f1e2c4; }
   `,
 })
@@ -127,6 +133,17 @@ export class MyInvoicesPage {
 
   /** Its POs per level (the level filter applies). */
   protected readonly poLevels = computed<PoLevel[]>(() => (this.po()?.levels ?? []).filter((l) => !this.level() || l.level === this.level()));
+  /** 2026-12-15: the levels whose every PO is listed (else the latest 5, newest first). */
+  protected readonly allPos = signal<Record<string, boolean>>({});
+
+  protected shownPos(l: PoLevel): PoLevel['pos'] {
+    const pos = [...l.pos].sort((a, b) => (a.poDate === b.poDate ? b.id - a.id : a.poDate < b.poDate ? 1 : -1));
+    return this.allPos()[l.level] ? pos : pos.slice(0, 5);
+  }
+
+  protected showAllPos(level: string): void {
+    this.allPos.update((o) => ({ ...o, [level]: true }));
+  }
   protected readonly rows = computed<ExpenditureRow[]>(() => this.summary()?.rows ?? []);
   protected readonly months = computed<MyMonth[]>(() => this.data()?.months ?? []);
 

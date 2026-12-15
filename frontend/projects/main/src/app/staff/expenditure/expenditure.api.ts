@@ -172,7 +172,17 @@ export interface InvoiceDetail {
 }
 
 /** isTest: ticked as a test PO by the Admin (0140): left out of the capacity and the dashboards. */
-export interface PoItem { id: number; poNumber: string; poDate: string; cases: number; isTest?: boolean }
+export interface PoItem {
+  id: number;
+  poNumber: string;
+  poDate: string;
+  cases: number;
+  isTest?: boolean;
+  /** 2026-12-15 (migration 0168): the remarks of the PO. */
+  remarks?: string | null;
+  /** 2026-12-15 (migration 0168): a PO copy (PDF) was uploaded. */
+  hasFile?: boolean;
+}
 
 export interface PoLevel {
   level: string;
@@ -193,7 +203,15 @@ export interface PoView {
   levels: PoLevel[];
   levelOptions: Option[];
   tax?: TaxDetails | null;
+  /** 2026-12-15: the Admin's "no purchase order, no allotment" rule of this portal. */
+  poRequired?: boolean;
 }
+
+/** 2026-12-15: a problem of one PO of a bulk save (its index in the save, the field). */
+export interface PoItemError { index: number; field: string; message: string }
+
+/** 2026-12-15: one PO of a bulk save (the side panel's card). */
+export interface PoBulkItem { level: string; poNumber: string; poDate: string; cases: number | null; remarks: string; reason: string; file: File | null }
 
 export interface PoChange {
   id: number;
@@ -380,8 +398,36 @@ export class ExpenditureApi {
     return this.http.post<MessageResponse>(`${BASE}/po`, req);
   }
 
-  editPo(id: number, req: { poNumber: string; poDate: string; cases: number | null; reason?: string }): Observable<MessageResponse> {
+  editPo(id: number, req: { poNumber: string; poDate: string; cases: number | null; reason?: string; remarks?: string }): Observable<MessageResponse> {
     return this.http.put<MessageResponse>(`${BASE}/po/${id}`, req);
+  }
+
+  /** 2026-12-15 (the side panel): several POs saved together, each with an optional PO copy (multipart). */
+  bulkPo(partyId: string, items: PoBulkItem[]): Observable<MessageResponse> {
+    const form = new FormData();
+    form.append('partyId', partyId);
+    items.forEach((it, i) => {
+      form.append(`items[${i}].level`, it.level);
+      form.append(`items[${i}].poNumber`, it.poNumber.trim());
+      form.append(`items[${i}].poDate`, it.poDate);
+      form.append(`items[${i}].cases`, it.cases == null ? '' : String(it.cases));
+      if (it.remarks.trim()) form.append(`items[${i}].remarks`, it.remarks.trim());
+      if (it.reason.trim()) form.append(`items[${i}].reason`, it.reason.trim());
+      if (it.file) form.append(`items[${i}].file`, it.file, it.file.name);
+    });
+    return this.http.post<MessageResponse>(`${BASE}/po/bulk`, form);
+  }
+
+  /** 2026-12-15: the PO copy (PDF). */
+  poFile(id: number, portal?: AdminPortal | null): Observable<Blob> {
+    return this.http.get(`${BASE}/po/${id}/file`, { responseType: 'blob', ...this.ctx(portal) });
+  }
+
+  /** 2026-12-15: a new PO copy for a PO on record. */
+  uploadPoFile(id: number, file: File): Observable<MessageResponse> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<MessageResponse>(`${BASE}/po/${id}/file`, form);
   }
 
   reopenPo(req: ReopenInput): Observable<MessageResponse> {

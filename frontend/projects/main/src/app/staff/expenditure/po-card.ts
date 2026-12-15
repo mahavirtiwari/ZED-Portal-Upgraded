@@ -1,208 +1,101 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { apiErrorMessage } from '@zed/shared';
+import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { AdminPortal } from '../admin-portal';
-import { STAFF_SYSTEM } from '../staff-menu';
+import { SideDrawer } from '../side-drawer';
+import { STAFF_SYSTEM, StaffRole } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
-import { ExpenditureApi, PoChange, PoItem, PoLevel, PoView, poPill, shownDate } from './expenditure.api';
+import { ExpenditureApi, PoChange, PoItem, PoItemError, PoLevel, PoState, PoView, openBlob, shownDate } from './expenditure.api';
 import { TaxDetailsCard } from './tax-details';
 import { TestRecordTick } from '../settings/test-record-tick';
 import { TextPipe, t } from '../../content/page-text';
 
-type Form =
-  | { kind: 'add'; level: string; poNumber: string; poDate: string; cases: number | null }
-  | { kind: 'edit'; level: string; id: number; poNumber: string; poDate: string; cases: number | null; reason: string }
-  | { kind: 'reopen'; level: string; mode: 'extra' | 'new'; reason: string; extraCases: number | null; poNumber: string; poDate: string; cases: number | null };
+export const MAX_PO_FILE_BYTES = 5 * 1024 * 1024;
+/** A level group shows its latest 5 POs, then "Show all N". */
+const PREVIEW = 5;
+const PO_NUMBER = /^[A-Za-z0-9][A-Za-z0-9 /\-_.()&:#]{0,99}$/;
+
+/** One card of "Add purchase orders". */
+export interface PoDraft { key: number; level: string; poNumber: string; poDate: string; cases: number | null; remarks: string; reason: string; file: File | null }
+type Field = 'level' | 'poNumber' | 'poDate' | 'cases' | 'remarks' | 'reason' | 'file';
+type Problems = Partial<Record<Field, string>>;
+
+interface EditForm { id: number; level: string; poNumber: string; poDate: string; cases: number | null; remarks: string; reason: string; file: File | null }
+interface ReopenForm { level: string; mode: 'extra' | 'new'; reason: string; extraCases: number | null; poNumber: string; poDate: string; cases: number | null }
 
 /**
- * 2026-11-18 (approved design, section 2): an agency's (consultant organisation's) purchase orders per level, on Agency Level
- * Allocation and the Consultant Organisations page: cases in the PO, used (counted since the PO), a use bar (amber from 90%,
- * red at 100%) and whether allotment is open. The master admin who created the agency adds, edits and reopens them (a reason
- * and extra cases or a new PO); the Admin sees them. "History" lists every change.
+ * 2026-12-15 (the user approved the "Purchase orders" side panel, po-panel-design.html: "Please go ahead", and "the same arrangement
+ * for other modules also"): an agency's (consultant organisation's) purchase orders in the right-hand side panel, opened from any row of
+ * Agency Level Allocation, Consultant Organisations and Expenditure (the page stays where it was). Allotment by level (cases used, the
+ * use bar: teal, amber from 90%, red when stopped, and a chip), "Add purchase orders" (several cards saved together, each with an
+ * optional PO copy and remarks; a reason for a level that already has a PO), and the POs on record grouped by level with Edit and
+ * Reopen as forms inside the panel. The master admin who created the agency changes them; everyone else reads them. History (the
+ * Admin and the master admin) lists every change. Earlier (2026-11-18) this was a card at the top of the page.
  */
 @Component({
   selector: 'zed-po-card',
-  imports: [FormsModule, TaxDetailsCard, TestRecordTick, TextPipe],
-  styleUrl: './exp-dialog.scss',
-  styles: `
-    :host { display: block; margin-bottom: 16px; }
-    .po-card { padding: 0; overflow: hidden; }
-    .po-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #dde7e8; }
-    .po-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
-    .po-head .po-acts { margin-left: auto; display: flex; gap: 8px; }
-    .bar { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: #ecf0f0; overflow: hidden; vertical-align: middle; margin-right: 6px; }
-    .bar i { display: block; height: 100%; background: #3ba3ad; }
-    .bar i.low { background: #d98a12; }
-    .bar i.stop { background: #c8473c; }
-    .po-sub { display: block; font-size: 11.5px; color: #6f8487; }
-    .po-note { margin: 0; padding: 10px 16px; font-size: 12.5px; color: #6f8487; border-top: 1px solid #dde7e8; }
-  `,
-  template: `
-    <div class="zed-card po-card">
-      <div class="po-head">
-        <span class="xd-ico" aria-hidden="true">PO</span>
-        <h3>{{ '{party} · purchase orders' | t: 'staff.expenditure.po.title' : { party: view()?.partyName ?? partyName() } }}</h3>
-        <div class="po-acts">
-          <button type="button" class="btn btn-default btn-sm" (click)="openHistory()">{{ 'History' | t: 'staff.expenditure.po.historyButton' }}</button>
-          <button type="button" class="btn btn-default btn-sm" [disabled]="!view()?.levels?.length" (click)="export()">{{ 'Export' | t: 'staff.expenditure.po.exportButton' }}</button>
-          @if (view()?.canEdit) { <button type="button" class="btn btn-primary btn-sm" (click)="startAdd()">{{ '+ Add PO' | t: 'staff.expenditure.po.addButton' }}</button> }
-        </div>
-      </div>
-      @if (error()) { <div class="alert alert-danger m-3" role="alert">{{ error() }}</div> }
-      @if (view()?.tax?.available) {
-        <!-- 2026-11-18: the agency's one-time GSTIN and PAN, read-only. -->
-        <div class="px-3 pt-3"><zed-tax-details [tax]="view()!.tax" [partyId]="partyId()" [portal]="portal()" [compact]="true" /></div>
-      }
-      <div class="table-responsive">
-        <table class="table table-zed mb-0">
-          <thead><tr><th>{{ 'Level' | t: 'staff.expenditure.po.column.level' }}</th><th>{{ 'PO number' | t: 'staff.expenditure.po.column.number' }}</th><th>{{ 'PO date' | t: 'staff.expenditure.po.column.date' }}</th><th class="num">{{ 'Cases in PO' | t: 'staff.expenditure.po.column.cases' }}</th><th class="num">{{ 'Used' | t: 'staff.expenditure.po.column.used' }}</th><th>{{ 'Use' | t: 'staff.expenditure.po.column.use' }}</th><th>{{ 'Allotment' | t: 'staff.expenditure.po.column.allotment' }}</th><th></th></tr></thead>
-          <tbody>
-            @for (l of view()?.levels ?? []; track l.level) {
-              @let pp = pill(l);
-              <tr>
-                <td>{{ l.name }}</td>
-                <td>@for (p of l.pos; track p.id) {
-                  <span class="d-block">{{ p.poNumber }}@if (p.isTest) { <span class="chip is-bad ms-1" [attr.data-test-po]="p.id">{{ 'Test PO' | t: 'staff.expenditure.po.testChip' }}</span> }</span>
-                  <!-- 2026-12-05 (Data health): the Admin's test PO tick (the tick hides itself for other logins). 2026-12-13: Consultancy POs too. -->
-                  <zed-test-record-tick kind="po" [id]="p.id" [portal]="consultancy ? 'consultancy' : 'main'" [value]="p.isTest ?? false" [compact]="true" (changed)="testChanged(p, $event)" />
-                }</td>
-                <td>@for (p of l.pos; track p.id) { <span class="d-block">{{ date(p.poDate) }}</span> }</td>
-                <td class="num">{{ l.cases }}</td>
-                <td class="num">{{ l.used }}@if (l.inProgress) { <span class="po-sub">{{ '+{count} in progress' | t: 'staff.expenditure.po.inProgressText' : { count: l.inProgress } }}</span> }</td>
-                <td><span class="bar" aria-hidden="true"><i [class.low]="l.state === 'Low'" [class.stop]="l.state === 'Stopped'" [style.width.%]="l.percent"></i></span>{{ l.percent }}%</td>
-                <td><span class="status-badge" [class]="pp.tone">{{ pp.text }}</span></td>
-                <td class="num">
-                  @if (view()?.canEdit) {
-                    @if (l.state === 'Stopped' || l.state === 'Low') {
-                      <button type="button" class="btn btn-outline-primary btn-sm" (click)="startReopen(l)">{{ 'Reopen' | t: 'staff.expenditure.po.reopenButton' }}</button>
-                    }
-                    <button type="button" class="btn btn-default btn-sm ms-1" (click)="startEdit(l, l.pos[l.pos.length - 1])">{{ 'Edit' | t: 'staff.expenditure.po.editButton' }}</button>
-                  }
-                </td>
-              </tr>
-            } @empty {
-              <tr><td colspan="8"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.expenditure.po.loadingText') : ('No purchase order yet: allotment has no limit until one is added.' | t: 'staff.expenditure.po.empty') }}</div></td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (consultancy) {
-        <!-- 2026-11-21 (UI audit): handholding words on the Consultancy portal. -->
-        <p class="po-note">{{ 'When the cases in a PO are used up (handholding completed, rejected after a milestone, or in progress), allotment of consultancy to this {word} for that level stops and says why. Reopen asks for a reason and either extra cases (a PO amendment) or a new PO; it is kept in the history.' | t: 'staff.expenditure.po.consultancy.note' : { word: word() } }}</p>
-      } @else {
-        <p class="po-note">{{ 'When the cases in a PO are used up (completed, rejected after assessment, or in progress), allotment to this {word} for that level stops and says why. Reopen asks for a reason and either extra cases (a PO amendment) or a new PO; it is kept in the history.' | t: 'staff.expenditure.po.note' : { word: word() } }}</p>
-      }
-    </div>
-
-    @if (form(); as f) {
-      <div class="xd-back" (click)="form.set(null)"></div>
-      <form class="xd" role="dialog" aria-modal="true" aria-labelledby="po-title" novalidate (ngSubmit)="save()">
-        <div class="xd-head">
-          <span class="xd-ico" aria-hidden="true">PO</span>
-          <div><h3 id="po-title">{{ f.kind === 'add' ? ('Add purchase order' | t: 'staff.expenditure.po.form.addTitle') : f.kind === 'edit' ? ('Edit purchase order' | t: 'staff.expenditure.po.form.editTitle') : ('Reopen allotment' | t: 'staff.expenditure.po.form.reopenTitle') }}</h3>
-            <small>{{ view()?.partyName }}</small></div>
-          <button type="button" class="xd-x" [attr.aria-label]="'Close' | t: 'staff.expenditure.po.closeAria'" (click)="form.set(null)">×</button>
-        </div>
-        <div class="xd-body">
-          @if (formError()) { <div class="alert alert-danger xd-err" role="alert" tabindex="-1" #poError>{{ formError() }}</div> }
-          @if (f.kind === 'add') {
-            <label class="xd-field"><span>{{ 'Level' | t: 'staff.expenditure.po.form.levelLabel' }}</span>
-              <select class="form-select" name="level" [(ngModel)]="f.level">
-                @for (o of view()?.levelOptions ?? []; track o.code) { <option [value]="o.code">{{ o.name }}</option> }
-              </select></label>
-          } @else {
-            <p><b>{{ levelName(f.level) }}</b></p>
-          }
-          @if (f.kind === 'reopen') {
-            <label class="xd-field"><span>{{ 'Reason' | t: 'staff.expenditure.po.form.reasonLabel' }}</span><textarea class="form-control" rows="2" maxlength="1000" name="reason" [(ngModel)]="f.reason" [class.is-invalid]="bad('reason')"></textarea></label>
-            <div class="xd-field" role="radiogroup" [attr.aria-label]="'How to reopen' | t: 'staff.expenditure.po.form.modeAria'">
-              <label class="me-3"><input type="radio" name="mode" value="extra" [(ngModel)]="f.mode" /> {{ 'Extra cases (PO amendment)' | t: 'staff.expenditure.po.form.modeExtra' }}</label>
-              <label><input type="radio" name="mode" value="new" [(ngModel)]="f.mode" /> {{ 'A new PO' | t: 'staff.expenditure.po.form.modeNew' }}</label>
-            </div>
-            @if (f.mode === 'extra') {
-              <label class="xd-field"><span>{{ 'Extra cases' | t: 'staff.expenditure.po.form.extraLabel' }}</span><input type="number" min="1" class="form-control" name="extra" [(ngModel)]="f.extraCases" [class.is-invalid]="bad('extra')" /></label>
-            }
-          }
-          @if (f.kind !== 'reopen' || f.mode === 'new') {
-            <label class="xd-field"><span>{{ 'PO number' | t: 'staff.expenditure.po.form.numberLabel' }}</span><input class="form-control" maxlength="100" name="poNumber" [(ngModel)]="f.poNumber" [class.is-invalid]="bad('poNumber')" /></label>
-            <label class="xd-field"><span>{{ 'PO date' | t: 'staff.expenditure.po.form.dateLabel' }}</span><input type="date" class="form-control" name="poDate" [(ngModel)]="f.poDate" [class.is-invalid]="bad('poDate')" /></label>
-            <label class="xd-field"><span>{{ 'Cases in PO' | t: 'staff.expenditure.po.form.casesLabel' }}</span><input type="number" min="1" class="form-control" name="cases" [(ngModel)]="f.cases" [class.is-invalid]="bad('cases')" /></label>
-          }
-          @if (f.kind === 'edit') {
-            <label class="xd-field"><span>{{ 'Reason (optional)' | t: 'staff.expenditure.po.form.reasonOptionalLabel' }}</span><input class="form-control" maxlength="1000" name="reason" [(ngModel)]="f.reason" /></label>
-          }
-        </div>
-        <div class="xd-foot">
-          <button type="button" class="btn btn-default" (click)="form.set(null)">{{ 'Cancel' | t: 'staff.expenditure.po.form.cancelButton' }}</button>
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ f.kind === 'reopen' ? ('Reopen' | t: 'staff.expenditure.po.form.reopenButton') : ('Save' | t: 'staff.expenditure.po.form.saveButton') }}</button>
-        </div>
-      </form>
-    }
-
-    @if (history(); as h) {
-      <div class="xd-back" (click)="history.set(null)"></div>
-      <div class="xd" role="dialog" aria-modal="true" aria-labelledby="poh-title">
-        <div class="xd-head"><span class="xd-ico" aria-hidden="true">⟲</span>
-          <div><h3 id="poh-title">{{ 'Purchase order history' | t: 'staff.expenditure.po.history.title' }}</h3><small>{{ view()?.partyName }}</small></div>
-          <button type="button" class="xd-x" [attr.aria-label]="'Close' | t: 'staff.expenditure.po.closeAria'" (click)="history.set(null)">×</button></div>
-        <div class="xd-body">
-          <table class="table table-zed">
-            <thead><tr><th>{{ 'When' | t: 'staff.expenditure.po.history.column.when' }}</th><th>{{ 'Level' | t: 'staff.expenditure.po.history.column.level' }}</th><th>{{ 'Change' | t: 'staff.expenditure.po.history.column.change' }}</th><th class="num">{{ 'Cases' | t: 'staff.expenditure.po.history.column.cases' }}</th><th>{{ 'By' | t: 'staff.expenditure.po.history.column.by' }}</th></tr></thead>
-            <tbody>
-              @for (c of h; track c.id) {
-                <tr><td>{{ date(c.on) }}</td><td>{{ c.levelName }}</td>
-                  <td>{{ changeText(c) }}@if (c.reason) { <span class="po-sub">{{ 'Reason: {reason}' | t: 'staff.expenditure.po.history.reasonText' : { reason: c.reason } }}</span> }@if (c.details) { <span class="po-sub">{{ c.details }}</span> }</td>
-                  <td class="num">{{ c.casesBefore ?? '—' }} → {{ c.casesAfter ?? '—' }}</td><td>{{ c.by || '—' }}</td></tr>
-              } @empty { <tr><td colspan="5"><div class="no-data">{{ 'No change yet.' | t: 'staff.expenditure.po.history.empty' }}</div></td></tr> }
-            </tbody>
-          </table>
-        </div>
-        <div class="xd-foot"><button type="button" class="btn btn-default" (click)="history.set(null)">{{ 'Close' | t: 'staff.expenditure.po.history.closeButton' }}</button></div>
-      </div>
-    }
-  `,
+  imports: [FormsModule, SideDrawer, TaxDetailsCard, TestRecordTick, TextPipe],
+  templateUrl: './po-card.html',
+  styleUrls: ['./po-card.scss', './po-card-form.scss'],
 })
 export class PoCard {
   private readonly api = inject(ExpenditureApi);
   private readonly excel = inject(TableExport);
   private readonly toast = inject(ToastService);
+  private readonly user = inject(AuthService).currentUser;
+  private readonly system = inject(STAFF_SYSTEM);
 
   readonly partyId = input.required<string>();
   readonly partyName = input('');
   /** The Admin on main reading a consultant organisation's POs (Consultancy portal). */
   readonly portal = input<AdminPortal | null>(null);
-  /** "agency" or "organisation" (the note's wording). */
+  /** "agency" or "organisation" (the wording). */
   readonly word = input('agency');
+  /** The panel was closed (× , the backdrop, Cancel or Close). */
+  readonly closed = output<void>();
+
   /** 2026-11-21: the Consultancy build (or the Admin reading a consultant organisation's POs from main). */
   protected get consultancy(): boolean {
     return this.system === 'consultancy' || this.portal() === 'consultancy';
   }
-  private readonly system = inject(STAFF_SYSTEM);
 
   protected readonly view = signal<PoView | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
-  protected readonly form = signal<Form | null>(null);
-  protected readonly formError = signal('');
-  protected readonly busy = signal(false);
+  protected readonly tab = signal<'add' | 'history'>('add');
   protected readonly history = signal<PoChange[] | null>(null);
+  /** History is the Admin's and the master admin's (the server refuses others). */
+  protected readonly showsHistory = computed(() => ([StaffRole.Admin, StaffRole.MasterAdmin] as number[]).includes(this.user()?.roleId ?? 0));
   protected readonly date = shownDate;
+
+  protected readonly drafts = signal<PoDraft[]>([]);
+  /** After the first Save every card's problems show; before it only a PO number already used. */
+  protected readonly checked = signal(false);
+  /** The server's problems per card key (cleared field by field as the user changes it). */
+  protected readonly serverErrors = signal<Record<number, Problems>>({});
+  protected readonly saveError = signal('');
+  protected readonly busy = signal(false);
+  private nextKey = 1;
+
+  protected readonly editing = signal<EditForm | null>(null);
+  protected readonly reopening = signal<ReopenForm | null>(null);
+  protected readonly formError = signal('');
+  protected readonly badField = signal('');
 
   constructor() {
     effect(() => {
       const id = this.partyId();
-      untracked(() => void this.load(id));
+      untracked(() => {
+        this.reset();
+        void this.load(id);
+      });
     });
   }
 
-  /** The test PO tick changed: the chip follows (allotment and the counts are the server's). */
-  protected testChanged(p: PoItem, isTest: boolean): void {
-    const v = this.view();
-    if (!v) return;
-    this.view.set({ ...v, levels: v.levels.map((l) => ({ ...l, pos: l.pos.map((x) => (x.id === p.id ? { ...x, isTest } : x)) })) });
-  }
+  // ------------------------------------------------------------------ loading
 
   async load(id = this.partyId()): Promise<void> {
     this.loading.set(true);
@@ -215,108 +108,414 @@ export class PoCard {
     } finally {
       this.loading.set(false);
     }
+    // The first card's level: the first level without a PO, once the levels are known.
+    const d = this.drafts();
+    if (d.length === 1 && !d[0].level && !d[0].poNumber && !d[0].poDate && d[0].cases == null && !d[0].file) {
+      this.drafts.set([]);
+      this.drafts.set([this.blank()]);
+    }
+    if (this.showsHistory()) await this.loadHistory(id);
   }
 
-  protected pill(l: PoLevel) {
-    return poPill(l.state, l.left);
+  private async loadHistory(id = this.partyId()): Promise<void> {
+    try {
+      this.history.set(await firstValueFrom(this.api.poHistory(id, this.portal())));
+    } catch (e) {
+      this.history.set(null);
+      if (this.tab() === 'history') this.toast.error(t('staff.expenditure.po.toast.historyFailed', 'History could not be loaded'), apiErrorMessage(e));
+    }
+  }
+
+  private reset(): void {
+    this.tab.set('add');
+    this.history.set(null);
+    this.drafts.set([this.blank()]);
+    this.checked.set(false);
+    this.serverErrors.set({});
+    this.saveError.set('');
+    this.editing.set(null);
+    this.reopening.set(null);
+    this.search.set('');
+    this.levelFilter.set('');
+    this.sort.set('new');
+    this.showAll.set({});
+    this.openOverride.set({});
+  }
+
+  // ------------------------------------------------------------------ allotment by level
+
+  /** Every level of the portal, with its PO figures (a level without a PO: "No PO"). */
+  protected readonly levelCards = computed(() => {
+    const v = this.view();
+    if (!v) return [];
+    return v.levelOptions.map((o) => ({ code: o.code, name: o.name, level: v.levels.find((l) => l.level === o.code) ?? null }));
+  });
+
+  protected state(l: PoLevel | null): PoState {
+    return l?.state ?? 'NoPo';
+  }
+
+  protected chipText(state: PoState): string {
+    switch (state) {
+      case 'Open': return t('staff.expenditure.po.panel.chip.open', 'Open');
+      case 'Low': return t('staff.expenditure.po.panel.chip.low', 'Low');
+      case 'Stopped': return t('staff.expenditure.po.panel.chip.stopped', 'Stopped');
+      default: return t('staff.expenditure.po.panel.chip.noPo', 'No PO');
+    }
+  }
+
+  protected tone(state: PoState): string {
+    return state === 'Open' ? 'is-good' : state === 'Low' ? 'is-warn' : state === 'Stopped' ? 'is-bad' : 'is-grey';
+  }
+
+  protected levelNote(l: PoLevel | null): string {
+    if (!l || l.state === 'NoPo')
+      return this.view()?.poRequired
+        ? t('staff.expenditure.po.panel.note.noPoRequired', 'Not allotted until a PO is added')
+        : t('staff.expenditure.po.panel.note.noPo', 'No limit until a PO is added');
+    if (l.state === 'Stopped')
+      return this.view()?.canEdit ? t('staff.expenditure.po.panel.note.stopped', 'Reopen to allot more') : t('staff.expenditure.po.panel.note.stoppedReadOnly', 'Allotment stopped');
+    return l.inProgress
+      ? t('staff.expenditure.po.panel.note.leftInProgress', '{left} left · {count} in progress', { left: l.left, count: l.inProgress })
+      : t('staff.expenditure.po.panel.note.left', '{left} left', { left: l.left });
+  }
+
+  /** The group's chip: "Open · 38 left". */
+  protected groupChip(l: PoLevel): string {
+    return t('staff.expenditure.po.panel.groupChip', '{state} · {left} left', { state: this.chipText(l.state), left: l.left });
+  }
+
+  protected readonly poCount = computed(() => (this.view()?.levels ?? []).reduce((n, l) => n + l.pos.length, 0));
+
+  // ------------------------------------------------------------------ on record with many POs: search, level chips, sort, show all
+
+  /** 2026-12-15 (the user: "If there will be lot of POs ... everything will be aligned, filters will be there"). */
+  protected readonly search = signal('');
+  protected readonly levelFilter = signal('');
+  protected readonly sort = signal<'new' | 'old'>('new');
+  /** Levels whose every PO is shown (else the latest {@link PREVIEW}). */
+  protected readonly showAll = signal<Record<string, boolean>>({});
+  /** Levels opened or closed by the user (else open with fewer than 6 POs or a search match). */
+  protected readonly openOverride = signal<Record<string, boolean>>({});
+  protected readonly preview = PREVIEW;
+
+  /** "All · Bronze 12 · Silver 3": the levels with POs and their counts. */
+  protected readonly levelChips = computed(() => (this.view()?.levels ?? []).filter((l) => l.pos.length).map((l) => ({ code: l.level, name: l.name, count: l.pos.length })));
+
+  /** The groups of "On record": the level's POs matching the search, sorted, with whether the group is open. */
+  protected readonly groups = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const newest = this.sort() === 'new';
+    const open = this.openOverride();
+    return (this.view()?.levels ?? [])
+      .filter((l) => !this.levelFilter() || l.level === this.levelFilter())
+      .map((l) => {
+        const pos = l.pos
+          .filter((p) => !q || p.poNumber.toLowerCase().includes(q) || (p.remarks ?? '').toLowerCase().includes(q))
+          .sort((a, b) => (a.poDate === b.poDate ? a.id - b.id : a.poDate < b.poDate ? -1 : 1) * (newest ? -1 : 1));
+        return { level: l, pos, open: open[l.level] ?? (l.pos.length < PREVIEW + 1 || (!!q && pos.length > 0)) };
+      })
+      .filter((g) => !q || g.pos.length > 0);
+  });
+
+  protected shown(g: { level: PoLevel; pos: PoItem[] }): PoItem[] {
+    return this.showAll()[g.level.level] ? g.pos : g.pos.slice(0, PREVIEW);
+  }
+
+  protected toggleGroup(level: string, open: boolean): void {
+    this.openOverride.update((o) => ({ ...o, [level]: !open }));
+  }
+
+  protected showAllOf(level: string): void {
+    this.showAll.update((o) => ({ ...o, [level]: true }));
+  }
+
+  protected setSearch(q: string): void {
+    this.search.set(q);
+    // A new search: the groups open by their matches again.
+    this.openOverride.set({});
+  }
+
+  // ------------------------------------------------------------------ add purchase orders (cards)
+
+  private blank(): PoDraft {
+    const v = this.view();
+    const used = new Set([...(v?.levels ?? []).filter((l) => l.pos.length).map((l) => l.level), ...this.drafts().map((d) => d.level)]);
+    const level = v?.levelOptions.find((o) => !used.has(o.code))?.code ?? '';
+    return { key: this.nextKey++, level, poNumber: '', poDate: '', cases: null, remarks: '', reason: '', file: null };
+  }
+
+  protected addAnother(): void {
+    this.drafts.update((d) => [...d, this.blank()]);
+  }
+
+  protected remove(d: PoDraft): void {
+    this.drafts.update((list) => list.filter((x) => x.key !== d.key));
+    this.serverErrors.update((e) => {
+      const { [d.key]: _, ...rest } = e;
+      return rest;
+    });
   }
 
   protected levelName(code: string): string {
     return this.view()?.levelOptions.find((o) => o.code === code)?.name ?? code;
   }
 
-  protected startAdd(): void {
-    const used = new Set((this.view()?.levels ?? []).map((l) => l.level));
-    const first = this.view()?.levelOptions.find((o) => !used.has(o.code))?.code ?? this.view()?.levelOptions[0]?.code ?? '';
-    this.formError.set('');
-    this.badField.set('');
-    this.form.set({ kind: 'add', level: first, poNumber: '', poDate: '', cases: null });
+  /** A reason is asked when the level already has a PO, or an earlier card of this save is for it. */
+  protected needsReason(d: PoDraft, index: number): boolean {
+    if (!d.level) return false;
+    if (this.view()?.levels.some((l) => l.level === d.level && l.pos.length)) return true;
+    return this.drafts().slice(0, index).some((x) => x.level === d.level);
   }
 
-  protected startEdit(l: PoLevel, p: PoItem): void {
-    this.formError.set('');
-    this.badField.set('');
-    this.form.set({ kind: 'edit', level: l.level, id: p.id, poNumber: p.poNumber, poDate: p.poDate, cases: p.cases, reason: '' });
+  /** The PO number is already one of this agency's POs, or of an earlier card of this save. */
+  private usedNumber(d: PoDraft, index: number): string | null {
+    const n = d.poNumber.trim().toLowerCase();
+    if (!n) return null;
+    for (const l of this.view()?.levels ?? [])
+      for (const p of l.pos)
+        if (p.poNumber.trim().toLowerCase() === n)
+          return t('staff.expenditure.po.panel.check.numberUsed', 'Already used for this {word} ({level}, {date}).', { word: this.word(), level: l.name, date: shownDate(p.poDate) });
+    const first = this.drafts().slice(0, index).findIndex((x) => x.poNumber.trim().toLowerCase() === n);
+    return first >= 0 ? t('staff.expenditure.po.panel.check.numberRepeated', 'The same PO number is on purchase order {n} of this save.', { n: first + 1 }) : null;
   }
 
-  protected startReopen(l: PoLevel): void {
-    this.formError.set('');
-    this.badField.set('');
-    this.form.set({ kind: 'reopen', level: l.level, mode: 'extra', reason: '', extraCases: null, poNumber: '', poDate: '', cases: null });
+  /** The card's problems found in the browser (the server's rules, PurchaseOrdersController.Bulk). */
+  protected problems(d: PoDraft, index: number): Problems {
+    const p: Problems = {};
+    if (!d.level) p.level = t('staff.expenditure.po.check.level', 'Please choose a level.');
+    if (!PO_NUMBER.test(d.poNumber.trim()))
+      p.poNumber = t('staff.expenditure.po.check.number', 'Please enter the PO number (letters, digits and / - _ . only, up to 100 characters).');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(d.poDate) ? new Date(d.poDate + 'T00:00:00') : null;
+    if (!date || isNaN(date.getTime()) || date.getFullYear() < 2000) p.poDate = t('staff.expenditure.po.check.date', 'Please enter the PO date.');
+    else if (date > new Date()) p.poDate = t('staff.expenditure.po.panel.check.future', 'The PO date cannot be in the future.');
+    if (!(Number.isInteger(d.cases) && (d.cases ?? 0) >= 1 && (d.cases ?? 0) <= 1_000_000))
+      p.cases = t('staff.expenditure.po.check.cases', 'Please enter the cases in the PO (1 to 10,00,000).');
+    if (d.remarks.trim().length > 500) p.remarks = t('staff.expenditure.po.panel.check.remarks', 'The remarks can be up to 500 characters.');
+    if (this.needsReason(d, index) && !d.reason.trim())
+      p.reason = t('staff.expenditure.po.panel.check.reason', '{level} already has a purchase order: please enter the reason for the new one.', { level: this.levelName(d.level) });
+    if (d.file && !this.pdfOk(d.file)) p.file = this.fileProblem(d.file);
+    return p;
   }
 
-  /** 2026-11-21 (UI audit): the field the browser's check found wrong (outlined in red). */
-  protected readonly badField = signal('');
-  protected bad(field: string): boolean {
-    return this.badField() === field;
-  }
-
-  /**
-   * The server's rules checked in the browser before posting (PurchaseOrders.Check / Reopen): the first problem is shown at
-   * the top of the form and scrolled into view, its field outlined. Null when the form can be sent.
-   */
-  protected check(f: Form): { field: string; message: string } | null {
-    const needsPo = f.kind !== 'reopen' || f.mode === 'new';
-    if (f.kind === 'add' && !f.level) return { field: 'level', message: t('staff.expenditure.po.check.level', 'Please choose a level.') };
-    if (f.kind === 'reopen' && !f.reason.trim()) return { field: 'reason', message: t('staff.expenditure.po.check.reason', 'Please enter the reason for reopening.') };
-    if (f.kind === 'reopen' && f.mode === 'extra' && !(Number.isInteger(f.extraCases) && (f.extraCases ?? 0) >= 1 && (f.extraCases ?? 0) <= 1_000_000))
-      return { field: 'extra', message: t('staff.expenditure.po.check.extra', 'Please enter the extra cases (1 to 10,00,000).') };
-    if (needsPo) {
-      if (!/^[A-Za-z0-9][A-Za-z0-9 /\-_.()&:#]{0,99}$/.test(f.poNumber.trim()))
-        return { field: 'poNumber', message: t('staff.expenditure.po.check.number', 'Please enter the PO number (letters, digits and / - _ . only, up to 100 characters).') };
-      const d = /^\d{4}-\d{2}-\d{2}$/.test(f.poDate) ? new Date(f.poDate + 'T00:00:00') : null;
-      const latest = new Date();
-      latest.setFullYear(latest.getFullYear() + 1);
-      if (!d || isNaN(d.getTime()) || d.getFullYear() < 2000 || d > latest)
-        return { field: 'poDate', message: t('staff.expenditure.po.check.date', 'Please enter the PO date.') };
-      if (!(Number.isInteger(f.cases) && (f.cases ?? 0) >= 1 && (f.cases ?? 0) <= 1_000_000))
-        return { field: 'cases', message: t('staff.expenditure.po.check.cases', 'Please enter the cases in the PO (1 to 10,00,000).') };
+  /** What a field shows: the server's problem, a PO number already used (always), the rest after the first Save. */
+  protected problem(d: PoDraft, index: number, field: Field): string {
+    const server = this.serverErrors()[d.key]?.[field];
+    if (server) return server;
+    if (field === 'poNumber') {
+      const used = this.usedNumber(d, index);
+      if (used) return used;
     }
-    return null;
+    if (field === 'file' && d.file && !this.pdfOk(d.file)) return this.fileProblem(d.file);
+    return this.checked() ? (this.problems(d, index)[field] ?? '') : '';
+  }
+
+  /** The user changed a field: the server's problem of it is gone. */
+  protected changed(d: PoDraft, field: Field): void {
+    const e = this.serverErrors()[d.key];
+    if (!e?.[field]) return;
+    const { [field]: _, ...rest } = e;
+    this.serverErrors.update((all) => ({ ...all, [d.key]: rest }));
+  }
+
+  private pdfOk(f: File): boolean {
+    return /\.pdf$/i.test(f.name) && f.size > 0 && f.size <= MAX_PO_FILE_BYTES;
+  }
+
+  private fileProblem(f: File): string {
+    return f.size > MAX_PO_FILE_BYTES
+      ? t('staff.expenditure.po.panel.check.fileSize', 'The PO copy is larger than 5 MB.')
+      : t('staff.expenditure.po.panel.check.fileType', 'Please choose the PO copy as a PDF.');
+  }
+
+  protected pickFile(d: PoDraft, ev: Event): void {
+    const el = ev.target as HTMLInputElement;
+    const file = el.files?.[0] ?? null;
+    el.value = '';
+    if (!file) return;
+    d.file = file;
+    this.drafts.update((list) => [...list]);
+    this.changed(d, 'file');
+  }
+
+  protected dropFile(d: PoDraft): void {
+    d.file = null;
+    this.drafts.update((list) => [...list]);
+    this.changed(d, 'file');
+  }
+
+  protected size(bytes: number): string {
+    return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  /** "Cases added: 55 (ZED-X 25 · Silver 30)". */
+  protected totalCases(): number {
+    return this.drafts().reduce((n, d) => n + (Number.isInteger(d.cases) && (d.cases ?? 0) > 0 ? d.cases! : 0), 0);
+  }
+
+  protected breakdown(): string {
+    return this.drafts().filter((d) => d.level && (d.cases ?? 0) > 0).map((d) => `${this.levelName(d.level)} ${d.cases}`).join(' · ');
+  }
+
+  protected saveLabel(): string {
+    const n = this.drafts().length;
+    return n === 1 ? t('staff.expenditure.po.panel.saveOne', 'Save 1 purchase order') : t('staff.expenditure.po.panel.saveMany', 'Save {count} purchase orders', { count: n });
   }
 
   protected async save(): Promise<void> {
-    const f = this.form();
-    if (!f) return;
-    const problem = this.check(f);
-    this.badField.set(problem?.field ?? '');
-    if (problem) {
-      this.formError.set(problem.message);
-      // The message is at the top of the form: bring it into view.
-      setTimeout(() => document.querySelector<HTMLElement>('.xd .xd-err')?.scrollIntoView?.({ block: 'nearest' }));
+    const drafts = this.drafts();
+    if (!drafts.length || this.busy()) return;
+    this.checked.set(true);
+    this.saveError.set('');
+    const bad = drafts.some((d, i) => Object.keys(this.problems(d, i)).length > 0 || !!this.usedNumber(d, i));
+    if (bad) {
+      this.saveError.set(t('staff.expenditure.po.panel.fixCards', 'Please correct the purchase orders marked below.'));
+      this.scrollToProblem();
       return;
     }
-    const partyId = this.partyId();
     this.busy.set(true);
-    this.formError.set('');
     try {
-      const r = await firstValueFrom(
-        f.kind === 'add'
-          ? this.api.addPo({ partyId, level: f.level, poNumber: f.poNumber, poDate: f.poDate, cases: f.cases })
-          : f.kind === 'edit'
-            ? this.api.editPo(f.id, { poNumber: f.poNumber, poDate: f.poDate, cases: f.cases, reason: f.reason })
-            : this.api.reopenPo(f.mode === 'extra'
-              ? { partyId, level: f.level, reason: f.reason, extraCases: f.extraCases }
-              : { partyId, level: f.level, reason: f.reason, poNumber: f.poNumber, poDate: f.poDate, cases: f.cases }),
-      );
+      const r = await firstValueFrom(this.api.bulkPo(this.partyId(), drafts.map((d, i) => ({
+        level: d.level, poNumber: d.poNumber, poDate: d.poDate, cases: d.cases, remarks: d.remarks, reason: this.needsReason(d, i) ? d.reason : '', file: d.file,
+      }))));
       this.toast.success(r.message);
-      this.form.set(null);
+      this.checked.set(false);
+      this.serverErrors.set({});
+      this.drafts.set([]);
       await this.load();
+      this.drafts.set([this.blank()]);
     } catch (e) {
-      this.formError.set(apiErrorMessage(e));
-      setTimeout(() => document.querySelector<HTMLElement>('.xd .xd-err')?.scrollIntoView?.({ block: 'nearest' }));
+      const errors = e instanceof HttpErrorResponse ? (e.error as { errors?: PoItemError[] } | null)?.errors : undefined;
+      if (Array.isArray(errors) && errors.length) {
+        const map: Record<number, Problems> = {};
+        for (const x of errors) {
+          const d = drafts[x.index];
+          if (d) map[d.key] = { ...map[d.key], [x.field as Field]: x.message };
+        }
+        this.serverErrors.set(map);
+        this.saveError.set(t('staff.expenditure.po.panel.fixCards', 'Please correct the purchase orders marked below.'));
+      } else {
+        this.saveError.set(apiErrorMessage(e));
+      }
+      this.scrollToProblem();
     } finally {
       this.busy.set(false);
     }
   }
 
-  protected async openHistory(): Promise<void> {
+  /** After a refused Save: the first card with a problem (else the message) is brought into view. */
+  private scrollToProblem(): void {
+    setTimeout(() => {
+      const panel = document.querySelector<HTMLElement>('[data-drawer="po-panel"]');
+      const card = panel?.querySelector<HTMLElement>('.po-ferr')?.closest<HTMLElement>('.po-draft') ?? panel?.querySelector<HTMLElement>('.po-err');
+      card?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    });
+  }
+
+  // ------------------------------------------------------------------ on record: edit, reopen, PO copy, test tick
+
+  protected startEdit(l: PoLevel, p: PoItem): void {
+    this.reopening.set(null);
+    this.formError.set('');
+    this.badField.set('');
+    this.editing.set({ id: p.id, level: l.level, poNumber: p.poNumber, poDate: p.poDate, cases: p.cases, remarks: p.remarks ?? '', reason: '', file: null });
+  }
+
+  protected startReopen(l: PoLevel): void {
+    this.editing.set(null);
+    this.formError.set('');
+    this.badField.set('');
+    this.reopening.set({ level: l.level, mode: 'extra', reason: '', extraCases: null, poNumber: '', poDate: '', cases: null });
+  }
+
+  protected cancelForm(): void {
+    this.editing.set(null);
+    this.reopening.set(null);
+  }
+
+  protected pickEditFile(f: EditForm, ev: Event): void {
+    const el = ev.target as HTMLInputElement;
+    const file = el.files?.[0] ?? null;
+    el.value = '';
+    if (!file) return;
+    this.editing.set({ ...f, file });
+  }
+
+  protected bad(field: string): boolean {
+    return this.badField() === field;
+  }
+
+  /** The Edit / Reopen form checked as the server does (PurchaseOrders.Check / Reopen); the first problem, or null. */
+  protected checkForm(): { field: string; message: string } | null {
+    const e = this.editing();
+    const r = this.reopening();
+    if (r && !r.reason.trim()) return { field: 'reason', message: t('staff.expenditure.po.check.reason', 'Please enter the reason for reopening.') };
+    if (r && r.mode === 'extra' && !(Number.isInteger(r.extraCases) && (r.extraCases ?? 0) >= 1 && (r.extraCases ?? 0) <= 1_000_000))
+      return { field: 'extra', message: t('staff.expenditure.po.check.extra', 'Please enter the extra cases (1 to 10,00,000).') };
+    const f = e ?? (r?.mode === 'new' ? r : null);
+    if (f) {
+      if (!PO_NUMBER.test(f.poNumber.trim()))
+        return { field: 'poNumber', message: t('staff.expenditure.po.check.number', 'Please enter the PO number (letters, digits and / - _ . only, up to 100 characters).') };
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(f.poDate) ? new Date(f.poDate + 'T00:00:00') : null;
+      const latest = new Date();
+      latest.setFullYear(latest.getFullYear() + 1);
+      if (!d || isNaN(d.getTime()) || d.getFullYear() < 2000 || d > latest) return { field: 'poDate', message: t('staff.expenditure.po.check.date', 'Please enter the PO date.') };
+      if (!(Number.isInteger(f.cases) && (f.cases ?? 0) >= 1 && (f.cases ?? 0) <= 1_000_000))
+        return { field: 'cases', message: t('staff.expenditure.po.check.cases', 'Please enter the cases in the PO (1 to 10,00,000).') };
+    }
+    if (e && e.remarks.trim().length > 500) return { field: 'remarks', message: t('staff.expenditure.po.panel.check.remarks', 'The remarks can be up to 500 characters.') };
+    if (e?.file && !this.pdfOk(e.file)) return { field: 'file', message: this.fileProblem(e.file) };
+    return null;
+  }
+
+  protected async saveForm(): Promise<void> {
+    const problem = this.checkForm();
+    this.badField.set(problem?.field ?? '');
+    if (problem) {
+      this.formError.set(problem.message);
+      return;
+    }
+    const e = this.editing();
+    const r = this.reopening();
+    const partyId = this.partyId();
+    this.busy.set(true);
+    this.formError.set('');
     try {
-      this.history.set(await firstValueFrom(this.api.poHistory(this.partyId(), this.portal())));
-    } catch (e) {
-      this.toast.error(t('staff.expenditure.po.toast.historyFailed', 'History could not be loaded'), apiErrorMessage(e));
+      let message = '';
+      if (e) {
+        message = (await firstValueFrom(this.api.editPo(e.id, { poNumber: e.poNumber, poDate: e.poDate, cases: e.cases, reason: e.reason, remarks: e.remarks }))).message;
+        if (e.file) message = (await firstValueFrom(this.api.uploadPoFile(e.id, e.file))).message;
+      } else if (r) {
+        message = (await firstValueFrom(this.api.reopenPo(r.mode === 'extra'
+          ? { partyId, level: r.level, reason: r.reason, extraCases: r.extraCases }
+          : { partyId, level: r.level, reason: r.reason, poNumber: r.poNumber, poDate: r.poDate, cases: r.cases }))).message;
+      }
+      this.toast.success(message);
+      this.cancelForm();
+      await this.load();
+    } catch (err) {
+      this.formError.set(apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
     }
   }
+
+  protected async openFile(p: PoItem): Promise<void> {
+    try {
+      openBlob(await firstValueFrom(this.api.poFile(p.id, this.portal())));
+    } catch (e) {
+      this.toast.error(t('staff.expenditure.po.toast.fileFailed', 'The PO copy could not be opened'), apiErrorMessage(e));
+    }
+  }
+
+  /** The test PO tick changed: the chip follows (allotment and the counts are the server's). */
+  protected testChanged(p: PoItem, isTest: boolean): void {
+    const v = this.view();
+    if (!v) return;
+    this.view.set({ ...v, levels: v.levels.map((l) => ({ ...l, pos: l.pos.map((x) => (x.id === p.id ? { ...x, isTest } : x)) })) });
+  }
+
+  // ------------------------------------------------------------------ history, export
 
   protected changeText(c: PoChange): string {
     switch (c.type) {
@@ -336,13 +535,14 @@ export class PoCard {
         name: 'Purchase orders',
         columns: [
           t('staff.expenditure.po.export.column.level', 'Level'), t('staff.expenditure.po.export.column.number', 'PO number'),
-          t('staff.expenditure.po.export.column.date', 'PO date'), t('staff.expenditure.po.export.column.cases', 'Cases in PO'),
+          t('staff.expenditure.po.export.column.date', 'PO date'), t('staff.expenditure.po.export.column.poCases', 'Cases in this PO'),
+          t('staff.expenditure.po.export.column.remarks', 'Remarks'), t('staff.expenditure.po.export.column.cases', 'Cases in PO'),
           t('staff.expenditure.po.export.column.used', 'Used'), t('staff.expenditure.po.export.column.inProgress', 'In progress'),
           t('staff.expenditure.po.export.column.left', 'Left'), t('staff.expenditure.po.export.column.usePercent', 'Use %'),
           t('staff.expenditure.po.export.column.allotment', 'Allotment'),
         ],
-        rows: v.levels.map((l) => [l.name, l.pos.map((p) => p.poNumber).join(', '), l.pos.map((p) => p.poDate).join(', '), l.cases, l.used, l.inProgress,
-          l.left, l.percent, poPill(l.state, l.left).text]),
+        rows: v.levels.flatMap((l) => l.pos.map((p) => [l.name, p.poNumber, shownDate(p.poDate), p.cases, p.remarks ?? '', l.cases, l.used, l.inProgress,
+          l.left, l.percent, this.chipText(l.state)])),
       }]);
     } catch (e) {
       this.toast.error(t('staff.expenditure.po.toast.exportFailed', 'Export failed'), apiErrorMessage(e));

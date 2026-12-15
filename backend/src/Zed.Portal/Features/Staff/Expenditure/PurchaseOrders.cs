@@ -1,10 +1,13 @@
 using System.Data.Common;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Staff.Masters;
 using Zed.Portal.Features.Staff.Users;
 
 namespace Zed.Portal.Features.Staff.Expenditure;
@@ -174,14 +177,26 @@ public static class PoLimits
 /// (<see cref="ExpenditureParty.CanManage"/>); the Admin sees all. Every change is recorded in dbo.PurchaseOrderChanges.
 /// 2026-11-18: the agency (organisation) reads its own POs, read-only, on its Expenditure page (GET only; the history and
 /// every change stay the managers').
+/// <para>
+/// 2026-12-15 (the user approved the "Purchase orders" side panel: "Please go ahead"): several POs saved together
+/// (<see cref="Bulk"/>), each with an optional PO copy (PDF, up to 5 MB) and remarks (migration 0168: PoFile, Remarks); a level
+/// that already has a PO takes a new one only with a reason (kept as "NewPo", as Reopen with a new PO).
+/// </para>
 /// </summary>
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy)]
 [Route("api/staff/expenditure/po")]
 [StaffRoles(UserRole.Admin, UserRole.MasterAdmin, UserRole.Agency)]
-public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost host, ILogger<PurchaseOrdersController> log) : StaffApiController
+public sealed partial class PurchaseOrdersController(
+    ISqlExecutor db, PortalHost host, IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger<PurchaseOrdersController> log) : StaffApiController
 {
     public const int MaxCases = 1_000_000;
     public const int MaxReason = 1000;
+    /// <summary>2026-12-15 (migration 0168): the remarks of a PO.</summary>
+    public const int MaxRemarks = 500;
+    /// <summary>2026-12-15: the POs saved together at most.</summary>
+    public const int MaxBatch = 20;
+    public const long MaxFileBytes = 5 * 1024 * 1024;
+    public const string Folder = "Uploads/PurchaseOrders";
 
     public sealed class PoRow
     {
@@ -195,6 +210,9 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         public DateTime? CreatedOn { get; init; }
         /// <summary>2026-12-05 (migration 0140): ticked by the Admin as a test record (not counted).</summary>
         public bool IsTestRecord { get; init; }
+        /// <summary>2026-12-15 (migration 0168): the PO copy's path under the storage root; null = none.</summary>
+        public string? PoFile { get; init; }
+        public string? Remarks { get; init; }
     }
 
     public sealed class ChangeRow
@@ -212,11 +230,10 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         public DateTime? ChangedOn { get; init; }
     }
 
-    internal const string ListSql =
-        "SELECT Id, PartyId, Level, PoNumber, PoDate, Cases, CreatedBy, CreatedOn, CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord " +
-        "FROM dbo.PurchaseOrders WHERE PartyId = @PartyId ORDER BY PoDate, Id;";
-    internal const string FindSql =
-        "SELECT Id, PartyId, Level, PoNumber, PoDate, Cases, CreatedBy, CreatedOn, CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord FROM dbo.PurchaseOrders WHERE Id = @Id;";
+    private const string RowColumns =
+        "Id, PartyId, Level, PoNumber, PoDate, Cases, CreatedBy, CreatedOn, CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord, PoFile, Remarks";
+    internal const string ListSql = "SELECT " + RowColumns + " FROM dbo.PurchaseOrders WHERE PartyId = @PartyId ORDER BY PoDate, Id;";
+    internal const string FindSql = "SELECT " + RowColumns + " FROM dbo.PurchaseOrders WHERE Id = @Id;";
     internal const string ChangesSql =
         "SELECT TOP (500) Id, PurchaseOrderId, Level, ChangeType, Reason, CasesBefore, CasesAfter, Details, ChangedBy, ChangedByName, ChangedOn " +
         "FROM dbo.PurchaseOrderChanges WHERE PartyId = @PartyId ORDER BY ChangedOn DESC, Id DESC;";
@@ -228,10 +245,24 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         "VALUES (@PartyId, @Level, @PoNumber, @PoDate, @Cases, @By); " +
         "INSERT INTO dbo.PurchaseOrderChanges " + ChangeColumns + " VALUES (SCOPE_IDENTITY(), @PartyId, @Level, @Type, @Reason, NULL, @Cases, @Details, @By, @ByName); COMMIT;";
 
+    /// <summary>2026-12-15: inside one transaction of <see cref="Bulk"/> (no BEGIN TRAN of its own): a PO with its copy and remarks, and its change.</summary>
+    internal const string BulkInsertSql =
+        "INSERT INTO dbo.PurchaseOrders (PartyId, Level, PoNumber, PoDate, Cases, CreatedBy, PoFile, Remarks) " +
+        "VALUES (@PartyId, @Level, @PoNumber, @PoDate, @Cases, @By, @PoFile, @Remarks); " +
+        "INSERT INTO dbo.PurchaseOrderChanges " + ChangeColumns + " VALUES (SCOPE_IDENTITY(), @PartyId, @Level, @Type, @Reason, NULL, @Cases, @Details, @By, @ByName);";
+
+    /// <summary>2026-12-15: @KeepRemarks = 1 leaves the remarks as they are (a request without them).</summary>
     internal const string EditSql =
         "SET XACT_ABORT ON; BEGIN TRAN; INSERT INTO dbo.PurchaseOrderChanges " + ChangeColumns +
         " SELECT Id, PartyId, Level, @Type, @Reason, Cases, @Cases, @Details, @By, @ByName FROM dbo.PurchaseOrders WHERE Id = @Id; " +
-        "UPDATE dbo.PurchaseOrders SET PoNumber = @PoNumber, PoDate = @PoDate, Cases = @Cases, UpdatedBy = @By, UpdatedOn = SYSUTCDATETIME() WHERE Id = @Id; COMMIT;";
+        "UPDATE dbo.PurchaseOrders SET PoNumber = @PoNumber, PoDate = @PoDate, Cases = @Cases, " +
+        "Remarks = CASE WHEN @KeepRemarks = 1 THEN Remarks ELSE @Remarks END, UpdatedBy = @By, UpdatedOn = SYSUTCDATETIME() WHERE Id = @Id; COMMIT;";
+
+    /// <summary>2026-12-15: a new PO copy (the earlier file stays on disk, as every upload of the portal), kept in the history.</summary>
+    internal const string FileSql =
+        "SET XACT_ABORT ON; BEGIN TRAN; INSERT INTO dbo.PurchaseOrderChanges " + ChangeColumns +
+        " SELECT Id, PartyId, Level, 'Edited', NULL, Cases, Cases, @Details, @By, @ByName FROM dbo.PurchaseOrders WHERE Id = @Id; " +
+        "UPDATE dbo.PurchaseOrders SET PoFile = @PoFile, UpdatedBy = @By, UpdatedOn = SYSUTCDATETIME() WHERE Id = @Id; COMMIT;";
 
     internal const string AmendSql =
         "SET XACT_ABORT ON; BEGIN TRAN; INSERT INTO dbo.PurchaseOrderChanges " + ChangeColumns +
@@ -241,13 +272,16 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
     public sealed record LevelOption(string Code, string Name);
 
     /// <param name="IsTest">2026-12-05 (migration 0140): ticked as a test record by the Admin (Administration → Data health): not counted.</param>
-    public sealed record Po(int Id, string PoNumber, string PoDate, int Cases, bool IsTest = false);
+    /// <param name="Remarks">2026-12-15 (migration 0168): the remarks of the PO.</param>
+    /// <param name="HasFile">2026-12-15 (migration 0168): a PO copy was uploaded (GET po/{id}/file).</param>
+    public sealed record Po(int Id, string PoNumber, string PoDate, int Cases, bool IsTest = false, string? Remarks = null, bool HasFile = false);
 
     public sealed record LevelView(string Level, string Name, int Cases, int Used, int InProgress, int Left, int Percent, string State, IReadOnlyList<Po> Pos);
 
     /// <param name="Tax">The agency's one-time GSTIN and PAN (read-only).</param>
+    /// <param name="PoRequired">2026-12-15: the Admin's "no PO, no allotment" rule of this portal (a level without a PO is not allotted).</param>
     public sealed record PoView(string PartyId, string PartyName, bool CanEdit, IReadOnlyList<LevelView> Levels, IReadOnlyList<LevelOption> LevelOptions,
-        ExpenditureTax.View? Tax = null);
+        ExpenditureTax.View? Tax = null, bool PoRequired = false);
 
     public sealed record Change(int Id, string Level, string LevelName, string Type, string? Reason, int? CasesBefore, int? CasesAfter, string? Details,
         string? By, DateTime? On);
@@ -298,7 +332,8 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         return new MessageResponse("Purchase order added.");
     }
 
-    public sealed record EditInput(string? PoNumber, string? PoDate, int? Cases, string? Reason);
+    /// <param name="Remarks">2026-12-15: null keeps the remarks; empty clears them.</param>
+    public sealed record EditInput(string? PoNumber, string? PoDate, int? Cases, string? Reason, string? Remarks = null);
 
     [HttpPut("{id:int}")]
     [StaffRoles(UserRole.Admin, UserRole.MasterAdmin)]
@@ -309,10 +344,12 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         if (await ManagedAsync(po.PartyId, ct) is null) return Forbidden();
         if (Check(req.PoNumber, req.PoDate, req.Cases, out var number, out var date, out var cases) is { } p) return this.Problem400(p);
         if (Text(req.Reason, MaxReason, required: false) is not { } reason) return this.Problem400($"The reason can be up to {MaxReason} characters.");
+        if (Text(req.Remarks, MaxRemarks, required: false) is not { } remarks) return this.Problem400(RemarksTooLong);
         await db.ExecuteSqlAsync(EditSql, new
         {
             Id = id, PoNumber = number, PoDate = date, Cases = cases, Type = "Edited", Reason = reason.Length == 0 ? null : reason,
             Details = "Was " + Details(po.PoNumber ?? "", po.PoDate), By = ActorId, ByName = ActorName,
+            KeepRemarks = req.Remarks is null ? 1 : 0, Remarks = remarks.Length == 0 ? null : remarks,
         }, ct);
         log.LogInformation("{Actor} edited PO {Id}: {Before} → {After} cases", ActorId, id, po.Cases, cases);
         return new MessageResponse("Purchase order saved.");
@@ -357,6 +394,213 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         return new MessageResponse($"Reopened: {req.ExtraCases} cases added to {latest.PoNumber}.");
     }
 
+    // ------------------------------------------------------------------ 2026-12-15: several POs together, the PO copy
+
+    /// <summary>One PO of <see cref="BulkForm"/> (multipart: items[0].level, items[0].file, ...).</summary>
+    public sealed class BulkItem
+    {
+        public string? Level { get; set; }
+        public string? PoNumber { get; set; }
+        public string? PoDate { get; set; }
+        /// <summary>Text, read by the server (a wrong number is that card's error, not a 400 of the whole form).</summary>
+        public string? Cases { get; set; }
+        public string? Remarks { get; set; }
+        /// <summary>Required when the level already has a PO (or an earlier PO of the batch is for it).</summary>
+        public string? Reason { get; set; }
+        public IFormFile? File { get; set; }
+    }
+
+    public sealed class BulkForm
+    {
+        public string? PartyId { get; set; }
+        public List<BulkItem> Items { get; set; } = [];
+    }
+
+    /// <summary>A problem of one PO of the batch: its index and field (level, poNumber, poDate, cases, remarks, reason, file).</summary>
+    public sealed record ItemError(int Index, string Field, string Message);
+
+    public const string BulkProblem = "Please correct the purchase orders marked below.";
+    public const string RemarksTooLong = "The remarks can be up to 500 characters.";
+
+    private static readonly MasterUploads.FileType[] PdfOnly =
+        [new(".pdf", ["application/pdf"], h => h.Length >= 5 && h[0] == '%' && h[1] == 'P' && h[2] == 'D' && h[3] == 'F' && h[4] == '-')];
+
+    private sealed record Valid(string Level, string Number, DateTime Date, int Cases, string? Remarks, string? Reason, bool NewPo, IFormFile? File);
+
+    /// <summary>
+    /// 2026-12-15 (the approved side panel): the purchase orders of one save, each checked first (the PO number unused in the batch
+    /// and by this agency, the date not in the future, a PDF copy of at most 5 MB, remarks of at most 500 characters, a reason
+    /// for a level that already has a PO); every problem is answered at once (400 with "errors": index, field, message). Then the
+    /// copies are stored and the POs written in one transaction, each with its change ("Added", or "NewPo" with the reason).
+    /// </summary>
+    [HttpPost("bulk")]
+    [StaffRoles(UserRole.Admin, UserRole.MasterAdmin)]
+    [RequestSizeLimit(MaxBatch * MaxFileBytes + 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxBatch * MaxFileBytes + 1024 * 1024)]
+    public async Task<ActionResult<MessageResponse>> Bulk([FromForm] BulkForm form, CancellationToken ct)
+    {
+        if (await ManagedAsync(form.PartyId, ct) is not { } party) return Forbidden();
+        var items = form.Items ?? [];
+        if (items.Count == 0) return this.Problem400("Please add at least one purchase order.");
+        if (items.Count > MaxBatch) return this.Problem400($"Please save up to {MaxBatch} purchase orders at a time.");
+
+        await using var gate = await db.LockAsync("po:" + party.Id, ct);
+        var existing = await PosAsync(party.Id, ct);
+        var (valid, errors) = await ValidateAsync(items, existing, ct);
+        if (errors.Count > 0)
+        {
+            var problem = new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = errors.Count == 1 ? errors[0].Message : BulkProblem };
+            problem.Extensions["errors"] = errors;
+            return new ObjectResult(problem) { StatusCode = StatusCodes.Status400BadRequest };
+        }
+
+        var root = ExpenditureInvoices.StorageRoot(env, portal.Value);
+        var files = new List<string?>();
+        try
+        {
+            foreach (var v in valid) files.Add(v.File is null ? null : await SaveFileAsync(v.File, root, party.Id, ct));
+            await db.InTransactionAsync(async tx =>
+            {
+                for (var i = 0; i < valid.Count; i++)
+                {
+                    var v = valid[i];
+                    await tx.ExecuteSqlAsync(BulkInsertSql, new
+                    {
+                        PartyId = party.Id, Level = v.Level, PoNumber = v.Number, PoDate = v.Date, Cases = v.Cases, PoFile = files[i], Remarks = v.Remarks,
+                        Type = v.NewPo ? "NewPo" : "Added", Reason = v.Reason, Details = Details(v.Number, v.Date), By = ActorId, ByName = ActorName,
+                    }, ct);
+                }
+            }, ct);
+        }
+        catch
+        {
+            DiscardFiles(root, files);
+            throw;
+        }
+        log.LogInformation("{Actor} added {Count} POs for {Party}: {Numbers}", ActorId, valid.Count, party.Id, string.Join(", ", valid.Select(v => v.Number)));
+        return new MessageResponse(valid.Count == 1 ? "Purchase order saved." : $"{valid.Count} purchase orders saved.");
+    }
+
+    private async Task<(List<Valid> Valid, List<ItemError> Errors)> ValidateAsync(List<BulkItem> items, List<PoRow> existing, CancellationToken ct)
+    {
+        var valid = new List<Valid>();
+        var errors = new List<ItemError>();
+        var word = host.System == PortalSystem.Consultancy ? "organisation" : "agency";
+        var numbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var levelsSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < items.Count; i++)
+        {
+            var it = items[i] ?? new BulkItem();
+            var before = errors.Count;
+            void Bad(string field, string message) => errors.Add(new ItemError(i, field, message));
+
+            var level = Level(it.Level);
+            if (level is null) Bad("level", "Please choose a level.");
+            var number = it.PoNumber?.Trim() ?? "";
+            if (NumberProblem(number) is { } np) Bad("poNumber", np);
+            else if (existing.FirstOrDefault(o => string.Equals(o.PoNumber?.Trim(), number, StringComparison.OrdinalIgnoreCase)) is { } used)
+                Bad("poNumber", $"Already used for this {word} ({LevelRegistry.NameOf(used.Level)}, {used.PoDate.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)}).");
+            else if (numbers.TryGetValue(number, out var first)) Bad("poNumber", $"The same PO number is on purchase order {first + 1} of this save.");
+            else numbers[number] = i;
+            DateTime? date = null;
+            if (DateProblem(it.PoDate, out var d) is { } dp) Bad("poDate", dp);
+            else if (d > Expenditure.Today) Bad("poDate", "The PO date cannot be in the future.");
+            else date = d;
+            int? cases = int.TryParse(it.Cases?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var c) ? c : null;
+            if (CasesProblem(cases) is { } cp) Bad("cases", cp);
+            var remarks = Text(it.Remarks, MaxRemarks, required: false);
+            if (remarks is null) Bad("remarks", RemarksTooLong);
+            var newPo = level is not null && (existing.Any(o => Expenditure.Same(o.Level, level)) || levelsSeen.Contains(level));
+            if (level is not null) levelsSeen.Add(level);
+            var reason = Text(it.Reason, MaxReason, required: newPo);
+            if (reason is null)
+                Bad("reason", newPo ? $"{LevelRegistry.NameOf(level)} already has a purchase order: please enter the reason for the new one."
+                    : $"The reason can be up to {MaxReason} characters.");
+            if (it.File is { Length: > 0 } file)
+            {
+                var (_, fileError) = await MasterUploads.CheckAsync(file, PdfOnly, MaxFileBytes, ct);
+                if (fileError is null && !await ExpenditureInvoices.PdfCompleteAsync(file, ct)) fileError = "The PO copy is not a complete PDF. Please upload it again.";
+                if (fileError is not null) Bad("file", fileError.StartsWith("The PO copy", StringComparison.Ordinal) ? fileError
+                    : $"The PO copy (PDF, up to 5 MB): {char.ToLowerInvariant(fileError[0])}{fileError[1..]}");
+            }
+            if (errors.Count == before)
+                valid.Add(new Valid(level!, number, date!.Value, cases!.Value, remarks is { Length: > 0 } ? remarks : null,
+                    reason is { Length: > 0 } ? reason : null, newPo, it.File is { Length: > 0 } ? it.File : null));
+        }
+        return (valid, errors);
+    }
+
+    /// <summary>2026-12-15: the PO copy, for whoever may read the agency's (organisation's) POs.</summary>
+    [HttpGet("{id:int}/file")]
+    public async Task<IActionResult> DownloadFile(int id, CancellationToken ct)
+    {
+        var po = (await db.QuerySqlAsync<PoRow>(FindSql, new { Id = id }, ct)).FirstOrDefault();
+        if (po is null || await PartyAsync(po.PartyId, ct) is null) return NotFound();
+        if (Resolve(ExpenditureInvoices.StorageRoot(env, portal.Value), po.PoFile) is not { } full) return NotFound();
+        var name = "PO-" + new string((po.PoNumber ?? id.ToString(CultureInfo.InvariantCulture)).Select(ch => char.IsAsciiLetterOrDigit(ch) ? ch : '-').ToArray()) + ".pdf";
+        return PhysicalFile(full, "application/pdf", name, enableRangeProcessing: true);
+    }
+
+    /// <summary>2026-12-15: a new PO copy for a PO on record (the manager; Edit in the side panel).</summary>
+    [HttpPost("{id:int}/file")]
+    [StaffRoles(UserRole.Admin, UserRole.MasterAdmin)]
+    [RequestSizeLimit(MaxFileBytes + 64 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxFileBytes + 64 * 1024)]
+    public async Task<ActionResult<MessageResponse>> ReplaceFile(int id, IFormFile? file, CancellationToken ct)
+    {
+        var po = (await db.QuerySqlAsync<PoRow>(FindSql, new { Id = id }, ct)).FirstOrDefault();
+        if (po is null) return NotFound();
+        if (await ManagedAsync(po.PartyId, ct) is null) return Forbidden();
+        if (file is null || file.Length == 0) return this.Problem400("Please choose the PO copy (PDF, up to 5 MB).");
+        var (_, error) = await MasterUploads.CheckAsync(file, PdfOnly, MaxFileBytes, ct);
+        if (error is not null) return this.Problem400($"The PO copy (PDF, up to 5 MB): {char.ToLowerInvariant(error[0])}{error[1..]}");
+        if (!await ExpenditureInvoices.PdfCompleteAsync(file, ct)) return this.Problem400("The PO copy is not a complete PDF. Please upload it again.");
+        var root = ExpenditureInvoices.StorageRoot(env, portal.Value);
+        var path = await SaveFileAsync(file, root, po.PartyId!.Trim(), ct);
+        try
+        {
+            await db.ExecuteSqlAsync(FileSql, new { Id = id, PoFile = path, Details = "PO copy uploaded for " + Details(po.PoNumber ?? "", po.PoDate), By = ActorId, ByName = ActorName }, ct);
+        }
+        catch
+        {
+            DiscardFiles(root, [path]);
+            throw;
+        }
+        log.LogInformation("{Actor} uploaded the PO copy of PO {Id}", ActorId, id);
+        return new MessageResponse("PO copy saved.");
+    }
+
+    /// <summary>Saves the PO copy as Uploads/PurchaseOrders/{party}/PO_{time}_{random}.pdf; returns that relative path.</summary>
+    internal static async Task<string> SaveFileAsync(IFormFile file, string root, string partyId, CancellationToken ct)
+    {
+        var party = new string(partyId.Where(char.IsAsciiLetterOrDigit).ToArray());
+        if (party.Length == 0) throw new InvalidOperationException("No party folder.");
+        var folder = $"{Folder}/{party}";
+        var name = $"PO_{DateTime.Now:yyyyMMddHHmmss}_{Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant()}.pdf";
+        await MasterUploads.SaveAsync(file, root, folder, name, ct);
+        return $"{folder}/{name}";
+    }
+
+    /// <summary>The stored PO copy, only inside the PO folder of the storage root; null otherwise.</summary>
+    internal static string? Resolve(string root, string? relative)
+    {
+        if (string.IsNullOrWhiteSpace(relative)) return null;
+        var baseDir = Path.GetFullPath(Path.Combine(root, Folder.Replace('/', Path.DirectorySeparatorChar))) + Path.DirectorySeparatorChar;
+        var full = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        return full.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(full) ? full : null;
+    }
+
+    private static void DiscardFiles(string root, IEnumerable<string?> relatives)
+    {
+        foreach (var r in relatives)
+        {
+            if (Resolve(root, r) is not { } full) continue;
+            try { System.IO.File.Delete(full); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private ObjectResult Forbidden() => this.Problem(title: "Only the master admin who created this agency can change its purchase orders.", statusCode: 403);
@@ -387,11 +631,12 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         var levels = Levels.Where(l => pos.Any(p => Expenditure.Same(p.Level, l))).Select(l =>
         {
             var s = status.FirstOrDefault(x => Expenditure.Same(x.Level, l)) ?? new PoLevelStatus(party.Id, l, 0, 0, 0, null);
-            var mine = pos.Where(p => Expenditure.Same(p.Level, l)).Select(p => new Po(p.Id, p.PoNumber ?? "", Day(p.PoDate), p.Cases, p.IsTestRecord)).ToList();
+            var mine = pos.Where(p => Expenditure.Same(p.Level, l))
+                .Select(p => new Po(p.Id, p.PoNumber ?? "", Day(p.PoDate), p.Cases, p.IsTestRecord, p.Remarks, !string.IsNullOrWhiteSpace(p.PoFile))).ToList();
             return new LevelView(l, LevelRegistry.NameOf(l), s.Cases, s.Used, s.InProgress, s.Left, s.Percent, s.State, mine);
         }).ToList();
         return new PoView(party.Id, party.Name, party.CanManage, levels, Levels.Select(l => new LevelOption(l, LevelRegistry.NameOf(l))).ToList(),
-            await ExpenditureTax.ViewAsync(db, party.Id, log, ct));
+            await ExpenditureTax.ViewAsync(db, party.Id, log, ct), await PoLimits.RequiredAsync(db, host, log, ct));
     }
 
     private static string Day(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -406,13 +651,25 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         number = poNumber?.Trim() ?? "";
         date = default;
         count = 0;
-        if (!PoNumberPattern().IsMatch(number)) return "Please enter the PO number (letters, digits and / - _ . only, up to 100 characters).";
-        if (Expenditure.Day(poDate) is not { } d || d.Year < 2000 || d > Expenditure.Today.AddYears(1)) return "Please enter the PO date.";
-        date = d;
-        if (cases is not (>= 1 and <= MaxCases)) return $"Please enter the cases in the PO (1 to {MaxCases:N0}).";
-        count = cases.Value;
+        if (NumberProblem(number) is { } np) return np;
+        if (DateProblem(poDate, out date) is { } dp) return dp;
+        if (CasesProblem(cases) is { } cp) return cp;
+        count = cases!.Value;
         return null;
     }
+
+    internal static string? NumberProblem(string number) =>
+        PoNumberPattern().IsMatch(number) ? null : "Please enter the PO number (letters, digits and / - _ . only, up to 100 characters).";
+
+    internal static string? DateProblem(string? poDate, out DateTime date)
+    {
+        date = default;
+        if (Expenditure.Day(poDate) is not { } d || d.Year < 2000 || d > Expenditure.Today.AddYears(1)) return "Please enter the PO date.";
+        date = d;
+        return null;
+    }
+
+    internal static string? CasesProblem(int? cases) => cases is >= 1 and <= MaxCases ? null : $"Please enter the cases in the PO (1 to {MaxCases:N0}).";
 
     /// <summary>Trimmed text of at most <paramref name="max"/> characters; null when too long (or empty but required).</summary>
     internal static string? Text(string? value, int max, bool required)

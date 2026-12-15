@@ -334,6 +334,142 @@ public sealed class ExpenditureTests : IDisposable
         Assert.Contains(_host.Sql.Calls, c => c.Name == PurchaseOrdersController.AddSql && FakeSql.Arg(c.Args, "Type") == "NewPo");
     }
 
+    // ------------------------------------------------------------------ 2026-12-15: the side panel's several POs at once
+
+    private static MultipartFormDataContent Bulk(string party, params object[] items)
+    {
+        var form = new MultipartFormDataContent { { new StringContent(party), "partyId" } };
+        for (var i = 0; i < items.Length; i++)
+            foreach (var p in items[i].GetType().GetProperties())
+            {
+                var value = p.GetValue(items[i]);
+                if (value is ValueTuple<byte[], string, string> f)
+                {
+                    var c = new ByteArrayContent(f.Item1);
+                    c.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(f.Item3);
+                    form.Add(c, $"items[{i}].file", f.Item2);
+                }
+                else if (value is not null) form.Add(new StringContent(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)!), $"items[{i}].{p.Name}");
+            }
+        return form;
+    }
+
+    private static readonly string Today = DateTime.UtcNow.AddMinutes(330).ToString("yyyy-MM-dd");
+
+    private void GoldPoOnRecord() => _host.Sql.Queries[PurchaseOrdersController.ListSql] = _ =>
+        [new { Id = 7, PartyId = "AGENCY1", Level = "Gold", PoNumber = "QCI/ZED/PO/2026/116", PoDate = new DateTime(2026, 4, 2), Cases = 40 }];
+
+    private sealed record ItemError(int Index, string Field, string Message);
+
+    private static async Task<List<ItemError>> ErrorsOf(HttpResponseMessage r)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync());
+        return doc.RootElement.GetProperty("errors").Deserialize<List<ItemError>>(Web)!;
+    }
+
+    [Fact]
+    public async Task Bulk_pos_are_all_checked_and_every_problem_is_answered_at_once()
+    {
+        GoldPoOnRecord();
+        var master = await SignIn("MASTER1");
+        var r = await master.PostAsync("/api/staff/expenditure/po/bulk", Bulk("AGENCY1",
+            new { level = "Bronze", poNumber = "PO-A", poDate = Today, cases = "10" },
+            new { level = "Silver", poNumber = " po-a ", poDate = Today, cases = "ten" },
+            new { level = "Gold", poNumber = "PO-B", poDate = Today, cases = "5" },
+            new { level = "Bronze", poNumber = "PO-C", poDate = DateTime.UtcNow.AddDays(3).ToString("yyyy-MM-dd"), cases = "5" },
+            new { level = "Silver", poNumber = "qci/zed/po/2026/116", poDate = Today, cases = "5", remarks = new string('r', 501),
+                file = (System.Text.Encoding.ASCII.GetBytes("MZ not a pdf"), "po.pdf", "application/pdf") },
+            new { level = "Platinum", poNumber = "PO-D", poDate = Today, cases = "5", file = (Png, "po.png", "image/png") }));
+        var errors = await ErrorsOf(r);
+        Assert.Equal(PurchaseOrdersController.BulkProblem, await r.ProblemTitle());
+        Assert.Equal(
+            ["1:poNumber", "1:cases", "2:reason", "3:poDate", "3:reason", "4:poNumber", "4:remarks", "4:reason", "4:file", "5:level", "5:file"],
+            errors.Select(e => $"{e.Index}:{e.Field}").ToList());
+        Assert.Equal("The same PO number is on purchase order 1 of this save.", errors[0].Message);
+        Assert.Equal("Gold already has a purchase order: please enter the reason for the new one.", errors[2].Message);
+        Assert.Equal("The PO date cannot be in the future.", errors[3].Message);
+        Assert.Equal("Already used for this agency (Gold, 02 Apr 2026).", errors[5].Message);
+        // Silver is on an earlier PO of this save: the second needs a reason too.
+        Assert.Equal("Silver already has a purchase order: please enter the reason for the new one.", errors[7].Message);
+        Assert.Contains("does not match its type", errors[8].Message);
+        Assert.Contains("not allowed", errors[10].Message);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == PurchaseOrdersController.BulkInsertSql);
+        Assert.False(Directory.Exists(Path.Combine(_host.StorageRoot, "Uploads", "PurchaseOrders")));
+
+        // One problem: its own message is the title.
+        var one = await master.PostAsync("/api/staff/expenditure/po/bulk", Bulk("AGENCY1", new { level = "Gold", poNumber = "PO-B", poDate = Today, cases = "5" }));
+        Assert.Equal("Gold already has a purchase order: please enter the reason for the new one.", await one.ProblemTitle());
+        Assert.Equal("Please add at least one purchase order.", await (await master.PostAsync("/api/staff/expenditure/po/bulk", Bulk("AGENCY1"))).ProblemTitle());
+    }
+
+    [Fact]
+    public async Task Bulk_pos_are_saved_together_with_their_copy_remarks_and_reason()
+    {
+        GoldPoOnRecord();
+        var master = await SignIn("MASTER1");
+        var r = await master.PostAsync("/api/staff/expenditure/po/bulk", Bulk("AGENCY1",
+            new { level = "ZEDX", poNumber = "QCI/ZED/PO/2026/118", poDate = "2026-12-12", cases = "25", file = (Pdf, "PO-118.pdf", "application/pdf") },
+            new { level = "Gold", poNumber = "QCI/ZED/PO/2026/119", poDate = "2026-12-12", cases = "30", remarks = " Amendment approved on file no. 12 ", reason = "More units" },
+            new { level = "ZEDX", poNumber = "QCI/ZED/PO/2026/120", poDate = "2026-12-12", cases = "5", reason = "Second PO of the batch" }));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var saves = _host.Sql.Calls.Where(c => c.Name == PurchaseOrdersController.BulkInsertSql).ToList();
+        Assert.Equal(["ZEDX:Added:", "Gold:NewPo:More units", "ZEDX:NewPo:Second PO of the batch"],
+            saves.Select(c => $"{FakeSql.Arg(c.Args, "Level")}:{FakeSql.Arg(c.Args, "Type")}:{FakeSql.Arg(c.Args, "Reason")}").ToList());
+        Assert.Equal("Amendment approved on file no. 12", FakeSql.Arg(saves[1].Args, "Remarks"));
+        var file = FakeSql.Arg(saves[0].Args, "PoFile")!;
+        Assert.StartsWith("Uploads/PurchaseOrders/AGENCY1/PO_", file);
+        Assert.True(File.Exists(Path.Combine(_host.StorageRoot, file)));
+        Assert.Null(FakeSql.Arg(saves[1].Args, "PoFile"));
+
+        // The copy is read by the managers and the agency itself, not by another master admin or agency.
+        _host.Sql.Queries[PurchaseOrdersController.FindSql] = _ =>
+            [new { Id = 9, PartyId = "AGENCY1", Level = "ZEDX", PoNumber = "QCI/ZED/PO/2026/118", PoDate = new DateTime(2026, 12, 12), Cases = 25, PoFile = file }];
+        var copy = await master.GetAsync("/api/staff/expenditure/po/9/file");
+        Assert.Equal(HttpStatusCode.OK, copy.StatusCode);
+        Assert.Equal("application/pdf", copy.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(HttpStatusCode.OK, (await (await SignIn("AGENCY1")).GetAsync("/api/staff/expenditure/po/9/file")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await SignIn("ADMIN1")).GetAsync("/api/staff/expenditure/po/9/file")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await SignIn("MASTER2")).GetAsync("/api/staff/expenditure/po/9/file")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await SignIn("AGENCY2")).GetAsync("/api/staff/expenditure/po/9/file")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_the_master_admin_who_created_the_agency_saves_pos_in_bulk()
+    {
+        var item = new { level = "Bronze", poNumber = "PO-A", poDate = Today, cases = "10" };
+        foreach (var who in new[] { "MASTER2", "ADMIN1", "AGENCY1" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await (await SignIn(who)).PostAsync("/api/staff/expenditure/po/bulk", Bulk("AGENCY1", item))).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == PurchaseOrdersController.BulkInsertSql);
+    }
+
+    [Fact]
+    public async Task Edit_keeps_or_changes_the_remarks_and_replaces_the_po_copy()
+    {
+        _host.Sql.Queries[PurchaseOrdersController.FindSql] = _ =>
+            [new { Id = 7, PartyId = "AGENCY1", Level = "Gold", PoNumber = "QCI/ZED/PO/2026/116", PoDate = new DateTime(2026, 4, 2), Cases = 40, Remarks = "Old" }];
+        var master = await SignIn("MASTER1");
+        var po = new { poNumber = "QCI/ZED/PO/2026/116", poDate = "2026-04-02", cases = 45 };
+        Assert.Equal(HttpStatusCode.OK, (await master.PutAsJsonAsync("/api/staff/expenditure/po/7", po)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await master.PutAsJsonAsync("/api/staff/expenditure/po/7", new { po.poNumber, po.poDate, po.cases, remarks = " New " })).StatusCode);
+        Assert.Equal(PurchaseOrdersController.RemarksTooLong,
+            await (await master.PutAsJsonAsync("/api/staff/expenditure/po/7", new { po.poNumber, po.poDate, po.cases, remarks = new string('r', 501) })).ProblemTitle());
+        var edits = _host.Sql.Calls.Where(c => c.Name == PurchaseOrdersController.EditSql).ToList();
+        Assert.Equal(["1:", "0:New"], edits.Select(c => $"{FakeSql.Arg(c.Args, "KeepRemarks")}:{FakeSql.Arg(c.Args, "Remarks")}").ToList());
+
+        static MultipartFormDataContent Copy(byte[] bytes, string name, string type)
+        {
+            var c = new ByteArrayContent(bytes);
+            c.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(type);
+            return new MultipartFormDataContent { { c, "file", name } };
+        }
+        Assert.Contains("not allowed", await (await master.PostAsync("/api/staff/expenditure/po/7/file", Copy(Png, "po.png", "image/png"))).ProblemTitle());
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await SignIn("MASTER2")).PostAsync("/api/staff/expenditure/po/7/file", Copy(Pdf, "po.pdf", "application/pdf"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await master.PostAsync("/api/staff/expenditure/po/7/file", Copy(Pdf, "po.pdf", "application/pdf"))).StatusCode);
+        var save = Assert.Single(_host.Sql.Calls, c => c.Name == PurchaseOrdersController.FileSql);
+        Assert.StartsWith("Uploads/PurchaseOrders/AGENCY1/PO_", FakeSql.Arg(save.Args, "PoFile"));
+    }
+
     // ------------------------------------------------------------------ the allotment stop
 
     [Fact]

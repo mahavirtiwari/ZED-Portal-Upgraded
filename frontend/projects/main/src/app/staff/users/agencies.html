@@ -30,9 +30,9 @@
 </div>
 
 @if (poFor(); as po) {
-  <!-- 2026-11-18 (expenditure monitoring): the purchase orders of the agency (organisation) chosen in its row. -->
-  <div class="text-end mb-1"><button type="button" class="btn btn-default btn-sm" (click)="poFor.set(null)">{{ 'Close purchase orders' | t: 'staff.agencies.po.closeButton' }}</button></div>
-  <zed-po-card [partyId]="po.UserId" [partyName]="po.UserName || po.UserId" [word]="word()" />
+  <!-- 2026-11-18 (expenditure monitoring): the purchase orders of the agency (organisation) chosen in its row. 2026-12-15 (approved
+       design): in the right-hand side panel, so the list stays where it was. -->
+  <zed-po-card [partyId]="po.UserId" [partyName]="po.UserName || po.UserId" [word]="word()" (closed)="poFor.set(null)" />
 }
 
 <div class="zed-card ag-card">

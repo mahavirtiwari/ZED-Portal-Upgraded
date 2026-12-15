@@ -70,15 +70,15 @@ describe('MyInvoicesPage (the agency\'s Expenditure page)', () => {
   const section = (title: string) =>
     [...el.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent?.trim().startsWith(title)) as HTMLElement;
 
-  async function flushLoad(data = my()) {
+  async function flushLoad(data = my(), poView = po()) {
     http.expectOne('/api/staff/expenditure/my').flush(data);
     await settle();
     http.expectOne((r) => r.url === '/api/staff/expenditure/summary').flush(summary());
-    http.expectOne((r) => r.url === '/api/staff/expenditure/po' && r.params.get('partyId') === 'ZEDAA0080').flush(po());
+    http.expectOne((r) => r.url === '/api/staff/expenditure/po' && r.params.get('partyId') === 'ZEDAA0080').flush(poView);
     await settle();
   }
 
-  async function create(data = my()) {
+  async function create(data = my(), poView = po()) {
     sheets = [];
     files = [];
     await TestBed.configureTestingModule({
@@ -90,7 +90,7 @@ describe('MyInvoicesPage (the agency\'s Expenditure page)', () => {
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
     await settle();
-    await flushLoad(data);
+    await flushLoad(data, poView);
   }
 
   afterEach(() => http.verify());
@@ -101,10 +101,13 @@ describe('MyInvoicesPage (the agency\'s Expenditure page)', () => {
     for (const t of ['Cases in POs', '540', 'Completed', '336', 'Rejected after assessment', 'Surveillance visits', 'Payable', '₹ 41.6 L', 'Invoiced', '₹ 30.0 L',
       'Approved', '₹ 28.2 L', 'Outstanding', '₹ 11.6 L']) expect(cards).toContain(t);
 
-    const pos = [...section('Purchase orders').querySelectorAll('tbody tr')];
+    const pos = [...section('Purchase orders').querySelectorAll('tbody tr.mi-lv')];
     expect(pos.length).toBe(3);
-    expect(pos[0].textContent).toContain('QCI/ZED/PO/2026/114');
-    expect(pos[0].textContent).toContain('02 Apr 2026');
+    // 2026-12-15: one PO per row under its level's totals.
+    const bronze = section('Purchase orders').querySelector('tbody[data-level="Bronze"]')!;
+    expect(bronze.querySelector('tr.mi-po')!.textContent).toContain('QCI/ZED/PO/2026/114');
+    expect(bronze.querySelector('tr.mi-po')!.textContent).toContain('02 Apr 2026');
+    expect(section('Purchase orders').querySelector('.d-block')).toBeNull();
     expect(pos[0].textContent).toContain('+12 in progress');
     expect(pos[0].textContent).toContain('62%');
     expect(pos[0].querySelector('.status-badge')!.textContent!.trim()).toBe('Open');
@@ -125,6 +128,21 @@ describe('MyInvoicesPage (the agency\'s Expenditure page)', () => {
     expect(el.querySelector('zed-expenditure-cases')).toBeTruthy();
   });
 
+  it('lists many POs of a level one per row, the latest 5 and "Show all" (2026-12-15)', async () => {
+    const many = po();
+    many.levels[0].pos = Array.from({ length: 8 }, (_, i) => ({ id: 10 + i, poNumber: `QCI/ZED/PO/2026/${100 + i}`, poDate: `2026-0${i + 1}-01`, cases: 10 }));
+    await create(my(), many);
+    const bronze = () => section('Purchase orders').querySelector('tbody[data-level="Bronze"]')!;
+    let rows = [...bronze().querySelectorAll('tr.mi-po')];
+    expect(rows.length).toBe(5);
+    expect(rows[0].textContent).toContain('QCI/ZED/PO/2026/107');
+    (bronze().querySelector('[data-show-all="Bronze"]') as HTMLButtonElement).click();
+    await settle();
+    rows = [...bronze().querySelectorAll('tr.mi-po')];
+    expect(rows.length).toBe(8);
+    expect(bronze().querySelector('[data-show-all]')).toBeNull();
+  });
+
   it('filters by level and by month', async () => {
     await create();
     const gold = [...el.querySelectorAll('zed-chip-filter button')].find((b) => b.textContent!.trim() === 'Gold') as HTMLButtonElement;
@@ -134,7 +152,7 @@ describe('MyInvoicesPage (the agency\'s Expenditure page)', () => {
     expect(req.request.params.get('level')).toBe('Gold');
     req.flush(summary());
     await settle();
-    expect(section('Purchase orders').querySelectorAll('tbody tr').length).toBe(1);
+    expect(section('Purchase orders').querySelectorAll('tbody tr.mi-lv').length).toBe(1);
 
     const month = el.querySelector('select[name="month"]') as HTMLSelectElement;
     month.value = [...month.options].find((o) => o.text === 'Oct 2026')!.value;

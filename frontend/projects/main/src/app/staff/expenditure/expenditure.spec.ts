@@ -168,9 +168,13 @@ describe('ExpenditurePage', () => {
       levels: [{ level: 'Bronze', name: 'Bronze', cases: 10, used: 2, inProgress: 0, left: 8, percent: 20, state: 'Open', pos: [{ id: 7, poNumber: 'PO-7', poDate: '2026-04-02', cases: 10 }] }],
     });
     await settle();
+    http.expectOne((r) => r.url === '/api/staff/expenditure/po/history').flush([]);
+    await settle();
+    // 2026-12-15: the side panel (read-only for the Admin), closed by its Close button.
+    expect(el.querySelector('zed-po-card [data-drawer="po-panel"]')).not.toBeNull();
     expect(el.querySelector('zed-po-card zed-test-record-tick')).not.toBeNull();
-    expect(button('+ Add PO')).toBeUndefined();
-    button('Close purchase orders')!.click();
+    expect(el.querySelector('zed-po-card .po-add')).toBeNull();
+    button('Close', el.querySelector('zed-po-card')!)!.click();
     await settle();
     expect(el.querySelector('zed-po-card')).toBeNull();
   });

@@ -1,0 +1,227 @@
+<!-- 2026-12-15 (approved design po-panel-design.html): the purchase orders side panel. -->
+<zed-side-drawer id="po-panel" [medium]="true" [square]="true" avatar="PO" [title]="'Purchase orders' | t: 'staff.expenditure.po.panel.title'"
+                 [subtitle]="(view()?.partyName || partyName() || partyId()) + ' · ' + partyId()" (closed)="closed.emit()">
+  <div class="po-bar">
+    @if (showsHistory()) {
+      <div class="po-seg" role="tablist" [attr.aria-label]="'Purchase order views' | t: 'staff.expenditure.po.panel.tabsAria'">
+        <button type="button" role="tab" [class.on]="tab() === 'add'" [attr.aria-selected]="tab() === 'add'" (click)="tab.set('add')">{{ view()?.canEdit ? ('Add & view' | t: 'staff.expenditure.po.panel.tab.add') : ('View' | t: 'staff.expenditure.po.panel.tab.view') }}</button>
+        <button type="button" role="tab" data-po-tab="history" [class.on]="tab() === 'history'" [attr.aria-selected]="tab() === 'history'" (click)="tab.set('history')">{{ 'History ({count})' | t: 'staff.expenditure.po.panel.tab.history' : { count: history()?.length ?? 0 } }}</button>
+      </div>
+    }
+    <button type="button" class="btn btn-default btn-sm po-export" [disabled]="!poCount()" (click)="export()">{{ 'Export' | t: 'staff.expenditure.po.exportButton' }}</button>
+  </div>
+
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+
+  @if (tab() === 'history') {
+    <table class="table table-zed po-table">
+      <thead><tr><th>{{ 'When' | t: 'staff.expenditure.po.history.column.when' }}</th><th>{{ 'Level' | t: 'staff.expenditure.po.history.column.level' }}</th><th>{{ 'Change' | t: 'staff.expenditure.po.history.column.change' }}</th><th class="num">{{ 'Cases' | t: 'staff.expenditure.po.history.column.cases' }}</th><th>{{ 'By' | t: 'staff.expenditure.po.history.column.by' }}</th></tr></thead>
+      <tbody>
+        @for (c of history() ?? []; track c.id) {
+          <tr><td>{{ date(c.on) }}</td><td>{{ c.levelName }}</td>
+            <td>{{ changeText(c) }}@if (c.reason) { <span class="po-sub">{{ 'Reason: {reason}' | t: 'staff.expenditure.po.history.reasonText' : { reason: c.reason } }}</span> }@if (c.details) { <span class="po-sub">{{ c.details }}</span> }</td>
+            <td class="num">{{ c.casesBefore ?? '—' }} → {{ c.casesAfter ?? '—' }}</td><td>{{ c.by || '—' }}</td></tr>
+        } @empty { <tr><td colspan="5"><div class="no-data">{{ 'No change yet.' | t: 'staff.expenditure.po.history.empty' }}</div></td></tr> }
+      </tbody>
+    </table>
+  } @else {
+    <h4 class="po-sec">{{ 'Allotment by level' | t: 'staff.expenditure.po.panel.allotmentTitle' }}</h4>
+    <div class="po-levels">
+      @for (c of levelCards(); track c.code) {
+        @let st = state(c.level);
+        <div class="po-lv" [class.nopo]="st === 'NoPo'" [attr.data-level]="c.code">
+          <div class="po-lv-t"><b>{{ c.name }}</b><span class="po-chip" [class]="tone(st)">{{ chipText(st) }}</span></div>
+          @if (c.level && st !== 'NoPo') {
+            <div class="po-big">{{ c.level.used }} <small>{{ 'of {cases} used' | t: 'staff.expenditure.po.panel.ofUsed' : { cases: c.level.cases } }}</small></div>
+          } @else {
+            <div class="po-big">—</div>
+          }
+          <div class="po-meter" aria-hidden="true"><i [class.w]="st === 'Low'" [class.b]="st === 'Stopped'" [style.width.%]="c.level?.percent ?? 0"></i></div>
+          <div class="po-note">{{ levelNote(c.level) }}</div>
+        </div>
+      }
+    </div>
+
+    @if (view()?.canEdit) {
+      <section class="po-add" [attr.aria-label]="'Add purchase orders' | t: 'staff.expenditure.po.panel.addTitle'">
+        <div class="po-add-top"><b>{{ 'Add purchase orders' | t: 'staff.expenditure.po.panel.addTitle' }}</b>
+          <span>{{ 'Add as many as you need, then save them together.' | t: 'staff.expenditure.po.panel.addHint' }}</span></div>
+        @if (saveError()) { <div class="alert alert-danger po-err" role="alert">{{ saveError() }}</div> }
+        @for (d of drafts(); track d.key; let i = $index) {
+          <div class="po-draft" [attr.data-draft]="i">
+            <div class="po-draft-h"><span class="po-num">{{ i + 1 }}</span><b>{{ d.level ? levelName(d.level) : ('New purchase order' | t: 'staff.expenditure.po.panel.newCard') }}</b>
+              @if (drafts().length > 1) { <button type="button" class="po-rm" (click)="remove(d)">{{ 'Remove' | t: 'staff.expenditure.po.panel.remove' }}</button> }</div>
+            <div class="po-grid">
+              <label class="po-f"><span>{{ 'Level' | t: 'staff.expenditure.po.form.levelLabel' }} <i>*</i></span>
+                <select class="form-select" [name]="'level' + d.key" data-f="level" [(ngModel)]="d.level" (ngModelChange)="changed(d, 'level')" [class.is-invalid]="!!problem(d, i, 'level')">
+                  <option value="" disabled>{{ 'Choose' | t: 'staff.expenditure.po.panel.choose' }}</option>
+                  @for (o of view()?.levelOptions ?? []; track o.code) { <option [value]="o.code">{{ o.name }}</option> }
+                </select>
+                @if (problem(d, i, 'level'); as m) { <small class="po-ferr" data-err="level">{{ m }}</small> }</label>
+              <label class="po-f"><span>{{ 'PO number' | t: 'staff.expenditure.po.form.numberLabel' }} <i>*</i></span>
+                <input class="form-control" maxlength="100" [name]="'poNumber' + d.key" data-f="poNumber" [(ngModel)]="d.poNumber" (ngModelChange)="changed(d, 'poNumber')" [class.is-invalid]="!!problem(d, i, 'poNumber')" />
+                @if (problem(d, i, 'poNumber'); as m) { <small class="po-ferr" data-err="poNumber">{{ m }}</small> }</label>
+              <label class="po-f"><span>{{ 'PO date' | t: 'staff.expenditure.po.form.dateLabel' }} <i>*</i></span>
+                <input type="date" class="form-control" [name]="'poDate' + d.key" data-f="poDate" [(ngModel)]="d.poDate" (ngModelChange)="changed(d, 'poDate')" [class.is-invalid]="!!problem(d, i, 'poDate')" />
+                @if (problem(d, i, 'poDate'); as m) { <small class="po-ferr" data-err="poDate">{{ m }}</small> }</label>
+              <label class="po-f"><span>{{ 'Cases' | t: 'staff.expenditure.po.panel.casesLabel' }} <i>*</i></span>
+                <input type="number" min="1" class="form-control" [name]="'cases' + d.key" data-f="cases" [(ngModel)]="d.cases" (ngModelChange)="changed(d, 'cases')" [class.is-invalid]="!!problem(d, i, 'cases')" />
+                @if (problem(d, i, 'cases'); as m) { <small class="po-ferr" data-err="cases">{{ m }}</small> }</label>
+            </div>
+            @if (needsReason(d, i)) {
+              <label class="po-f po-wide"><span>{{ 'Reason (this level already has a purchase order)' | t: 'staff.expenditure.po.panel.reasonLabel' }} <i>*</i></span>
+                <input class="form-control" maxlength="1000" [name]="'reason' + d.key" data-f="reason" [(ngModel)]="d.reason" (ngModelChange)="changed(d, 'reason')" [class.is-invalid]="!!problem(d, i, 'reason')" />
+                @if (problem(d, i, 'reason'); as m) { <small class="po-ferr" data-err="reason">{{ m }}</small> }</label>
+            }
+            <div class="po-f po-wide"><span>{{ 'PO copy (PDF, up to 5 MB) · optional' | t: 'staff.expenditure.po.panel.fileLabel' }}</span>
+              <div class="po-file" [class.is-invalid]="!!problem(d, i, 'file')">
+                @if (d.file) {
+                  <span class="po-pdf">PDF</span><b>{{ d.file.name }}</b><span>· {{ size(d.file.size) }}</span>
+                  <label class="po-link">{{ 'Replace' | t: 'staff.expenditure.po.panel.replace' }}<input type="file" accept="application/pdf,.pdf" (change)="pickFile(d, $event)" /></label>
+                  <button type="button" class="po-link" (click)="dropFile(d)">{{ 'Remove' | t: 'staff.expenditure.po.panel.removeFile' }}</button>
+                } @else {
+                  <label class="po-link">{{ 'Choose PDF' | t: 'staff.expenditure.po.panel.chooseFile' }}<input type="file" accept="application/pdf,.pdf" [attr.data-file]="i" (change)="pickFile(d, $event)" /></label>
+                  <span>{{ 'No file chosen' | t: 'staff.expenditure.po.panel.noFile' }}</span>
+                }
+              </div>
+              @if (problem(d, i, 'file'); as m) { <small class="po-ferr" data-err="file">{{ m }}</small> }</div>
+            <label class="po-f po-wide"><span>{{ 'Remarks · optional' | t: 'staff.expenditure.po.panel.remarksLabel' }}</span>
+              <input class="form-control" maxlength="500" [name]="'remarks' + d.key" data-f="remarks" [(ngModel)]="d.remarks" (ngModelChange)="changed(d, 'remarks')" [class.is-invalid]="!!problem(d, i, 'remarks')"
+                     [placeholder]="'e.g. Amendment approved on file no. …' | t: 'staff.expenditure.po.panel.remarksPlaceholder'" />
+              @if (problem(d, i, 'remarks'); as m) { <small class="po-ferr" data-err="remarks">{{ m }}</small> }</label>
+          </div>
+        }
+        <button type="button" class="po-more" (click)="addAnother()">{{ '+ Add another PO' | t: 'staff.expenditure.po.panel.addAnother' }}</button>
+        <div class="po-total"><span>{{ drafts().length === 1 ? ('1 purchase order to save' | t: 'staff.expenditure.po.panel.toSaveOne') : ('{count} purchase orders to save' | t: 'staff.expenditure.po.panel.toSaveMany' : { count: drafts().length }) }}</span>
+          <span>{{ 'Cases added:' | t: 'staff.expenditure.po.panel.casesAdded' }} <b>{{ totalCases() }}</b>@if (breakdown()) { ({{ breakdown() }}) }</span></div>
+      </section>
+    }
+
+    <h4 class="po-sec">{{ 'On record' | t: 'staff.expenditure.po.panel.onRecord' }} <span class="po-n">· {{ poCount() === 1 ? ('1 purchase order' | t: 'staff.expenditure.po.panel.countOne') : ('{count} purchase orders' | t: 'staff.expenditure.po.panel.countMany' : { count: poCount() }) }}</span></h4>
+    @if (poCount()) {
+      <!-- 2026-12-15 (the user: "If there will be lot of POs ... filters will be there"): search, level chips, sort. -->
+      <div class="po-filters">
+        <input type="search" class="form-control po-search" name="poSearch" [ngModel]="search()" (ngModelChange)="setSearch($event)"
+               [attr.aria-label]="'Search PO number or remarks' | t: 'staff.expenditure.po.panel.searchAria'" [placeholder]="'Search PO number or remarks' | t: 'staff.expenditure.po.panel.searchPlaceholder'" />
+        <label class="po-sort"><span>{{ 'Sort' | t: 'staff.expenditure.po.panel.sortLabel' }}</span>
+          <select class="form-select" name="poSort" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+            <option value="new">{{ 'Newest first' | t: 'staff.expenditure.po.panel.sortNew' }}</option>
+            <option value="old">{{ 'Oldest first' | t: 'staff.expenditure.po.panel.sortOld' }}</option>
+          </select></label>
+        <div class="po-chips" role="group" [attr.aria-label]="'Levels' | t: 'staff.expenditure.po.panel.chipsAria'">
+          <button type="button" class="po-fchip" data-chip="" [class.on]="!levelFilter()" [attr.aria-pressed]="!levelFilter()" (click)="levelFilter.set('')">{{ 'All {count}' | t: 'staff.expenditure.po.panel.chipAll' : { count: poCount() } }}</button>
+          @for (c of levelChips(); track c.code) {
+            <button type="button" class="po-fchip" [attr.data-chip]="c.code" [class.on]="levelFilter() === c.code" [attr.aria-pressed]="levelFilter() === c.code" (click)="levelFilter.set(c.code)">{{ c.name }} {{ c.count }}</button>
+          }
+        </div>
+      </div>
+    }
+    @for (g of groups(); track g.level.level) {
+      @let l = g.level;
+      <div class="po-grp" [attr.data-group]="l.level">
+        <div class="po-grp-h">
+          <button type="button" class="po-tog" [attr.aria-expanded]="g.open" [attr.data-toggle]="l.level" (click)="toggleGroup(l.level, g.open)"
+                  [attr.aria-label]="g.open ? ('Hide the POs of {level}' | t: 'staff.expenditure.po.panel.hideAria' : { level: l.name }) : ('Show the POs of {level}' | t: 'staff.expenditure.po.panel.showAria' : { level: l.name })">
+            <span class="po-caret" [class.open]="g.open" aria-hidden="true"></span><b>{{ l.name }}</b></button>
+          <span class="po-chip" [class]="tone(l.state)">{{ groupChip(l) }}</span>
+          <div class="po-grp-r"><span>{{ '{cases} cases · {used} used · {count} POs' | t: 'staff.expenditure.po.panel.casesUsed' : { cases: l.cases, used: l.used, count: l.pos.length } }}</span>
+            @if (view()?.canEdit && (l.state === 'Stopped' || l.state === 'Low')) {
+              <button type="button" class="btn btn-primary btn-sm" (click)="startReopen(l)">{{ 'Reopen' | t: 'staff.expenditure.po.reopenButton' }}</button>
+            }</div></div>
+        @if (reopening(); as r) {
+          @if (r.level === l.level) {
+            <form class="po-inline" novalidate (ngSubmit)="saveForm()" data-form="reopen">
+              <b>{{ 'Reopen allotment' | t: 'staff.expenditure.po.form.reopenTitle' }}</b>
+              @if (formError()) { <div class="alert alert-danger" role="alert">{{ formError() }}</div> }
+              <label class="po-f"><span>{{ 'Reason' | t: 'staff.expenditure.po.form.reasonLabel' }} <i>*</i></span><textarea class="form-control" rows="2" maxlength="1000" name="reason" [(ngModel)]="r.reason" [class.is-invalid]="bad('reason')"></textarea></label>
+              <div class="po-radios" role="radiogroup" [attr.aria-label]="'How to reopen' | t: 'staff.expenditure.po.form.modeAria'">
+                <label><input type="radio" name="mode" value="extra" [(ngModel)]="r.mode" /> {{ 'Extra cases (PO amendment)' | t: 'staff.expenditure.po.form.modeExtra' }}</label>
+                <label><input type="radio" name="mode" value="new" [(ngModel)]="r.mode" /> {{ 'A new PO' | t: 'staff.expenditure.po.form.modeNew' }}</label>
+              </div>
+              @if (r.mode === 'extra') {
+                <label class="po-f"><span>{{ 'Extra cases' | t: 'staff.expenditure.po.form.extraLabel' }} <i>*</i></span><input type="number" min="1" class="form-control po-short" name="extra" [(ngModel)]="r.extraCases" [class.is-invalid]="bad('extra')" /></label>
+              } @else {
+                <div class="po-grid po-grid3">
+                  <label class="po-f"><span>{{ 'PO number' | t: 'staff.expenditure.po.form.numberLabel' }} <i>*</i></span><input class="form-control" maxlength="100" name="poNumber" [(ngModel)]="r.poNumber" [class.is-invalid]="bad('poNumber')" /></label>
+                  <label class="po-f"><span>{{ 'PO date' | t: 'staff.expenditure.po.form.dateLabel' }} <i>*</i></span><input type="date" class="form-control" name="poDate" [(ngModel)]="r.poDate" [class.is-invalid]="bad('poDate')" /></label>
+                  <label class="po-f"><span>{{ 'Cases' | t: 'staff.expenditure.po.panel.casesLabel' }} <i>*</i></span><input type="number" min="1" class="form-control" name="cases" [(ngModel)]="r.cases" [class.is-invalid]="bad('cases')" /></label>
+                </div>
+              }
+              <div class="po-inline-foot">
+                <button type="button" class="btn btn-default btn-sm" (click)="cancelForm()">{{ 'Cancel' | t: 'staff.expenditure.po.form.cancelButton' }}</button>
+                <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy()">{{ 'Reopen' | t: 'staff.expenditure.po.form.reopenButton' }}</button>
+              </div>
+            </form>
+          }
+        }
+        @if (g.open) {
+          <table class="table table-zed po-table mb-0" [class.ro]="!view()?.canEdit">
+            <colgroup><col class="c-no" /><col class="c-date" /><col class="c-cases" /><col class="c-rem" /><col class="c-copy" />@if (view()?.canEdit) { <col class="c-act" /> }</colgroup>
+            <thead><tr><th>{{ 'PO number' | t: 'staff.expenditure.po.column.number' }}</th><th>{{ 'PO date' | t: 'staff.expenditure.po.column.date' }}</th><th class="num">{{ 'Cases' | t: 'staff.expenditure.po.panel.casesColumn' }}</th><th>{{ 'Remarks' | t: 'staff.expenditure.po.panel.remarksColumn' }}</th><th>{{ 'PO copy' | t: 'staff.expenditure.po.panel.copyColumn' }}</th>@if (view()?.canEdit) { <th><span class="visually-hidden">{{ 'Actions' | t: 'staff.expenditure.po.panel.actionsColumn' }}</span></th> }</tr></thead>
+            <tbody>
+              @for (p of shown(g); track p.id) {
+                <tr [attr.data-po-row]="p.id">
+                  <td class="po-no">{{ p.poNumber }}@if (p.isTest) { <span class="po-chip is-bad ms-1" [attr.data-test-po]="p.id">{{ 'Test PO' | t: 'staff.expenditure.po.testChip' }}</span> }
+                    <!-- 2026-12-05 (Data health): the Admin's test PO tick (the tick hides itself for other logins). 2026-12-13: Consultancy POs too. -->
+                    <zed-test-record-tick kind="po" [id]="p.id" [portal]="consultancy ? 'consultancy' : 'main'" [value]="p.isTest ?? false" [compact]="true" (changed)="testChanged(p, $event)" /></td>
+                  <td class="po-nowrap">{{ date(p.poDate) }}</td>
+                  <td class="num po-nowrap">{{ p.cases }}</td>
+                  <td class="po-rem">{{ p.remarks || '—' }}</td>
+                  <td>@if (p.hasFile) { <button type="button" class="po-link" [attr.data-copy]="p.id" (click)="openFile(p)">{{ 'View PDF' | t: 'staff.expenditure.po.panel.viewFile' }}</button> } @else { — }</td>
+                  @if (view()?.canEdit) { <td class="num"><button type="button" class="po-link" (click)="startEdit(l, p)">{{ 'Edit' | t: 'staff.expenditure.po.editButton' }}</button></td> }
+                </tr>
+                @if (editing(); as e) {
+                  @if (e.id === p.id) {
+                    <tr class="po-edit-row"><td [attr.colspan]="view()?.canEdit ? 6 : 5">
+                      <form class="po-inline" novalidate (ngSubmit)="saveForm()" data-form="edit">
+                        <b>{{ 'Edit purchase order' | t: 'staff.expenditure.po.form.editTitle' }}</b>
+                        @if (formError()) { <div class="alert alert-danger" role="alert">{{ formError() }}</div> }
+                        <div class="po-grid po-grid3">
+                          <label class="po-f"><span>{{ 'PO number' | t: 'staff.expenditure.po.form.numberLabel' }} <i>*</i></span><input class="form-control" maxlength="100" name="poNumber" [(ngModel)]="e.poNumber" [class.is-invalid]="bad('poNumber')" /></label>
+                          <label class="po-f"><span>{{ 'PO date' | t: 'staff.expenditure.po.form.dateLabel' }} <i>*</i></span><input type="date" class="form-control" name="poDate" [(ngModel)]="e.poDate" [class.is-invalid]="bad('poDate')" /></label>
+                          <label class="po-f"><span>{{ 'Cases' | t: 'staff.expenditure.po.panel.casesLabel' }} <i>*</i></span><input type="number" min="1" class="form-control" name="cases" [(ngModel)]="e.cases" [class.is-invalid]="bad('cases')" /></label>
+                        </div>
+                        <label class="po-f"><span>{{ 'Remarks · optional' | t: 'staff.expenditure.po.panel.remarksLabel' }}</span><input class="form-control" maxlength="500" name="remarks" [(ngModel)]="e.remarks" [class.is-invalid]="bad('remarks')" /></label>
+                        <div class="po-f"><span>{{ 'PO copy (PDF, up to 5 MB) · optional' | t: 'staff.expenditure.po.panel.fileLabel' }}</span>
+                          <div class="po-file" [class.is-invalid]="bad('file')">
+                            @if (e.file) { <span class="po-pdf">PDF</span><b>{{ e.file.name }}</b><span>· {{ size(e.file.size) }}</span> }
+                            @else if (p.hasFile) { <span>{{ 'A PO copy is on record.' | t: 'staff.expenditure.po.panel.fileOnRecord' }}</span> }
+                            <label class="po-link">{{ e.file || p.hasFile ? ('Replace' | t: 'staff.expenditure.po.panel.replace') : ('Choose PDF' | t: 'staff.expenditure.po.panel.chooseFile') }}<input type="file" accept="application/pdf,.pdf" (change)="pickEditFile(e, $event)" /></label>
+                          </div></div>
+                        <label class="po-f"><span>{{ 'Reason (optional)' | t: 'staff.expenditure.po.form.reasonOptionalLabel' }}</span><input class="form-control" maxlength="1000" name="reason" [(ngModel)]="e.reason" /></label>
+                        <div class="po-inline-foot">
+                          <button type="button" class="btn btn-default btn-sm" (click)="cancelForm()">{{ 'Cancel' | t: 'staff.expenditure.po.form.cancelButton' }}</button>
+                          <button type="submit" class="btn btn-primary btn-sm" [disabled]="busy()">{{ 'Save' | t: 'staff.expenditure.po.form.saveButton' }}</button>
+                        </div>
+                      </form>
+                    </td></tr>
+                  }
+                }
+              }
+            </tbody>
+          </table>
+          @if (g.pos.length > shown(g).length) {
+            <button type="button" class="po-showall" [attr.data-show-all]="l.level" (click)="showAllOf(l.level)">{{ 'Show all {count}' | t: 'staff.expenditure.po.panel.showAll' : { count: g.pos.length } }}</button>
+          }
+        }
+      </div>
+    } @empty {
+      <div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.expenditure.po.loadingText') : search().trim() ? ('No purchase order matches the search.' | t: 'staff.expenditure.po.panel.noMatch') : ('No purchase order yet.' | t: 'staff.expenditure.po.panel.empty') }}</div>
+    }
+
+    @if (view()?.tax?.available) {
+      <!-- 2026-11-18: the agency's one-time GSTIN and PAN, read-only. -->
+      <div class="po-tax"><zed-tax-details [tax]="view()!.tax" [partyId]="partyId()" [portal]="portal()" [compact]="true" /></div>
+    }
+  }
+
+  <div drawer-foot class="po-foot">
+    <span class="po-info">{{ consultancy ? ('A used-up level stops allotment of consultancy until you reopen it.' | t: 'staff.expenditure.po.panel.consultancy.footNote') : ('A used-up level stops allotment until you reopen it.' | t: 'staff.expenditure.po.panel.footNote') }}</span>
+    @if (view()?.canEdit && tab() === 'add') {
+      <button type="button" class="btn btn-default" (click)="closed.emit()">{{ 'Cancel' | t: 'staff.expenditure.po.panel.cancel' }}</button>
+      <button type="button" class="btn btn-primary" data-save [disabled]="busy() || !drafts().length" (click)="save()">{{ saveLabel() }}</button>
+    } @else {
+      <button type="button" class="btn btn-default" (click)="closed.emit()">{{ 'Close' | t: 'staff.expenditure.po.panel.close' }}</button>
+    }
+  </div>
+</zed-side-drawer>

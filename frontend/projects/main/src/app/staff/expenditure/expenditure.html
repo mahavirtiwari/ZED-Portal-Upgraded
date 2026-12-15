@@ -44,9 +44,8 @@
 <zed-list-counts [counts]="counts()" [label]="'Expenditure in figures' | t: 'staff.expenditure.countsAria'" />
 
 @if (poFor(); as po) {
-  <!-- 2026-12-14 (the user): a consultant organisation's purchase orders, with the Admin's test PO tick. -->
-  <div class="text-end mb-1"><button type="button" class="btn btn-default btn-sm" (click)="poFor.set(null)">{{ 'Close purchase orders' | t: 'staff.expenditure.po.closeButton' }}</button></div>
-  <zed-po-card [partyId]="po.partyId" [partyName]="po.partyName" [word]="word()" [portal]="portal()" />
+  <!-- 2026-12-14 (the user): a consultant organisation's purchase orders, with the Admin's test PO tick. 2026-12-15: the side panel. -->
+  <zed-po-card [partyId]="po.partyId" [partyName]="po.partyName" [word]="word()" [portal]="portal()" (closed)="poFor.set(null)" />
 }
 
 <div class="zed-card xp-card">

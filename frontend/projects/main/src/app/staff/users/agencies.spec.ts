@@ -228,6 +228,24 @@ describe('AgenciesPage', () => {
     expect(el.querySelector('zed-user-history')).toBeNull();
   });
 
+  it('opens the purchase orders of any row in the side panel (2026-12-15)', async () => {
+    await create('all');
+    http.expectOne('/api/staff/users/agencies').flush([agency('ZEDAA0001'), agency('ZEDAA0002'), agency('ZEDAA0003')]);
+    await settle();
+    await pick(rows()[2], 'Purchase orders');
+    const panel = el.querySelector('zed-po-card [data-drawer="po-panel"]')!;
+    expect(panel).not.toBeNull();
+    expect(panel.querySelector('.sd-head')!.textContent).toContain('ZEDAA0003 Pvt Ltd · ZEDAA0003');
+    http.expectOne((r) => r.url === '/api/staff/expenditure/po' && r.params.get('partyId') === 'ZEDAA0003').flush({
+      partyId: 'ZEDAA0003', partyName: 'ZEDAA0003 Pvt Ltd', canEdit: false, levelOptions: [{ code: 'Bronze', name: 'Bronze' }], levels: [],
+    });
+    await settle();
+    expect(el.querySelector('zed-po-card .po-lv')!.textContent).toContain('No PO');
+    button('Close', el.querySelector('zed-po-card')!)!.click();
+    await settle();
+    expect(el.querySelector('zed-po-card')).toBeNull();
+  });
+
   it('switches each level: on confirms, off asks for the reason (Agency Level Allocation, 2026-11-08)', async () => {
     await create('levels');
     const confirm = vi.spyOn(window, 'confirm');

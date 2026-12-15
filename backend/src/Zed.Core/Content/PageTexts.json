@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12822,
+  "count": 12881,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -28103,18 +28103,6 @@
       "files": [
         "staff/users/agencies.ts",
         "staff/users/assessor-list.ts"
-      ]
-    },
-    {
-      "key": "staff.agencies.po.closeButton",
-      "standard": "Close purchase orders",
-      "kind": "button",
-      "portal": "staff",
-      "page": "agencies",
-      "pageName": "Agencies",
-      "placeholders": [],
-      "files": [
-        "staff/users/agencies.html"
       ]
     },
     {
@@ -60116,18 +60104,6 @@
       ]
     },
     {
-      "key": "staff.expenditure.po.addButton",
-      "standard": "+ Add PO",
-      "kind": "button",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
       "key": "staff.expenditure.po.change.added",
       "standard": "PO added",
       "kind": "text",
@@ -60248,54 +60224,6 @@
       ]
     },
     {
-      "key": "staff.expenditure.po.closeAria",
-      "standard": "Close",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.closeButton",
-      "standard": "Close purchase orders",
-      "kind": "button",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/expenditure.html"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.column.allotment",
-      "standard": "Allotment",
-      "kind": "label",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.column.cases",
-      "standard": "Cases in PO",
-      "kind": "label",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
       "key": "staff.expenditure.po.column.date",
       "standard": "PO date",
       "kind": "label",
@@ -60304,19 +60232,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.column.level",
-      "standard": "Level",
-      "kind": "label",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60328,45 +60244,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.column.use",
-      "standard": "Use",
-      "kind": "label",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.column.used",
-      "standard": "Used",
-      "kind": "label",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.consultancy.note",
-      "standard": "When the cases in a PO are used up (handholding completed, rejected after a milestone, or in progress), allotment of consultancy to this {word} for that level stops and says why. Reopen asks for a reason and either extra cases (a PO amendment) or a new PO; it is kept in the history.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [
-        "word"
-      ],
-      "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60378,19 +60256,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.empty",
-      "standard": "No purchase order yet: allotment has no limit until one is added.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60478,6 +60344,30 @@
       ]
     },
     {
+      "key": "staff.expenditure.po.export.column.poCases",
+      "standard": "Cases in this PO",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.export.column.remarks",
+      "standard": "Remarks",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
       "key": "staff.expenditure.po.export.column.usePercent",
       "standard": "Use %",
       "kind": "label",
@@ -60510,19 +60400,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.form.addTitle",
-      "standard": "Add purchase order",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60534,19 +60412,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.form.casesLabel",
-      "standard": "Cases in PO",
-      "kind": "label",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60558,7 +60424,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60570,7 +60436,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60582,7 +60448,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60594,7 +60460,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60606,7 +60472,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60618,7 +60484,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60630,7 +60496,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60642,7 +60508,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60654,7 +60520,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60666,7 +60532,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60678,7 +60544,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60690,7 +60556,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60702,19 +60568,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.history.closeButton",
-      "standard": "Close",
-      "kind": "button",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60726,7 +60580,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60738,7 +60592,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60750,7 +60604,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60762,7 +60616,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60774,7 +60628,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60786,7 +60640,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60800,45 +60654,7 @@
         "reason"
       ],
       "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.history.title",
-      "standard": "Purchase order history",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.historyButton",
-      "standard": "History",
-      "kind": "button",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.inProgressText",
-      "standard": "+{count} in progress",
-      "kind": "text",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60864,7 +60680,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60884,20 +60700,6 @@
       ]
     },
     {
-      "key": "staff.expenditure.po.note",
-      "standard": "When the cases in a PO are used up (completed, rejected after assessment, or in progress), allotment to this {word} for that level stops and says why. Reopen asks for a reason and either extra cases (a PO amendment) or a new PO; it is kept in the history.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [
-        "word"
-      ],
-      "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
       "key": "staff.expenditure.po.openLabel",
       "standard": "Open",
       "kind": "label",
@@ -60910,6 +60712,908 @@
       ]
     },
     {
+      "key": "staff.expenditure.po.panel.actionsColumn",
+      "standard": "Actions",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.addAnother",
+      "standard": "+ Add another PO",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.addHint",
+      "standard": "Add as many as you need, then save them together.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.addTitle",
+      "standard": "Add purchase orders",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.allotmentTitle",
+      "standard": "Allotment by level",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.cancel",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.casesAdded",
+      "standard": "Cases added:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.casesColumn",
+      "standard": "Cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.casesLabel",
+      "standard": "Cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.casesUsed",
+      "standard": "{cases} cases · {used} used · {count} POs",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "cases",
+        "used",
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.check.fileSize",
+      "standard": "The PO copy is larger than 5 MB.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.check.fileType",
+      "standard": "Please choose the PO copy as a PDF.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.check.future",
+      "standard": "The PO date cannot be in the future.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.check.numberRepeated",
+      "standard": "The same PO number is on purchase order {n} of this save.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.check.numberUsed",
+      "standard": "Already used for this {word} ({level}, {date}).",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "word",
+        "level",
+        "date"
+      ],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.check.reason",
+      "standard": "{level} already has a purchase order: please enter the reason for the new one.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.check.remarks",
+      "standard": "The remarks can be up to 500 characters.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.chip.low",
+      "standard": "Low",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.chip.noPo",
+      "standard": "No PO",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.chip.open",
+      "standard": "Open",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.chip.stopped",
+      "standard": "Stopped",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.chipAll",
+      "standard": "All {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.chipsAria",
+      "standard": "Levels",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.choose",
+      "standard": "Choose",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.chooseFile",
+      "standard": "Choose PDF",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.close",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.consultancy.footNote",
+      "standard": "A used-up level stops allotment of consultancy until you reopen it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.copyColumn",
+      "standard": "PO copy",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.countMany",
+      "standard": "{count} purchase orders",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.countOne",
+      "standard": "1 purchase order",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.empty",
+      "standard": "No purchase order yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.fileLabel",
+      "standard": "PO copy (PDF, up to 5 MB) · optional",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.fileOnRecord",
+      "standard": "A PO copy is on record.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.fixCards",
+      "standard": "Please correct the purchase orders marked below.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.footNote",
+      "standard": "A used-up level stops allotment until you reopen it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.groupChip",
+      "standard": "{state} · {left} left",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "state",
+        "left"
+      ],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.hideAria",
+      "standard": "Hide the POs of {level}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.newCard",
+      "standard": "New purchase order",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.noFile",
+      "standard": "No file chosen",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.noMatch",
+      "standard": "No purchase order matches the search.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.note.left",
+      "standard": "{left} left",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "left"
+      ],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.note.leftInProgress",
+      "standard": "{left} left · {count} in progress",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "left",
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.note.noPo",
+      "standard": "No limit until a PO is added",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.note.noPoRequired",
+      "standard": "Not allotted until a PO is added",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.note.stopped",
+      "standard": "Reopen to allot more",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.note.stoppedReadOnly",
+      "standard": "Allotment stopped",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.ofUsed",
+      "standard": "of {cases} used",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "cases"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.onRecord",
+      "standard": "On record",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.reasonLabel",
+      "standard": "Reason (this level already has a purchase order)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.remarksColumn",
+      "standard": "Remarks",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.remarksLabel",
+      "standard": "Remarks · optional",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.remarksPlaceholder",
+      "standard": "e.g. Amendment approved on file no. …",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.remove",
+      "standard": "Remove",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.removeFile",
+      "standard": "Remove",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.replace",
+      "standard": "Replace",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.saveMany",
+      "standard": "Save {count} purchase orders",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.saveOne",
+      "standard": "Save 1 purchase order",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.searchAria",
+      "standard": "Search PO number or remarks",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.searchPlaceholder",
+      "standard": "Search PO number or remarks",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.showAll",
+      "standard": "Show all {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.showAria",
+      "standard": "Show the POs of {level}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.sortLabel",
+      "standard": "Sort",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.sortNew",
+      "standard": "Newest first",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.sortOld",
+      "standard": "Oldest first",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.tab.add",
+      "standard": "Add & view",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.tab.history",
+      "standard": "History ({count})",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.tab.view",
+      "standard": "View",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.tabsAria",
+      "standard": "Purchase order views",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.title",
+      "standard": "Purchase orders",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.toSaveMany",
+      "standard": "{count} purchase orders to save",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.toSaveOne",
+      "standard": "1 purchase order to save",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.panel.viewFile",
+      "standard": "View PDF",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.html"
+      ]
+    },
+    {
       "key": "staff.expenditure.po.reopenButton",
       "standard": "Reopen",
       "kind": "button",
@@ -60918,7 +61622,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
@@ -60954,26 +61658,24 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/po-card.ts"
-      ]
-    },
-    {
-      "key": "staff.expenditure.po.title",
-      "standard": "{party} · purchase orders",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [
-        "party"
-      ],
-      "files": [
-        "staff/expenditure/po-card.ts"
+        "staff/expenditure/po-card.html"
       ]
     },
     {
       "key": "staff.expenditure.po.toast.exportFailed",
       "standard": "Export failed",
+      "kind": "message",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.toast.fileFailed",
+      "standard": "The PO copy could not be opened",
       "kind": "message",
       "portal": "staff",
       "page": "expenditure",
@@ -107200,6 +107902,32 @@
       ]
     },
     {
+      "key": "staff.myInvoices.po.countMany",
+      "standard": "{count} POs",
+      "kind": "text",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.po.countOne",
+      "standard": "1 PO",
+      "kind": "text",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
       "key": "staff.myInvoices.po.empty",
       "standard": "No purchase order yet.",
       "kind": "note",
@@ -107233,6 +107961,20 @@
       "page": "myInvoices",
       "pageName": "My invoices",
       "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.po.showAll",
+      "standard": "Show all {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/expenditure/my-invoices.html"
       ]

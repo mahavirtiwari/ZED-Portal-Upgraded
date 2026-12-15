@@ -691,7 +691,7 @@ public sealed class RowMappingDbTests
     }
 
     /// <summary>
-    /// 2026-12-15 (migration 0167): the Handholding TAT days per milestone on ZED_CONSULTANT, and main's days (Milestone 0): saved
+    /// 2026-12-15 (migration 0168): the Handholding TAT days per milestone on ZED_CONSULTANT, and main's days (Milestone 0): saved
     /// through the store's SQL, read back as the evaluator reads them (milestone first, then the days for every milestone), the key
     /// (Certification, StatusCode, Milestone) and the 0-3 check, inside a transaction that is rolled back.
     /// </summary>
@@ -1060,6 +1060,63 @@ public sealed class RowMappingDbTests
             await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenRow>(
                 Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenSql, new { ZedIds = ids.DefaultIfEmpty("NONE").ToArray() });
         }
+    }
+
+    /// <summary>
+    /// 2026-12-15 (Purchase orders side panel, migration 0168): on main's and ZED_CONSULTANT's PurchaseOrders, two POs saved by the bulk
+    /// insert (copy and remarks, the change rows "Added" and "NewPo") inside a transaction that is rolled back, read back as the panel
+    /// reads them (ListSql / FindSql into PoRow), edited with remarks kept and then changed, and a PO copy recorded by FileSql.
+    /// </summary>
+    [Fact]
+    public async Task The_purchase_orders_save_in_bulk_with_copy_and_remarks()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var main = b.InitialCatalog;
+        var saved = 0;
+        foreach (var catalog in new[] { main, main.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase) }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            b.InitialCatalog = catalog;
+            await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+            try { await conn.OpenAsync(); }
+            catch (Microsoft.Data.SqlClient.SqlException) when (catalog != main) { continue; }
+            await using var tx = conn.BeginTransaction();
+            const string party = "ZEDPOTEST01";
+            foreach (var (number, type, reason, file) in new[] { ("QCI/ZED/PO/2026/118", "Added", (string?)null, (string?)"Uploads/PurchaseOrders/ZEDPOTEST01/PO_1.pdf"),
+                         ("QCI/ZED/PO/2026/119", "NewPo", "Second PO of the year", (string?)null) })
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.BulkInsertSql, new
+                {
+                    PartyId = party, Level = "ZEDX", PoNumber = number, PoDate = new DateTime(2026, 12, 12), Cases = 25, By = "MASTER1", ByName = "Master",
+                    PoFile = file, Remarks = new string('r', Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.MaxRemarks), Type = type, Reason = reason,
+                    Details = number + " of 12 Dec 2026",
+                }, tx);
+            var rows = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.PoRow>(conn,
+                Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.ListSql, new { PartyId = party }, tx)).ToList();
+            Assert.Equal(2, rows.Count);
+            Assert.Equal("Uploads/PurchaseOrders/ZEDPOTEST01/PO_1.pdf", rows[0].PoFile);
+            Assert.Null(rows[1].PoFile);
+            Assert.Equal(500, rows[0].Remarks!.Length);
+            var types = (await Dapper.SqlMapper.QueryAsync<string>(conn,
+                "SELECT ChangeType FROM dbo.PurchaseOrderChanges WHERE PartyId = @PartyId ORDER BY Id;", new { PartyId = party }, tx)).ToList();
+            Assert.Equal(["Added", "NewPo"], types);
+
+            var id = rows[1].Id;
+            var edit = new { Id = id, PoNumber = "QCI/ZED/PO/2026/120", PoDate = new DateTime(2026, 12, 13), Cases = 30, Type = "Edited", Reason = (string?)null,
+                Details = "Was", By = "MASTER1", ByName = "Master", KeepRemarks = 1, Remarks = (string?)null };
+            await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.EditSql, edit, tx);
+            var kept = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.PoRow>(conn,
+                Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.FindSql, new { Id = id }, tx)).Single();
+            Assert.Equal((30, 500), (kept.Cases, kept.Remarks!.Length));
+            await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.EditSql, edit with { KeepRemarks = 0, Remarks = "Amended" }, tx);
+            await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.FileSql,
+                new { Id = id, PoFile = "Uploads/PurchaseOrders/ZEDPOTEST01/PO_2.pdf", Details = "PO copy", By = "MASTER1", ByName = "Master" }, tx);
+            var after = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.PoRow>(conn,
+                Zed.Portal.Features.Staff.Expenditure.PurchaseOrdersController.FindSql, new { Id = id }, tx)).Single();
+            Assert.Equal(("Amended", "Uploads/PurchaseOrders/ZEDPOTEST01/PO_2.pdf"), (after.Remarks, after.PoFile));
+            await tx.RollbackAsync();
+            saved++;
+        }
+        Assert.True(saved > 0);
     }
 
     private sealed class BlockedCheck

@@ -1,0 +1,69 @@
+// 2026-12-15 (approved design po-panel-design.html): the purchase orders side panel: tabs, allotment by level, on record.
+// No coloured stripe on any card (tints, thin full borders and chips); text 11px or more; long text wraps, never cut.
+:host { display: contents; }
+
+.po-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 16px; }
+.po-seg { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #eef3f3; }
+.po-seg button { border: 0; border-radius: 8px; padding: 7px 14px; background: none; font-size: 13px; font-weight: 600; color: #5d7275; }
+.po-seg button.on { background: #16353a; color: #fff; }
+.po-export { margin-left: auto; }
+
+.po-sec { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 13px; font-weight: 800; letter-spacing: .05em;
+  text-transform: uppercase; color: #5d7275; }
+.po-n { color: #16353a; }
+
+.po-chip { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.po-chip.is-good { background: #e2f3eb; color: #1b7a57; }
+.po-chip.is-warn { background: #fcf0db; color: #a8650a; }
+.po-chip.is-bad { background: #fbe8e5; color: #b3362b; }
+.po-chip.is-grey { background: #eef2f2; color: #5d7275; }
+
+// Allotment by level: as many cards as the portal has levels, wrapping onto more rows.
+.po-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-bottom: 22px; }
+.po-lv { min-width: 0; border: 1px solid #e2eaea; border-radius: 12px; padding: 12px; }
+.po-lv.nopo { background: #fafcfc; border-style: dashed; }
+.po-lv-t { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 6px; font-size: 13px; }
+.po-lv-t b { overflow-wrap: anywhere; }
+.po-big { margin-top: 8px; font-size: 20px; font-weight: 800; color: #16353a; }
+.po-big small { font-size: 12px; font-weight: 600; color: #5d7275; }
+.po-meter { height: 7px; margin: 8px 0 6px; border-radius: 4px; background: #e9efef; overflow: hidden; }
+.po-meter i { display: block; height: 100%; background: #2f7f88; }
+.po-meter i.w { background: #d38b1d; }
+.po-meter i.b { background: #c8473c; }
+.po-note { font-size: 11.5px; color: #5d7275; }
+
+// On record: filters, level groups (collapsible), one PO per row with fixed column widths.
+.po-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-bottom: 12px; }
+.po-search { flex: 1 1 220px; min-width: 0; }
+.po-sort { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 700; color: #5d7275; }
+.po-sort .form-select { width: auto; min-width: 140px; }
+.po-chips { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.po-fchip { border: 1px solid #c9d6d7; border-radius: 999px; padding: 4px 12px; background: #fff; font-size: 12.5px; font-weight: 700; color: #16353a; }
+.po-fchip.on { border-color: #16353a; background: #16353a; color: #fff; }
+
+.po-grp { border: 1px solid #e2eaea; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+.po-grp-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; background: #fafcfc; border-bottom: 1px solid #e2eaea; }
+.po-tog { display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 0; background: none; font-size: 14px; color: #16353a; }
+.po-caret { width: 8px; height: 8px; border-right: 2px solid #5d7275; border-bottom: 2px solid #5d7275; transform: rotate(-45deg); transition: transform .15s; }
+.po-caret.open { transform: rotate(45deg); }
+.po-grp-r { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: #5d7275; }
+
+.po-table { table-layout: fixed; width: 100%; font-size: 13px; }
+.po-table th, .po-table td { padding: 8px 10px; vertical-align: top; }
+.po-table col.c-no { width: 31%; }
+.po-table col.c-date { width: 104px; }
+.po-table col.c-cases { width: 64px; }
+.po-table col.c-copy { width: 78px; }
+.po-table col.c-act { width: 52px; }
+.po-table .num { text-align: right; }
+.po-no { overflow-wrap: anywhere; }
+.po-nowrap { white-space: nowrap; }
+.po-rem { white-space: normal; overflow-wrap: anywhere; }
+.po-sub { display: block; font-size: 11.5px; color: #5d7275; overflow-wrap: anywhere; }
+.po-link { border: 0; padding: 0; background: none; font-size: 12.5px; font-weight: 700; color: #1f5c61; cursor: pointer; }
+.po-link:hover { text-decoration: underline; }
+.po-showall { display: block; width: 100%; border: 0; border-top: 1px solid #e2eaea; padding: 9px; background: #fafcfc; font-size: 12.5px; font-weight: 700; color: #1f5c61; }
+.po-tax { margin-top: 18px; }
+
+.po-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; }
+.po-info { margin-right: auto; font-size: 12.5px; color: #5d7275; }

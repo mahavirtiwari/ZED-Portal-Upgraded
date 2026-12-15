@@ -28,23 +28,37 @@
   <div class="table-responsive">
     <table class="table table-zed mi-table">
       <thead><tr><th>{{ 'Level' | t: 'staff.myInvoices.po.column.level' }}</th><th>{{ 'PO number' | t: 'staff.myInvoices.po.column.number' }}</th><th>{{ 'PO date' | t: 'staff.myInvoices.po.column.date' }}</th><th class="num">{{ 'Cases in PO' | t: 'staff.myInvoices.po.column.cases' }}</th><th class="num">{{ 'Used' | t: 'staff.myInvoices.po.column.used' }}</th><th class="num">{{ 'Balance' | t: 'staff.myInvoices.po.column.balance' }}</th><th>{{ 'Use' | t: 'staff.myInvoices.po.column.use' }}</th><th>{{ 'Allotment' | t: 'staff.myInvoices.po.column.allotment' }}</th></tr></thead>
-      <tbody>
-        @for (l of poLevels(); track l.level) {
-          @let pp = pill(l);
-          <tr>
-            <td>{{ l.name }}</td>
-            <td>@for (p of l.pos; track p.id) { <span class="d-block">{{ p.poNumber }}</span> }</td>
-            <td>@for (p of l.pos; track p.id) { <span class="d-block">{{ date(p.poDate) }}</span> }</td>
-            <td class="num">{{ l.cases }}</td>
+      <!-- 2026-12-15 (the user: "If there will be lot of POs ... everything will be aligned"): the level's totals on its own row, then one
+           PO per row (newest first), the latest 5 and "Show all N". -->
+      @for (l of poLevels(); track l.level) {
+        @let pp = pill(l);
+        <tbody class="mi-po-grp" [attr.data-level]="l.level">
+          <tr class="mi-lv">
+            <td><b>{{ l.name }}</b></td>
+            <td class="mi-muted">{{ l.pos.length === 1 ? ('1 PO' | t: 'staff.myInvoices.po.countOne') : ('{count} POs' | t: 'staff.myInvoices.po.countMany' : { count: l.pos.length }) }}</td>
+            <td></td>
+            <td class="num"><b>{{ l.cases }}</b></td>
             <td class="num">{{ l.used }}@if (l.inProgress) { <small>{{ '+{count} in progress' | t: 'staff.myInvoices.po.inProgressText' : { count: l.inProgress } }}</small> }</td>
             <td class="num">{{ l.left }}</td>
-            <td><span class="bar" aria-hidden="true"><i [class.low]="l.state === 'Low'" [class.stop]="l.state === 'Stopped'" [style.width.%]="l.percent"></i></span>{{ l.percent }}%</td>
+            <td class="mi-nowrap"><span class="bar" aria-hidden="true"><i [class.low]="l.state === 'Low'" [class.stop]="l.state === 'Stopped'" [style.width.%]="l.percent"></i></span>{{ l.percent }}%</td>
             <td><span class="status-badge" [class]="pp.tone">{{ pp.text }}</span></td>
           </tr>
-        } @empty {
-          <tr><td colspan="8" style="padding: 0"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.myInvoices.loadingText') : ('No purchase order yet.' | t: 'staff.myInvoices.po.empty') }}</div></td></tr>
-        }
-      </tbody>
+          @for (p of shownPos(l); track p.id) {
+            <tr class="mi-po" [attr.data-po]="p.id">
+              <td></td>
+              <td class="mi-wrap">{{ p.poNumber }}</td>
+              <td class="mi-nowrap">{{ date(p.poDate) }}</td>
+              <td class="num">{{ p.cases }}</td>
+              <td colspan="4"></td>
+            </tr>
+          }
+          @if (l.pos.length > shownPos(l).length) {
+            <tr class="mi-more"><td colspan="8"><button type="button" class="mi-showall" [attr.data-show-all]="l.level" (click)="showAllPos(l.level)">{{ 'Show all {count}' | t: 'staff.myInvoices.po.showAll' : { count: l.pos.length } }}</button></td></tr>
+          }
+        </tbody>
+      } @empty {
+        <tbody><tr><td colspan="8" style="padding: 0"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.myInvoices.loadingText') : ('No purchase order yet.' | t: 'staff.myInvoices.po.empty') }}</div></td></tr></tbody>
+      }
     </table>
   </div>
   <p class="mi-note">{{ "Set by the master admin. When a PO's cases are used up (completed, rejected after assessment, or in progress), no more cases of that level are allotted to you until the master admin reopens it." | t: 'staff.myInvoices.po.note' }}</p>
