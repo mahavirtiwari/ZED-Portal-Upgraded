@@ -30,7 +30,7 @@ describe('SaAllotmentPage', () => {
 
   const units = [
     { ZedId: 'ZEDMSME000001', Certification: 'Silver', PUnitName: '<img src=x onerror=alert(1)>', UnitAddress: 'Plot 4', SiteAssessorId: null, ReasonForRejection: null },
-    { ZedId: 'ZEDMSME000002', Certification: 'Gold', PUnitName: 'Beta', SiteAssessorId: 'ASR1', SaAssessorName: 'Lead One', ReasonForRejection: null },
+    { ZedId: 'ZEDMSME000002', Certification: 'Gold', PUnitName: 'Beta', SiteAssessorId: 'ASR1', SaAssessorName: 'Lead One', ReasonForRejection: null, AssessmentMode: 'Onsite', ModeOfAssessment: null },
     { ZedId: 'ZEDMSME000003', Certification: 'Gold', PUnitName: 'Gamma', SiteAssessorId: null, ReasonForRejection: 'Rejected earlier' },
   ];
   const assessors = [{ userId: 'ASR1', userName: 'Lead One' }, { userId: 'ASR2', userName: 'Co Two' }];
@@ -59,6 +59,16 @@ describe('SaAllotmentPage', () => {
     expect(rows[2].querySelector('button.sa-act')).toBeNull();
     expect(el.querySelector('tbody img')).toBeNull();
     expect(rows[0].textContent).toContain('<img src=x onerror=alert(1)>');
+  });
+
+  // 2026-12-15 (zedv3): the mode by the unit's flow even without the allotted mode; the assessor's name with its ID under it.
+  it('shows the mode by the flow and the assessor name apart from the login ID', () => {
+    const row = el.querySelectorAll('tbody tr')[1];
+    expect(row.querySelector('.chip.is-info')!.textContent).toContain('Onsite');
+    const who = row.querySelector('[data-assessor]')!;
+    expect(who.querySelector('zed-person-link')!.textContent).toContain('Lead One');
+    expect(who.querySelector('.sub')!.textContent!.trim()).toBe('ASR1');
+    expect(el.querySelectorAll('tbody tr')[0].textContent).toContain('Not allotted yet');
   });
 
   it('requires date, mode and lead assessor before calling the API', async () => {

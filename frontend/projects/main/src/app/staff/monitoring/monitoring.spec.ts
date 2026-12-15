@@ -533,7 +533,7 @@ describe('MonitoringPage', () => {
 describe('MonitoringPage per system', () => {
   let http: HttpTestingController;
 
-  async function create(system: 'consultancy' | 'surveillance') {
+  async function create(system: 'consultancy' | 'surveillance' | 'main') {
     await TestBed.configureTestingModule({
       imports: [MonitoringPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: ASSESSMENT_SYSTEM, useValue: system }],
@@ -658,6 +658,19 @@ describe('MonitoringPage per system', () => {
     // The two dates are one line each, the allotment date first, each with what it is (2026-12-04).
     const cell = row.querySelectorAll('td')[2];
     expect([...cell.querySelectorAll('div')].map(words)).toEqual(['Allotted 20 May 2026', 'Assessment 02 Jun 2026']);
+  });
+
+  // 2026-12-15 (the user: the "Allotted" date read as the site assessment date): main says which allotment and which mode.
+  it('main: the desktop allotment date and the site assessment date by its mode', async () => {
+    const { el, settle } = await create('main');
+    list().flush({
+      units: [{ ZedId: 'ZEDM000041', Certification: 'Bronze', CertificationStatus: 12, DocVerifiAllot: 'December 14, 2026', SaAssessmentDate: 'December 15, 2026', ModeOfAssessment: 'Onsite Assessment' }],
+      counts,
+      canManage: true,
+    });
+    await settle();
+    const cell = el.querySelector('tbody tr')!.querySelectorAll('td')[2];
+    expect([...cell.querySelectorAll('div')].map(words)).toEqual(['Desktop allotted 14 Dec 2026', 'Onsite assessment 15 Dec 2026']);
   });
 
   it('labels each assessor and shows one person who is both desktop and site assessor once', async () => {

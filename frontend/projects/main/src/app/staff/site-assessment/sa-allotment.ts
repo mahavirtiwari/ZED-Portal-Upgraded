@@ -78,7 +78,7 @@ import { PersonLink } from '../linkage/person-link';
           @for (s of view.page(); track s['ZedId'] + '|' + s['Certification']) {
             <tr>
               <td class="unit unit-cell">
-                <b>{{ s['PUnitName'] }}</b>
+                <b class="sa-unit">{{ s['PUnitName'] }}</b>
                 <span class="dash-text-clr sa-id">{{ s['ZedId'] }}</span>
                 <small class="sa-addr" [title]="s['UnitAddress'] ?? ''">{{ s['UnitAddress'] }}</small>
               </td>
@@ -87,15 +87,19 @@ import { PersonLink } from '../linkage/person-link';
                 @if (surveillance && s['SurveillanceNo']) { <span class="sub">{{ s['SurveillanceNo'] }}</span> }
               </td>
               <!-- Masked in the list; the MSME profile has the full values. -->
-              <td><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
+              <!-- 2026-12-15 (the user: "check the font sizes"): the name at the table's size, the mobile and e-mail under it. -->
+              <td class="sa-spoc"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut">{{ str(s['UnitSpocEmailId']) }}</span></td>
               @if (surveillance) { <td class="text-nowrap">{{ s['AssessmentDate'] }}</td> }
               <td>@if (modeOf(s); as m) { <span class="chip is-info">{{ modeName(m) }}</span> }</td>
-              <td class="stack">
-                <div><span class="muted">{{ s['SiteAssessorId'] }}</span> <zed-person-link [id]="s['SiteAssessorId']" [name]="s['SaAssessorName']" /></div>
-                @if (surveillance) {
-                  <div><span class="muted">{{ s['CoAssessorId'] }}</span> <zed-person-link [id]="s['CoAssessorId']" [name]="s['CoAssessorName']" /></div>
-                } @else if (s['CoAssessorName']) {
-                  <div><strong>{{ s['CoAssessorName'] }}</strong></div>
+              <!-- 2026-12-15 (the user: the ID ran into the name, "ZEDAS3655Assessor 2"): the name, its login ID under it. -->
+              <td class="stack sa-people">
+                @if (s['SiteAssessorId']) {
+                  <div data-assessor><zed-person-link [id]="s['SiteAssessorId']" [name]="s['SaAssessorName']" /><span class="sub">{{ s['SiteAssessorId'] }}</span></div>
+                } @else { <span class="sub">{{ 'Not allotted yet' | t: 'staff.saAllotment.assessor.none' }}</span> }
+                @if (surveillance && s['CoAssessorId']) {
+                  <div data-assessor><zed-person-link [id]="s['CoAssessorId']" [name]="s['CoAssessorName']" /><span class="sub">{{ s['CoAssessorId'] }}</span></div>
+                } @else if (!surveillance && s['CoAssessorName']) {
+                  <div data-assessor><b>{{ s['CoAssessorName'] }}</b><span class="sub">{{ 'Co-assessor' | t: 'staff.saAllotment.assessor.co' }}</span></div>
                 }
               </td>
               <td>
@@ -146,8 +150,11 @@ import { PersonLink } from '../linkage/person-link';
   styles: `
     .sa-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; margin-bottom: 14px; }
     .sa-q { flex: 1 1 260px; max-width: 420px; }
-    .unit { min-width: 200px; }
-    .sa-id { display: block; font-size: 12.5px; font-weight: 700; }
+    .unit { min-width: 220px; }
+    .sa-unit { font-size: 14px; }
+    .sa-id { display: block; margin: 2px 0; font-size: 12.5px; font-weight: 700; }
+    .sa-spoc b, .sa-people b, .sa-people zed-person-link { display: block; font-size: 13.5px; font-weight: 700; color: #23474a; }
+    .sa-spoc .sub, .sa-people .sub { margin-top: 2px; font-size: 12.5px; color: #5f7072; overflow-wrap: anywhere; }
     .sa-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .stack > div + div { margin-top: 6px; }
     .sa-act { min-width: 82px; font-weight: 600; }
@@ -215,7 +222,9 @@ export class SaAllotmentPage {
   /** The unit's mode for the list: surveillance Onsite / Remote, a main unit's flow (Remote) or its allotted mode. */
   protected modeOf(s: Row): string {
     if (this.surveillance) return s['AssessmentMode'] === 'Onsite' ? 'Onsite' : 'Remote';
-    if (s['AssessmentMode'] === 'Remote') return 'Remote';
+    // 2026-12-15 (zedv3: an allotted onsite unit showed no mode and the Onsite chip counted 0): the server sends every main unit's
+    // mode by its flow (AssessmentMode); the allotted ModeOfAssessment only when that is missing.
+    if (s['AssessmentMode'] === 'Remote' || s['AssessmentMode'] === 'Onsite') return String(s['AssessmentMode']);
     const m = String(s['ModeOfAssessment'] ?? '');
     return m === 'Remote Assessment' ? 'Remote' : m === 'Onsite Assessment' ? 'Onsite' : '';
   }

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13110,
+  "count": 13120,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -106019,13 +106019,14 @@
     {
       "key": "staff.monitoring.row.assessmentOn",
       "standard": "Assessment",
-      "kind": "note",
+      "kind": "text",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
-        "staff/monitoring/monitoring.html"
+        "staff/monitoring/monitoring.html",
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {
@@ -106044,6 +106045,18 @@
       "key": "staff.monitoring.row.bds.title",
       "standard": "Baseline Diagnostic Study",
       "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.desktopAllottedOn",
+      "standard": "Desktop allotted",
+      "kind": "note",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
@@ -106103,6 +106116,18 @@
       ]
     },
     {
+      "key": "staff.monitoring.row.onsiteAssessmentOn",
+      "standard": "Onsite assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
       "key": "staff.monitoring.row.openAria",
       "standard": "Open the case of {unit}",
       "kind": "tooltip",
@@ -106140,6 +106165,18 @@
       ],
       "files": [
         "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.remoteAssessmentOn",
+      "standard": "Remote assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {
@@ -125908,6 +125945,70 @@
       ]
     },
     {
+      "key": "staff.remarksTrail.assessor",
+      "standard": "Assessor final remarks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remarksTrail",
+      "pageName": "Remarks trail",
+      "placeholders": [],
+      "files": [
+        "staff/remarks-trail.ts"
+      ]
+    },
+    {
+      "key": "staff.remarksTrail.none",
+      "standard": "No remarks given.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "remarksTrail",
+      "pageName": "Remarks trail",
+      "placeholders": [],
+      "files": [
+        "staff/remarks-trail.ts"
+      ]
+    },
+    {
+      "key": "staff.remarksTrail.rejection",
+      "standard": "Sent back from the rejection by {by}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remarksTrail",
+      "pageName": "Remarks trail",
+      "placeholders": [
+        "by"
+      ],
+      "files": [
+        "staff/remarks-trail.ts"
+      ]
+    },
+    {
+      "key": "staff.remarksTrail.sentBack",
+      "standard": "Sent back by {by}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remarksTrail",
+      "pageName": "Remarks trail",
+      "placeholders": [
+        "by"
+      ],
+      "files": [
+        "staff/remarks-trail.ts"
+      ]
+    },
+    {
+      "key": "staff.remarksTrail.title",
+      "standard": "Final remarks and send backs",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remarksTrail",
+      "pageName": "Remarks trail",
+      "placeholders": [],
+      "files": [
+        "staff/remarks-trail.ts"
+      ]
+    },
+    {
       "key": "staff.remote.answerButton",
       "standard": "Answer",
       "kind": "button",
@@ -132820,6 +132921,30 @@
       "placeholders": [],
       "files": [
         "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.assessor.co",
+      "standard": "Co-assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.assessor.none",
+      "standard": "Not allotted yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allotment.ts"
       ]
     },
     {

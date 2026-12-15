@@ -1153,6 +1153,10 @@ public sealed class RowMappingDbTests
             catch (System.Data.Common.DbException) { continue; }
             await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenRow>(
                 Zed.Portal.Features.Staff.Monitoring.SentBackNote.OpenSql, new { ZedIds = ids.DefaultIfEmpty("NONE").ToArray() });
+            // 2026-12-15: the remarks history of the desktop stage.
+            foreach (var id in ids.Take(5))
+                await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.SentBackNote.TrailRow>(
+                    Zed.Portal.Features.Staff.Monitoring.SentBackNote.TrailSql, new { ZedId = id, Certification = "Bronze" });
         }
     }
 

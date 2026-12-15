@@ -6,6 +6,7 @@ import { ReviewActions } from '../monitoring/review.api';
 import type { Checkpoint, CheckpointSaveRequest } from './checkpoint-dialog';
 import { canonicalLevelCode } from '../../msme/shared/levels';
 import type { SentBack } from '../sent-back-note';
+import type { RemarksTrailEntry } from '../remarks-trail';
 
 /** Rows keep the procedures' column names (ZedId, PUnitName, CertificationStatus, ...). */
 export type Row = Record<string, unknown>;
@@ -154,6 +155,8 @@ export interface DaDetails {
   allotment?: AgencyAllotment | null;
   /** 2026-12-14: the agency's open send back to the assessor (who, when, remarks). */
   sentBack?: SentBack | null;
+  /** 2026-12-15: every final remarks and send back of the desktop stage, newest first. */
+  remarksTrail?: RemarksTrailEntry[] | null;
 }
 
 /** The agency's allotment of a unit it has not accepted yet (DesktopAssessmentController.AgencyAllotment). */

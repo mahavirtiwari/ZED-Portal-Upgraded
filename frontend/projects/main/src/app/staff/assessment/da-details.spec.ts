@@ -698,6 +698,26 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('[data-exempt-row]')!.classList).toContain('zd-exempt');
   });
 
+  // 2026-12-15 (the user: the first final remarks and the agency's send back remarks were gone after a resubmit).
+  it('shows every final remarks and send back, newest first, instead of only the latest remarks', async () => {
+    await open(details({
+      remarksTrail: [
+        { kind: 'Assessor', at: '2026-12-15T11:56:00', by: null, remarks: 'Second remarks' },
+        { kind: 'SentBack', at: '2026-12-15T11:50:00', by: 'QCI Agency', remarks: 'Please recheck 2.3' },
+        { kind: 'Assessor', at: '2026-12-15T11:44:00', by: null, remarks: 'First remarks' },
+      ],
+    }));
+    tab('Parameters');
+    await settle();
+    const entries = [...el.querySelectorAll('[data-trail-entry]')].map((e) => e.textContent ?? '');
+    expect(entries.length).toBe(3);
+    expect(entries[0]).toContain('Second remarks');
+    expect(entries[1]).toContain('Sent back by QCI Agency');
+    expect(entries[1]).toContain('Please recheck 2.3');
+    expect(entries[2]).toContain('First remarks');
+    expect(el.querySelector('.final-remarks')).toBeNull();
+  });
+
   // 2026-12-09 (the user: "When desktop assessor is exempting any parameter, he has to provide verification url and screenshot for the
   // same"): Yes opens the right side panel; the exemption is sent (multipart) only with the URL and a screenshot, then the proof shows.
   it('asks for the verification URL and a screenshot in the side panel before exempting', async () => {

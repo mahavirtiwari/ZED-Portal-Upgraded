@@ -514,7 +514,10 @@
           </div>
 
           @if (!previewMode()) {
-          @if (t(msme(), 'AssessorRemarks')) {
+          <!-- 2026-12-15 (the user): every final remarks and send back, newest first; the single box only without that history. -->
+          @if (d.remarksTrail?.length) {
+            <zed-remarks-trail [entries]="d.remarksTrail ?? []" />
+          } @else if (t(msme(), 'AssessorRemarks')) {
             <div class="final-remarks"><strong>{{ 'Assessor Final Remarks:' | t: 'staff.daDetails.params.finalRemarks.label' }}</strong> {{ t(msme(), 'AssessorRemarks') }}</div>
           }
           <zed-partial-rejection-note [window]="d.partialRejection" />

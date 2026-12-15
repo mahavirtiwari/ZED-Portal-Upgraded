@@ -145,8 +145,10 @@
             } @else {
               <!-- Surveillance: the master admin's column has no allotment date (that portal's page). -->
               <!-- 2026-12-04 (Master Admin audit): each date says what it is, in the portal's "02 Dec 2026" form. -->
-              @if ((!surveillance || !canManage()) && s['DocVerifiAllot']) { <div><small class="sub">{{ 'Allotted' | t: 'staff.monitoring.row.allottedOn' }}</small>{{ shortDate(s['DocVerifiAllot']) || s['DocVerifiAllot'] }}</div> }
-              @if (s['SaAssessmentDate']) { <div><small class="sub">{{ 'Assessment' | t: 'staff.monitoring.row.assessmentOn' }}</small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</div> }
+              <!-- 2026-12-15 (the user: "Which date you are saying it is not clear"): the first date is the desktop verification's
+                   allotment, the second the site assessment by its mode. -->
+              @if ((!surveillance || !canManage()) && s['DocVerifiAllot']) { <div data-date="allotted"><small class="sub">{{ surveillance ? ('Allotted' | t: 'staff.monitoring.row.allottedOn') : ('Desktop allotted' | t: 'staff.monitoring.row.desktopAllottedOn') }}</small>{{ shortDate(s['DocVerifiAllot']) || s['DocVerifiAllot'] }}</div> }
+              @if (s['SaAssessmentDate']) { <div data-date="assessment"><small class="sub">{{ assessmentLabel(s) }}</small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</div> }
               @if (canManage() && s['NcFinalClosureDt']) {
                 <div><small class="sub">{{ 'NC closure by' | t: 'staff.monitoring.row.ncClosureBy' }}</small><b>{{ shortDate(s['NcFinalClosureDt']) || s['NcFinalClosureDt'] }}</b></div>
               }

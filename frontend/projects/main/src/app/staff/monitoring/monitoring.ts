@@ -455,6 +455,14 @@ export class MonitoringPage {
     return this.num(r, 'NcStatus') === 2 && (cs === 4 || cs === 14);
   }
 
+  /** 2026-12-15 (the user): the assessment date's label says its mode ("Onsite assessment" / "Remote assessment"). */
+  protected assessmentLabel(r: Row): string {
+    const m = text(r, 'ModeOfAssessment');
+    if (!this.surveillance && m === 'Onsite Assessment') return t('staff.monitoring.row.onsiteAssessmentOn', 'Onsite assessment');
+    if (!this.surveillance && m === 'Remote Assessment') return t('staff.monitoring.row.remoteAssessmentOn', 'Remote assessment');
+    return t('staff.monitoring.row.assessmentOn', 'Assessment');
+  }
+
   protected mode(r: Row): string {
     const m = text(r, 'ModeOfAssessment');
     if (this.surveillance) return m;

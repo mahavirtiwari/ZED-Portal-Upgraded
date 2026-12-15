@@ -109,6 +109,86 @@ public static class SentBackNote
     public static async Task<Note?> ReadAsync(ISqlExecutor db, ILogger log, string zedId, string level, CancellationToken ct) =>
         (await ReadAsync(db, log, [zedId], ct)).GetValueOrDefault($"{zedId.Trim()}|{level.Trim()}");
 
+    // ------------------------------------------------------------------ 2026-12-15: the remarks history of the desktop stage
+
+    /// <summary>
+    /// One entry of a case's desktop remarks history: the assessor's final remarks ("Assessor"), the quality check's send back
+    /// ("SentBack") or a send back from a rejection ("Rejection").
+    /// </summary>
+    public sealed record TrailEntry(string Kind, DateTime? At, string? By, string? Remarks);
+
+    internal const string TrailSql = """
+        SELECT C.Id, C.CertificationStatusDate AS At, C.AssessorRemarks AS Remarks, C.AssessmentType AS Kind, C.QoByName AS ByName,
+            P.CertificationBodyUserId AS AgencyId, U.UserName AS AgencyName, P.CertificationStatus AS Status
+        FROM dbo.AssessorComments C
+        JOIN dbo.MsmeCertifications P ON P.ZedId = C.ZedId AND P.Certification = C.Certification
+        LEFT JOIN dbo.Users U ON U.UserId = P.CertificationBodyUserId
+        WHERE C.ZedId = @ZedId AND C.Certification = @Certification AND C.AssessmentType IN ('DA', 'SB', 'RJ')
+        ORDER BY C.Id DESC;
+        """;
+
+    /// <summary>A row of <see cref="TrailSql"/>.</summary>
+    public sealed class TrailRow
+    {
+        public int Id { get; init; }
+        public DateTime? At { get; init; }
+        public string? Remarks { get; init; }
+        public string? Kind { get; init; }
+        public string? ByName { get; init; }
+        public string? AgencyId { get; init; }
+        public string? AgencyName { get; init; }
+        public int? Status { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-15 (the user: "the assessor's first remark is not visible now, and the agency's send back remark is not visible
+    /// either"). Each final submit overwrites MsmeCertifications.AssessorRemarks and the send back shows only while it is open,
+    /// so after a resubmit both were gone from the page. Every one is kept in dbo.AssessorComments ('DA' at each final submit,
+    /// 'SB' / 'RJ' at each send back): this reads them, newest first. A send back after the last desktop submit belongs to the
+    /// desktop stage only while the case is still there (status 3 / 4 / 5 / 7); one to the site assessor (13 / 14) is left out.
+    /// Empty when unreadable (logged).
+    /// </summary>
+    public static async Task<IReadOnlyList<TrailEntry>> ReadTrailAsync(ISqlExecutor db, ILogger log, string zedId, string level, CancellationToken ct)
+    {
+        try
+        {
+            var rows = await db.QuerySqlAsync<TrailRow>(TrailSql, new
+            {
+                ZedId = new Dapper.DbString { Value = zedId.Trim(), IsAnsi = true, Length = 100 },
+                Certification = new Dapper.DbString { Value = level.Trim(), IsAnsi = true, Length = 50 },
+            }, ct);
+            return Trail(rows);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "The remarks history of {ZedId} {Certification} could not be read", zedId, level);
+            return [];
+        }
+    }
+
+    internal static IReadOnlyList<TrailEntry> Trail(IEnumerable<TrailRow> rows)
+    {
+        var list = rows.ToList();
+        var lastSubmit = list.Where(r => Is(r.Kind, "DA")).Select(r => r.Id).DefaultIfEmpty(0).Max();
+        var atDesktop = list.FirstOrDefault()?.Status is 3 or 4 or 5 or 7;
+        var trail = new List<TrailEntry>();
+        foreach (var r in list)
+        {
+            var remarks = string.IsNullOrWhiteSpace(r.Remarks) ? null : r.Remarks.Trim();
+            if (Is(r.Kind, "DA"))
+            {
+                if (remarks is not null) trail.Add(new TrailEntry("Assessor", r.At, null, remarks));
+                continue;
+            }
+            if (r.Id > lastSubmit && !atDesktop) continue;
+            var note = ToNote(new OpenRow(null, null, r.Id, r.At, r.Remarks, r.Kind, r.ByName, r.AgencyId, r.AgencyName));
+            trail.Add(new TrailEntry(note.FromRejection ? "Rejection" : "SentBack", r.At, note.By, note.Remarks));
+        }
+        return trail;
+    }
+
+    private static bool Is(string? kind, string value) => string.Equals(kind?.Trim(), value, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>SentBackOn / SentBackBy / SentBackRemarks / SentBackFromRejection on the list rows of a case sent back to its assessor.</summary>
     public static async Task AddToRowsAsync(ISqlExecutor db, ILogger log, List<Dictionary<string, object?>> rows, CancellationToken ct)
     {

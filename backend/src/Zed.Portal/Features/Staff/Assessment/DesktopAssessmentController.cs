@@ -172,6 +172,12 @@ public sealed partial class DesktopAssessmentController(
         public Monitoring.SentBackNote.Note? SentBack { get; init; }
 
         /// <summary>
+        /// 2026-12-15 (the user): every final remarks of the desktop assessor and every send back to them, newest first
+        /// (<see cref="Monitoring.SentBackNote.ReadTrailAsync"/>); only the latest final remarks were kept on the case.
+        /// </summary>
+        public IReadOnlyList<Monitoring.SentBackNote.TrailEntry> RemarksTrail { get; init; } = [];
+
+        /// <summary>
         /// 2026-12-15 (the user): a partial rejection (status 7 / 17): when it happened, the last day to review it and the day the
         /// system rejects it on its own (<see cref="Monitoring.PartialRejection"/>).
         /// </summary>
@@ -314,6 +320,7 @@ public sealed partial class DesktopAssessmentController(
                     da[esg + 2].FirstOrDefault() is { } aq ? Pick(aq, AdditionalSupportFields) : null)
                 : null)
         { Checkpoints = checkpoints, Allotment = allotment, Versions = versions, SentBack = await Monitoring.SentBackNote.ReadAsync(db, log, zedId, level, ct),
+          RemarksTrail = surveillance ? [] : await Monitoring.SentBackNote.ReadTrailAsync(db, log, zedId, level, ct),
           PartialRejection = surveillance ? null : await Monitoring.PartialRejection.ForAsync(db, record, log, ct) };
     }
 
