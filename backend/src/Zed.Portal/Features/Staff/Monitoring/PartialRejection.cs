@@ -12,8 +12,8 @@ namespace Zed.Portal.Features.Staff.Monitoring;
 /// <list type="bullet">
 /// <item>Partial rejection (status 7 desktop / 17 site): the unit's NC reply date passed without a reply (SP_ASSESSMENT_DA_AUTO_REJECT,
 /// migration 0116), or the last NC round was reviewed with items still open (the final submits, migration 0086).</item>
-/// <item>The agency confirms the rejection or sends the case back (<see cref="MonitoringReviewController"/>) within <see cref="ReviewDays"/>
-/// days; the old portal's ZED_Auto_Reject_Expired_NC job (SP_AUTO_FINAL_REJECT_EXPIRED_NC: more than 15 days) rejected the rest.</item>
+/// <item>The agency confirms the rejection or sends the case back (<see cref="MonitoringReviewController"/>) within the level's days
+/// (<see cref="DaysOf"/>, Admin; 15 when not set); the old portal's ZED_Auto_Reject_Expired_NC job (SP_AUTO_FINAL_REJECT_EXPIRED_NC: more than 15 days) rejected the rest.</item>
 /// </list>
 /// Both run here (<see cref="PartialRejectionSweepService"/>) rather than in Zed.Jobs: production's SQL Server Express has no Agent,
 /// and the old procedure mailed a link to the old portal's report. The final rejection is the agency's own Reject (history line,
@@ -21,8 +21,57 @@ namespace Zed.Portal.Features.Staff.Monitoring;
 /// </summary>
 public static class PartialRejection
 {
-    /// <summary>The days the agency has to review a partial rejection (SP_AUTO_FINAL_REJECT_EXPIRED_NC: DATEDIFF(day) &gt; 15).</summary>
+    /// <summary>The days the agency has to review a partial rejection when the Admin has not set them (the old
+    /// SP_AUTO_FINAL_REJECT_EXPIRED_NC: DATEDIFF(day) &gt; 15).</summary>
     public const int ReviewDays = 15;
+    public const int MaxReviewDays = 365;
+
+    /// <summary>2026-12-15 (the user: "Please make 15 days editable in admin"): a level's days (dbo.SectionTypes.PartialRejectDays,
+    /// migration 0171; Administration → Certification Levels), else <see cref="ReviewDays"/>.</summary>
+    public static int DaysOf(int? stored) => stored is >= 1 and <= MaxReviewDays ? stored.Value : ReviewDays;
+
+    public static string? Problem(int? days) =>
+        days is not null and not (>= 1 and <= MaxReviewDays) ? $"Days to review a partial rejection must be 1 to {MaxReviewDays}." : null;
+
+    public sealed record LevelDaysRow(string? Code, int? PartialRejectDays);
+
+    internal const string LevelDaysSql = "SELECT SectionType AS Code, PartialRejectDays FROM dbo.SectionTypes WHERE IsCertificationLevel = 1;";
+    internal const string SaveDaysSql = "UPDATE dbo.SectionTypes SET PartialRejectDays = @Days WHERE SectionType = @Code AND IsCertificationLevel = 1;";
+    public const string NotSaved = " The days to review a partial rejection could not be saved: please ask the administrator to apply database migration 0171.";
+
+    /// <summary>The stored days by level code; empty before migration 0171 (every level on <see cref="ReviewDays"/>).</summary>
+    public static async Task<Dictionary<string, int?>> StoredDaysAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<LevelDaysRow>(LevelDaysSql, null, ct)).Where(r => !string.IsNullOrWhiteSpace(r.Code))
+                .GroupBy(r => r.Code!.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().PartialRejectDays, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Partial rejection days of the levels not readable (is migration 0171 applied?)");
+            return new(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    public static async Task<int> DaysForAsync(ISqlExecutor db, string? level, ILogger log, CancellationToken ct) =>
+        DaysOf((await StoredDaysAsync(db, log, ct)).GetValueOrDefault(LevelRegistry.Canonical(level) ?? level?.Trim() ?? ""));
+
+    /// <summary>Saves a level's days; false before migration 0171.</summary>
+    public static async Task<bool> SaveDaysAsync(ISqlExecutor db, string code, int days, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            await db.ExecuteSqlAsync(SaveDaysSql, new { Code = code, Days = days }, ct);
+            return true;
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Partial rejection days of {Code} not saved (is migration 0171 applied?)", code);
+            return false;
+        }
+    }
 
     /// <summary>The user the system's own rejection is recorded under.</summary>
     public const string SystemUser = "System";
@@ -44,7 +93,8 @@ public static class PartialRejection
         if (!IsPartiallyRejected(r.CertificationStatus)) return null;
         try
         {
-            return Of((await db.QuerySqlAsync<DateRow>(DateSql, new { r.Id }, ct)).FirstOrDefault()?.CertificationStatusDate);
+            var on = (await db.QuerySqlAsync<DateRow>(DateSql, new { r.Id }, ct)).FirstOrDefault()?.CertificationStatusDate;
+            return Of(on, await DaysForAsync(db, r.Certification, log, ct));
         }
         catch (System.Data.Common.DbException ex)
         {
@@ -53,7 +103,7 @@ public static class PartialRejection
         }
     }
 
-    public static Window? Of(DateTime? on) => on is { } d ? new Window(d, d.Date.AddDays(ReviewDays), d.Date.AddDays(ReviewDays + 1)) : null;
+    public static Window? Of(DateTime? on, int days = ReviewDays) => on is { } d ? new Window(d, d.Date.AddDays(days), d.Date.AddDays(days + 1)) : null;
 
     /// <summary>
     /// The rejection itself, as the agency's Reject runs it (the caller holds <see cref="MonitoringReviewController.DecisionLock"/>):
@@ -84,13 +134,15 @@ public static class PartialRejection
         return (archived, details);
     }
 
-    public sealed record DueRow(long Id, string? ZedId, string? Certification, int? CertificationStatus);
+    public sealed record DueRow(long Id, string? ZedId, string? Certification, int? CertificationStatus, DateTime? CertificationStatusDate);
 
-    /// <summary>Partial rejections older than the review days (the old procedure's test), current rows only.</summary>
+    /// <summary>The partial rejections (current rows only); the level's days decide which are due (<see cref="IsDue"/>).</summary>
     internal const string DueSql =
-        "SELECT CAST(Id AS bigint) AS Id, ZedId, Certification, CertificationStatus FROM dbo.MsmeCertifications " +
-        "WHERE CertificationStatus IN (7, 17) AND CertificationStatusDate IS NOT NULL AND DATEDIFF(day, CertificationStatusDate, @Now) > @Days " +
-        "AND CHARINDEX('_', ZedId) = 0 ORDER BY Id;";
+        "SELECT CAST(Id AS bigint) AS Id, ZedId, Certification, CertificationStatus, CertificationStatusDate FROM dbo.MsmeCertifications " +
+        "WHERE CertificationStatus IN (7, 17) AND CertificationStatusDate IS NOT NULL AND CHARINDEX('_', ZedId) = 0 ORDER BY Id;";
+
+    /// <summary>The old procedure's test: more than <paramref name="days"/> calendar days (DATEDIFF(day)) since the partial rejection.</summary>
+    public static bool IsDue(DateTime on, DateTime now, int days) => (now.Date - on.Date).Days > days;
 
     /// <summary>Partial rejection on an NC not answered by its date (migration 0116's procedure, every level).</summary>
     internal const string NcExpiryProc = "SP_ASSESSMENT_DA_AUTO_REJECT";
@@ -107,7 +159,11 @@ public static class PartialRejection
             await db.ExecuteProcAsync(NcExpiryProc, new { }, ct);
         if (system != PortalSystem.Main) return;
 
-        var due = (await db.QuerySqlAsync<DueRow>(DueSql, new { Now = now, Days = ReviewDays }, ct)).ToList();
+        var rows = (await db.QuerySqlAsync<DueRow>(DueSql, null, ct)).ToList();
+        if (rows.Count == 0) return;
+        var stored = await StoredDaysAsync(db, log, ct);
+        int DaysOfLevel(string? level) => DaysOf(stored.GetValueOrDefault(LevelRegistry.Canonical(level) ?? level?.Trim() ?? ""));
+        var due = rows.Where(r => r.CertificationStatusDate is { } on && IsDue(on, now, DaysOfLevel(r.Certification))).ToList();
         if (due.Count == 0) return;
         var completion = CertificationCompletion.Create(sp);
         foreach (var d in due)
@@ -126,11 +182,11 @@ public static class PartialRejection
                     if (r is null || r.Id != d.Id || !IsPartiallyRejected(r.CertificationStatus)) continue;
                     var stage = r.CertificationStatus == ReviewRules.DesktopRejected ? "desktop" : "site";
                     (archived, details) = await RejectAsync(db, log, completion, SystemUser, zedId, level,
-                        $"Rejected by the system at the {stage} assessment: the partial rejection was not reviewed within {ReviewDays} days.", ct);
+                        $"Rejected by the system at the {stage} assessment: the partial rejection was not reviewed within {DaysOfLevel(level)} days.", ct);
                 }
                 var mailed = await completion.SendRejectionAsync(zedId, level, details, ct);
                 log.LogInformation("{ZedId} {Certification} rejected: partial rejection not reviewed in {Days} days (archived {Archived}, mailed {Mailed})",
-                    zedId, level, ReviewDays, archived, mailed);
+                    zedId, level, DaysOfLevel(level), archived, mailed);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

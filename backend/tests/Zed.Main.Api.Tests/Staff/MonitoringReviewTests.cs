@@ -511,8 +511,9 @@ public sealed class MonitoringReviewTests : IDisposable
     {
         _records["Silver"] = Record("Silver", 17, 6, "AGENCYSV", auto: true);
         var now = new DateTime(2027, 3, 20, 10, 0, 0);
-        _host.Sql.Queries[PartialRejection.DueSql] = args =>
-            FakeSql.Arg(args, "Days") == "15" ? [new { Id = 0L, ZedId = Zed + " ", Certification = "Silver", CertificationStatus = (int?)17 }] : [];
+        // Partially rejected 16 calendar days ago: due on the default 15 days.
+        _host.Sql.Queries[PartialRejection.DueSql] = _ =>
+            [new { Id = 0L, ZedId = Zed + " ", Certification = "Silver", CertificationStatus = (int?)17, CertificationStatusDate = (DateTime?)new DateTime(2027, 3, 4, 23, 0, 0) }];
         await SweepAsync(now);
 
         var all = _host.Sql.Calls.Select(c => c.Name).ToList();
@@ -531,11 +532,27 @@ public sealed class MonitoringReviewTests : IDisposable
     public async Task The_sweep_leaves_a_case_the_agency_decided_meanwhile()
     {
         _records["Silver"] = Record("Silver", 99, 6, "AGENCYSV");
-        _host.Sql.Queries[PartialRejection.DueSql] = _ => [new { Id = 0L, ZedId = Zed, Certification = "Silver", CertificationStatus = (int?)17 }];
+        _host.Sql.Queries[PartialRejection.DueSql] = _ =>
+            [new { Id = 0L, ZedId = Zed, Certification = "Silver", CertificationStatus = (int?)17, CertificationStatusDate = (DateTime?)DateTime.Now.AddDays(-30) }];
         await SweepAsync(DateTime.Now);
         Assert.Single(CallsTo(PartialRejection.NcExpiryProc));
         Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
         Assert.Empty(_host.Email.Sent);
+    }
+
+    /// <summary>2026-12-15 (the user: "Please make 15 days editable in admin"): the level's own days decide (Certification Levels).</summary>
+    [Fact]
+    public async Task The_sweep_waits_for_the_level_s_own_review_days()
+    {
+        _records["Silver"] = Record("Silver", 17, 6, "AGENCYSV", auto: true);
+        _host.Sql.Queries[PartialRejection.LevelDaysSql] = _ => [new { Code = "Silver", PartialRejectDays = (int?)20 }, new { Code = "Bronze", PartialRejectDays = (int?)null }];
+        _host.Sql.Queries[PartialRejection.DueSql] = _ =>
+            [new { Id = 0L, ZedId = Zed, Certification = "Silver", CertificationStatus = (int?)17, CertificationStatusDate = (DateTime?)new DateTime(2027, 3, 1, 9, 0, 0) }];
+        await SweepAsync(new DateTime(2027, 3, 21, 8, 0, 0));   // 20 days: not yet
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+        await SweepAsync(new DateTime(2027, 3, 22, 0, 30, 0));  // 21 days
+        Assert.Single(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+        Assert.EndsWith("not reviewed within 20 days.", FakeSql.Arg(Assert.Single(CallsTo(CaseHistory.RecordSql)), "Descrip"));
     }
 
     [Fact]
@@ -544,6 +561,8 @@ public sealed class MonitoringReviewTests : IDisposable
         var w = PartialRejection.Of(new DateTime(2027, 3, 1, 23, 59, 0))!;
         Assert.Equal((new DateTime(2027, 3, 16), new DateTime(2027, 3, 17)), (w.ReviewBy, w.RejectsOn));
         Assert.Null(PartialRejection.Of(null));
+        Assert.Equal(new DateTime(2027, 3, 31), PartialRejection.Of(new DateTime(2027, 3, 1, 8, 0, 0), 30)!.RejectsOn.AddDays(-1));
+        Assert.Equal((15, 20, 15), (PartialRejection.DaysOf(null), PartialRejection.DaysOf(20), PartialRejection.DaysOf(400)));
     }
 
     private async Task SweepAsync(DateTime now)

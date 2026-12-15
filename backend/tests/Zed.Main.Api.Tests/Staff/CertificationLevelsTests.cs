@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Portal.Features.CertLevels;
 using Zed.Portal.Features.Staff.Masters;
+using Zed.Portal.Features.Staff.Monitoring;
 
 namespace Zed.Main.Api.Tests.Staff;
 
@@ -320,6 +321,32 @@ public sealed class CertificationLevelsTests : IDisposable
         Assert.Equal((2, 90), (levels[1].GetProperty("ncRounds").GetInt32(), levels[1].GetProperty("ncDays").GetInt32()));
         Assert.Equal("remote", LevelNcRules.StageOf("DesktopRemote"));
         Assert.Equal("onsite", LevelNcRules.StageOf("Onsite"));
+    }
+
+    /// <summary>2026-12-15 (the user: "Please make 15 days editable in admin"): each level's days to review a partial rejection (0171).</summary>
+    [Fact]
+    public async Task A_level_saves_its_partial_rejection_review_days()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Dictionary<string, object?> Body(int? days) => new()
+        {
+            ["name"] = "ZED-X", ["isEnabled"] = true, ["assessmentMode"] = "Site", ["validityMonths"] = 36, ["surveillanceEnabled"] = false,
+            ["certNoFormat"] = "ZX/{YYYY}/{ZEDNO}", ["fee"] = 75000, ["assessmentFlow"] = "DesktopOnsite", ["surveillanceMode"] = "Remote",
+            ["ncRounds"] = 5, ["ncDays"] = 60, ["partialRejectDays"] = days,
+        };
+        Assert.Equal("Days to review a partial rejection must be 1 to 365.", await (await admin.PutAsJsonAsync($"{Url}/zedx", Body(0))).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == PartialRejection.SaveDaysSql);
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/zedx", Body(20))).StatusCode);
+        var saved = Assert.Single(_host.Sql.Calls, c => c.Name == PartialRejection.SaveDaysSql).Args;
+        Assert.Equal(("ZEDX", "20"), (FakeSql.Arg(saved, "Code"), FakeSql.Arg(saved, "Days")));
+
+        // Not set: 15; stored: as stored.
+        var levels = (await admin.GetFromJsonAsync<JsonElement>(Url)).GetProperty("levels");
+        Assert.Equal(15, levels[0].GetProperty("partialRejectDays").GetInt32());
+        _host.Sql.Queries[PartialRejection.LevelDaysSql] = _ => [new PartialRejection.LevelDaysRow("Gold", 30)];
+        levels = (await admin.GetFromJsonAsync<JsonElement>(Url)).GetProperty("levels");
+        Assert.Equal(30, levels[1].GetProperty("partialRejectDays").GetInt32());
     }
     /// <summary>2026-11-18: the Admin sets each level's man-days for the site assessment and the surveillance visit (migration 0101).</summary>
     [Fact]

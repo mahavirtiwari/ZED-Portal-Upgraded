@@ -39,6 +39,9 @@ public sealed partial class CertificationLevelsController(
         /// <summary>2026-11-16: the level's NC rounds and days to close them (<see cref="LevelNcRules"/>; the defaults when not set).</summary>
         public int NcRounds { get; init; } = LevelNcRules.DefaultRounds;
         public int NcDays { get; init; } = LevelNcRules.DefaultDays(LevelFlows.DesktopOnsite);
+        /// <summary>2026-12-15 (the user): the days to review a partial rejection before the portal rejects the case
+        /// (<see cref="Staff.Monitoring.PartialRejection"/>; 15 when not set).</summary>
+        public int PartialRejectDays { get; init; } = Staff.Monitoring.PartialRejection.ReviewDays;
         /// <summary>2026-11-18: the man-days of the level's site assessment and surveillance visit (<see cref="LevelManDays"/>; null = not set).</summary>
         public int? ManDays { get; init; }
         public int? SurveillanceManDays { get; init; }
@@ -100,6 +103,7 @@ public sealed partial class CertificationLevelsController(
         var parameters = await ParameterCountsAsync(ct);
         var flows = await LevelFlows.StoredAsync(db, log, ct);
         var ncRules = await LevelNcRules.StoredAsync(db, log, ct);
+        var rejectDays = host.System == PortalSystem.Main ? await Staff.Monitoring.PartialRejection.StoredDaysAsync(db, log, ct) : [];
         var manDays = await LevelManDays.StoredAsync(db, log, ct);
         var openTo = await LevelOpenTo.StoredAsync(db, log, ct, host.System != PortalSystem.Main);
         var items = new List<LevelItem>();
@@ -117,6 +121,7 @@ public sealed partial class CertificationLevelsController(
                 AssessmentFlow = flow,
                 SurveillanceMode = LevelFlows.SurveillanceModeOf(levelFlow?.SurveillanceMode),
                 NcRounds = LevelNcRules.RoundsOf(nc?.NcRounds), NcDays = LevelNcRules.DaysOf(nc?.NcDays, flow),
+                PartialRejectDays = Staff.Monitoring.PartialRejection.DaysOf(rejectDays.GetValueOrDefault(l.Code)),
                 ManDays = manDays.GetValueOrDefault(l.Code)?.ManDays, SurveillanceManDays = manDays.GetValueOrDefault(l.Code)?.SurveillanceManDays,
                 OpenTo = openTo.GetValueOrDefault(l.Code),
             });
@@ -241,12 +246,13 @@ public sealed partial class CertificationLevelsController(
         int? SurveillanceReminderEveryMonths = null, int? SurveillanceSuspendAfterMonths = null, int? SurveillanceWithdrawAfterDays = null,
         bool? SurveillanceAutoApply = null, int? SurveillanceSuspendRounds = null,
         string? AssessmentFlow = null, string? SurveillanceMode = null, int? NcRounds = null, int? NcDays = null,
-        int? ManDays = null, int? SurveillanceManDays = null, string? OpenTo = null);
+        int? ManDays = null, int? SurveillanceManDays = null, string? OpenTo = null, int? PartialRejectDays = null);
 
     /// <summary>The request with the old AssessmentMode set from the chosen flow (2026-11-14), and why the flow cannot be saved.</summary>
     private static (LevelRequest Request, string? Problem) WithFlow(LevelRequest req, string code) =>
         (req.AssessmentFlow is { } flow && LevelFlows.Flows.Contains(flow) ? req with { AssessmentMode = LevelFlows.AssessmentModeOf(flow) } : req,
          LevelFlows.Problem(req.AssessmentFlow, req.SurveillanceMode, code) ?? LevelNcRules.Problem(req.NcRounds, req.NcDays) ??
+         Staff.Monitoring.PartialRejection.Problem(req.PartialRejectDays) ??
          LevelManDays.Problem(NotSet(req.ManDays), NotSet(req.SurveillanceManDays)));
 
     /// <summary>
@@ -306,6 +312,9 @@ public sealed partial class CertificationLevelsController(
         // 2026-11-16: the NC rounds and days (a value left out takes the default of the flow).
         if (req.NcRounds is not null || req.NcDays is not null)
             note += await LevelNcRules.SaveAsync(db, code, LevelNcRules.RoundsOf(req.NcRounds), LevelNcRules.DaysOf(req.NcDays, flow), log, ct) ? "" : LevelNcRules.NotSaved;
+        // 2026-12-15 (the user): the days to review a partial rejection (main's levels table, migration 0171).
+        if (req.PartialRejectDays is { } rejectDays && host.System == PortalSystem.Main)
+            note += await Staff.Monitoring.PartialRejection.SaveDaysAsync(db, code, rejectDays, log, ct) ? "" : Staff.Monitoring.PartialRejection.NotSaved;
         // 2026-11-18: the man-days (assessment, surveillance) when the page sends them (0 clears one).
         if (req.ManDays is not null || req.SurveillanceManDays is not null)
         {

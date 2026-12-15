@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12958,
+  "count": 12961,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -86908,8 +86908,8 @@
       ]
     },
     {
-      "key": "staff.levels.edit.nc.note",
-      "standard": "1 to {max} rounds. The days count from the first NC and cover every round; after that the application is rejected automatically.",
+      "key": "staff.levels.edit.nc.partialNote",
+      "standard": "1 to {max} rounds. The days count from the first NC and cover every round; after that the application goes to partial rejection.",
       "kind": "note",
       "portal": "staff",
       "page": "levels",
@@ -86917,6 +86917,30 @@
       "placeholders": [
         "max"
       ],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.nc.partialRejectDays.label",
+      "standard": "Days to review a partial rejection",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.nc.partialRejectDays.note",
+      "standard": "If the agency neither confirms the rejection nor sends the case back in these days, the system rejects the case and mails the assessment report to the unit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
       "files": [
         "staff/settings/certification-levels.ts"
       ]
@@ -87615,6 +87639,20 @@
       "page": "levels",
       "pageName": "Levels",
       "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.error.partialRejectDays",
+      "standard": "Days to review a partial rejection must be 1 to {max}.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "max"
+      ],
       "files": [
         "staff/settings/certification-levels.ts"
       ]

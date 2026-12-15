@@ -49,7 +49,8 @@ public sealed class RowMappingDbTests
     {
         if (Db() is not { } db) return;
         var due = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.PartialRejection.DueRow>(
-            Zed.Portal.Features.Staff.Monitoring.PartialRejection.DueSql, new { Now = DateTime.Now, Days = Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewDays });
+            Zed.Portal.Features.Staff.Monitoring.PartialRejection.DueSql);
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.PartialRejection.LevelDaysRow>(Zed.Portal.Features.Staff.Monitoring.PartialRejection.LevelDaysSql);
         Assert.All(due, r => Assert.Contains(r.CertificationStatus, new int?[] { 7, 17 }));
         foreach (var id in (await db.QuerySqlAsync<long>("SELECT TOP (5) CAST(Id AS bigint) FROM dbo.MsmeCertifications ORDER BY Id DESC;")))
         {

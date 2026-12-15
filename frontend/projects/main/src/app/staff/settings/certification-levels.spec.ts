@@ -224,6 +224,15 @@ describe('CertificationLevelsPage', () => {
     expect(el.querySelector('.modal')!.textContent).toContain('Man-days (assessment) must be 1 to 30.');
     http.expectNone(`${api}/Bronze`);
     typeIn('#lv-man-days', '2');
+    // 2026-12-15 (the user: "Please make 15 days editable in admin"): the days to review a partial rejection, 15 when not set.
+    expect((el.querySelector('#lv-pr-days') as HTMLInputElement).value).toBe('15');
+    typeIn('#lv-pr-days', '0');
+    await settle();
+    (el.querySelector('.modal form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle();
+    expect(el.querySelector('.modal')!.textContent).toContain('Days to review a partial rejection must be 1 to 365.');
+    http.expectNone(`${api}/Bronze`);
+    typeIn('#lv-pr-days', '20');
     await settle();
     await pick('Onsite only');
     expect(note()).toBe('Raised at the onsite assessment.');
@@ -231,7 +240,7 @@ describe('CertificationLevelsPage', () => {
     (el.querySelector('.modal form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await settle();
     const save = http.expectOne(`${api}/Bronze`);
-    expect(save.request.body).toEqual(expect.objectContaining({ assessmentFlow: 'Onsite', ncRounds: 3, ncDays: 45, manDays: 2, surveillanceManDays: 0 }));
+    expect(save.request.body).toEqual(expect.objectContaining({ assessmentFlow: 'Onsite', ncRounds: 3, ncDays: 45, partialRejectDays: 20, manDays: 2, surveillanceManDays: 0 }));
     save.flush({ message: 'Bronze saved.' });
     await settle();
     http.expectOne(api).flush(r);

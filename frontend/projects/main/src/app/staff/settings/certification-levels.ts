@@ -100,6 +100,8 @@ interface LevelItem {
   /** 2026-11-16 (approved, migration 0086): the level's NC rounds (1-5) and days to close them (from the first NC). */
   ncRounds?: number;
   ncDays?: number;
+  /** 2026-12-15 (migration 0171): the days to review a partial rejection before the portal rejects the case (15 when not set). */
+  partialRejectDays?: number;
   /** 2026-11-18 (migration 0101): the man-days of the site assessment and of the surveillance visit (null = not set). */
   manDays?: number | null;
   surveillanceManDays?: number | null;
@@ -137,6 +139,8 @@ export const defaultNcDays = (flow: AssessmentFlow): number => (flow === 'Deskto
 export const manDaysValue = (v: number | string | null | undefined): number => (v === null || v === undefined || v === '' ? 0 : Number(v));
 export const NC_MAX_ROUNDS = 5;
 export const NC_MAX_DAYS = 365;
+/** 2026-12-15 (the user: "Please make 15 days editable in admin"): the days to review a partial rejection, when not set. */
+export const PARTIAL_REJECT_DAYS = 15;
 /** Where a flow raises its NCs: the desktop for Desktop only, otherwise the visit (none at a combined flow's desktop step). */
 export const ncStage = (flow: AssessmentFlow): 'desktop' | 'remote' | 'onsite' =>
   flow === 'Desktop' ? 'desktop' : flow === 'Remote' || flow === 'DesktopRemote' ? 'remote' : 'onsite';
@@ -181,6 +185,7 @@ interface LevelForm {
   availableSurveillanceModes: string[];
   ncRounds: number | null;
   ncDays: number | null;
+  partialRejectDays: number | null;
   manDays: number | null;
   surveillanceManDays: number | null;
   /** '' = both, 'Manufacturing' or 'Services'. */
@@ -504,7 +509,13 @@ const API = '/api/staff/settings/levels';
                             <label for="lv-nc-days">{{ 'Days to close' | t: 'staff.levels.edit.nc.days.label' }}<span class="req">*</span></label>
                             <input id="lv-nc-days" name="ncDays" type="number" min="1" [max]="ncMaxDays" class="form-control lv-short" [(ngModel)]="e.ncDays" />
                           </div>
-                          <small class="muted d-block">{{ '1 to {max} rounds. The days count from the first NC and cover every round; after that the application is rejected automatically.' | t: 'staff.levels.edit.nc.note' : { max: ncMaxRounds } }}</small>
+                          <small class="muted d-block">{{ '1 to {max} rounds. The days count from the first NC and cover every round; after that the application goes to partial rejection.' | t: 'staff.levels.edit.nc.partialNote' : { max: ncMaxRounds } }}</small>
+                          <!-- 2026-12-15 (the user): the days to review a partial rejection before the system rejects the case (migration 0171). -->
+                          <div class="lv-nc-row" data-partial-reject-days>
+                            <label for="lv-pr-days">{{ 'Days to review a partial rejection' | t: 'staff.levels.edit.nc.partialRejectDays.label' }}<span class="req">*</span></label>
+                            <input id="lv-pr-days" name="partialRejectDays" type="number" min="1" [max]="ncMaxDays" class="form-control lv-short" [(ngModel)]="e.partialRejectDays" />
+                          </div>
+                          <small class="muted d-block">{{ 'If the agency neither confirms the rejection nor sends the case back in these days, the system rejects the case and mails the assessment report to the unit.' | t: 'staff.levels.edit.nc.partialRejectDays.note' }}</small>
                         </div>
                         <!-- 2026-11-18 (migration 0101): man-days of the site assessment and the surveillance visit (monitoring's "submission pending"). -->
                         <span class="label-like top">{{ 'Man-days' | t: 'staff.levels.edit.manDays.label' }}</span>
@@ -955,7 +966,7 @@ export class CertificationLevelsPage {
     this.editing.set({
       code: '', isNew: true, name: '', description: '', comment: '', isEnabled: false, assessmentMode: 'Site',
       assessmentFlow: 'DesktopOnsite', surveillanceMode: 'Remote', availableFlows: ['Desktop', 'DesktopOnsite'], availableSurveillanceModes: ['Remote'],
-      ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), manDays: null, surveillanceManDays: null, openTo: '',
+      ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), partialRejectDays: PARTIAL_REJECT_DAYS, manDays: null, surveillanceManDays: null, openTo: '',
       validityMonths: 36,
       surveillanceEnabled: true, certNoFormat: '{DDMMYYYY}_{ZEDNO}', certNoFormatManufacturing: '', certNoFormatService: '', fee: null,
       ...DEFAULT_SCHEDULE, surveillanceAutoApply: false, surveillanceSuspendRounds: null, surveillanceScheduleFrom: null,
@@ -1007,6 +1018,7 @@ export class CertificationLevelsPage {
       assessmentFlow: i.assessmentFlow ?? (l.assessmentMode === 'Desktop' ? 'Desktop' : 'DesktopOnsite'), surveillanceMode: i.surveillanceMode ?? 'Remote',
       availableFlows: levelFlowsFor(l.code, i.availableFlows ?? ['Desktop', 'DesktopOnsite']), availableSurveillanceModes: i.availableSurveillanceModes ?? ['Remote'],
       ncRounds: i.ncRounds ?? NC_MAX_ROUNDS,
+      partialRejectDays: i.partialRejectDays ?? PARTIAL_REJECT_DAYS,
       ncDays: i.ncDays ?? defaultNcDays(i.assessmentFlow ?? (l.assessmentMode === 'Desktop' ? 'Desktop' : 'DesktopOnsite')),
       manDays: i.manDays ?? null, surveillanceManDays: i.surveillanceManDays ?? null, openTo: i.openTo ?? '',
       firstSurveillanceMonths: l.firstSurveillanceMonths, certNoFormat: l.certNoFormat, certNoFormatManufacturing: l.certNoFormatManufacturing ?? '',
@@ -1044,6 +1056,7 @@ export class CertificationLevelsPage {
       code: e.isNew ? e.code.trim() : undefined, name: e.name.trim(), description: e.description, comment: e.comment, isEnabled: e.isEnabled,
       assessmentMode: e.assessmentMode, validityMonths: e.validityMonths, surveillanceEnabled: e.surveillanceEnabled,
       assessmentFlow: e.assessmentFlow, surveillanceMode: e.surveillanceMode, ncRounds: e.ncRounds, ncDays: e.ncDays,
+      partialRejectDays: e.partialRejectDays,
       // 0 clears a man-days value (null would keep the stored one).
       manDays: manDaysValue(e.manDays), surveillanceManDays: manDaysValue(e.surveillanceManDays),
       // "Both" clears the value (null would keep the stored one).
@@ -1144,6 +1157,8 @@ export class CertificationLevelsPage {
     if (!e.validityMonths || e.validityMonths < 1 || e.validityMonths > 120) return t('staff.levels.error.validity', 'The validity must be 1 to 120 months.');
     if (!Number.isInteger(e.ncRounds) || e.ncRounds! < 1 || e.ncRounds! > NC_MAX_ROUNDS) return t('staff.levels.error.ncRounds', 'NC rounds must be 1 to {max}.', { max: NC_MAX_ROUNDS });
     if (!Number.isInteger(e.ncDays) || e.ncDays! < 1 || e.ncDays! > NC_MAX_DAYS) return t('staff.levels.error.ncDays', 'Days to close NCs must be 1 to {max}.', { max: NC_MAX_DAYS });
+    if (!Number.isInteger(e.partialRejectDays) || e.partialRejectDays! < 1 || e.partialRejectDays! > NC_MAX_DAYS)
+      return t('staff.levels.error.partialRejectDays', 'Days to review a partial rejection must be 1 to {max}.', { max: NC_MAX_DAYS });
     const badManDays = (v: number | null) => manDaysValue(v) !== 0 && !(Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 30);
     if (badManDays(e.manDays)) return t('staff.levels.error.manDaysAssessment', 'Man-days (assessment) must be 1 to 30.');
     if (badManDays(e.surveillanceManDays)) return t('staff.levels.error.manDaysSurveillance', 'Man-days (surveillance) must be 1 to 30.');
