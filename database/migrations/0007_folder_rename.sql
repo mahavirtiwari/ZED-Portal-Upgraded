@@ -98,6 +98,7 @@ CREATE OR ALTER PROCEDURE dbo.SP_V4_FOLDER_RENAME_RECORD
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;   -- 2026-12-15 (procedure review): a failed INSERT rolls the whole call back, never a half-done row.
     BEGIN TRAN;
         INSERT INTO dbo.V4FolderRenameResults (HistoryId, ZedId, Outcome, Done, Detail)
         VALUES (@Id, @ZedId, @Outcome, ISNULL(@Done, 0), @Detail);
