@@ -240,6 +240,38 @@ public sealed class MsmeDocumentsTests : IDisposable
     }
 
     [Fact]
+    public async Task The_app_hides_the_rows_whose_file_is_not_in_storage()
+    {
+        // 2026-12-15 (the user: manuals and a "ZedId Certificate" listed in the app though nothing was uploaded; tapping one
+        // failed): the app asks which of its rows the portal cannot serve and leaves them out, as the web does.
+        WriteFile($"Certifications/DA/{Me}/Bronze.pdf", "%PDF-1.4 bronze");
+        var key = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray());
+        using var app = _host.WithWebHostBuilder(b => b.UseSetting("Mobile:AppTokenKey", key));
+        var client = app.CreateClient();
+        var token = await app.Services.GetRequiredService<Zed.Core.Mobile.AppTokens>().IssueAsync(Zed.Core.Mobile.MobileApps.Msme, Me, Me);
+        string[] asked =
+        [
+            $"{Site}/Certifications/DA/{Me}/Bronze.pdf",          // listed and stored
+            $"{Site}/Uploads/Documents/Guide 1.pdf",               // listed, never uploaded
+            $"{Site}/Certificates/DA/{Other}/Bronze.pdf",          // not this unit's
+            Me,                                                     // the certificates row's ZedId column
+            "pledge", $"{Site}/Certifications/{Me}/Pledge.pdf",   // drawn
+            "Requirements/Bronze.pdf",                              // drawn when not uploaded
+            "https://www.youtube.com/watch?v=abc",                  // a video link
+        ];
+        var request = new HttpRequestMessage(HttpMethod.Post, "/Msme/AppDocumentsMissing") { Content = JsonContent.Create(new { paths = asked }) };
+        request.Headers.Add(Zed.Core.Mobile.AppTokens.Header, token);
+        var r = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var json = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("1", json.GetProperty("status").GetString());
+        Assert.Equal([asked[1], asked[2], Me], json.GetProperty("Missing").EnumerateArray().Select(m => m.GetString()));
+
+        var anonymous = new HttpRequestMessage(HttpMethod.Post, "/Msme/AppDocumentsMissing") { Content = JsonContent.Create(new { paths = asked }) };
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(anonymous)).StatusCode);
+    }
+
+    [Fact]
     public async Task The_app_opens_its_certificates_when_the_portal_and_the_mobile_host_share_no_key_setting()
     {
         // 2026-12-01 (the app's certificates did not open and tapping one signed the user out): the mobile host issues the

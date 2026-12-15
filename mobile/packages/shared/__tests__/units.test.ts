@@ -136,6 +136,10 @@ describe('dates (SimpleDateFormat, Locale.ENGLISH)', () => {
   it('parses the .NET en-US dates of the API', () => {
     expect(parseLegacyDate('10/24/2026 03:30:00 PM')).toEqual(new Date(2026, 9, 24, 15, 30, 0));
     expect(parseLegacyDate('10/24/2026 12:00:00 AM')).toEqual(new Date(2026, 9, 24, 0, 0, 0));
+    // 2026-12-15: the portal's app replies ("/Date(ms)/", as JavaScriptSerializer wrote them), with or without the escaped slashes.
+    expect(parseLegacyDate('/Date(1794014880000)/')).toEqual(new Date(Date.UTC(2026, 10, 7, 1, 28)));
+    expect(parseLegacyDate('\\/Date(1794014880000+0530)\\/')).toEqual(new Date(Date.UTC(2026, 10, 7, 1, 28)));
+    expect(parseLegacyDate('/Date(abc)/')).toBeNull();
     expect(parseLegacyDate('garbage')).toBeNull();
     expect(isToday(new Date(2026, 9, 24, 23, 0), new Date(2026, 9, 24, 1, 0))).toBe(true);
     expect(isToday(null)).toBe(false);

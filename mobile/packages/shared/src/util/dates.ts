@@ -56,10 +56,17 @@ export function headerDate(now: Date = new Date()): string {
 
 /**
  * Utils.dateFormat "MM/dd/yyyy hh:mm:ss a" (.NET en-US, the default Mobile:Culture). Also accepts a missing
- * seconds/AM-PM part and ISO dates. Returns null when the text cannot be read (as Utils.parseDate).
+ * seconds/AM-PM part, ISO dates and "/Date(ms)/". Returns null when the text cannot be read (as Utils.parseDate).
  */
 export function parseLegacyDate(text: string | null | undefined): Date | null {
   if (!text) return null;
+  // 2026-12-15 (the user: Edit History showed "Invalid Date"): the portal's app replies write dates as JavaScriptSerializer
+  // did, "/Date(1765700000000)/" (milliseconds since 1970 UTC, an optional +0530 offset after them).
+  const ms = text.trim().match(/^\\?\/Date\((-?\d+)(?:[+-]\d{4})?\)\\?\/$/);
+  if (ms) {
+    const d = new Date(Number(ms[1]));
+    return isNaN(d.getTime()) ? null : d;
+  }
   const m = text.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?)?$/);
   if (m) {
     let hours = Number(m[4] ?? 0);

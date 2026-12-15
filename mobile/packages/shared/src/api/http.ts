@@ -189,13 +189,15 @@ export class HttpClient {
 
   /**
    * JSON body as Gson wrote it: null fields left out. `options.noTokenRenewal` (2026-12-01): the call that renews the token
-   * itself, which never waits for a renewal.
+   * itself, which never waits for a renewal. `options.keepSession` (2026-12-15): as getJson's (My Documents' file check).
    */
-  async postJson<T>(url: string, body: unknown, options?: { noTokenRenewal?: boolean }): Promise<T> {
+  async postJson<T>(url: string, body: unknown, options?: { noTokenRenewal?: boolean; keepSession?: boolean }): Promise<T> {
     // 2026-12-01: text saved on the device before the boxes dropped emoji leaves without them (the API refuses them).
     const json = JSON.stringify(body, (_k, v) => (v === null ? undefined : typeof v === 'string' ? stripEmoji(v) : v));
+    const keep = options?.keepSession === true;
     return this.parse<T>(
-      await this.send('POST', url, json, { 'Content-Type': 'application/json; charset=UTF-8' }, undefined, false, options?.noTokenRenewal === true),
+      await this.send('POST', url, json, { 'Content-Type': 'application/json; charset=UTF-8' }, undefined, keep, options?.noTokenRenewal === true),
+      keep,
     );
   }
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, dimens, errorOf, isSuccess, ScreenFrame, useNavigation } from '@zed/shared';
+import { colors, dimens, errorOf, formatDate, isSuccess, parseLegacyDate, ScreenFrame, useNavigation } from '@zed/shared';
 import type { EditHistoryRow } from '../api';
 import { useOpenDrawer } from '../app/AppDrawer';
 import { useMsme } from '../app/context';
@@ -32,8 +32,16 @@ export function changeDetails(data: string | null | undefined): string[] {
   return out.filter(l => !/^userName:/i.test(l)).slice(0, 12);
 }
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+// 2026-12-15 (the user: the dates showed "Invalid Date"): the portal sends "/Date(ms)/", which new Date() cannot read; read it with
+// the shared parser and write it with the apps' own formatter (no dependence on the phone's Intl data). Unreadable: a dash.
+const day = (at: string) => {
+  const d = parseLegacyDate(at);
+  return d ? formatDate(d, 'd MMMM yyyy') : '—';
+};
+const time = (at: string) => {
+  const d = parseLegacyDate(at);
+  return d ? formatDate(d, 'HH:mm') : '';
+};
 
 /** New (2026-11-07): the unit's Edit History, as on the web (portal Msme/AppEditHistory), newest first, by day. */
 export function EditHistoryScreen() {

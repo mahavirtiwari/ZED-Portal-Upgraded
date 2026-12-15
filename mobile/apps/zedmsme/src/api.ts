@@ -717,6 +717,14 @@ export class MsmeApi {
     return this.http.postJson<BaseServiceResponse>(this.portalMsme + 'AppActivity', { fiveDigitActivity });
   }
 
+  /**
+   * 2026-12-15 (the user: documents listed though not uploaded): of the My Documents paths, the ones the portal cannot serve
+   * (not in its storage); the screen leaves those rows out. Portal Msme/AppDocumentsMissing, the app token.
+   */
+  getMissingDocuments(paths: string[]) {
+    return this.http.postJson<BaseServiceResponse & { Missing?: string[] | null }>(this.portalMsme + 'AppDocumentsMissing', { paths }, { keepSession: true });
+  }
+
   sendEmailOtp(email: string) {
     return this.http.postJson<BaseServiceResponse & { SentTo?: string }>(this.portalMsme + 'AppEmailOtp', { email });
   }

@@ -481,7 +481,7 @@ describe('ZED MSME applicant screens', () => {
       if (req.url.endsWith('Msme/AppEmailOtp')) return { status: '1', SentTo: 'new@acme.test' };
       if (req.url.endsWith('Msme/AppEmailVerify')) return { status: '1', Email: 'new@acme.test' };
       if (req.url.includes('Msme/AppEditHistory'))
-        return { status: '1', Total: 1, Rows: [{ Id: 1, At: '2026-11-07T01:28:00Z', Channel: 'Mobile', Action: 'App: password changed', Result: 'Success', Data: '{"req":{"userName":"ZEDM000001","newPassword":"***"}}' }] };
+        return { status: '1', Total: 1, Rows: [{ Id: 1, At: '/Date(1794014880000)/', Channel: 'Mobile', Action: 'App: password changed', Result: 'Success', Data: '{"req":{"userName":"ZEDM000001","newPassword":"***"}}' }] };
       return { status: '1' };
     });
     const app = await signedInApp(server);
@@ -511,6 +511,11 @@ describe('ZED MSME applicant screens', () => {
       await Promise.resolve();
     });
     expect(texts(h)).toContain('Password changed');
+    // 2026-12-15 (the user: "Invalid Date"): the portal's "/Date(ms)/" read as a day and a time.
+    const when = new Date(Date.UTC(2026, 10, 7, 1, 28));
+    expect(texts(h)).toContain(`${when.getDate()} November 2026`);
+    expect(texts(h)).toContain(`${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`);
+    expect(texts(h).join(' ')).not.toContain('Invalid Date');
     await press(h, 'history-item');
     expect(texts(h).join(' ')).not.toContain('***');
   });
@@ -551,6 +556,35 @@ describe('ZED MSME applicant screens', () => {
       'Bronze.pdf',
       'h1.token',
     );
+  });
+
+  it('My Documents leaves out the files the portal does not have and the ZedId column (2026-12-15)', async () => {
+    const manual = 'https://zedv3.qci.org.in/Uploads/Documents/Bronze Manual.pdf';
+    const server = new FakeServer(req =>
+      req.url.endsWith('GetMyDocuments')
+        ? {
+            Guidelines: [
+              { DocumentName: 'ZED Guidelines', DocumentPath: 'https://zedv3.qci.org.in/Uploads/Documents/Guide.pdf', OrderNo: 1 },
+              { DocumentName: 'ZED Bronze Certification Manual', DocumentPath: manual, OrderNo: 2 },
+            ],
+            Certificates: [{ ZedId: ZED_ID, Pledge: 'https://zedv3.qci.org.in/Certificates/X/Pledge.pdf', Bronze: null }],
+          }
+        : req.url.endsWith('AppDocumentsMissing')
+          ? { status: '1', Missing: [manual, ZED_ID] }
+          : { status: '1' },
+    );
+    const app = await signedInApp(server);
+    await app.session.signedIn(ZED_ID, 'h1.token');
+    const r = render(app, 'MyDocuments');
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(server.last('AppDocumentsMissing')!.json).toEqual({ paths: ['https://zedv3.qci.org.in/Uploads/Documents/Guide.pdf', manual, ZED_ID] });
+    expect(texts(r)).toContain('ZED Guidelines');
+    expect(texts(r)).not.toContain('ZED Bronze Certification Manual');
+    expect(byTestId(r, 'certificate-Pledge')).toHaveLength(1);
+    expect(byTestId(r, 'certificate-ZedId')).toHaveLength(0);
+    expect(texts(r).join(' ')).not.toContain('ZedId Certificate');
   });
 
   it('Change Password sends the current and new password and then sends the user to the login', async () => {

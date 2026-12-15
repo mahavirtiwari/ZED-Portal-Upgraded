@@ -20,7 +20,7 @@ namespace Zed.Portal.Features.Msme;
 /// SP_MSME_GET_MY_DOCUMENTS lists for that ZED ID, the pledge certificate drawn now (<c>path=pledge</c> or its old path).
 /// </para>
 /// </summary>
-public sealed class MsmeAppFilesController(
+public sealed partial class MsmeAppFilesController(
     ISqlExecutor db,
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
@@ -67,6 +67,54 @@ public sealed class MsmeAppFilesController(
         Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("inline") { FileNameStar = fileName }.ToString();
         return PhysicalFile(fullPath, ContentTypes.TryGetContentType(fileName, out var type) ? type : "application/octet-stream");
     }
+
+    /// <summary>The paths the app asks about (its My Documents rows), at most <see cref="MaxChecked"/>.</summary>
+    public sealed record DocumentsCheck(string[]? Paths);
+
+    public const int MaxChecked = 100;
+
+    /// <summary>
+    /// 2026-12-15 (the user: "Why these documents are visible if it is not uploaded in backend?"): of the paths the app got from
+    /// GetMyDocuments (the app's server cannot see the portal's storage), the ones <see cref="AppDocument"/> would not serve
+    /// (not listed for the unit, or the file is not in storage), so the app leaves those rows out, as the web's My Documents
+    /// lists such a file without a link. A link that is not a file (a guideline's video) is never reported; neither is the
+    /// pledge (drawn) or a Certification Requirements PDF (drawn when no upload).
+    /// </summary>
+    [HttpPost("/Msme/AppDocumentsMissing")]
+    public async Task<IActionResult> DocumentsMissing(DocumentsCheck? check, CancellationToken ct)
+    {
+        var (unit, refusal) = await MsmeAppToken.UnitAsync(Request, tokens, ct);
+        if (unit is not { } zedId) return MsmeAppToken.Refused(this, refusal);
+        var asked = (check?.Paths ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).Distinct(StringComparer.Ordinal).Take(MaxChecked).ToList();
+        var missing = new List<string>();
+        HashSet<string>? listed = null;
+        var root = MsmeFilePaths.Root(env, portal.Value);
+        foreach (var path in asked)
+        {
+            if (string.Equals(path, PledgePath, StringComparison.OrdinalIgnoreCase) || RequirementPdfs.LevelOfPath(path) is not null) continue;
+            if (!IsFileLink(path)) continue;
+            var requested = MsmeFilePaths.FromLegacy(path);
+            if (requested is not null && MsmeFilePaths.IsPledge(requested, zedId)) continue;
+            if (requested is null) { missing.Add(path); continue; }
+            if (listed is null)
+            {
+                var documents = await MsmeMyDocuments.LoadAsync(db, zedId, ct);
+                await MsmeMyDocuments.AddV4LevelsAsync(db, documents, zedId, ct);
+                listed = MsmeMyDocuments.Files(MsmeGuidelines.ForMsme(documents, await access.AllAsync(ct)), zedId)
+                    .Select(f => f.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            }
+            if (!listed.Contains(requested) || MsmeFilePaths.Find(root, requested) is null) missing.Add(path);
+        }
+        if (missing.Count > 0) log.LogInformation("App My Documents of {ZedId}: {Count} listed file(s) not available", zedId, missing.Count);
+        return LegacyJson(new { status = "1", Missing = missing });
+    }
+
+    /// <summary>As the app (documents.ts FILE): a path ending in a file extension is a file; any other web address is a link it opens in the browser.</summary>
+    private static bool IsFileLink(string path) =>
+        FileLink().IsMatch(path.Split('?', '#')[0]) || !path.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\.(pdf|jpe?g|png|docx?|xlsx?|pptx?|csv|txt)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex FileLink();
 
     private async Task<IActionResult> RequirementsPdfAsync(string zedId, string level, CancellationToken ct)
     {

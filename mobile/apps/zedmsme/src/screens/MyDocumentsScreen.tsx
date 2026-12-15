@@ -18,6 +18,27 @@ const CERTIFICATES: [string, string][] = [
   ['ZEDX', 'ZED-X Certificate'],
 ];
 
+/** The certificates row's columns that are not a level's certificate. */
+const NOT_LEVELS = new Set(['zedid', 'msmeid', 'id']);
+
+/**
+ * The listed paths the portal cannot serve (Msme/AppDocumentsMissing). When it cannot be asked (an older portal, no network) nothing
+ * is hidden and a tap says what is wrong, as before.
+ */
+async function missingOf(app: ReturnType<typeof useMsme>, r: DocumentsResponse): Promise<ReadonlySet<string>> {
+  const paths = [
+    ...(r.Guidelines ?? []).map(g => g.DocumentPath?.trim() ?? ''),
+    ...Object.entries(r.Certificates?.[0] ?? {}).filter(([k]) => k !== 'Pledge').map(([, v]) => (typeof v === 'string' ? v.trim() : '')),
+  ].filter(Boolean);
+  if (paths.length === 0) return new Set();
+  try {
+    const m = await app.api.getMissingDocuments(paths);
+    return new Set(isSuccess(m) ? (m.Missing ?? []) : []);
+  } catch {
+    return new Set();
+  }
+}
+
 /** MyDocumentsActivity: the guidelines and the unit's certificates (GetMyDocuments); payment receipts are not listed. */
 export function MyDocumentsScreen() {
   const app = useMsme();
@@ -26,6 +47,7 @@ export function MyDocumentsScreen() {
   const openDrawer = useOpenDrawer('documents');
   const [answer, setAnswer] = useState<DocumentsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
 
   const load = useCallback(async () => {
     const zedId = app.user?.MsmeDetails?.ZedId ?? app.loginId;
@@ -36,6 +58,8 @@ export function MyDocumentsScreen() {
       // The old service answered the lists without a status; a status other than "1" is an error only when set.
       if (r.status != null && !isSuccess(r)) setError(errorOf(r));
       setAnswer(r);
+      // Asked after the list is shown, so a slow or older portal never holds it up.
+      missingOf(app, r).then(setMissing);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Unknown Error Occurred');
       setAnswer({ status: '0' });
@@ -46,13 +70,21 @@ export function MyDocumentsScreen() {
     load();
   }, [load]);
 
-  const guidelines = [...(answer?.Guidelines ?? [])].sort((a, b) => Number(a.OrderNo ?? 0) - Number(b.OrderNo ?? 0));
+  // 2026-12-15 (the user): a file the portal does not have is not listed (as on the web), so no row fails when tapped.
+  const guidelines = [...(answer?.Guidelines ?? [])]
+    .filter(g => !missing.has(g.DocumentPath?.trim() ?? ''))
+    .sort((a, b) => Number(a.OrderNo ?? 0) - Number(b.OrderNo ?? 0));
   const certificates = answer?.Certificates?.[0] ?? null;
+  const shown = (key: string) => {
+    const path = certificates?.[key]?.trim?.();
+    return !!path && (key === 'Pledge' || !missing.has(path));
+  };
   // 2026-11-08 (generic levels): then the certificate of every level the Admin added (its code's column), with its name.
   const certificateRows: [string, string][] = [
-    ...CERTIFICATES.filter(([key]) => !!certificates?.[key]?.trim()),
+    ...CERTIFICATES.filter(([key]) => shown(key)),
+    // 2026-12-15: the row's own columns (ZedId: the unit's ZED ID, shown as "ZedId Certificate" before) are not levels.
     ...Object.keys(certificates ?? {})
-      .filter(key => !CERTIFICATES.some(([fixed]) => sameLevel(String(fixed), key)) && !isLegacyLevel(key) && !!certificates?.[key]?.trim?.())
+      .filter(key => !NOT_LEVELS.has(key.toLowerCase()) && !CERTIFICATES.some(([fixed]) => sameLevel(String(fixed), key)) && !isLegacyLevel(key) && shown(key))
       .map((key): [string, string] => [key, `${levelDisplayName(key, app.levels, app.user?.MsmeDetails?.msmeStatus)} Certificate`]),
   ];
 
