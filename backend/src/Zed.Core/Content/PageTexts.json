@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12748,
+  "count": 12746,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -142188,25 +142188,9 @@
       ]
     },
     {
-      "key": "staff.submissionChecklist.record.at.label",
-      "standard": "{title} confirmed by {who} on {at}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "submissionChecklist",
-      "pageName": "Submission checklist",
-      "placeholders": [
-        "title",
-        "who",
-        "at"
-      ],
-      "files": [
-        "staff/quality/checklist-records.ts"
-      ]
-    },
-    {
-      "key": "staff.submissionChecklist.record.item.label",
-      "standard": "{count} item",
-      "kind": "label",
+      "key": "staff.submissionChecklist.records.itemTicked",
+      "standard": "{count} item ticked",
+      "kind": "button",
       "portal": "staff",
       "page": "submissionChecklist",
       "pageName": "Submission checklist",
@@ -142218,9 +142202,9 @@
       ]
     },
     {
-      "key": "staff.submissionChecklist.record.items.label",
-      "standard": "{count} items",
-      "kind": "label",
+      "key": "staff.submissionChecklist.records.itemsTicked",
+      "standard": "{count} items ticked",
+      "kind": "button",
       "portal": "staff",
       "page": "submissionChecklist",
       "pageName": "Submission checklist",
@@ -142232,64 +142216,41 @@
       ]
     },
     {
-      "key": "staff.submissionChecklist.record.label",
-      "standard": "{title} confirmed by {who}",
-      "kind": "label",
+      "key": "staff.submissionChecklist.records.many",
+      "standard": "{count} confirmations",
+      "kind": "note",
       "portal": "staff",
       "page": "submissionChecklist",
       "pageName": "Submission checklist",
       "placeholders": [
-        "title",
-        "who"
+        "count"
       ],
       "files": [
         "staff/quality/checklist-records.ts"
       ]
     },
     {
-      "key": "staff.submissionChecklist.record.stage.label",
-      "standard": "{title} ({stage}) confirmed by {who}",
-      "kind": "label",
+      "key": "staff.submissionChecklist.records.one",
+      "standard": "{count} confirmation",
+      "kind": "note",
       "portal": "staff",
       "page": "submissionChecklist",
       "pageName": "Submission checklist",
       "placeholders": [
-        "title",
-        "stage",
-        "who"
+        "count"
       ],
       "files": [
         "staff/quality/checklist-records.ts"
       ]
     },
     {
-      "key": "staff.submissionChecklist.record.stageAt.label",
-      "standard": "{title} ({stage}) confirmed by {who} on {at}",
-      "kind": "label",
+      "key": "staff.submissionChecklist.records.title",
+      "standard": "Submission confirmations",
+      "kind": "heading",
       "portal": "staff",
       "page": "submissionChecklist",
       "pageName": "Submission checklist",
-      "placeholders": [
-        "title",
-        "stage",
-        "who",
-        "at"
-      ],
-      "files": [
-        "staff/quality/checklist-records.ts"
-      ]
-    },
-    {
-      "key": "staff.submissionChecklist.record.who.label",
-      "standard": "{name}, {role}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "submissionChecklist",
-      "pageName": "Submission checklist",
-      "placeholders": [
-        "name",
-        "role"
-      ],
+      "placeholders": [],
       "files": [
         "staff/quality/checklist-records.ts"
       ]

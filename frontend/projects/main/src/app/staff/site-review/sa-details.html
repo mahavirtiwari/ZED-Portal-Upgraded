@@ -1076,8 +1076,10 @@
         </div>
       }
     </div>
-    <!-- 2026-11-22: the submission checklists under the page (the right rail is gone). -->
-    <div class="uv-records"><zed-checklist-records #cr [zedId]="d.zedId" [certification]="d.certification" /></div>
+    <!-- 2026-11-22: the submission checklists under the page (the right rail is gone). 2026-12-15 (the user, approved design): only on the Closing Meeting tab, as the "Submission confirmations" card. -->
+    @if (tab() === 7) {
+      <div class="uv-records"><zed-checklist-records [zedId]="d.zedId" [certification]="d.certification" /></div>
+    }
     <zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="d.zedId" [certification]="d.certification" [unitName]="t(msme(), 'PUnitName')" [targets]="qoTargets()" [abouts]="qoAbouts" [(target)]="qoTarget" />
     </div>
   </div>

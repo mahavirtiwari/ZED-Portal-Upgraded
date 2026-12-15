@@ -104,10 +104,13 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('#da-tab-3')!.getAttribute('aria-label')).toBe('Parameters');
     // 2026-11-22 (the product owner): no level medal icon at all, only the level name.
     expect(el.querySelector('.lm-dot')).toBeNull();
+    // 2026-12-15 (the user, approved design): the submission confirmations only on Parameters (no Closing Meeting tab here).
+    expect(el.querySelector('zed-checklist-records')).toBeNull();
 
     tab('Parameters');
     await settle();
     expect(el.textContent).toContain('Has a quality policy');
+    expect(el.querySelector('zed-checklist-records')).not.toBeNull();
     const pdf = el.querySelector<HTMLAnchorElement>('a[href$="Evidences/5551.pdf"]')!;
     expect(pdf.getAttribute('target')).toBe('_blank');
     expect(button('Validate')).toBeTruthy();

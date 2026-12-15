@@ -75,8 +75,6 @@
       </ul>
 
       <zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="d.zedId" [certification]="d.certification" [targets]="qoTargets()" [sections]="qoSections()" [abouts]="qoAbouts" [(target)]="qoTarget" />
-      <!-- 2026-11-17 (approved): the submission checklists ticked with this assessment's submissions. -->
-      <zed-checklist-records [zedId]="d.zedId" [certification]="d.certification" />
       <div class="tab-content">
         <div class="tab-title">
           <div class="numberCircle">{{ currentTab().no }}</div>
@@ -249,6 +247,10 @@
                   </div>
                 }
               </div>
+            }
+            @if (kind === 'close') {
+              <!-- 2026-11-17 (approved): the submission checklists ticked with this assessment's submissions. 2026-12-15 (the user, approved design): only on the Closing Meeting tab, as the "Submission confirmations" card. -->
+              <zed-checklist-records [zedId]="d.zedId" [certification]="d.certification" />
             }
           }
         }

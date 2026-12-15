@@ -127,6 +127,20 @@ describe('SaDetailsPage', () => {
     expect(panel.open()).toBe(true);
   });
 
+  // 2026-12-15 (the user: "keep this in closing meeting only with better design").
+  it('shows the submission confirmations only on the Closing Meeting tab (2026-12-15)', async () => {
+    await open(details());
+    for (const label of ['Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Parameters']) {
+      tab(label);
+      await settle();
+      expect(el.querySelector('zed-checklist-records'), label).toBeNull();
+    }
+    tab('Closing Meeting');
+    await settle();
+    expect(el.querySelector('[data-meeting="close"]')).not.toBeNull();
+    expect(el.querySelector('zed-checklist-records')).not.toBeNull();
+  });
+
   // 2026-12-11 (the user: "ESG section is also missing. The data captured during DA should be visible here").
   it('shows the desktop assessment\'s ESG and Social / OHS answers in the ESG compliance tab, read only', async () => {
     await open(details({ esgCheckList: [
