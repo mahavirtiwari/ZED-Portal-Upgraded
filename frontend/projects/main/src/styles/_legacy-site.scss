@@ -5656,9 +5656,13 @@ input.input-100, select.input-100, textarea.input-100 {
 }
 .numberCircle {
         border-radius: 50%;
-        width: 36px;
+        /* 2026-12-16 (the user: "Please fix the UI issue"): a two-digit number ("10") stays on one line inside the circle. */
+        width: auto;
+        min-width: 36px;
         height: 36px;
-        padding: 8px;
+        padding: 8px 6px;
+        white-space: nowrap;
+        flex: 0 0 auto;
         background: #B3E07A;
         color: #fff;
         text-align: center;

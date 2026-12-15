@@ -1053,7 +1053,8 @@ describe('SaDetailsPage', () => {
     await settle();
     // The latest round first, the other a click away.
     expect(el.querySelector('.zc-round.on')!.textContent!.trim()).toBe('Round 2');
-    expect(el.querySelector('.tab-title h4')!.textContent).toContain('NC 2');
+    // 2026-12-16: the heading is the tab's ("NC rounds"); the round is the chip.
+    expect(el.querySelector('.tab-title h4')!.textContent!.trim()).toBe('NC rounds');
     el.querySelector<HTMLButtonElement>('[data-round="1"]')!.click();
     await settle();
     expect(el.querySelector('.zc-round.on')!.textContent!.trim()).toBe('Round 1');
@@ -1218,7 +1219,7 @@ describe('SaDetailsPage', () => {
       requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', SaConformance: null, PreviousAssessorRemarks: 'Policy not displayed', MsmeComments: 'Displayed now' }],
     };
     await openAssessor(onsite({ msme: { ...ONSITE, CertificationStatus: 14 }, ncRounds: [round] as SaDetails['ncRounds'] }), remote({ nc: { round: 1, submitted: true } }));
-    expect(el.querySelector('.tab-title h4')!.textContent).toContain('NC 1');
+    expect(el.querySelector('.tab-title h4')!.textContent!.trim()).toBe('NC rounds');
     expect(el.querySelector('.sa-review-nc')).toBeNull();
     expect(el.querySelector('.sa-nc-validate-product')).not.toBeNull();
     // 2026-12-15 (the user: "follow the original section's design"): the round's products as on the Basic information tab, one column.

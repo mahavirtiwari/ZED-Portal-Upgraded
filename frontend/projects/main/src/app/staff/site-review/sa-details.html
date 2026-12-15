@@ -155,7 +155,8 @@
       @if (tab() !== 1) {
         <div class="tab-title">
           <div class="numberCircle">{{ tabNumber(tab()) }}</div>
-          <h4>{{ tabTitle(tab()) }}</h4>
+          <!-- 2026-12-16 (the user: "Please fix the UI issue"): the NC tab is titled as its tab ("NC rounds"); the round is the chip below. -->
+          <h4>{{ tab() >= 8 && tab() <= 12 ? ('NC rounds' | t: 'staff.saDetails.tab.ncRounds.label') : tabTitle(tab()) }}</h4>
         </div>
       }
 
