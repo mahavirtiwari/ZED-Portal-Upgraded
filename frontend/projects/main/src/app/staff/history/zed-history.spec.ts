@@ -260,6 +260,24 @@ describe('ZedHistoryPage', () => {
     await settle();
   });
 
+  // 2026-12-15 (the user, Consultancy ZED ID History): a Bronze line's agency and assessor are not counted as the handholding's.
+  it('counts the certification agency and assessor apart from the Consultant Organisation and consultant', async () => {
+    await search('ZEDMSME000003');
+    http.expectOne('/api/staff/history/ZEDMSME000003').flush([
+      row({ CreatedDate: '2024-02-01T10:00:00', CertificationType: 'Bronze', StatusType: 'DocVerifiAllot' }),
+      row({ CreatedDate: '2024-02-02T10:00:00', CertificationType: 'Bronze', StatusType: 'NcRaised' }),
+      row({ CreatedDate: '2024-03-01T10:00:00', CertificationType: 'Silver', Source_DB: 'HANDHOLDING', StatusType: 'DocVerifiAllot' }),
+    ]);
+    await settle();
+    http.expectOne('/api/staff/msme-profile/ZEDMSME000003').flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    const chips = [...el.querySelectorAll<HTMLButtonElement>('.cf-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
+    expect(chips).toEqual(['All 3', 'MSME 0', 'Agency 1', 'Assessor 1', 'Consultant Organisation 1', 'ZED 0']);
+    const tags = [...el.querySelectorAll('.tl-actor')].map((x) => x.textContent!.trim());
+    expect(tags).toContain('Consultant Organisation');
+    expect(tags).toContain('Assessor');
+  });
+
   // 2026-11-18: "Recent:" only when a recent ZED ID other than the one shown is there.
   it('hides "Recent:" when the only recent ZED ID is the one shown', async () => {
     await search('ZEDMSME000003');

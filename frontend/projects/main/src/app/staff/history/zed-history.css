@@ -65,8 +65,8 @@
 .hs-bars b { text-align: right; font-weight: 500; }
 .hs-bar { height: 6px; border-radius: 3px; background: #edf2f2; overflow: hidden; }
 .hs-bar span { display: block; height: 100%; background: #9aa7a8; }
-.hs-bars [data-actor='Agency'] .hs-bar span { background: var(--zt-mid2, #2a8a8c); }
-.hs-bars [data-actor='Assessor'] .hs-bar span { background: #d4891c; }
+.hs-bars [data-actor='Agency'] .hs-bar span, .hs-bars [data-actor='CO'] .hs-bar span { background: var(--zt-mid2, #2a8a8c); }
+.hs-bars [data-actor='Assessor'] .hs-bar span, .hs-bars [data-actor='Consultant'] .hs-bar span { background: #d4891c; }
 .hs-bars [data-actor='ZED'] .hs-bar span { background: #2e9e57; }
 @media (max-width: 575.98px) {
   .tl-item { grid-template-columns: 22px minmax(0, 1fr); }

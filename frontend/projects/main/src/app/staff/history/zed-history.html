@@ -97,7 +97,7 @@
           @for (k of dates(); track k.label) {
             <div><dt>{{ k.label }}</dt><dd>{{ k.date | date: 'dd MMM yyyy' }}</dd></div>
           }
-          <div><dt>{{ 'Current stage' | t: 'staff.history.summary.stageLabel' }}</dt><dd>{{ latest()?.label || latest()?.Description }}</dd></div>
+          <div><dt>{{ 'Current stage' | t: 'staff.history.summary.stageLabel' }}</dt><dd>{{ stage() }}</dd></div>
           <div><dt>{{ 'Last updated' | t: 'staff.history.summary.updatedLabel' }}</dt><dd>{{ latest()?.CreatedDate | date: 'dd MMM yyyy, h:mm a' }}</dd></div>
           <div><dt>{{ 'Events' | t: 'staff.history.summary.eventsLabel' }}</dt><dd>{{ events().length }}</dd></div>
         </dl>
@@ -108,7 +108,7 @@
           <h4 id="hs-by-h">{{ 'By portal' | t: 'staff.history.byPortal.title' }}</h4>
         </div>
         <ul class="hs-bars">
-          @for (a of actors; track a) {
+          @for (a of actors(); track a) {
             <li [attr.data-actor]="a">
               <span>{{ actorText(a) }}</span>
               <span class="hs-bar"><span [style.width.%]="(counts()[a] / maxCount()) * 100"></span></span>

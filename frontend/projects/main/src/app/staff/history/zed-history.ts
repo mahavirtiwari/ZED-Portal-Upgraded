@@ -185,9 +185,11 @@ export function repeatsAnother(row: HistoryRow, rows: readonly HistoryRow[]): bo
  * the consultant; with no line (the chips and the rail), the handholding portal's words on that portal.
  */
 export function actorText(actor: string | null | undefined, source?: string | null): string {
-  const handholding = source === undefined ? PORTAL_SYSTEM === 'consultancy' : source === 'HANDHOLDING';
+  const handholding = source === 'HANDHOLDING';
   switch (actor) {
     case 'MSME': return t('staff.history.actor.msme', 'MSME');
+    case 'CO': return t('staff.history.actor.consultantOrganisation', 'Consultant Organisation');
+    case 'Consultant': return t('staff.history.actor.consultant', 'Consultant');
     case 'Agency': return handholding ? t('staff.history.actor.consultantOrganisation', 'Consultant Organisation') : t('staff.history.actor.agency', 'Agency');
     case 'Assessor': return handholding ? t('staff.history.actor.consultant', 'Consultant') : t('staff.history.actor.assessor', 'Assessor');
     case 'ZED': return t('staff.history.actor.zed', 'ZED');
@@ -206,6 +208,24 @@ const HANDHOLDING_LABELS: Record<string, () => string> = {
 };
 
 export const HISTORY_ACTORS: HistoryActor[] = ['MSME', 'Agency', 'Assessor', 'ZED'];
+
+/**
+ * 2026-12-15 (the user, Consultancy ZED ID History: the Bronze lines' agency and assessor were counted as "Consultant Organisation 1"
+ * and "Consultant 1"): who acted, as the chips and the rail count it. A handholding line's agency is its Consultant Organisation (CO)
+ * and its assessor the consultant; a certification line keeps its agency and assessor, on every portal.
+ */
+export type HistoryRole = HistoryActor | 'CO' | 'Consultant';
+export function roleOf(e: Pick<TimelineEvent, 'actor' | 'Source_DB'>): HistoryRole | null {
+  if (e.Source_DB === 'HANDHOLDING' && e.actor === 'Agency') return 'CO';
+  if (e.Source_DB === 'HANDHOLDING' && e.actor === 'Assessor') return 'Consultant';
+  return e.actor;
+}
+/** The chips in order; the portal's own pair always shows, the other pair only when the history has its lines. */
+const ROLES: HistoryRole[] = ['MSME', 'Agency', 'Assessor', 'CO', 'Consultant', 'ZED'];
+function rolesShown(counts: Record<string, number>): HistoryRole[] {
+  const own: HistoryRole[] = PORTAL_SYSTEM === 'consultancy' ? ['CO', 'Consultant'] : ['Agency', 'Assessor'];
+  return ROLES.filter((r) => r === 'MSME' || r === 'ZED' || own.includes(r) || counts[r] > 0);
+}
 /** The chip of the events no portal is named for. */
 export const OTHER = 'Other';
 
@@ -312,7 +332,7 @@ export class ZedHistoryPage {
   protected readonly heading = computed(() => (this.customer ? t('staff.history.customerTitle', 'Customer History') : t('staff.history.title', 'ZED ID History')));
   protected readonly crumbs = computed(() => staffCrumbs({ label: this.heading() }));
   protected readonly actorText = actorText;
-  protected readonly actors = HISTORY_ACTORS;
+  protected readonly actors = computed(() => rolesShown(this.counts()));
 
   protected zedId = '';
   protected readonly rows = signal<HistoryRow[]>([]);
@@ -331,18 +351,30 @@ export class ZedHistoryPage {
   protected readonly events = computed(() => this.groups().flatMap((g) => g.events).sort(
     (a, b) => new Date(a.CreatedDate ?? 0).getTime() - new Date(b.CreatedDate ?? 0).getTime()));
   protected readonly latest = computed(() => this.events().at(-1) ?? null);
+  /**
+   * 2026-12-15: the current stage. On the Consultancy portal, the latest handholding step; with no handholding yet, the latest line
+   * named with its level ("Bronze: Accepted by Assessor"), so a certification step does not read as the handholding's.
+   */
+  protected readonly stage = computed(() => {
+    const text = (e: TimelineEvent | null | undefined) => (e ? e.label || e.Description || '' : '');
+    if (PORTAL_SYSTEM !== 'consultancy') return text(this.latest());
+    const hh = [...this.events()].reverse().find((e) => e.Source_DB === 'HANDHOLDING');
+    if (hh) return text(hh);
+    const last = this.latest();
+    return last?.CertificationType && last.Source_DB === 'CERTIFICATION' ? `${last.CertificationType}: ${text(last)}` : text(last);
+  });
   protected readonly dates = computed(() => keyDates(this.events()));
   protected readonly counts = computed(() => {
     const out: Record<string, number> = {};
-    for (const a of HISTORY_ACTORS) out[a] = this.events().filter((e) => e.actor === a).length;
+    for (const a of ROLES) out[a] = this.events().filter((e) => roleOf(e) === a).length;
     return out;
   });
   /** Events whose line names no portal (the "Other" chip; shown only when there are some). */
   protected readonly others = computed(() => this.events().filter((e) => !e.actor).length);
-  protected readonly maxCount = computed(() => Math.max(1, this.others(), ...HISTORY_ACTORS.map((a) => this.counts()[a])));
+  protected readonly maxCount = computed(() => Math.max(1, this.others(), ...ROLES.map((a) => this.counts()[a])));
   protected readonly chips = computed<FilterChip[]>(() => [
     { key: '', label: t('staff.history.chip.all', 'All'), count: this.events().length },
-    ...HISTORY_ACTORS.map((a) => ({ key: a, label: actorText(a), count: this.counts()[a] })),
+    ...this.actors().map((a) => ({ key: a, label: actorText(a), count: this.counts()[a] })),
     ...(this.others() ? [{ key: OTHER, label: actorText(OTHER), count: this.others() }] : []),
   ]);
   /** The recent ZED IDs other than the one shown ("Recent:" is hidden when there is none). */
@@ -351,7 +383,7 @@ export class ZedHistoryPage {
   protected readonly shownGroups = computed(() => {
     const a = this.actor();
     const groups = this.groups()
-      .map((g) => ({ ...g, events: a ? g.events.filter((e) => (a === OTHER ? !e.actor : e.actor === a)) : g.events }))
+      .map((g) => ({ ...g, events: a ? g.events.filter((e) => (a === OTHER ? !e.actor : roleOf(e) === a)) : g.events }))
       .filter((g) => g.events.length);
     return this.newestFirst() ? groups.reverse().map((g) => ({ ...g, events: [...g.events].reverse() })) : groups;
   });
