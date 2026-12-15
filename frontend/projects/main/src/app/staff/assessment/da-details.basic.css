@@ -4,4 +4,22 @@
 .nc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 12px; }
 .bi-label { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: #3d5559; }
 .bi-nc { border: 0; background: none; padding: 0; font-size: 13px; font-weight: 700; color: #c8473c; }
-.bi-product.raised td { background: #fdf3f2; }
+/* 2026-12-15 (the user, approved "all the sections of basic information" design): captions under the 200 px photos, the decision
+   box (tint + thin border, no side stripe) and each product as a small card. */
+.zb-fig { margin: 0; }
+.zb-fig figcaption { margin-top: 4px; font-size: 12px; color: #4d6467; }
+.zb-nopic, .zb-pdf { display: grid; place-items: center; width: 200px; height: 150px; border: 1px dashed #c9d6d6; border-radius: 10px; color: #6a7c7e; background: #f6f9f9; }
+.zb-pdf { border-style: solid; gap: 4px; align-content: center; font-weight: 600; color: #1b6b72; text-decoration: none; }
+.zb-pdf.opened { background: #f1faf4; }
+.zb-decide { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid #f0dca6; background: #fff8e6; }
+.zb-decide[data-v='Yes'] { border-color: #cfe9d8; background: #f1faf4; }
+.zb-decide[data-v='No'] { border-color: #f3cfcb; background: #fdf0ef; }
+.zb-decide p { flex: 1 1 220px; margin: 0; font-size: 13.5px; }
+.zb-dchip { font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 9px; background: #fff1cc; color: #7a5300; }
+.zb-decide[data-v='Yes'] .zb-dchip { background: #e3f4ea; color: #1e6b3a; }
+.zb-decide[data-v='No'] .zb-dchip { background: #fbe4e2; color: #9b2318; }
+.zb-prod { border: 1px solid #e1eaea; border-radius: 12px; padding: 12px; }
+.zb-prod + .zb-prod { margin-top: 12px; }
+.zb-prod-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.zb-prod-h b { font-size: 15px; color: #173f44; }
+.zb-chip { font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 9px; background: #edf1f1; color: #33494b; }

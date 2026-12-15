@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { BasicCellTemplate, BasicCompare, BasicInfo, BasicRow, BasicSideData, SA_FORM, basicRows, normalise } from './basic-compare';
+import { BasicCellTemplate, BasicCompare, BasicInfo, BasicRow, BasicSideData, SA_FORM, basicGroups, basicRows, normalise, tidyCountry } from './basic-compare';
 import { BeforeAccept } from './before-accept';
 import { BASIC_INFO } from './basic-compare.testing';
 
@@ -72,6 +72,18 @@ describe('Basic information from App Forms (2026-12-02)', () => {
     expect(other.find((r) => r.key === 'rawMaterialsList')!.differs).toBe(true);
   });
 
+  it('groups the questions into the approved sections and reads a capacity value with its unit as one line (2026-12-15)', () => {
+    const rows = basicRows(BASIC_INFO, side({ AuditsConducted: 'Yes', ManufacturingCapacityUnits: 'Litre', ManufacturingCapacityValue: '28' }), side({}), false);
+    const groups = basicGroups(rows);
+    expect(groups.map((g) => g.id)).toEqual(groups.map((g) => g.id).slice().sort((x, y) =>
+      ['photos', 'products', 'business', 'raw', 'capacity', 'other', 'more'].indexOf(x) - ['photos', 'products', 'business', 'raw', 'capacity', 'other', 'more'].indexOf(y)));
+    const capacity = groups.find((g) => g.id === 'capacity')!;
+    expect(capacity.items.map((it) => [it.row.key, it.unit?.key])).toEqual([
+      ['monthlyManufacturingCapacityValue', 'monthlyManufacturingCapacityUnits'], ['monthlyUtilizationValue', 'monthlyUtilizationUnits']]);
+    expect(capacity.items.map((it) => it.no)).toEqual([`${capacity.no}.1`, `${capacity.no}.2`]);
+    expect(tidyCountry('AndorrA, USA, India')).toBe('Andorra, USA, India');
+  });
+
   it('gives nothing without the forms', () => {
     expect(basicRows(null, side({}), side({}), true)).toEqual([]);
   });
@@ -89,7 +101,7 @@ class CompareHost {
   readonly showSa = signal(true);
   readonly captured = signal(false);
   readonly rows = signal<BasicRow[]>(basicRows(BASIC_INFO,
-    side({ RawMaterialImported: 'Yes', DomesticCustomers: 'Tata' }, { raw: [{ rawMaterialName: 'Steel', rawMaterialPercentage: '20', countryName: 'China' }] }),
+    side({ RawMaterialImported: 'Yes', DomesticCustomers: 'Tata' }, { raw: [{ rawMaterialName: 'Steel', rawMaterialPercentage: '20', countryName: 'AndorrA' }] }),
     side({}), false));
 }
 
@@ -100,26 +112,29 @@ describe('zed-basic-compare', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.zb-title')).toBeNull(); // 2026-12-03: the tab's heading names it
     expect(el.querySelector('.zb-card')!.getAttribute('aria-label')).toBe('Basic Information');
-    // 2026-12-15 (the user: "show as site tour side bar section"): the questions in a list, one question shown with both sides.
-    expect([...el.querySelectorAll('[data-nav]')].map((b) => b.getAttribute('data-nav'))).toEqual([...el.querySelectorAll('[data-q]')].map((q) => q.getAttribute('data-q')));
-    expect([...el.querySelectorAll('[data-q]')].filter((q) => !(q as HTMLElement).hidden).length).toBe(1);
-    expect([...el.querySelectorAll('[data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    // 2026-12-15 (the user, approved design): the questions in sections listed on the left, one section shown at a time.
+    expect([...el.querySelectorAll('[data-nav]')].map((b) => b.getAttribute('data-nav'))).toEqual([...el.querySelectorAll('[data-group]')].map((q) => q.getAttribute('data-group')));
+    expect([...el.querySelectorAll('[data-group]')].filter((q) => !(q as HTMLElement).hidden).length).toBe(1);
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-da .own-cell')!.textContent).toBe('photos here');
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-da .zb-text')!.textContent!.trim()).toBe('Tata');
-    expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa [data-pending]')!.textContent!.trim()).toBe('Not captured yet');
     expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da th')].map((h) => h.textContent!.trim())).toEqual(['Name of Raw Material', '% of raw material imported', 'Name of Country']);
-    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da td')].map((h) => h.textContent!.trim())).toEqual(['Steel', '20', 'China']);
-    // Before the site visit it opens on Desktop; the switch shows the site side or both; Next moves to the next question.
-    const first = el.querySelector<HTMLElement>('[data-q]')!;
+    // The imported share with "%", a country typed "AndorrA" as "Andorra".
+    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da td')].map((h) => h.textContent!.trim())).toEqual(['Steel', '20%', 'Andorra']);
+    // Before the site visit it opens on Desktop, without a side label; Compare shows both sides, each labelled.
+    const first = el.querySelector<HTMLElement>('[data-group]')!;
     expect(first.querySelector<HTMLElement>('.zb-sa')!.hidden).toBe(true);
+    expect(el.querySelector('.zb-side')).toBeNull();
     first.querySelector<HTMLButtonElement>('[data-view="compare"]')!.click();
     fixture.detectChanges();
     expect(first.querySelector<HTMLElement>('.zb-sa')!.hidden).toBe(false);
+    expect([...el.querySelectorAll('[data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa [data-pending]')!.textContent!.trim()).toBe('Not captured yet');
+    // Next moves to the next section.
     first.querySelector<HTMLButtonElement>('[data-move="next"]')!.click();
     fixture.detectChanges();
     expect(first.hidden).toBe(true);
-    expect(el.querySelectorAll('[data-q]')[1].hasAttribute('hidden')).toBe(false);
-    expect(el.querySelector('[data-nav].on')!.getAttribute('data-nav')).toBe(el.querySelectorAll('[data-q]')[1].getAttribute('data-q'));
+    expect(el.querySelectorAll('[data-group]')[1].hasAttribute('hidden')).toBe(false);
+    expect(el.querySelector('[data-nav].on')!.getAttribute('data-nav')).toBe(el.querySelectorAll('[data-group]')[1].getAttribute('data-group'));
     fixture.componentInstance.showSa.set(false);
     fixture.detectChanges();
     expect(el.querySelector('.zb-sa')).toBeNull();

@@ -164,91 +164,98 @@
               <button type="button" class="btn btn-link btn-sm" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.daDetails.basic.formsRetry' }}</button></div>
           } @else if (basicInfo(); as bi) {
             <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsShown()" [showSa]="showSiteColumn()" [saCaptured]="saCaptured()" [marks]="basicMarks()">
+              <!-- 2026-12-15 (the user, approved "all the sections of basic information" design): 200 px photos with when they
+                   were taken, the decision in one tinted box (To check / Accepted / Not accepted, the remark, Accept / Not accept or
+                   Change), each product as its own small card. -->
               <ng-template zedBasicCell="assessorSelfie" side="da">
                 <div class="zb-pics">
                   @for (p of selfies(); track t(p, 'Id')) {
-                    <button type="button" class="zb-pic" (click)="openImage(p['Url'])"><img [src]="t(p, 'Url')" [alt]="'Selfie' | t: 'staff.daDetails.basic.selfie.alt'" /></button>
+                    <figure class="zb-fig"><button type="button" class="zb-pic" (click)="openImage(p['Url'])"><img [src]="t(p, 'Url')" [alt]="'Selfie' | t: 'staff.daDetails.basic.selfie.alt'" /></button>
+                      @if (t(p, 'CreatedDate')) { <figcaption>{{ t(p, 'CreatedDate') }}</figcaption> }</figure>
                   } @empty { <span class="zb-muted">—</span> }
                 </div>
               </ng-template>
               <ng-template zedBasicCell="siteExteriorPhotos" side="da">
                 <div class="zb-pics basic-info">
-                  @for (p of siteExterior(); track t(p, 'Id')) {
-                    <button type="button" class="zb-pic bi-img" (click)="openImage(p['Url'], 'SiteExteriorPhoto', p)"><img [src]="t(p, 'Url')" [alt]="'Site exterior' | t: 'staff.daDetails.basic.siteExterior.alt'" /></button>
+                  @for (p of siteExterior(); track t(p, 'Id'); let k = $index) {
+                    <figure class="zb-fig"><button type="button" class="zb-pic bi-img" (click)="openImage(p['Url'], 'SiteExteriorPhoto', p)"><img [src]="t(p, 'Url')" [alt]="'Site exterior' | t: 'staff.daDetails.basic.siteExterior.alt'" /></button>
+                      <figcaption>{{ 'Photo {n}' | t: 'staff.daDetails.basic.photoN' : { n: k + 1 } }}@if (t(p, 'CreatedDate')) { · {{ t(p, 'CreatedDate') }} }</figcaption></figure>
                   } @empty { <span class="zb-none" aria-hidden="true"></span> }
                 </div>
-                <div class="zb-line photo-verdict">
-                  @if (previewMode()) {
-                    <span class="uv-chip" [class.good]="siteExterior().length">{{ siteExterior().length ? ('Photo uploaded' | t: 'staff.daDetails.basic.photoUploaded.chip') : ('No photo' | t: 'staff.daDetails.basic.noPhoto.chip') }}</span>
-                  } @else if (t(se, 'IsVerified')) {
-                    <span class="uv-chip" [class.good]="!seRaised" [class.bad]="seRaised">{{ 'Verified: {value}' | t: 'staff.daDetails.basic.verified.chip' : { value: t(se, 'IsVerified') } }}</span>
-                    @if (seRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
-                    <p><span class="bi-label">{{ 'Assessor remarks' | t: 'staff.daDetails.basic.assessorRemarks.label' }}</span> {{ t(se, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
-                    @if (review().editRemarks) {
-                      <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('photo', se)" />
+                @if (previewMode()) {
+                  <span class="uv-chip" [class.good]="siteExterior().length">{{ siteExterior().length ? ('Photo uploaded' | t: 'staff.daDetails.basic.photoUploaded.chip') : ('No photo' | t: 'staff.daDetails.basic.noPhoto.chip') }}</span>
+                } @else {
+                  <div class="zb-decide" [attr.data-v]="!siteExterior().length ? 'No' : (t(se, 'IsVerified') || 'todo')" data-decide>
+                    @if (t(se, 'IsVerified')) {
+                      <span class="zb-dchip">{{ seRaised ? ('Not accepted' | t: 'staff.daDetails.basic.decide.notAccepted') : ('Accepted' | t: 'staff.daDetails.basic.decide.accepted') }}</span>
+                      <p><b>{{ 'Your remark:' | t: 'staff.daDetails.basic.decide.yourRemark' }}</b> {{ t(se, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
+                      @if (seRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
+                      @if (review().editRemarks) {
+                        <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('photo', se)" />
+                      }
+                      @if (se && canChange(0) && n(se, 'DocumentOpenedTime') === 0) {
+                        <input type="button" [value]="'Change' | t: 'staff.daDetails.basic.decide.change'" class="btn btn-dark btn-sm" data-change (click)="editSiteExterior(se)" />
+                      }
+                    } @else if (siteExterior().length) {
+                      <span class="zb-dchip">{{ 'To check' | t: 'staff.daDetails.basic.decide.toCheck' }}</span>
+                      <p>{{ 'Do the photos show the unit\'s exterior and its name board?' | t: 'staff.daDetails.basic.decide.photosAsk' }}</p>
+                      @if (se && canChange(0) && n(se, 'DocumentOpenedTime') === 0) {
+                        <input type="button" [value]="'Accept' | t: 'staff.daDetails.basic.decide.accept'" class="btn btn-primary btn-sm" data-accept [disabled]="busy()" (click)="acceptSiteExterior()" />
+                        <input type="button" [value]="'Not accept…' | t: 'staff.daDetails.basic.decide.reject'" class="btn btn-danger btn-sm" data-reject [disabled]="busy()" (click)="rejectSiteExterior(se)" />
+                      }
+                    } @else {
+                      <span class="zb-dchip">{{ 'No photo: needs attention' | t: 'staff.daDetails.basic.noPhotoAttention.chip' }}</span>
                     }
-                  } @else if (siteExterior().length) {
-                    <span class="uv-chip">{{ 'Not checked' | t: 'staff.daDetails.basic.notChecked.chip' }}</span>
-                  } @else {
-                    <span class="uv-chip bad">{{ 'No photo: needs attention' | t: 'staff.daDetails.basic.noPhotoAttention.chip' }}</span>
-                  }
-                  @if (se && canChange(0) && n(se, 'DocumentOpenedTime') === 0) {
-                    <input type="button" [value]="t(se, 'IsVerified') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm" [class.btn-primary]="!t(se, 'IsVerified')" [class.btn-outline-primary]="!!t(se, 'IsVerified')" (click)="editSiteExterior(se)" />
-                  }
-                </div>
+                  </div>
+                }
               </ng-template>
               <ng-template zedBasicCell="productDetailsList" side="da" let-row>
                 @if (d.products.length) {
-                  <table class="zb-table">
-                    <thead><tr>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
-                    <tbody>
-                      @for (p of d.products; track t(p, 'Id')) {
-                        @let pRaised = t(p, 'IsVerified') === 'No';
-                        <tr>
-                          @for (c of row.columns; track c.key) {
-                            <td [attr.data-label]="c.label">
-                              @switch (c.key) {
-                                @case ('productName') { <b>{{ t(p, 'ProductName') || '—' }}</b> }
-                                @case ('exported') { {{ t(p, 'Exported') || '—' }} }
-                                @case ('productPhoto') {
-                                  @if (t(p, 'PhotoUrl')) {
-                                    <button type="button" class="zb-pic bi-img sm" (click)="openImage(p['PhotoUrl'], 'ProductPhoto', p)"><img class="zb-thumb" [src]="t(p, 'PhotoUrl')" [alt]="'Product' | t: 'staff.daDetails.basic.product.alt'" /></button>
-                                  } @else { — }
-                                }
-                                @case ('productDescriptionPhoto') {
-                                  @if (t(p, 'DescriptionKind') === 'pdf') {
-                                    <a class="pdf-link" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener" (click)="markOpened('ProductDescriptionPhoto', p)">
-                                      <span class="pdf-chip" [class.opened]="f(p, 'DescriptionOpened')"><span class="pdf-tag">PDF</span>{{ 'View PDF' | t: 'staff.daDetails.basic.viewPdfLink' }}</span>
-                                    </a>
-                                  } @else if (t(p, 'DescriptionKind') === 'image') {
-                                    <button type="button" class="zb-pic bi-img sm" (click)="openImage(p['DescriptionUrl'], 'ProductDescriptionPhoto', p)"><img class="zb-thumb" [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.daDetails.basic.description.alt'" /></button>
-                                  } @else { — }
-                                }
-                              }
-                            </td>
+                  @for (p of d.products; track t(p, 'Id')) {
+                    @let pRaised = t(p, 'IsVerified') === 'No';
+                    <div class="zb-prod" data-product>
+                      <div class="zb-prod-h"><b>{{ t(p, 'ProductName') || '—' }}</b>
+                        @if (t(p, 'Exported')) { <span class="zb-chip">{{ 'Exported: {value}' | t: 'staff.daDetails.basic.exported' : { value: t(p, 'Exported') } }}</span> }</div>
+                      <div class="zb-pics">
+                        <figure class="zb-fig">
+                          @if (t(p, 'PhotoUrl')) {
+                            <button type="button" class="zb-pic bi-img" (click)="openImage(p['PhotoUrl'], 'ProductPhoto', p)"><img [src]="t(p, 'PhotoUrl')" [alt]="'Product' | t: 'staff.daDetails.basic.product.alt'" /></button>
+                          } @else { <span class="zb-pic zb-nopic">—</span> }
+                          <figcaption>{{ 'Product photo' | t: 'staff.daDetails.basic.productPhoto' }}</figcaption>
+                        </figure>
+                        <figure class="zb-fig">
+                          @if (t(p, 'DescriptionKind') === 'pdf') {
+                            <a class="zb-pic zb-pdf" [class.opened]="f(p, 'DescriptionOpened')" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener" (click)="markOpened('ProductDescriptionPhoto', p)"><span class="pdf-tag">PDF</span>{{ 'View PDF' | t: 'staff.daDetails.basic.viewPdfLink' }}</a>
+                          } @else if (t(p, 'DescriptionKind') === 'image') {
+                            <button type="button" class="zb-pic bi-img" (click)="openImage(p['DescriptionUrl'], 'ProductDescriptionPhoto', p)"><img [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.daDetails.basic.description.alt'" /></button>
+                          } @else { <span class="zb-pic zb-nopic">—</span> }
+                          <figcaption>{{ 'Label / description photo' | t: 'staff.daDetails.basic.descriptionPhoto' }}</figcaption>
+                        </figure>
+                      </div>
+                      @if (!previewMode()) {
+                        <div class="zb-decide" [attr.data-v]="t(p, 'IsVerified') || 'todo'" data-decide>
+                          @if (t(p, 'IsVerified')) {
+                            <span class="zb-dchip">{{ pRaised ? ('Not accepted' | t: 'staff.daDetails.basic.decide.notAccepted') : ('Accepted' | t: 'staff.daDetails.basic.decide.accepted') }}</span>
+                            <p><b>{{ 'Your remark:' | t: 'staff.daDetails.basic.decide.yourRemark' }}</b> {{ t(p, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
+                            @if (pRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
+                            @if (review().editRemarks) {
+                              <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p)" />
+                            }
+                            @if (canChange(0)) { <input type="button" [value]="'Change' | t: 'staff.daDetails.basic.decide.change'" class="btn btn-dark btn-sm" data-change (click)="editProduct(p)" /> }
+                          } @else {
+                            <span class="zb-dchip">{{ 'To check' | t: 'staff.daDetails.basic.decide.toCheck' }}</span>
+                            @if (canChange(0) && f(p, 'ProductOpened') && f(p, 'DescriptionOpened')) {
+                              <p>{{ 'Do the photos show this product and its label?' | t: 'staff.daDetails.basic.decide.productAsk' }}</p>
+                              <input type="button" [value]="'Accept' | t: 'staff.daDetails.basic.decide.accept'" class="btn btn-primary btn-sm" data-accept [disabled]="busy()" (click)="acceptProduct(p)" />
+                              <input type="button" [value]="'Not accept…' | t: 'staff.daDetails.basic.decide.reject'" class="btn btn-danger btn-sm" data-reject [disabled]="busy()" (click)="rejectProduct(p)" />
+                            } @else if (canChange(0)) {
+                              <p>{{ 'Open both photos to decide.' | t: 'staff.daDetails.basic.decide.openFirst' }}</p>
+                            }
                           }
-                        </tr>
-                        @if (!previewMode()) {
-                          <tr class="bi-product" [class.raised]="pRaised">
-                            <td class="zb-verdict" [attr.colspan]="row.columns.length">
-                              <div class="zb-line">
-                                <span class="bi-label">{{ 'Conformance' | t: 'staff.daDetails.basic.conformance.label' }}</span>
-                                @if (t(p, 'IsVerified')) { <span class="uv-chip" [class.good]="!pRaised" [class.bad]="pRaised">{{ t(p, 'IsVerified') }}</span> } @else { <span class="uv-chip">{{ 'Not checked' | t: 'staff.daDetails.basic.notChecked.chip' }}</span> }
-                                @if (canChange(0) && (t(p, 'IsVerified') || (f(p, 'ProductOpened') && f(p, 'DescriptionOpened')))) {
-                                  <input type="button" [value]="t(p, 'IsVerified') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm" [class.btn-primary]="!t(p, 'IsVerified')" [class.btn-outline-primary]="!!t(p, 'IsVerified')" (click)="editProduct(p)" />
-                                }
-                                @if (pRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
-                                <p><span class="bi-label">{{ 'Assessor remarks' | t: 'staff.daDetails.basic.assessorRemarks.label' }}</span> {{ t(p, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
-                                @if (review().editRemarks) {
-                                  <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p)" />
-                                }
-                              </div>
-                            </td>
-                          </tr>
-                        }
+                        </div>
                       }
-                    </tbody>
-                  </table>
+                    </div>
+                  }
                 } @else { <span class="zb-muted">{{ 'No products given.' | t: 'staff.daDetails.basic.products.empty' }}</span> }
               </ng-template>
               <ng-template zedBasicCell="productDetailsList" side="sa">

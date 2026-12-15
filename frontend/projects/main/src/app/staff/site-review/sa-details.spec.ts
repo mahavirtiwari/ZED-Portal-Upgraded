@@ -273,7 +273,7 @@ describe('SaDetailsPage', () => {
     await settle();
     const card = el.querySelector('zed-basic-compare')!;
     expect([...card.querySelectorAll('[data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
-    expect(card.querySelector('.zb-row .zb-label')!.textContent!.trim()).toBe('Site Exterior Photos (max. 2 photos)');
+    expect(card.querySelector('.zb-row .zb-qlabel')!.textContent!.trim()).toBe('Site Exterior Photos (max. 2 photos)');
     expect(el.textContent).not.toContain('Msme Representative Selfie');
     expect(el.querySelector('img[src$="Selfie/s.jpg"]')).toBeNull();
     expect(el.querySelector('.tab-pane zed-same-pan')).toBeNull();

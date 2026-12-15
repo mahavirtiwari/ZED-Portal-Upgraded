@@ -98,7 +98,7 @@ public sealed partial class DesktopAssessmentController(
         "Id", "SectionCode", "RequirementCode", "EvidenceCode", "EvidenceName", "ValidationRequired", "IsVerified", "SourceOfValidation",
         "AssessorRemarks", "SyncedDate", "NcCount", "Conformance", "RequirementRemarks", "RequirementMsmeRemarks",
     ];
-    private static readonly string[] PhotoFields = ["Id", "PhotoId", "PhotoType", "IsVerified", "AssessorRemarks", "MsmeRemarks", "NcCount", "DocumentOpenedTime"];
+    private static readonly string[] PhotoFields = ["Id", "PhotoId", "PhotoType", "IsVerified", "AssessorRemarks", "MsmeRemarks", "NcCount", "DocumentOpenedTime", "CreatedDate"];
     private static readonly string[] EsgFields = ["Code", "Question", "Answer", "IfYesQuestion", "IfYesAnswer", "IfNoQuestion", "IfNoAnswer", "CheckListType"];
     private static readonly string[] ZedLocationFields = ["ZedLatitude", "ZedLongitude"];
     private static readonly string[] FinancialSupportFields = ["FinancialAssistanceAvailed", "AnyDocuments", "DocumentTypes"];

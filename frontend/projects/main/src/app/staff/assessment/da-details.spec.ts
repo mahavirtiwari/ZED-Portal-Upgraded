@@ -541,33 +541,51 @@ describe('DaDetailsPage', () => {
     const card = el.querySelector('zed-basic-compare')!;
     expect(card.querySelector('.zb-title')).toBeNull(); // 2026-12-03: the tab's heading names it
     expect(card.querySelector('.zb-card')!.getAttribute('aria-label')).toBe('Basic Information');
+    // 2026-12-15 (the user, approved design): the questions in sections, in the design's order, numbered "section.n"; a capacity
+    // value and its unit as one line.
+    expect([...card.querySelectorAll('[data-nav]')].map((b) => b.getAttribute('data-nav'))).toEqual(['photos', 'products', 'business', 'raw', 'capacity', 'other']);
+    expect([...card.querySelectorAll('.zb-group .st-title')].map((h) => h.textContent!.trim())).toEqual(
+      ['Photos', 'Products', 'Business', 'Raw materials', 'Capacity', 'Outsourcing & energy']);
     const rows = [...card.querySelectorAll('.zb-row')];
-    expect(rows.map((r) => r.querySelector('.zb-no')!.textContent!.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
+    expect(rows.map((r) => r.querySelector('.zb-qno')!.textContent!.trim())).toEqual(['1.1', '2.1', '3.1', '3.2', '4.1', '5.1', '5.2', '6.1', '6.2']);
     // The ZED MSME app's labels; Key International Customers and Raw Materials are not asked (nothing exported or imported).
-    expect(rows.map((r) => r.querySelector('.zb-label')!.textContent!.trim())).toEqual([
-      'Site Exterior Photos (max. 2 photos)', 'Whether 3rd Party Financial Audits are conducted?', 'Products', 'Key Domestic Customers',
-      'Whether Raw Material is imported?', 'What is the unit monthly manufacturing capacity? (unit)', 'Monthly manufacturing capacity (value)',
-      'What is the monthly utilization of the capacity against the manufacturing capacity? (unit)', 'Monthly utilization (value)',
+    expect(rows.map((r) => r.querySelector('.zb-qlabel')!.textContent!.trim())).toEqual([
+      'Site Exterior Photos (max. 2 photos)', 'Products', 'Whether 3rd Party Financial Audits are conducted?', 'Key Domestic Customers',
+      'Whether Raw Material is imported?', 'Monthly manufacturing capacity', 'Monthly utilization',
       'Processes Outsourced, if any', 'Energy Source(s) used']);
-    expect(el.querySelector('[data-q="auditsConducted"] .zb-da')!.textContent).toContain('Yes');
+    // One section at a time, Previous / Next naming the next section.
+    expect(card.querySelector('[data-group="photos"]')!.hasAttribute('hidden')).toBe(false);
+    expect(card.querySelector('[data-group="business"]')!.hasAttribute('hidden')).toBe(true);
+    expect(card.querySelector('[data-group="photos"] [data-move="next"]')!.textContent!.trim()).toBe('Next: Products ›');
+    expect(el.querySelector('[data-q="auditsConducted"] .zb-da [data-yes-no]')!.textContent!.trim()).toBe('Yes');
+    // Bronze desktop only: one side, so no "Desktop (DA)" label on each answer.
+    expect(card.querySelector('.zb-side')).toBeNull();
     // Bronze desktop only: no site column; the old headings and the selfie are gone; the same-PAN strip moved to the overview.
     expect(card.querySelector('.zb-sa')).toBeNull();
     expect(card.textContent).not.toContain('Site (SA)');
-    // 2026-12-15 (approved design): the site exterior photo not validated yet: an amber dot and "1 to validate".
-    expect(card.querySelector('[data-nav="siteExteriorPhotos"] .zb-dot')!.getAttribute('data-mark')).toBe('todo');
+    // 2026-12-15 (approved design): the site exterior photo not validated yet: "To check" on the section and "2 to check" above
+    // (the photo and the product); the head stays teal.
+    expect(card.querySelector('[data-nav="photos"] .zb-chip')!.getAttribute('data-mark')).toBe('todo');
+    expect(card.querySelector('[data-nav="photos"] .zb-chip')!.textContent!.trim()).toBe('To check');
+    expect(card.querySelector('[data-to-validate]')!.textContent!.trim()).toBe('2 to check');
     expect(el.textContent).not.toContain('MSME representative selfie');
     expect(el.textContent).not.toContain('Business details');
     expect(el.querySelector('.tab-pane zed-same-pan, .tab-pane img[src$="selfie.jpg"]')).toBeNull();
     expect(el.querySelector('[data-filter="differs"]')).toBeNull();
-    expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 13 Nov 2026');
-    // The products as a small table with the app's column labels; the description PDF is a chip; validation stays.
-    const products = el.querySelector('[data-q="productDetailsList"] .zb-da table')!;
-    expect([...products.querySelectorAll('th')].map((h) => h.textContent!.split(String.fromCharCode(0x200b)).join('').trim())).toEqual(['Name of Product manufactured', 'Whether Exported?', 'Product Photo', 'Product Label/Description Photo']);
+    expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Answers from the ZED MSME app · submitted 13 Nov 2026');
+    // Each product as a small card: name, exported, the two photos; the description PDF is a tile; the decision box under it.
+    const product = el.querySelector('[data-q="productDetailsList"] [data-product]')!;
+    expect(product.querySelector('.zb-prod-h')!.textContent!.replace(/\s+/g, ' ').trim()).toContain('Bolt');
     const chip = el.querySelector<HTMLAnchorElement>('a[href$="/files/desc.pdf"]')!;
-    expect(chip.querySelector('.pdf-chip .pdf-tag')!.textContent).toBe('PDF');
-    expect(chip.querySelector('.pdf-chip')!.classList).not.toContain('opened');
+    expect(chip.querySelector('.pdf-tag')!.textContent).toBe('PDF');
+    expect(chip.classList).not.toContain('opened');
     expect(el.querySelector('img[src*="pdf-icon"]')).toBeNull();
-    expect(el.querySelector<HTMLInputElement>('[data-q="siteExteriorPhotos"] input[value="Validate"]')).not.toBeNull();
+    expect(product.querySelector('[data-decide]')!.getAttribute('data-v')).toBe('todo');
+    // The photo not decided yet: To check with Accept / Not accept.
+    const decide = el.querySelector('[data-q="siteExteriorPhotos"] [data-decide]')!;
+    expect(decide.querySelector('.zb-dchip')!.textContent!.trim()).toBe('To check');
+    expect(decide.querySelector('[data-accept]')).not.toBeNull();
+    expect(decide.querySelector('[data-reject]')).not.toBeNull();
   });
 
   it('puts the site answers beside the desktop ones, without a Differs badge (2026-12-02, 2026-12-03)', async () => {
@@ -587,7 +605,7 @@ describe('DaDetailsPage', () => {
     expect(el.textContent).not.toContain('Differs');
     expect(el.querySelector('[data-q="energySources"] .zb-sa')!.textContent).toContain('Electricity');
     expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-sa th')].map((h) => h.textContent!.trim())).toEqual(['Name of Raw Material', '% of raw material imported', 'Name of Country']);
-    expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 13 Nov 2026 · Site 18 Dec 2026');
+    expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Answers from the ZED MSME app · submitted 13 Nov 2026 · Site 18 Dec 2026');
     expect(el.querySelector('[data-filter="differs"]')).toBeNull();
     // 2026-12-14 (the user): no All / Needs attention / Accepted chips and no item count on the tab.
     expect(el.querySelector('.zb-bar .bi-chips')).toBeNull();

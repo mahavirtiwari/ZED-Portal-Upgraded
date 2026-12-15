@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13088,
+  "count": 13110,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -41783,20 +41783,36 @@
       ]
     },
     {
-      "key": "staff.basicCompare.column.desktop",
-      "standard": "Desktop (DA) · ZED MSME app",
-      "kind": "label",
+      "key": "staff.basicCompare.capacity.pct",
+      "standard": "({pct}% of capacity)",
+      "kind": "text",
       "portal": "staff",
       "page": "basicCompare",
       "pageName": "Basic compare",
-      "placeholders": [],
+      "placeholders": [
+        "pct"
+      ],
       "files": [
         "staff/case-overview/basic-compare.ts"
       ]
     },
     {
-      "key": "staff.basicCompare.column.question",
-      "standard": "Question",
+      "key": "staff.basicCompare.capacity.perMonth",
+      "standard": "{unit} per month",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "unit"
+      ],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.column.desktop",
+      "standard": "Desktop (DA) · ZED MSME app",
       "kind": "label",
       "portal": "staff",
       "page": "basicCompare",
@@ -41843,15 +41859,14 @@
       ]
     },
     {
-      "key": "staff.basicCompare.foot.position",
-      "standard": "Question {n} of {total}",
-      "kind": "text",
+      "key": "staff.basicCompare.foot.nextTo",
+      "standard": "Next: {title} ›",
+      "kind": "button",
       "portal": "staff",
       "page": "basicCompare",
       "pageName": "Basic compare",
       "placeholders": [
-        "n",
-        "total"
+        "title"
       ],
       "files": [
         "staff/case-overview/basic-compare.ts"
@@ -41870,8 +41885,23 @@
       ]
     },
     {
-      "key": "staff.basicCompare.legend.ok",
-      "standard": "Validated",
+      "key": "staff.basicCompare.foot.section",
+      "standard": "Section {n} of {total}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "n",
+        "total"
+      ],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.group.business",
+      "standard": "Business",
       "kind": "text",
       "portal": "staff",
       "page": "basicCompare",
@@ -41882,8 +41912,8 @@
       ]
     },
     {
-      "key": "staff.basicCompare.legend.raised",
-      "standard": "Not accepted or missing",
+      "key": "staff.basicCompare.group.capacity",
+      "standard": "Capacity",
       "kind": "text",
       "portal": "staff",
       "page": "basicCompare",
@@ -41894,8 +41924,8 @@
       ]
     },
     {
-      "key": "staff.basicCompare.legend.todo",
-      "standard": "To validate",
+      "key": "staff.basicCompare.group.more",
+      "standard": "Other questions",
       "kind": "text",
       "portal": "staff",
       "page": "basicCompare",
@@ -41906,8 +41936,132 @@
       ]
     },
     {
-      "key": "staff.basicCompare.nav.aria",
-      "standard": "Questions",
+      "key": "staff.basicCompare.group.other",
+      "standard": "Outsourcing & energy",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.group.photos",
+      "standard": "Photos",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.group.products",
+      "standard": "Products",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.group.raw",
+      "standard": "Raw materials",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.mark.ok",
+      "standard": "Accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.mark.raised",
+      "standard": "Not accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.mark.todo",
+      "standard": "To check",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.count",
+      "standard": "{count} question(s)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.raised",
+      "standard": "{count} not accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.sections",
+      "standard": "Sections",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.sectionsAria",
+      "standard": "Sections",
       "kind": "tooltip",
       "portal": "staff",
       "page": "basicCompare",
@@ -41918,8 +42072,8 @@
       ]
     },
     {
-      "key": "staff.basicCompare.nav.toValidate",
-      "standard": "{count} to validate",
+      "key": "staff.basicCompare.nav.toCheck",
+      "standard": "{count} to check",
       "kind": "text",
       "portal": "staff",
       "page": "basicCompare",
@@ -46350,9 +46504,9 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.assessorRemarks.label",
-      "standard": "Assessor remarks",
-      "kind": "label",
+      "key": "staff.daDetails.basic.decide.accept",
+      "standard": "Accept",
+      "kind": "button",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -46362,9 +46516,105 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.conformance.label",
-      "standard": "Conformance",
-      "kind": "label",
+      "key": "staff.daDetails.basic.decide.accepted",
+      "standard": "Accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.change",
+      "standard": "Change",
+      "kind": "button",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.notAccepted",
+      "standard": "Not accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.openFirst",
+      "standard": "Open both photos to decide.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.photosAsk",
+      "standard": "Do the photos show the unit's exterior and its name board?",
+      "kind": "note",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.productAsk",
+      "standard": "Do the photos show this product and its label?",
+      "kind": "note",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.reject",
+      "standard": "Not accept…",
+      "kind": "button",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.toCheck",
+      "standard": "To check",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.yourRemark",
+      "standard": "Your remark:",
+      "kind": "text",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -46386,17 +46636,29 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.desktopSubmitted",
-      "standard": "Desktop submitted {date}",
+      "key": "staff.daDetails.basic.descriptionPhoto",
+      "standard": "Label / description photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.exported",
+      "standard": "Exported: {value}",
       "kind": "text",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
       "placeholders": [
-        "date"
+        "value"
       ],
       "files": [
-        "staff/assessment/da-details.ts"
+        "staff/assessment/da-details.html"
       ]
     },
     {
@@ -46436,6 +46698,20 @@
       ]
     },
     {
+      "key": "staff.daDetails.basic.fromApp",
+      "standard": "Answers from the ZED MSME app · submitted {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
       "key": "staff.daDetails.basic.noPhoto.chip",
       "standard": "No photo",
       "kind": "label",
@@ -46472,13 +46748,15 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.notChecked.chip",
-      "standard": "Not checked",
-      "kind": "label",
+      "key": "staff.daDetails.basic.photoN",
+      "standard": "Photo {n}",
+      "kind": "text",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
-      "placeholders": [],
+      "placeholders": [
+        "n"
+      ],
       "files": [
         "staff/assessment/da-details.html"
       ]
@@ -46499,6 +46777,18 @@
       "key": "staff.daDetails.basic.product.alt",
       "standard": "Product",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.productPhoto",
+      "standard": "Product photo",
+      "kind": "text",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -46582,23 +46872,9 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.verified.chip",
-      "standard": "Verified: {value}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "value"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.basic.viewPdfLink",
       "standard": "View PDF",
-      "kind": "text",
+      "kind": "button",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",

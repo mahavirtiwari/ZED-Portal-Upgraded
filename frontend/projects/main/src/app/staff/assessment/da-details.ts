@@ -391,7 +391,8 @@ export class DaDetailsPage {
   protected readonly basicWhen = computed(() => {
     const m = this.msme();
     const parts = [];
-    if (text(m, 'BasicInfoStatus')) parts.push(t('staff.daDetails.basic.desktopSubmitted', 'Desktop submitted {date}', { date: text(m, 'BasicInfoStatus') }));
+    // 2026-12-15 (approved design): where the answers come from, once above the list.
+    if (text(m, 'BasicInfoStatus')) parts.push(t('staff.daDetails.basic.fromApp', 'Answers from the ZED MSME app · submitted {date}', { date: text(m, 'BasicInfoStatus') }));
     if (this.showSiteColumn() && this.saCaptured() && text(m, 'AssessmentDate')) parts.push(t('staff.daDetails.basic.siteOn', 'Site {date}', { date: text(m, 'AssessmentDate') }));
     return parts.join(' · ');
   });
@@ -944,6 +945,24 @@ export class DaDetailsPage {
     if (!e?.row || !d) return;
     if (!this.validation(e)) return;
     await this.save(this.api.validateProduct(d.zedId, d.certification, e.row['Id'], e.verified, e.remarks.trim()), () => this.productEdit.set(null));
+  }
+
+  /** 2026-12-15 (approved design): Accept straight from the decision box; Not accept opens the dialog on No for the remark. */
+  protected async acceptSiteExterior(): Promise<void> {
+    const d = this.data();
+    if (d) await this.save(this.api.validateSiteExterior(d.zedId, d.certification, 'Yes', ''), () => undefined);
+  }
+  protected rejectSiteExterior(first: Row | undefined): void {
+    this.editSiteExterior(first);
+    this.siteExteriorEdit.update((e) => (e ? { ...e, verified: 'No' } : e));
+  }
+  protected async acceptProduct(p: Row): Promise<void> {
+    const d = this.data();
+    if (d) await this.save(this.api.validateProduct(d.zedId, d.certification, p['Id'], 'Yes', ''), () => undefined);
+  }
+  protected rejectProduct(p: Row): void {
+    this.editProduct(p);
+    this.productEdit.update((e) => (e ? { ...e, verified: 'No' } : e));
   }
 
   protected editSiteExterior(first: Row | undefined): void {
