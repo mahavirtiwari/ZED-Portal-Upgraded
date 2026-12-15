@@ -333,7 +333,7 @@
             <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.saDetails.basic.formsFailed' }}
               <button type="button" class="btn btn-link btn-sm" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.saDetails.basic.formsRetry' }}</button></div>
           } @else if (basicInfo()) {
-            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsAll()" [saCaptured]="saCaptured()">
+            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsAll()" [saCaptured]="saCaptured()" [marks]="basicMarks()">
               <ng-template zedBasicCell="siteExteriorPhotos" side="da">
                 <div class="zb-pics">
                   @for (p of d.daSiteExterior; track $index) {

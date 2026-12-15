@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13051,
+  "count": 13066,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -41831,6 +41831,107 @@
       ]
     },
     {
+      "key": "staff.basicCompare.foot.next",
+      "standard": "Next ›",
+      "kind": "button",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.foot.position",
+      "standard": "Question {n} of {total}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "n",
+        "total"
+      ],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.foot.previous",
+      "standard": "‹ Previous",
+      "kind": "button",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.legend.ok",
+      "standard": "Validated",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.legend.raised",
+      "standard": "Not accepted or missing",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.legend.todo",
+      "standard": "To validate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.aria",
+      "standard": "Questions",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.toValidate",
+      "standard": "{count} to validate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
       "key": "staff.basicCompare.notAsked",
       "standard": "Not asked",
       "kind": "text",
@@ -41855,6 +41956,54 @@
         "staff/assessment/da-details.html",
         "staff/case-overview/basic-compare.ts",
         "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.switch.aria",
+      "standard": "Show",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.switch.compare",
+      "standard": "Compare",
+      "kind": "button",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.switch.desktop",
+      "standard": "Desktop",
+      "kind": "button",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.switch.site",
+      "standard": "Site",
+      "kind": "button",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
       ]
     },
     {
@@ -44944,6 +45093,30 @@
       ]
     },
     {
+      "key": "staff.cpAnswer.remarkAria",
+      "standard": "Remarks",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.remarkOptional",
+      "standard": "Remarks (optional)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
       "key": "staff.cpAnswer.remarkTitle",
       "standard": "What is needed",
       "kind": "heading",
@@ -45134,6 +45307,18 @@
       ]
     },
     {
+      "key": "staff.cpCard.remarkOptional",
+      "standard": "Add remarks (optional)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.cpCard.remarks",
       "standard": "Remarks",
       "kind": "text",
@@ -45237,7 +45422,7 @@
     {
       "key": "staff.cpCard.whatNeeded",
       "standard": "What is needed",
-      "kind": "tooltip",
+      "kind": "text",
       "portal": "staff",
       "page": "cpCard",
       "pageName": "Cp card",

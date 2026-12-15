@@ -204,11 +204,14 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     <div class="cpk-kvr" data-remarks-row>
       <span class="cpk-lbl">{{ 'Remarks' | t: 'staff.cpCard.remarks' }}</span>
       <span class="cpk-kvv">
-        @if (editable() && (shown() === 'Partial' || shown() === 'No') && !actions().length) {
+        <!-- 2026-12-15 (the user: "I want to add remarks. But not able to do so as assessor"): a remark with any answer; it is
+             required only for Partial / No when the Admin gave no actions. -->
+        @if (editable() && shown()) {
+          @let ph = remarkRequired() ? ('What is needed' | t: 'staff.cpCard.whatNeeded') : ('Add remarks (optional)' | t: 'staff.cpCard.remarkOptional');
           <span data-remark-box><textarea class="cpk-ta" maxlength="1000" [value]="remarkText()" (input)="editRemark($any($event.target).value)"
-                    [attr.aria-label]="'What is needed' | t: 'staff.cpCard.whatNeeded'" [attr.placeholder]="'What is needed' | t: 'staff.cpCard.whatNeeded'"></textarea>
+                    [attr.aria-label]="ph" [attr.placeholder]="ph"></textarea>
           <span class="cpk-sv"><button type="button" class="cpk-view" data-save-remark
-            [disabled]="busy() || !remarkText().trim() || (!draft() && remarkText() === (remarks() ?? ''))" (click)="saveRemark()">{{ 'Save remarks' | t: 'staff.cpCard.saveRemarks' }}</button></span></span>
+            [disabled]="!canSaveRemark()" (click)="saveRemark()">{{ 'Save remarks' | t: 'staff.cpCard.saveRemarks' }}</button></span></span>
         } @else if (remarks()) {
           <span class="cpk-text">{{ remarks() }}</span>
         } @else {

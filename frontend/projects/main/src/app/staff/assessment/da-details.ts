@@ -21,7 +21,7 @@ import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { ParameterChip, ParameterNav, ParameterProgress, ParameterStatus, parameterChip, parameterComplete, parameterProgress, parameterStatus, requirementStatus } from '../../msme/shared/parameter-status';
 import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
-import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, SA_FORM, basicRows } from '../case-overview/basic-compare';
+import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicMark, BasicRow, MSME_FORM, SA_COLUMNS, SA_FORM, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
@@ -369,6 +369,19 @@ export class DaDetailsPage {
     const productRaised = (d?.products ?? []).some((p) => text(p, 'IsVerified') === 'No');
     const seRaised = text(this.siteExterior()[0], 'IsVerified') === 'No';
     return rows.map((r) => ({ ...r, raised: r.key === 'siteExteriorPhotos' ? seRaised || missing.siteExterior : r.key === 'productDetailsList' ? productRaised : false }));
+  });
+  /**
+   * 2026-12-15 (approved Basic information design): the list's dots: the site exterior photo and the products amber while not
+   * validated, green once validated ("No" is raised, red, from the rows). Not shown in preview.
+   */
+  protected readonly basicMarks = computed<Partial<Record<string, BasicMark>>>(() => {
+    if (this.previewMode()) return {};
+    const marks: Partial<Record<string, BasicMark>> = {};
+    const se = this.siteExterior()[0];
+    if (se) marks['siteExteriorPhotos'] = text(se, 'IsVerified') ? 'ok' : 'todo';
+    const products = this.data()?.products ?? [];
+    if (products.length) marks['productDetailsList'] = products.every((p) => !!text(p, 'IsVerified')) ? 'ok' : 'todo';
+    return marks;
   });
   /** 2026-12-14 (the user): every row; the All / Needs attention / Accepted chips are gone. */
   protected readonly basicRowsShown = this.basicRowsAll;

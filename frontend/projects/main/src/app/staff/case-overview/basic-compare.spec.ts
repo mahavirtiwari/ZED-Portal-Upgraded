@@ -100,12 +100,26 @@ describe('zed-basic-compare', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.zb-title')).toBeNull(); // 2026-12-03: the tab's heading names it
     expect(el.querySelector('.zb-card')!.getAttribute('aria-label')).toBe('Basic Information');
-    expect([...el.querySelectorAll('.zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim())).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    // 2026-12-15 (the user: "show as site tour side bar section"): the questions in a list, one question shown with both sides.
+    expect([...el.querySelectorAll('[data-nav]')].map((b) => b.getAttribute('data-nav'))).toEqual([...el.querySelectorAll('[data-q]')].map((q) => q.getAttribute('data-q')));
+    expect([...el.querySelectorAll('[data-q]')].filter((q) => !(q as HTMLElement).hidden).length).toBe(1);
+    expect([...el.querySelectorAll('[data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-da .own-cell')!.textContent).toBe('photos here');
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-da .zb-text')!.textContent!.trim()).toBe('Tata');
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa [data-pending]')!.textContent!.trim()).toBe('Not captured yet');
     expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da th')].map((h) => h.textContent!.trim())).toEqual(['Name of Raw Material', '% of raw material imported', 'Name of Country']);
     expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da td')].map((h) => h.textContent!.trim())).toEqual(['Steel', '20', 'China']);
+    // Before the site visit it opens on Desktop; the switch shows the site side or both; Next moves to the next question.
+    const first = el.querySelector<HTMLElement>('[data-q]')!;
+    expect(first.querySelector<HTMLElement>('.zb-sa')!.hidden).toBe(true);
+    first.querySelector<HTMLButtonElement>('[data-view="compare"]')!.click();
+    fixture.detectChanges();
+    expect(first.querySelector<HTMLElement>('.zb-sa')!.hidden).toBe(false);
+    first.querySelector<HTMLButtonElement>('[data-move="next"]')!.click();
+    fixture.detectChanges();
+    expect(first.hidden).toBe(true);
+    expect(el.querySelectorAll('[data-q]')[1].hasAttribute('hidden')).toBe(false);
+    expect(el.querySelector('[data-nav].on')!.getAttribute('data-nav')).toBe(el.querySelectorAll('[data-q]')[1].getAttribute('data-q'));
     fixture.componentInstance.showSa.set(false);
     fixture.detectChanges();
     expect(el.querySelector('.zb-sa')).toBeNull();

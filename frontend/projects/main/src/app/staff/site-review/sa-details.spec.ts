@@ -272,8 +272,8 @@ describe('SaDetailsPage', () => {
     tab('Basic Information');
     await settle();
     const card = el.querySelector('zed-basic-compare')!;
-    expect([...card.querySelectorAll('.zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim())).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
-    expect(card.querySelector('.zb-row:not(.zb-heads) .zb-label')!.textContent!.trim()).toBe('Site Exterior Photos (max. 2 photos)');
+    expect([...card.querySelectorAll('[data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect(card.querySelector('.zb-row .zb-label')!.textContent!.trim()).toBe('Site Exterior Photos (max. 2 photos)');
     expect(el.textContent).not.toContain('Msme Representative Selfie');
     expect(el.querySelector('img[src$="Selfie/s.jpg"]')).toBeNull();
     expect(el.querySelector('.tab-pane zed-same-pan')).toBeNull();
@@ -1060,7 +1060,7 @@ describe('SaDetailsPage', () => {
     expect(hist).toContain('NC 2 waiting');
     // Site exterior raised again but not sent yet: its row, with the NC 1 photos on the left.
     const items = el.querySelector('zed-basic-compare[data-round-items]')!;
-    expect(items.querySelector('.zb-heads')!.textContent).toContain('NC 1 reply');
+    expect(items.querySelector('.zb-side')!.parentElement!.parentElement!.textContent).toContain('NC 1 reply');
     expect(items.querySelector('[data-nc-not-sent]')).not.toBeNull();
   });
 
@@ -1133,8 +1133,8 @@ describe('SaDetailsPage', () => {
     const items = el.querySelector('zed-basic-compare[data-round-items]')!;
     expect(items.querySelector('[data-q="productDetailsList"]')).not.toBeNull();
     expect(items.querySelector('[data-q="siteExteriorPhotos"]')).toBeNull();
-    expect(items.querySelector('.zb-heads')!.textContent).toContain('Raised at site assessment');
-    expect(items.querySelector('.zb-heads')!.textContent).toContain('NC 1 reply');
+    expect(items.querySelector('.zb-cmp')!.textContent).toContain('Raised at site assessment');
+    expect(items.querySelector('.zb-cmp')!.textContent).toContain('NC 1 reply');
     expect(items.querySelector('[data-nc-product-raised]')!.textContent).toContain('Bolt');
     expect(items.querySelector('[data-nc-product]')!.textContent).toContain('Label missing');
     expect(items.querySelector('[data-nc-product]')!.textContent).toContain('Added');

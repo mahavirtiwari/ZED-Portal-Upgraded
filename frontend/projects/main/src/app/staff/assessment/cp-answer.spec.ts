@@ -51,6 +51,24 @@ describe('CheckpointAnswerRow and the ZED SA app answer', () => {
     expect(fixture.componentInstance.saved()).toEqual({ answer: 'Partial', actions: ['Train the staff'], remarks: null });
   });
 
+  // 2026-12-15 (the user: "I want to add remarks. But not able to do so as assessor").
+  it('takes a remark with ticked actions and with Yes, and keeps it when the answer changes', async () => {
+    await start('No', null);
+    const box = () => el.querySelector('[data-remark-box]')!;
+    expect(box().textContent).toContain('Remarks (optional)');
+    const ta = box().querySelector('textarea')!;
+    ta.value = 'Chart seen, not signed';
+    ta.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('[data-save-remark]')!.click();
+    expect(fixture.componentInstance.saved()).toEqual({ answer: 'No', actions: ['Train the staff'], remarks: 'Chart seen, not signed' });
+    button('Yes').click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.saved()).toEqual({ answer: 'Yes', actions: [], remarks: 'Chart seen, not signed' });
+  });
+
   it('lets an app Yes, lowered on the web, be raised back to Yes', async () => {
     await start('No', 'Yes');
     expect(button('Yes').disabled).toBe(false);

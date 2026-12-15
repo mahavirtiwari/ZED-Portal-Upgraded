@@ -26,7 +26,7 @@ import { QualityObservationsPanel } from '../quality/quality-observations-panel'
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget, requirementTargets } from '../quality/quality.api';
 import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, placeOf, distanceM, distanceText } from '../case-overview/case-overview';
-import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
+import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicMark, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
 import { NgTemplateOutlet } from '@angular/common';
@@ -389,6 +389,20 @@ export class SaDetailsPage {
       { column: (c) => text(m, c), products: products(this.daProducts()), raw: raw('DA'), custom: {} },
       { column: (c) => text(m, c), products: products(d?.products ?? []), raw: raw('SA'), custom: {} },
       this.saCaptured()).map((r) => (r.key === 'siteExteriorPhotos' && sitePhotos && !r.sa.asked ? { ...r, sa: { ...r.sa, asked: true } } : r));
+  });
+  /**
+   * 2026-12-15 (approved Basic information design): the list's dots for the site step: the site exterior photos and the site
+   * products amber until validated, green when all are "Yes", red when one is "No".
+   */
+  protected readonly basicMarks = computed<Partial<Record<string, BasicMark>>>(() => {
+    const d = this.data();
+    const marks: Partial<Record<string, BasicMark>> = {};
+    const mark = (verdicts: (string | null | undefined)[]): BasicMark =>
+      verdicts.some((v) => v === 'No') ? 'raised' : verdicts.every((v) => !!v) ? 'ok' : 'todo';
+    if (d?.saSiteExterior.length) marks['siteExteriorPhotos'] = mark([text(this.msme(), 'IsSaVerified')]);
+    const products = d?.products ?? [];
+    if (products.length) marks['productDetailsList'] = mark(products.map((p) => p.isSaVerified));
+    return marks;
   });
   protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.saDetails.basic.fallbackTitle', 'Basic Information'));
   /** "Desktop submitted 13 Nov 2026 · Site 18 Dec 2026". */

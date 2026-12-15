@@ -163,7 +163,7 @@
             <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.daDetails.basic.formsFailed' }}
               <button type="button" class="btn btn-link btn-sm" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.daDetails.basic.formsRetry' }}</button></div>
           } @else if (basicInfo(); as bi) {
-            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsShown()" [showSa]="showSiteColumn()" [saCaptured]="saCaptured()">
+            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsShown()" [showSa]="showSiteColumn()" [saCaptured]="saCaptured()" [marks]="basicMarks()">
               <ng-template zedBasicCell="assessorSelfie" side="da">
                 <div class="zb-pics">
                   @for (p of selfies(); track t(p, 'Id')) {
@@ -514,8 +514,8 @@
           @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
           <div class="submit-bar">
             @if (perms().canFinalSubmit && currentRound() === 0) {
-              <input type="button" [value]="'Final Submit' | t: 'staff.daDetails.finalSubmitButton'" class="btn btn-primary btn-md" [disabled]="busy()" (click)="openFinalSubmit()" />
               @if (incompleteSections().length) { <span class="zc-left" data-left>{{ '{left} of {total} parameters left' | t: 'staff.daDetails.gate.left' : { left: incompleteSections().length, total: d.sections.length } }}</span> }
+              <input type="button" [value]="'Final Submit' | t: 'staff.daDetails.finalSubmitButton'" class="btn btn-primary btn-md" [disabled]="busy()" (click)="openFinalSubmit()" />
             }
             <zed-review-actions [zedId]="d.zedId" [certification]="d.certification" stage="desktop" [actions]="review()" (done)="reviewed($event)" />
           </div>

@@ -74,7 +74,8 @@ export const DETAILS_STYLES = `
   td > input.btn, td > .btn, label > input.btn { margin: 4px 0 0 4px; }
   .radio-label { line-height: 30px; cursor: pointer; margin-right: 8px; }
   .final-remarks { margin-top: 12px; }
-  .submit-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 18px; }
+  /* 2026-12-15 (the user: "shift the position of the final submit button"): at the right edge, its note before it. */
+  .submit-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin-top: 18px; }
   .file-hint { display: flex; justify-content: space-between; color: #c13a45; font-size: small; margin-top: 4px; }
   .preview-img { max-width: 100%; }
 `;

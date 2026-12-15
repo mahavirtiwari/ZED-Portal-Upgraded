@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, Directive, Injectable, TemplateRef, computed, contentChildren, inject, input } from '@angular/core';
+import { Component, Directive, ElementRef, Injectable, TemplateRef, computed, contentChildren, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { withApiBase } from '../../api-base';
 import { TextPipe } from '../../content/page-text';
@@ -218,41 +218,84 @@ export class BasicCellTemplate {
   readonly template = inject<TemplateRef<{ $implicit: BasicRow }>>(TemplateRef);
 }
 
+/** 2026-12-15: a question's dot in the list: a photo to validate, validated, or raised (not accepted / missing). */
+export type BasicMark = 'todo' | 'ok' | 'raised';
+type BasicView = 'da' | 'sa' | 'compare';
+
 /**
- * The card: the App Forms section label, then one row per question (number and label | desktop answer | site answer) with
- * lines between the columns and the rows. On a phone the answers stand under the question, each with its side's name.
+ * The card. 2026-12-15 (the user: "show as site tour side bar section", approved design): the questions in a left list as on Site
+ * tour (number, label, a dot for what needs the assessor), the chosen question on the right under a teal head with a Desktop / Site /
+ * Compare switch, Previous / Next under it. Every question stays in the page (the others hidden) so the page's own cells keep their
+ * state. Before the site visit the page opens on Desktop. On a phone the list stands above the question.
  */
 @Component({
   selector: 'zed-basic-compare',
   imports: [NgTemplateOutlet, TextPipe],
   host: { class: 'd-block zb' },
   template: `
-    <section class="zb-card" [attr.aria-label]="title()">
-      <!-- 2026-12-03 (the user): no title over the table; the tab's own section heading names it (title stays the aria label). -->
-      <div class="zb-grid" [class.zb-two]="!showSa()" role="table" [attr.aria-label]="title()">
-        <div class="zb-row zb-heads" role="row">
-          <!-- 2026-12-11 (the user, approved design v4): the number inside the narrower Question column, a line between every column. -->
-          <div class="zb-q" role="columnheader">{{ 'Question' | t: 'staff.basicCompare.column.question' }}</div>
-          <div class="zb-a" role="columnheader">{{ daTitle() || ('Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop') }}</div>
-          @if (showSa()) { <div class="zb-a" role="columnheader">{{ saTitle() || ('Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site') }}</div> }
-        </div>
-        @for (r of rows(); track r.key) {
-          <div class="zb-row" role="row" [class.zb-raised]="r.raised" [attr.data-q]="r.key">
-            <div class="zb-q" role="cell"><span class="zb-no">{{ r.no }}</span><span class="zb-label">{{ r.label }}</span></div>
-            <div class="zb-a zb-da" role="cell">
-              <span class="zb-side">{{ daTitle() || ('Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop') }}</span>
-              <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: r, side: 'da' }" />
+    <section class="zb-card zb-tour" [attr.aria-label]="title()">
+      <div class="st-layout zb-grid" [class.zb-two]="!showSa()" [class.st-one]="rows().length <= 1">
+        @if (rows().length > 1) {
+          <nav class="st-nav" [attr.aria-label]="'Questions' | t: 'staff.basicCompare.nav.aria'">
+            <div class="st-nav-h zb-nav-h">{{ 'Question' | t: 'staff.basicCompare.column.question' }}
+              @if (toValidate(); as n) { <b class="zb-todo" data-to-validate>{{ '{count} to validate' | t: 'staff.basicCompare.nav.toValidate' : { count: n } }}</b> }
             </div>
-            @if (showSa()) {
-              <div class="zb-a zb-sa" role="cell">
-                <span class="zb-side">{{ saTitle() || ('Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site') }}</span>
-                <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: r, side: 'sa' }" />
-              </div>
+            @for (r of rows(); track r.key) {
+              <button type="button" class="st-si zb-si" [class.on]="cur()?.key === r.key" [attr.aria-current]="cur()?.key === r.key ? 'true' : null" [attr.data-nav]="r.key" (click)="pick(r.key)">
+                <em>{{ r.no }}</em><span class="st-nm">{{ r.label }}</span><i class="zb-dot" [attr.data-mark]="markOf(r)"></i>
+              </button>
             }
-          </div>
-        } @empty {
-          <p class="zb-empty">{{ 'No question matches this filter.' | t: 'staff.basicCompare.empty' }}</p>
+            @if (usedMarks(); as used) {
+              @if (used.size) {
+                <div class="zb-legend">
+                  @if (used.has('todo')) { <span><i class="zb-dot" data-mark="todo"></i>{{ 'To validate' | t: 'staff.basicCompare.legend.todo' }}</span> }
+                  @if (used.has('ok')) { <span><i class="zb-dot" data-mark="ok"></i>{{ 'Validated' | t: 'staff.basicCompare.legend.ok' }}</span> }
+                  @if (used.has('raised')) { <span><i class="zb-dot" data-mark="raised"></i>{{ 'Not accepted or missing' | t: 'staff.basicCompare.legend.raised' }}</span> }
+                </div>
+              }
+            }
+          </nav>
         }
+        <div class="st-main">
+          @for (r of rows(); track r.key; let i = $index) {
+            <section class="st-sec zb-row" [class.zb-raised]="r.raised" [attr.data-q]="r.key" [hidden]="cur()?.key !== r.key" [attr.aria-label]="r.label">
+              <h6 class="st-head">
+                <span class="st-num zb-no">{{ r.no }}</span>
+                <span class="st-title zb-label">{{ r.label }}</span>
+                @if (switchable()) {
+                  <span class="zb-seg" role="group" [attr.aria-label]="'Show' | t: 'staff.basicCompare.switch.aria'">
+                    <button type="button" [class.on]="view() === 'da'" [attr.aria-pressed]="view() === 'da'" data-view="da" (click)="picked.set('da')">{{ 'Desktop' | t: 'staff.basicCompare.switch.desktop' }}</button>
+                    <button type="button" [class.on]="view() === 'sa'" [attr.aria-pressed]="view() === 'sa'" data-view="sa" (click)="picked.set('sa')">{{ 'Site' | t: 'staff.basicCompare.switch.site' }}</button>
+                    <button type="button" [class.on]="view() === 'compare'" [attr.aria-pressed]="view() === 'compare'" data-view="compare" (click)="picked.set('compare')">{{ 'Compare' | t: 'staff.basicCompare.switch.compare' }}</button>
+                  </span>
+                }
+              </h6>
+              <div class="zb-cmp" [class.zb-one]="!showSa() || view() !== 'compare'">
+                <div class="zb-a zb-da" [hidden]="showSa() && view() === 'sa'">
+                  <span class="zb-side">{{ daTitle() || ('Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop') }}</span>
+                  <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: r, side: 'da' }" />
+                </div>
+                @if (showSa()) {
+                  <div class="zb-a zb-sa" [hidden]="view() === 'da'">
+                    <span class="zb-side">{{ saTitle() || ('Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site') }}</span>
+                    <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: r, side: 'sa' }" />
+                  </div>
+                }
+              </div>
+              @if (rows().length > 1) {
+                <div class="zb-foot">
+                  <span>{{ 'Question {n} of {total}' | t: 'staff.basicCompare.foot.position' : { n: i + 1, total: rows().length } }}</span>
+                  <span class="zb-move">
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-move="prev" [disabled]="i === 0" (click)="move(i - 1)">{{ '‹ Previous' | t: 'staff.basicCompare.foot.previous' }}</button>
+                    <button type="button" class="btn btn-dark btn-sm" data-move="next" [disabled]="i === rows().length - 1" (click)="move(i + 1)">{{ 'Next ›' | t: 'staff.basicCompare.foot.next' }}</button>
+                  </span>
+                </div>
+              }
+            </section>
+          } @empty {
+            <p class="zb-empty">{{ 'No question matches this filter.' | t: 'staff.basicCompare.empty' }}</p>
+          }
+        </div>
       </div>
     </section>
 
@@ -289,6 +332,36 @@ export class BasicCellTemplate {
       }
     </ng-template>
   `,
+  styles: `
+    .zb-tour { background: none; border: 0; box-shadow: none; overflow: visible; }
+    .zb-nav-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .zb-todo { text-transform: none; letter-spacing: 0; font-size: 12px; background: #fdf0d5; color: #8a5a00; border-radius: 10px; padding: 1px 8px; }
+    .zb-si { grid-template-columns: 26px minmax(0, 1fr) 10px; }
+    .zb-dot { display: inline-block; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; }
+    .zb-dot[data-mark='todo'] { background: #e0a020; }
+    .zb-dot[data-mark='ok'] { background: #2e9b57; }
+    .zb-dot[data-mark='raised'] { background: #c8372d; }
+    .zb-si.on .zb-dot { box-shadow: 0 0 0 2px #fff; }
+    .zb-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px; padding: 10px 8px 4px; border-top: 1px solid #e6eeee; font-size: 12px; color: #5f7375; }
+    .zb-legend .zb-dot { width: 9px; height: 9px; margin: 0 5px 0 0; }
+    .zb-row { margin-bottom: 0; }
+    .zb-row.zb-raised .st-head { background: #8f2a22; }
+    .zb-seg { display: inline-flex; flex: none; margin-left: auto; border: 1px solid #fff; border-radius: 8px; overflow: hidden; }
+    .zb-seg button { border: 0; background: transparent; color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 12px; }
+    .zb-seg button + button { border-left: 1px solid #fff; }
+    .zb-seg button.on { background: #fff; color: #1f5c61; }
+    .zb-cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .zb-cmp.zb-one { grid-template-columns: minmax(0, 1fr); }
+    .zb-cmp .zb-a { padding: 16px 18px; min-height: 120px; }
+    .zb-cmp:not(.zb-one) .zb-sa { border-left: 1px solid #e3ecec; }
+    .zb-cmp .zb-side { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #4d6467; }
+    .zb-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 18px; border-top: 1px solid #e3ecec; background: #fafcfc; font-size: 13px; color: #5f7375; }
+    .zb-move { display: flex; gap: 8px; }
+    @media (max-width: 767.98px) {
+      .zb-cmp { grid-template-columns: minmax(0, 1fr); }
+      .zb-cmp:not(.zb-one) .zb-sa { border-left: 0; border-top: 1px solid #e3ecec; }
+    }
+  `,
 })
 export class BasicCompare {
   readonly title = input.required<string>();
@@ -301,7 +374,39 @@ export class BasicCompare {
   readonly daTitle = input('');
   /** 2026-12-15 (approved NC design): the second column's own heading (the NC round's reply), in place of "Site (SA)". */
   readonly saTitle = input('');
+  /** 2026-12-15: the dots of the list, by question key (the page knows which photos are validated). */
+  readonly marks = input<Partial<Record<string, BasicMark>>>({});
   private readonly cells = contentChildren(BasicCellTemplate);
+  private readonly host = inject(ElementRef<HTMLElement>);
+
+  /** The question chosen in the list (the first one until a click). */
+  private readonly chosen = signal<string | null>(null);
+  protected readonly cur = computed(() => this.rows().find((r) => r.key === this.chosen()) ?? this.rows()[0] ?? null);
+  /** Desktop / Site / Compare, chosen in a question's head; before the site visit the page opens on Desktop. */
+  protected readonly picked = signal<BasicView | null>(null);
+  /** The switch: both sides shown and the default headings (an NC round's own headings always compare). */
+  protected readonly switchable = computed(() => this.showSa() && !this.daTitle() && !this.saTitle());
+  protected readonly view = computed<BasicView>(() => (this.switchable() ? (this.picked() ?? (this.saCaptured() ? 'compare' : 'da')) : 'compare'));
+  protected readonly toValidate = computed(() => this.rows().filter((r) => this.markOf(r) === 'todo').length);
+  /** The colours in use (the legend lists only those). */
+  protected readonly usedMarks = computed(() => new Set(this.rows().map((r) => this.markOf(r)).filter((m): m is BasicMark => !!m)));
+
+  protected markOf(r: BasicRow): BasicMark | null {
+    return r.raised ? 'raised' : (this.marks()[r.key] ?? null);
+  }
+
+  protected pick(key: string): void {
+    this.chosen.set(key);
+  }
+
+  /** Previous / Next; the question's top comes back into view when it was scrolled past. */
+  protected move(i: number): void {
+    const r = this.rows()[i];
+    if (!r) return;
+    this.chosen.set(r.key);
+    const el = this.host.nativeElement as HTMLElement;
+    if (el.getBoundingClientRect?.().top < 0) el.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }
   private readonly byKey = computed(() => new Map(this.cells().map((c) => [`${c.side()}:${c.key()}`, c.template])));
 
   protected custom(key: string, side: string): TemplateRef<unknown> | null {

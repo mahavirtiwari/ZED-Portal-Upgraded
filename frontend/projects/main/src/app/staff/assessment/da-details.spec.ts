@@ -537,7 +537,7 @@ describe('DaDetailsPage', () => {
     const card = el.querySelector('zed-basic-compare')!;
     expect(card.querySelector('.zb-title')).toBeNull(); // 2026-12-03: the tab's heading names it
     expect(card.querySelector('.zb-card')!.getAttribute('aria-label')).toBe('Basic Information');
-    const rows = [...card.querySelectorAll('.zb-row:not(.zb-heads)')];
+    const rows = [...card.querySelectorAll('.zb-row')];
     expect(rows.map((r) => r.querySelector('.zb-no')!.textContent!.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
     // The ZED MSME app's labels; Key International Customers and Raw Materials are not asked (nothing exported or imported).
     expect(rows.map((r) => r.querySelector('.zb-label')!.textContent!.trim())).toEqual([
@@ -548,7 +548,9 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('[data-q="auditsConducted"] .zb-da')!.textContent).toContain('Yes');
     // Bronze desktop only: no site column; the old headings and the selfie are gone; the same-PAN strip moved to the overview.
     expect(card.querySelector('.zb-sa')).toBeNull();
-    expect(card.querySelector('.zb-heads')!.textContent).not.toContain('Site (SA)');
+    expect(card.textContent).not.toContain('Site (SA)');
+    // 2026-12-15 (approved design): the site exterior photo not validated yet: an amber dot and "1 to validate".
+    expect(card.querySelector('[data-nav="siteExteriorPhotos"] .zb-dot')!.getAttribute('data-mark')).toBe('todo');
     expect(el.textContent).not.toContain('MSME representative selfie');
     expect(el.textContent).not.toContain('Business details');
     expect(el.querySelector('.tab-pane zed-same-pan, .tab-pane img[src$="selfie.jpg"]')).toBeNull();
@@ -573,8 +575,8 @@ describe('DaDetailsPage', () => {
     }));
     tab('Basic information');
     await settle();
-    const heads = [...el.querySelectorAll('zed-basic-compare .zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim());
-    expect(heads).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    const heads = [...el.querySelectorAll('zed-basic-compare [data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim());
+    expect(heads).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa')!.textContent).toContain('mahindra');
     // 2026-12-03 (the user): no "Differs" badge and no Differences filter.
     expect(el.querySelector('[data-differs]')).toBeNull();
