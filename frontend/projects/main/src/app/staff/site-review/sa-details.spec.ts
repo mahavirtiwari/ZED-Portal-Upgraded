@@ -836,11 +836,11 @@ describe('SaDetailsPage', () => {
     const card = el.querySelector('.zp-main .zp-req')!;
     const rows = Array.from(card.querySelectorAll<HTMLElement>('[data-checkpoint]'));
     expect(rows.map((r) => r.getAttribute('data-checkpoint'))).toEqual(['501', '502']);
-    // 2026-12-11 (approved design): each checkpoint a card numbered parameter.requirement.checkpoint; the requirement's name is
-    // not repeated under the checkpoints.
+    // 2026-12-11 (approved design): each checkpoint a card numbered parameter.requirement.checkpoint. 2026-12-15 (the user:
+    // "Checkpoint text is missing"): the checkpoint's own text even when it repeats the requirement's name, not "Checkpoint 1".
     expect(rows.map((r) => r.querySelector('.cpk-num')!.textContent!.trim())).toEqual(['1.2.1', '1.2.2']);
-    expect(rows[0].querySelector('.cpk-head .cpk-text')!.textContent).not.toContain('Quality policy');
-    expect(rows[0].querySelector('.cpk-head .cpk-text')!.textContent).toContain('Checkpoint 1');
+    expect(rows[0].querySelector('.cpk-head .cpk-text')!.textContent!.trim()).toBe('Quality policy');
+    expect(rows[0].querySelector('.cpk-head .cpk-text')!.textContent).not.toContain('Checkpoint 1');
     expect(rows[1].querySelector('.cpk-head .cpk-text')!.textContent!.trim()).toBe('Policy displayed');
     // The desktop side read only (answer and action items); the site side as a segmented control with its action items.
     const desk = (r: HTMLElement) => r.querySelector('[data-side="desktop"]')!;

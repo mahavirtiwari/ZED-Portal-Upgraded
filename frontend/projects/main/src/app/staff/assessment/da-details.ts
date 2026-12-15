@@ -33,6 +33,7 @@ import { QualityObservationsPanel } from '../quality/quality-observations-panel'
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QO_ADD_STYLES } from '../quality/qo-add.styles';
+import { FREE_TEXT_STYLES } from '../free-text.styles';
 import { QoSection, QoTarget, requirementTargets } from '../quality/quality.api';
 import { staffCrumbs } from '../staff-crumbs';
 import { UNIT_VIEW_STYLES, desktopStage, ncLines, unitResult } from './da-details.layout';
@@ -99,7 +100,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
   selector: 'zed-staff-da-details',
   imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent],
   templateUrl: './da-details.html',
-  styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES],
+  styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
 })

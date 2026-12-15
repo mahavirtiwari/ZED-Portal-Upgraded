@@ -27,6 +27,7 @@ import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
+import { FREE_TEXT_STYLES } from '../free-text.styles';
 import { QoSection, QoTarget, requirementTargets } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
 import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
@@ -128,7 +129,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
   selector: 'zed-staff-remote-assessment',
   imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard],
   templateUrl: './remote-assessment.html',
-  styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
+  styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, FREE_TEXT_STYLES],
   styleUrl: './remote-assessment.css',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
 })

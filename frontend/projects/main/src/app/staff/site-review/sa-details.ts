@@ -20,6 +20,7 @@ import { PhotoMeta, PhotoName } from '../photo-caption';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { QoButton } from '../quality/qo-button';
 import { QO_ADD_STYLES } from '../quality/qo-add.styles';
+import { FREE_TEXT_STYLES } from '../free-text.styles';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget, requirementTargets } from '../quality/quality.api';
@@ -86,7 +87,7 @@ export function saTabTitle(id: number): string {
   selector: 'zed-staff-sa-details',
   imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent],
   templateUrl: './sa-details.html',
-  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES],
+  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
 })
 export class SaDetailsPage {
@@ -661,10 +662,12 @@ export class SaDetailsPage {
     return this.subPointsOf(r, c, options, subOptions).map((x) => text(x, 'SubOptionName')).filter(Boolean);
   }
 
-  /** The checkpoint's text, or '' when it only repeats the requirement's name (the name is in the requirement's title). */
-  protected checkpointText(r: Row, c: Checkpoint): string {
-    const same = (a: string) => a.replace(/\s+/g, ' ').trim().toLowerCase();
-    return same(c.text) === same(text(r, 'RequirementName')) ? '' : c.text;
+  /**
+   * The checkpoint's own text from the questionnaire, as the other details pages show it. 2026-12-15 (the user: "Checkpoint text
+   * is missing"): also when it repeats the requirement's name (it was hidden then, showing "Checkpoint 1"); '' only when empty.
+   */
+  protected checkpointText(_r: Row, c: Checkpoint): string {
+    return (c.text ?? '').trim();
   }
 
   /** The sub-points of a checkpoint (the option row with its code). */

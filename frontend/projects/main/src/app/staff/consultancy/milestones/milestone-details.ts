@@ -41,6 +41,7 @@ import { paramNo } from '../../../msme/shared/parameter-number';
 import { PhotoMeta, PhotoName } from '../../photo-caption';
 import { EditLeaseBanner, pageEditGuard } from '../../edit-guard';
 import { SubmitSummaryPanel } from '../../submit-summary';
+import { FREE_TEXT_STYLES } from '../../free-text.styles';
 
 // 2026-11-19 ("All page wording"): the wording below is read through getters (the Admin's, Texts → Page wording,
 // staff.milestoneDetails.*, or the standard one), so the page follows the Admin's wording; fields and codes stay as they are.
@@ -258,7 +259,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'meetingRemarks' | 
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
-  styles: [CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
+  styles: [CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES, FREE_TEXT_STYLES],
   styleUrls: ['./milestone-details.css'],
 })
 export class MilestoneDetailsPage {
