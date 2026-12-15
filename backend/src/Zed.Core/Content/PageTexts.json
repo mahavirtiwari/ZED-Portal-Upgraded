@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12749,
+  "count": 12748,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -35575,18 +35575,6 @@
     {
       "key": "staff.assessmentResults.column.allocatedOn",
       "standard": "Assessment allocated on",
-      "kind": "label",
-      "portal": "staff",
-      "page": "assessmentResults",
-      "pageName": "Assessment results",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/assessment-results.ts"
-      ]
-    },
-    {
-      "key": "staff.assessmentResults.column.allottedCompleted",
-      "standard": "Allotted / Completed",
       "kind": "label",
       "portal": "staff",
       "page": "assessmentResults",

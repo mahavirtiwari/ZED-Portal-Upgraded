@@ -215,6 +215,22 @@ describe('AssessmentResultsPage agency filter', () => {
     });
   }
 
+  // 2026-12-15 (the user: "Please show only completed date").
+  it('consultancy: Completed on shows the completed date only, with no count card', async () => {
+    const fixture = await create('consultancy');
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush({ ...empty, rows: [
+      { ZedId: 'ZEDM000022', Certification: 'Gold', PUnitName: 'Dipak Textile', NcCount: 1, DocVerifiAllot: 'December 1, 2026', CertificationStatusDate: 'December 9, 2026' },
+    ], totalCount: 1 });
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush(counts);
+    await settle(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toContain('Completed on');
+    const cells = [...el.querySelectorAll('tbody tr td')].map((td) => td.textContent!.trim());
+    expect(cells).toContain('December 9, 2026');
+    expect(el.querySelector('tbody')!.textContent).not.toContain('December 1, 2026');
+    expect(el.querySelector('zed-list-counts')).toBeNull();
+  });
+
   it('an agency has no Agency filter (its own rows only)', async () => {
     const fixture = await create('main', 2);
     const req = http.expectOne((r) => r.url === '/api/staff/assessment/completed');

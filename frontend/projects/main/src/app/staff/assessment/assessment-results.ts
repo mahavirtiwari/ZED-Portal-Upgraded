@@ -76,7 +76,8 @@ const EXPORT_LIMIT = 10_000;
           <zed-dash-icon name="download" [size]="16" />{{ exporting() ? ('Exporting…' | t: 'staff.assessmentResults.exportingButton') : ('Export' | t: 'staff.assessmentResults.exportButton') }}</button>
       }
     </zed-page-head>
-    <zed-list-counts [counts]="counts()" [subRows]="assessorView()" />
+    <!-- 2026-12-15 (the user: "Remove highlighted part"): no lone "Completed" card on Consultancy Completed (the pager has the total). -->
+    @if (!(consultancy && completed())) { <zed-list-counts [counts]="counts()" [subRows]="assessorView()" /> }
 
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
@@ -223,7 +224,8 @@ const EXPORT_LIMIT = 10_000;
               <th>{{ 'Level / Milestone' | t: 'staff.assessmentResults.column.levelMilestone' }}</th>
               @if (!isAgency()) { <th><abbr class="rs-abbr" [title]="'Consultant Organisation' | t: 'staff.assessmentResults.column.coTitle'">{{ 'CO' | t: 'staff.assessmentResults.column.co' }}</abbr></th> }
               @if (!isAssessor()) { <th>{{ 'Consultants' | t: 'staff.assessmentResults.column.consultants' }}</th> }
-              <th>{{ 'Allotted / Completed' | t: 'staff.assessmentResults.column.allottedCompleted' }}</th>
+              <!-- 2026-12-15 (the user: "Please show only completed date"). -->
+              <th>{{ 'Completed on' | t: 'staff.assessmentResults.column.completedOn' }}</th>
               <th class="text-end">{{ 'Actions' | t: 'staff.assessmentResults.column.actions' }}</th>
             </tr>
           } @else if (completed()) {
@@ -280,7 +282,7 @@ const EXPORT_LIMIT = 10_000;
                     }
                   </td>
                 }
-                <td class="stack text-nowrap"><div>{{ col(s, 'DocVerifiAllot') }}</div><div>{{ col(s, 'CertificationStatusDate') }}</div></td>
+                <td class="text-nowrap">{{ col(s, 'CertificationStatusDate') }}</td>
                 <td class="text-end text-nowrap">
                   @if (recTech(s); as k) {
                     <a [routerLink]="['/staff/consultancy/technology', col(s, 'ZedId'), col(s, 'Certification')]" target="_blank" rel="noopener" class="btn btn-sm rs-act"
