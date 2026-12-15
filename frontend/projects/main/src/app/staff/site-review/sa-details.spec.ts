@@ -748,17 +748,16 @@ describe('SaDetailsPage', () => {
     expect([...el.querySelectorAll('.zp-round .zp-nav-item .zp-nav-name')].map((n) => n.textContent!.trim())).toEqual(['Safety']);
     el.querySelector<HTMLButtonElement>('[data-nc-filter="all"]')!.click();
     await settle();
-    // The conversation: the assessor's NC with the site photo it was raised on, then the unit's reply with a picture and a PDF.
-    const messages = Array.from(card.querySelectorAll<HTMLElement>('.zp-chat .zp-msg'));
-    expect(messages.map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
-    expect(messages[0].textContent).toContain('Policy not signed');
-    expect(messages[0].querySelector('.zp-pics img')!.getAttribute('src')).toBe(FILES + 'sa/9.jpg');
-    expect(messages[1].classList).toContain('from-msme');
-    expect(messages[1].textContent).toContain('Signed now');
-    expect(messages[1].querySelector('.zp-msg-meta')!.textContent).toContain('May 3');
-    expect(messages[1].querySelector('.zp-pics img')!.getAttribute('src')).toBe(FILES + 'nc/2.jpg');
-    expect(messages[1].querySelector<HTMLAnchorElement>('.zp-files a')!.getAttribute('href')).toBe(FILES + 'nc/1.pdf');
-    messages[1].querySelector<HTMLButtonElement>('.zp-pic')!.click();
+    // 2026-12-15 (the user: "follow the original section's design"): no conversation box; as on the Parameters tab, the
+    // requirement's foot holds what raised it, the unit's reply (its picture and PDF) and the assessor's remarks.
+    expect(card.querySelector('.zp-chat')).toBeNull();
+    expect(card.querySelector('[data-nc-raised]')!.textContent).toContain('Policy not signed');
+    const reply = card.querySelector('[data-nc-reply]')!;
+    expect(reply.textContent).toContain('Signed now');
+    expect(reply.querySelector('.zp-pic img')!.getAttribute('src')).toBe(FILES + 'nc/2.jpg');
+    expect(reply.querySelector<HTMLAnchorElement>('.zp-files a')!.getAttribute('href')).toBe(FILES + 'nc/1.pdf');
+    expect(reply.querySelector('.zp-files a')!.textContent).toContain('Signed policy');
+    reply.querySelector<HTMLButtonElement>('.zp-pic')!.click();
     await settle();
     expect(el.querySelector('.modal img')!.getAttribute('src')).toBe(FILES + 'nc/2.jpg');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -768,11 +767,8 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.zp-round .zp-head h5')!.textContent).toContain('Safety');
     expect(el.querySelector('.zp-round .zp-req .zp-code')!.textContent!.trim()).toBe('2.1');
     expect(el.querySelector('.zp-round .zp-foot .zp-remarks')!.textContent).toContain('Fixed');
-    // Decided: the verdict closes the conversation.
-    const verdict = el.querySelector('.zp-round .zp-chat .zp-msg:last-child')!;
-    expect(verdict.getAttribute('data-from')).toBe('assessor');
-    expect(verdict.textContent).toContain('Fixed');
-    expect(verdict.querySelector('.zp-chip')!.getAttribute('data-v')).toBe('Yes');
+    // Decided: the round's conformance in the foot (no checkpoints here).
+    expect(el.querySelector('.zp-round .zp-conf .zp-chip')!.getAttribute('data-v')).toBe('Yes');
     // Edit Remarks of the requirement, then the round's NC comments.
     expect(Array.from(el.querySelectorAll<HTMLInputElement>('input[type=button]')).filter((b) => b.value === 'Edit Remarks').length).toBe(2);
   });
@@ -980,26 +976,31 @@ describe('SaDetailsPage', () => {
       sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership' }],
       requirements: [{ Id: 211, SectionCode: '1', RequirementCode: '2', RequirementName: 'Quality policy', SaConformance: null, PreviousAssessorRemarks: 'Not displayed', MsmeComments: 'Done' }],
       evidences: [{ Id: 1, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Notice board', NcCount: 1, SyncedDate: 'May 3', FileUrl: FILES + 'nc/2.pdf' }] };
-    const cp = (id: number, req: number, site: Checkpoint['site']): Checkpoint => ({ id, requirementId: req, optionCode: '1', text: 'Policy displayed', actions: ['Put it on the notice board'], evidences: [],
+    const cp = (id: number, req: number, site: Checkpoint['site'], optionCode = '1'): Checkpoint => ({ id, requirementId: req, optionCode, text: 'Policy displayed', actions: ['Put it on the notice board'], evidences: [],
       desktop: null, site, baseline: null, review1: null, review2: null });
     await open(details({
       msme: { ...details().msme, NcCount: 1, Nc1Raised: '2026-12-04', NcFinalClosureDt: '2027-02-02' },
       ncRounds: [round] as SaDetails['ncRounds'],
-      checkpoints: [cp(601, 11, { value: 'No', actions: ['Put it on the notice board'], remarks: null }), cp(602, 211, null)],
+      checkpoints: [cp(603, 11, { value: 'Yes', actions: [], remarks: null }, '0'), cp(601, 11, { value: 'No', actions: ['Put it on the notice board'], remarks: null }),
+        cp(604, 211, null, '0'), cp(602, 211, null)],
     }));
     tab('NC rounds');
     await settle();
     expect(el.querySelector('[data-nc-strip]')!.textContent).toContain('NC 1 raised');
     expect(el.querySelector('[data-nc-due]')!.textContent).toContain('Reply due');
-    const card = el.querySelector('.zp-round [data-checkpoint]')!;
-    const raised = card.querySelector('[data-side="desktop"]')!;
+    // 2026-12-15 (the user: "in parameter section you have to remove the desktop"): only the round's review side, and only the
+    // checkpoint that raised the NC (601 answered No at the site), with its number in the requirement.
+    const cards = el.querySelectorAll('.zp-round [data-checkpoint]');
+    expect(cards.length).toBe(1);
+    const card = cards[0];
+    expect(card.querySelector('.cpk-num')!.textContent!.trim()).toBe('1.2.2');
+    expect(card.querySelector('[data-side="desktop"]')).toBeNull();
     const review = card.querySelector('[data-side="site"]')!;
-    expect(raised.querySelector('.cpk-st-h')!.textContent).toContain('Raised · NC 1');
-    expect(raised.querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
-    expect(raised.querySelector('[data-action-items]')!.textContent).toContain('Put it on the notice board');
     expect(review.querySelector('.cpk-st-h')!.textContent).toContain('NC 1 review');
     expect(review.querySelector('[data-evidence-row] .cpk-evn')!.textContent).toContain('Notice board');
     expect(review.querySelector('[data-not-answered]')).not.toBeNull();
+    expect(el.querySelector('.zp-round [data-nc-raised]')!.textContent).toContain('Not displayed');
+    expect(el.querySelector('.zp-round [data-nc-reply]')!.textContent).toContain('Done');
     // The requirement's conformance comes from its checkpoints: no conformance box under it.
     expect(el.querySelector('.zp-round .zp-conf')).toBeNull();
   });
@@ -1015,6 +1016,13 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.tab-title h4')!.textContent).toContain('NC 1');
     expect(el.querySelector('.sa-review-nc')).toBeNull();
     expect(el.querySelector('.sa-nc-validate-product')).not.toBeNull();
+    // 2026-12-15 (the user: "follow the original section's design"): the round's products as on the Basic information tab, one column.
+    const items = el.querySelector('zed-basic-compare[data-round-items]')!;
+    expect(items.querySelector('[data-q="productDetailsList"]')).not.toBeNull();
+    expect(items.querySelector('[data-q="siteExteriorPhotos"]')).toBeNull();
+    expect(items.querySelector('.zb-heads')!.textContent).toContain('NC 1 reply');
+    expect(items.querySelector('[data-nc-product]')!.textContent).toContain('Label missing');
+    expect(items.querySelector('[data-nc-product]')!.textContent).toContain('Added');
     expect(el.querySelector('.sa-nc-final-submit')!.classList).toContain('btn-dark');
     // 2026-12-11 (approved NC design): a requirement with checkpoints is answered on its checkpoint cards (the round's review side).
     expect(el.querySelector('.sa-nc-validate-requirement')).toBeNull();

@@ -608,7 +608,7 @@ describe('RemoteAssessmentPage', () => {
       expect(requirement).toContain('Policy signed');
       expect(el.querySelector('a.nc-evidence')!.getAttribute('href')).toBe('/files/nc1.pdf');
       // The conversation: the assessor's NC, then the unit's reply with its files.
-      const messages = [...el.querySelectorAll<HTMLElement>('.nc-requirement .zp-chat .zp-msg')];
+      const messages = [...el.querySelectorAll<HTMLElement>('.nc-requirement [data-nc-log] .zp-nc-entry')];
       expect(messages.map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
       expect(messages[0].textContent).toContain('Policy not signed');
       expect(messages[1].textContent).toContain('Policy signed');
@@ -671,11 +671,11 @@ describe('RemoteAssessmentPage', () => {
         }],
       });
       await settle(fixture);
-      const messages = [...el.querySelectorAll<HTMLElement>('.nc-requirement .zp-chat .zp-msg')];
+      const messages = [...el.querySelectorAll<HTMLElement>('.nc-requirement [data-nc-log] .zp-nc-entry')];
       expect(messages.map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme', 'assessor']);
       expect(messages[0].textContent).toContain('Policy not signed');
-      expect(messages[1].classList).toContain('from-msme');
-      expect(messages[1].querySelector('.zp-msg-meta')!.textContent).toContain('June 2');
+      expect(messages[1].getAttribute('data-from')).toBe('msme');
+      expect(messages[1].querySelector('.zp-label')!.textContent).toContain('June 2');
       expect(messages[1].querySelector('.zp-pics img')!.getAttribute('src')).toBe('/files/nc1-board.jpg');
       expect(messages[1].querySelector('a.nc-evidence')!.getAttribute('href')).toBe('/files/nc1.pdf');
       expect(messages[2].textContent).toContain('Signed copy seen');

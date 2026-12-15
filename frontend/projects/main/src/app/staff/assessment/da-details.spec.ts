@@ -846,13 +846,13 @@ describe('DaDetailsPage', () => {
     const card = el.querySelector('.zp-round .zp-req')!;
     expect(card.querySelector('.zp-req-text')!.textContent!.trim()).toBe('Quality policy');
     // The conversation: the desktop assessor's NC (with the document it was raised on), then the unit's reply.
-    const messages = Array.from(card.querySelectorAll<HTMLElement>('.zp-chat .zp-msg'));
+    const messages = Array.from(card.querySelectorAll<HTMLElement>('[data-nc-log] .zp-nc-entry'));
     expect(messages.map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
     expect(messages[0].textContent).toContain('Policy is not signed');
     expect(messages[0].querySelector<HTMLAnchorElement>('.zp-files a')!.getAttribute('href')).toContain('Evidences/5551.pdf');
-    expect(messages[1].classList).toContain('from-msme');
-    expect(messages[1].querySelector('.zp-msg-meta')!.textContent).toContain('NC1');
-    expect(messages[1].querySelector('.zp-msg-meta')!.textContent).toContain('May 2');
+    expect(messages[1].getAttribute('data-from')).toBe('msme');
+    expect(messages[1].querySelector('.zp-label')!.textContent).toContain('NC1');
+    expect(messages[1].querySelector('.zp-label')!.textContent).toContain('May 2');
     expect(messages[1].textContent).toContain('Uploaded new policy');
     expect(messages[1].querySelector('.zp-pics img')!.getAttribute('src')).toBe(BASE + '/files/nc/2.jpg');
     expect(messages[1].querySelector<HTMLAnchorElement>('.zp-files a')!.getAttribute('href')).toBe(BASE + '/files/nc/1.pdf');
@@ -875,7 +875,7 @@ describe('DaDetailsPage', () => {
     expect(Array.from(el.querySelectorAll('.zp-round .zp-req .zp-code')).map((c) => c.textContent!.trim())).toEqual(['2.1', '2.3']);
     expect(Array.from(el.querySelectorAll('.zp-round .zp-foot .zp-remarks .zp-row')).map((r) => r.textContent!.trim())).toEqual(['Now fine', 'Still missing']);
     // Decided without a reply row: the assessor's verdict closes the conversation.
-    const verdict = el.querySelectorAll('.zp-round .zp-req')[1].querySelector('.zp-chat .zp-msg:last-child')!;
+    const verdict = el.querySelectorAll('.zp-round .zp-req')[1].querySelector('[data-nc-log] .zp-nc-entry:last-child')!;
     expect(verdict.textContent).toContain('Still missing');
     expect(verdict.querySelector('.zp-chip')!.getAttribute('data-v')).toBe('No');
     // No response of this round for these requirements: no buttons.

@@ -11,13 +11,12 @@ import { AssessmentApi, isZedId } from '../assessment/assessment.api';
 import { RemarksTarget, ReviewActionsBar, ReviewRemarksDialog } from '../monitoring/review-actions';
 import { NO_REVIEW, RemarksKind } from '../monitoring/review.api';
 import { SaSurveillanceTab, SurveillanceRemarks } from './sa-surveillance';
-import { Row, SaDetails, SaEvidencePhoto, SaNcProduct, SaNcRound, SaOriginal, SaPhoto, SiteReviewApi, siteLevel } from './site-review.api';
+import { Row, SaDetails, SaNcProduct, SaNcRound, SaOriginal, SaPhoto, SiteReviewApi, siteLevel } from './site-review.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav, requirementStatus } from '../../msme/shared/parameter-status';
 import { TextPipe, t } from '../../content/page-text';
 import { SiteTourCards } from '../site-tour-cards';
 import { PhotoMeta, PhotoName } from '../photo-caption';
-import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { QoButton } from '../quality/qo-button';
 import { QO_ADD_STYLES } from '../quality/qo-add.styles';
 import { FREE_TEXT_STYLES } from '../free-text.styles';
@@ -67,6 +66,22 @@ export function saTabTitle(id: number): string {
     case 14: return t('staff.saDetails.tabTitle.esg.title', 'ESG compliance');
     default: return id >= 8 && id <= 12 ? t('staff.saDetails.tabTitle.nc.title', 'NC {round}', { round: id - 7 }) : '';
   }
+}
+
+/** A file sent as a picture (shown as a photo, not as a PDF chip). */
+const PICTURE = /\.(jpe?g|png|gif|webp|bmp)(\?|#|$)/i;
+
+/** The NC round's Basic Information row where the App Forms do not list it (the old forms): site exterior photos, products. */
+function ncBasicFallback(key: string): BasicRow {
+  const cell = { asked: true, text: '', rows: null, entries: null };
+  const col = (k: string, label: string, type = 'text') => ({ key: k, label, type, custom: false });
+  const products = key === 'productDetailsList';
+  return {
+    no: 0, key, type: products ? 'repeat' : 'photo', custom: false, differs: false, da: cell, sa: { ...cell, asked: false },
+    label: products ? t('staff.saDetails.ncRound.basic.products', 'Product details') : t('staff.saDetails.ncRound.basic.exterior', 'Site exterior photos'),
+    columns: products ? [col('productName', t('staff.saDetails.ncRound.products.column.name', 'Product Name')), col('exported', t('staff.saDetails.ncRound.products.column.exported', 'Whether Exported')),
+      col('productPhoto', t('staff.saDetails.ncRound.products.column.photo', 'Product Photo'), 'photo'), col('productDescriptionPhoto', t('staff.saDetails.ncRound.products.column.description', 'Product Description Photo'), 'photo')] : [],
+  };
 }
 
 /**
@@ -469,15 +484,6 @@ export class SaDetailsPage {
     const first = o ? this.checkpointsOf(o).find((x) => x.optionCode === c.optionCode) : undefined;
     return { ...c, desktop: first?.site?.value ? first.site : (first?.desktop ?? null) };
   }
-  /** The "Raised" side's evidence: the site photos of the requirement, or the desktop files where the NC came from the desktop. */
-  protected ncRaisedEvidence(r: Row, c: Checkpoint): CpEvidence[] {
-    const o = this.ncOrigin(r);
-    if (!o) return [];
-    const cps = this.checkpointsOf(o);
-    const first = cps.find((x) => x.optionCode === c.optionCode);
-    if (first?.site?.value) return this.cpPhotos(o);
-    return first ? checkpointFiles(first, cps, this.cpFiles(o)) : [];
-  }
   /** The unit's reply in round `nc`: the round's files of the requirement (kept per requirement: every checkpoint lists them). */
   protected ncReplyEvidence(r: Row, nc: number): CpEvidence[] {
     return this.evidencesOf(r, this.round(nc)?.evidences)
@@ -490,12 +496,32 @@ export class SaDetailsPage {
         name: text(e, 'EvidenceName') || t('staff.saDetails.ncRound.reply.file', 'File sent by the unit'),
         detail: text(e, 'SyncedDate') ? t('staff.saDetails.ncRound.reply.sent', 'Sent {date}', { date: text(e, 'SyncedDate') }) : t('staff.saDetails.ncRound.reply.sentByUnit', 'Sent by the unit'),
         url: text(e, 'FileUrl'),
-        photo: false,
+        photo: PICTURE.test(text(e, 'FileUrl')),
       }));
   }
-  /** The site exterior photo of an NC round as an evidence row (place, distance from the unit, time). */
-  protected ncPhotoRow(p: SaPhoto, n: number): CpEvidence {
-    return { ...photoEvidence(p, this.unitPoint()), name: t('staff.saDetails.exterior.photo.label', 'Site Exterior Photo {number}', { number: n }) };
+  /**
+   * 2026-12-15 (the user: "If NC raised on site exterior, show the site exterior only"): the round's Basic Information items
+   * (site exterior, products) as the Basic information tab's rows, only those the round raised.
+   */
+  protected ncBasicRows(nc: number): BasicRow[] {
+    const rd = this.round(nc);
+    const keys: string[] = [];
+    if ((rd?.photos ?? []).some((p) => !!p.url)) keys.push('siteExteriorPhotos');
+    if ((rd?.products ?? []).length) keys.push('productDetailsList');
+    const all = this.basicRowsAll();
+    return keys.map((key, i) => ({ ...(all.find((r) => r.key === key) ?? ncBasicFallback(key)), no: i + 1 }));
+  }
+  /**
+   * 2026-12-15 (the user: NCs are raised checkpoint-wise): the requirement's checkpoints that raised the NC (No or Partial),
+   * each with its number in the requirement; all of them where no answer says which.
+   */
+  protected ncCheckpoints(r: Row, cps: Checkpoint[]): { c: Checkpoint; no: number }[] {
+    const all = cps.map((c, i) => ({ c, no: i + 1 }));
+    const raised = all.filter((x) => {
+      const v = this.ncCard(r, x.c).desktop?.value;
+      return v === 'No' || v === 'Partial';
+    });
+    return raised.length ? raised : all;
   }
   /** NC tabs: the round's parameter list (status from the round's site conformance) and the selected parameter. */
   protected readonly rn = new ParameterNav<Row, Row>({
@@ -792,46 +818,10 @@ export class SaDetailsPage {
     return Array.isArray(p) ? (p as SaPhoto[]) : [];
   }
 
-  protected evidencePhotosOf(r: Row): SaEvidencePhoto[] {
-    return (this.data()?.evidencePhotos ?? []).filter((p) => p.sectionCode === text(r, 'SectionCode') && p.requirementCode === text(r, 'RequirementCode'));
-  }
-
-  /**
-   * NC tabs: the requirement's conversation up to round `nc`, oldest first: per round the assessor's remark that raised it
-   * (NC1 with the site assessment's evidence photos) and the unit's reply (comments, the round's files), then the verdict.
-   */
-  protected ncThread(r: Row, nc: number): ThreadMessage[] {
-    const same = (x: Row) => text(x, 'SectionCode') === text(r, 'SectionCode') && text(x, 'RequirementCode') === text(r, 'RequirementCode');
-    const rows = this.evidencesOf(r, this.round(nc)?.evidences);
-    const out: ThreadMessage[] = [];
-    for (let k = 1; k <= nc; k++) {
-      const rk = k === nc ? r : this.round(k)?.requirements.find(same);
-      if (!rk) continue;
-      // The surveillance page showed no site assessment photos in the NC rounds.
-      const photos = k === 1 && !this.surveillance ? this.evidencePhotosOf(r).filter((p) => !!p.url).map((p) => ({ name: p.name ?? '', url: p.url ?? '' })) : [];
-      out.push(message('assessor', t('staff.saDetails.thread.raised.label', 'NC{round} raised', { round: k }), { text: text(rk, 'PreviousAssessorRemarks'), pictures: photos }));
-      const group = rows.filter((e) => {
-        const c = num(e, 'NcCount');
-        return c === k || (k === nc && (c < 1 || c > nc));
-      });
-      out.push(message('msme', t('staff.saDetails.thread.round.label', 'NC{round}', { round: k }), {
-        date: group.map((e) => text(e, 'SyncedDate')).find(Boolean) ?? '',
-        text: text(rk, 'MsmeComments'),
-        all: group.map((e) => ({ name: text(e, 'EvidenceName'), url: text(e, 'FileUrl') })),
-      }));
-    }
-    if (text(r, 'SaConformance')) out.push(message('assessor', t('staff.saDetails.thread.round.label', 'NC{round}', { round: nc }), { text: text(r, 'SaAssessorRemarks'), conformance: text(r, 'SaConformance') }));
-    return out.filter(hasContent);
-  }
-
   protected oldProductsOf(p: SaNcProduct, nc: number): SaNcProduct[] {
     return (this.round(nc)?.oldProducts ?? []).filter((o) => o.productParentId === p.productParentId);
   }
 
-  /** Earlier rounds of an NC product, then the product itself (the old page's two rows). */
-  protected productRows(p: SaNcProduct, nc: number): SaNcProduct[] {
-    return [...this.oldProductsOf(p, nc), p];
-  }
 
   protected mapUrl(lat: unknown, lng: unknown): string {
     const a = Number(lat);

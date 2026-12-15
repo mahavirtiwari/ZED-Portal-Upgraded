@@ -836,15 +836,14 @@
                             }
                           </div>
 
-                          <div class="zp-chat">
-                            <div class="zp-block-head">{{ 'Non-conformance conversation' | t: 'staff.daDetails.round.conversation.heading' }}</div>
-                            <div class="zp-chat-list">
+                          <!-- 2026-12-15 (the user: "follow the original section's design"): the round's entries as the section's remarks, no chat bubbles. -->
+                          <div class="zp-nc-log" data-nc-log>
+                            <div>
                               @for (m of ncThread(r, rd, nc); track $index) {
-                                <div class="zp-msg" [class.from-msme]="m.from === 'msme'" [attr.data-from]="m.from">
-                                  <span class="zp-av" aria-hidden="true">{{ m.from === 'msme' ? 'MS' : 'AS' }}</span>
+                                <div class="zp-remarks zp-nc-entry" [attr.data-from]="m.from">
                                   <div class="zp-msg-body">
-                                    <div class="zp-msg-meta">{{ m.from === 'msme' ? ('Applicant' | t: 'staff.daDetails.round.conversation.applicant.label') : ('Assessor' | t: 'staff.daDetails.round.conversation.assessor.label') }} · {{ m.round }}@if (m.date) { · {{ m.date }} }</div>
-                                    <div class="zp-bubble">
+                                    <div class="zp-label">{{ m.from === 'msme' ? ('Applicant' | t: 'staff.daDetails.round.conversation.applicant.label') : ('Assessor' | t: 'staff.daDetails.round.conversation.assessor.label') }} · {{ m.round }}@if (m.date) { · {{ m.date }} }</div>
+                                    <div>
                                       @if (m.text) { @let pts = points(m.text); @if (pts.length > 1) { <ul class="brm-list zp-msg-text">@for (pt of pts; track $index) { <li>{{ pt }}</li> }</ul> } @else { <div class="zp-msg-text">{{ m.text }}</div> } }
                                       @if (m.conformance) { <div><span class="zp-chip" [attr.data-v]="m.conformance">{{ 'Conformance: {value}' | t: 'staff.daDetails.thread.conformance.label' : { value: m.conformance } }}</span></div> }
                                       @if (m.pictures.length) {

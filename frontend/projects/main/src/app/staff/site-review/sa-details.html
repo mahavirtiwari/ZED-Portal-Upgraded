@@ -314,6 +314,15 @@
       <!-- 2026-12-02 (the user approved): built from App Forms: the questions in the apps' order with their labels, the unit's
            desktop answer beside the site assessor's, "Differs" where they disagree; the selfies left this tab; the same-PAN check
            is in the overview ("Before you accept"). -->
+      <!-- 2026-12-11: where a photo was taken, on the photo (latitude, longitude, distance from the unit); 2026-12-15: outside the tabs, the NC rounds use it too. -->
+      <ng-template #geo let-ph>
+        @let g = photoGeo(ph);
+        @if (g) {
+          <span class="zb-geo" data-geo><b>{{ g.lat }}, {{ g.lng }}</b>@if (g.distance) { <br /><span [class.zb-far]="g.far">{{ '{distance} from the unit' | t: 'staff.saDetails.basic.fromUnit' : { distance: g.distance } }}</span> }</span>
+        } @else {
+          <span class="zb-geo zb-nogeo" data-geo-none>{{ 'Location not recorded' | t: 'staff.saDetails.basic.noLocation' }}</span>
+        }
+      </ng-template>
       @if (tab() === 4 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
           <!-- 2026-12-03 (the user): no All / Differences filter and no "Differs" badge; every question is listed side by side. -->
@@ -454,15 +463,6 @@
                   } @else if (side === 'sa') {
                     <span class="zb-muted" data-products-none>{{ 'No product captured during the onsite assessment' | t: 'staff.saDetails.basic.products.saNone' }}</span>
                   } @else { <span class="zb-muted">—</span> }
-          </ng-template>
-          <!-- 2026-12-11: where a photo was taken, on the photo (latitude, longitude, distance from the unit). -->
-          <ng-template #geo let-ph>
-            @let g = photoGeo(ph);
-            @if (g) {
-              <span class="zb-geo" data-geo><b>{{ g.lat }}, {{ g.lng }}</b>@if (g.distance) { <br /><span [class.zb-far]="g.far">{{ '{distance} from the unit' | t: 'staff.saDetails.basic.fromUnit' : { distance: g.distance } }}</span> }</span>
-            } @else {
-              <span class="zb-geo zb-nogeo" data-geo-none>{{ 'Location not recorded' | t: 'staff.saDetails.basic.noLocation' }}</span>
-            }
           </ng-template>
           <!-- 2026-11-16: the site assessor's "Validation required" answers, checked by the agency; 2026-12-03: the assessor's own
                checks of the unit's answers while the onsite case is open (the NC round's are on its tab). -->
@@ -807,102 +807,87 @@
               </div>
             }
 
-            @if ((rd?.photos ?? []).length > 0 || (rd?.products ?? []).length > 0) {
-              <section class="zc-ri" data-round-items>
-                <div class="zc-ri-h">{{ 'Round items' | t: 'staff.saDetails.ncRound.items.heading' }}</div>
-                <div class="zc-ri-b">
-                  @if ((rd?.photos ?? []).length > 0) {
-                    <div class="zc-ri-c">
-                      <div class="cpk-lbl">{{ 'Site exterior photo' | t: 'staff.saDetails.ncRound.items.exterior' }}</div>
-                      <div class="cpk-evl">
-                        @for (p of rd?.photos ?? []; track $index) {
-                          @if (p.url) {
-                            @let ev = ncPhotoRow(p, $index + 1);
-                            <div class="cpk-evr" data-evidence-row="photo">
-                              <span class="cpk-evn">{{ ev.name }}<small [class.cpk-far]="ev.far">{{ ev.detail }}</small></span>
-                              <button type="button" class="cpk-view" (click)="openImage(p.url)">{{ 'View' | t: 'staff.cpCard.view' }}</button>
-                            </div>
+            <!-- 2026-12-15 (the user: "follow the original section's design ... If NC raised on site exterior, show the site exterior only"):
+                 the round's site exterior photos and products as on the Basic information tab, only the items the round raised. -->
+            @let nb = ncBasicRows(nc);
+            @if (nb.length) {
+              <zed-basic-compare data-round-items [title]="basicTitle()" [rows]="nb" [showSa]="false" [daTitle]="'NC {round} reply · ZED MSME app' | t: 'staff.saDetails.ncRound.basic.column' : { round: nc }">
+                <ng-template zedBasicCell="siteExteriorPhotos" side="da">
+                  @let ph = rd?.photos?.[0];
+                  <div class="zb-pics">
+                    @for (p of rd?.photos ?? []; track $index) {
+                      @if (p.url) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: p }" /></button> }
+                    }
+                  </div>
+                  <div class="zb-line" data-nc-exterior>
+                    @if (ph?.isVerified; as v) { <span class="uv-chip" [class.good]="v === 'Yes'" [class.bad]="v === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: v } }}</span> }
+                    @else { <span class="zb-muted">{{ 'Not checked' | t: 'staff.saDetails.ncRound.items.notChecked' }}</span> }
+                    <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: ph?.assessorRemarks || '—' } }}</p>
+                    @if (liveNc) {
+                      <button type="button" class="btn btn-dark btn-sm sa-nc-validate-exterior" [disabled]="!!sa()?.busy()" (click)="sa()?.openValidate('siteExterior', null, '', ph?.isVerified, ph?.assessorRemarks)">{{ ph?.isVerified ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
+                    }
+                    @if (review().editRemarks && ph?.isVerified) {
+                      <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('photo', ph?.id, ph?.assessorRemarks)" />
+                    }
+                  </div>
+                </ng-template>
+                <ng-template zedBasicCell="productDetailsList" side="da" let-row>
+                  <table class="zb-table" data-products="nc">
+                    <colgroup>@for (c of row.columns; track c.key) { <col [style.width]="productColumnWidth(c.key, row.columns.length)" /> }</colgroup>
+                    <thead><tr>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
+                    <tbody>
+                      @for (p of rd?.products ?? []; track $index) {
+                        <tr>
+                          @for (c of row.columns; track c.key) {
+                            <td [attr.data-label]="c.label">
+                              @switch (c.key) {
+                                @case ('productName') { <b>{{ p.productName || '—' }}</b> }
+                                @case ('exported') { {{ p.exported || '—' }} }
+                                @case ('productPhoto') {
+                                  @if (p.photoUrl) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.photoUrl)"><img [src]="p.photoUrl" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button> }
+                                  @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
+                                }
+                                @case ('productDescriptionPhoto') {
+                                  @if (p.descriptionKind === 'pdf') {
+                                    <a [href]="p.descriptionUrl" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</span></a>
+                                  } @else if (p.descriptionKind === 'image') {
+                                    <button type="button" class="zb-shot" data-shot (click)="openImage(p.descriptionUrl)"><img [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button>
+                                  } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
+                                }
+                              }
+                            </td>
                           }
-                        }
-                      </div>
-                      <div class="cpk-kvr zc-ri-kv">
-                        <span class="cpk-lbl">{{ 'Verified' | t: 'staff.saDetails.ncRound.products.column.verified' }}</span>
-                        <span class="cpk-kvv">
-                          @if (rd?.photos?.[0]?.isVerified; as v) { <span class="cpk-chip" [class.cpk-yes]="v === 'Yes'" [class.cpk-no]="v === 'No'">{{ v }}</span> } @else { <small class="cpk-none">{{ 'Not checked' | t: 'staff.saDetails.ncRound.items.notChecked' }}</small> }
-                          @if (liveNc) {
-                            <button type="button" class="btn btn-dark btn-sm sa-nc-validate-exterior" [disabled]="!!sa()?.busy()" (click)="sa()?.openValidate('siteExterior', null, '', rd?.photos?.[0]?.isVerified, rd?.photos?.[0]?.assessorRemarks)">{{ rd?.photos?.[0]?.isVerified ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
-                          }
-                        </span>
-                      </div>
-                      @if (rd?.photos?.[0]?.isVerified) {
-                        <div class="cpk-kvr zc-ri-kv">
-                          <span class="cpk-lbl">{{ 'Remarks' | t: 'staff.cpCard.remarks' }}</span>
-                          <span class="cpk-kvv">{{ rd?.photos?.[0]?.assessorRemarks }}
-                            @if (review().editRemarks) {
-                              <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('photo', rd?.photos?.[0]?.id, rd?.photos?.[0]?.assessorRemarks)" />
+                        </tr>
+                        <tr>
+                          <td class="zb-verdict" [attr.colspan]="row.columns.length">
+                            <!-- Earlier rounds of the product first, one line each, then this round's check. -->
+                            @for (o of oldProductsOf(p, nc); track $index) {
+                              <div class="zb-line" data-nc-earlier>
+                                <span class="uv-chip">{{ 'NC {round}' | t: 'staff.saDetails.nc.round.label' : { round: o.ncCount } }}</span>
+                                @if (o.isSaVerified) { <span class="uv-chip" [class.good]="o.isSaVerified === 'Yes'" [class.bad]="o.isSaVerified === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: o.isSaVerified } }}</span> }
+                                <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: o.saAssessorRemarks || '—' } }}</p>
+                                @if (o.msmeRemarks) { <p>{{ "Unit's reply: {value}" | t: 'staff.saDetails.ncRound.basic.unitReply' : { value: o.msmeRemarks } }}</p> }
+                              </div>
                             }
-                          </span>
-                        </div>
+                            <div class="zb-line" data-nc-product>
+                              @if (p.isSaVerified) { <span class="uv-chip" [class.good]="p.isSaVerified === 'Yes'" [class.bad]="p.isSaVerified === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: p.isSaVerified } }}</span> }
+                              @else { <span class="zb-muted">{{ 'Not checked' | t: 'staff.saDetails.ncRound.items.notChecked' }}</span> }
+                              <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: p.saAssessorRemarks || '—' } }}</p>
+                              @if (p.msmeRemarks) { <p>{{ "Unit's reply: {value}" | t: 'staff.saDetails.ncRound.basic.unitReply' : { value: p.msmeRemarks } }}</p> }
+                              @if (liveNc) {
+                                <button type="button" class="btn btn-dark btn-sm sa-nc-validate-product" [disabled]="!!sa()?.busy()" (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
+                              }
+                              @if (review().editRemarks) {
+                                <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
+                              }
+                            </div>
+                          </td>
+                        </tr>
                       }
-                    </div>
-                  }
-                  @if ((rd?.products ?? []).length > 0) {
-                    <div class="zc-ri-c zc-ri-wide">
-                      <div class="cpk-lbl">{{ 'Products' | t: 'staff.saDetails.ncRound.items.products' }}</div>
-                      <div class="table-responsive">
-                      <table class="table table-bordered table-zed mb-0">
-                        <thead>
-                          <tr>
-                            <th>{{ 'Product Name' | t: 'staff.saDetails.ncRound.products.column.name' }}</th><th class="text-center">{{ 'Whether Exported' | t: 'staff.saDetails.ncRound.products.column.exported' }}</th><th style="width: 50px"></th><th class="text-center" style="width: 120px">{{ 'Product Photo' | t: 'staff.saDetails.ncRound.products.column.photo' }}</th>
-                            <th class="text-center" style="width: 180px">{{ 'Product Description Photo' | t: 'staff.saDetails.ncRound.products.column.description' }}</th><th class="text-center" style="width: 80px">{{ 'Verified' | t: 'staff.saDetails.ncRound.products.column.verified' }}</th><th>{{ 'Assessor Remarks' | t: 'staff.saDetails.ncRound.products.column.assessorRemarks' }}</th><th style="width: 200px">{{ 'MSME Remarks' | t: 'staff.saDetails.ncRound.products.column.msmeRemarks' }}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @for (p of rd?.products ?? []; track $index) {
-                            <tr>
-                              <td>{{ p.productName }}</td>
-                              <td class="text-center">{{ p.exported }}</td>
-                              <td style="padding: 0" colspan="6">
-                                <table class="table inner">
-                                  <tbody>
-                                    @for (o of productRows(p, nc); track $index) {
-                                      <tr>
-                                        <td class="text-center" style="width: 50px">{{ o === p ? ('NC{round}' | t: 'staff.saDetails.ncRound.products.round.label' : { round: p.ncCount }) : '' }}</td>
-                                        <td class="text-center" style="width: 120px">
-                                          @if (o.photoUrl) { <button type="button" class="btn btn-link p-0" (click)="openImage(o.photoUrl)"><img [src]="o.photoUrl" height="60" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /></button> }
-                                        </td>
-                                        <td class="text-center" style="width: 180px">
-                                          @if (o.descriptionKind === 'pdf') {
-                                            <a [href]="o.descriptionUrl" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</span></a>
-                                          } @else if (o.descriptionKind === 'image') {
-                                            <button type="button" class="btn btn-link p-0" (click)="openImage(o.descriptionUrl)"><img [src]="o.descriptionUrl" height="60" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /></button>
-                                          }
-                                        </td>
-                                        <td class="text-center" style="width: 80px">{{ o.isSaVerified }}</td>
-                                        <td>
-                                          {{ o.saAssessorRemarks }}
-                                          @if (o === p && review().editRemarks) {
-                                            <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
-                                          }
-                                          @if (o === p && liveNc) {
-                                            <button type="button" class="btn btn-dark btn-sm sa-nc-validate-product" [disabled]="!!sa()?.busy()" (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
-                                          }
-                                        </td>
-                                        <td style="width: 200px">{{ o.msmeRemarks }}</td>
-                                      </tr>
-                                    }
-                                  </tbody>
-                                </table>
-                              </td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
-                      </div>
-                    </div>
-                  }
-                </div>
-              </section>
+                    </tbody>
+                  </table>
+                </ng-template>
+              </zed-basic-compare>
             }
 
             @let rcur = rn.active();
@@ -967,80 +952,72 @@
                           <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ ncReqClosed(r) ? ('Closed in NC {round}' | t: 'staff.saDetails.ncRound.req.closed' : { round: nc }) : chipText(rst) }}</span>
                         </div>
 
+                        <!-- 2026-12-15 (the user: "follow the original section's design ... in parameter section remove the desktop and keep
+                             entire section"): as on the Parameters tab, the requirement's NC checkpoints with the round's review only; the
+                             unit's reply and the remarks in the requirement's foot (no separate conversation box). -->
                         <div class="zp-req-body">
-                          <div class="zp-chat">
-                            <div class="zp-block-head">{{ 'Non-conformance conversation' | t: 'staff.saDetails.ncRound.conversation.heading' }}</div>
-                            <div class="zp-chat-list">
-                              @for (m of ncThread(r, nc); track $index) {
-                                <div class="zp-msg" [class.from-msme]="m.from === 'msme'" [attr.data-from]="m.from">
-                                  <span class="zp-av" aria-hidden="true">{{ m.from === 'msme' ? 'MS' : 'AS' }}</span>
-                                  <div class="zp-msg-body">
-                                    <div class="zp-msg-meta">{{ m.from === 'msme' ? ('Applicant' | t: 'staff.saDetails.ncRound.conversation.applicant.label') : ('Assessor' | t: 'staff.saDetails.ncRound.conversation.assessor.label') }} · {{ m.round }}@if (m.date) { · {{ m.date }} }</div>
-                                    <div class="zp-bubble">
-                                      @if (m.text) { @let pts = points(m.text); @if (pts.length > 1) { <ul class="brm-list zp-msg-text">@for (pt of pts; track $index) { <li>{{ pt }}</li> }</ul> } @else { <div class="zp-msg-text">{{ m.text }}</div> } }
-                                      @if (m.conformance) { <div><span class="zp-chip" [attr.data-v]="m.conformance">{{ 'Conformance: {value}' | t: 'staff.saDetails.thread.conformance.label' : { value: m.conformance } }}</span></div> }
-                                      @if (m.pictures.length) {
-                                        <div class="zp-pics">
-                                          @for (p of m.pictures; track $index) {
-                                            <button type="button" class="zp-pic" [attr.aria-label]="p.name ? ('View {name}' | t: 'staff.saDetails.thread.viewAria' : { name: p.name }) : ('View picture' | t: 'staff.saDetails.thread.viewPictureAria')" (click)="openImage(p.url)"><img [src]="p.url" [alt]="p.name || ('Picture' | t: 'staff.saDetails.thread.picture.alt')" /></button>
-                                          }
-                                        </div>
-                                      }
-                                      @if (m.files.length) {
-                                        <div class="zp-files">
-                                          @for (fl of m.files; track $index) {
-                                            <a class="pdf-link" [href]="fl.url" target="_blank" rel="noopener"><span class="pdf-chip" [class.opened]="fl.opened"><span class="pdf-tag">PDF</span>{{ fl.name || ('View PDF' | t: 'staff.saDetails.viewPdfLink') }}</span></a>
-                                          }
-                                        </div>
-                                      }
-                                    </div>
-                                  </div>
-                                </div>
-                              } @empty {
-                                <div class="zp-muted">{{ 'No messages yet.' | t: 'staff.saDetails.thread.empty' }}</div>
-                              }
-                            </div>
-                          </div>
-
                           @if (cps.length) {
                             @let reply = ncReplyEvidence(r, nc);
                             <div class="zp-cps-label">{{ 'Checkpoints' | t: 'staff.saDetails.params.checkpoints.heading' }}</div>
-                            @for (c of cps; track c.id) {
-                              <zed-cp-card [cp]="ncCard(r, c)" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)"
-                                [text]="checkpointText(r, c) || cpFallback($index + 1)" [subs]="subNames(r, c, rd?.options, rd?.subOptions)"
-                                [desktopTitle]="'Raised · NC 1' | t: 'staff.saDetails.ncRound.card.raised'" [siteTitle]="'NC {round} review' | t: 'staff.saDetails.ncRound.card.review' : { round: nc }"
-                                [desktopEvidence]="ncRaisedEvidence(r, c)" [siteEvidence]="reply" [siteEditable]="liveNc" [busy]="!!sa()?.busy()"
-                                (saveSite)="sa()?.answerCheckpoint(r['Id'], c.id, $event)" (open)="openImage($event)" />
+                            @for (x of ncCheckpoints(r, cps); track x.c.id) {
+                              <zed-cp-card [cp]="x.c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + x.no"
+                                [text]="checkpointText(r, x.c) || cpFallback(x.no)" [subs]="subNames(r, x.c, rd?.options, rd?.subOptions)" [desktop]="false"
+                                [siteTitle]="'NC {round} review' | t: 'staff.saDetails.ncRound.card.review' : { round: nc }"
+                                [siteEvidence]="reply" [siteEditable]="liveNc" [busy]="!!sa()?.busy()"
+                                (saveSite)="sa()?.answerCheckpoint(r['Id'], x.c.id, $event)" (open)="openImage($event)" />
                             }
                           } @else {
                             <ng-container [ngTemplateOutlet]="cpList" [ngTemplateOutletContext]="{ $implicit: r, options: rd?.options, subOptions: rd?.subOptions, editable: false }" />
                           }
                         </div>
 
-                        @if (!cps.length || t(r, 'SaAssessorRemarks') || review().editRemarks) {
-                          <div class="zp-foot">
-                            @if (!cps.length) {
-                              <div class="zp-conf">
-                                <div class="zp-label">{{ 'NC{round} conformance' | t: 'staff.saDetails.ncRound.conformance.label' : { round: nc } }}</div>
-                                <div class="zp-row">
-                                  @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
-                                  @if (liveNc) {
-                                    <button type="button" class="btn btn-dark btn-sm zp-btn sa-nc-validate-requirement" [disabled]="!!sa()?.busy()" (click)="sa()?.openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
-                                  }
-                                </div>
-                              </div>
-                            }
-                            <div class="zp-remarks">
-                              <div class="zp-label">{{ 'Assessor remarks' | t: 'staff.saDetails.ncRound.remarks.label' }}</div>
+                        <div class="zp-foot">
+                          @if (!cps.length) {
+                            <div class="zp-conf">
+                              <div class="zp-label">{{ 'NC{round} conformance' | t: 'staff.saDetails.ncRound.conformance.label' : { round: nc } }}</div>
                               <div class="zp-row">
-                                <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" />
-                                @if (review().editRemarks) {
-                                  <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r['Id'], t(r, 'SaAssessorRemarks'))" />
+                                @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
+                                @if (liveNc) {
+                                  <button type="button" class="btn btn-dark btn-sm zp-btn sa-nc-validate-requirement" [disabled]="!!sa()?.busy()" (click)="sa()?.openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
                                 }
                               </div>
                             </div>
+                          }
+                          @if (t(r, 'PreviousAssessorRemarks')) {
+                            <div class="zp-remarks" data-nc-raised>
+                              <div class="zp-label">{{ 'Raised with' | t: 'staff.saDetails.ncRound.raisedRemarks.label' }}</div>
+                              <zed-bullet-remarks [value]="t(r, 'PreviousAssessorRemarks')" />
+                            </div>
+                          }
+                          <!-- The reply's files sit on the checkpoint cards; a requirement without checkpoints lists them here. -->
+                          @let replyFiles = cps.length ? [] : ncReplyEvidence(r, nc);
+                          @if (t(r, 'MsmeComments') || replyFiles.length) {
+                            <div class="zp-remarks" data-nc-reply>
+                              <div class="zp-label">{{ "Unit's reply" | t: 'staff.saDetails.ncRound.reply.label' }}</div>
+                              @if (t(r, 'MsmeComments')) { <zed-bullet-remarks [value]="t(r, 'MsmeComments')" /> }
+                              @if (replyFiles.length) {
+                                <div class="zp-files">
+                                  @for (fl of replyFiles; track $index) {
+                                    @if (fl.photo) {
+                                      <button type="button" class="zp-pic" [attr.aria-label]="'View {name}' | t: 'staff.saDetails.thread.viewAria' : { name: fl.name }" (click)="openImage(fl.url)"><img [src]="fl.url" [alt]="fl.name" /></button>
+                                    } @else {
+                                      <a class="pdf-link" [href]="fl.url" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ fl.name }}</span></a>
+                                    }
+                                  }
+                                </div>
+                              }
+                            </div>
+                          }
+                          <div class="zp-remarks">
+                            <div class="zp-label">{{ 'Assessor remarks' | t: 'staff.saDetails.ncRound.remarks.label' }}</div>
+                            <div class="zp-row">
+                              <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" />
+                              @if (review().editRemarks) {
+                                <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r['Id'], t(r, 'SaAssessorRemarks'))" />
+                              }
+                            </div>
                           </div>
-                        }
+                        </div>
                       </article>
                     }
                   </div>

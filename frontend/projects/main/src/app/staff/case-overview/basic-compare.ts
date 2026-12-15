@@ -233,14 +233,14 @@ export class BasicCellTemplate {
         <div class="zb-row zb-heads" role="row">
           <!-- 2026-12-11 (the user, approved design v4): the number inside the narrower Question column, a line between every column. -->
           <div class="zb-q" role="columnheader">{{ 'Question' | t: 'staff.basicCompare.column.question' }}</div>
-          <div class="zb-a" role="columnheader">{{ 'Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop' }}</div>
+          <div class="zb-a" role="columnheader">{{ daTitle() || ('Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop') }}</div>
           @if (showSa()) { <div class="zb-a" role="columnheader">{{ 'Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site' }}</div> }
         </div>
         @for (r of rows(); track r.key) {
           <div class="zb-row" role="row" [class.zb-raised]="r.raised" [attr.data-q]="r.key">
             <div class="zb-q" role="cell"><span class="zb-no">{{ r.no }}</span><span class="zb-label">{{ r.label }}</span></div>
             <div class="zb-a zb-da" role="cell">
-              <span class="zb-side">{{ 'Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop' }}</span>
+              <span class="zb-side">{{ daTitle() || ('Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop') }}</span>
               <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: r, side: 'da' }" />
             </div>
             @if (showSa()) {
@@ -297,6 +297,8 @@ export class BasicCompare {
   readonly showSa = input(true);
   /** The site assessor has filled the form in (else "Not captured yet"). */
   readonly saCaptured = input(false);
+  /** 2026-12-15: the first column's own heading (the NC round's "NC 2 reply"), in place of "Desktop (DA)". */
+  readonly daTitle = input('');
   private readonly cells = contentChildren(BasicCellTemplate);
   private readonly byKey = computed(() => new Map(this.cells().map((c) => [`${c.side()}:${c.key()}`, c.template])));
 

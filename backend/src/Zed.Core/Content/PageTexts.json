@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12752,
+  "count": 12738,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -45094,8 +45094,7 @@
       "placeholders": [],
       "files": [
         "staff/assessment/cp-card.ts",
-        "staff/consultancy/milestones/milestone-details.html",
-        "staff/site-review/sa-details.html"
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -45182,8 +45181,7 @@
       "placeholders": [],
       "files": [
         "staff/assessment/cp-card.ts",
-        "staff/consultancy/milestones/milestone-details.html",
-        "staff/site-review/sa-details.html"
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -48233,18 +48231,6 @@
       "key": "staff.daDetails.round.conversation.assessor.label",
       "standard": "Assessor",
       "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.round.conversation.heading",
-      "standard": "Non-conformance conversation",
-      "kind": "heading",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -124099,18 +124085,6 @@
       ]
     },
     {
-      "key": "staff.remote.nc.conversation.heading",
-      "standard": "Non-conformance conversation",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
       "key": "staff.remote.nc.empty",
       "standard": "No non-conformance in this round.",
       "kind": "note",
@@ -130253,20 +130227,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.exterior.photo.label",
-      "standard": "Site Exterior Photo {number}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "number"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
       "key": "staff.saDetails.fact.address.label",
       "standard": "Unit address",
       "kind": "label",
@@ -130884,13 +130844,53 @@
       ]
     },
     {
-      "key": "staff.saDetails.ncRound.card.raised",
-      "standard": "Raised · NC 1",
+      "key": "staff.saDetails.ncRound.basic.column",
+      "standard": "NC {round} reply · ZED MSME app",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.basic.exterior",
+      "standard": "Site exterior photos",
       "kind": "text",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.basic.products",
+      "standard": "Product details",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.basic.unitReply",
+      "standard": "Unit's reply: {value}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "value"
+      ],
       "files": [
         "staff/site-review/sa-details.html"
       ]
@@ -130936,42 +130936,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.ncRound.conversation.applicant.label",
-      "standard": "Applicant",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.conversation.assessor.label",
-      "standard": "Assessor",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.conversation.heading",
-      "standard": "Non-conformance conversation",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.ncRound.empty",
       "standard": "No non-conformance in this round.",
       "kind": "note",
@@ -130999,44 +130963,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.ncRound.items.exterior",
-      "standard": "Site exterior photo",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.items.heading",
-      "standard": "Round items",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.ncRound.items.notChecked",
       "standard": "Not checked",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.items.products",
-      "standard": "Products",
       "kind": "text",
       "portal": "staff",
       "page": "saDetails",
@@ -131078,18 +131006,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.ncRound.products.column.assessorRemarks",
-      "standard": "Assessor Remarks",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.ncRound.products.column.description",
       "standard": "Product Description Photo",
       "kind": "label",
@@ -131098,7 +131014,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -131110,19 +131026,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.products.column.msmeRemarks",
-      "standard": "MSME Remarks",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -131134,7 +131038,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -131146,31 +131050,17 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
-      "key": "staff.saDetails.ncRound.products.column.verified",
-      "standard": "Verified",
+      "key": "staff.saDetails.ncRound.raisedRemarks.label",
+      "standard": "Raised with",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.products.round.label",
-      "standard": "NC{round}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
       "files": [
         "staff/site-review/sa-details.html"
       ]
@@ -131197,6 +131087,18 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.reply.label",
+      "standard": "Unit's reply",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -133174,72 +133076,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.thread.conformance.label",
-      "standard": "Conformance: {value}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "value"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.thread.empty",
-      "standard": "No messages yet.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.thread.picture.alt",
-      "standard": "Picture",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.thread.raised.label",
-      "standard": "NC{round} raised",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.thread.round.label",
-      "standard": "NC{round}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
       "key": "staff.saDetails.thread.viewAria",
       "standard": "View {name}",
       "kind": "tooltip",
@@ -133249,18 +133085,6 @@
       "placeholders": [
         "name"
       ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.thread.viewPictureAria",
-      "standard": "View picture",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html"
       ]
