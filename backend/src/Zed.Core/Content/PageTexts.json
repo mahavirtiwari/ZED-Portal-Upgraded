@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13066,
+  "count": 13088,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -46972,102 +46972,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.finalSubmit.column.code",
-      "standard": "Code",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.finalSubmit.column.photos",
-      "standard": "Site Exterior Photos",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.finalSubmit.column.productDescription",
-      "standard": "Product Description Photo",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.finalSubmit.column.productName",
-      "standard": "Product Name",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.finalSubmit.column.productPhoto",
-      "standard": "Product Photo",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.finalSubmit.column.remark",
-      "standard": "Assessor Remark",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.finalSubmit.column.remarks",
-      "standard": "Assessor Remarks",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.finalSubmit.column.requirement",
-      "standard": "Requirement",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.finalSubmit.eligible.label",
       "standard": "Is the MSME eligible for higher level certification?",
       "kind": "label",
@@ -47104,6 +47008,30 @@
       ]
     },
     {
+      "key": "staff.daDetails.finalSubmit.group.basic",
+      "standard": "Basic information",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.group.requirements",
+      "standard": "Requirements",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.finalSubmit.incompleteError",
       "standard": "Please complete the assessment before final submit.",
       "kind": "message",
@@ -47119,6 +47047,190 @@
       "key": "staff.daDetails.finalSubmit.ncTitle",
       "standard": "Non-Conformance(s) Details",
       "kind": "heading",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.need.checklist",
+      "standard": "{count} checklist item(s)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.need.confirm",
+      "standard": "confirmation",
+      "kind": "message",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.need.eligible",
+      "standard": "higher level Yes / No",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.need.remarks",
+      "standard": "final remarks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.needs",
+      "standard": "Still needed:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.notAccepted",
+      "standard": "Not accepted",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.path.certificate",
+      "standard": "Certificate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.path.desktop",
+      "standard": "Desktop verification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.path.onsite",
+      "standard": "Site assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.path.qc",
+      "standard": "Agency quality check",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.path.remote",
+      "standard": "Remote assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.path.unitNc",
+      "standard": "The unit closes the NCs",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.photos",
+      "standard": "Site exterior photos",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.product",
+      "standard": "Product: {name}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.ready",
+      "standard": "Ready to submit",
+      "kind": "text",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -47152,6 +47264,18 @@
       ]
     },
     {
+      "key": "staff.daDetails.finalSubmit.remarks.placeholder",
+      "standard": "Write your overall remarks on this desktop verification",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.finalSubmit.remarksError",
       "standard": "Please enter assessor final remarks.",
       "kind": "message",
@@ -47164,8 +47288,56 @@
       ]
     },
     {
+      "key": "staff.daDetails.finalSubmit.tag.notAccepted",
+      "standard": "Not accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.tag.notConform",
+      "standard": "Does not conform",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.finalSubmit.title",
       "standard": "Final Submit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.yourRemark",
+      "standard": "Your remark:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.yours",
+      "standard": "Your submission",
       "kind": "heading",
       "portal": "staff",
       "page": "daDetails",
@@ -56094,8 +56266,46 @@
       ]
     },
     {
+      "key": "staff.editGuard.summary.cards.basicAll",
+      "standard": "All accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.basicLabel",
+      "standard": "Basic information",
+      "kind": "label",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
       "key": "staff.editGuard.summary.cards.conform",
       "standard": "{count} conform",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.evidencesNo",
+      "standard": "{count} evidence(s) not accepted",
       "kind": "text",
       "portal": "staff",
       "page": "editGuard",
@@ -56118,7 +56328,6 @@
         "count"
       ],
       "files": [
-        "staff/assessment/da-details.html",
         "staff/remote/remote-assessment.html",
         "staff/site-review/sa-assessor.ts"
       ]
@@ -56176,8 +56385,8 @@
       ]
     },
     {
-      "key": "staff.editGuard.summary.cards.qc",
-      "standard": "Every requirement conforms. The case goes to the agency's quality check.",
+      "key": "staff.editGuard.summary.cards.photosNo",
+      "standard": "site photos not accepted",
       "kind": "text",
       "portal": "staff",
       "page": "editGuard",
@@ -56188,14 +56397,81 @@
       ]
     },
     {
-      "key": "staff.editGuard.summary.cards.qcWithGaps",
-      "standard": "{count} requirement(s) do not conform. They are not raised to the unit at this stage: the next assessment stage checks them. The case goes to the agency's quality check.",
+      "key": "staff.editGuard.summary.cards.productsNo",
+      "standard": "{count} product(s) not accepted",
       "kind": "text",
       "portal": "staff",
       "page": "editGuard",
       "pageName": "Edit guard",
       "placeholders": [
         "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.qcAll",
+      "standard": "Every requirement conforms.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.qcBasic",
+      "standard": "{basic} basic information item(s) are not accepted. They are not raised to the unit at this stage: the next assessment stage checks them.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "basic"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.qcGaps",
+      "standard": "{count} requirement(s) do not conform. They are not raised to the unit at this stage: the next assessment stage checks them.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.qcNext",
+      "standard": "The case goes to the agency's quality check.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.qcWithGapsBasic",
+      "standard": "{count} requirement(s) and {basic} basic information item(s) are not accepted. They are not raised to the unit at this stage: the next assessment stage checks them.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count",
+        "basic"
       ],
       "files": [
         "staff/submit-summary.ts"

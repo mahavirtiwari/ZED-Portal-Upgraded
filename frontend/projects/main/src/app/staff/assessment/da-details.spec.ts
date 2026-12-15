@@ -360,11 +360,15 @@ describe('DaDetailsPage', () => {
     expect(submit.disabled).toBe(true);
     el.querySelector<HTMLInputElement>('[data-eligible-no]')!.click();
     await settle();
-    expect(submit.disabled).toBe(false);
+    // 2026-12-15 (approved design): and the final remarks; the footer lists what is still needed.
+    expect(submit.disabled).toBe(true);
+    expect(el.querySelector('[data-needs]')!.textContent).toContain('final remarks');
     const remarks = el.querySelector<HTMLTextAreaElement>('#daFsRemarks')!;
     remarks.value = 'All checked';
     remarks.dispatchEvent(new Event('input'));
     await settle();
+    expect(submit.disabled).toBe(false);
+    expect(el.querySelector('[data-needs]')!.textContent).toContain('Ready to submit');
     submit.click();
     await settle();
     const req = http.expectOne(BASE + '/final-submit');

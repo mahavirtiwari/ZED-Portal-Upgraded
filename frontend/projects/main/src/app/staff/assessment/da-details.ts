@@ -31,7 +31,7 @@ import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel 
 import { ToastService } from '../toast';
 import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
-import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
+import { SubmitChecklist } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QO_ADD_STYLES } from '../quality/qo-add.styles';
 import { FREE_TEXT_STYLES } from '../free-text.styles';
@@ -103,7 +103,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
   imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
-  styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
+  styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css', './da-details.submit.css'],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
 })
 export class DaDetailsPage {
@@ -1070,10 +1070,35 @@ export class DaDetailsPage {
     await this.save(this.api.finalSubmit(d.zedId, d.certification, e.remarks.trim(), e.ticked, e.eligible), () => this.finalSubmitEdit.set(null));
   }
 
-  /** The fairness box and (2026-11-17) every item of the Admin's assessor final submit checklist ticked. */
+  /**
+   * The fairness box, (2026-11-17) every item of the Admin's assessor final submit checklist ticked, the higher level Yes / No and
+   * (2026-12-15, approved design: the footer says what is still needed) the final remarks.
+   */
   protected canFinalSubmit(e: FinalSubmitEdit): boolean {
-    return e.confirmed && !!e.eligible && allTicked(e.check.checklist ?? [], e.ticked);
+    return this.submitNeeds(e).length === 0;
   }
+  /** 2026-12-15 (approved design): what the Final Submit still waits for, listed beside its button. */
+  protected submitNeeds(e: FinalSubmitEdit): string[] {
+    const open = (e.check.checklist ?? []).filter((c) => !e.ticked.includes(c.id)).length;
+    return [
+      ...(e.eligible ? [] : [t('staff.daDetails.finalSubmit.need.eligible', 'higher level Yes / No')]),
+      ...(e.remarks.trim() ? [] : [t('staff.daDetails.finalSubmit.need.remarks', 'final remarks')]),
+      ...(e.confirmed ? [] : [t('staff.daDetails.finalSubmit.need.confirm', 'confirmation')]),
+      ...(open ? [t('staff.daDetails.finalSubmit.need.checklist', '{count} checklist item(s)', { count: open })] : []),
+    ];
+  }
+  /** 2026-12-15 (approved design): where the case goes after this submit, this stage first. */
+  protected readonly submitPath = computed<string[]>(() => {
+    const s = this.editGuard.summary();
+    if (!s || (s.outcome !== 'QC' && s.outcome !== 'NC')) return [];
+    const here = t('staff.daDetails.finalSubmit.path.desktop', 'Desktop verification');
+    if (s.outcome === 'NC') return [here, t('staff.daDetails.finalSubmit.path.unitNc', 'The unit closes the NCs')];
+    const flow = text(this.msme(), 'AssessmentFlow').toLowerCase();
+    const next = flow === 'desktoponsite' ? t('staff.daDetails.finalSubmit.path.onsite', 'Site assessment')
+      : flow === 'desktopremote' ? t('staff.daDetails.finalSubmit.path.remote', 'Remote assessment')
+      : t('staff.daDetails.finalSubmit.path.certificate', 'Certificate');
+    return [here, t('staff.daDetails.finalSubmit.path.qc', 'Agency quality check'), next];
+  });
 
   /** Rows of the round being submitted, for the NC summary of the final-submit pop-up. */
   protected submitRound(): { photos: Row[]; products: Row[]; sections: Row[]; requirements: Row[]; options: Row[]; subOptions: Row[] } {

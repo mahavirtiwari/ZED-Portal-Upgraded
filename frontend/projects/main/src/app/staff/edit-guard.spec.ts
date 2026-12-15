@@ -180,8 +180,25 @@ describe('Final submit summary cards', () => {
     expect(text).toContain('3 requirement(s) do not conform');
     expect(text).toContain('not raised to the unit at this stage');
     expect(el.textContent).not.toContain('no non-conformity');
-    expect([...el.querySelectorAll('.ss-tile-value')].map((v) => v.textContent!.trim())).toEqual(['4', '9', '0']);
+    expect([...el.querySelectorAll('.ss-tile-value')].map((v) => v.textContent!.trim())).toEqual(['4', '9', '0', '0']);
     expect(el.textContent).toContain('Nothing pending');
+    expect(el.textContent).toContain('All accepted');
+  });
+
+  // 2026-12-15 (the user, approved design): photos / products not accepted are counted apart from the requirements, not as "to do".
+  it('counts the basic information not accepted in its own tile, and shows the path', () => {
+    const f = TestBed.createComponent(SubmitSummaryPanel);
+    f.componentRef.setInput('summary', { ...base, productsNotVerified: 1, nonConformities: 4 });
+    f.componentRef.setInput('design', 'cards');
+    f.componentRef.setInput('photosNotAccepted', 1);
+    f.componentRef.setInput('path', ['Desktop verification', 'Agency quality check', 'Site assessment']);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-outcome]')!.textContent).toContain('3 requirement(s) and 2 basic information item(s) are not accepted');
+    expect([...el.querySelectorAll('.ss-tile-value')].map((v) => v.textContent!.trim())).toEqual(['4', '9', '2', '0']);
+    expect(el.querySelector('[data-basic-tile]')!.textContent).toContain('1 product(s) not accepted');
+    expect([...el.querySelectorAll('[data-path] .ss-step')].map((p) => p.textContent!.trim())).toEqual(['Desktop verification', 'Agency quality check', 'Site assessment']);
+    expect(el.querySelector('[data-path] .ss-step.now')!.textContent!.trim()).toBe('Desktop verification');
   });
 
   it('says NCs are raised on an NC outcome, and keeps the classic layout for consultancy', () => {

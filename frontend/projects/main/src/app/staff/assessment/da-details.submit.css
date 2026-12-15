@@ -1,0 +1,36 @@
+/* 2026-12-15 (the user, approved design): the desktop Final Submit pop-up. Tints and thin borders, no side stripes. */
+.fs-sub { margin-top: 2px; font-size: 13px; color: #5f7375; }
+.fs-sub b { color: #173f44; }
+.fs-lv { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; background: #f4e3c4; color: #7a4f00; border-radius: 8px; padding: 1px 8px; }
+.fs-body { padding-top: 1rem; }
+.fs-h { display: flex; align-items: center; gap: 8px; margin: 1.1rem 0 .5rem; font-size: 15px; font-weight: 700; color: #173f44; }
+.fs-count { font-size: 12px; background: #fbe4e2; color: #9b2318; border-radius: 10px; padding: 1px 8px; }
+.fs-na { border: 1px solid #e1eaea; border-radius: 12px; overflow: hidden; }
+.fs-group { padding: 6px 14px; background: #2f7378; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.fs-row { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 14px; border-top: 1px solid #edf2f2; }
+.fs-group + .fs-row { border-top: 0; }
+.fs-thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.fs-thumb { width: 54px; height: 54px; padding: 0; border: 1px solid #d5dede; border-radius: 8px; overflow: hidden; background: #f4f7f7; cursor: zoom-in; }
+.fs-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fs-doc { display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #4d6467; text-decoration: none; cursor: pointer; }
+.fs-code { font-size: 15px; font-weight: 700; color: #1b6b72; display: flex; align-items: center; gap: 6px; }
+.fs-what { min-width: 0; overflow-wrap: anywhere; }
+.fs-what b { color: #173f44; font-weight: 600; }
+.fs-rm { font-size: 13.5px; color: #3e5254; margin-top: 2px; }
+.fs-rm span { color: #6a7c7e; font-weight: 600; }
+.fs-tag { font-size: 12px; font-weight: 600; border-radius: 10px; padding: 1px 9px; background: #fbe4e2; color: #9b2318; }
+.fs-yours { border: 1px solid #e1eaea; border-radius: 12px; padding: 14px 16px; }
+.fs-q { display: block; font-size: 14px; font-weight: 600; color: #173f44; margin: 0 0 6px; float: none; width: auto; }
+.fs-seg { display: inline-flex; border: 1px solid #c9d6d6; border-radius: 10px; overflow: hidden; }
+.fs-seg label { margin: 0; padding: 6px 22px; font-weight: 600; color: #2a4a4d; background: #fff; cursor: pointer; }
+.fs-seg label + label { border-left: 1px solid #c9d6d6; }
+.fs-seg label.on { background: #1f5c61; color: #fff; }
+.fs-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.fs-seg label:focus-within { outline: 2px solid #1b6b72; outline-offset: -2px; }
+.fs-cnt { text-align: right; font-size: 12px; color: #6a7c7e; margin-top: 2px; }
+.fs-tick { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #f6f9f9; margin-top: 8px; }
+.fs-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fs-needs { flex: 1 1 260px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12.5px; color: #4d6467; }
+.fs-need { border-radius: 10px; padding: 2px 9px; background: #fff1cc; color: #7a5300; font-weight: 600; }
+.fs-need.done { background: #e3f4ea; color: #1e6b3a; }
+@media (max-width: 640px) { .fs-row { grid-template-columns: minmax(0, 1fr); } }

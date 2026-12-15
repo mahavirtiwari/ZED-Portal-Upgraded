@@ -1074,93 +1074,99 @@
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="daFsTitle">
     <div class="modal-dialog modal-popup modal-lg">
       <div class="modal-content">
-        <div class="modal-header justify-content-between">
-          <h5 class="modal-title" id="daFsTitle">{{ bronze && e.check.raisesNc ? ('Non-Conformance(s) Details' | t: 'staff.daDetails.finalSubmit.ncTitle') : ('Final Submit' | t: 'staff.daDetails.finalSubmit.title') }}</h5>
+        <div class="modal-header justify-content-between align-items-start">
+          <div>
+            <h5 class="modal-title" id="daFsTitle">{{ bronze && e.check.raisesNc ? ('Non-Conformance(s) Details' | t: 'staff.daDetails.finalSubmit.ncTitle') : ('Final Submit' | t: 'staff.daDetails.finalSubmit.title') }}</h5>
+            <div class="fs-sub" data-fs-unit><b>{{ data()?.zedId }}</b> · {{ t(msme(), 'PUnitName') }} <span class="fs-lv">{{ data()?.certification }}</span></div>
+          </div>
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.daDetails.dialog.closeAria'" (click)="finalSubmitEdit.set(null)"></button>
         </div>
-        <div class="modal-body">
-          <!-- 2026-12-14 (the user, approved design): what happens first, then the count tiles. -->
-          <zed-submit-summary [summary]="editGuard.summary()" design="cards" />
-          @if (bronze && t(sr.photos[0], 'IsVerified') === 'No') {
-            <table class="table table-striped">
-              <thead><tr><th>{{ 'Site Exterior Photos' | t: 'staff.daDetails.finalSubmit.column.photos' }}</th><th>{{ 'Assessor Remarks' | t: 'staff.daDetails.finalSubmit.column.remarks' }}</th></tr></thead>
-              <tbody>
-                <tr>
-                  <td>@for (p of sr.photos; track t(p, 'Id')) { <img [src]="t(p, 'Url')" height="60" [alt]="'Site exterior' | t: 'staff.daDetails.basic.siteExterior.alt'" class="me-1" /> }</td>
-                  <td>{{ t(sr.photos[0], 'AssessorRemarks') }}</td>
-                </tr>
-              </tbody>
-            </table>
-          }
-          @if (bronze && noRows(sr.products, 'IsVerified').length > 0) {
-            <table class="table table-striped">
-              <thead><tr><th>{{ 'Product Name' | t: 'staff.daDetails.finalSubmit.column.productName' }}</th><th>{{ 'Product Photo' | t: 'staff.daDetails.finalSubmit.column.productPhoto' }}</th><th>{{ 'Product Description Photo' | t: 'staff.daDetails.finalSubmit.column.productDescription' }}</th><th>{{ 'Assessor Remarks' | t: 'staff.daDetails.finalSubmit.column.remarks' }}</th></tr></thead>
-              <tbody>
-                @for (p of noRows(sr.products, 'IsVerified'); track t(p, 'Id')) {
-                  <tr>
-                    <td>{{ t(p, 'ProductName') }}</td>
-                    <td>@if (t(p, 'PhotoUrl')) { <img [src]="t(p, 'PhotoUrl')" height="60" [alt]="'Product' | t: 'staff.daDetails.basic.product.alt'" /> }</td>
-                    <td>
-                      @if (t(p, 'DescriptionKind') === 'pdf') {
-                        <a class="pdf-link" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'View PDF' | t: 'staff.daDetails.basic.viewPdfLink' }}</span></a>
-                      } @else if (t(p, 'DescriptionKind') === 'image') {
-                        <img [src]="t(p, 'DescriptionUrl')" height="60" [alt]="'Product description' | t: 'staff.daDetails.basic.description.alt'" />
+        <div class="modal-body fs-body">
+          <!-- 2026-12-15 (the user, approved design): what happens with the case's path, the tiles, one "Not accepted" list, the
+               assessor's part in one box and, beside the buttons, what is still needed. -->
+          @let photosNo = bronze && t(sr.photos[0], 'IsVerified') === 'No';
+          @let productsNo = bronze ? noRows(sr.products, 'IsVerified') : [];
+          @let reqNo = bronze ? noRows(sr.requirements, 'Conformance') : [];
+          <zed-submit-summary [summary]="editGuard.summary()" design="cards" [photosNotAccepted]="photosNo ? 1 : 0" [path]="submitPath()" />
+          @if (photosNo || productsNo.length || reqNo.length) {
+            <h6 class="fs-h" data-nc-list-head>{{ 'Not accepted' | t: 'staff.daDetails.finalSubmit.notAccepted' }} <span class="fs-count">{{ (photosNo ? 1 : 0) + productsNo.length + reqNo.length }}</span></h6>
+            <div class="fs-na" data-not-accepted>
+              @if (photosNo || productsNo.length) {
+                <div class="fs-group">{{ 'Basic information' | t: 'staff.daDetails.finalSubmit.group.basic' }}</div>
+                @if (photosNo) {
+                  <div class="fs-row" data-na="photos">
+                    <div class="fs-thumbs">
+                      @for (p of sr.photos; track t(p, 'Id')) {
+                        <button type="button" class="fs-thumb" (click)="preview.set(t(p, 'Url'))"><img [src]="t(p, 'Url')" [alt]="'Site exterior' | t: 'staff.daDetails.basic.siteExterior.alt'" /></button>
                       }
-                    </td>
-                    <td>{{ t(p, 'AssessorRemarks') }}</td>
-                  </tr>
+                    </div>
+                    <div class="fs-what"><b>{{ 'Site exterior photos' | t: 'staff.daDetails.finalSubmit.photos' }}</b>
+                      <div class="fs-rm"><span>{{ 'Your remark:' | t: 'staff.daDetails.finalSubmit.yourRemark' }}</span> {{ t(sr.photos[0], 'AssessorRemarks') || '—' }}</div></div>
+                    <span class="fs-tag">{{ 'Not accepted' | t: 'staff.daDetails.finalSubmit.tag.notAccepted' }}</span>
+                  </div>
                 }
-              </tbody>
-            </table>
-          }
-          @if (bronze && noRows(sr.requirements, 'Conformance').length > 0) {
-            <div class="fw-semibold mb-1 mt-2" data-nc-list-head>{{ 'Requirements that do not conform ({count})' | t: 'staff.editGuard.summary.cards.listTitle' : { count: noRows(sr.requirements, 'Conformance').length } }}</div>
-            <table class="table table-bordered fs-list">
-              <thead><tr><th class="text-center">{{ 'Code' | t: 'staff.daDetails.finalSubmit.column.code' }}</th><th>{{ 'Requirement' | t: 'staff.daDetails.finalSubmit.column.requirement' }}</th><th>{{ 'Assessor Remark' | t: 'staff.daDetails.finalSubmit.column.remark' }}</th></tr></thead>
-              <tbody>
+                @for (p of productsNo; track t(p, 'Id')) {
+                  <div class="fs-row" data-na="product">
+                    <div class="fs-thumbs">
+                      @if (t(p, 'PhotoUrl')) { <button type="button" class="fs-thumb" (click)="preview.set(t(p, 'PhotoUrl'))"><img [src]="t(p, 'PhotoUrl')" [alt]="'Product' | t: 'staff.daDetails.basic.product.alt'" /></button> }
+                      @if (t(p, 'DescriptionKind') === 'pdf') {
+                        <a class="fs-thumb fs-doc" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener">PDF</a>
+                      } @else if (t(p, 'DescriptionKind') === 'image') {
+                        <button type="button" class="fs-thumb" (click)="preview.set(t(p, 'DescriptionUrl'))"><img [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.daDetails.basic.description.alt'" /></button>
+                      }
+                    </div>
+                    <div class="fs-what"><b>{{ 'Product: {name}' | t: 'staff.daDetails.finalSubmit.product' : { name: t(p, 'ProductName') } }}</b>
+                      <div class="fs-rm"><span>{{ 'Your remark:' | t: 'staff.daDetails.finalSubmit.yourRemark' }}</span> {{ t(p, 'AssessorRemarks') || '—' }}</div></div>
+                    <span class="fs-tag">{{ 'Not accepted' | t: 'staff.daDetails.finalSubmit.tag.notAccepted' }}</span>
+                  </div>
+                }
+              }
+              @if (reqNo.length) {
+                <div class="fs-group">{{ 'Requirements' | t: 'staff.daDetails.finalSubmit.group.requirements' }}</div>
                 @for (s of sr.sections; track t(s, 'Id')) {
                   @for (r of noRows(requirementsOf(s, sr.requirements), 'Conformance'); track t(r, 'Id')) {
-                    <tr>
-                      <th class="text-center" style="width: 60px">{{ no(s) }}.{{ t(r, 'RequirementCode') }}<zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(r, 'RequirementCode')" [compact]="true" /></th>
-                      <td style="width: 50%">
-                        @for (o of optionsOf(r, sr.options); track $index) {
-                          <div>{{ t(o, 'OptionName') }}<ul>@for (so of subOptionsOf(o, sr.subOptions); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul></div>
-                        }
-                      </td>
-                      <td>{{ t(r, 'AssessorRemarks') }}</td>
-                    </tr>
+                    <div class="fs-row" data-na="requirement">
+                      <div class="fs-code">{{ no(s) }}.{{ t(r, 'RequirementCode') }}<zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(r, 'RequirementCode')" [compact]="true" /></div>
+                      <div class="fs-what"><b>{{ t(s, 'SectionName') }}: {{ t(r, 'RequirementName') || t(optionsOf(r, sr.options)[0], 'OptionName') }}</b>
+                        <div class="fs-rm"><span>{{ 'Your remark:' | t: 'staff.daDetails.finalSubmit.yourRemark' }}</span> {{ t(r, 'AssessorRemarks') || '—' }}</div></div>
+                      <span class="fs-tag">{{ 'Does not conform' | t: 'staff.daDetails.finalSubmit.tag.notConform' }}</span>
+                    </div>
                   }
                 }
-              </tbody>
-            </table>
+              }
+            </div>
           }
-          <!-- 2026-12-14 (the user): the assessor's Yes / No, shown to the Master Admin, operation admins and the agency (migration 0166). -->
-          <fieldset class="mb-3" data-eligible>
-            <legend class="form-label fs-6 mb-1">{{ 'Is the MSME eligible for higher level certification?' | t: 'staff.daDetails.finalSubmit.eligible.label' }}<span class="req">*</span></legend>
-            <label class="radio-inline me-3">
-              <input type="radio" class="option-input yes radio" name="daFsEligible" value="Yes" [(ngModel)]="e.eligible" data-eligible-yes /> {{ 'Yes' | t: 'staff.daDetails.finalSubmit.eligible.yes' }}
-            </label>
-            <label class="radio-inline">
-              <input type="radio" class="option-input no radio" name="daFsEligible" value="No" [(ngModel)]="e.eligible" data-eligible-no /> {{ 'No' | t: 'staff.daDetails.finalSubmit.eligible.no' }}
-            </label>
-          </fieldset>
-          <div class="mb-3">
-            <label class="form-label" for="daFsRemarks">{{ 'Assessor Final Remarks' | t: 'staff.daDetails.finalSubmit.remarks.label' }}<span class="req">*</span></label>
-            <textarea id="daFsRemarks" class="form-control" maxlength="2000" rows="4" [(ngModel)]="e.remarks"></textarea>
-          </div>
-          <div class="ps-3">
-            <label class="checkbox-inline">
+          <h6 class="fs-h">{{ 'Your submission' | t: 'staff.daDetails.finalSubmit.yours' }}</h6>
+          <div class="fs-yours">
+            <!-- 2026-12-14 (the user): the assessor's Yes / No, shown to the Master Admin, operation admins and the agency (migration 0166). -->
+            <fieldset class="mb-3" data-eligible>
+              <legend class="fs-q">{{ 'Is the MSME eligible for higher level certification?' | t: 'staff.daDetails.finalSubmit.eligible.label' }}<span class="req">*</span></legend>
+              <div class="fs-seg">
+                <label [class.on]="e.eligible === 'Yes'"><input type="radio" name="daFsEligible" value="Yes" [(ngModel)]="e.eligible" data-eligible-yes /> {{ 'Yes' | t: 'staff.daDetails.finalSubmit.eligible.yes' }}</label>
+                <label [class.on]="e.eligible === 'No'"><input type="radio" name="daFsEligible" value="No" [(ngModel)]="e.eligible" data-eligible-no /> {{ 'No' | t: 'staff.daDetails.finalSubmit.eligible.no' }}</label>
+              </div>
+            </fieldset>
+            <label class="fs-q" for="daFsRemarks">{{ 'Assessor Final Remarks' | t: 'staff.daDetails.finalSubmit.remarks.label' }}<span class="req">*</span></label>
+            <textarea id="daFsRemarks" class="form-control" maxlength="2000" rows="4" [(ngModel)]="e.remarks" [placeholder]="'Write your overall remarks on this desktop verification' | t: 'staff.daDetails.finalSubmit.remarks.placeholder'"></textarea>
+            <div class="fs-cnt">{{ e.remarks.length }} / 2000</div>
+            <label class="checkbox-inline fs-tick">
               <input type="checkbox" class="option-input1 yes checkbox" [(ngModel)]="e.confirmed" />
               <zed-text key="staff.assessment.desktop.fairConfirm.checkbox" [inline]="true" />
             </label>
+            <!-- 2026-11-17 (approved): the Admin's assessor final submit checklist (Desktop). -->
+            @if (e.check.checklist?.length) {
+              <div class="mt-3"><zed-submit-checklist [items]="e.check.checklist ?? []" [(ticked)]="e.ticked" /></div>
+            }
           </div>
-          <!-- 2026-11-17 (approved): the Admin's assessor final submit checklist (Desktop). -->
-          @if (e.check.checklist?.length) {
-            <div class="mt-3"><zed-submit-checklist [items]="e.check.checklist ?? []" [(ticked)]="e.ticked" /></div>
-          }
           @if (modalError()) { <div class="alert alert-danger mt-2" role="alert">{{ modalError() }}</div> }
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer fs-foot">
+          @let needs = submitNeeds(e);
+          @if (needs.length) {
+            <div class="fs-needs" data-needs>{{ 'Still needed:' | t: 'staff.daDetails.finalSubmit.needs' }} @for (n of needs; track n) { <span class="fs-need">{{ n }}</span> }</div>
+          } @else {
+            <div class="fs-needs" data-needs><span class="fs-need done">{{ 'Ready to submit' | t: 'staff.daDetails.finalSubmit.ready' }}</span></div>
+          }
           <input type="button" class="btn btn-default" [value]="'Cancel' | t: 'staff.daDetails.dialog.cancelButton'" (click)="finalSubmitEdit.set(null)" />
           <input type="button" class="btn btn-primary" [value]="finalSubmitLabel()" [disabled]="!canFinalSubmit(e) || busy()" (click)="finalSubmit()" />
         </div>

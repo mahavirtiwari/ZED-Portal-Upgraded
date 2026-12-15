@@ -27,21 +27,41 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
   template: `
     @if (summary(); as s) {
       @if (design() === 'cards') {
+        <!-- 2026-12-15 (the user, approved design): tinted outcome with the case's path, a Basic information tile for the photos and
+             products not accepted, and "Still to do" only for what is unanswered. -->
+        @let basic = photosNotAccepted() + s.productsNotVerified + s.evidencesNotVerified;
+        @let open = s.pending + s.checkpointsOpen;
         <div class="ss-cards" data-summary-cards>
           <div class="ss-outcome" [attr.data-outcome]="s.outcome" role="status">
-            <div class="ss-outcome-head">{{ 'What happens when you submit' | t: 'staff.editGuard.summary.cards.title' }}</div>
-            <div class="ss-outcome-text">
-              @switch (s.outcome) {
-                @case ('NC') { {{ '{count} non-conformity(ies) will be raised to the unit.' | t: 'staff.editGuard.summary.cards.nc' : { count: s.nonConformities } }} }
-                @case ('QC') {
-                  @if (s.nonConformities > 0) {
-                    {{ '{count} requirement(s) do not conform. They are not raised to the unit at this stage: the next assessment stage checks them. The case goes to the agency\\'s quality check.' | t: 'staff.editGuard.summary.cards.qcWithGaps' : { count: s.nonConformities } }}
-                  } @else {
-                    {{ 'Every requirement conforms. The case goes to the agency\\'s quality check.' | t: 'staff.editGuard.summary.cards.qc' }}
+            <span class="ss-outcome-ic" aria-hidden="true">i</span>
+            <div>
+              <div class="ss-outcome-head">{{ 'What happens when you submit' | t: 'staff.editGuard.summary.cards.title' }}</div>
+              <div class="ss-outcome-text">
+                @switch (s.outcome) {
+                  @case ('NC') { {{ '{count} non-conformity(ies) will be raised to the unit.' | t: 'staff.editGuard.summary.cards.nc' : { count: s.nonConformities } }} }
+                  @case ('QC') {
+                    @if (s.notConforming > 0 && basic > 0) {
+                      {{ '{count} requirement(s) and {basic} basic information item(s) are not accepted. They are not raised to the unit at this stage: the next assessment stage checks them.' | t: 'staff.editGuard.summary.cards.qcWithGapsBasic' : { count: s.notConforming, basic: basic } }}
+                    } @else if (s.notConforming > 0) {
+                      {{ '{count} requirement(s) do not conform. They are not raised to the unit at this stage: the next assessment stage checks them.' | t: 'staff.editGuard.summary.cards.qcGaps' : { count: s.notConforming } }}
+                    } @else if (basic > 0) {
+                      {{ '{basic} basic information item(s) are not accepted. They are not raised to the unit at this stage: the next assessment stage checks them.' | t: 'staff.editGuard.summary.cards.qcBasic' : { basic: basic } }}
+                    } @else {
+                      {{ 'Every requirement conforms.' | t: 'staff.editGuard.summary.cards.qcAll' }}
+                    }
+                    @if (!path().length) { {{ 'The case goes to the agency\\'s quality check.' | t: 'staff.editGuard.summary.cards.qcNext' }} }
                   }
+                  @case ('Rejected') { {{ 'The case is rejected.' | t: 'staff.editGuard.summary.cards.rejected' }} }
+                  @default { {{ 'Your answers are submitted.' | t: 'staff.editGuard.summary.cards.other' }} }
                 }
-                @case ('Rejected') { {{ 'The case is rejected.' | t: 'staff.editGuard.summary.cards.rejected' }} }
-                @default { {{ 'Your answers are submitted.' | t: 'staff.editGuard.summary.cards.other' }} }
+              </div>
+              @if (path().length) {
+                <div class="ss-path" data-path>
+                  @for (p of path(); track $index) {
+                    @if (!$first) { <span class="ss-arrow" aria-hidden="true">→</span> }
+                    <span class="ss-step" [class.now]="$first">{{ p }}</span>
+                  }
+                </div>
               }
             </div>
           </div>
@@ -63,16 +83,23 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
                 @if (s.checkpointsNo > 0) { <span class="ss-chip bad">{{ 'No' | t: 'staff.editGuard.summary.noText' }} {{ s.checkpointsNo }}</span> }
               </div>
             </div>
-            <div class="ss-tile">
+            <div class="ss-tile" data-basic-tile>
+              <div class="ss-tile-label">{{ 'Basic information' | t: 'staff.editGuard.summary.cards.basicLabel' }}</div>
+              <div class="ss-tile-value">{{ basic }}</div>
+              <div class="ss-chips">
+                @if (basic === 0) { <span class="ss-chip good">{{ 'All accepted' | t: 'staff.editGuard.summary.cards.basicAll' }}</span> }
+                @if (photosNotAccepted() > 0) { <span class="ss-chip bad">{{ 'site photos not accepted' | t: 'staff.editGuard.summary.cards.photosNo' }}</span> }
+                @if (s.productsNotVerified > 0) { <span class="ss-chip bad">{{ '{count} product(s) not accepted' | t: 'staff.editGuard.summary.cards.productsNo' : { count: s.productsNotVerified } }}</span> }
+                @if (s.evidencesNotVerified > 0) { <span class="ss-chip bad">{{ '{count} evidence(s) not accepted' | t: 'staff.editGuard.summary.cards.evidencesNo' : { count: s.evidencesNotVerified } }}</span> }
+              </div>
+            </div>
+            <div class="ss-tile" [class.ok]="open === 0">
               <div class="ss-tile-label">{{ 'Still to do' | t: 'staff.editGuard.summary.cards.todoLabel' }}</div>
-              @let open = s.pending + s.checkpointsOpen + s.productsNotVerified + s.evidencesNotVerified;
               <div class="ss-tile-value">{{ open }}</div>
               <div class="ss-chips">
                 @if (open === 0) { <span class="ss-chip good">{{ 'Nothing pending' | t: 'staff.editGuard.summary.cards.nothingPending' }}</span> }
                 @if (s.pending > 0) { <span class="ss-chip warn">{{ 'pending' | t: 'staff.editGuard.summary.pendingText' }} {{ s.pending }}</span> }
                 @if (s.checkpointsOpen > 0) { <span class="ss-chip warn">{{ 'not answered' | t: 'staff.editGuard.summary.openText' }} {{ s.checkpointsOpen }}</span> }
-                @if (s.productsNotVerified > 0) { <span class="ss-chip bad">{{ 'products' | t: 'staff.editGuard.summary.productsText' }} {{ s.productsNotVerified }}</span> }
-                @if (s.evidencesNotVerified > 0) { <span class="ss-chip bad">{{ 'evidences' | t: 'staff.editGuard.summary.evidencesText' }} {{ s.evidencesNotVerified }}</span> }
               </div>
             </div>
           </div>
@@ -117,17 +144,24 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
     .summary-outcome { font-weight: 600; }
     .summary-note { font-size: 12px; color: #555; margin-top: .25rem; }
     .ss-cards { margin: 0 0 1rem; font-size: 14px; }
-    .ss-outcome { border-left: 4px solid #d99a00; background: #fff8e1; padding: .6rem .9rem; margin-bottom: .75rem; }
-    .ss-outcome[data-outcome='NC'], .ss-outcome[data-outcome='Rejected'] { border-left-color: #c0392b; background: #fdf0ef; }
+    .ss-outcome { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; background: #fff7e6; border: 1px solid #f0d9a6; border-radius: 12px; padding: .75rem 1rem; margin-bottom: .75rem; }
+    .ss-outcome[data-outcome='NC'], .ss-outcome[data-outcome='Rejected'] { border-color: #efc2bd; background: #fdf0ef; }
+    .ss-outcome-ic { width: 32px; height: 32px; border-radius: 50%; background: #f6e2b3; color: #7a4f00; display: grid; place-items: center; font-weight: 800; }
+    .ss-outcome[data-outcome='NC'] .ss-outcome-ic, .ss-outcome[data-outcome='Rejected'] .ss-outcome-ic { background: #f6d4d0; color: #8a1f15; }
+    .ss-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: #5f5130; }
+    .ss-step { background: #fff; border: 1px solid #ecd9ad; border-radius: 10px; padding: 1px 9px; }
+    .ss-step.now { background: #1f5c61; border-color: #1f5c61; color: #fff; font-weight: 600; }
     .ss-outcome-head { font-weight: 600; color: #5d4300; }
     .ss-outcome[data-outcome='NC'] .ss-outcome-head, .ss-outcome[data-outcome='Rejected'] .ss-outcome-head { color: #8a1f15; }
     .ss-outcome-text { margin-top: .2rem; overflow-wrap: anywhere; }
-    .ss-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; margin-bottom: .25rem; }
-    .ss-tile { background: #f3f6f6; border-radius: 6px; padding: .6rem .75rem; }
-    .ss-tile-label { font-size: 12px; color: #555; }
-    .ss-tile-value { font-size: 20px; font-weight: 600; line-height: 1.3; }
+    .ss-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin-bottom: .25rem; }
+    .ss-tile { background: #fbfdfd; border: 1px solid #e1eaea; border-radius: 12px; padding: .6rem .75rem; }
+    .ss-tile.ok { background: #f1faf4; border-color: #cfe9d8; }
+    .ss-tile.ok .ss-tile-value { color: #1e6b3a; }
+    .ss-tile-label { font-size: 12px; font-weight: 600; color: #5f7375; }
+    .ss-tile-value { font-size: 22px; font-weight: 700; line-height: 1.25; color: #173f44; }
     .ss-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
-    .ss-chip { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #e9ecef; color: #333; }
+    .ss-chip { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #e9ecef; color: #333; }
     .ss-chip.good { background: #e3f4ea; color: #1e6b3a; }
     .ss-chip.warn { background: #fff1cc; color: #7a5300; }
     .ss-chip.bad { background: #fbe4e2; color: #9b2318; }
@@ -137,4 +171,8 @@ export class SubmitSummaryPanel {
   readonly summary = input<SubmitSummary | null>(null);
   /** 'cards' (desktop, remote and onsite assessments: main and surveillance) or 'classic' (consultancy). */
   readonly design = input<'cards' | 'classic'>('classic');
+  /** 2026-12-15: the site exterior photos not accepted (one item: the page's photos of the round), in the Basic information tile. */
+  readonly photosNotAccepted = input(0);
+  /** 2026-12-15: where the case goes, the current stage first (e.g. Desktop verification → Agency quality check → Site assessment). */
+  readonly path = input<readonly string[]>([]);
 }
