@@ -47,6 +47,7 @@ import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
 import { SentBackNoteComponent } from '../sent-back-note';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
 import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence } from '../assessment/cp-card';
+import { openFileChecked } from '../assessment/open-file';
 
 /** 2026-12-03: an OFI point of a parameter: a checkpoint not answered Yes, with its action items (or the remark when none). */
 export interface OfiPoint { code: string; text: string; answer: string; items: string[] }
@@ -123,7 +124,7 @@ function ncBasicFallback(key: string): BasicRow {
   selector: 'zed-staff-sa-details',
   imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote],
   templateUrl: './sa-details.html',
-  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES],
+  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES, '.zb-gone { display: block; margin-top: 4px; color: #b3261e; font-size: 12px; font-weight: 600; }'],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
 })
 export class SaDetailsPage {
@@ -427,6 +428,11 @@ export class SaDetailsPage {
   /** 2026-12-02: remarks written as points (one per line) show as a list in the NC conversation. */
   protected points(text: string): string[] {
     return remarkPoints(text);
+  }
+  /** 2026-12-15: files found missing on the server when opened (their link says so; openFileChecked). */
+  protected readonly missingFiles = signal<ReadonlySet<string>>(new Set());
+  protected async openFile(ev: MouseEvent, url: string | null | undefined): Promise<void> {
+    if ((await openFileChecked(ev, url)) === 'missing' && url) this.missingFiles.update((s) => new Set([...s, url]));
   }
   private readonly newTab = inject(NewTab);
   protected goBack(): void {

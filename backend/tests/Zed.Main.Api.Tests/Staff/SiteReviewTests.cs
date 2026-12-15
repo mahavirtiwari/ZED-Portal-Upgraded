@@ -198,6 +198,19 @@ public sealed class SiteReviewTests : IDisposable
         Assert.StartsWith("2027-03-17T00:00", w.GetProperty("rejectsOn").GetString());
     }
 
+    /// <summary>
+    /// 2026-12-15 (the user: "I have not raised any NC for site tour and not provided any comment"): SP_ASSESSMENT_RA_FINAL_SUBMIT
+    /// copies the final-submit comment into the site exterior photos' remark column; that comment is not sent as their remark.
+    /// </summary>
+    [Fact]
+    public async Task Review_page_does_not_show_the_final_submit_comment_as_the_site_exterior_remark()
+    {
+        _host.Sql.Queries[SiteReviewController.SiteFinalCommentSql] = args =>
+            FakeSql.Arg(args, "ZedId") == Zed && FakeSql.Arg(args, "Remark") == "All good" ? new object[] { 1 } : new object[] { 0 };
+        var json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("msme").GetProperty("SaAssessorRemarks").ValueKind);
+    }
+
     [Fact]
     public async Task Review_page_returns_shown_columns_and_authorised_addresses()
     {

@@ -2,6 +2,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
 import { distanceM, distanceText } from '../case-overview/case-overview';
 import { photoCoordinates, photoTime } from '../photo-caption';
+import { openFileChecked } from './open-file';
 import { Checkpoint, CheckpointAnswer } from './checkpoint-dialog';
 import { CheckpointAnswerRow, CheckpointAnswerSave } from './cp-answer';
 
@@ -247,35 +248,12 @@ export class CpSide extends CheckpointAnswerRow {
   /** 2026-12-15: documents found missing from the server when opened (their row says so). */
   protected readonly gone = signal<ReadonlySet<string>>(new Set());
 
-  /**
-   * 2026-12-15 (the user: "whenever I am clicking on view, it is showing some script, not the picture"): a document whose file is
-   * not on the server opened a tab with the server's error text. The file is asked for first (one byte); when it is not there the
-   * row says so and no tab stays open. A Ctrl / middle click opens the link as before.
-   */
+  /** 2026-12-15: the file is checked before it opens (openFileChecked); a missing one is marked on its row. */
   protected async viewDoc(ev: MouseEvent, e: CpEvidence): Promise<void> {
-    if (!e.url || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || typeof fetch !== 'function') {
-      this.doc.emit(e);
-      return;
-    }
-    ev.preventDefault();
     const url = e.url;
-    // Opened at once (still the click), filled in once the file is known to be there.
-    const tab = window.open('', '_blank');
-    if (tab) tab.opener = null;
-    let found = true;
-    try {
-      found = (await fetch(url, { headers: { Range: 'bytes=0-0' }, credentials: 'same-origin' })).ok;
-    } catch {
-      found = true; // No answer: let the tab try.
-    }
-    if (!found) {
-      tab?.close();
-      this.gone.update((s) => new Set([...s, url]));
-      return;
-    }
-    this.doc.emit(e);
-    if (tab) tab.location.href = url;
-    else window.open(url, '_blank', 'noopener');
+    const how = await openFileChecked(ev, url);
+    if (how === 'missing') this.gone.update((s) => new Set([...s, url!]));
+    else this.doc.emit(e);
   }
 }
 

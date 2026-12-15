@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13123,
+  "count": 13124,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -133581,6 +133581,18 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.fileMissing",
+      "standard": "This file is not on the server. Ask for it to be uploaded again.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
       ]
     },
     {

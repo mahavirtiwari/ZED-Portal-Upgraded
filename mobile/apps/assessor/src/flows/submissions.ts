@@ -5,6 +5,7 @@ import {
   photosInAnswers,
   isSuccess,
   removePhoto,
+  zedDevice,
   type BaseServiceResponse,
   type PhotoData,
 } from '@zed/shared';
@@ -261,6 +262,30 @@ export function submitEndAssessment(app: SaApp, request: SubmitAssessmentRequest
 // ------------------------------------------------------------------ Basic information
 
 /**
+ * 2026-12-15 (the user: the product description PDF "I am not able to open"): a picked PDF keeps no base64 in the photo table, so
+ * SubmitBasicInfoPhotos got it empty and stored nothing. Its file is read here and sent as the photos are; the message when the file
+ * cannot be read.
+ */
+export async function withFileContent(photos: PhotoData[], missing: string): Promise<PhotoData[]> {
+  const out: PhotoData[] = [];
+  for (const p of photos) {
+    if (!p.isPdf || p.photo || !p.photoPath) {
+      out.push(p);
+      continue;
+    }
+    let base64: string | null = null;
+    try {
+      base64 = (await zedDevice().readFileBase64(p.photoPath)) || null;
+    } catch {
+      base64 = null;
+    }
+    if (!base64) throw new Error(missing);
+    out.push({ ...p, photo: base64 });
+  }
+  return out;
+}
+
+/**
  * BasicInfoViewModel.handleDataSubmission: SubmitBasicInformation, then each product's photos, one per
  * SubmitBasicInfoPhotos request. Answers the last response, or the first refusal / missing photo.
  * New: `customFields` and `formVersion` (Admin forms) travel next to the basic information.
@@ -279,8 +304,9 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
   for (const product of basicInformation.productDetailsList) {
     const productPhotos = [product.productPhoto, product.productDescriptionPhoto].filter((p): p is PhotoData => p != null);
     let filled: PhotoData[];
+    const missing = t('flow.basicInfo.productPhotosMissing', { Product: String(product.productName) });
     try {
-      filled = await app.photos.fill(productPhotos, t('flow.basicInfo.productPhotosMissing', { Product: String(product.productName) }));
+      filled = await withFileContent(await app.photos.fill(productPhotos, missing), missing);
     } catch (e) {
       return errorResponse((e as Error).message);
     }
@@ -297,7 +323,7 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
   if (rowPhotos.length) {
     let filled: PhotoData[];
     try {
-      filled = await app.photos.fill(rowPhotos, t('flow.basicInfo.entryPhotosMissing'));
+      filled = await withFileContent(await app.photos.fill(rowPhotos, t('flow.basicInfo.entryPhotosMissing')), t('flow.basicInfo.entryPhotosMissing'));
     } catch (e) {
       return errorResponse((e as Error).message);
     }

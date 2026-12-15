@@ -349,6 +349,16 @@ describe('SaDetailsPage', () => {
     expect(pdf.querySelector('.pdf-tag')!.textContent!.trim()).toBe('PDF');
     expect(pdf.textContent).toContain('Product description');
     expect(sa.querySelector('[data-sa-files="description"] img')).toBeNull();
+    // 2026-12-15 (the user: "Still pdf file I am not able to open"): a PDF not on the server says so instead of a tab of error text.
+    const tab_ = { opener: {}, close: vi.fn(), location: { href: '' } };
+    const opened = vi.spyOn(window, 'open').mockReturnValue(tab_ as never);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    pdf.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    await settle();
+    expect(tab_.close).toHaveBeenCalled();
+    expect(sa.querySelector('[data-sa-files="description"] [data-file-missing]')!.textContent).toContain('This file is not on the server');
+    vi.unstubAllGlobals();
+    opened.mockRestore();
     for (const r of http.match((x) => x.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
   });
 

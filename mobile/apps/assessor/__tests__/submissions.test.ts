@@ -1,4 +1,4 @@
-import { stampFormAnswers, type FormDefinition, type PhotoData } from '@zed/shared';
+import { stampFormAnswers, zedDevice, type FormDefinition, type PhotoData } from '@zed/shared';
 import {
   checkQuestionsData,
   jobKey,
@@ -176,6 +176,29 @@ describe('basic information (BasicInfoViewModel)', () => {
     expect(names(server)).toEqual(['SubmitBasicInformation', 'SubmitBasicInfoPhotos']);
     expect(server.requests[0]!.json!.customFields).toEqual({ cf_machines: [{ c_name: 'Press', c_photo: [SA_ID + '200'] }] });
     expect(((server.requests[1] as SentRequest).json!.photos as PhotoData[])[0]!.photo).toBe('P200');
+  });
+
+  // 2026-12-15 (the user: the product description PDF "I am not able to open"): a picked PDF has no base64 in the photo table; its
+  // file is read and sent, else nothing reached the server.
+  it('sends a picked product description PDF with the file read from the phone', async () => {
+    const { app, server } = await openAssessment();
+    const pdf: PhotoData = { photoId: SA_ID + '102', associatedId: ZED_ID + SA_ID, photo: null, photoPath: '/files/desc.pdf', status: 0, isPdf: true };
+    await app.photos.insert(pdf);
+    const read = jest.spyOn(zedDevice(), 'readFileBase64').mockResolvedValue('JVBERi0=');
+    try {
+      const info = Object.assign(newBasicInformation(), {
+        productDetailsList: [{ id: 'r1', productName: 'Widget', exported: 'No', productDescriptionPhoto: { ...pdf } }],
+      });
+      expect((await submitBasicInformation(app, info)).status).toBe('1');
+      expect(read).toHaveBeenCalledWith('/files/desc.pdf');
+      const sent = (server.requests[1] as SentRequest).json!.photos as PhotoData[];
+      expect(sent[0]).toMatchObject({ photoId: SA_ID + '102', isPdf: true, photo: 'JVBERi0=' });
+
+      read.mockResolvedValue('');
+      expect((await submitBasicInformation(app, info)).errorMessage).toBe('Widget product photos missing, please capture again');
+    } finally {
+      read.mockRestore();
+    }
   });
 
   it('stops with the legacy message when a product photo is missing on the phone', async () => {

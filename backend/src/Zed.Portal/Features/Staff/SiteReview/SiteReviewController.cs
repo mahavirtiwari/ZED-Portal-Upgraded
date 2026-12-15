@@ -258,6 +258,14 @@ public sealed class SiteReviewController(
         Meeting? CloseMeeting,
         Dictionary<string, object?>? Location = null);
 
+    public const string SiteFinalCommentSql =
+        "SELECT COUNT(*) FROM AssessorComments WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentType = 'SA' " +
+        "AND LTRIM(RTRIM(SaAssessorRemarks)) = @Remark";
+
+    /// <summary>The text is a final-submit comment of the case's site assessment (any round).</summary>
+    private async Task<bool> IsSiteFinalCommentAsync(string zedId, string level, string remark, CancellationToken ct) =>
+        (await db.QuerySqlAsync<int>(SiteFinalCommentSql, new { ZedId = zedId, Certification = level, Remark = remark }, ct)).FirstOrDefault() > 0;
+
     /// <summary>Columns of main's certification row shown in the original-certification panel.</summary>
     private static readonly string[] OriginalMsmeFields =
     [
@@ -325,6 +333,12 @@ public sealed class SiteReviewController(
         var moved = main.Text("PhotosPath").Length > 0;
         var qc = DashboardScreens.HidesNames(user, HttpContext.RequestServices.GetRequiredService<PortalHost>().System);
         var msme = Pick(main, MsmeFields);
+        // 2026-12-15 (the user: "I have not raised any NC for site tour and not provided any comment"): SP_ASSESSMENT_RA_FINAL_SUBMIT
+        // copies the final-submit comment into MsmeCertifications.SaAssessorRemarks, the column of the site exterior photos' remark.
+        // That comment is not shown as the photos' remark (it stays where the procedure keeps it, AssessorComments).
+        if (msme.GetValueOrDefault("SaAssessorRemarks") is { } saRemark && saRemark.ToString()?.Trim() is { Length: > 0 } remark
+            && await IsSiteFinalCommentAsync(zedId, level, remark, ct))
+            msme["SaAssessorRemarks"] = null;
         // 2026-11-17 (staff redesign): the page's result and stage tracker show "Certified" only for a certified record.
         msme["IsCertified"] = record.IsCertified;
         // 2026-12-05 (agency audit): the day of certification (the procedure's DaVerificationDate is CertificationStatusDate, set when

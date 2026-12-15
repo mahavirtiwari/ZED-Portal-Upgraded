@@ -329,7 +329,8 @@
         <div class="zb-pics" [attr.data-sa-files]="kind">
           @for (pp of files; track $index) {
             @if (pp.url && pp.pdf) {
-              <a [href]="pp.url" target="_blank" rel="noopener" data-sa-pdf><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ alt }}</span></a>
+              <a [href]="pp.url" target="_blank" rel="noopener" data-sa-pdf (click)="openFile($event, pp.url)"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ alt }}</span></a>
+              @if (missingFiles().has(pp.url)) { <small class="zb-gone" data-file-missing>{{ 'This file is not on the server. Ask for it to be uploaded again.' | t: 'staff.saDetails.basic.fileMissing' }}</small> }
             } @else if (pp.url) {
               <button type="button" class="zb-shot" data-shot (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="alt" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: pp }" /></button>
             }
@@ -422,7 +423,8 @@
                                   @case ('productDescriptionPhoto') {
                                     @if (side === 'da') {
                                       @if (p.descriptionKind === 'pdf') {
-                                        <a [href]="p.descriptionUrl" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</span></a>
+                                        @if (missingFiles().has(p.descriptionUrl ?? "")) { <small class="zb-gone" data-file-missing>{{ 'This file is not on the server. Ask for it to be uploaded again.' | t: 'staff.saDetails.basic.fileMissing' }}</small> }
+                                        <a [href]="p.descriptionUrl" target="_blank" rel="noopener" (click)="openFile($event, p.descriptionUrl)"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</span></a>
                                       } @else if (p.descriptionKind === 'image') {
                                         <button type="button" class="zb-shot" data-shot (click)="openImage(p.descriptionUrl)"><img [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button>
                                       } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
