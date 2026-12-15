@@ -485,12 +485,8 @@ export class SaDetailsPage {
   });
   /** 2026-12-11 (approved NC design): the round chips with each round's state (Open / Replied / Closed). */
   protected readonly ncChips = computed(() => {
-    // 2026-12-15 (approved NC design "step by step"): every round of the case, the ones not raised (yet) greyed out.
-    const have = this.ncTabs();
-    const last = Math.max(this.ncMax(), ...have);
-    return Array.from({ length: last }, (_, i) => i + 1).map((r) => ({
-      round: r, off: !have.includes(r), state: have.includes(r) ? (this.ncList().find((l) => l.round === r)?.state ?? null) : null,
-    }));
+    // 2026-12-16 (the user: "Rest round should be visible only after they raised"): only the rounds raised so far.
+    return this.ncTabs().map((r) => ({ round: r, off: false, state: this.ncList().find((l) => l.round === r)?.state ?? null }));
   });
   /** The line under the chips: when the round was raised, when the unit replied and (open round only) the reply's last day. */
   protected readonly ncStrip = computed(() => {

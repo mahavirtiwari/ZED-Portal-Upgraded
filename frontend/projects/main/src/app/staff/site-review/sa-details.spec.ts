@@ -1129,9 +1129,8 @@ describe('SaDetailsPage', () => {
     await settle();
     el.querySelector<HTMLButtonElement>('.zc-round[data-round="2"]')!.click();
     await settle();
-    // Every round as a chip; the ones not raised are greyed out.
-    expect(el.querySelectorAll('.zc-round').length).toBe(5);
-    expect(el.querySelector<HTMLButtonElement>('.zc-round[data-round="3"]')!.disabled).toBe(true);
+    // 2026-12-16 (the user: "Rest round should be visible only after they raised"): only the raised rounds have a chip.
+    expect([...el.querySelectorAll('.zc-round')].map((c) => c.getAttribute('data-round'))).toEqual(['1', '2']);
     expect(el.querySelector('[data-nc-due]')!.textContent).toContain('days left');
     expect(el.querySelector('[data-nc-banner]')!.getAttribute('data-kind')).toBe('wait');
     expect(el.querySelector('[data-nc-banner]')!.textContent).toContain('Waiting for the unit');
