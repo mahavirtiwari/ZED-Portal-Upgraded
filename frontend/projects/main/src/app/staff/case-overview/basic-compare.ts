@@ -234,7 +234,7 @@ export class BasicCellTemplate {
           <!-- 2026-12-11 (the user, approved design v4): the number inside the narrower Question column, a line between every column. -->
           <div class="zb-q" role="columnheader">{{ 'Question' | t: 'staff.basicCompare.column.question' }}</div>
           <div class="zb-a" role="columnheader">{{ daTitle() || ('Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop') }}</div>
-          @if (showSa()) { <div class="zb-a" role="columnheader">{{ 'Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site' }}</div> }
+          @if (showSa()) { <div class="zb-a" role="columnheader">{{ saTitle() || ('Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site') }}</div> }
         </div>
         @for (r of rows(); track r.key) {
           <div class="zb-row" role="row" [class.zb-raised]="r.raised" [attr.data-q]="r.key">
@@ -245,7 +245,7 @@ export class BasicCellTemplate {
             </div>
             @if (showSa()) {
               <div class="zb-a zb-sa" role="cell">
-                <span class="zb-side">{{ 'Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site' }}</span>
+                <span class="zb-side">{{ saTitle() || ('Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site') }}</span>
                 <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: r, side: 'sa' }" />
               </div>
             }
@@ -299,6 +299,8 @@ export class BasicCompare {
   readonly saCaptured = input(false);
   /** 2026-12-15: the first column's own heading (the NC round's "NC 2 reply"), in place of "Desktop (DA)". */
   readonly daTitle = input('');
+  /** 2026-12-15 (approved NC design): the second column's own heading (the NC round's reply), in place of "Site (SA)". */
+  readonly saTitle = input('');
   private readonly cells = contentChildren(BasicCellTemplate);
   private readonly byKey = computed(() => new Map(this.cells().map((c) => [`${c.side()}:${c.key()}`, c.template])));
 

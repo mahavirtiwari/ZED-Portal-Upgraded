@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12738,
+  "count": 12768,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -44979,7 +44979,8 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts"
+        "staff/assessment/cp-card.ts",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -45118,7 +45119,8 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts"
+        "staff/assessment/cp-card.ts",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -130790,7 +130792,8 @@
         "round"
       ],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -130844,6 +130847,208 @@
       ]
     },
     {
+      "key": "staff.saDetails.ncRound.badge.done",
+      "standard": "Reviewed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.badge.review",
+      "standard": "Replied · to review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.badge.waiting",
+      "standard": "Waiting for the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.allClosed",
+      "standard": "Every item is closed; Final Submit closes the NC stage.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.closedLead",
+      "standard": "NC {round} is closed.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.lastOpen",
+      "standard": "{open} still Partial or No.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "open"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.lastText",
+      "standard": "This is the last NC round (round {round} of {max}).",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round",
+        "max"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.ready",
+      "standard": "{closed} closed; {open} still Partial or No will be raised again in NC {next}.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "closed",
+        "open",
+        "next"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.readyLead",
+      "standard": "Ready for Final Submit.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.review",
+      "standard": "{answered} of {total} items answered. Answer every item, then Final Submit.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "answered",
+        "total"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.reviewLead",
+      "standard": "To review:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.reviewed",
+      "standard": "What stayed open was raised again in NC {next}.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "next"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.reviewedLead",
+      "standard": "NC {round} is reviewed.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.waiting",
+      "standard": "{count} items were raised in NC {round}. The unit answers in the ZED MSME app; the review opens when it submits.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "count",
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.waitingLead",
+      "standard": "Waiting for the unit.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.ncRound.basic.column",
       "standard": "NC {round} reply · ZED MSME app",
       "kind": "label",
@@ -130854,7 +131059,8 @@
         "round"
       ],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -130882,6 +131088,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.ncRound.basic.raised",
+      "standard": "Raised at site assessment · ZED SA app",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.ncRound.basic.unitReply",
       "standard": "Unit's reply: {value}",
       "kind": "note",
@@ -130896,7 +131114,31 @@
       ]
     },
     {
-      "key": "staff.saDetails.ncRound.card.review",
+      "key": "staff.saDetails.ncRound.card.locked",
+      "standard": "Opens when the unit submits",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.card.notSubmitted",
+      "standard": "Not submitted yet. The unit replies in the ZED MSME app.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.card.previous",
       "standard": "NC {round} review",
       "kind": "text",
       "portal": "staff",
@@ -130905,6 +131147,44 @@
       "placeholders": [
         "round"
       ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.card.reply",
+      "standard": "Unit's reply",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.card.review",
+      "standard": "NC {round} reply and review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.checkpoints.heading",
+      "standard": "NC checkpoints",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html"
       ]
@@ -130963,6 +131243,54 @@
       ]
     },
     {
+      "key": "staff.saDetails.ncRound.history.desktop",
+      "standard": "Desktop",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.history.site",
+      "standard": "Site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.history.toReview",
+      "standard": "to review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.history.waiting",
+      "standard": "waiting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.ncRound.items.notChecked",
       "standard": "Not checked",
       "kind": "text",
@@ -131001,6 +131329,18 @@
         "done",
         "total"
       ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.notSubmitted",
+      "standard": "Not submitted yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html"
       ]
@@ -131151,6 +131491,60 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.state.toReview",
+      "standard": "To review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.state.waiting",
+      "standard": "Waiting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.strip.left",
+      "standard": "{days} days left",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.strip.overdue",
+      "standard": "{days} days overdue",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
       ]
     },
     {

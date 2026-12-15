@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
 import { distanceM, distanceText } from '../case-overview/case-overview';
 import { photoCoordinates, photoTime } from '../photo-caption';
@@ -24,6 +24,15 @@ export interface CpEvidence {
   /** Small labels after the name (e.g. "Not asked from the unit"). */
   tags?: string[];
 }
+
+/** The colours of a checkpoint column. */
+export type CpTone = 'desktop' | 'site' | 'nc' | 'nc-prev';
+/** A column's state on its head ("Waiting for the unit", "Replied · to review", "Reviewed"). */
+export interface CpBadge { text: string; v: 'wait' | 'review' | 'done' }
+/** One step of a checkpoint's way through the NC rounds ("Site: No → NC 1: Partial → NC 2: waiting"). */
+export interface CpStep { label: string; value: string; v: string }
+/** The checkpoint's state in the head (Waiting, To review, Open, Closed); v is the chip's colour code. */
+export interface CpStatus { text: string; v: string }
 
 /** A unit document of the requirement (MsmeEvidences row as the pages list it). */
 export interface CpFile {
@@ -97,18 +106,35 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
 @Component({
   selector: 'zed-cp-side',
   imports: [TextPipe],
-  host: { class: 'cpk-stage', '[class.cpk-da]': "side() === 'desktop'", '[class.cpk-sa]': "side() === 'site'", '[attr.data-side]': 'side()' },
+  host: {
+    class: 'cpk-stage', '[class.cpk-da]': "look() === 'desktop'", '[class.cpk-sa]': "look() === 'site'", '[class.cpk-nc]': "look() === 'nc' || look() === 'nc-prev'",
+    '[class.cpk-nc-prev]': "look() === 'nc-prev'", '[attr.data-side]': 'side()', '[attr.data-tone]': 'tone()',
+  },
+  // 2026-12-15 (the user, approved NC design "step by step"): an NC round's column in amber (an earlier round lighter), next to
+  // the site assessment's green; the head may carry the round's state on the right.
+  styles: `
+    :host(.cpk-nc) .cpk-st-h { background: #fdf3e1; color: #7a4b00; border-bottom: 2px solid #c98a1a; }
+    :host(.cpk-nc-prev) .cpk-st-h { background: #fbf6ec; color: #7a5a20; border-bottom-color: #dcc08a; }
+    .cpk-badge { margin-left: auto; font-size: 11.5px; font-weight: 700; border-radius: 10px; padding: 1px 9px; background: #fff; border: 1px solid #e9cf9c; color: #7a4b00; }
+    .cpk-badge[data-v='review'] { color: #24467a; border-color: #b9cbe8; }
+    .cpk-badge[data-v='done'] { color: #1f7a41; border-color: #a9d8b8; }
+    .cpk-comment { margin: 8px 0 0; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
+    .cpk-note { display: block; margin-top: 5px; font-size: 12px; color: #6f8487; }
+  `,
   template: `
     <div class="cpk-st-h">
-      @if (side() === 'desktop') {
+      @if (look() === 'desktop') {
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
-      } @else {
+      } @else if (look() === 'site') {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></svg>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z" /><path d="M8 9h8M8 12h5" /></svg>
       }
       <span>{{ title() }}</span>
+      @if (badge(); as b) { <span class="cpk-badge" [attr.data-v]="b.v" data-side-badge>{{ b.text }}</span> }
     </div>
     <div class="cpk-blk">
-      <div class="cpk-lbl">{{ 'Evidences' | t: 'staff.cpCard.evidences' }}</div>
+      <div class="cpk-lbl">{{ heading() || ('Evidences' | t: 'staff.cpCard.evidences') }}</div>
       @if (evidence().length) {
         <div class="cpk-evl">
           @for (e of evidence(); track $index) {
@@ -126,8 +152,9 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           }
         </div>
       } @else {
-        <p class="cpk-none">{{ 'No evidence' | t: 'staff.cpCard.noEvidence' }}</p>
+        <p class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</p>
       }
+      @if (comment()) { <p class="cpk-comment" data-side-comment>{{ comment() }}</p> }
     </div>
     <div class="cpk-kvr" data-answer-row>
       <span class="cpk-lbl">{{ 'Answer' | t: 'staff.cpCard.answer' }}</span>
@@ -142,6 +169,9 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           @if (!shown()) { <small class="cpk-muted" data-not-answered>{{ 'Not answered' | t: 'staff.cpCard.notAnswered' }}</small> }
         } @else if (value(); as v) {
           <span [class]="'cpk-chip cpk-' + v.toLowerCase()" data-answer-chip>{{ label(v) }}</span>
+        } @else if (note()) {
+          <span class="cpk-seg" aria-hidden="true">@for (v of values; track v) { <button type="button" tabindex="-1" [class]="'cpk-opt cpk-' + v.toLowerCase()" disabled>{{ label(v) }}</button> }</span>
+          <span class="cpk-note" data-side-note>{{ note() }}</span>
         } @else {
           <span class="cpk-muted" data-not-answered>{{ 'Not answered' | t: 'staff.cpCard.notAnswered' }}</span>
         }
@@ -190,7 +220,19 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
 })
 export class CpSide extends CheckpointAnswerRow {
   readonly side = input<'desktop' | 'site'>('site');
+  /** The column's colours and icon where not the side's own (an NC round: 'nc', an earlier round: 'nc-prev'). */
+  readonly tone = input<CpTone | null>(null);
   readonly title = input('');
+  /** The evidence block's heading ("Evidences" when empty) and its text when there is no file. */
+  readonly heading = input('');
+  readonly empty = input('');
+  /** A line under the files (the unit's comment in an NC round). */
+  readonly comment = input('');
+  /** Not editable and not answered: the locked Yes / Partial / No with this line under it (an NC round the unit has not answered). */
+  readonly note = input('');
+  /** The column's state on the right of its head. */
+  readonly badge = input<CpBadge | null>(null);
+  protected readonly look = computed<CpTone>(() => this.tone() ?? this.side());
   readonly evidence = input<readonly CpEvidence[]>([]);
   /** A photo's address, to show it large. */
   readonly open = output<string>();
@@ -206,22 +248,38 @@ export class CpSide extends CheckpointAnswerRow {
 @Component({
   selector: 'zed-cp-card',
   imports: [CpSide],
+  styles: `
+    .cpk-status { margin-left: 6px; vertical-align: 1px; }
+    .cpk-hist { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; font-size: 12px; font-weight: 600; color: #4d6467; }
+    .cpk-step { display: inline-flex; align-items: center; gap: 4px; }
+    .cpk-arrow { color: #8aa0a2; }
+    .cpk-chip.cpk-wait { background: #eef1f1; color: #5f6f70; font-weight: 600; }
+  `,
   template: `
     <section class="cpk-card" [attr.data-checkpoint]="cp().id">
       <div class="cpk-head">
         <span class="cpk-num">{{ no() }}</span>
         <span class="cpk-text">{{ text() }}
+          @if (status(); as st) { <span class="zp-chip cpk-status" [attr.data-v]="st.v" data-cp-status>{{ st.text }}</span> }
           @if (subs().length) { <ul class="cpk-subs">@for (s of subs(); track $index) { <li>{{ s }}</li> }</ul> }
         </span>
+        @if (history().length) {
+          <span class="cpk-hist" data-cp-history>
+            @for (h of history(); track $index) {
+              @if ($index) { <span class="cpk-arrow" aria-hidden="true">→</span> }
+              <span class="cpk-step">{{ h.label }} <span [class]="'cpk-chip cpk-' + h.v">{{ h.value }}</span></span>
+            }
+          </span>
+        }
       </div>
       <div class="cpk-stages" [class.cpk-one]="!site() || !desktop()">
         @if (desktop()) {
-          <zed-cp-side side="desktop" [title]="desktopTitle()" [value]="answer(cp().desktop)" [actions]="cp().actions" [stored]="cp().desktop?.actions ?? []"
+          <zed-cp-side side="desktop" [tone]="desktopTone()" [title]="desktopTitle()" [heading]="desktopLabel()" [empty]="desktopEmpty()" [comment]="desktopComment()" [badge]="desktopBadge()" [value]="answer(cp().desktop)" [actions]="cp().actions" [stored]="cp().desktop?.actions ?? []"
             [remarks]="cp().desktop?.remarks ?? null" [editable]="desktopEditable()" [busy]="busy()" [evidence]="desktopEvidence()"
             (save)="saveDesktop.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
         }
         @if (site()) {
-          <zed-cp-side side="site" [title]="siteTitle()" [value]="answer(cp().site)" [actions]="cp().actions" [stored]="cp().site?.actions ?? []"
+          <zed-cp-side side="site" [tone]="siteTone()" [title]="siteTitle()" [heading]="siteLabel()" [empty]="siteEmpty()" [comment]="siteComment()" [note]="siteNote()" [badge]="siteBadge()" [value]="answer(cp().site)" [actions]="cp().actions" [stored]="cp().site?.actions ?? []"
             [remarks]="cp().site?.remarks ?? null" [editable]="siteEditable()" [busy]="busy()" [app]="app()" [evidence]="siteEvidence()"
             (save)="saveSite.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
         }
@@ -242,6 +300,22 @@ export class CpCard {
   readonly desktopEvidence = input<readonly CpEvidence[]>([]);
   readonly siteEvidence = input<readonly CpEvidence[]>([]);
   readonly desktopEditable = input(false);
+  /** 2026-12-15 (approved NC design): the columns' colours, evidence headings, empty text, unit's comment, locked note and head state. */
+  readonly desktopTone = input<CpTone | null>(null);
+  readonly siteTone = input<CpTone | null>(null);
+  readonly desktopLabel = input('');
+  readonly siteLabel = input('');
+  readonly desktopEmpty = input('');
+  readonly siteEmpty = input('');
+  readonly desktopComment = input('');
+  readonly siteComment = input('');
+  readonly siteNote = input('');
+  readonly desktopBadge = input<CpBadge | null>(null);
+  readonly siteBadge = input<CpBadge | null>(null);
+  /** The checkpoint's way through the rounds, under its text. */
+  readonly history = input<readonly CpStep[]>([]);
+  /** The checkpoint's state, after its text. */
+  readonly status = input<CpStatus | null>(null);
   readonly siteEditable = input(false);
   readonly busy = input(false);
   /** The site assessor's answer in the ZED SA app (Partial / No keeps Yes off on the web). */

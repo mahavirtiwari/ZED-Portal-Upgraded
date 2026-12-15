@@ -20,6 +20,7 @@ import { PhotoMeta, PhotoName } from '../photo-caption';
 import { QoButton } from '../quality/qo-button';
 import { QO_ADD_STYLES } from '../quality/qo-add.styles';
 import { FREE_TEXT_STYLES } from '../free-text.styles';
+import { NC_BANNER_STYLES } from '../nc-banner.styles';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget, requirementTargets } from '../quality/quality.api';
@@ -44,7 +45,7 @@ import { ExemptionProof, exemptionOf } from '../assessment/exemption-proof';
 import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
 import { SentBackNoteComponent } from '../sent-back-note';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
-import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
+import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence } from '../assessment/cp-card';
 
 /** 2026-12-03: an OFI point of a parameter: a checkpoint not answered Yes, with its action items (or the remark when none). */
 export interface OfiPoint { code: string; text: string; answer: string; items: string[] }
@@ -69,9 +70,20 @@ export function saTabTitle(id: number): string {
 }
 
 /** A file sent as a picture (shown as a photo, not as a PDF chip). */
+/** 2026-12-15 (approved NC design): the NC rounds a case can have (the round chips show every one, the later ones greyed). */
+const NC_MAX = 5;
 const PICTURE = /\.(jpe?g|png|gif|webp|bmp)(\?|#|$)/i;
 
 /** The NC round's Basic Information row where the App Forms do not list it (the old forms): site exterior photos, products. */
+/** 2026-12-15 (approved NC design): "46 days left" / "3 days overdue" to a reply's last day ('' without a date). */
+function daysLeft(raw: string): string {
+  const due = raw ? new Date(raw) : null;
+  if (!due || Number.isNaN(due.getTime())) return '';
+  const today = new Date();
+  const days = Math.round((Date.UTC(due.getFullYear(), due.getMonth(), due.getDate()) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+  return days >= 0 ? t('staff.saDetails.ncRound.strip.left', '{days} days left', { days }) : t('staff.saDetails.ncRound.strip.overdue', '{days} days overdue', { days: -days });
+}
+
 function ncBasicFallback(key: string): BasicRow {
   const cell = { asked: true, text: '', rows: null, entries: null };
   const col = (k: string, label: string, type = 'text') => ({ key: k, label, type, custom: false });
@@ -102,7 +114,7 @@ function ncBasicFallback(key: string): BasicRow {
   selector: 'zed-staff-sa-details',
   imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent],
   templateUrl: './sa-details.html',
-  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES],
+  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
 })
 export class SaDetailsPage {
@@ -439,13 +451,21 @@ export class SaDetailsPage {
     return (rd?.sections ?? []).filter((s) => this.requirementsOf(s, rd?.requirements).length > 0);
   });
   /** 2026-12-11 (approved NC design): the round chips with each round's state (Open / Replied / Closed). */
-  protected readonly ncChips = computed(() => this.ncTabs().map((r) => ({ round: r, state: this.ncList().find((l) => l.round === r)?.state ?? null })));
+  protected readonly ncChips = computed(() => {
+    // 2026-12-15 (approved NC design "step by step"): every round of the case, the ones not raised (yet) greyed out.
+    const have = this.ncTabs();
+    const last = Math.max(NC_MAX, ...have);
+    return Array.from({ length: last }, (_, i) => i + 1).map((r) => ({
+      round: r, off: !have.includes(r), state: have.includes(r) ? (this.ncList().find((l) => l.round === r)?.state ?? null) : null,
+    }));
+  });
   /** The line under the chips: when the round was raised, when the unit replied and (open round only) the reply's last day. */
   protected readonly ncStrip = computed(() => {
     const nc = this.ncRoundNumber();
     const line = this.ncList().find((l) => l.round === nc);
     const open = nc === num(this.msme(), 'NcCount') && !!line && line.state !== 'Closed';
-    return { raised: line?.raised ?? '', replied: line?.replied ?? '', due: open ? shortDay(text(this.msme(), 'NcFinalClosureDt')) : '' };
+    const dueRaw = text(this.msme(), 'NcFinalClosureDt');
+    return { raised: line?.raised ?? '', replied: line?.replied ?? '', due: open ? shortDay(dueRaw) : '', left: open && !line?.replied ? daysLeft(dueRaw) : '' };
   });
   /** The NC list's filter: every parameter, the ones still open, the closed ones. */
   protected readonly ncFilter = signal<'all' | 'open' | 'closed'>('all');
@@ -479,10 +499,158 @@ export class SaDetailsPage {
    * The NC round's checkpoint as the card shows it: the "Raised" side (the card's desktop side) holds the answer that raised the
    * NC (the site answer, or the desktop one where the NC came from the desktop assessment); the review side is the round's answer.
    */
-  protected ncCard(r: Row, c: Checkpoint): Checkpoint {
-    const o = this.ncOrigin(r);
-    const first = o ? this.checkpointsOf(o).find((x) => x.optionCode === c.optionCode) : undefined;
+  protected ncCard(r: Row, c: Checkpoint, nc = 1): Checkpoint {
+    // 2026-12-15 (approved NC design "step by step"): from NC 2 on the left side is the previous round's review.
+    if (nc > 1) {
+      const prev = this.ncCp(this.ncRoundRow(r, nc - 1), c);
+      if (prev) return { ...c, desktop: prev.site ?? null };
+    }
+    const first = this.ncCp(this.ncOrigin(r), c);
     return { ...c, desktop: first?.site?.value ? first.site : (first?.desktop ?? null) };
+  }
+  /** The requirement's row in round `k`. */
+  private ncRoundRow(r: Row, k: number): Row | undefined {
+    const same = (x: Row) => text(x, 'SectionCode') === text(r, 'SectionCode') && text(x, 'RequirementCode') === text(r, 'RequirementCode');
+    return (this.round(k)?.requirements ?? []).find(same);
+  }
+  /** The same checkpoint in another row of the requirement. */
+  private ncCp(row: Row | undefined, c: Checkpoint): Checkpoint | undefined {
+    return row ? this.checkpointsOf(row).find((x) => x.optionCode === c.optionCode) : undefined;
+  }
+  /** 2026-12-15 (approved NC design): where round `nc` stands: the unit has not replied, it replied (to review), or reviewed. */
+  protected ncPhase(nc: number): 'waiting' | 'review' | 'done' {
+    const st = this.ncList().find((l) => l.round === nc)?.state;
+    return st === 'Open' ? 'waiting' : st === 'Replied' ? 'review' : 'done';
+  }
+  /**
+   * The checkpoint card's left column in round `nc`: NC 1 the assessment that raised it (the site assessment, or the desktop one
+   * where the NC came from it) with its evidences; from NC 2 the previous round's review with the unit's reply of that round.
+   */
+  protected ncLeft(r: Row, c: Checkpoint, nc: number): { title: string; tone: CpTone; evidence: CpEvidence[]; label: string; comment: string } {
+    const prev = nc > 1 ? this.ncRoundRow(r, nc - 1) : undefined;
+    if (prev && this.ncCp(prev, c)) {
+      return {
+        title: t('staff.saDetails.ncRound.card.previous', 'NC {round} review', { round: nc - 1 }), tone: 'nc-prev',
+        evidence: this.ncReplyEvidence(prev, nc - 1), label: t('staff.saDetails.ncRound.card.reply', "Unit's reply"), comment: text(prev, 'MsmeComments'),
+      };
+    }
+    const o = this.ncOrigin(r);
+    const oc = this.ncCp(o, c);
+    const fromSite = !!oc?.site?.value || !oc?.desktop?.value;
+    const docs = o && oc ? this.cpDocs(oc, this.checkpointsOf(o), this.cpFiles(o)) : [];
+    return {
+      title: fromSite ? t('staff.cpCard.site', 'Site assessment') : t('staff.cpCard.desktop', 'Desktop assessment'), tone: fromSite ? 'site' : 'desktop',
+      evidence: fromSite && o ? this.siteEvidenceOf(docs, this.cpPhotos(o)) : docs, label: '', comment: '',
+    };
+  }
+  /** The checkpoint's way through the rounds: the assessment that raised it, then each round's answer up to `nc`. */
+  protected ncHistory(r: Row, c: Checkpoint, nc: number): CpStep[] {
+    const oc = this.ncCp(this.ncOrigin(r), c);
+    const fromSite = !!oc?.site?.value || !oc?.desktop?.value;
+    const first = (fromSite ? oc?.site?.value : oc?.desktop?.value) ?? null;
+    const step = (label: string, v: CheckpointValue | null | undefined, pending: string): CpStep =>
+      v ? { label, value: this.cpValueText(v), v: v.toLowerCase() } : { label, value: pending, v: 'wait' };
+    const out = [step(fromSite ? t('staff.saDetails.ncRound.history.site', 'Site') : t('staff.saDetails.ncRound.history.desktop', 'Desktop'), first, '—')];
+    for (let k = 1; k <= nc; k++) {
+      const v = k === nc ? c.site?.value : this.ncCp(this.ncRoundRow(r, k), c)?.site?.value;
+      const phase = this.ncPhase(k);
+      const pending = k < nc || phase === 'done' ? '—'
+        : phase === 'waiting' ? t('staff.saDetails.ncRound.history.waiting', 'waiting') : t('staff.saDetails.ncRound.history.toReview', 'to review');
+      out.push(step(t('staff.saDetails.nc.round.label', 'NC {round}', { round: k }), v, pending));
+    }
+    return out;
+  }
+  /** The checkpoint's state in round `nc` (the chip after its text). */
+  protected ncStatus(c: Checkpoint, nc: number): CpStatus {
+    const v = c.site?.value;
+    if (v === 'Yes') return { text: t('staff.saDetails.nc.state.closed.chip', 'Closed'), v: 'Yes' };
+    if (v) return { text: t('staff.saDetails.nc.state.open.chip', 'Open'), v: 'No' };
+    const phase = this.ncPhase(nc);
+    if (phase === 'waiting') return { text: t('staff.saDetails.ncRound.state.waiting', 'Waiting'), v: '' };
+    if (phase === 'review') return { text: t('staff.saDetails.ncRound.state.toReview', 'To review'), v: 'Partial' };
+    return { text: t('staff.saDetails.nc.state.open.chip', 'Open'), v: 'No' };
+  }
+  /** The NC column's evidence heading. */
+  protected ncReplyLabel(): string {
+    return t('staff.saDetails.ncRound.card.reply', "Unit's reply");
+  }
+  /** The round column's state on its head. */
+  protected ncBadge(nc: number): CpBadge {
+    const phase = this.ncPhase(nc);
+    if (phase === 'waiting') return { text: t('staff.saDetails.ncRound.badge.waiting', 'Waiting for the unit'), v: 'wait' };
+    if (phase === 'review') return { text: t('staff.saDetails.ncRound.badge.review', 'Replied · to review'), v: 'review' };
+    return { text: t('staff.saDetails.ncRound.badge.done', 'Reviewed'), v: 'done' };
+  }
+  protected cpValueText(v: CheckpointValue): string {
+    return answerLabel(v);
+  }
+  /** The round's items (checkpoints, requirements without checkpoints, Basic information) and how many are answered and closed. */
+  private ncItems(nc: number): { total: number; answered: number; closed: number; basic: number } {
+    const rd = this.round(nc);
+    let total = 0, answered = 0, closed = 0, basic = 0;
+    const add = (v: unknown) => {
+      total++;
+      if (v) answered++;
+      if (v === 'Yes') closed++;
+    };
+    for (const r of rd?.requirements ?? []) {
+      const cps = this.checkpointsOf(r);
+      if (cps.length) this.ncCheckpoints(r, cps, nc).forEach((x) => add(x.c.site?.value));
+      else add(text(r, 'SaConformance') || null);
+    }
+    if ((rd?.photos ?? []).length) { add(rd!.photos[0].isVerified); basic++; }
+    for (const p of rd?.products ?? []) { add(p.isSaVerified); basic++; }
+    return { total, answered, closed, basic };
+  }
+  /** 2026-12-15 (approved NC design "step by step"): the message over the round: what it waits for and what Final Submit does. */
+  protected readonly ncBanner = computed<{ kind: string; lead: string; text: string } | null>(() => {
+    const nc = this.ncRoundNumber();
+    if (!nc) return null;
+    const phase = this.ncPhase(nc);
+    const k = this.ncItems(nc);
+    const count = num(this.msme(), 'NcCount');
+    const last = nc >= NC_MAX;
+    const lastText = t('staff.saDetails.ncRound.banner.lastText', 'This is the last NC round (round {round} of {max}).', { round: nc, max: NC_MAX });
+    if (phase === 'waiting') {
+      return {
+        kind: last ? 'last' : 'wait', lead: t('staff.saDetails.ncRound.banner.waitingLead', 'Waiting for the unit.'),
+        text: t('staff.saDetails.ncRound.banner.waiting', '{count} items were raised in NC {round}. The unit answers in the ZED MSME app; the review opens when it submits.', { count: k.total, round: nc })
+          + (last ? ' ' + lastText : ''),
+      };
+    }
+    if (phase === 'review') {
+      if (k.answered < k.total) {
+        return { kind: 'review', lead: t('staff.saDetails.ncRound.banner.reviewLead', 'To review:'),
+          text: t('staff.saDetails.ncRound.banner.review', '{answered} of {total} items answered. Answer every item, then Final Submit.', { answered: k.answered, total: k.total }) };
+      }
+      const open = k.total - k.closed;
+      const lead = t('staff.saDetails.ncRound.banner.readyLead', 'Ready for Final Submit.');
+      if (!open) return { kind: 'next', lead, text: t('staff.saDetails.ncRound.banner.allClosed', 'Every item is closed; Final Submit closes the NC stage.') };
+      return last
+        ? { kind: 'last', lead, text: t('staff.saDetails.ncRound.banner.lastOpen', '{open} still Partial or No.', { open }) + ' ' + lastText }
+        : { kind: 'next', lead, text: t('staff.saDetails.ncRound.banner.ready', '{closed} closed; {open} still Partial or No will be raised again in NC {next}.', { closed: k.closed, open, next: nc + 1 }) };
+    }
+    if (nc < count) return { kind: 'done', lead: t('staff.saDetails.ncRound.banner.reviewedLead', 'NC {round} is reviewed.', { round: nc }),
+      text: t('staff.saDetails.ncRound.banner.reviewed', 'What stayed open was raised again in NC {next}.', { next: nc + 1 }) };
+    return { kind: 'done', lead: t('staff.saDetails.ncRound.banner.closedLead', 'NC {round} is closed.', { round: nc }), text: '' };
+  });
+  /** The Basic information card's left column: NC 1 the site assessment's, later the previous round's reply. */
+  protected ncBasicLeftTitle(nc: number): string {
+    return nc > 1 ? t('staff.saDetails.ncRound.basic.column', 'NC {round} reply · ZED MSME app', { round: nc - 1 })
+      : t('staff.saDetails.ncRound.basic.raised', 'Raised at site assessment · ZED SA app');
+  }
+  protected ncLeftPhotos(nc: number): SaPhoto[] {
+    return nc > 1 ? (this.round(nc - 1)?.photos ?? []) : (this.data()?.saSiteExterior ?? []);
+  }
+  /** The product's check before round `nc` (the site assessment's, or the previous round's), matched by name. */
+  protected ncLeftProduct(p: SaNcProduct, nc: number): { verified: string | null; remarks: string | null } | null {
+    const name = (x: { productName: string | null }) => (x.productName ?? '').trim().toLowerCase();
+    if (nc > 1) {
+      const o = (this.round(nc - 1)?.products ?? []).find((x) => name(x) === name(p));
+      return o ? { verified: o.isSaVerified, remarks: o.saAssessorRemarks } : null;
+    }
+    const o = (this.data()?.products ?? []).find((x) => name(x) === name(p));
+    return o ? { verified: o.isSaVerified ?? null, remarks: o.saAssessorRemarks ?? null } : null;
   }
   /** The unit's reply in round `nc`: the round's files of the requirement (kept per requirement: every checkpoint lists them). */
   protected ncReplyEvidence(r: Row, nc: number): CpEvidence[] {
@@ -506,7 +674,7 @@ export class SaDetailsPage {
   protected ncBasicRows(nc: number): BasicRow[] {
     const rd = this.round(nc);
     const keys: string[] = [];
-    if ((rd?.photos ?? []).some((p) => !!p.url)) keys.push('siteExteriorPhotos');
+    if ((rd?.photos ?? []).length) keys.push('siteExteriorPhotos');
     if ((rd?.products ?? []).length) keys.push('productDetailsList');
     const all = this.basicRowsAll();
     return keys.map((key, i) => ({ ...(all.find((r) => r.key === key) ?? ncBasicFallback(key)), no: i + 1 }));
@@ -515,10 +683,10 @@ export class SaDetailsPage {
    * 2026-12-15 (the user: NCs are raised checkpoint-wise): the requirement's checkpoints that raised the NC (No or Partial),
    * each with its number in the requirement; all of them where no answer says which.
    */
-  protected ncCheckpoints(r: Row, cps: Checkpoint[]): { c: Checkpoint; no: number }[] {
+  protected ncCheckpoints(r: Row, cps: Checkpoint[], nc = 1): { c: Checkpoint; no: number }[] {
     const all = cps.map((c, i) => ({ c, no: i + 1 }));
     const raised = all.filter((x) => {
-      const v = this.ncCard(r, x.c).desktop?.value;
+      const v = this.ncCard(r, x.c, nc).desktop?.value;
       return v === 'No' || v === 'Partial';
     });
     return raised.length ? raised : all;
@@ -839,6 +1007,16 @@ export class SaDetailsPage {
       case 'Open': return t('staff.saDetails.nc.state.open.chip', 'Open');
       case 'Replied': return t('staff.saDetails.nc.state.replied.chip', 'Replied');
       case 'Closed': return t('staff.saDetails.nc.state.closed.chip', 'Closed');
+      default: return state ?? '';
+    }
+  }
+
+  /** 2026-12-15 (approved NC design "step by step"): a round chip's state: waiting for the unit, replied, reviewed. */
+  protected ncChipText(state: string | null): string {
+    switch (state) {
+      case 'Open': return t('staff.saDetails.ncRound.badge.waiting', 'Waiting for the unit');
+      case 'Replied': return t('staff.saDetails.nc.state.replied.chip', 'Replied');
+      case 'Closed': return t('staff.saDetails.ncRound.badge.done', 'Reviewed');
       default: return state ?? '';
     }
   }

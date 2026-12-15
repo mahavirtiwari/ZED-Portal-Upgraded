@@ -793,8 +793,8 @@
                  the round items, then the round's parameters as on the Parameters tab with each checkpoint "Raised" next to the review. -->
             <div class="zc-rounds" role="group" [attr.aria-label]="'NC rounds' | t: 'staff.saDetails.tab.ncRounds.label'">
               @for (ch of ncChips(); track ch.round) {
-                <button type="button" class="zc-round" [class.on]="ch.round === nc" [attr.aria-pressed]="ch.round === nc" [attr.data-round]="ch.round" (click)="tab.set(ch.round + 7)">
-                  {{ 'Round {round}' | t: 'staff.saDetails.ncRounds.round' : { round: ch.round } }}@if (ch.state) { <small class="zc-round-state">· {{ ncStateText(ch.state) }}</small> }
+                <button type="button" class="zc-round" [class.on]="ch.round === nc" [attr.aria-pressed]="ch.round === nc" [attr.data-round]="ch.round" [disabled]="ch.off" (click)="tab.set(ch.round + 7)">
+                  {{ 'Round {round}' | t: 'staff.saDetails.ncRounds.round' : { round: ch.round } }}@if (ch.state) { <small class="zc-round-state">· {{ ncChipText(ch.state) }}</small> }
                 </button>
               }
             </div>
@@ -803,22 +803,43 @@
               <div class="zc-strip" data-nc-strip>
                 @if (strip.raised) { <span>{{ 'NC {round} raised' | t: 'staff.saDetails.ncRounds.strip.raised' : { round: nc } }} <b>{{ strip.raised }}</b></span> }
                 <span>{{ 'Unit replied' | t: 'staff.saDetails.ncRounds.strip.replied' }} <b>{{ strip.replied || ('Not yet' | t: 'staff.saDetails.ncRounds.strip.notYet') }}</b></span>
-                @if (strip.due) { <span data-nc-due>{{ 'Reply due' | t: 'staff.saDetails.ncRounds.strip.due' }} <b>{{ strip.due }}</b></span> }
+                @if (strip.due) { <span data-nc-due>{{ 'Reply due' | t: 'staff.saDetails.ncRounds.strip.due' }} <b>{{ strip.due }}@if (strip.left) { · {{ strip.left }} }</b></span> }
               </div>
+            }
+            <!-- 2026-12-15 (the user, approved NC design "step by step"): what the round waits for and what Final Submit will do. -->
+            @if (ncBanner(); as bn) {
+              <div class="zc-nc-banner" [attr.data-kind]="bn.kind" data-nc-banner><b>{{ bn.lead }}</b> {{ bn.text }}</div>
             }
 
             <!-- 2026-12-15 (the user: "follow the original section's design ... If NC raised on site exterior, show the site exterior only"):
                  the round's site exterior photos and products as on the Basic information tab, only the items the round raised. -->
             @let nb = ncBasicRows(nc);
             @if (nb.length) {
-              <zed-basic-compare data-round-items [title]="basicTitle()" [rows]="nb" [showSa]="false" [daTitle]="'NC {round} reply · ZED MSME app' | t: 'staff.saDetails.ncRound.basic.column' : { round: nc }">
+              <zed-basic-compare data-round-items [title]="basicTitle()" [rows]="nb" [daTitle]="ncBasicLeftTitle(nc)" [saTitle]="'NC {round} reply · ZED MSME app' | t: 'staff.saDetails.ncRound.basic.column' : { round: nc }">
+                <!-- 2026-12-15 (approved NC design "step by step"): left what raised it (the site assessment, later the previous round), right this round. -->
                 <ng-template zedBasicCell="siteExteriorPhotos" side="da">
+                  @let lp = ncLeftPhotos(nc);
+                  @let lph = lp[0];
+                  <div class="zb-pics">
+                    @for (p of lp; track $index) {
+                      @if (p.url) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: p }" /></button> }
+                    }
+                  </div>
+                  <div class="zb-line" data-nc-exterior-raised>
+                    @if (lph?.isVerified; as v) { <span class="uv-chip" [class.good]="v === 'Yes'" [class.bad]="v === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: v } }}</span> }
+                    <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: lph?.assessorRemarks || '—' } }}</p>
+                  </div>
+                </ng-template>
+                <ng-template zedBasicCell="siteExteriorPhotos" side="sa">
                   @let ph = rd?.photos?.[0];
+                  @let notSent = ncPhase(nc) === 'waiting' && !ph?.url;
+                  @if (notSent) { <p class="zb-muted" data-nc-not-sent>{{ 'Not submitted yet.' | t: 'staff.saDetails.ncRound.notSubmitted' }}</p> }
                   <div class="zb-pics">
                     @for (p of rd?.photos ?? []; track $index) {
                       @if (p.url) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: p }" /></button> }
                     }
                   </div>
+                  @if (!notSent) {
                   <div class="zb-line" data-nc-exterior>
                     @if (ph?.isVerified; as v) { <span class="uv-chip" [class.good]="v === 'Yes'" [class.bad]="v === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: v } }}</span> }
                     @else { <span class="zb-muted">{{ 'Not checked' | t: 'staff.saDetails.ncRound.items.notChecked' }}</span> }
@@ -830,8 +851,19 @@
                       <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('photo', ph?.id, ph?.assessorRemarks)" />
                     }
                   </div>
+                  }
                 </ng-template>
-                <ng-template zedBasicCell="productDetailsList" side="da" let-row>
+                <ng-template zedBasicCell="productDetailsList" side="da">
+                  @for (p of rd?.products ?? []; track $index) {
+                    @let lp = ncLeftProduct(p, nc);
+                    <div class="zb-line" data-nc-product-raised>
+                      <b>{{ p.productName || '—' }}</b>
+                      @if (lp?.verified; as v) { <span class="uv-chip" [class.good]="v === 'Yes'" [class.bad]="v === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: v } }}</span> }
+                      <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: lp?.remarks || '—' } }}</p>
+                    </div>
+                  }
+                </ng-template>
+                <ng-template zedBasicCell="productDetailsList" side="sa" let-row>
                   <table class="zb-table" data-products="nc">
                     <colgroup>@for (c of row.columns; track c.key) { <col [style.width]="productColumnWidth(c.key, row.columns.length)" /> }</colgroup>
                     <thead><tr>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
@@ -912,7 +944,8 @@
                         <span class="zp-nav-name">{{ t(s, 'SectionName') }}</span>
                         <span class="zp-nav-meta">{{ '{done} of {total} requirements closed' | t: 'staff.saDetails.ncRound.nav.reqClosed' : { done: pc.done, total: pc.total } }}</span>
                       </span>
-                      <span class="zp-chip" [attr.data-v]="shut ? 'Yes' : 'Pending'">{{ shut ? ('Closed' | t: 'staff.saDetails.nc.state.closed.chip') : ('Open' | t: 'staff.saDetails.nc.state.open.chip') }}</span>
+                      @let ph = ncPhase(nc);
+                      <span class="zp-chip" [attr.data-v]="shut ? 'Yes' : ph === 'waiting' ? 'Pending' : ph === 'review' ? 'Partial' : 'No'">{{ shut ? ('Closed' | t: 'staff.saDetails.nc.state.closed.chip') : ph === 'waiting' ? ('Waiting' | t: 'staff.saDetails.ncRound.state.waiting') : ph === 'review' ? ('To review' | t: 'staff.saDetails.ncRound.state.toReview') : ('Open' | t: 'staff.saDetails.nc.state.open.chip') }}</span>
                     </button>
                   } @empty {
                     <p class="zp-muted zc-pnone">{{ 'No parameter matches this filter.' | t: 'staff.saDetails.params.filter.empty' }}</p>
@@ -937,7 +970,11 @@
                       </div>
                       <div class="zp-head-status" data-nc-head>
                         <span class="zp-label">{{ 'NC {round}' | t: 'staff.saDetails.nc.round.label' : { round: nc } }}</span>
-                        <span class="zp-chip" [attr.data-v]="sc.done === sc.total ? 'Yes' : sc.done ? 'Partial' : 'No'">{{ '{done} of {total} closed' | t: 'staff.saDetails.ncRound.head.closed' : { done: sc.done, total: sc.total } }}</span>
+                        @if (ncPhase(nc) === 'waiting') {
+                          <span class="zp-chip" data-v="Pending">{{ 'Waiting for the unit' | t: 'staff.saDetails.ncRound.badge.waiting' }}</span>
+                        } @else {
+                          <span class="zp-chip" [attr.data-v]="sc.done === sc.total ? 'Yes' : sc.done ? 'Partial' : 'No'">{{ '{done} of {total} closed' | t: 'staff.saDetails.ncRound.head.closed' : { done: sc.done, total: sc.total } }}</span>
+                        }
                       </div>
                     </div>
 
@@ -958,12 +995,21 @@
                         <div class="zp-req-body">
                           @if (cps.length) {
                             @let reply = ncReplyEvidence(r, nc);
-                            <div class="zp-cps-label">{{ 'Checkpoints' | t: 'staff.saDetails.params.checkpoints.heading' }}</div>
-                            @for (x of ncCheckpoints(r, cps); track x.c.id) {
-                              <zed-cp-card [cp]="x.c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + x.no"
-                                [text]="checkpointText(r, x.c) || cpFallback(x.no)" [subs]="subNames(r, x.c, rd?.options, rd?.subOptions)" [desktop]="false"
-                                [siteTitle]="'NC {round} review' | t: 'staff.saDetails.ncRound.card.review' : { round: nc }"
-                                [siteEvidence]="reply" [siteEditable]="liveNc" [busy]="!!sa()?.busy()"
+                            @let waiting = ncPhase(nc) === 'waiting';
+                            <div class="zp-cps-label">{{ 'NC checkpoints' | t: 'staff.saDetails.ncRound.checkpoints.heading' }}</div>
+                            <!-- 2026-12-15 (the user, approved NC design "step by step"): left what raised it (NC 1: the site assessment;
+                                 later: the previous round's review), right this round's reply and review; the way through the rounds under the text. -->
+                            @for (x of ncCheckpoints(r, cps, nc); track x.c.id) {
+                              @let left = ncLeft(r, x.c, nc);
+                              <zed-cp-card [cp]="ncCard(r, x.c, nc)" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + x.no"
+                                [text]="checkpointText(r, x.c) || cpFallback(x.no)" [subs]="subNames(r, x.c, rd?.options, rd?.subOptions)"
+                                [history]="ncHistory(r, x.c, nc)" [status]="ncStatus(x.c, nc)"
+                                [desktopTitle]="left.title" [desktopTone]="left.tone" [desktopEvidence]="left.evidence" [desktopLabel]="left.label" [desktopComment]="left.comment"
+                                [siteTitle]="'NC {round} reply and review' | t: 'staff.saDetails.ncRound.card.review' : { round: nc }" siteTone="nc"
+                                [siteLabel]="ncReplyLabel()" [siteBadge]="ncBadge(nc)"
+                                [siteEmpty]="waiting ? ('Not submitted yet. The unit replies in the ZED MSME app.' | t: 'staff.saDetails.ncRound.card.notSubmitted') : ''"
+                                [siteNote]="waiting ? ('Opens when the unit submits' | t: 'staff.saDetails.ncRound.card.locked') : ''"
+                                [siteEvidence]="reply" [siteComment]="t(r, 'MsmeComments')" [siteEditable]="liveNc" [busy]="!!sa()?.busy()"
                                 (saveSite)="sa()?.answerCheckpoint(r['Id'], x.c.id, $event)" (open)="openImage($event)" />
                             }
                           } @else {
@@ -991,7 +1037,7 @@
                           }
                           <!-- The reply's files sit on the checkpoint cards; a requirement without checkpoints lists them here. -->
                           @let replyFiles = cps.length ? [] : ncReplyEvidence(r, nc);
-                          @if (t(r, 'MsmeComments') || replyFiles.length) {
+                          @if (!cps.length && (t(r, 'MsmeComments') || replyFiles.length)) {
                             <div class="zp-remarks" data-nc-reply>
                               <div class="zp-label">{{ "Unit's reply" | t: 'staff.saDetails.ncRound.reply.label' }}</div>
                               @if (t(r, 'MsmeComments')) { <zed-bullet-remarks [value]="t(r, 'MsmeComments')" /> }
