@@ -36,8 +36,8 @@ export function rowSentBack(row: Record<string, unknown> | null | undefined): Se
     @if (note(); as n) {
       @if (compact()) {
         <span class="sbn-row" data-sent-back>
+          <!-- 2026-12-15 (the user: "The send back remark could be longer. Please do not show remark here. Keep inside only"). -->
           <b>{{ 'Sent back by {by}' | t: 'staff.sentBack.row.by' : { by: n.by } }}@if (n.at) { · {{ n.at | date: 'd MMM yyyy' }} }</b>
-          @if (n.remarks) { <span class="sbn-remarks">{{ n.remarks }}</span> }
         </span>
       } @else {
         <div class="alert alert-warning sbn" role="status" data-sent-back>
@@ -50,7 +50,6 @@ export function rowSentBack(row: Record<string, unknown> | null | undefined): Se
   `,
   styles: `
     .sbn-row { display: block; margin-top: 4px; font-size: 12px; color: #8a4b00; white-space: normal; overflow-wrap: anywhere; max-width: 320px; }
-    .sbn-remarks { display: block; color: #4a3a2a; white-space: pre-line; }
     /* 2026-12-15 (the user: "Put background color in light red"): the box stands out from the yellow notes of the page. */
     .sbn { white-space: pre-line; overflow-wrap: anywhere; background: #fdecec; border: 1px solid #f3b9b9; color: #7a1f1f; }
   `,

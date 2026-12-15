@@ -47,7 +47,7 @@ describe('SentBackNote', () => {
     expect(line.classList).toContain('sbn-row');
     expect(line.textContent).toContain('Sent back by Agency One (AGENCY1)');
     expect(line.textContent).toContain('14 Dec 2026');
-    expect(line.textContent).toContain('Recheck 2.3');
+    expect(line.textContent).not.toContain('Recheck 2.3');
   });
 
   it('reads a list row', () => {

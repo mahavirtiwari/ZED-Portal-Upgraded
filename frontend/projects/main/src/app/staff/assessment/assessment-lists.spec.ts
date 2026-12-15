@@ -645,7 +645,7 @@ describe('assessment list pages', () => {
     await settle(fixture);
     const rows = [...el.querySelectorAll('tbody tr')];
     expect(rows[0].textContent).toContain('Sent back by the agency');
-    expect(rows[0].querySelector('[data-sent-back]')!.textContent).toContain('Recheck 2.3');
+    expect(rows[0].querySelector('[data-sent-back]')!.textContent).not.toContain('Recheck 2.3');
     expect(rows[1].querySelector('[data-sent-back]')).toBeNull();
   });
 
