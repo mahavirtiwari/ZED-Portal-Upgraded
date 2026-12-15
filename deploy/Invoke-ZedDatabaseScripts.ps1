@@ -408,8 +408,9 @@ $Migrations = @(
     @{ File = '0179_co_acceptance_window.sql'; Dbs = @($Cons, $Main); Markers = @('EP:dbo.Users:V4_0179_CoAcceptance') }
     @{ File = '0180_evidence_validation_sync.sql'; Dbs = @($Main, $Surv); Markers = @('EP:dbo.MsmeEvidences:V4_0180_ValidationSync') }
     @{ File = '0181_review_action_status.sql'; Dbs = @($Cons); Markers = @('COL:dbo.MsmeOptions.HhReview1Done', 'COL:dbo.MsmeOptions.HhReview2Done') }
-    # 0182 (2026-12-15): a Bronze case's NC raised at the site / remote visit can be answered from the ZED MSME app.
-    @{ File = '0182_bronze_site_nc_reply.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_APP_MSME_INSERT_REQUIREMENT:V4 0182', 'DEF:dbo.SP_APP_MSME_INSERT_PRODUCT_INFO:V4 0182') }
+    # 0182 (2026-12-15): a Bronze case's NC is read from the stage that raised it (desktop or visit, never linked), so a visit's NC
+    # can be answered from the ZED MSME app.
+    @{ File = '0182_bronze_site_nc_reply.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_APP_MSME_INSERT_REQUIREMENT:V4 0182 own stage', 'DEF:dbo.SP_APP_MSME_INSERT_PRODUCT_INFO:V4 0182 own stage', 'DEF:dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE:V4 0182 own stage') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

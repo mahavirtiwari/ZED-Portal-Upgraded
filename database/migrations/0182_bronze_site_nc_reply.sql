@@ -1,17 +1,19 @@
 -- V4 0182 (2026-12-15, the user on ZEDM000041, Bronze Desktop + Onsite: "Applicant is still not able to close the NC", the ZED
--- MSME app answering "This requirement has no open non-conformance."). Runs on ZEDCS_V2_LIVE. Edits two procedures; safe to re-run
--- (an edited procedure is left as it is).
+-- MSME app answering "This requirement has no open non-conformance."; then: "Both are different assessment, do not link ... We treat
+-- site assessment as a own entity"). Runs on ZEDCS_V2_LIVE. Edits three procedures; safe to re-run (an edited procedure is left as
+-- it is). It also corrects its own first version (commit cc0a194d, which took the desktop's OR the visit's answer).
 --
--- The unit's NC reply in the ZED MSME app (and the web's) checks that the item is part of the open NC before saving it. Bronze's
--- check was written when Bronze was assessed at the desktop only: it looked at the desktop assessor's answer of the round before
--- (MsmeRequirements.Conformance = 'No', MsmeProducts.IsVerified = 'No'). Since 2026-11-15 a Bronze case can have a site or remote
--- visit (Desktop + Onsite, Onsite, ...), and the lead raises the NC from the visit's answer (SaConformance / IsSaVerified = 'No',
--- SP_ASSESSMENT_RA_FINAL_SUBMIT). A requirement the desktop assessor found in place but the lead did not was refused, so the unit
--- could never close that NC. The check now takes either answer:
---   SP_APP_MSME_INSERT_REQUIREMENT   Bronze: the requirement was 'No' at the desktop OR at the visit of the round before
---   SP_APP_MSME_INSERT_PRODUCT_INFO  Bronze: the product was not verified at the desktop OR at the visit of the round before
+-- Bronze's NC procedures were written when Bronze was assessed at the desktop only, so they read the desktop assessor's verdicts.
+-- Since 2026-11-15 a Bronze case can have a site or remote visit, and in such a case the NC comes from the visit alone (0117: desktop
+-- NCs only for a Desktop only case; SP_ASSESSMENT_RA_FINAL_SUBMIT raises it from SaConformance / IsSaVerified). Each stage is now
+-- read on its own, by the case's flow (dbo.FN_V4_CASE_DESKTOP, 0117): Desktop only -> the desktop's verdict, any visit -> the visit's.
+--   SP_APP_MSME_INSERT_REQUIREMENT      the unit's reply is accepted for a requirement the raising stage found 'No'
+--                                       (before: the desktop's Conformance only, so a visit's NC could never be answered)
+--   SP_APP_MSME_INSERT_PRODUCT_INFO     the same for a product (IsVerified / IsSaVerified)
+--   SP_APP_MSME_GET_NC_DETAILS_BY_TYPE  the site exterior photos the desktop rejected are listed in a Desktop only case's NC only
+--                                       (the visit raises no site exterior NC; before, the desktop's rejection showed in the visit's NC)
 -- Nothing else changes: the reply is saved where Bronze's was (MsmePhotos / MsmeProducts), which the lead's NC review reads
--- (SP_ASSESSMENT_DA_DETAILS_NC, Bronze).
+-- (SP_ASSESSMENT_DA_DETAILS_NC, Bronze). The exemptions of the desktop still reach the visit through the parameter allocation only.
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
@@ -29,6 +31,7 @@ CREATE PROCEDURE #V4_EDIT_PROCEDURE
     @Object nvarchar(300),
     @Marker nvarchar(400)
 AS
+-- Expect -1: optional (the first version's text or the original's, whichever this database has); at least one change is required.
 BEGIN
     SET NOCOUNT ON;
     DECLARE @id int = OBJECT_ID(@Object, 'P'), @msg nvarchar(2048);
@@ -51,7 +54,7 @@ BEGIN
     WHILE @@FETCH_STATUS = 0
     BEGIN
         SET @count = (DATALENGTH(@def) - DATALENGTH(REPLACE(@def, @find, N''))) / DATALENGTH(@find);
-        IF @count <> @expect
+        IF @expect <> -1 AND @count <> @expect
         BEGIN
             SET @msg = CONCAT(DB_NAME(), N'.', @Object, N': replacement ', @seq, N' found ', @count, N' time(s), expected ', @expect,
                 N'. The live definition differs from the reviewed one: nothing was changed.');
@@ -62,6 +65,11 @@ BEGIN
     END
     CLOSE e;
     DEALLOCATE e;
+    IF @def = OBJECT_DEFINITION(@id)
+    BEGIN
+        SET @msg = CONCAT(DB_NAME(), N'.', @Object, N': none of the reviewed text was found. The live definition differs: nothing was changed.');
+        THROW 50184, @msg, 1;
+    END
 
     -- CREATE -> ALTER: the first word outside comments.
     DECLARE @i int = 1, @j int, @len int = LEN(@def + N'x') - 1;
@@ -108,15 +116,27 @@ END
 GO
 
 INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
+-- The first version of 0182 (either answer), where it ran:
 (N'dbo.SP_APP_MSME_INSERT_REQUIREMENT', 1,
+ N'NcCount=@NcCount-1 AND (Conformance=''No'' OR SaConformance=''No'') AND RequirementId=@Id)   -- V4 0182: the desktop''s or the visit''s NC',
+ N'NcCount=@NcCount-1 AND CASE WHEN dbo.FN_V4_CASE_DESKTOP(@ZedId, @CertificationType) = 1 THEN Conformance ELSE SaConformance END = ''No'' AND RequirementId=@Id)   -- V4 0182 own stage: the NC of the stage that raised it', -1),
+-- The original:
+(N'dbo.SP_APP_MSME_INSERT_REQUIREMENT', 2,
  N'NcCount=@NcCount-1 AND Conformance=''No'' AND RequirementId=@Id)',
- N'NcCount=@NcCount-1 AND (Conformance=''No'' OR SaConformance=''No'') AND RequirementId=@Id)   -- V4 0182: the desktop''s or the visit''s NC', 1),
+ N'NcCount=@NcCount-1 AND CASE WHEN dbo.FN_V4_CASE_DESKTOP(@ZedId, @CertificationType) = 1 THEN Conformance ELSE SaConformance END = ''No'' AND RequirementId=@Id)   -- V4 0182 own stage: the NC of the stage that raised it', -1),
 (N'dbo.SP_APP_MSME_INSERT_PRODUCT_INFO', 1,
+ N'NcCount=@NcCount-1 AND (IsVerified=''No'' OR IsSaVerified=''No''))   -- V4 0182: the desktop''s or the visit''s NC',
+ N'NcCount=@NcCount-1 AND CASE WHEN dbo.FN_V4_CASE_DESKTOP(@ZedId, @CertificationType) = 1 THEN IsVerified ELSE IsSaVerified END = ''No'')   -- V4 0182 own stage: the NC of the stage that raised it', -1),
+(N'dbo.SP_APP_MSME_INSERT_PRODUCT_INFO', 2,
  N'NcCount=@NcCount-1 AND IsVerified=''No'')',
- N'NcCount=@NcCount-1 AND (IsVerified=''No'' OR IsSaVerified=''No''))   -- V4 0182: the desktop''s or the visit''s NC', 1);
+ N'NcCount=@NcCount-1 AND CASE WHEN dbo.FN_V4_CASE_DESKTOP(@ZedId, @CertificationType) = 1 THEN IsVerified ELSE IsSaVerified END = ''No'')   -- V4 0182 own stage: the NC of the stage that raised it', -1),
+(N'dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE', 1,
+ N'and ZedId=@ZedId and IsVerified =''No'' and NcCount=@NcCount-1',
+ N'and ZedId=@ZedId and IsVerified =''No'' and NcCount=@NcCount-1 and dbo.FN_V4_CASE_DESKTOP(@ZedId, @CertificationType) = 1   -- V4 0182 own stage: the desktop''s rejection in a Desktop only case only', 1);
 GO
-EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_APP_MSME_INSERT_REQUIREMENT', @Marker = N'V4 0182';
-EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_APP_MSME_INSERT_PRODUCT_INFO', @Marker = N'V4 0182';
+EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_APP_MSME_INSERT_REQUIREMENT', @Marker = N'V4 0182 own stage';
+EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_APP_MSME_INSERT_PRODUCT_INFO', @Marker = N'V4 0182 own stage';
+EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE', @Marker = N'V4 0182 own stage';
 GO
 DROP PROCEDURE #V4_EDIT_PROCEDURE;
 DROP TABLE #V4_EDITS;

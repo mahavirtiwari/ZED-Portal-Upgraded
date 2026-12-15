@@ -42,8 +42,11 @@ public sealed class MsmeNcHelpTests : IDisposable
                 ? [
                     new { RequirementRowId = 501L, Id = 9001L, OptionCode = "1", OptionName = "A written quality policy", DaAnswer = "Yes", SaAnswer = "No",
                         SaActions = "Write the policy\nDisplay it at the gate", SaRemarks = "No policy on display.", ActionsNeeded = "Write the policy\nDisplay it at the gate\nTrain the staff", MasterOptionCode = "1" },
-                    new { RequirementRowId = 501L, Id = 9002L, OptionCode = "2", OptionName = "Roles are assigned", DaAnswer = "partial", SaAnswer = (string?)null,
+                    new { RequirementRowId = 501L, Id = 9002L, OptionCode = "2", OptionName = "Roles are assigned", DaAnswer = "No", SaAnswer = "partial",
                         DaActions = (string?)null, DaRemarks = "Only for two roles.", ActionsNeeded = "Assign every role", MasterOptionCode = "2" },
+                    // 2026-12-15: answered No at the desktop only; the visit raised this NC, so the desktop's answer is not shown.
+                    new { RequirementRowId = 501L, Id = 9004L, OptionCode = "4", OptionName = "Records are kept", DaAnswer = "No", SaAnswer = (string?)null,
+                        DaRemarks = "No records.", ActionsNeeded = "Keep records", MasterOptionCode = "4" },
                     new { RequirementRowId = 501L, Id = 9003L, OptionCode = "3", OptionName = "Reviews are held", DaAnswer = "No", SaAnswer = "Yes",
                         SaRemarks = "fine", ActionsNeeded = "Hold reviews", MasterOptionCode = "3" },
                 ]
@@ -95,7 +98,8 @@ public sealed class MsmeNcHelpTests : IDisposable
 
         var points = r.GetProperty("checkpoints").EnumerateArray().ToList();
         Assert.Equal(["1", "2"], points.Select(p => p.GetProperty("optionCode").GetString()));
-        // The site answer wins over the desktop's; the assessor's ticked actions, else the Admin's.
+        // 2026-12-15 (the user: "Both are different assessment, do not link"): the visit raised this NC, so its answers only (the
+        // desktop's Yes of 1, No of 3 and 4 and remark of 2 are not used); the assessor's ticked actions, else the Admin's.
         Assert.Equal("No", points[0].GetProperty("answer").GetString());
         Assert.Equal("No policy on display.", points[0].GetProperty("remarks").GetString());
         Assert.Equal(["Write the policy", "Display it at the gate"], points[0].GetProperty("whatToDo").EnumerateArray().Select(a => a.GetString()));
@@ -106,6 +110,8 @@ public sealed class MsmeNcHelpTests : IDisposable
         Assert.DoesNotContain("sample_", template.GetRawText(), StringComparison.Ordinal);
 
         Assert.Equal("Partial", points[1].GetProperty("answer").GetString());
+        Assert.DoesNotContain("Only for two roles.", r.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("No records.", r.GetRawText(), StringComparison.Ordinal);
         Assert.Equal(["Assign every role"], points[1].GetProperty("whatToDo").EnumerateArray().Select(a => a.GetString()));
         Assert.Empty(points[1].GetProperty("templates").EnumerateArray());
     }
@@ -138,6 +144,26 @@ public sealed class MsmeNcHelpTests : IDisposable
         Assert.Equal(["No", "Partial"], points.Select(p => p.GetProperty("answer").GetString()));
         Assert.Equal(["Write the policy", "Display it at the gate"], points[0].GetProperty("whatToDo").EnumerateArray().Select(a => a.GetString()));
         Assert.Contains(_host.Sql.Calls, c => c.Name.Contains("MsmeRequirements", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_desktop_only_nc_shows_the_desktop_answers()
+    {
+        // A Desktop only case: the visit never answered, so the NC is the desktop's.
+        _host.Sql.Queries[MsmeNcHelp.CheckpointsSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == Me
+            ? [
+                new { RequirementRowId = 501L, Id = 9101L, OptionCode = "1", OptionName = "A written quality policy", DaAnswer = "No", SaAnswer = (string?)null,
+                    DaActions = "Write the policy", DaRemarks = "Policy not signed.", ActionsNeeded = "Write the policy", MasterOptionCode = "1" },
+                new { RequirementRowId = 501L, Id = 9102L, OptionCode = "2", OptionName = "Roles are assigned", DaAnswer = "Yes", SaAnswer = (string?)null,
+                    DaActions = (string?)null, DaRemarks = (string?)null, ActionsNeeded = "Assign every role", MasterOptionCode = "2" },
+            ]
+            : [];
+        var client = await SignInAsync();
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/assessment/Silver/nc-help");
+        var point = Assert.Single(Assert.Single(json.GetProperty("requirements").EnumerateArray()).GetProperty("checkpoints").EnumerateArray());
+        Assert.Equal("No", point.GetProperty("answer").GetString());
+        Assert.Equal("Policy not signed.", point.GetProperty("remarks").GetString());
+        Assert.Equal(["Write the policy"], point.GetProperty("whatToDo").EnumerateArray().Select(a => a.GetString()));
     }
 
     [Fact]

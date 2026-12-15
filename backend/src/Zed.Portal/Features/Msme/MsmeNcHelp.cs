@@ -190,13 +190,17 @@ public static partial class MsmeNcHelp
             var sc = Trim(r.SectionCode) ?? "";
             var rc = Trim(r.RequirementCode) ?? "";
             var points = new List<Checkpoint>();
-            foreach (var c in checkpoints.Where(c => c.RequirementRowId == r.RequirementRowId))
+            var rows = checkpoints.Where(c => c.RequirementRowId == r.RequirementRowId).ToList();
+            // 2026-12-15 (the user: "Both are different assessment, do not link ... We treat site assessment as a own entity"): the
+            // NC comes from one stage, so its answers only. A requirement the visit answered is the visit's NC (a case with a visit
+            // raises NCs there only); else the desktop's. Before, a checkpoint the visit left blank showed the desktop's answer.
+            var fromVisit = rows.Any(c => CheckpointAnswers.Normalise(c.SaAnswer) is not null);
+            foreach (var c in rows)
             {
-                var site = CheckpointAnswers.Normalise(c.SaAnswer);
-                var answer = site ?? CheckpointAnswers.Normalise(c.DaAnswer);
+                var answer = CheckpointAnswers.Normalise(fromVisit ? c.SaAnswer : c.DaAnswer);
                 if (answer is not (CheckpointAnswers.No or CheckpointAnswers.Partial)) continue;
-                var ticked = Lines(site is not null ? c.SaActions : c.DaActions);
-                var remarks = Trim(site is not null ? c.SaRemarks : c.DaRemarks);
+                var ticked = Lines(fromVisit ? c.SaActions : c.DaActions);
+                var remarks = Trim(fromVisit ? c.SaRemarks : c.DaRemarks);
                 var master = Trim(c.MasterOptionCode);
                 var templates = master is null ? [] : samples
                     .Where(s => Trim(s.SectionCode) == sc && Trim(s.RequirementCode) == rc && Trim(s.OptionCode) == master)
