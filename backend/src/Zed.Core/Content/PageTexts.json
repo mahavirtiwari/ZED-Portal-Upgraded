@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13124,
+  "count": 13119,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -133558,20 +133558,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.desktopSubmitted",
-      "standard": "Desktop submitted {date}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
       "key": "staff.saDetails.basic.fallbackTitle",
       "standard": "Basic Information",
       "kind": "heading",
@@ -133741,20 +133727,6 @@
       ],
       "files": [
         "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.siteOn",
-      "standard": "Site {date}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -134396,35 +134368,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.nc.awaitingText",
-      "standard": "Raised {raised} · Awaiting the unit's reply",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "raised"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.nc.repliedText",
-      "standard": "Raised {raised} · Unit replied {replied}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "raised",
-        "replied"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.nc.round.label",
       "standard": "NC {round}",
       "kind": "label",
@@ -134475,18 +134418,6 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.nc.title",
-      "standard": "Non-conformances",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
       ]
     },
     {

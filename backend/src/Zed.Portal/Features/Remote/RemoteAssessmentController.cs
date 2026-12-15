@@ -1082,10 +1082,15 @@ public sealed partial class RemoteAssessmentController(
     public const string RoundProductsOpenSql =
         "SELECT COUNT(*) FROM MsmeProducts WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = @NcCount AND IsSaVerified IS NULL";
 
-    /// <summary>The site exterior photos the MSME sent in an NC round (SP_APP_MSME_INSERT_SITE_EXTERIOR, site levels), and those not answered.</summary>
+    /// <summary>
+    /// The site exterior photos the MSME sent in an NC round (SP_APP_MSME_INSERT_SITE_EXTERIOR), and those not answered: a site
+    /// level's in SaPhotos, a Bronze unit's in MsmePhotos (2026-12-16, ZEDM000041: a Bronze case with a visit; migration 0183).
+    /// </summary>
     public const string RoundSitePhotosSql =
-        "SELECT COUNT(*) AS Sent, ISNULL(SUM(CASE WHEN IsVerified IS NULL THEN 1 ELSE 0 END), 0) AS Unanswered FROM SaPhotos " +
-        "WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = @NcCount AND PhotoType = 'SiteExteriorPhotos'";
+        "SELECT COUNT(*) AS Sent, ISNULL(SUM(CASE WHEN P.IsVerified IS NULL THEN 1 ELSE 0 END), 0) AS Unanswered FROM (" +
+        "SELECT IsVerified FROM SaPhotos WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = @NcCount AND PhotoType = 'SiteExteriorPhotos' " +
+        "UNION ALL SELECT IsVerified FROM MsmePhotos WHERE @Certification = 'Bronze' AND ZedId = @ZedId AND Certification = @Certification " +
+        "AND NcCount = @NcCount AND PhotoType = 'SiteExteriorPhotos') P";
 
     private sealed class RoundPhotos { public int Sent { get; init; } public int Unanswered { get; init; } }
 

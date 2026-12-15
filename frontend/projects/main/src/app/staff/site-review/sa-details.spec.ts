@@ -258,7 +258,8 @@ describe('SaDetailsPage', () => {
     expect(maps.every((m) => !!m.querySelector('iframe') && /\d+(\.\d+)?, \d+(\.\d+)?/.test(m.querySelector('[data-latlng] span')!.textContent!))).toBe(true);
     expect(el.querySelector('[data-card="site"] [data-distance]')!.textContent).toContain('from the unit location');
     expect(value('distance')).toMatch(/(m|km)$/);
-    expect(el.querySelector('[data-nc-card] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC 1 Raised 11 Nov 2026 · Unit replied 12 Nov 2026 Closed');
+    // 2026-12-16 (the user: "Remove this from bottom"): no Non-conformances card on the overview.
+    expect(el.querySelector('[data-nc-card]')).toBeNull();
   });
 
   it('shows the Basic information as the App Forms questions, desktop and site side by side, without the selfies (2026-12-02)', async () => {
@@ -285,7 +286,8 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-sa img')!.getAttribute('src')).toBe(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/ext.jpg');
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-sa')!.textContent).toContain('All good');
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-sa input[value="Edit Remarks"]')).not.toBeNull();
-    expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 01 Nov 2026 · Site 10 Nov 2026');
+    // 2026-12-16 (the user: "remove the highlighted part"): no submitted / site dates line above the list.
+    expect(el.querySelector('[data-basic-when]')).toBeNull();
     // 2026-12-03: no All / Differences filter.
     expect(el.querySelector('[data-filter="differs"]')).toBeNull();
     expect(el.querySelector('.bi-chips')).toBeNull();
@@ -1086,8 +1088,10 @@ describe('SaDetailsPage', () => {
     expect(hist).toContain('Site');
     expect(hist).toContain('NC 1');
     expect(el.querySelector('[data-nc-banner]')).not.toBeNull();
-    expect(el.querySelector('.zp-round [data-nc-raised]')!.textContent).toContain('Not displayed');
-    // The unit's comment sits on the card; no separate reply box under a requirement with checkpoints.
+    // 2026-12-16 (the user: "If check point remark is already there then why summary is there in bottom. Please remove"): a
+    // requirement with checkpoints has no foot (raised with, reply, assessor remarks); the checkpoint cards hold them.
+    expect(el.querySelector('.zp-round .zp-foot')).toBeNull();
+    expect(el.querySelector('.zp-round [data-nc-raised]')).toBeNull();
     expect(el.querySelector('.zp-round [data-nc-reply]')).toBeNull();
     // The requirement's conformance comes from its checkpoints: no conformance box under it.
     expect(el.querySelector('.zp-round .zp-conf')).toBeNull();

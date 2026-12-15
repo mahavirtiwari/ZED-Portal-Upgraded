@@ -406,14 +406,6 @@ export class SaDetailsPage {
     return marks;
   });
   protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.saDetails.basic.fallbackTitle', 'Basic Information'));
-  /** "Desktop submitted 13 Nov 2026 · Site 18 Dec 2026". */
-  protected readonly basicWhen = computed(() => {
-    const m = this.msme();
-    const parts = [];
-    if (text(m, 'BasicInfoStatus')) parts.push(t('staff.saDetails.basic.desktopSubmitted', 'Desktop submitted {date}', { date: text(m, 'BasicInfoStatus') }));
-    if (text(m, 'AssessmentDate')) parts.push(t('staff.saDetails.basic.siteOn', 'Site {date}', { date: text(m, 'AssessmentDate') }));
-    return parts.join(' · ');
-  });
   protected async loadBasicInfo(): Promise<void> {
     const d = this.data();
     if (!d || this.surveillance) return;
@@ -1054,16 +1046,6 @@ export class SaDetailsPage {
 
   protected openImage(src: string | null | undefined): void {
     if (src) this.preview.set(src);
-  }
-
-  /** The state of an NC round in the overview (the code value stays for the chip's colour). */
-  protected ncStateText(state: string | null): string {
-    switch (state) {
-      case 'Open': return t('staff.saDetails.nc.state.open.chip', 'Open');
-      case 'Replied': return t('staff.saDetails.nc.state.replied.chip', 'Replied');
-      case 'Closed': return t('staff.saDetails.nc.state.closed.chip', 'Closed');
-      default: return state ?? '';
-    }
   }
 
   /** 2026-12-15 (approved NC design "step by step"): a round chip's state: waiting for the unit, replied, reviewed. */
