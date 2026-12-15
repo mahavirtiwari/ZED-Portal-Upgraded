@@ -691,6 +691,52 @@ public sealed class RowMappingDbTests
     }
 
     /// <summary>
+    /// 2026-12-15 (migration 0167): the Handholding TAT days per milestone on ZED_CONSULTANT, and main's days (Milestone 0): saved
+    /// through the store's SQL, read back as the evaluator reads them (milestone first, then the days for every milestone), the key
+    /// (Certification, StatusCode, Milestone) and the 0-3 check, inside a transaction that is rolled back.
+    /// </summary>
+    [Fact]
+    public async Task The_tat_days_per_milestone_save_and_read()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var main = b.InitialCatalog;
+        foreach (var catalog in new[] { main.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase), main })
+        {
+            b.InitialCatalog = catalog;
+            await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+            await conn.OpenAsync();
+            await using var tx = conn.BeginTransaction();
+            async Task Save(string status, int? days, int milestone) => await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Tat.TatStore.SaveStatusDaySql,
+                new { Certification = "TESTLEVEL", StatusCode = status, Days = days, UpdatedBy = "TEST", Milestone = (byte)milestone }, tx);
+            await Save("15", 3, 0);
+            await Save("15", 10, 2);
+            await Save("15", 12, 3);
+            await Save("15", 11, 2);      // replaces its own milestone's day only
+            await Save("15", null, 3);    // cleared: same as Milestone 1 again
+            var rows = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Tat.TatStore.StatusRow>(conn, Zed.Portal.Features.Staff.Tat.TatStore.StatusDaysSql, transaction: tx))
+                .Where(r => r.Certification == "TESTLEVEL").ToList();
+            Assert.Equal(2, rows.Count);
+            var rules = new Zed.Portal.Features.Staff.Tat.TatRules(rows.Select(r => new Zed.Portal.Features.Staff.Tat.TatStatusRule(r.Certification!, r.StatusCode!, r.Days, r.Milestone)), []);
+            Assert.Equal(3, rules.DaysFor("TESTLEVEL", "15", 1));
+            Assert.Equal(11, rules.DaysFor("TESTLEVEL", "15", 2));
+            Assert.Equal(3, rules.DaysFor("TESTLEVEL", "15", 3));
+            await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => Dapper.SqlMapper.ExecuteAsync(conn,
+                "INSERT INTO dbo.TatStatusDays (Certification, StatusCode, Days, Milestone) VALUES ('TESTLEVEL', '15', 5, 2);", transaction: tx));
+            await tx.RollbackAsync();
+        }
+        b.InitialCatalog = main;
+        await using (var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var tx = conn.BeginTransaction();
+            await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => Dapper.SqlMapper.ExecuteAsync(conn,
+                "INSERT INTO dbo.TatStatusDays (Certification, StatusCode, Days, Milestone) VALUES ('TESTLEVEL', '15', 5, 4);", transaction: tx));
+            await tx.RollbackAsync();
+        }
+    }
+
+    /// <summary>
     /// 2026-12-04: the agency acceptance window (migration 0136) on main and Surveillance: a unit made to wait for its agency, the
     /// window cleared, stamped and read (WaitingRow), a reminder claimed, the unit taken back (LapsedAgencies), the agency's count and
     /// a level's days saved, all inside a transaction that is rolled back.

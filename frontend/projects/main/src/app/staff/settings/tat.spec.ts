@@ -261,6 +261,71 @@ describe('TatPage', () => {
     }
   });
 
+  // 2026-12-15 (0167): Handholding keeps the days per milestone; Milestone 2 / 3 without their own days use Milestone 1's.
+  it('shows Milestone 1 / 2 / 3 days on Handholding and saves each milestone, a cleared one as same as Milestone 1', async () => {
+    const portals = TestBed.inject(AdminPortalService);
+    portals.select('consultancy');
+    try {
+      const f = TestBed.createComponent(TatPage);
+      const root = f.nativeElement as HTMLElement;
+      const step = async () => { f.detectChanges(); await new Promise((r) => setTimeout(r)); await f.whenStable(); f.detectChanges(); };
+      const handholding = (): TatResponse => ({
+        ...data(),
+        module: 'Handholding',
+        levels: [{ code: 'Silver', name: 'Silver' }, { code: 'Gold', name: 'Gold' }],
+        statuses: [
+          { code: '8', name: 'Allotted to the consulting organisation', track: null, final: false, systemText: null },
+          { code: '15', name: 'Quality check by the consulting organisation', track: null, final: false, systemText: null },
+          { code: '100', name: 'Deliverables accepted by the MSME', track: null, final: true, systemText: null },
+        ],
+        days: { Silver: { '8': 7, '15': 5 } },
+        milestoneDays: { Silver: { '2': { '8': 10 } } },
+      });
+      await step();
+      http.expectOne(TAT_API).flush(handholding());
+      await step();
+      http.expectOne(OVERDUE_MAIL_API).flush(overdue());
+      await step();
+
+      expect([...root.querySelectorAll('[data-milestone-head]')].map((h) => h.textContent!.trim())).toEqual(['Milestone 1', 'Milestone 2', 'Milestone 3']);
+      expect(root.querySelector('[data-milestone-note]')!.textContent).toContain('Milestone 1 days count for every milestone');
+      const cell = (status: string, m: number) => root.querySelector(`tr[data-status="${status}"] td[data-milestone="${m}"]`) as HTMLElement;
+      const input = (status: string, m: number) => cell(status, m).querySelector('input') as HTMLInputElement;
+      expect([input('8', 1).value, input('8', 2).value, input('8', 3).value]).toEqual(['7', '10', '']);
+      expect(input('8', 3).placeholder).toBe('7');
+      expect(cell('8', 3).textContent).toContain('Same as Milestone 1');
+      expect(cell('8', 2).textContent).not.toContain('Same as Milestone 1');
+      expect(root.querySelector('tr[data-status="100"]')!.querySelectorAll('td[data-milestone]').length).toBe(0);
+      expect(root.querySelector('.tat-kpis')!.textContent).toContain('12 · 15 · 12');
+
+      input('8', 2).value = '';
+      input('8', 2).dispatchEvent(new Event('input'));
+      input('8', 3).value = '12';
+      input('8', 3).dispatchEvent(new Event('input'));
+      await step();
+      expect(cell('8', 2).textContent).toContain('Same as Milestone 1');
+      button(root, 'Save days').click();
+      await step();
+      const put = http.expectOne(`${TAT_API}/days/Silver`);
+      expect(put.request.body).toEqual({ days: [
+        { status: '8', days: 7, milestone: 1 }, { status: '8', days: null, milestone: 2 }, { status: '8', days: 12, milestone: 3 },
+        { status: '15', days: 5, milestone: 1 }, { status: '15', days: null, milestone: 2 }, { status: '15', days: null, milestone: 3 },
+      ] });
+      put.flush({ message: 'Days allowed for Silver saved.' });
+      await step();
+      http.expectOne(TAT_API).flush(handholding());
+      await step();
+      f.destroy();
+    } finally {
+      portals.select('main');
+    }
+  });
+
+  it('keeps one days column without milestones on the other portals', () => {
+    expect(el.querySelectorAll('[data-milestone-head]').length).toBe(0);
+    expect(el.querySelector('[data-milestone-note]')).toBeNull();
+  });
+
   it('saves the chosen level’s days, blank as no TAT', async () => {
     chip('Silver').click();
     await settle();

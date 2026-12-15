@@ -32,11 +32,19 @@ export interface TatResponse {
   levels: { code: string; name: string; flow?: string | null }[];
   statuses: TatStatus[];
   points: TatPoint[];
-  /** level → status → days. */
+  /** level → status → days (Handholding: Milestone 1, the days for every milestone). */
   days: Record<string, Record<string, number>>;
   relations: TatRelation[];
   suggestions: TatSuggestion[];
+  /** 2026-12-15 (0167), Handholding only: level → milestone ('2', '3') → status → that milestone's own days (none = same as Milestone 1). */
+  milestoneDays?: Record<string, Record<string, Record<string, number>>> | null;
 }
+
+/** 2026-12-15: the handholding milestones whose days the Admin sets one by one (Milestone 1 = the days for every milestone). */
+export const TAT_MILESTONES = [1, 2, 3] as const;
+
+/** The draft key of a status's days at a milestone: the status code for Milestone 1 (and every other page), `code@m` else. */
+export const tatDayKey = (code: string, milestone = 1): string => (milestone > 1 ? `${code}@${milestone}` : code);
 
 /** The switch's names for the modules each portal's TAT is for. */
 export function tatModules(): Partial<Record<AdminPortal, string>> {
@@ -97,6 +105,7 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
           <div>
             <h3 class="tat-h">{{ 'Days allowed per status · {module}' | t: 'staff.tat.days.heading' : { module: d.module } }}</h3>
             <small class="text-muted">{{ 'Blank = no TAT for that status. Days count from the date the case reached the status.' | t: 'staff.tat.days.note' }}</small>
+            @if (byMilestone) { <small class="text-muted d-block" data-milestone-note>{{ 'Milestone 1 days count for every milestone. Set Milestone 2 or 3 only where it takes a different time; clear it to use Milestone 1 again.' | t: 'staff.tat.days.milestoneNote' }}</small> }
           </div>
           <zed-chip-filter [label]="incentives ? ('Scheme' | t: 'staff.tat.incentives.scheme') : ('Level' | t: 'staff.tat.filter.level')" [chips]="levelChips()" [value]="level()" (valueChange)="pickLevel($event)" />
         </div>
@@ -105,13 +114,32 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
         </dl>
         <div class="table-responsive">
           <table class="table table-zed tat-table">
-            <thead><tr><th>{{ 'Status' | t: 'staff.tat.days.column.status' }}</th><th class="tat-days">{{ 'Days allowed' | t: 'staff.tat.days.column.days' }}</th></tr></thead>
+            <thead><tr><th>{{ 'Status' | t: 'staff.tat.days.column.status' }}</th>
+              @if (byMilestone) {
+                @for (m of milestones; track m) { <th class="tat-ms" [attr.data-milestone-head]="m">{{ 'Milestone {n}' | t: 'staff.tat.days.column.milestone' : { n: m } }}</th> }
+              } @else { <th class="tat-days">{{ 'Days allowed' | t: 'staff.tat.days.column.days' }}</th> }
+            </tr></thead>
             @for (g of groups(); track g.key) {
               <tbody>
-                <tr class="tat-group"><th colspan="2" scope="colgroup">{{ g.label + ' ' }}@if (g.days) { <small>{{ '{days} days in all' | t: 'staff.tat.days.groupDays' : { days: g.days } }}</small> }</th></tr>
+                <tr class="tat-group"><th [attr.colspan]="byMilestone ? milestones.length + 1 : 2" scope="colgroup">{{ g.label + ' ' }}@if (g.days) { <small>{{ '{days} days in all' | t: 'staff.tat.days.groupDays' : { days: g.days } }}</small> }</th></tr>
                 @for (s of g.statuses; track s.code) {
                   <tr [attr.data-status]="s.code" [class.is-off]="s.final">
                     <td><b>{{ statusName(s) }}</b>@if (s.systemText && s.systemText.toLowerCase() !== statusName(s).toLowerCase()) { <small class="sub">{{ s.systemText }}</small> }</td>
+                    @if (byMilestone && s.final) {
+                      <td [attr.colspan]="milestones.length"><span class="text-muted">{{ 'Final status' | t: 'staff.tat.days.final' }}</span></td>
+                    } @else if (byMilestone) {
+                      @for (m of milestones; track m) {
+                        <td class="tat-ms" [attr.data-milestone]="m">
+                          <div class="tat-input" [class.changed]="changed(s.code, m)">
+                            <input type="number" class="form-control" min="1" max="365" [placeholder]="milestonePlaceholder(s.code, m)"
+                              [attr.aria-label]="'Days allowed: {status}, Milestone {n}' | t: 'staff.tat.days.milestoneAria' : { status: statusName(s), n: m }"
+                              [ngModel]="draft()[dayKey(s.code, m)] ?? null" (ngModelChange)="setDays(s.code, $event, m)" />
+                            <span>{{ 'days' | t: 'staff.tat.days.unit' }}</span>
+                          </div>
+                          @if (m > 1 && (draft()[dayKey(s.code, m)] ?? null) === null) { <small class="tat-same">{{ 'Same as Milestone 1' | t: 'staff.tat.days.sameAsFirst' }}</small> }
+                        </td>
+                      }
+                    } @else {
                     <td class="tat-days">
                       @if (s.final) { <span class="text-muted">{{ 'Final status' | t: 'staff.tat.days.final' }}</span> }
                       @else {
@@ -122,6 +150,7 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
                         </div>
                       }
                     </td>
+                    }
                   </tr>
                 }
               </tbody>
@@ -233,7 +262,7 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
     .tat-h { margin: 0 0 2px; font-size: 17px; font-weight: 700; color: var(--zt-ink, #173f44); }
     .tat-acts { display: flex; flex-wrap: wrap; gap: 6px; }
     .tat-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0 0 14px; }
-    .tat-kpis > div { padding: 10px 14px; border-radius: 10px; background: #f2f7f7; border-left: 4px solid var(--zt-dark, #24666b); }
+    .tat-kpis > div { padding: 10px 14px; border-radius: 10px; background: #f2f7f7; border: 1px solid #d5e6e7; }
     .tat-kpis dt { font-size: 12px; font-weight: 600; color: #3d5559; }
     .tat-kpis dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; color: var(--zt-dark, #24666b); overflow-wrap: anywhere; }
     .tat-kpis small { display: block; font-size: 12px; font-weight: 600; color: #5f6f70; }
@@ -245,6 +274,8 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
     .tat-group > th { background: #e3f0f1 !important; color: #173f44 !important; font-size: 13px; font-weight: 700; padding: 7px 12px; }
     .tat-group small { margin-left: 8px; font-weight: 600; color: #5f6f70; }
     .tat-days { width: 190px; }
+    .tat-ms { width: 170px; vertical-align: top; }
+    .tat-same { display: block; margin-top: 3px; font-size: 11.5px; color: #5f6f70; }
     .tat-input { display: flex; align-items: center; gap: 8px; }
     .tat-input input { max-width: 110px; }
     .tat-input span { font-size: 12px; color: #5f6f70; }
@@ -266,10 +297,14 @@ export class TatPage {
   protected readonly modules = computed(() => tatModules());
   /** The portal the page works on (the switch recreates the page). */
   private readonly portal = inject(AdminPortalService).effective(ALL_PORTALS);
+  /** 2026-12-15 (0167): Handholding (the Consultancy portal) keeps the days per milestone: Milestone 1, 2 and 3 per status. */
+  protected readonly byMilestone = !this.incentives && this.portal === 'consultancy';
+  protected readonly milestones = TAT_MILESTONES;
+  protected readonly dayKey = tatDayKey;
 
   protected readonly data = signal<TatResponse | null>(null);
   protected readonly level = signal('');
-  /** The chosen level's days as edited (status → days). */
+  /** The chosen level's days as edited (status → days; Handholding also `status@2` / `status@3` → that milestone's own days). */
   protected readonly draft = signal<Record<string, number | null>>({});
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
@@ -314,9 +349,15 @@ export class TatPage {
     const set = open.filter((s) => (draft[s.code] ?? null) !== null);
     const longest = set.reduce<TatStatus | null>((a, s) => (!a || (draft[s.code] ?? 0) > (draft[a.code] ?? 0) ? s : a), null);
     const total = set.reduce((n, s) => n + (draft[s.code] ?? 0), 0);
+    // Handholding: the days in all per milestone (a status without its own Milestone 2 / 3 days takes Milestone 1's).
+    const perMilestone = this.byMilestone
+      ? this.milestones.map((m) => open.reduce((n, s) => n + (draft[tatDayKey(s.code, m)] ?? draft[s.code] ?? 0), 0)).join(' · ')
+      : '';
     return [
       { label: t('staff.tat.kpi.withTat', 'Statuses with a TAT'), value: `${set.length}`, sub: t('staff.tat.kpi.ofOpen', 'of {count}', { count: open.length }) },
-      { label: t('staff.tat.kpi.total', 'Days if every status takes its TAT'), value: `${total}`, sub: '' },
+      this.byMilestone
+        ? { label: t('staff.tat.kpi.total', 'Days if every status takes its TAT'), value: perMilestone, sub: t('staff.tat.kpi.totalMilestones', 'Milestone 1 · 2 · 3') }
+        : { label: t('staff.tat.kpi.total', 'Days if every status takes its TAT'), value: `${total}`, sub: '' },
       { label: t('staff.tat.kpi.longest', 'Longest TAT'), value: longest ? t('staff.tat.kpi.days', '{days} days', { days: draft[longest.code] ?? 0 }) : '-', sub: longest ? this.statusName(longest) : '' },
     ];
   });
@@ -351,14 +392,31 @@ export class TatPage {
     }
   }
 
-  /** A status's days differ from the saved ones. */
-  protected changed(code: string): boolean {
-    return (this.draft()[code] ?? null) !== (this.data()?.days[this.level()]?.[code] ?? null);
+  /** A status's days (at a milestone, Handholding) differ from the saved ones. */
+  protected changed(code: string, milestone = 1): boolean {
+    return (this.draft()[tatDayKey(code, milestone)] ?? null) !== this.saved(code, milestone);
+  }
+
+  /** The saved days of a status (Milestone 1 = the days for every milestone; 2 / 3 their own, null = same as Milestone 1). */
+  private saved(code: string, milestone = 1): number | null {
+    const d = this.data();
+    return (milestone > 1 ? d?.milestoneDays?.[this.level()]?.[`${milestone}`]?.[code] : d?.days[this.level()]?.[code]) ?? null;
   }
 
   protected resetDraft(): void {
-    this.draft.set({ ...(this.data()?.days[this.level()] ?? {}) });
+    const draft: Record<string, number | null> = { ...(this.data()?.days[this.level()] ?? {}) };
+    if (this.byMilestone) {
+      for (const [m, days] of Object.entries(this.data()?.milestoneDays?.[this.level()] ?? {}))
+        for (const [code, n] of Object.entries(days)) draft[tatDayKey(code, Number(m))] = n;
+    }
+    this.draft.set(draft);
     this.dirty.set(false);
+  }
+
+  /** Milestone 2 / 3 without its own days shows Milestone 1's (as edited) as the placeholder. */
+  protected milestonePlaceholder(code: string, milestone: number): string {
+    const first = this.draft()[code] ?? null;
+    return milestone > 1 && first !== null ? `${first}` : t('staff.tat.days.placeholder', 'No TAT');
   }
 
   protected pickLevel(code: string): void {
@@ -366,9 +424,9 @@ export class TatPage {
     this.resetDraft();
   }
 
-  protected setDays(code: string, value: unknown): void {
+  protected setDays(code: string, value: unknown, milestone = 1): void {
     const n = value === null || value === '' || value === undefined ? null : Number(value);
-    this.draft.update((d) => ({ ...d, [code]: n }));
+    this.draft.update((d) => ({ ...d, [tatDayKey(code, milestone)]: n }));
     this.dirty.set(true);
   }
 
@@ -376,12 +434,27 @@ export class TatPage {
     const d = this.data();
     if (!d) return;
     const draft = this.draft();
-    const bad = d.statuses.find((s) => !s.final && draft[s.code] !== null && draft[s.code] !== undefined && !(Number.isInteger(draft[s.code]) && draft[s.code]! >= 1 && draft[s.code]! <= 365));
+    const open = d.statuses.filter((s) => !s.final);
+    const valid = (n: number | null | undefined) => n === null || n === undefined || (Number.isInteger(n) && n >= 1 && n <= 365);
+    const bad = open.find((s) => !valid(draft[s.code]));
     if (bad) {
       this.toast.error(t('staff.tat.toast.daysTitle', 'Days allowed'), t('staff.tat.toast.daysRange', '{status}: enter 1 to 365 days, or leave it blank.', { status: bad.name }));
       return;
     }
-    const days = d.statuses.filter((s) => !s.final).map((s) => ({ status: s.code, days: draft[s.code] ?? null }));
+    if (this.byMilestone) {
+      for (const m of this.milestones.filter((x) => x > 1)) {
+        const badM = open.find((s) => !valid(draft[tatDayKey(s.code, m)]));
+        if (badM) {
+          this.toast.error(t('staff.tat.toast.daysTitle', 'Days allowed'),
+            t('staff.tat.toast.daysRangeMilestone', '{status}, Milestone {n}: enter 1 to 365 days, or leave it blank (same as Milestone 1).', { status: badM.name, n: m }));
+          return;
+        }
+      }
+    }
+    // Handholding: each milestone's days (a blank Milestone 2 / 3 removes its own days: same as Milestone 1 again).
+    const days = this.byMilestone
+      ? open.flatMap((s) => this.milestones.map((m) => ({ status: s.code, days: draft[tatDayKey(s.code, m)] ?? null, milestone: m })))
+      : open.map((s) => ({ status: s.code, days: draft[s.code] ?? null }));
     await this.run(this.http.put<MessageResponse>(`${this.api}/days/${encodeURIComponent(this.level())}`, { days }), t('staff.tat.toast.tat', 'TAT'));
   }
 

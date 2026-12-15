@@ -100,6 +100,62 @@ public sealed class TatTests : IDisposable
         Assert.Equal("relation", result.Worst!.Kind);
     }
 
+    // 2026-12-15 (0167): Handholding days per milestone; a milestone without its own days uses the days for every milestone (0).
+    [Fact]
+    public void A_handholding_milestone_uses_its_own_days_then_the_days_for_every_milestone()
+    {
+        var rules = new TatRules([new("Silver", "15", 3), new("Silver", "15", 10, 2), new("Silver", "8", 7, 3), new("Gold", "15", 4, 0)], []);
+        Assert.Equal(3, rules.DaysFor("Silver", "15"));
+        Assert.Equal(3, rules.DaysFor("Silver", "15", 1));
+        Assert.Equal(10, rules.DaysFor("silver", "15", 2));
+        Assert.Equal(3, rules.DaysFor("Silver", "15", 3));           // no Milestone 3 days: the days for every milestone
+        Assert.Null(rules.DaysFor("Silver", "8"));                     // only a Milestone 3 day
+        Assert.Null(rules.DaysFor("Silver", "8", 2));
+        Assert.Equal(7, rules.DaysFor("Silver", "8", 3));
+        Assert.Equal(4, rules.DaysFor("Gold", "15", 2));
+
+        // A case at milestone 2 is judged against the Milestone 2 days, at milestone 1 / 3 against the shared ones.
+        var since = Now.AddDays(-5);
+        TatCase At(int? milestone) => TatEvaluator.BuildCase(PortalSystem.Consultancy, "Silver", 15, since, new Dictionary<string, DateTime?>(), milestone);
+        Assert.Equal(2, At(2).Milestone);
+        var m2 = TatEvaluator.Evaluate(At(2), rules, Now).Current!;
+        Assert.Equal(10, m2.Days);
+        Assert.False(m2.IsLate);
+        var m1 = TatEvaluator.Evaluate(At(1), rules, Now).Current!;
+        Assert.Equal(3, m1.Days);
+        Assert.True(m1.IsLate);
+        Assert.Equal(3, TatEvaluator.Evaluate(At(3), rules, Now).Current!.Days);
+        Assert.Equal(1, At(0).Milestone);                              // NcCount 0 counts as milestone 1 (as Monitoring's track)
+        Assert.Equal(3, At(7).Milestone);
+        Assert.Equal(0, At(null).Milestone);                           // not given: the days for every milestone
+
+        // The other portals have no milestones: always the days for every milestone.
+        var main = TatEvaluator.BuildCase(PortalSystem.Main, "Silver", 15, since, new Dictionary<string, DateTime?>(), 2);
+        Assert.Equal(0, main.Milestone);
+        Assert.Equal(3, TatEvaluator.Evaluate(main, rules, Now).Current!.Days);
+    }
+
+    [Fact]
+    public void Only_handholding_takes_milestone_days()
+    {
+        Assert.Equal(0, TatStore.StoredMilestone(PortalSystem.Consultancy, null));
+        Assert.Equal(0, TatStore.StoredMilestone(PortalSystem.Consultancy, 1));   // Milestone 1 = the days for every milestone
+        Assert.Equal(2, TatStore.StoredMilestone(PortalSystem.Consultancy, 2));
+        Assert.Equal(3, TatStore.StoredMilestone(PortalSystem.Consultancy, 3));
+        Assert.Null(TatStore.StoredMilestone(PortalSystem.Consultancy, 4));
+        Assert.Null(TatStore.StoredMilestone(PortalSystem.Consultancy, -1));
+        Assert.Equal(0, TatStore.StoredMilestone(PortalSystem.Main, null));
+        Assert.Equal(0, TatStore.StoredMilestone(PortalSystem.Main, 0));
+        Assert.Null(TatStore.StoredMilestone(PortalSystem.Main, 2));
+        Assert.Null(TatStore.StoredMilestone(PortalSystem.Surveillance, 1));
+        Assert.NotNull(TatStore.StatusDaysProblem(PortalSystem.Main, "15", 3, 2));
+        Assert.Null(TatStore.StatusDaysProblem(PortalSystem.Consultancy, "15", 3, 3));
+        // The store and the incentive TAT (same table on main) keep their rows apart by milestone.
+        Assert.Contains("Milestone = @Milestone", TatStore.SaveStatusDaySql);
+        Assert.Contains("AND Milestone = 0", IncentiveTatStore.SaveStatusDaySql);
+        Assert.Contains("AND Milestone = 0", IncentiveTatStore.StatusDaysSql);
+    }
+
     [Theory]
     [InlineData(-30, "on-time")]
     [InlineData(0, "on-time")]
@@ -279,6 +335,7 @@ public sealed class TatTests : IDisposable
         Assert.Equal("15", FakeSql.Arg(writes[0].Args, "StatusCode"));
         Assert.Equal("3", FakeSql.Arg(writes[0].Args, "Days"));
         Assert.Equal("ADMIN1", FakeSql.Arg(writes[0].Args, "UpdatedBy"));
+        Assert.Equal("0", FakeSql.Arg(writes[0].Args, "Milestone"));     // main: the days for every milestone
         Assert.Null(FakeSql.Arg(writes[1].Args, "Days"));
 
         foreach (var (url, payload) in new (string, object)[]
@@ -288,6 +345,7 @@ public sealed class TatTests : IDisposable
             ("/days/Silver", new { days = new[] { new { status = "16", days = 3 } } }),
             ("/days/Silver", new { days = new[] { new { status = "15", days = 3 }, new { status = "15", days = 4 } } }),
             ("/days/Silver", new { days = Array.Empty<object>() }),
+            ("/days/Silver", new { days = new[] { new { status = "15", days = 3, milestone = 2 } } }),   // milestones: Handholding only
         })
             Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync(Url + url, payload)).StatusCode);
         Assert.Equal(2, Writes(TatStore.SaveStatusDaySql).Count);

@@ -18,16 +18,20 @@ public static class TatStore
 
     public const string NotSaved = "The TAT could not be saved. Please ask the administrator to apply database migration 0101.";
 
-    internal const string StatusDaysSql = "SELECT Certification, StatusCode, Days FROM dbo.TatStatusDays;";
+    /// <summary>0167: Milestone 0 = every milestone; 1-3 = that handholding milestone (Consultancy).</summary>
+    internal const string StatusDaysSql = "SELECT Certification, StatusCode, Days, CAST(Milestone AS int) AS Milestone FROM dbo.TatStatusDays;";
 
     internal const string RelationsSql =
         "SELECT Id, Name, Certification, FromStatus, ToStatus, Days, IsActive, SortOrder FROM dbo.TatRelations ORDER BY SortOrder, Id;";
 
-    /// <summary>One level's days: the statuses given are replaced (a blank one is removed), the others stay.</summary>
+    /// <summary>
+    /// One level's days: the statuses given are replaced (a blank one is removed), the others stay. Per milestone (0167): 0 = every
+    /// milestone (Milestone 1 on the Handholding page), 2 / 3 = that milestone's own days (blank = same as Milestone 1).
+    /// </summary>
     internal const string SaveStatusDaySql =
-        "DELETE FROM dbo.TatStatusDays WHERE Certification = @Certification AND StatusCode = @StatusCode; " +
-        "IF @Days IS NOT NULL INSERT INTO dbo.TatStatusDays (Certification, StatusCode, Days, UpdatedBy, UpdatedOn) " +
-        "VALUES (@Certification, @StatusCode, @Days, @UpdatedBy, GETDATE());";
+        "DELETE FROM dbo.TatStatusDays WHERE Certification = @Certification AND StatusCode = @StatusCode AND Milestone = @Milestone; " +
+        "IF @Days IS NOT NULL INSERT INTO dbo.TatStatusDays (Certification, StatusCode, Days, UpdatedBy, UpdatedOn, Milestone) " +
+        "VALUES (@Certification, @StatusCode, @Days, @UpdatedBy, GETDATE(), @Milestone);";
 
     internal const string InsertRelationSql =
         "INSERT INTO dbo.TatRelations (Name, Certification, FromStatus, ToStatus, Days, IsActive, SortOrder, UpdatedBy, UpdatedOn) " +
@@ -52,11 +56,12 @@ public static class TatStore
         public int SortOrder { get; init; }
     }
 
-    private sealed class StatusRow
+    internal sealed class StatusRow
     {
         public string? Certification { get; init; }
         public string? StatusCode { get; init; }
         public int Days { get; init; }
+        public int Milestone { get; init; }
     }
 
     public static async Task<IReadOnlyList<TatStatusRule>> StatusDaysAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
@@ -66,7 +71,7 @@ public static class TatStore
             return (await db.QuerySqlAsync<StatusRow>(StatusDaysSql, null, ct))
                 .Where(r => !string.IsNullOrWhiteSpace(r.Certification) && !string.IsNullOrWhiteSpace(r.StatusCode) && r.Days > 0)
                 .Where(r => !TatCatalog.IsIncentiveCode(r.StatusCode))   // 0127: the incentive TAT shares the table (its own reader)
-                .Select(r => new TatStatusRule(r.Certification!.Trim(), r.StatusCode!.Trim(), r.Days)).ToList();
+                .Select(r => new TatStatusRule(r.Certification!.Trim(), r.StatusCode!.Trim(), r.Days, r.Milestone)).ToList();
         }
         catch (DbException ex)
         {
@@ -106,9 +111,25 @@ public static class TatStore
     public static string? Level(PortalSystem system, string? code) =>
         Levels(system).FirstOrDefault(l => string.Equals(l, code?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Null when a status's days can be saved (blank = no TAT); otherwise why not.</summary>
-    public static string? StatusDaysProblem(PortalSystem system, string? status, int? days)
+    /// <summary>The handholding milestones whose days the Admin sets one by one (Consultancy; Milestone 1 is stored as 0).</summary>
+    public const int Milestones = 3;
+
+    /// <summary>
+    /// The stored milestone of a day the page sends (0167): on the Consultancy portal Milestone 1 (or none) is 0, the days for
+    /// every milestone, and 2 / 3 their own; elsewhere only none / 0. Null = not a milestone the portal has.
+    /// </summary>
+    public static int? StoredMilestone(PortalSystem system, int? milestone) => milestone switch
     {
+        null or 0 => 0,
+        1 when system == PortalSystem.Consultancy => 0,
+        >= 2 and <= Milestones when system == PortalSystem.Consultancy => milestone,
+        _ => null,
+    };
+
+    /// <summary>Null when a status's days can be saved (blank = no TAT); otherwise why not.</summary>
+    public static string? StatusDaysProblem(PortalSystem system, string? status, int? days, int? milestone = null)
+    {
+        if (StoredMilestone(system, milestone) is null) return "Please choose a valid milestone.";
         var point = TatCatalog.Find(system, status);
         if (point is null || !point.IsStatus) return "Please choose a valid status.";
         if (point.Final && days is not null) return $"\"{point.Name}\" is a final status: it takes no days.";
@@ -137,13 +158,15 @@ public static class TatStore
 
     // ------------------------------------------------------------------ writes (false before migration 0101)
 
-    public static async Task<bool> SaveStatusDaysAsync(ISqlExecutor db, string level, IEnumerable<(string Status, int? Days)> days, string userId,
-        ILogger log, CancellationToken ct)
+    /// <param name="days">Each status's days and stored milestone (0 = every milestone; see <see cref="StoredMilestone"/>).</param>
+    public static async Task<bool> SaveStatusDaysAsync(ISqlExecutor db, string level, IEnumerable<(string Status, int? Days, int Milestone)> days,
+        string userId, ILogger log, CancellationToken ct)
     {
         try
         {
-            foreach (var (status, d) in days)
-                await db.ExecuteSqlAsync(SaveStatusDaySql, new { Certification = level, StatusCode = status, Days = d, UpdatedBy = userId }, ct);
+            foreach (var (status, d, milestone) in days)
+                await db.ExecuteSqlAsync(SaveStatusDaySql,
+                    new { Certification = level, StatusCode = status, Days = d, UpdatedBy = userId, Milestone = (byte)milestone }, ct);
             return true;
         }
         catch (DbException ex)

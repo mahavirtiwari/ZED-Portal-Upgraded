@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12746,
+  "count": 12752,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -145171,6 +145171,20 @@
       ]
     },
     {
+      "key": "staff.tat.days.column.milestone",
+      "standard": "Milestone {n}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
       "key": "staff.tat.days.column.status",
       "standard": "Status",
       "kind": "label",
@@ -145235,6 +145249,33 @@
       ]
     },
     {
+      "key": "staff.tat.days.milestoneAria",
+      "standard": "Days allowed: {status}, Milestone {n}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "status",
+        "n"
+      ],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.days.milestoneNote",
+      "standard": "Milestone 1 days count for every milestone. Set Milestone 2 or 3 only where it takes a different time; clear it to use Milestone 1 again.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
       "key": "staff.tat.days.note",
       "standard": "Blank = no TAT for that status. Days count from the date the case reached the status.",
       "kind": "note",
@@ -145250,6 +145291,18 @@
       "key": "staff.tat.days.placeholder",
       "standard": "No TAT",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.days.sameAsFirst",
+      "standard": "Same as Milestone 1",
+      "kind": "note",
       "portal": "staff",
       "page": "tat",
       "pageName": "Tat",
@@ -145737,6 +145790,18 @@
     {
       "key": "staff.tat.kpi.total",
       "standard": "Days if every status takes its TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.kpi.totalMilestones",
+      "standard": "Milestone 1 · 2 · 3",
       "kind": "text",
       "portal": "staff",
       "page": "tat",
@@ -146360,6 +146425,21 @@
       "pageName": "Tat",
       "placeholders": [
         "status"
+      ],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.toast.daysRangeMilestone",
+      "standard": "{status}, Milestone {n}: enter 1 to 365 days, or leave it blank (same as Milestone 1).",
+      "kind": "message",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "status",
+        "n"
       ],
       "files": [
         "staff/settings/tat.ts"

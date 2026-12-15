@@ -207,6 +207,10 @@ public static class TatCatalog
             new("Allotment to opening meeting", "8", "opening-meeting", 7),
             new("Consultants allotted to submission", "9", "13", 30),
             new("Submission to quality check completed", "15", "16", 7),
+            new("Payment to organisation allotted", "1", "8", 3),
+            new("Opening meeting to baseline study", "opening-meeting", "bds", 7),
+            new("Baseline study to action plan", "bds", "hap", 15),
+            new("Milestone completed to unit acceptance", "16", "100", 15),
         ],
         PortalSystem.Surveillance =>
         [

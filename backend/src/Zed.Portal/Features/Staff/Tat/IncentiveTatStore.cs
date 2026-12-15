@@ -13,15 +13,16 @@ public static class IncentiveTatStore
 {
     public const string NotSaved = "The incentive TAT could not be saved. Please ask the administrator to apply database migration 0127.";
 
-    internal const string StatusDaysSql = "SELECT Certification, StatusCode, Days FROM dbo.TatStatusDays WHERE Module = 'Incentives';";
+    // 0167: the incentive TAT has no milestones; its rows are Milestone 0 (the handholding milestones live on ZED_CONSULTANT).
+    internal const string StatusDaysSql = "SELECT Certification, StatusCode, Days FROM dbo.TatStatusDays WHERE Module = 'Incentives' AND Milestone = 0;";
 
     internal const string RelationsSql =
         "SELECT Id, Name, Certification, FromStatus, ToStatus, Days, IsActive, SortOrder FROM dbo.TatRelations WHERE Module = 'Incentives' ORDER BY SortOrder, Id;";
 
     internal const string SaveStatusDaySql =
-        "DELETE FROM dbo.TatStatusDays WHERE Certification = @Certification AND StatusCode = @StatusCode AND Module = 'Incentives'; " +
-        "IF @Days IS NOT NULL INSERT INTO dbo.TatStatusDays (Certification, StatusCode, Days, UpdatedBy, UpdatedOn, Module) " +
-        "VALUES (@Certification, @StatusCode, @Days, @UpdatedBy, GETDATE(), 'Incentives');";
+        "DELETE FROM dbo.TatStatusDays WHERE Certification = @Certification AND StatusCode = @StatusCode AND Module = 'Incentives' AND Milestone = 0; " +
+        "IF @Days IS NOT NULL INSERT INTO dbo.TatStatusDays (Certification, StatusCode, Days, UpdatedBy, UpdatedOn, Module, Milestone) " +
+        "VALUES (@Certification, @StatusCode, @Days, @UpdatedBy, GETDATE(), 'Incentives', 0);";
 
     internal const string InsertRelationSql =
         "INSERT INTO dbo.TatRelations (Name, Certification, FromStatus, ToStatus, Days, IsActive, SortOrder, UpdatedBy, UpdatedOn, Module) " +

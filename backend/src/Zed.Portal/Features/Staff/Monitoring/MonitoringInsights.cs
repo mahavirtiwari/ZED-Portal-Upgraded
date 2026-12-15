@@ -205,7 +205,7 @@ public static class MonitoringInsights
         var step = stage is { } st ? StepOf(system, st, f) : null;
         var pending = system != PortalSystem.Consultancy && stage == 3 && track == Site && f.Status != 13 &&
             LevelManDays.SubmissionPending(f.OpenMeetingOn, f.AssessmentDate, false, manDays.TryGetValue(f.Certification?.Trim() ?? "", out var d) ? d : null, now);
-        var tat = TatEvaluator.Evaluate(TatEvaluator.BuildCase(system, f.Certification?.Trim() ?? "", f.Status, f.CertificationStatusDate, f.Sources()), rules, now);
+        var tat = TatEvaluator.Evaluate(TatEvaluator.BuildCase(system, f.Certification?.Trim() ?? "", f.Status, f.CertificationStatusDate, f.Sources(), f.NcCount), rules, now);
         return new Insight(stage, track, stage is { } s2 ? StageDate(system, s2, f) : null, step, pending, tat);
     }
 

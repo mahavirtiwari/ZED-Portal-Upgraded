@@ -33,6 +33,9 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Con
 
     public sealed record SuggestionView(string Name, string FromStatus, string ToStatus, int Days, bool Added);
 
+    /// <param name="Days">Level → status → days for every milestone (Milestone 0; Milestone 1 on the Handholding page).</param>
+    /// <param name="MilestoneDays">0167, Consultancy only: level → milestone ("2", "3") → status → that milestone's own days
+    /// (none = same as Milestone 1). Empty on the other portals.</param>
     public sealed record TatResponse(
         string Module,
         IReadOnlyList<LevelView> Levels,
@@ -40,9 +43,12 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Con
         IReadOnlyList<PointView> Points,
         Dictionary<string, Dictionary<string, int>> Days,
         IReadOnlyList<RelationView> Relations,
-        IReadOnlyList<SuggestionView> Suggestions);
+        IReadOnlyList<SuggestionView> Suggestions,
+        Dictionary<string, Dictionary<string, Dictionary<string, int>>>? MilestoneDays = null);
 
-    public sealed record StatusDaysItem(string? Status, int? Days);
+    /// <param name="Milestone">0167, Consultancy: 1 (or none) = the days for every milestone, 2 / 3 = that milestone's own days
+    /// (blank = same as Milestone 1). Elsewhere none.</param>
+    public sealed record StatusDaysItem(string? Status, int? Days, int? Milestone = null);
 
     public sealed record StatusDaysRequest(IReadOnlyList<StatusDaysItem>? Days);
 
@@ -56,10 +62,18 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Con
         var system = host.System;
         var texts = await SystemTextsAsync(ct);
         var days = new Dictionary<string, Dictionary<string, int>>(StringComparer.OrdinalIgnoreCase);
+        var milestoneDays = new Dictionary<string, Dictionary<string, Dictionary<string, int>>>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in await TatStore.StatusDaysAsync(db, log, ct))
         {
             if (TatStore.Level(system, r.Certification) is not { } level || TatCatalog.Find(system, r.StatusCode) is not { IsStatus: true } p) continue;
-            (days.TryGetValue(level, out var map) ? map : days[level] = new(StringComparer.OrdinalIgnoreCase))[p.Code] = r.Days;
+            if (r.Milestone == 0)
+                (days.TryGetValue(level, out var map) ? map : days[level] = new(StringComparer.OrdinalIgnoreCase))[p.Code] = r.Days;
+            else if (system == PortalSystem.Consultancy && r.Milestone is >= 2 and <= TatStore.Milestones)
+            {
+                var byMilestone = milestoneDays.TryGetValue(level, out var m) ? m : milestoneDays[level] = new(StringComparer.OrdinalIgnoreCase);
+                var key = r.Milestone.ToString(CultureInfo.InvariantCulture);
+                (byMilestone.TryGetValue(key, out var map2) ? map2 : byMilestone[key] = new(StringComparer.OrdinalIgnoreCase))[p.Code] = r.Days;
+            }
         }
         var relations = await TatStore.RelationsAsync(db, log, ct);
         // 2026-12-08 (STATUS-NAMESv2): main's statuses with the Admin's names, Desktop + Onsite's where no level is chosen; each level
@@ -82,10 +96,14 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Con
             catalog.OrderBy(p => p.Order).Select(p => new PointView(p.Code, p.Name, p.Kind, p.Track)).ToList(),
             days,
             relations.Select(View).ToList(),
-            TatCatalog.Suggestions(system).Select(s => new SuggestionView(s.Name, s.From, s.To, s.Days, IsAdded(s, relations))).ToList());
+            TatCatalog.Suggestions(system).Select(s => new SuggestionView(s.Name, s.From, s.To, s.Days, IsAdded(s, relations))).ToList(),
+            milestoneDays);
     }
 
-    /// <summary>One level's days per status (the statuses sent; blank = no TAT).</summary>
+    /// <summary>
+    /// One level's days per status (the statuses sent; blank = no TAT). Consultancy (0167): per milestone; a blank Milestone 2 / 3
+    /// day removes that milestone's own days (back to "same as Milestone 1").
+    /// </summary>
     [HttpPut("days/{level}")]
     public async Task<ActionResult<MessageResponse>> SaveDays(string level, StatusDaysRequest req, CancellationToken ct)
     {
@@ -93,11 +111,12 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Con
         var items = req.Days ?? [];
         if (items.Count == 0) return this.Problem400("Please enter the days of at least one status.");
         foreach (var i in items)
-            if (TatStore.StatusDaysProblem(host.System, i.Status, i.Days) is { } problem) return this.Problem400(problem);
-        if (items.GroupBy(i => i.Status!.Trim(), StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
-            return this.Problem400("Each status can be given once.");
+            if (TatStore.StatusDaysProblem(host.System, i.Status, i.Days, i.Milestone) is { } problem) return this.Problem400(problem);
+        var list = items.Select(i => (Status: TatCatalog.Find(host.System, i.Status)!.Code, i.Days, Milestone: TatStore.StoredMilestone(host.System, i.Milestone)!.Value))
+            .ToList();
+        if (list.GroupBy(i => (i.Status, i.Milestone)).Any(g => g.Count() > 1))
+            return this.Problem400(host.System == PortalSystem.Consultancy ? "Each status can be given once per milestone." : "Each status can be given once.");
 
-        var list = items.Select(i => (TatCatalog.Find(host.System, i.Status)!.Code, i.Days)).ToList();
         if (!await TatStore.SaveStatusDaysAsync(db, code, list, ActorId, log, ct)) return this.Problem400(TatStore.NotSaved);
         log.LogInformation("TAT days of {Level} ({System}) saved by {UserId}: {Set} set, {Blank} blank", code, host.System, ActorId,
             list.Count(i => i.Days is not null), list.Count(i => i.Days is null));

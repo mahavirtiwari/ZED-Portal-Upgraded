@@ -3,8 +3,11 @@ using Zed.Core.Http;
 
 namespace Zed.Portal.Features.Staff.Tat;
 
-/// <summary>The days a status may last for one level (dbo.TatStatusDays).</summary>
-public sealed record TatStatusRule(string Certification, string StatusCode, int Days);
+/// <summary>
+/// The days a status may last for one level (dbo.TatStatusDays). Milestone (0167): 0 = every milestone (every row of Assessment,
+/// Surveillance and the incentive TAT); 1-3 = that handholding milestone only.
+/// </summary>
+public sealed record TatStatusRule(string Certification, string StatusCode, int Days, int Milestone = 0);
 
 /// <summary>A named rule "from → to in N days" (dbo.TatRelations); Certification null = every level.</summary>
 public sealed record TatRelation(int Id, string Name, string? Certification, string FromStatus, string ToStatus, int Days, bool IsActive = true, int SortOrder = 0);
@@ -12,7 +15,7 @@ public sealed record TatRelation(int Id, string Name, string? Certification, str
 /// <summary>A portal's TAT rules, as the Admin set them (Administration → TAT).</summary>
 public sealed class TatRules
 {
-    private readonly Dictionary<(string Level, string Status), int> _days;
+    private readonly Dictionary<(string Level, string Status, int Milestone), int> _days;
 
     public static readonly TatRules None = new([], []);
 
@@ -21,7 +24,7 @@ public sealed class TatRules
         _days = new(LevelStatusComparer.Instance);
         foreach (var r in statusDays)
             if (r.Days > 0 && !string.IsNullOrWhiteSpace(r.Certification) && !string.IsNullOrWhiteSpace(r.StatusCode))
-                _days[(r.Certification.Trim(), r.StatusCode.Trim())] = r.Days;
+                _days[(r.Certification.Trim(), r.StatusCode.Trim(), Math.Max(0, r.Milestone))] = r.Days;
         Relations = relations.OrderBy(r => r.SortOrder).ThenBy(r => r.Id).ToList();
     }
 
@@ -29,28 +32,37 @@ public sealed class TatRules
 
     public bool IsEmpty => _days.Count == 0 && Relations.Count == 0;
 
-    /// <summary>The days of a status at a level; null = no TAT.</summary>
-    public int? DaysFor(string? level, string? status) =>
-        level is not null && status is not null && _days.TryGetValue((level.Trim(), status.Trim()), out var d) ? d : null;
+    /// <summary>
+    /// The days of a status at a level; null = no TAT. 0167: for a handholding milestone (1-3) its own days first, then the days
+    /// for every milestone (Milestone 0, shown as Milestone 1 in Administration → TAT).
+    /// </summary>
+    public int? DaysFor(string? level, string? status, int milestone = 0)
+    {
+        if (level is null || status is null) return null;
+        var (l, s) = (level.Trim(), status.Trim());
+        if (milestone > 0 && _days.TryGetValue((l, s, milestone), out var own)) return own;
+        return _days.TryGetValue((l, s, 0), out var d) ? d : null;
+    }
 
     /// <summary>The active relations that apply to a level (its own and those for every level), in the Admin's order.</summary>
     public IEnumerable<TatRelation> RelationsFor(string? level) =>
         Relations.Where(r => r.IsActive && (r.Certification is null || string.Equals(r.Certification, level?.Trim(), StringComparison.OrdinalIgnoreCase)));
 
-    private sealed class LevelStatusComparer : IEqualityComparer<(string Level, string Status)>
+    private sealed class LevelStatusComparer : IEqualityComparer<(string Level, string Status, int Milestone)>
     {
         public static readonly LevelStatusComparer Instance = new();
-        public bool Equals((string Level, string Status) x, (string Level, string Status) y) =>
-            string.Equals(x.Level, y.Level, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Status, y.Status, StringComparison.OrdinalIgnoreCase);
-        public int GetHashCode((string Level, string Status) k) =>
-            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(k.Level), StringComparer.OrdinalIgnoreCase.GetHashCode(k.Status));
+        public bool Equals((string Level, string Status, int Milestone) x, (string Level, string Status, int Milestone) y) =>
+            string.Equals(x.Level, y.Level, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Status, y.Status, StringComparison.OrdinalIgnoreCase) &&
+            x.Milestone == y.Milestone;
+        public int GetHashCode((string Level, string Status, int Milestone) k) =>
+            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(k.Level), StringComparer.OrdinalIgnoreCase.GetHashCode(k.Status), k.Milestone);
     }
 }
 
 /// <summary>
 /// One case as the evaluator sees it: its level, current status and since when, the date it reached each point of the
-/// catalog (<see cref="TatCatalog"/>), the statuses it has passed without a recorded date, and whether it has ended
-/// (certified, completed, rejected).
+/// catalog (<see cref="TatCatalog"/>), the statuses it has passed without a recorded date, whether it has ended
+/// (certified, completed, rejected), and its handholding milestone (1-3, its NcCount; 0 elsewhere), whose own days count first.
 /// </summary>
 public sealed record TatCase(
     string Level,
@@ -58,7 +70,8 @@ public sealed record TatCase(
     DateTime? StatusDate,
     IReadOnlyDictionary<string, DateTime> Reached,
     IReadOnlyCollection<string>? Passed = null,
-    bool Ended = false);
+    bool Ended = false,
+    int Milestone = 0);
 
 /// <summary>
 /// One evaluated rule: the status rule of the current status (Kind "status") or a relation running (Kind "relation"), its
@@ -109,7 +122,7 @@ public static class TatEvaluator
         if (rules.IsEmpty || c.Ended) return TatResult.Empty;
 
         TatItem? current = null;
-        if (c.StatusDate is { } since && rules.DaysFor(c.Level, c.Status) is { } days)
+        if (c.StatusDate is { } since && rules.DaysFor(c.Level, c.Status, c.Milestone) is { } days)
         {
             var due = since.AddDays(days);
             current = new TatItem("status", "", c.Status, null, days, since, due, (now - due).TotalHours);
@@ -140,7 +153,10 @@ public static class TatEvaluator
     /// assessment was scheduled (ScheduledOn), else the site NC (14). Statuses before the current one (not a rejection) are
     /// passed. The case has ended at a final point (certified, completed, rejected) or once one is reached.
     /// </summary>
-    public static TatCase BuildCase(PortalSystem system, string level, int status, DateTime? statusDate, IReadOnlyDictionary<string, DateTime?> sources)
+    /// <param name="milestone">Handholding (Consultancy): the case's milestone (its NcCount; 1-3), whose own days count first
+    /// (0167). Ignored on the other portals.</param>
+    public static TatCase BuildCase(PortalSystem system, string level, int status, DateTime? statusDate, IReadOnlyDictionary<string, DateTime?> sources,
+        int? milestone = null)
     {
         var catalog = TatCatalog.For(system);
         DateTime? Source(string key) => sources.TryGetValue(key, out var d) ? d : null;
@@ -161,8 +177,15 @@ public static class TatEvaluator
         if (current is not null && statusDate is { } since && !reached.ContainsKey(code)) reached[code] = since;
         var passed = current is null ? [] : catalog.Where(p => p.IsStatus && !p.Final && p.Order < current.Order).Select(p => p.Code).ToList();
         var ended = (current?.Final ?? false) || catalog.Any(p => p.Final && p.Code != code && reached.ContainsKey(p.Code) && p.Sources.Count > 0);
-        return new TatCase(level, code, statusDate, reached, passed, ended);
+        return new TatCase(level, code, statusDate, reached, passed, ended, MilestoneOf(system, milestone));
     }
+
+    /// <summary>
+    /// The handholding milestone (1-3; NcCount 0 counts as 1, as Monitoring's track) whose own days count for a case; 0 (the days
+    /// for every milestone) on the other portals or when the milestone is not given.
+    /// </summary>
+    public static int MilestoneOf(PortalSystem system, int? milestone) =>
+        system == PortalSystem.Consultancy && milestone is { } m ? Math.Clamp(m, 1, 3) : 0;
 
     /// <summary>The delay chip of a lateness (hours past the due date); null = no TAT.</summary>
     public static string? Bucket(double? lateHours) => lateHours switch
