@@ -184,7 +184,7 @@ public static class PartialRejection
                     (archived, details) = await RejectAsync(db, log, completion, SystemUser, zedId, level,
                         $"Rejected by the system at the {stage} assessment: the partial rejection was not reviewed within {DaysOfLevel(level)} days.", ct);
                 }
-                var mailed = await completion.SendRejectionAsync(zedId, level, details, ct);
+                var mailed = await completion.SendRejectionAsync(zedId, level, details, ct, bySystem: true);
                 log.LogInformation("{ZedId} {Certification} rejected: partial rejection not reviewed in {Days} days (archived {Archived}, mailed {Mailed})",
                     zedId, level, DaysOfLevel(level), archived, mailed);
             }

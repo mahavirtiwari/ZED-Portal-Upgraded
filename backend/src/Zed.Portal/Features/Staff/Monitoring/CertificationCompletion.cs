@@ -167,7 +167,8 @@ public sealed class CertificationCompletion(
         }
     }
 
-    public async Task<bool> SendRejectionAsync(string zedId, string certification, IDictionary<string, object?>? row, CancellationToken ct)
+    /// <param name="bySystem">2026-12-15: the system's rejection of a partial rejection not reviewed in time, under its own Email Templates entry.</param>
+    public async Task<bool> SendRejectionAsync(string zedId, string certification, IDictionary<string, object?>? row, CancellationToken ct, bool bySystem = false)
     {
         try
         {
@@ -182,7 +183,7 @@ public sealed class CertificationCompletion(
             var reportUrl = AssessmentInput.IsId(rejected) && rejected.Contains('_')
                 ? MsmeReportUrl(portal.Value, host, ReportKind, certification, "record=" + Uri.EscapeDataString(rejected))
                 : null;
-            var html = await templates.RenderAsync<StaffMonitoringRejectionEmail>(new Dictionary<string, object?>
+            var html = await templates.RenderAsync<StaffMonitoringRejectionEmail>(EmailTemplateVariants.Rejection(bySystem), new Dictionary<string, object?>
             {
                 [nameof(StaffMonitoringRejectionEmail.ReportAttached)] = false,
                 [nameof(StaffMonitoringRejectionEmail.ReportUrl)] = reportUrl,

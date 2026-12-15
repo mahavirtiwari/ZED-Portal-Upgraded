@@ -16,6 +16,14 @@ public static class EmailTemplateVariants
     /// <summary>PasswordChangedEmail to an MSME (the staff one keeps the class name).</summary>
     public const string PasswordChangedMsme = nameof(PasswordChangedEmail) + ".Msme";
 
+    /// <summary>
+    /// 2026-12-15 (the user: "the auto rejection email editable in admin login"): StaffMonitoringRejectionEmail when the system
+    /// rejects a partial rejection the agency did not review in time (the agency's own Reject keeps the class name).
+    /// </summary>
+    public const string RejectionBySystem = nameof(StaffMonitoringRejectionEmail) + ".System";
+
+    public static string Rejection(bool bySystem) => bySystem ? RejectionBySystem : nameof(StaffMonitoringRejectionEmail);
+
     /// <summary>The key of a login-details mail: a reset first, then a sub-user, else a new login.</summary>
     public static string LoginDetails(bool reset, bool subUser) =>
         reset ? LoginDetailsReset : subUser ? LoginDetailsSubUser : nameof(StaffLoginDetailsEmail);

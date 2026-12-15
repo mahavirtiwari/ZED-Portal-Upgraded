@@ -514,6 +514,10 @@ public sealed class MonitoringReviewTests : IDisposable
         // Partially rejected 16 calendar days ago: due on the default 15 days.
         _host.Sql.Queries[PartialRejection.DueSql] = _ =>
             [new { Id = 0L, ZedId = Zed + " ", Certification = "Silver", CertificationStatus = (int?)17, CertificationStatusDate = (DateTime?)new DateTime(2027, 3, 4, 23, 0, 0) }];
+        // 2026-12-15 (the user: "the auto rejection email editable in admin login"): its own Email Templates entry.
+        _host.Sql.Queries["SELECT TemplateKey, Enabled, Subject, BodyHtml, UpdatedBy, UpdatedOn FROM dbo.V4EmailTemplates"] = _ =>
+            [new { TemplateKey = global::Zed.Portal.Templates.EmailTemplateVariants.RejectionBySystem, Enabled = true, Subject = (string?)null,
+                BodyHtml = (string?)"<p>Not reviewed in time: {{ZedId}}</p>{{StandardBody}}", UpdatedBy = (string?)"ADMIN1", UpdatedOn = (DateTime?)DateTime.Now }];
         await SweepAsync(now);
 
         var all = _host.Sql.Calls.Select(c => c.Name).ToList();
@@ -526,6 +530,7 @@ public sealed class MonitoringReviewTests : IDisposable
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("unit@x.test", mail.To);
         Assert.Contains($"/msme/report/assessment/Silver?record={Zed}_D_45", mail.HtmlBody);
+        Assert.Contains($"Not reviewed in time: {Zed}", mail.HtmlBody);
     }
 
     [Fact]

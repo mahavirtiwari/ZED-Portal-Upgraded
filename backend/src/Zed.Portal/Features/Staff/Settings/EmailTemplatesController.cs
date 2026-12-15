@@ -38,7 +38,7 @@ public sealed partial class EmailTemplatesController(
             "SP_JOB_TO_SEND_APPLY_FOR_SURVEILLANCE_MAIL_REM1", "SP_JOB_TO_SEND_APPLY_FOR_SURVEILLANCE_MAIL_REM2",
             "SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_RECERTIFICATION", "SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_SUSPENSION",
             "SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_WITHDRAW", "SP_SEND_MAIL_AUTO_ALLOT_AGENCY", "SP_SEND_MAIL_AUTO_ALLOT_AGENCY_ROUND_ROBIN",
-            "SP_SEND_MAIL_AUTO_REJECT_NC_FROM_PARTIAL_REJECTION", "SP_SEND_MAIL_STATUS_COUNTS_AGENCY",
+            "SP_SEND_MAIL_STATUS_COUNTS_AGENCY",   // 2026-12-15: SP_SEND_MAIL_AUTO_REJECT_NC_FROM_PARTIAL_REJECTION left out: the portal sends that mail (StaffMonitoringRejectionEmail.System)
             "SP_V4_LEVEL_SURVEILLANCE_SCHEDULE",
         ],
         [PortalSystem.Consultancy] =
@@ -181,6 +181,7 @@ public sealed partial class EmailTemplatesController(
     private static readonly IReadOnlyDictionary<string, string> DisplayNames = new Dictionary<string, string>
     {
         ["StaffBronzeAssessmentEmail"] = "Agency level allocation (a level enabled or disabled)",
+        ["StaffMonitoringRejectionEmail"] = "Rejection confirmed by the agency (to the unit)",
         ["ConsultancyNoEligibleCoEmail"] = "Handholding milestone 1: no eligible Consultant Organisation (to the ZED team)",
         ["MsmeSchemeSubmittedEmail"] = "Scheme: application submitted (to the unit)",
         ["MsmeSchemeCorrectionEmail"] = "Scheme: correction needed (to the unit)",
@@ -228,6 +229,9 @@ public sealed partial class EmailTemplatesController(
         (Templates.EmailTemplateVariants.LoginDetailsReset, "Login details: new password or link sent again", typeof(Templates.StaffLoginDetailsEmail), null),
         (Templates.EmailTemplateVariants.LoginDetailsSubUser, "Login details: sub-user", typeof(Templates.StaffLoginDetailsEmail), null),
         (Templates.EmailTemplateVariants.PasswordChangedMsme, "Password changed: MSME", typeof(Templates.PasswordChangedEmail), MainOnly),
+        // 2026-12-15 (the user): the rejection the system sends when the agency did not review a partial rejection in time (main only).
+        (Templates.EmailTemplateVariants.RejectionBySystem, "Rejection by the system: partial rejection not reviewed in time (to the unit)",
+            typeof(Templates.StaffMonitoringRejectionEmail), MainOnly),
     ];
 
     /// <summary>
