@@ -180,14 +180,14 @@ describe('AssessmentResultsPage agency filter', () => {
     fixture.detectChanges();
   }
 
-  async function create(system: PortalSystem, roleId = 7) {
+  async function create(system: PortalSystem, roleId = 7, kind: 'completed' | 'rejected' = 'completed') {
     await TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: ASSESSMENT_SYSTEM, useValue: system }],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(AuthService).setUser({ userId: 'MADMIN', userName: 'M', roleId, role: roleId === 2 ? 'Agency' : 'MasterAdmin', subRoles: ['DV', 'SV'] });
     const fixture = TestBed.createComponent(AssessmentResultsPage);
-    fixture.componentRef.setInput('kind', 'completed');
+    fixture.componentRef.setInput('kind', kind);
     await settle(fixture);
     for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: 'https://legacy.example.test' });
     return fixture;
@@ -239,5 +239,21 @@ describe('AssessmentResultsPage agency filter', () => {
     http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush({ ...counts, agencies: null });
     await settle(fixture);
     expect((fixture.nativeElement as HTMLElement).querySelector('#resAgency')).toBeNull();
+  });
+
+  // 2026-12-15 (the user: "Remove the highlighted section"): the agency's Rejected has one count only, so no card; the master
+  // admin's three (rejected, waiting to be re-allotted, re-allotted) still show.
+  it('Rejected: no lone count card for an agency, the three cards when there are more', async () => {
+    const fixture = await create('main', 2, 'rejected');
+    http.expectOne((r) => r.url === '/api/staff/assessment/rejected').flush(empty);
+    const c = http.expectOne((r) => r.url === '/api/staff/assessment/rejected/counts');
+    c.flush({ ...counts, agencies: null });
+    await settle(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('zed-list-counts')).toBeNull();
+
+    (fixture.componentInstance as unknown as { countsRes: { set(v: unknown): void } }).countsRes.set({ ...counts, waitingReallot: 2, reallotted: 1 });
+    await settle(fixture);
+    expect(el.querySelector('zed-list-counts')).not.toBeNull();
   });
 });

@@ -76,8 +76,9 @@ const EXPORT_LIMIT = 10_000;
           <zed-dash-icon name="download" [size]="16" />{{ exporting() ? ('Exporting…' | t: 'staff.assessmentResults.exportingButton') : ('Export' | t: 'staff.assessmentResults.exportButton') }}</button>
       }
     </zed-page-head>
-    <!-- 2026-12-15 (the user: "Remove highlighted part"): no lone "Completed" card on Consultancy Completed (the pager has the total). -->
-    @if (!(consultancy && completed())) { <zed-list-counts [counts]="counts()" [subRows]="assessorView()" /> }
+    <!-- 2026-12-15 (the user: "Remove highlighted part" / "Remove the highlighted section"): no lone count card (Consultancy
+         Completed, the agency's Rejected, ...): the pager already has the total. Two or more cards still show. -->
+    @if (counts().length > 1) { <zed-list-counts [counts]="counts()" [subRows]="assessorView()" /> }
 
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
@@ -381,8 +382,10 @@ const EXPORT_LIMIT = 10_000;
   `,
   styles: `
     .rs-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 12px 14px; margin-bottom: 14px; }
-    .rs-filters .filter { flex: 0 1 200px; min-width: 0; }
-    .rs-filters .filter.wide { flex: 1 1 420px; max-width: 430px; }
+    /* 2026-12-15 (the user: "adjust the vacant spacing"): the filters stretch to fill each row, so the search box sits beside the
+       drop-downs instead of leaving an empty gap on the right and wrapping alone. */
+    .rs-filters .filter { flex: 1 1 170px; min-width: 0; }
+    .rs-filters .filter.wide { flex: 2 1 340px; }
     .rs-filters .form-label { font-size: 11.5px; font-weight: 600; color: #6f8487; margin-bottom: 4px; }
     /* 2026-11-21 (Assessment Agency UI audit, item 8): wide enough for the whole placeholder ("…or unit n" was cut). */
     .rs-filters .filter.rs-find { flex: 1 1 380px; min-width: 260px; max-width: 460px; position: relative; }
