@@ -102,6 +102,20 @@ public sealed class MsmeRegistrationService(
         return null;
     }
 
+    /// <summary>
+    /// 2026-12-15 (the user: "Email ID already registered as Assessor." came only at I/WE PLEDGE, "It should be visible when we are
+    /// entering the email ID of the contact person"): the e-mail part of SP_MSME_VALIDATE_UDYAM_DETAILS alone (an assessor's,
+    /// consultant's or trainee's e-mail, or one used by 5 units), the refusal to show at the e-mail box, or null.
+    /// </summary>
+    public async Task<string?> CheckEmailAsync(string email, CancellationToken ct)
+    {
+        var sets = await db.QueryProcMultipleAsync("SP_MSME_VALIDATE_UDYAM_DETAILS", new
+        {
+            UdyogAadharNo = (string?)null, PlantIdNo = (string?)null, TwoDigitActivity = (string?)null, IpAddress = (string?)null, EmailId = email,
+        }, ct);
+        return sets.Count > 2 && sets[2].FirstOrDefault() is { } limit && limit.Text("EmailCountStatus") == "1" ? limit.Text("ErrorMessage") : null;
+    }
+
     /// <summary>Set on a plant of the shown Udyam record when it is registered already: its ZED ID, partly hidden.</summary>
     public const string PlantRegisteredKey = "V4RegisteredZedId";
     /// <summary>2026-11-19: set on a plant whose unit name is blank or a placeholder (<see cref="UnitNameRule"/>): the reason.</summary>

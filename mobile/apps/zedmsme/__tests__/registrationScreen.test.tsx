@@ -172,6 +172,38 @@ describe('Registration (legacy look, immediate messages)', () => {
     expect(server.last('Msme/SendPledgeEmailOtp')!.json).toEqual({ email: 'pledge@acme.test', otpDigits: 6 });
   });
 
+  it("refuses an assessor's e-mail at the e-mail box, before any OTP (2026-12-15)", async () => {
+    const REFUSED = 'Email ID already registered as Assessor.';
+    const server = new FakeServer(req =>
+      req.url.endsWith('Msme/LookupUdyam')
+        ? LOOKUP
+        : req.url.endsWith('Msme/CheckPledgeEmail') || req.url.endsWith('Msme/SendPledgeEmailOtp')
+          ? (req.json as { email: string }).email === 'assessor@qci.test'
+            ? { status: '0', errorMessage: REFUSED }
+            : { status: '1' }
+          : { status: '1' },
+    );
+    const r = await toContactDialog(server);
+    type(r, 'contact-name', 'R Sharma');
+    type(r, 'contact-designation', 'Director');
+    type(r, 'contact-mobile', '9876543210');
+    type(r, 'email', 'assessor@qci.test');
+    await act(async () => handler(r, 'email', 'onBlur').props.onBlur());
+    expect(server.last('Msme/CheckPledgeEmail')!.json).toEqual({ email: 'assessor@qci.test' });
+    expect(texts(r)).toContain(REFUSED);
+    type(r, 'email-again', 'assessor@qci.test');
+    await press(r, 'email-proceed');
+    expect(server.last('Msme/SendPledgeEmailOtp')).toBeUndefined();
+    expect(byTestId(r, 'email-dialog')).toHaveLength(1);
+
+    // Another e-mail clears it and goes on to the OTP.
+    type(r, 'email', 'pledge@acme.test');
+    expect(texts(r)).not.toContain(REFUSED);
+    type(r, 'email-again', 'pledge@acme.test');
+    await press(r, 'email-proceed');
+    expect(server.last('Msme/SendPledgeEmailOtp')!.json).toEqual({ email: 'pledge@acme.test', otpDigits: 6 });
+  });
+
   it('shows the contact person on the summary and sends it with FinalSubmit', async () => {
     const server = new FakeServer(req => (req.url.endsWith('Msme/LookupUdyam') ? LOOKUP : { status: '1' }));
     const r = await toContactDialog(server);

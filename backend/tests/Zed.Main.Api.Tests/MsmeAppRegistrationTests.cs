@@ -353,6 +353,26 @@ public sealed partial class MsmeAppRegistrationTests : IDisposable
     }
 
     [Fact]
+    public async Task An_assessors_email_is_refused_at_the_contact_box_and_gets_no_otp()
+    {
+        // 2026-12-15 (the user: the refusal came only at I/WE PLEDGE): the box is checked when left, and the OTP is not sent.
+        const string assessor = "assessor@qci.test";
+        _host.Sql.Procs["SP_MSME_VALIDATE_UDYAM_DETAILS"] = c => FakeSql.Sets([], [new { TwoDigitActivity = "24", SectorType = "Manufacturing" }],
+            [FakeSql.Arg(c, "EmailId") == assessor
+                ? new { EmailCountStatus = "1", ErrorMessage = "Email ID already registered as Assessor." }
+                : new { EmailCountStatus = "0", ErrorMessage = "" }]);
+        var app = _host.CreateClient();
+        Assert.Equal("1", (await Answer(await Post(app, "ValidateCaptcha", new { token = "t" }))).Status);
+
+        Assert.Equal(("0", "Email ID already registered as Assessor."), await Answer(await Post(app, "CheckPledgeEmail", new { email = assessor })));
+        Assert.Equal("1", (await Answer(await Post(app, "CheckPledgeEmail", new { email = Pledge }))).Status);
+        Assert.Equal(("0", "Invalid email."), await Answer(await Post(app, "CheckPledgeEmail", new { email = "not an address" })));
+
+        Assert.Equal(("0", "Email ID already registered as Assessor."), await Answer(await Post(app, "SendPledgeEmailOtp", new { email = assessor })));
+        Assert.DoesNotContain(_host.Email.Sent, m => m.To == assessor);
+    }
+
+    [Fact]
     public async Task Activities_sharing_an_ActivityDetail_Id_register_the_one_the_user_chose()
     {
         // Udyam gave both activities the same ActivityDetail_Id; only "10" (food products) is in Masters -> Sectors.

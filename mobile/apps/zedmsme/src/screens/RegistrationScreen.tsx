@@ -181,16 +181,29 @@ export function RegistrationScreen() {
     else ui.showAlert(errorOf(r), 'Error');
   };
 
-  const sendOtp = async (address: string, person: Contact) => {
+  /** The refusal (shown at the e-mail box of the dialog when it is open), or undefined when the OTP went. */
+  const sendOtp = async (address: string, person: Contact): Promise<string | undefined> => {
     const r = await run(() => app.api.sendPledgeEmailOtp(address));
-    if (!r) return;
+    if (!r) return undefined;
     if (r.status === '1') {
       setEmail(address);
       setContact(person);
       setConfirmed(false);
       setDialog('otp');
-    } else {
-      ui.showAlert(errorOf(r), 'Error');
+      return undefined;
+    }
+    if (dialog === 'email') return errorOf(r);
+    ui.showAlert(errorOf(r), 'Error');
+    return undefined;
+  };
+
+  /** 2026-12-15 (the user): the e-mail checked when its box is left; a refusal stays at the box. No answer: nothing shown. */
+  const checkEmail = async (address: string): Promise<string | undefined> => {
+    try {
+      const r = await app.api.checkPledgeEmail(address);
+      return r.status === '1' ? undefined : errorOf(r);
+    } catch {
+      return undefined;
     }
   };
 
@@ -363,7 +376,7 @@ export function RegistrationScreen() {
         </ScrollView>
         {footer}
       </View>
-      {dialog === 'email' ? <EmailDialog initial={email} initialContact={contact} onClose={() => setDialog(null)} onProceed={sendOtp} /> : null}
+      {dialog === 'email' ? <EmailDialog initial={email} initialContact={contact} onClose={() => setDialog(null)} onProceed={sendOtp} onCheck={checkEmail} /> : null}
       {dialog === 'otp' ? (
         <OtpDialog email={email} onClose={() => setDialog(null)} onSubmit={verifyOtp} onResend={() => (setDialog(null), sendOtp(email, contact))} />
       ) : null}
@@ -700,11 +713,14 @@ function EmailDialog({
   initialContact,
   onClose,
   onProceed,
+  onCheck,
 }: {
   initial: string;
   initialContact: Contact;
   onClose: () => void;
-  onProceed: (email: string, contact: Contact) => void;
+  /** Resolves with the server's refusal, shown at the e-mail box. */
+  onProceed: (email: string, contact: Contact) => Promise<string | undefined> | void;
+  onCheck?: (email: string) => Promise<string | undefined>;
 }) {
   const note = useAppText('app.msme.registration.emailNote');
   const title = useRegText('app.msme.registration.contact.title', 'Contact person details');
@@ -723,6 +739,14 @@ function EmailDialog({
   const [again, setAgain] = useState(initial);
   const [touched, setTouched] = useState({ name: false, designation: false, mobile: false, email: false, again: false });
   const [submitError, setSubmitError] = useState<string | undefined>();
+  // 2026-12-15: the server's refusal of the e-mail (assessor's, consultant's, …), for the address it was given for.
+  const [refused, setRefused] = useState<{ email: string; message: string } | null>(null);
+  const refusal = refused && refused.email.toLowerCase() === email.trim().toLowerCase() ? refused.message : undefined;
+  const checkEmail = async (address: string) => {
+    if (!onCheck || !isValidEmail(address)) return;
+    const message = await onCheck(address);
+    setRefused(message ? { email: address, message } : null);
+  };
   const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
   const proceed = () => {
     setTouched({ name: true, designation: true, mobile: true, email: true, again: true });
@@ -733,15 +757,18 @@ function EmailDialog({
     const a = email.trim();
     if (!isValidEmail(a)) return setSubmitError(EMAIL_ERROR);
     if (a.toLowerCase() !== again.trim().toLowerCase()) return setSubmitError(EMAIL_MISMATCH);
+    if (refusal) return;
     setSubmitError(undefined);
-    onProceed(a, person);
+    Promise.resolve(onProceed(a, person)).then(message => {
+      if (message) setRefused({ email: a, message });
+    });
   };
   const nameMessage = touched.name && !clean(name) ? nameRequired : undefined;
   const designationMessage = touched.designation && !clean(designation) ? designationRequired : undefined;
   const mobileMessage = mobileStartError
     ? MOBILE_START_ERROR
     : mobileError(mobile, touched.mobile) ?? (touched.mobile && mobile === '' ? MOBILE_ERROR : undefined);
-  const emailMessage = emailError(email, touched.email) ?? (submitError === EMAIL_ERROR ? EMAIL_ERROR : undefined);
+  const emailMessage = emailError(email, touched.email) ?? (submitError === EMAIL_ERROR ? EMAIL_ERROR : undefined) ?? refusal;
   const againMessage =
     confirmEmailError(email, again, touched.again) ?? (submitError === EMAIL_MISMATCH && !emailMessage ? EMAIL_MISMATCH : undefined);
   return (
@@ -785,7 +812,10 @@ function EmailDialog({
       <RegInput
         value={email}
         onChangeText={t => (setEmail(t), setSubmitError(undefined))}
-        onBlur={() => setTouched(s => ({ ...s, email: true }))}
+        onBlur={() => {
+          setTouched(s => ({ ...s, email: true }));
+          void checkEmail(email.trim());
+        }}
         keyboardType="email-address"
         error={emailMessage}
         testID="email"

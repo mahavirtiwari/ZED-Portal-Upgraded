@@ -183,6 +183,8 @@ public sealed class MsmeAppRegistrationController(
     {
         if (!await CaptchaPassedAsync(ct)) return Fail(CaptchaFirst);
         if (Email(email) is not { } address) return Fail("Invalid email.");
+        // 2026-12-15: as the web's OTP step, an e-mail the registration would refuse gets no OTP (it was refused only at the pledge).
+        if (await registration.CheckEmailAsync(address, ct) is { } refused) return Fail(refused);
 
         // Under the address's lock, as VerifyPledgeEmailOtp: the send count and the reset of the failures are not raced.
         using var gate = await store.LockAsync(address, ct);
@@ -210,6 +212,19 @@ public sealed class MsmeAppRegistrationController(
         await store.SaveAsync(address, state, ct);
         Audit("OTP sent", address);
         return Success();
+    }
+
+    /// <summary>
+    /// 2026-12-15 (the user): the contact person's e-mail checked as it is typed (when the box is left), so the refusal shows at
+    /// the box and the dialog does not go on. The same check as <see cref="SendPledgeEmailOtp"/> and the final registration.
+    /// </summary>
+    [HttpPost("/Msme/CheckPledgeEmail")]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public async Task<IActionResult> CheckPledgeEmail(string? email, CancellationToken ct)
+    {
+        if (!await CaptchaPassedAsync(ct)) return Fail(CaptchaFirst);
+        if (Email(email) is not { } address) return Fail("Invalid email.");
+        return await registration.CheckEmailAsync(address, ct) is { } refused ? Fail(refused) : Success();
     }
 
     /// <summary>MsmeController.VerifyPledgeEmailOtp: the OTP of the last mail, once, within 10 minutes, 5 attempts.</summary>

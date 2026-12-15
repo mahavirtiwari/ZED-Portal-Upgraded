@@ -536,6 +536,11 @@ export class MsmeApi {
     return this.http.postJson<BaseServiceResponse>(this.portalMsme + 'SendPledgeEmailOtp', { email, otpDigits: 6 });
   }
 
+  /** 2026-12-15: the contact person's e-mail checked when its box is left (an assessor's e-mail is refused there, not at the pledge). */
+  checkPledgeEmail(email: string) {
+    return this.http.postJson<BaseServiceResponse>(this.portalMsme + 'CheckPledgeEmail', { email });
+  }
+
   verifyPledgeEmailOtp(email: string, otp: string) {
     return this.http.postJson<BaseServiceResponse>(this.portalMsme + 'VerifyPledgeEmailOtp', { email, otp });
   }
