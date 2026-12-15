@@ -34,7 +34,7 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
  * locked once submitted;</li>
  * <li>filters (level, month or a date range), headline cards, its purchase orders per level (read-only: PO, date, cases,
  * used and in progress, balance, use bar, Open / N left / Stopped), a row per level with the Cases pop-up;</li>
- * <li>the months (the current one and the 12 before): cases, amount excl. GST, GST, total, the invoice's status, Upload
+ * <li>the months (2026-12-15: of one financial year, April to March or to the current month): cases, amount excl. GST, GST, total, the invoice's status, Upload
  * Invoice / Upload Again after Returned, View, and Export Excel of the month's cases; Export All for the filtered period.</li>
  * </ul>
  */
@@ -66,6 +66,15 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
     .mi-wrap { overflow-wrap: anywhere; }
     .mi-nowrap { white-space: nowrap; }
     .mi-showall { border: 0; padding: 0; background: none; font-size: 12.5px; font-weight: 700; color: #1f5c61; }
+    .mi-mhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 0; }
+    .mi-mhead h2 { padding: 0; margin-right: auto; }
+    .mi-fy { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+    .mi-fy button, .mi-chip { border: 1px solid #c9d6d7; background: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 13px; color: #16353a; }
+    .mi-fy button.on, .mi-chip.on { background: #1f3f43; color: #fff; border-color: #1f3f43; }
+    .mi-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+    .mi-chip { border-radius: 999px; display: inline-flex; gap: 6px; align-items: center; }
+    .mi-chip b { background: #eef2f2; color: #16353a; border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+    .mi-chip.on b { background: rgba(255, 255, 255, .2); color: #fff; }
     .mi-gate { margin: 0; padding: 10px 16px; font-size: 13px; color: #9a5f06; background: #fdf6e9; border-bottom: 1px solid #f1e2c4; }
   `,
 })
@@ -147,6 +156,50 @@ export class MyInvoicesPage {
   protected readonly rows = computed<ExpenditureRow[]>(() => this.summary()?.rows ?? []);
   protected readonly months = computed<MyMonth[]>(() => this.data()?.months ?? []);
 
+  /**
+   * 2026-12-15 (approved design "Monthly invoices: built for many records"): a financial year at a time (it listed the last 13
+   * months, so an older month with cases and no invoice could not be reached), and status chips over its months.
+   */
+  protected readonly fy = signal<number | null>(null);
+  protected readonly years = computed(() => this.data()?.years ?? []);
+  protected readonly monthChip = signal<MonthChip>('');
+  protected readonly monthChips = computed(() => {
+    const all = this.months();
+    const labels: Record<string, string> = {
+      all: t('staff.myInvoices.months.chip.all', 'All months'),
+      upload: t('staff.myInvoices.months.chip.upload', 'To upload'),
+      returned: t('staff.myInvoices.months.chip.returned', 'Returned'),
+      review: t('staff.myInvoices.months.chip.review', 'Under review'),
+      approved: t('staff.myInvoices.months.chip.approved', 'Approved'),
+      none: t('staff.myInvoices.months.chip.none', 'No cases'),
+    };
+    return MONTH_CHIPS.map((key) => ({ key, label: labels[key || 'all'], count: key ? all.filter((m) => monthChipOf(m) === key).length : all.length }));
+  });
+  protected readonly shownMonths = computed(() => (this.monthChip() ? this.months().filter((m) => monthChipOf(m) === this.monthChip()) : this.months()));
+  /** "April to December 2026 · the current month shows its figures; it is invoiced once it ends". */
+  protected readonly yearNote = computed(() => {
+    const m = this.months();
+    if (!m.length) return '';
+    const first = m[m.length - 1].label;
+    const last = m[0].label;
+    return m[0].ended
+      ? t('staff.myInvoices.months.yearNote', '{first} to {last}', { first, last })
+      : t('staff.myInvoices.months.yearNoteCurrent', '{first} to {last} · the current month is invoiced once it ends', { first, last });
+  });
+
+  protected isFy(code: string): boolean {
+    return Number(code) === this.data()?.fy;
+  }
+
+  protected setFy(code: string): void {
+    const fy = Number(code) || null;
+    if (fy === (this.fy() ?? this.data()?.fy ?? null)) return;
+    this.fy.set(fy);
+    this.monthChip.set('');
+    this.month.set('');
+    void this.load();
+  }
+
   constructor() {
     void this.load();
   }
@@ -159,7 +212,7 @@ export class MyInvoicesPage {
     this.loading.set(true);
     this.error.set('');
     try {
-      const my = await firstValueFrom(this.api.my());
+      const my = await firstValueFrom(this.api.my(this.fy()));
       this.data.set(my);
       const [summary, po] = await Promise.all([firstValueFrom(this.api.summary(this.filter())), firstValueFrom(this.api.po(my.partyId))]);
       this.summary.set(summary);
@@ -349,6 +402,21 @@ export class MyInvoicesPage {
     }
   }
 
+  /** 2026-12-15: the chosen financial year: its months and every case counted in them. */
+  protected async exportYear(): Promise<void> {
+    const m = this.months();
+    if (!m.length) return;
+    const from = monthRange(m[m.length - 1].month)[0];
+    const to = monthRange(m[0].month)[1];
+    const fy = this.years().find((y) => Number(y.code) === this.data()?.fy)?.name ?? '';
+    try {
+      const cases = await firstValueFrom(this.api.cases({ partyId: this.partyId(), from, to }));
+      await this.excel.xlsx(`expenditure-${this.partyId()}-${fy.replace(/\s+/g, '-') || from.slice(0, 4)}`, [this.monthsSheet(m), this.casesSheet(cases)]);
+    } catch (e) {
+      this.toast.error(t('staff.myInvoices.toast.exportFailed', 'Export failed'), apiErrorMessage(e));
+    }
+  }
+
   /** The filtered period: every case, the levels' figures, the POs and the months. */
   protected async exportAll(): Promise<void> {
     const consultant = this.consultant();
@@ -401,6 +469,17 @@ export class MyInvoicesPage {
       ? t('staff.myInvoices.upload.portalCase', 'Portal: {count} case, {total} incl. GST', { count: m.cases, total })
       : t('staff.myInvoices.upload.portalCases', 'Portal: {count} cases, {total} incl. GST', { count: m.cases, total });
   }
+}
+
+export type MonthChip = '' | 'upload' | 'returned' | 'review' | 'approved' | 'none';
+
+const MONTH_CHIPS: MonthChip[] = ['', 'upload', 'returned', 'review', 'approved', 'none'];
+
+/** The chip of a month: to upload (ended, cases, no invoice), returned, under review, approved, no cases; the current month none. */
+export function monthChipOf(m: MyMonth): MonthChip | null {
+  if (m.invoice) return m.invoice.status === 'Returned' ? 'returned' : m.invoice.status === 'Approved' ? 'approved' : 'review';
+  if (!m.cases) return 'none';
+  return m.ended ? 'upload' : null;
 }
 
 /** "2026-10" → ["2026-10-01", "2026-10-31"]. */

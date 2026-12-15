@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12881,
+  "count": 12948,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -59712,7 +59712,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59724,7 +59724,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59736,7 +59736,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59748,7 +59748,19 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.export.invoice.difference",
+      "standard": "Difference (₹)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59760,7 +59772,19 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.export.invoice.id",
+      "standard": "ID",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59772,7 +59796,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59784,7 +59808,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59796,7 +59820,19 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.export.invoice.remarks",
+      "standard": "Remarks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59808,7 +59844,19 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.export.invoice.waiting",
+      "standard": "Days waiting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -59932,15 +59980,237 @@
       ]
     },
     {
-      "key": "staff.expenditure.invoices.column.amount",
-      "standard": "Amount (incl. GST)",
+      "key": "staff.expenditure.history.approvedPlain",
+      "standard": "Approved {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/expenditure/invoice-timeline.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.history.approvedText",
+      "standard": "Approved {date}: {remarks}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "date",
+        "remarks"
+      ],
+      "files": [
+        "staff/expenditure/invoice-timeline.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.history.aria",
+      "standard": "Invoice history",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-timeline.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.history.returnedPlain",
+      "standard": "Returned {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/expenditure/invoice-timeline.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.history.returnedText",
+      "standard": "Returned {date}: {remarks}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "date",
+        "remarks"
+      ],
+      "files": [
+        "staff/expenditure/invoice-timeline.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.history.title",
+      "standard": "History",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-timeline.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.history.uploaded",
+      "standard": "Uploaded {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/expenditure/invoice-timeline.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.history.uploadedAgain",
+      "standard": "Uploaded again {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/expenditure/invoice-timeline.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.allAgencies",
+      "standard": "All agencies ({count})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.allMonths",
+      "standard": "All months",
       "kind": "label",
       "portal": "staff",
       "page": "expenditure",
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.allOrganisations",
+      "standard": "All organisations ({count})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.chip.all",
+      "standard": "All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.chip.approved",
+      "standard": "Approved",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.chip.differs",
+      "standard": "Amount differs",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.chip.returned",
+      "standard": "Returned",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.chip.toReview",
+      "standard": "To review",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.chipsAria",
+      "standard": "Invoice status",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.clearAll",
+      "standard": "Clear all",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -59952,7 +60222,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -59964,7 +60234,19 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.column.invoiceAmount",
+      "standard": "Invoice amount",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -59976,7 +60258,19 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.column.portalTotal",
+      "standard": "Portal total",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -59988,21 +60282,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
-      ]
-    },
-    {
-      "key": "staff.expenditure.invoices.dateText",
-      "standard": "{date} · PDF",
-      "kind": "note",
-      "portal": "staff",
-      "page": "expenditure",
-      "pageName": "Expenditure",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -60014,7 +60294,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -60026,7 +60306,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -60040,7 +60320,219 @@
         "state"
       ],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.exportButton",
+      "standard": "Export Excel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.figure.approved",
+      "standard": "Approved this financial year",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.figure.approvedIn",
+      "standard": "Approved in {fy}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "fy"
+      ],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.figure.missing",
+      "standard": "Months ended with no invoice",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.figure.oldestDay",
+      "standard": "(oldest 1 day)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.figure.oldestDays",
+      "standard": "(oldest {days} days)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.figure.returned",
+      "standard": "Returned, waiting for the agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.figure.returnedOrganisation",
+      "standard": "Returned, waiting for the organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.figure.toReview",
+      "standard": "To review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.fyLabel",
+      "standard": "Financial year",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.lessThanPortal",
+      "standard": "{amount} less than portal",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.loading",
+      "standard": "Loading…",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.monthLabel",
+      "standard": "Month",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.moreThanPortal",
+      "standard": "{amount} more than portal",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.noMatch",
+      "standard": "No invoice matches these filters.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.pdfLink",
+      "standard": "PDF",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.resubmitted",
+      "standard": "Uploaded again after return",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -60052,7 +60544,169 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.sameAsPortal",
+      "standard": "Same as portal",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.searchLabel",
+      "standard": "Search",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.searchPlaceholder",
+      "standard": "Invoice no., name or ID",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.showing",
+      "standard": "Showing {from}–{to} of {total}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "from",
+        "to",
+        "total"
+      ],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.sort.amount",
+      "standard": "Invoice amount, highest first",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.sort.newest",
+      "standard": "Month, newest first",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.sort.oldest",
+      "standard": "Month, oldest first",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.sort.review",
+      "standard": "To review first, oldest",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.sortLabel",
+      "standard": "Sort",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.status.approved",
+      "standard": "Approved",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.status.returned",
+      "standard": "Returned",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.html"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.status.toReviewDay",
+      "standard": "To review · 1 day",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.invoices.status.toReviewDays",
+      "standard": "To review · {days} days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -60064,7 +60718,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -60076,7 +60730,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.html"
+        "staff/expenditure/invoice-list.html"
       ]
     },
     {
@@ -61892,6 +62546,18 @@
       ]
     },
     {
+      "key": "staff.expenditure.review.consultancy.remarksError",
+      "standard": "Please enter the remarks: they tell the consultant organisation what to correct.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/invoice-review.ts"
+      ]
+    },
+    {
       "key": "staff.expenditure.review.differsText",
       "standard": "differs by {amount}",
       "kind": "text",
@@ -62197,6 +62863,7 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
+        "staff/expenditure/invoice-list.ts",
         "staff/expenditure/invoice-review.ts"
       ]
     },
@@ -62700,7 +63367,8 @@
       "pageName": "Expenditure",
       "placeholders": [],
       "files": [
-        "staff/expenditure/expenditure.ts"
+        "staff/expenditure/expenditure.ts",
+        "staff/expenditure/invoice-list.ts"
       ]
     },
     {
@@ -107585,6 +108253,102 @@
       ]
     },
     {
+      "key": "staff.myInvoices.months.chip.all",
+      "standard": "All months",
+      "kind": "label",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.chip.approved",
+      "standard": "Approved",
+      "kind": "label",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.chip.none",
+      "standard": "No cases",
+      "kind": "note",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.chip.returned",
+      "standard": "Returned",
+      "kind": "label",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.chip.review",
+      "standard": "Under review",
+      "kind": "label",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.chip.upload",
+      "standard": "To upload",
+      "kind": "label",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.chipEmpty",
+      "standard": "No month with this status in the year.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.chipsAria",
+      "standard": "Month status",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
       "key": "staff.myInvoices.months.column.amount",
       "standard": "Amount (excl. GST)",
       "kind": "label",
@@ -107681,9 +108445,59 @@
       ]
     },
     {
+      "key": "staff.myInvoices.months.erpPending",
+      "standard": "pending",
+      "kind": "note",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.erpText",
+      "standard": "ERP: {state}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [
+        "state"
+      ],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
       "key": "staff.myInvoices.months.exportButton",
       "standard": "Export Excel",
       "kind": "button",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.exportYearButton",
+      "standard": "Export year",
+      "kind": "button",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.fyAria",
+      "standard": "Financial year",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "myInvoices",
       "pageName": "My invoices",
@@ -107803,6 +108617,36 @@
       "placeholders": [],
       "files": [
         "staff/expenditure/my-invoices.html"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.yearNote",
+      "standard": "{first} to {last}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [
+        "first",
+        "last"
+      ],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.months.yearNoteCurrent",
+      "standard": "{first} to {last} · the current month is invoiced once it ends",
+      "kind": "text",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [
+        "first",
+        "last"
+      ],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
       ]
     },
     {

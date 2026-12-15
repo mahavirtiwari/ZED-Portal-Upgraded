@@ -603,7 +603,9 @@ public sealed partial class PurchaseOrdersController(
 
     // ------------------------------------------------------------------ helpers
 
-    private ObjectResult Forbidden() => this.Problem(title: "Only the master admin who created this agency can change its purchase orders.", statusCode: 403);
+    /// <summary>2026-12-15: "consultant organisation" on Consultancy (it said "this agency" there too).</summary>
+    private ObjectResult Forbidden() =>
+        this.Problem(title: $"Only the master admin who created this {ExpenditureInvoiceMails.PartyWord(host)} can change its purchase orders.", statusCode: 403);
 
     private async Task<ExpenditureParty?> PartyAsync(string? partyId, CancellationToken ct) => await ExpenditureParties.FindAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), partyId, ct);
 

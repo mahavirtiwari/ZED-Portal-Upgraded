@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
+using Zed.Core.Email;
 using Zed.Core.Http;
 using Zed.Core.Security;
 using Zed.Portal.Features.CertLevels;
@@ -26,8 +27,11 @@ namespace Zed.Portal.Features.Staff.Expenditure;
 [Route("api/staff/expenditure")]
 [StaffRoles(UserRole.Admin, UserRole.MasterAdmin, UserRole.Agency)]
 public sealed class ExpenditureController(
-    ISqlExecutor db, PortalHost host, IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger<ExpenditureController> log) : StaffApiController
+    ISqlExecutor db, PortalHost host, IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger<ExpenditureController> log,
+    IHtmlTemplateRenderer templates, IEmailSender email) : StaffApiController
 {
+    private ExpenditureInvoiceMails.Context Mails => new(db, templates, email, host, portal.Value.PublicBaseUrl, log);
+
     public sealed record Option(string Code, string Name);
 
     /// <param name="Invoiced">The payable of the cases whose month has a submitted or approved invoice.</param>
@@ -190,6 +194,122 @@ public sealed class ExpenditureController(
             .Select(r => ExpenditureInvoices.ToView(r, parties[r.PartyId!.Trim()].Name, parties[r.PartyId!.Trim()].CanManage)).ToList();
     }
 
+    // ------------------------------------------------------------------ 2026-12-15: the monthly invoices built for many records
+
+    public const int InvoicePageSize = 25;
+    public const string Differs = "Differs";
+
+    /// <param name="WaitDays">A submitted invoice: the days it has waited for its review.</param>
+    /// <param name="Resubmitted">Submitted again after it was returned.</param>
+    public sealed record InvoiceListRow(ExpenditureInvoices.View Invoice, int? WaitDays, bool Resubmitted);
+
+    /// <param name="ToReview">Every submitted invoice (any year), <paramref name="OldestDays"/> the longest wait.</param>
+    /// <param name="Returned">Every returned invoice waiting for the agency (any year).</param>
+    /// <param name="ApprovedAmount">The invoice amounts approved for the months of the financial year.</param>
+    /// <param name="MonthsWithoutInvoice">Ended months of the financial year with counted cases and no invoice (per agency and month).</param>
+    public sealed record InvoiceFigures(int ToReview, int? OldestDays, int Returned, decimal ApprovedAmount, int MonthsWithoutInvoice);
+
+    /// <param name="Differs">The invoice amount is not the portal's total.</param>
+    public sealed record InvoiceCounts(int All, int ToReview, int Returned, int Approved, int Differs);
+
+    public sealed record InvoicePage(IReadOnlyList<InvoiceListRow> Rows, int Total, int Page, int PageSize, InvoiceCounts Counts, InvoiceFigures Figures,
+        IReadOnlyList<Option> Parties, IReadOnlyList<Option> Years, int Fy);
+
+    /// <summary>
+    /// 2026-12-15 (approved design "Monthly invoices: built for many records"): the invoices of one financial year, filtered and paged
+    /// on the server: the search (invoice number, agency name or ID), the agency, the month, the status (or "Differs": the invoice amount
+    /// is not the portal's total) and the sort ("review": to review first, the longest waiting at the top; "newest"; "oldest"; "amount").
+    /// The chips' counts follow every filter but the status; the figures are the scope's (and the agency's when one is chosen).
+    /// </summary>
+    [HttpGet("invoices/list")]
+    [StaffRoles(UserRole.Admin, UserRole.MasterAdmin)]
+    public async Task<ActionResult<InvoicePage>> InvoiceList(string? partyId, string? status, string? q, int? fy, string? month, string? sort, int? page,
+        int? pageSize, CancellationToken ct)
+    {
+        var parties = (await ExpenditureParties.ForAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), ct)).ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+        var party = string.IsNullOrWhiteSpace(partyId) ? null : partyId.Trim();
+        if (party is not null && !parties.ContainsKey(party)) return NotFound();
+        if (status is not (null or "" or ExpenditureInvoices.Submitted or ExpenditureInvoices.Approved or ExpenditureInvoices.Returned or Differs))
+            return this.Problem400("Invalid filter.");
+        if (sort is not (null or "" or "review" or "newest" or "oldest" or "amount")) return this.Problem400("Invalid filter.");
+        var currentFy = Expenditure.FyOf(Expenditure.Today);
+        var year = fy ?? currentFy;
+        if (year < 2000 || year > currentFy) return this.Problem400("Please choose a financial year.");
+        var from = Expenditure.FyStart(year);
+        DateTime? onlyMonth = null;
+        if (!string.IsNullOrWhiteSpace(month))
+        {
+            if (!DateTime.TryParseExact(month.Trim(), "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var m) || m < from || m >= from.AddYears(1))
+                return this.Problem400("Please choose a month of the financial year.");
+            onlyMonth = m;
+        }
+        var size = Math.Clamp(pageSize ?? InvoicePageSize, 5, 100);
+
+        List<ExpenditureInvoices.Row> period, open;
+        DateTime? first;
+        try
+        {
+            var args = new { PartyId = party, From = from, To = from.AddYears(1) };
+            period = [.. await db.QuerySqlAsync<ExpenditureInvoices.Row>(ExpenditureInvoices.PeriodSql, args, ct)];
+            open = [.. await db.QuerySqlAsync<ExpenditureInvoices.Row>(ExpenditureInvoices.OpenSql, args, ct)];
+            first = (await db.QuerySqlAsync<DateTime?>(ExpenditureInvoices.FirstSql, new { PartyId = (string?)null }, ct)).FirstOrDefault();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Invoices not read (is migration 0098 applied?)");
+            period = [];
+            open = [];
+            first = null;
+        }
+        bool Visible(ExpenditureInvoices.Row r) => r.PartyId is not null && parties.ContainsKey(r.PartyId.Trim());
+        period = period.Where(Visible).ToList();
+        open = open.Where(Visible).ToList();
+
+        // The figures.
+        var waits = open.Select(ExpenditureInvoices.WaitDays).Where(d => d is not null).ToList();
+        var counted = await ExpenditureQueries.PartyMonthsAsync(db, host, party, from, from.AddYears(1), log, ct);
+        var current = new DateTime(Expenditure.Today.Year, Expenditure.Today.Month, 1);
+        var missing = counted.Where(c => c.PartyId is not null && parties.ContainsKey(c.PartyId) && c.Month >= from && c.Month < from.AddYears(1)
+                && c.Month < current && c.Cases > 0)
+            .Select(c => (Party: c.PartyId!.ToUpperInvariant(), c.Month)).Distinct()
+            .Count(k => !period.Any(r => Expenditure.Same(r.PartyId, k.Party) && r.InvoiceMonth.Year == k.Month.Year && r.InvoiceMonth.Month == k.Month.Month));
+        var figures = new InvoiceFigures(open.Count(r => r.Status == ExpenditureInvoices.Submitted), waits.Count == 0 ? null : waits.Max(),
+            open.Count(r => r.Status == ExpenditureInvoices.Returned), period.Where(r => r.Status == ExpenditureInvoices.Approved).Sum(r => r.InvoiceAmount), missing);
+
+        // Every filter but the status: the chips' counts.
+        var text = q?.Trim();
+        var matching = period.Where(r =>
+            (onlyMonth is null || (r.InvoiceMonth.Year == onlyMonth.Value.Year && r.InvoiceMonth.Month == onlyMonth.Value.Month)) &&
+            (string.IsNullOrEmpty(text) || (r.InvoiceNo ?? "").Contains(text, StringComparison.OrdinalIgnoreCase)
+             || r.PartyId!.Trim().Contains(text, StringComparison.OrdinalIgnoreCase)
+             || parties[r.PartyId!.Trim()].Name.Contains(text, StringComparison.OrdinalIgnoreCase))).ToList();
+        static bool Differ(ExpenditureInvoices.Row r) => r.InvoiceAmount != r.PortalTotal;
+        var counts = new InvoiceCounts(matching.Count, matching.Count(r => r.Status == ExpenditureInvoices.Submitted),
+            matching.Count(r => r.Status == ExpenditureInvoices.Returned), matching.Count(r => r.Status == ExpenditureInvoices.Approved), matching.Count(Differ));
+        var rows = string.IsNullOrEmpty(status) ? matching : status == Differs ? matching.Where(Differ).ToList() : matching.Where(r => r.Status == status).ToList();
+        IEnumerable<ExpenditureInvoices.Row> sorted = (sort ?? "") switch
+        {
+            "newest" => rows.OrderByDescending(r => r.InvoiceMonth).ThenBy(r => parties[r.PartyId!.Trim()].Name),
+            "oldest" => rows.OrderBy(r => r.InvoiceMonth).ThenBy(r => parties[r.PartyId!.Trim()].Name),
+            "amount" => rows.OrderByDescending(r => r.InvoiceAmount).ThenByDescending(r => r.InvoiceMonth),
+            // To review first (the longest waiting at the top), then returned, then the rest by month, newest first.
+            _ => rows.OrderBy(r => r.Status == ExpenditureInvoices.Submitted ? 0 : r.Status == ExpenditureInvoices.Returned ? 1 : 2)
+                .ThenBy(r => r.Status == ExpenditureInvoices.Submitted ? r.SubmittedOn ?? DateTime.MaxValue : DateTime.MaxValue)
+                .ThenByDescending(r => r.InvoiceMonth).ThenBy(r => parties[r.PartyId!.Trim()].Name),
+        };
+        var last = Math.Max(1, (int)Math.Ceiling(rows.Count / (double)size));
+        var pageNo = Math.Clamp(page ?? 1, 1, last);
+        var shown = sorted.Skip((pageNo - 1) * size).Take(size).Select(r =>
+        {
+            var p = parties[r.PartyId!.Trim()];
+            return new InvoiceListRow(ExpenditureInvoices.ToView(r, p.Name, p.CanManage), ExpenditureInvoices.WaitDays(r), ExpenditureInvoices.Resubmitted(r));
+        }).ToList();
+        var firstFy = Math.Min(currentFy, first is { } f ? Expenditure.FyOf(f) : currentFy);
+        var years = Enumerable.Range(firstFy, currentFy - firstFy + 1).Reverse().Select(y => new Option(y.ToString(CultureInfo.InvariantCulture), Expenditure.FyLabel(y))).ToList();
+        return new InvoicePage(shown, rows.Count, pageNo, size, counts, figures,
+            parties.Values.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => new Option(p.Id, p.Name)).ToList(), years, year);
+    }
+
     /// <summary>One invoice for the review pop-up: the portal's figures now and per rate ("41 cases × ₹ 3,000 from 01-11-2026").</summary>
     [HttpGet("invoices/{id:int}")]
     public async Task<ActionResult<InvoiceDetail>> Invoice(int id, CancellationToken ct)
@@ -218,15 +338,20 @@ public sealed class ExpenditureController(
         if (remarks.Length > ExpenditureInvoices.MaxRemarks) return this.Problem400($"Remarks can be up to {ExpenditureInvoices.MaxRemarks} characters.");
         await ExpenditureSweep.RunAsync(db, host, log, ct, force: true);
         var f = await LiveAsync(party.Id, row.InvoiceMonth, ct);
+        var note = remarks.Length == 0 ? null : remarks;
         var changed = await db.ExecuteSqlAsync(ExpenditureInvoices.ApproveSql, new
         {
-            Id = id, Remarks = remarks.Length == 0 ? null : remarks, By = ActorId, ByName = ActorName,
+            Id = id, Remarks = note, By = ActorId, ByName = ActorName,
             f.Completed, f.Rejected, f.Surveillance, f.Milestones, f.Amount, Gst = f.Gst, f.Total,
+            // 2026-12-15 (migration 0170): the approval is a step of the invoice's history (it overwrote the return's remarks).
+            Log = ExpenditureInvoices.LogWith(row, new ExpenditureInvoices.ReviewStep(ExpenditureInvoices.Approved, DateTime.UtcNow, ActorName,
+                Amount: row.InvoiceAmount, Remarks: note)),
         }, ct);
         if (changed == 0) return this.Problem400(AlreadyReviewed);
         // TODO(ERP): the approved invoice now waits with ErpExport = 'Pending' (see ExpenditureInvoices).
         log.LogInformation("{Actor} approved invoice {Id} of {Party} ({Total})", ActorId, id, party.Id, f.Total);
-        return new MessageResponse($"Invoice {row.InvoiceNo} approved.");
+        var mailed = await ExpenditureInvoiceMails.ReviewedAsync(Mails, party, row, true, note, row.InvoiceAmount, f.Cases, ct);
+        return new MessageResponse($"Invoice {row.InvoiceNo} approved.{(mailed ? $" The {ExpenditureInvoiceMails.PartyWord(host)} has been mailed." : "")}");
     }
 
     [HttpPost("invoices/{id:int}/return")]
@@ -237,12 +362,17 @@ public sealed class ExpenditureController(
         if (row is null || party is null) return NotFound();
         if (!party.CanManage) return Forbidden();
         var remarks = req.Remarks?.Trim() ?? "";
-        if (remarks.Length == 0) return this.Problem400("Please enter the remarks: they tell the agency what to correct.");
+        if (remarks.Length == 0) return this.Problem400($"Please enter the remarks: they tell the {ExpenditureInvoiceMails.PartyWord(host)} what to correct.");
         if (remarks.Length > ExpenditureInvoices.MaxRemarks) return this.Problem400($"Remarks can be up to {ExpenditureInvoices.MaxRemarks} characters.");
-        var changed = await db.ExecuteSqlAsync(ExpenditureInvoices.ReturnSql, new { Id = id, Remarks = remarks, By = ActorId, ByName = ActorName }, ct);
+        var changed = await db.ExecuteSqlAsync(ExpenditureInvoices.ReturnSql, new
+        {
+            Id = id, Remarks = remarks, By = ActorId, ByName = ActorName,
+            Log = ExpenditureInvoices.LogWith(row, new ExpenditureInvoices.ReviewStep(ExpenditureInvoices.Returned, DateTime.UtcNow, ActorName, Remarks: remarks)),
+        }, ct);
         if (changed == 0) return this.Problem400(AlreadyReviewed);
         log.LogInformation("{Actor} returned invoice {Id} of {Party}", ActorId, id, party.Id);
-        return new MessageResponse($"Invoice {row.InvoiceNo} returned.");
+        var mailed = await ExpenditureInvoiceMails.ReviewedAsync(Mails, party, row, false, remarks, row.InvoiceAmount, 0, ct);
+        return new MessageResponse($"Invoice {row.InvoiceNo} returned.{(mailed ? $" The {ExpenditureInvoiceMails.PartyWord(host)} has been mailed." : "")}");
     }
 
     /// <summary>
@@ -287,7 +417,9 @@ public sealed class ExpenditureController(
 
     private const string AlreadyReviewed = "This invoice has already been reviewed. Please reload the page.";
 
-    private ObjectResult Forbidden() => this.Problem(title: "Only the master admin who created this agency can review its invoices.", statusCode: 403);
+    /// <summary>2026-12-15: "consultant organisation" on Consultancy (it said "this agency" there too).</summary>
+    private ObjectResult Forbidden() =>
+        this.Problem(title: $"Only the master admin who created this {ExpenditureInvoiceMails.PartyWord(host)} can review its invoices.", statusCode: 403);
 
     /// <summary>The invoice and its party, when the signed-in user may see it (the agency: only its own).</summary>
     private async Task<(ExpenditureInvoices.Row? Row, ExpenditureParty? Party)> InvoiceAsync(int id, CancellationToken ct)

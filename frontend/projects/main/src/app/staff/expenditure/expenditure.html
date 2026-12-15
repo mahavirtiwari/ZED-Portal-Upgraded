@@ -106,7 +106,7 @@
           <th>{{ 'Invoice' | t: 'staff.expenditure.early.column.invoice' }}</th>
         </tr></thead>
         <tbody>
-          @for (c of early(); track c.zedId + c.level) {
+          @for (c of earlyView.page(); track c.zedId + c.level) {
             <tr>
               <td>{{ c.partyName }}</td>
               <td class="cell-lines"><strong>{{ c.zedId }}</strong><span>{{ c.unitName }}</span></td>
@@ -119,44 +119,19 @@
         </tbody>
       </table>
     </div>
+    <!-- 2026-12-15 (approved design "Monthly invoices: built for many records"): the same paging when the list is long. -->
+    @if (early().length > 10) { <zed-pager [pager]="earlyView" /> }
   </div>
 }
 
-<div class="zed-card xp-card">
-  <h2>{{ 'Monthly invoices' | t: 'staff.expenditure.invoices.title' }}</h2>
-  <div class="table-responsive">
-    <table class="table table-zed xp-table">
-      <thead><tr><th>{{ word() }}</th><th>{{ 'Month' | t: 'staff.expenditure.invoices.column.month' }}</th><th>{{ 'Invoice' | t: 'staff.expenditure.invoices.column.invoice' }}</th><th class="num">{{ 'Cases' | t: 'staff.expenditure.invoices.column.cases' }}</th><th class="num">{{ 'Amount (incl. GST)' | t: 'staff.expenditure.invoices.column.amount' }}</th><th>{{ 'Status' | t: 'staff.expenditure.invoices.column.status' }}</th><th></th></tr></thead>
-      <tbody>
-        @for (i of invoices(); track i.id) {
-          <tr>
-            <td>{{ i.partyName }}</td>
-            <td>{{ i.monthLabel }}</td>
-            <td>{{ i.invoiceNo }}<small>{{ '{date} · PDF' | t: 'staff.expenditure.invoices.dateText' : { date: date(i.invoiceDate) } }}</small></td>
-            <td class="num">{{ i.portalCases }}</td>
-            <td class="num">{{ money(i.invoiceAmount) }}</td>
-            <td><span class="status-badge" [class]="tone(i.status)">{{ i.status }}</span>
-              @if (i.status === 'Approved') { <small>{{ 'ERP: {state}' | t: 'staff.expenditure.invoices.erpText' : { state: i.erpExport ? i.erpExport.toLowerCase() : ('pending' | t: 'staff.expenditure.invoices.erpPending') } }}</small> }
-              @else if (i.status === 'Returned' && i.remarks) { <small>{{ i.remarks }}</small> }</td>
-            <td class="num">
-              <button type="button" [class]="i.canReview ? 'btn btn-outline-primary btn-sm' : 'btn btn-default btn-sm'" (click)="reviewing.set(i.id)">
-                {{ i.canReview ? ('Review' | t: 'staff.expenditure.invoices.reviewButton') : ('View' | t: 'staff.expenditure.invoices.viewButton') }}</button>
-            </td>
-          </tr>
-        } @empty {
-          <tr><td colspan="7" style="padding: 0"><div class="no-data">{{ 'No invoice uploaded yet.' | t: 'staff.expenditure.invoices.empty' }}</div></td></tr>
-        }
-      </tbody>
-    </table>
-  </div>
-</div>
+<!-- 2026-12-15 (approved design "Monthly invoices: built for many records"): filtered and paged on the server; one list per view. -->
+@for (v of [view()]; track v) {
+  <zed-invoice-list [portal]="portal()" [word]="word()" [consultant]="consultant()" (changed)="load()" />
+}
 
 @if (casesOf(); as c) {
   <zed-expenditure-cases [filter]="c.filter" [portal]="portal()" [title]="casesTitle(c.row)" [subtitle]="c.row.partyId"
                          (closed)="casesOf.set(null)" />
-}
-@if (reviewing(); as id) {
-  <zed-invoice-review [invoiceId]="id" [portal]="portal()" (closed)="reviewed($event)" />
 }
 @if (loading()) {
   <div class="loadingdiv" role="status" aria-live="polite"><div class="spinner-border text-light"></div><span class="visually-hidden">{{ 'Loading…' | t: 'staff.expenditure.loadingText' }}</span></div>

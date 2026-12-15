@@ -89,6 +89,9 @@ public sealed partial class EmailTemplatesController(
     /// <summary>2026-12-03 (approved MIS module): the MIS mails in their own group, as the incentive mails.</summary>
     public const string Mis = "MIS";
 
+    /// <summary>2026-12-15 (invoice flow fixes): the monthly invoice mails (submitted, returned, approved) in their own group.</summary>
+    public const string Expenditure = "Expenditure";
+
     private static readonly PortalSystem[] MainOnly = [PortalSystem.Main];
 
     /// <summary>
@@ -168,6 +171,10 @@ public sealed partial class EmailTemplatesController(
         ["FeedbackFormRequestEmail"] = MainOnly,
         // 2026-12-05 (daily overdue mail): each portal sends its own module's digest (its own copy here); the incentive one from main.
         ["StaffSchemeTatOverdueEmail"] = MainOnly,
+        // 2026-12-15 (invoice flow fixes): the agencies' invoices on main, the consultant organisations' on Consultancy.
+        ["ExpenditureInvoiceSubmittedEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
+        ["ExpenditureInvoiceReturnedEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
+        ["ExpenditureInvoiceApprovedEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
     };
 
     /// <summary>Names clearer than the class names (2026-11-08).</summary>
@@ -207,6 +214,9 @@ public sealed partial class EmailTemplatesController(
         // 2026-12-14 (the user: follow-ups on quality observations): a template per step, sent by every portal (agency or consultant organisation).
         ["StaffQualityObservationEmail"] = "Quality observation raised (to the agency or consultant organisation)",
         ["StaffQualityObservationFollowUpEmail"] = "Quality observation follow-up (to the agency or consultant organisation)",
+        ["ExpenditureInvoiceSubmittedEmail"] = "Monthly invoice uploaded (to the master admin who manages the agency or consultant organisation)",
+        ["ExpenditureInvoiceReturnedEmail"] = "Monthly invoice returned (to the agency or consultant organisation)",
+        ["ExpenditureInvoiceApprovedEmail"] = "Monthly invoice approved (to the agency or consultant organisation)",
     };
 
     /// <summary>
@@ -411,6 +421,7 @@ public sealed partial class EmailTemplatesController(
 
     private static string GroupOf(string name) =>
         IsFeedback(name) ? Feedback
+        : name.StartsWith("Expenditure", StringComparison.Ordinal) ? Expenditure
         : IsIncentive(name) ? Incentives
         : name.StartsWith("Consultancy", StringComparison.Ordinal) ? "Handholding (consultancy)"
         : name.StartsWith("Surveillance", StringComparison.Ordinal) ? "Surveillance"

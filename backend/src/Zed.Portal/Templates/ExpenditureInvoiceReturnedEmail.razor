@@ -1,0 +1,21 @@
+@* 2026-12-15 (the user approved the invoice flow fixes): to the agency (main) or consultant organisation (Consultancy) when the
+   master admin returns its monthly invoice, with the remarks: it corrects the invoice and uploads it again. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @PartyName,</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Your invoice <b>@InvoiceNo</b> for <b>@Month</b> has been returned by the ZED team with these remarks:</p>
+    <blockquote style="font-size: 13px; white-space: pre-line; margin: 12px 0; padding: 8px 12px; border: 1px solid #f0d9a8; background: #fdf8ef;">@Remarks</blockquote>
+    <p style="font-size: 13px; margin-bottom: 0;">Please correct it and upload it again on the portal: <a href="@ExpenditureUrl">Expenditure → Monthly invoices</a>.</p>
+    <p style="font-size: 13px; margin-bottom: 0px;">Regards,</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string PartyName { get; set; } = "";
+    /// <summary>"agency" (main) or "consultant organisation" (Consultancy).</summary>
+    [Parameter] public string PartyWord { get; set; } = "agency";
+    [Parameter, EditorRequired] public string Month { get; set; } = "";
+    [Parameter] public string InvoiceNo { get; set; } = "";
+    [Parameter] public string Remarks { get; set; } = "";
+    [Parameter, EditorRequired] public string ExpenditureUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

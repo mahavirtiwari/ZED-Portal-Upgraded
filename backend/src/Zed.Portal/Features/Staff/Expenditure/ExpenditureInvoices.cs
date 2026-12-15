@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
+using Zed.Core.Email;
 using Zed.Core.Http;
 using Zed.Core.Security;
 using Zed.Portal.Features.Staff.Masters;
@@ -58,15 +59,79 @@ public static partial class ExpenditureInvoices
         public string? ReviewedByName { get; init; }
         public DateTime? ReviewedOn { get; init; }
         public string? ErpExport { get; init; }
+        /// <summary>2026-12-15 (migration 0170): every upload and review, a JSON array of <see cref="ReviewStep"/>; NULL before 0170.</summary>
+        public string? ReviewLog { get; init; }
     }
+
+    // ------------------------------------------------------------------ 2026-12-15: the invoice's history (migration 0170)
+
+    public const string StepUploaded = "Uploaded";
+
+    /// <summary>One step of an invoice: "Uploaded" (number and amount), "Returned" (remarks) or "Approved".</summary>
+    public sealed record ReviewStep(string Step, DateTime On, string? By, string? InvoiceNo = null, decimal? Amount = null, string? Remarks = null);
+
+    private static readonly System.Text.Json.JsonSerializerOptions LogJson = new(System.Text.Json.JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    /// <summary>
+    /// The invoice's steps, oldest first: its log, or for an invoice uploaded before migration 0170 its upload and last review read
+    /// from the row (the remarks of a return approved later were overwritten then).
+    /// </summary>
+    public static IReadOnlyList<ReviewStep> History(Row r)
+    {
+        if (!string.IsNullOrWhiteSpace(r.ReviewLog))
+        {
+            try
+            {
+                if (System.Text.Json.JsonSerializer.Deserialize<List<ReviewStep>>(r.ReviewLog, LogJson) is { Count: > 0 } steps) return steps;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // A damaged log: the row's own dates below.
+            }
+        }
+        var list = new List<ReviewStep>();
+        if (r.SubmittedOn is { } on) list.Add(new ReviewStep(StepUploaded, on, null, r.InvoiceNo, r.InvoiceAmount));
+        if (r.Status is Returned or Approved && r.ReviewedOn is { } reviewed)
+            list.Add(new ReviewStep(r.Status, reviewed, r.ReviewedByName, Remarks: r.Remarks, Amount: r.Status == Approved ? r.InvoiceAmount : null));
+        return list;
+    }
+
+    /// <summary>The log with one more step (the row's history first, so an invoice from before 0170 keeps its upload).</summary>
+    public static string LogWith(Row? r, ReviewStep step) =>
+        System.Text.Json.JsonSerializer.Serialize((r is null ? [] : History(r)).Append(step).ToList(), LogJson);
 
     private const string Columns =
         "Id, PartyId, InvoiceMonth, InvoiceNo, InvoiceDate, InvoiceAmount, FilePath, PortalCompleted, PortalRejected, PortalSurveillance, " +
-        "PortalMilestones, PortalAmount, GstPercent, PortalTotal, Status, Remarks, SubmittedOn, ReviewedByName, ReviewedOn, ErpExport";
+        "PortalMilestones, PortalAmount, GstPercent, PortalTotal, Status, Remarks, SubmittedOn, ReviewedByName, ReviewedOn, ErpExport, ReviewLog";
 
     internal const string ListSql = "SELECT TOP (1000) " + Columns + " FROM dbo.ExpenditureInvoices WHERE (@PartyId IS NULL OR PartyId = @PartyId) " +
                                     "ORDER BY InvoiceMonth DESC, Id DESC;";
     internal const string FindSql = "SELECT " + Columns + " FROM dbo.ExpenditureInvoices WHERE Id = @Id;";
+
+    /// <summary>2026-12-15: the invoices of a period (a financial year) without a cap, for the list's own filters and pages.</summary>
+    internal const string PeriodSql = "SELECT " + Columns + " FROM dbo.ExpenditureInvoices WHERE (@PartyId IS NULL OR PartyId = @PartyId) " +
+                                      "AND InvoiceMonth >= @From AND InvoiceMonth < @To;";
+
+    /// <summary>2026-12-15: every invoice waiting for someone (to review, returned), whatever its year.</summary>
+    internal const string OpenSql = "SELECT " + Columns + " FROM dbo.ExpenditureInvoices WHERE (@PartyId IS NULL OR PartyId = @PartyId) " +
+                                    "AND Status IN ('Submitted', 'Returned');";
+
+    /// <summary>2026-12-15: the month of the first invoice (the first financial year to offer).</summary>
+    internal const string FirstSql = "SELECT MIN(InvoiceMonth) FROM dbo.ExpenditureInvoices WHERE (@PartyId IS NULL OR PartyId = @PartyId);";
+
+    /// <summary>
+    /// 2026-12-15: a submitted invoice that was returned before (the return's remarks stay on the row until it is approved): "Uploaded
+    /// again after return".
+    /// </summary>
+    public static bool Resubmitted(Row r) =>
+        r.Status == Submitted && (History(r).Any(s => s.Step == Returned) || (r.ReviewLog is null && !string.IsNullOrWhiteSpace(r.Remarks)));
+
+    /// <summary>2026-12-15: the days a submitted invoice has waited for its review (Indian dates).</summary>
+    public static int? WaitDays(Row r) =>
+        r.Status == Submitted && r.SubmittedOn is { } on ? Math.Max(0, (Expenditure.Today - on.AddMinutes(330).Date).Days) : null;
 
     private const string Figures =
         "PortalCompleted = @Completed, PortalRejected = @Rejected, PortalSurveillance = @Surveillance, PortalMilestones = @Milestones, " +
@@ -74,23 +139,23 @@ public static partial class ExpenditureInvoices
 
     internal const string InsertSql =
         "INSERT INTO dbo.ExpenditureInvoices (PartyId, InvoiceMonth, InvoiceNo, InvoiceDate, InvoiceAmount, FilePath, PortalCompleted, PortalRejected, " +
-        "PortalSurveillance, PortalMilestones, PortalAmount, GstPercent, PortalTotal, Status, SubmittedBy, SubmittedOn) " +
+        "PortalSurveillance, PortalMilestones, PortalAmount, GstPercent, PortalTotal, Status, SubmittedBy, SubmittedOn, ReviewLog) " +
         "SELECT @PartyId, @Month, @InvoiceNo, @InvoiceDate, @InvoiceAmount, @FilePath, @Completed, @Rejected, @Surveillance, @Milestones, @Amount, @Gst, @Total, " +
-        "'Submitted', @By, SYSUTCDATETIME() WHERE NOT EXISTS (SELECT 1 FROM dbo.ExpenditureInvoices WHERE PartyId = @PartyId AND InvoiceMonth = @Month);";
+        "'Submitted', @By, SYSUTCDATETIME(), @Log WHERE NOT EXISTS (SELECT 1 FROM dbo.ExpenditureInvoices WHERE PartyId = @PartyId AND InvoiceMonth = @Month);";
 
     /// <summary>Uploaded again after Returned: the same row, Submitted again (the return's remarks stay until the next review).</summary>
     internal const string ResubmitSql =
         "UPDATE dbo.ExpenditureInvoices SET InvoiceNo = @InvoiceNo, InvoiceDate = @InvoiceDate, InvoiceAmount = @InvoiceAmount, FilePath = @FilePath, " +
-        Figures + ", Status = 'Submitted', SubmittedBy = @By, SubmittedOn = SYSUTCDATETIME(), ReviewedBy = NULL, ReviewedByName = NULL, ReviewedOn = NULL " +
+        Figures + ", Status = 'Submitted', SubmittedBy = @By, SubmittedOn = SYSUTCDATETIME(), ReviewedBy = NULL, ReviewedByName = NULL, ReviewedOn = NULL, ReviewLog = @Log " +
         "WHERE Id = @Id AND Status = 'Returned';";
 
     /// <summary>Approved with the month's figures as they are at approval (the cases' rates are final from then on).</summary>
     internal const string ApproveSql =
         "UPDATE dbo.ExpenditureInvoices SET Status = 'Approved', " + Figures + ", Remarks = @Remarks, ReviewedBy = @By, ReviewedByName = @ByName, ReviewedOn = SYSUTCDATETIME(), " +
-        "ErpExport = 'Pending' WHERE Id = @Id AND Status = 'Submitted';";
+        "ErpExport = 'Pending', ReviewLog = @Log WHERE Id = @Id AND Status = 'Submitted';";
 
     internal const string ReturnSql =
-        "UPDATE dbo.ExpenditureInvoices SET Status = 'Returned', Remarks = @Remarks, ReviewedBy = @By, ReviewedByName = @ByName, ReviewedOn = SYSUTCDATETIME() " +
+        "UPDATE dbo.ExpenditureInvoices SET Status = 'Returned', Remarks = @Remarks, ReviewedBy = @By, ReviewedByName = @ByName, ReviewedOn = SYSUTCDATETIME(), ReviewLog = @Log " +
         "WHERE Id = @Id AND Status = 'Submitted';";
 
     /// <summary>A month's figures as the portal works them out.</summary>
@@ -114,7 +179,7 @@ public static partial class ExpenditureInvoices
         int Id, string PartyId, string PartyName, string Month, string MonthLabel, string InvoiceNo, string InvoiceDate, decimal InvoiceAmount,
         int PortalCompleted, int PortalRejected, int PortalSurveillance, int PortalMilestones, int PortalCases, decimal PortalAmount, decimal GstPercent,
         decimal PortalTotal, decimal Difference, string Status, string? Remarks, DateTime? SubmittedOn, string? ReviewedBy, DateTime? ReviewedOn,
-        string? ErpExport, bool CanReview);
+        string? ErpExport, bool CanReview, IReadOnlyList<ReviewStep>? History = null);
 
     public static View ToView(Row r, string partyName, bool canReview) => new(
         r.Id, r.PartyId?.Trim() ?? "", partyName, r.InvoiceMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture), MonthLabel(r.InvoiceMonth),
@@ -122,7 +187,7 @@ public static partial class ExpenditureInvoices
         r.PortalCompleted, r.PortalRejected, r.PortalSurveillance, r.PortalMilestones,
         r.PortalCompleted + r.PortalRejected + r.PortalSurveillance + r.PortalMilestones, r.PortalAmount, r.GstPercent, r.PortalTotal,
         r.InvoiceAmount - r.PortalTotal, r.Status ?? "", r.Remarks, r.SubmittedOn, r.ReviewedByName, r.ReviewedOn, r.ErpExport,
-        canReview && r.Status == Submitted);
+        canReview && r.Status == Submitted, History(r));
 
     public static string MonthLabel(DateTime m) => m.ToString("MMM yyyy", CultureInfo.InvariantCulture);
 
@@ -182,10 +247,9 @@ public static partial class ExpenditureInvoices
 [Route("api/staff/expenditure/my")]
 [StaffRoles(UserRole.Agency)]
 public sealed class MyInvoicesController(
-    ISqlExecutor db, PortalHost host, IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger<MyInvoicesController> log) : StaffApiController
+    ISqlExecutor db, PortalHost host, IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger<MyInvoicesController> log,
+    IHtmlTemplateRenderer templates, IEmailSender email) : StaffApiController
 {
-    /// <summary>The months listed: the current month, the 12 before it, and every month with an invoice.</summary>
-    public const int Months = 12;
 
     /// <param name="GstAmount">The GST on <paramref name="Amount"/> (Total less Amount).</param>
     /// <param name="Ended">False for the current month: its figures are shown, its invoice is uploaded once it has ended.</param>
@@ -195,13 +259,25 @@ public sealed class MyInvoicesController(
     public sealed record MonthView(string Month, string Label, int Completed, int Rejected, int Surveillance, int Milestones, int Cases,
         decimal Amount, decimal GstPercent, decimal GstAmount, decimal Total, ExpenditureInvoices.View? Invoice, bool Ended, bool CanUpload);
 
-    public sealed record MyResponse(string PartyId, string PartyName, string Kind, ExpenditureTax.View Tax, IReadOnlyList<MonthView> Months);
+    /// <param name="Fy">2026-12-15: the financial year shown (its first year: 2026 = FY 2026-27).</param>
+    /// <param name="Years">The financial years to switch to, newest first: from the first counted case or invoice to the current one.</param>
+    public sealed record MyResponse(string PartyId, string PartyName, string Kind, ExpenditureTax.View Tax, IReadOnlyList<MonthView> Months,
+        int Fy = 0, IReadOnlyList<ExpenditureController.Option>? Years = null);
 
+    /// <summary>
+    /// The months of one financial year (2026-12-15, approved design "Monthly invoices: built for many records"; it listed the current
+    /// month and the 12 before it, so an older month with cases and no invoice could not be reached): April to the current month in
+    /// the current year, April to March in an earlier one. A month with an approved invoice shows the invoice's frozen figures (a
+    /// case counted later goes to the first month not approved, see ExpenditureSweep).
+    /// </summary>
     [HttpGet]
-    public async Task<ActionResult<MyResponse>> Get(CancellationToken ct)
+    public async Task<ActionResult<MyResponse>> Get(int? fy, CancellationToken ct)
     {
         var party = (await ExpenditureParties.ForAsync(db, CurrentUser, ct)).FirstOrDefault();
         if (party is null) return NotFound();
+        var currentFy = Expenditure.FyOf(Expenditure.Today);
+        var year = fy ?? currentFy;
+        if (year < 2000 || year > currentFy) return this.Problem400("Please choose a financial year.");
         await ExpenditureSweep.RunAsync(db, host, log, ct);
         IReadOnlyList<ExpenditureInvoices.Row> invoices;
         try { invoices = await db.QuerySqlAsync<ExpenditureInvoices.Row>(ExpenditureInvoices.ListSql, new { PartyId = party.Id }, ct); }
@@ -211,20 +287,30 @@ public sealed class MyInvoicesController(
             invoices = [];
         }
         var current = new DateTime(Expenditure.Today.Year, Expenditure.Today.Month, 1);
-        var months = Enumerable.Range(0, Months + 1).Select(i => current.AddMonths(-i))
-            .Concat(invoices.Select(i => new DateTime(i.InvoiceMonth.Year, i.InvoiceMonth.Month, 1))).Distinct().OrderByDescending(m => m).ToList();
-        var counts = await ExpenditureQueries.MonthsAsync(db, host, party.Id, months.Min(), months.Max().AddMonths(1), log, ct);
+        var start = Expenditure.FyStart(year);
+        var last = year == currentFy ? current : start.AddMonths(11);
+        var months = Enumerable.Range(0, (last.Year - start.Year) * 12 + last.Month - start.Month + 1).Select(i => last.AddMonths(-i)).ToList();
+        var counts = await ExpenditureQueries.MonthsAsync(db, host, party.Id, start, last.AddMonths(1), log, ct);
+        var firstCase = await ExpenditureQueries.FirstCountedAsync(db, host, party.Id, log, ct);
+        var firstFy = new[] { currentFy, firstCase is { } fc ? Expenditure.FyOf(fc) : currentFy }
+            .Concat(invoices.Select(i => Expenditure.FyOf(i.InvoiceMonth))).Min();
+        var years = Enumerable.Range(firstFy, currentFy - firstFy + 1).Reverse()
+            .Select(y => new ExpenditureController.Option(y.ToString(CultureInfo.InvariantCulture), Expenditure.FyLabel(y))).ToList();
         var rates = await ExpenditureRates.ListAsync(db, host, log, ct);
         var tax = await ExpenditureTax.ViewAsync(db, party.Id, log, ct);
         return new MyResponse(party.Id, party.Name, Expenditure.KindOf(host), tax, months.Select(m =>
         {
-            var f = ExpenditureInvoices.Figure(m, counts, ExpenditureQueries.GstOn(rates, Expenditure.KindOf(host), m.AddMonths(1).AddDays(-1)));
             var inv = invoices.FirstOrDefault(i => i.InvoiceMonth.Year == m.Year && i.InvoiceMonth.Month == m.Month);
+            // 2026-12-15: an approved month keeps the figures it was approved with (never live figures above them).
+            var f = inv?.Status == ExpenditureInvoices.Approved
+                ? new ExpenditureInvoices.MonthFigures(m, inv.PortalCompleted, inv.PortalRejected, inv.PortalSurveillance, inv.PortalMilestones,
+                    inv.PortalAmount, inv.GstPercent, inv.PortalTotal)
+                : ExpenditureInvoices.Figure(m, counts, ExpenditureQueries.GstOn(rates, Expenditure.KindOf(host), m.AddMonths(1).AddDays(-1)));
             var ended = m < current;
             return new MonthView(m.ToString("yyyy-MM", CultureInfo.InvariantCulture), ExpenditureInvoices.MonthLabel(m), f.Completed, f.Rejected, f.Surveillance,
                 f.Milestones, f.Cases, f.Amount, f.Gst, f.Total - f.Amount, f.Total, inv is null ? null : ExpenditureInvoices.ToView(inv, party.Name, false),
                 ended, ended && (inv is null ? f.Cases > 0 : inv.Status == ExpenditureInvoices.Returned));
-        }).ToList());
+        }).ToList(), year, years);
     }
 
     /// <summary>
@@ -315,10 +401,15 @@ public sealed class MyInvoicesController(
         {
             Id = existing?.Id ?? 0, PartyId = party.Id, Month = m, InvoiceNo = invoiceNo!.Trim(), InvoiceDate = date, InvoiceAmount = amount, FilePath = path,
             f.Completed, f.Rejected, f.Surveillance, f.Milestones, f.Amount, Gst = f.Gst, f.Total, By = ActorId,
+            // 2026-12-15 (migration 0170): each upload is a step of the invoice's history.
+            Log = ExpenditureInvoices.LogWith(existing, new ExpenditureInvoices.ReviewStep(ExpenditureInvoices.StepUploaded, DateTime.UtcNow, ActorName,
+                invoiceNo!.Trim(), amount)),
         };
         var changed = await db.ExecuteSqlAsync(existing is null ? ExpenditureInvoices.InsertSql : ExpenditureInvoices.ResubmitSql, args, ct);
         if (changed == 0) return this.Problem400("This month's invoice was submitted meanwhile. Please reload the page.");
         log.LogInformation("{Actor} submitted invoice {No} of {Party} for {Month:yyyy-MM} ({Amount})", ActorId, args.InvoiceNo, party.Id, m, amount);
+        await ExpenditureInvoiceMails.SubmittedAsync(new ExpenditureInvoiceMails.Context(db, templates, email, host, portal.Value.PublicBaseUrl, log),
+            party, m, args.InvoiceNo, date, amount, f, existing is not null, ct);
         return new MessageResponse($"Invoice for {ExpenditureInvoices.MonthLabel(m)} submitted.");
     }
 }

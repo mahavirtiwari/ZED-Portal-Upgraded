@@ -7,7 +7,7 @@ import { ADMIN_PORTAL } from '../admin-portal';
 import { STAFF_SYSTEM } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { ExpenditurePage } from './expenditure';
-import { ExpenditureSummary, Invoice, InvoiceDetail, TaxDetails, caseText, poPill, rateLineText, rupees, rupeesShort } from './expenditure.api';
+import { ExpenditureSummary, Invoice, InvoiceDetail, InvoicePage, TaxDetails, caseText, poPill, rateLineText, rupees, rupeesShort } from './expenditure.api';
 
 const summary = (kind: 'Agency' | 'Consultant' = 'Agency'): ExpenditureSummary => ({
   kind,
@@ -28,6 +28,16 @@ const invoice = (extra: Partial<Invoice> = {}): Invoice => ({
   invoiceAmount: 495600, portalCompleted: 41, portalRejected: 3, portalSurveillance: 14, portalMilestones: 0, portalCases: 58, portalAmount: 420000,
   gstPercent: 18, portalTotal: 495600, difference: 0, status: 'Submitted', remarks: null, submittedOn: null, reviewedBy: null, reviewedOn: null,
   erpExport: null, canReview: true, ...extra,
+});
+
+/** 2026-12-15: the Monthly invoices list's page (filtered and paged on the server). */
+export const invoicePage = (invoices: Invoice[] = [], extra: Partial<InvoicePage> = {}): InvoicePage => ({
+  rows: invoices.map((i) => ({ invoice: i, waitDays: i.status === 'Submitted' ? 9 : null, resubmitted: false })),
+  total: invoices.length, page: 1, pageSize: 25,
+  counts: { all: invoices.length, toReview: invoices.filter((i) => i.status === 'Submitted').length, returned: 0, approved: 0, differs: 0 },
+  figures: { toReview: 1, oldestDays: 9, returned: 0, approvedAmount: 3842600, monthsWithoutInvoice: 3 },
+  parties: [{ code: 'ZEDAA0080', name: 'Mahavir Agency' }], years: [{ code: '2026', name: 'FY 2026-27' }, { code: '2025', name: 'FY 2025-26' }], fy: 2026,
+  ...extra,
 });
 
 const gstin: TaxDetails = {
@@ -64,7 +74,7 @@ describe('ExpenditurePage', () => {
 
   function flushLoad(s = summary(), invoices: Invoice[] = [invoice()]) {
     http.expectOne((r) => r.url === '/api/staff/expenditure/summary').flush(s);
-    http.expectOne((r) => r.url === '/api/staff/expenditure/invoices').flush(invoices);
+    http.expectOne((r) => r.url === '/api/staff/expenditure/invoices/list').flush(invoicePage(invoices));
   }
 
   afterEach(() => {
@@ -114,7 +124,6 @@ describe('ExpenditurePage', () => {
     const req = http.expectOne((r) => r.url === '/api/staff/expenditure/summary');
     expect(req.request.params.get('partyId')).toBe('ZEDAA0080');
     req.flush({ ...summary(), tax: gstin });
-    http.expectOne((r) => r.url === '/api/staff/expenditure/invoices').flush([]);
     await settle();
     // 2026-11-18: the chosen agency's one-time GSTIN and PAN, read-only.
     const tax = el.querySelector('zed-tax-details')!;
@@ -141,7 +150,7 @@ describe('ExpenditurePage', () => {
     const req = http.expectOne((r) => r.url === '/api/staff/expenditure/summary');
     expect(req.request.context.get(ADMIN_PORTAL)).toBe('consultancy');
     req.flush({ ...summary('Consultant'), rows: [] });
-    http.expectOne((r) => r.url === '/api/staff/expenditure/invoices').flush([]);
+    http.expectOne((r) => r.url === '/api/staff/expenditure/invoices/list').flush(invoicePage());
     await settle();
     expect(el.textContent).toContain('Milestones counted');
   });
@@ -155,7 +164,7 @@ describe('ExpenditurePage', () => {
     await settle();
     const s = summary('Consultant');
     http.expectOne((r) => r.url === '/api/staff/expenditure/summary').flush(s);
-    http.expectOne((r) => r.url === '/api/staff/expenditure/invoices').flush([]);
+    http.expectOne((r) => r.url === '/api/staff/expenditure/invoices/list').flush(invoicePage());
     await settle();
     const first = s.rows[0];
     el.querySelector<HTMLButtonElement>(`[data-po="${first.partyId}"]`)!.click();
@@ -212,12 +221,12 @@ describe('ExpenditurePage', () => {
     await settle();
     http.expectOne({ method: 'POST', url: '/api/staff/expenditure/invoices/5/approve' }).flush({ message: 'Invoice MA/26-27/031 approved.' });
     await settle();
-    flushLoad();
+    flushLoad(summary(), [invoice({ status: 'Approved', canReview: false })]);
     await settle();
     expect(el.querySelector('zed-invoice-review')).toBeNull();
   });
 
-  it('exports the table and the invoices to Excel', async () => {
+  it('exports the table to Excel; the invoices export from their own card', async () => {
     await create(7);
     flushLoad();
     await settle();
@@ -226,7 +235,7 @@ describe('ExpenditurePage', () => {
     await settle();
     const [name, sheets] = xlsx.mock.calls[0];
     expect(name).toBe('expenditure-assessment-agencies');
-    expect(sheets.map((s) => s.name)).toEqual(['Expenditure', 'Invoices']);
+    expect(sheets.map((s) => s.name)).toEqual(['Expenditure']);
     expect(sheets[0].rows[1]).toContain('QCI/ZED/PO/2026/116');
   });
 

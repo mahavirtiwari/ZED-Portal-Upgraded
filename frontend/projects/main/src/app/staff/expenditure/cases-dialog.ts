@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, input, output, signal } from '@ang
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { AdminPortal } from '../admin-portal';
+import { PagedView, PagerComponent } from '../pager';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { ExpenditureApi, ExpenditureCase, ExpenditureFilter, caseText, rupees, shownDate } from './expenditure.api';
@@ -10,7 +11,7 @@ import { TextPipe, t } from '../../content/page-text';
 /** The "Cases" pop-up of an Expenditure row: each counted case with the date it counted and its frozen rate (Excel export). */
 @Component({
   selector: 'zed-expenditure-cases',
-  imports: [TextPipe],
+  imports: [PagerComponent, TextPipe],
   styleUrl: './exp-dialog.scss',
   template: `
     <div class="xd-back" (click)="closed.emit()"></div>
@@ -38,7 +39,7 @@ import { TextPipe, t } from '../../content/page-text';
             <table class="table table-zed">
               <thead><tr><th>{{ 'ZED ID' | t: 'staff.expenditure.cases.column.zedId' }}</th><th>{{ 'Unit' | t: 'staff.expenditure.cases.column.unit' }}</th><th>{{ 'State' | t: 'staff.expenditure.cases.column.state' }}</th><th>{{ 'Case' | t: 'staff.expenditure.cases.column.case' }}</th><th>{{ 'Counted on' | t: 'staff.expenditure.cases.column.countedOn' }}</th><th class="num">{{ 'Rate' | t: 'staff.expenditure.cases.column.rate' }}</th></tr></thead>
               <tbody>
-                @for (c of shown(); track $index) {
+                @for (c of view.page(); track $index) {
                   <tr>
                     <td class="nowrap">{{ c.zedId }}</td><td>{{ c.unitName || '—' }}</td><td>{{ c.state || '—' }}</td>
                     <td>{{ caseText(c) }}</td><td class="nowrap">{{ date(c.countedOn) }}</td><td class="num">{{ money(c.rate) }}</td>
@@ -49,6 +50,8 @@ import { TextPipe, t } from '../../content/page-text';
               </tbody>
             </table>
           </div>
+          <!-- 2026-12-15 (approved design "Monthly invoices: built for many records"): the same paging when the list is long. -->
+          @if (shown().length > 25) { <zed-pager [pager]="view" [sizes]="[25, 50, 100]" /> }
           @if (rows()!.length >= 2000) { <p class="xd-note">{{ 'The latest 2,000 cases are shown.' | t: 'staff.expenditure.cases.limitNote' }}</p> }
         }
       </div>
@@ -76,6 +79,7 @@ export class ExpenditureCasesDialog implements OnInit {
   protected readonly milestones = ['1', '2', '3'];
   protected readonly hasMilestones = computed(() => (this.rows() ?? []).some((c) => c.kind === 'Milestone'));
   protected readonly shown = computed(() => (this.rows() ?? []).filter((c) => !this.milestone() || String(c.milestone ?? '') === this.milestone()));
+  protected readonly view = new PagedView<ExpenditureCase>(this.shown, 25);
   protected readonly error = signal('');
   protected readonly money = rupees;
   protected readonly date = shownDate;

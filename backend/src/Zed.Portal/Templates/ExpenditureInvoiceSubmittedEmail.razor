@@ -1,0 +1,39 @@
+@* 2026-12-15 (the user approved the invoice flow fixes: "Please go ahead with fixes"): to the master admin(s) who manage the agency
+   (main) or consultant organisation (Consultancy) when it uploads its monthly invoice, or uploads it again after a return. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @ManagerName,</p>
+    <p style="font-size: 13px; margin-bottom: 0;">The @PartyWord <b>@PartyName</b> (@PartyId) has @(Again ? "uploaded again" : "uploaded") its invoice for <b>@Month</b>. It is waiting for your review.</p>
+    <StaffSchemeDetailTable Rows="@Rows" />
+    <p style="font-size: 13px; margin-bottom: 0;">Please review it on the portal: <a href="@ReviewUrl">Expenditure → Monthly invoices</a>.</p>
+    <p style="font-size: 13px; margin-bottom: 0px;">Regards,</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter] public string ManagerName { get; set; } = "Madam/Sir";
+    /// <summary>"agency" (main) or "consultant organisation" (Consultancy).</summary>
+    [Parameter] public string PartyWord { get; set; } = "agency";
+    [Parameter, EditorRequired] public string PartyName { get; set; } = "";
+    [Parameter] public string PartyId { get; set; } = "";
+    [Parameter, EditorRequired] public string Month { get; set; } = "";
+    [Parameter] public string InvoiceNo { get; set; } = "";
+    [Parameter] public string InvoiceDate { get; set; } = "";
+    /// <summary>The invoice amount (₹, GST included).</summary>
+    [Parameter] public string Amount { get; set; } = "";
+    /// <summary>The portal's total for the month (₹, GST included).</summary>
+    [Parameter] public string PortalTotal { get; set; } = "";
+    /// <summary>"Same as portal" or "₹ 11,800 more than portal".</summary>
+    [Parameter] public string Difference { get; set; } = "";
+    [Parameter] public string Cases { get; set; } = "";
+    /// <summary>Uploaded again after a return.</summary>
+    [Parameter] public bool Again { get; set; }
+    [Parameter, EditorRequired] public string ReviewUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+
+    private IReadOnlyList<StaffSchemeDetailTable.Row> Rows =>
+    [
+        new(char.ToUpperInvariant(PartyWord[0]) + PartyWord[1..], $"{PartyName} ({PartyId})"), new("Month", Month), new("Invoice number", InvoiceNo),
+        new("Invoice date", InvoiceDate), new("Cases", Cases), new("Invoice amount (incl. GST)", Amount), new("Portal total (incl. GST)", PortalTotal),
+        new("Difference", Difference),
+    ];
+}

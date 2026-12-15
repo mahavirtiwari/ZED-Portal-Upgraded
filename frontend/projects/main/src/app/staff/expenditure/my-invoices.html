@@ -104,15 +104,32 @@
 </section>
 
 <section class="zed-card mi-card" aria-labelledby="mi-months">
-  <h2 id="mi-months">{{ 'Monthly invoices' | t: 'staff.myInvoices.months.title' }}</h2>
+  <!-- 2026-12-15 (approved design "Monthly invoices: built for many records"): a financial year at a time, with status chips. -->
+  <div class="mi-mhead">
+    <h2 id="mi-months">{{ 'Monthly invoices' | t: 'staff.myInvoices.months.title' }}</h2>
+    @if (years().length > 1) {
+      <div class="mi-fy" role="group" [attr.aria-label]="'Financial year' | t: 'staff.myInvoices.months.fyAria'">
+        @for (y of years().slice().reverse(); track y.code) {
+          <button type="button" [class.on]="isFy(y.code)" [attr.aria-pressed]="isFy(y.code)" [attr.data-fy]="y.code" (click)="setFy(y.code)">{{ y.name }}</button>
+        }
+      </div>
+    } @else if (years().length === 1) { <span class="mi-muted">{{ years()[0].name }}</span> }
+    <button type="button" class="btn btn-default btn-sm" [disabled]="!months().length" (click)="exportYear()">{{ 'Export year' | t: 'staff.myInvoices.months.exportYearButton' }}</button>
+  </div>
+  <div class="mi-chips" role="group" [attr.aria-label]="'Month status' | t: 'staff.myInvoices.months.chipsAria'">
+    @for (c of monthChips(); track c.key) {
+      <button type="button" class="mi-chip" [class.on]="monthChip() === c.key" [attr.aria-pressed]="monthChip() === c.key" [attr.data-chip]="c.key || 'all'"
+              (click)="monthChip.set(c.key)">{{ c.label }} <b>{{ c.count }}</b></button>
+    }
+  </div>
   @if (data() && !taxReady()) { <p class="mi-gate" role="note">{{ 'Submit your GSTIN and PAN above (once) to upload invoices.' | t: 'staff.myInvoices.months.taxNote' }}</p> }
   <div class="table-responsive">
     <table class="table table-zed mi-table">
       <thead><tr><th>{{ 'Month' | t: 'staff.myInvoices.months.column.month' }}</th><th class="num">{{ 'Cases' | t: 'staff.myInvoices.months.column.cases' }}</th><th class="num">{{ 'Amount (excl. GST)' | t: 'staff.myInvoices.months.column.amount' }}</th><th class="num">{{ 'GST' | t: 'staff.myInvoices.months.column.gst' }}</th><th class="num">{{ 'Total' | t: 'staff.myInvoices.months.column.total' }}</th><th>{{ 'Invoice' | t: 'staff.myInvoices.months.column.invoice' }}</th><th>{{ 'Status' | t: 'staff.myInvoices.months.column.status' }}</th><th></th></tr></thead>
       <tbody>
-        @for (m of months(); track m.month) {
-          <tr>
-            <td>{{ m.label }}</td>
+        @for (m of shownMonths(); track m.month) {
+          <tr [attr.data-month]="m.month">
+            <td class="mi-nowrap">{{ m.label }}</td>
             <td class="num">{{ m.cases }}<small>{{ breakdown(m) }}</small></td>
             <td class="num">{{ money(m.amount) }}</td>
             <td class="num">{{ money(m.gstAmount) }}<small>{{ m.gstPercent }}%</small></td>
@@ -120,7 +137,8 @@
             <td>@if (m.invoice) { {{ m.invoice.invoiceNo }}<small>{{ '{date} · {amount}' | t: 'staff.myInvoices.months.invoiceText' : { date: date(m.invoice.invoiceDate), amount: money(m.invoice.invoiceAmount) } }}</small> } @else { — }</td>
             <td>@if (m.invoice) {
                 <span class="status-badge" [class]="tone(m.invoice.status)">{{ m.invoice.status }}</span>
-                @if (m.invoice.status === 'Returned' && m.invoice.remarks) { <small>{{ m.invoice.remarks }}</small> }
+                @if (m.invoice.status === 'Returned' && m.invoice.remarks) { <small class="mi-wrap">{{ m.invoice.remarks }}</small> }
+                @if (m.invoice.status === 'Approved') { <small>{{ 'ERP: {state}' | t: 'staff.myInvoices.months.erpText' : { state: m.invoice.erpExport ? m.invoice.erpExport.toLowerCase() : ('pending' | t: 'staff.myInvoices.months.erpPending') } }}</small> }
               } @else { <span class="status-badge is-inactive">{{ status(m) }}</span> }</td>
             <td class="num">
               <span class="mi-acts">
@@ -135,11 +153,12 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="8" style="padding: 0"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.myInvoices.loadingText') : ('No month yet.' | t: 'staff.myInvoices.months.empty') }}</div></td></tr>
+          <tr><td colspan="8" style="padding: 0"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.myInvoices.loadingText') : monthChip() ? ('No month with this status in the year.' | t: 'staff.myInvoices.months.chipEmpty') : ('No month yet.' | t: 'staff.myInvoices.months.empty') }}</div></td></tr>
         }
       </tbody>
     </table>
   </div>
+  @if (yearNote()) { <p class="mi-note" data-year-note>{{ yearNote() }}</p> }
   <p class="mi-note">{{ "The portal works out each month's cases and amount at the rates in force on the day each case counted. Upload one invoice per month that has ended (number, date, amount incl. GST and the PDF); if your amount differs from the portal's, the master admin sees the difference." | t: 'staff.myInvoices.months.note' }}</p>
 </section>
 

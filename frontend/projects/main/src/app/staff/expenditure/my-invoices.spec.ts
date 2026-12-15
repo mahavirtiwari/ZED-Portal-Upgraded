@@ -21,6 +21,7 @@ const returned: Invoice = {
 
 const my = (submitted = true): MyInvoices => ({
   partyId: 'ZEDAA0080', partyName: 'Mahavir Agency', kind: 'Agency', tax: tax(submitted),
+  fy: 2026, years: [{ code: '2025', name: 'FY 2025-26' }, { code: '2026', name: 'FY 2026-27' }],
   months: [
     { month: '2026-11', label: 'Nov 2026', completed: 2, rejected: 0, surveillance: 0, milestones: 0, cases: 2, amount: 6000, gstPercent: 18, gstAmount: 1080,
       total: 7080, invoice: null, ended: false, canUpload: false },
@@ -71,7 +72,7 @@ describe('MyInvoicesPage (the agency\'s Expenditure page)', () => {
     [...el.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent?.trim().startsWith(title)) as HTMLElement;
 
   async function flushLoad(data = my(), poView = po()) {
-    http.expectOne('/api/staff/expenditure/my').flush(data);
+    http.expectOne((r) => r.url === '/api/staff/expenditure/my').flush(data);
     await settle();
     http.expectOne((r) => r.url === '/api/staff/expenditure/summary').flush(summary());
     http.expectOne((r) => r.url === '/api/staff/expenditure/po' && r.params.get('partyId') === 'ZEDAA0080').flush(poView);
@@ -193,6 +194,44 @@ describe('MyInvoicesPage (the agency\'s Expenditure page)', () => {
     const review = el.querySelector('zed-invoice-review')!;
     expect(review.textContent).toContain('27AAPFU0939F1ZV');
     expect(button('Approve', review)).toBeUndefined();
+  });
+
+  it('switches the financial year and filters its months by status chip (2026-12-15)', async () => {
+    await create();
+    const card = section('Monthly invoices');
+    expect([...card.querySelectorAll('.mi-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim()))
+      .toEqual(['All months 3', 'To upload 1', 'Returned 1', 'Under review 0', 'Approved 0', 'No cases 0']);
+    expect(card.querySelector('[data-year-note]')!.textContent).toContain('Aug 2026 to Nov 2026 · the current month is invoiced once it ends');
+    card.querySelector<HTMLButtonElement>('[data-chip="returned"]')!.click();
+    await settle();
+    expect([...card.querySelectorAll('tbody tr[data-month]')].map((r) => r.getAttribute('data-month'))).toEqual(['2026-08']);
+    card.querySelector<HTMLButtonElement>('[data-chip="upload"]')!.click();
+    await settle();
+    expect([...card.querySelectorAll('tbody tr[data-month]')].map((r) => r.getAttribute('data-month'))).toEqual(['2026-10']);
+
+    expect(card.querySelector('[data-fy="2026"]')!.classList).toContain('on');
+    card.querySelector<HTMLButtonElement>('[data-fy="2025"]')!.click();
+    await settle();
+    const req = http.expectOne((r) => r.url === '/api/staff/expenditure/my');
+    expect(req.request.params.get('fy')).toBe('2025');
+    req.flush({ ...my(), fy: 2025, months: [{ ...my().months[2], month: '2026-03', label: 'Mar 2026', invoice: { ...returned, status: 'Approved', remarks: null } }] });
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/expenditure/summary').flush(summary());
+    http.expectOne((r) => r.url === '/api/staff/expenditure/po').flush(po());
+    await settle();
+    expect(card.querySelector('[data-fy="2025"]')!.classList).toContain('on');
+    const rows = [...card.querySelectorAll('tbody tr[data-month]')];
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('ERP: pending');
+    expect(card.querySelector('[data-year-note]')!.textContent).toBe('Mar 2026 to Mar 2026');
+
+    button('Export year', card)!.click();
+    await settle();
+    const cases = http.expectOne((r) => r.url === '/api/staff/expenditure/cases');
+    expect([cases.request.params.get('from'), cases.request.params.get('to')]).toEqual(['2026-03-01', '2026-03-31']);
+    cases.flush([]);
+    await settle();
+    expect(files.at(-1)).toBe('expenditure-ZEDAA0080-FY-2025-26');
   });
 
   it('marks an ended month without cases "Nothing to invoice", without Upload Invoice', async () => {

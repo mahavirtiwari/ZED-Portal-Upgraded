@@ -28,6 +28,30 @@ public sealed class ConsultancyExpenditureTests : IDisposable
 
     public void Dispose() => _s.Dispose();
 
+    /// <summary>2026-12-15 (invoice flow end-to-end test): the refusals on Consultancy name the consultant organisation, not "this agency".</summary>
+    [Fact]
+    public async Task The_review_and_po_refusals_name_the_consultant_organisation()
+    {
+        _s.Sql.Queries[ExpenditureInvoices.FindSql] = _ => [new
+        {
+            Id = 5, PartyId = "CO1", InvoiceMonth = new DateTime(2026, 10, 1), InvoiceNo = "CO/31", InvoiceDate = new DateTime(2026, 11, 5),
+            InvoiceAmount = 1180m, PortalTotal = 1180m, Status = "Submitted", SubmittedOn = new DateTime(2026, 11, 5),
+        }];
+        static async Task<string?> Title(HttpResponseMessage r) =>
+            (await r.Content.ReadFromJsonAsync<JsonElement>()).TryGetProperty("title", out var t) ? t.GetString() : null;
+        var admin = await _s.SignInAsync("ADMIN1", 1);
+        var approve = await admin.PostAsJsonAsync("/api/staff/expenditure/invoices/5/approve", new { });
+        Assert.Equal(HttpStatusCode.Forbidden, approve.StatusCode);
+        Assert.Equal("Only the master admin who created this consultant organisation can review its invoices.", await Title(approve));
+        Assert.Equal("Only the master admin who created this consultant organisation can review its invoices.",
+            await Title(await admin.PostAsJsonAsync("/api/staff/expenditure/invoices/5/return", new { remarks = "x" })));
+        Assert.Equal("Only the master admin who created this consultant organisation can change its purchase orders.",
+            await Title(await admin.PostAsJsonAsync("/api/staff/expenditure/po", new { partyId = "CO1", level = "Silver", poNumber = "X1", poDate = "2026-04-02", cases = 4 })));
+        var master = await _s.SignInAsync("MADMIN", 7);
+        Assert.Equal("Please enter the remarks: they tell the consultant organisation what to correct.",
+            await Title(await master.PostAsJsonAsync("/api/staff/expenditure/invoices/5/return", new { remarks = " " })));
+    }
+
     [Fact]
     public async Task Milestone_allotment_stops_when_the_organisations_po_is_used_up()
     {

@@ -139,6 +139,37 @@ export interface Invoice {
   reviewedOn: string | null;
   erpExport: string | null;
   canReview: boolean;
+  /** 2026-12-15 (migration 0170): every upload and review, oldest first. */
+  history?: ReviewStep[] | null;
+}
+
+/** 2026-12-15: one step of an invoice: Uploaded (number, amount), Returned (remarks) or Approved. */
+export interface ReviewStep {
+  step: 'Uploaded' | 'Returned' | 'Approved';
+  on: string;
+  by?: string | null;
+  invoiceNo?: string | null;
+  amount?: number | null;
+  remarks?: string | null;
+}
+
+/** 2026-12-15 (approved design "Monthly invoices: built for many records"): one row of the paged list. */
+export interface InvoiceListRow { invoice: Invoice; waitDays: number | null; resubmitted: boolean }
+export interface InvoiceFigures { toReview: number; oldestDays: number | null; returned: number; approvedAmount: number; monthsWithoutInvoice: number }
+export interface InvoiceCounts { all: number; toReview: number; returned: number; approved: number; differs: number }
+export type InvoiceChip = '' | 'Submitted' | 'Returned' | 'Approved' | 'Differs';
+export type InvoiceSort = 'review' | 'newest' | 'oldest' | 'amount';
+export interface InvoiceQuery { partyId: string; status: InvoiceChip; q: string; fy: number | null; month: string; sort: InvoiceSort; page: number; pageSize: number }
+export interface InvoicePage {
+  rows: InvoiceListRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: InvoiceCounts;
+  figures: InvoiceFigures;
+  parties: Option[];
+  years: Option[];
+  fy: number;
 }
 
 export interface MonthFigures {
@@ -257,7 +288,16 @@ export interface MyMonth {
   canUpload: boolean;
 }
 
-export interface MyInvoices { partyId: string; partyName: string; kind: PayeeKind; tax: TaxDetails; months: MyMonth[] }
+export interface MyInvoices {
+  partyId: string;
+  partyName: string;
+  kind: PayeeKind;
+  tax: TaxDetails;
+  months: MyMonth[];
+  /** 2026-12-15: the financial year shown (its first year) and the years to switch to, newest first. */
+  fy?: number;
+  years?: Option[] | null;
+}
 
 export interface AgencyRateLevel { level: string; name: string; flow: string }
 export interface ConsultantRateLevel { level: string; name: string; milestones: number }
@@ -366,6 +406,17 @@ export class ExpenditureApi {
     return this.http.get<ExpenditureCase[]>(`${BASE}/cases`, { params: params(f), ...this.ctx(portal) });
   }
 
+  /** 2026-12-15: the Monthly invoices list, filtered and paged on the server. */
+  invoiceList(q: InvoiceQuery, portal?: AdminPortal | null): Observable<InvoicePage> {
+    return this.http.get<InvoicePage>(`${BASE}/invoices/list`, {
+      params: params({
+        partyId: q.partyId || undefined, status: q.status || undefined, q: q.q.trim() || undefined, fy: q.fy ? String(q.fy) : undefined,
+        month: q.month || undefined, sort: q.sort === 'review' ? undefined : q.sort, page: String(q.page), pageSize: String(q.pageSize),
+      }),
+      ...this.ctx(portal),
+    });
+  }
+
   invoices(partyId: string | null, portal?: AdminPortal | null): Observable<Invoice[]> {
     return this.http.get<Invoice[]>(`${BASE}/invoices`, { params: params({ partyId: partyId ?? undefined }), ...this.ctx(portal) });
   }
@@ -434,8 +485,8 @@ export class ExpenditureApi {
     return this.http.post<MessageResponse>(`${BASE}/po/reopen`, req);
   }
 
-  my(): Observable<MyInvoices> {
-    return this.http.get<MyInvoices>(`${BASE}/my`);
+  my(fy?: number | null): Observable<MyInvoices> {
+    return this.http.get<MyInvoices>(`${BASE}/my`, { params: params({ fy: fy ? String(fy) : undefined }) });
   }
 
   upload(form: FormData): Observable<MessageResponse> {

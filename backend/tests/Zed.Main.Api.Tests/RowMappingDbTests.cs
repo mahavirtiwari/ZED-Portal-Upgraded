@@ -1119,6 +1119,101 @@ public sealed class RowMappingDbTests
         Assert.True(saved > 0);
     }
 
+    /// <summary>
+    /// 2026-12-15 (invoice flow fixes, migration 0170; approved design "Monthly invoices: built for many records"): on main, inside a
+    /// transaction that is rolled back, two invoices uploaded and approved with their history (ReviewLog) and read back as the lists read
+    /// them; a case certified in October, whose October and November invoices are approved, counts on 1 December (the first month not
+    /// approved); the paged list's, the agency's financial years' and the invoice mails' statements map. On ZED_CONSULTANT the milestone
+    /// count with the same rule runs.
+    /// </summary>
+    [Fact]
+    public async Task The_invoices_keep_their_history_and_a_late_case_counts_after_the_approved_months()
+    {
+        if (Db() is not { } db || Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        var flows = await Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.LevelFlowsAsync(db, log, default);
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        await using (var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var tx = conn.BeginTransaction();
+            const string party = "ZEDINVTEST1";
+            foreach (var month in new[] { new DateTime(2026, 10, 1), new DateTime(2026, 11, 1) })
+            {
+                var upload = new Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.ReviewStep("Uploaded", DateTime.UtcNow, "Agency", "INV/" + month.Month, 1180m);
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.InsertSql, new
+                {
+                    PartyId = party, Month = month, InvoiceNo = "INV/" + month.Month, InvoiceDate = month.AddMonths(1), InvoiceAmount = 1180m,
+                    FilePath = "Uploads/ExpenditureInvoices/x.pdf", Completed = 1, Rejected = 0, Surveillance = 0, Milestones = 0, Amount = 1000m, Gst = 18m,
+                    Total = 1180m, By = party, Log = Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.LogWith(null, upload),
+                }, tx);
+                var row = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.Row>(conn,
+                    Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.PeriodSql, new { PartyId = party, From = month, To = month.AddMonths(1) }, tx)).Single();
+                Assert.Equal(["Uploaded"], Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.History(row).Select(h => h.Step));
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.ApproveSql, new
+                {
+                    row.Id, Remarks = (string?)null, By = "MASTER1", ByName = "Master", Completed = 1, Rejected = 0, Surveillance = 0, Milestones = 0, Amount = 1000m,
+                    Gst = 18m, Total = 1180m,
+                    Log = Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.LogWith(row,
+                        new Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.ReviewStep("Approved", DateTime.UtcNow, "Master", Amount: 1180m)),
+                }, tx);
+                var approved = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.Row>(conn,
+                    Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.FindSql, new { row.Id }, tx)).Single();
+                Assert.Equal(["Uploaded", "Approved"], Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.History(approved).Select(h => h.Step));
+            }
+            Assert.Empty(await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.Row>(conn,
+                Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.OpenSql, new { PartyId = party }, tx));
+            Assert.Equal(new DateTime(2026, 10, 1), (await Dapper.SqlMapper.QueryAsync<DateTime?>(conn,
+                Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoices.FirstSql, new { PartyId = party }, tx)).Single());
+
+            // A Bronze case of the party certified on 15 October and not counted yet.
+            var unit = (await Dapper.SqlMapper.QueryAsync<string>(conn,
+                "SELECT TOP (1) ZedId FROM dbo.MsmeCertifications WHERE Certification = 'Bronze' ORDER BY ZedId;", null, tx)).FirstOrDefault();
+            if (unit is not null)
+            {
+                await Dapper.SqlMapper.ExecuteAsync(conn, "UPDATE dbo.MsmeCertifications SET CertificationBodyUserId = @Party, CertificationStatus = 16, " +
+                    "CertificationStatusDate = '20261015', ExpCountedOn = NULL WHERE ZedId = @Unit AND Certification = 'Bronze';", new { Party = party, Unit = unit }, tx);
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.MainSql,
+                    Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.MainArgs(Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules.Defaults, flows), tx);
+                var counted = (await Dapper.SqlMapper.QueryAsync<DateTime?>(conn,
+                    "SELECT ExpCountedOn FROM dbo.MsmeCertifications WHERE ZedId = @Unit AND Certification = 'Bronze';", new { Unit = unit }, tx)).Single();
+                Assert.Equal(new DateTime(2026, 12, 1), counted);
+                var months = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.ExpenditureQueries.PartyMonth>(conn,
+                    Zed.Portal.Features.Staff.Expenditure.ExpenditureQueries.MainPartyMonthSql,
+                    new { PartyId = party, From = new DateTime(2026, 4, 1), To = new DateTime(2027, 4, 1) }, tx)).ToList();
+                Assert.Equal((party, new DateTime(2026, 12, 1), 1), (months.Single().PartyId, months.Single().Month, months.Single().Cases));
+                Assert.Equal(new DateTime(2026, 12, 1), (await Dapper.SqlMapper.QueryAsync<DateTime?>(conn,
+                    Zed.Portal.Features.Staff.Expenditure.ExpenditureQueries.MainFirstSql, new { PartyId = party }, tx)).Single());
+            }
+            await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoiceMails.UserRow>(conn,
+                Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoiceMails.MastersSql, null, tx);
+            await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoiceMails.UserRow>(conn,
+                Zed.Portal.Features.Staff.Expenditure.ExpenditureInvoiceMails.PartySql, new { Id = party }, tx);
+            await tx.RollbackAsync();
+        }
+        var surveillance = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase) + ".dbo.";
+        foreach (var sql in new[] { Zed.Portal.Features.Staff.Expenditure.ExpenditureQueries.SurveillancePartyMonthSql,
+                     Zed.Portal.Features.Staff.Expenditure.ExpenditureQueries.SurveillanceFirstSql })
+            await db.QuerySqlAsync<object>(sql.Replace("ZED_SURVEILLANCE.dbo.", surveillance),
+                new { PartyId = "ZEDINVTEST1", From = new DateTime(2026, 4, 1), To = new DateTime(2027, 4, 1) });
+
+        // ZED_CONSULTANT: a milestone counts by the same rule (the statement runs; rolled back).
+        b.InitialCatalog = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase);
+        await using var cons = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+        try { await cons.OpenAsync(); }
+        catch (Microsoft.Data.SqlClient.SqlException) { return; }
+        await using var ctx = cons.BeginTransaction();
+        var milestones = Zed.Core.Data.LevelRegistry.All.ToDictionary(l => l.Code, _ => 3, StringComparer.OrdinalIgnoreCase);
+        for (var n = 1; n <= 3; n++)
+            await Dapper.SqlMapper.ExecuteAsync(cons, Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.MilestoneSql(n)
+                    .Replace("ZEDCS_V2_LIVE.dbo.", new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog + ".dbo."),
+                Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.MilestoneArgs(milestones, n), ctx);
+        foreach (var sql in new[] { Zed.Portal.Features.Staff.Expenditure.ExpenditureQueries.MilestonePartyMonthSql,
+                     Zed.Portal.Features.Staff.Expenditure.ExpenditureQueries.MilestoneFirstSql })
+            await Dapper.SqlMapper.QueryAsync<object>(cons, sql, new { PartyId = "ZEDINVTEST1", From = new DateTime(2026, 4, 1), To = new DateTime(2027, 4, 1) }, ctx);
+        await ctx.RollbackAsync();
+    }
+
     private sealed class BlockedCheck
     {
         public bool Blocked { get; init; }

@@ -34,6 +34,11 @@ public sealed class ExpenditureTests : IDisposable
             new { UserId = "AGENCY2", UserName = "Other Agency", CreatedBy = "MASTER2", IsActive = true },
         ];
         _host.Sql.Queries[ExpenditureParties.MastersSql] = _ => [new { UserId = "MASTER1" }, new { UserId = "MASTER2" }];
+        // 2026-12-15: the invoice mails' recipients.
+        _host.Sql.Queries[ExpenditureInvoiceMails.MastersSql] = _ =>
+            [new { UserId = "MASTER1", UserName = "Master One", Email = "master1@zed.test" }, new { UserId = "MASTER2", UserName = "Master Two", Email = "master2@zed.test" }];
+        _host.Sql.Queries[ExpenditureInvoiceMails.PartySql] = args =>
+            [new { UserId = FakeSql.Arg(args, "Id"), UserName = FakeSql.Arg(args, "Id") + " name", Email = FakeSql.Arg(args, "Id")!.ToLowerInvariant() + "@zed.test" }];
         foreach (var sql in ExpenditureRates.LockSql(Expenditure.Agency)) _host.Sql.Queries[sql] = _ => [new { Cases = _lockedCases }];
     }
 
@@ -696,9 +701,16 @@ public sealed class ExpenditureTests : IDisposable
         Assert.StartsWith("Uploads/ExpenditureInvoices/AGENCY1/Invoice_", path);
         Assert.True(File.Exists(Path.Combine(_host.StorageRoot, path)));
 
-        var mine = await agency.GetFromJsonAsync<MyInvoicesController.MyResponse>("/api/staff/expenditure/my", Web);
-        Assert.Equal(MyInvoicesController.Months + 1, mine!.Months.Count);
-        Assert.Equal(44, mine.Months[1].Cases);
+        // 2026-12-15: the months of the invoice's financial year; its upload is the first step of its history, and its master admin is mailed.
+        var mine = await agency.GetFromJsonAsync<MyInvoicesController.MyResponse>($"/api/staff/expenditure/my?fy={Expenditure.FyOf(first)}", Web);
+        Assert.Equal(44, mine!.Months.Single(x => x.Month == month).Cases);
+        var step = Assert.Single(System.Text.Json.JsonSerializer.Deserialize<List<ExpenditureInvoices.ReviewStep>>(FakeSql.Arg(insert.Args, "Log")!, Web)!);
+        Assert.Equal(("Uploaded", "MA/26-27/031", 495600m), (step.Step, step.InvoiceNo, step.Amount));
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("master1@zed.test", mail.To);
+        Assert.Contains("Mahavir Agency", mail.HtmlBody);
+        Assert.Contains("/staff/expenditure", mail.HtmlBody);
+        Assert.Contains("more than portal", mail.HtmlBody);
     }
 
     [Fact]
@@ -708,7 +720,7 @@ public sealed class ExpenditureTests : IDisposable
         {
             Id = 5, PartyId = "AGENCY1", InvoiceMonth = new DateTime(2026, 10, 1), InvoiceNo = "MA/26-27/031", InvoiceDate = new DateTime(2026, 11, 5),
             InvoiceAmount = 495600m, FilePath = "Uploads/ExpenditureInvoices/AGENCY1/x.pdf", PortalCompleted = 41, PortalAmount = 420000m, GstPercent = 18m,
-            PortalTotal = 495600m, Status = "Submitted",
+            PortalTotal = 495600m, Status = "Submitted", SubmittedOn = new DateTime(2026, 11, 5, 5, 0, 0),
         }];
         Assert.Equal(HttpStatusCode.NotFound, (await (await SignIn("MASTER2")).PostAsJsonAsync("/api/staff/expenditure/invoices/5/approve", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await SignIn("ADMIN1")).PostAsJsonAsync("/api/staff/expenditure/invoices/5/approve", new { })).StatusCode);
@@ -720,10 +732,138 @@ public sealed class ExpenditureTests : IDisposable
         Assert.Equal("Please enter the remarks: they tell the agency what to correct.",
             await (await master.PostAsJsonAsync("/api/staff/expenditure/invoices/5/return", new { remarks = " " })).ProblemTitle());
         Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync("/api/staff/expenditure/invoices/5/return", new { remarks = "Wrong GSTIN" })).StatusCode);
-        Assert.Contains(_host.Sql.Calls, c => c.Name == ExpenditureInvoices.ReturnSql && FakeSql.Arg(c.Args, "Remarks") == "Wrong GSTIN");
+        var ret = _host.Sql.Calls.Single(c => c.Name == ExpenditureInvoices.ReturnSql);
+        Assert.Equal("Wrong GSTIN", FakeSql.Arg(ret.Args, "Remarks"));
         Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync("/api/staff/expenditure/invoices/5/approve", new { })).StatusCode);
         Assert.Contains("ErpExport = 'Pending'", ExpenditureInvoices.ApproveSql);
-        Assert.Contains(_host.Sql.Calls, c => c.Name == ExpenditureInvoices.ApproveSql && FakeSql.Arg(c.Args, "Id") == "5");
+        var approve = _host.Sql.Calls.Single(c => c.Name == ExpenditureInvoices.ApproveSql);
+        Assert.Equal("5", FakeSql.Arg(approve.Args, "Id"));
+        // 2026-12-15 (migration 0170): each review is a step of the history (the row read before 0170 gives its upload); the agency is mailed.
+        static List<string> Steps((string Name, object? Args) c) =>
+            System.Text.Json.JsonSerializer.Deserialize<List<ExpenditureInvoices.ReviewStep>>(FakeSql.Arg(c.Args, "Log")!, Web)!.Select(x => x.Step).ToList();
+        Assert.Equal(["Uploaded", "Returned"], Steps(ret));
+        Assert.Equal(["Uploaded", "Approved"], Steps(approve));
+        Assert.Equal(["agency1@zed.test", "agency1@zed.test"], _host.Email.Sent.Select(m => m.To));
+        Assert.Contains("Wrong GSTIN", _host.Email.Sent.First().HtmlBody);
+        Assert.Contains("/staff/expenditure/invoices", _host.Email.Sent.First().HtmlBody);
+        Assert.Contains("approved", _host.Email.Sent.Last().Subject);
+    }
+
+    [Fact]
+    public async Task A_mail_that_fails_never_fails_the_review_and_the_history_keeps_every_step()
+    {
+        var log = "[{\"step\":\"Uploaded\",\"on\":\"2026-12-05T04:30:00Z\",\"invoiceNo\":\"MA/26-27/031\",\"amount\":495600}," +
+                  "{\"step\":\"Returned\",\"on\":\"2026-12-07T04:30:00Z\",\"by\":\"MASTER1 name\",\"remarks\":\"Wrong GSTIN\"}," +
+                  "{\"step\":\"Uploaded\",\"on\":\"2026-12-08T04:30:00Z\",\"invoiceNo\":\"MA/26-27/031\",\"amount\":495600}]";
+        _host.Sql.Queries[ExpenditureInvoices.FindSql] = _ => [new
+        {
+            Id = 5, PartyId = "AGENCY1", InvoiceMonth = new DateTime(2026, 10, 1), InvoiceNo = "MA/26-27/031", InvoiceDate = new DateTime(2026, 11, 5),
+            InvoiceAmount = 495600m, PortalTotal = 495600m, Status = "Submitted", Remarks = "Wrong GSTIN", ReviewLog = log,
+        }];
+        _host.Email.Fail = new InvalidOperationException("SMTP down");
+        var master = await SignIn("MASTER1");
+        var detail = await master.GetFromJsonAsync<ExpenditureController.InvoiceDetail>("/api/staff/expenditure/invoices/5", Web);
+        Assert.Equal(["Uploaded", "Returned", "Uploaded"], detail!.Invoice.History!.Select(h => h.Step));
+        Assert.Equal("Wrong GSTIN", detail.Invoice.History![1].Remarks);
+        var r = await master.PostAsJsonAsync("/api/staff/expenditure/invoices/5/approve", new { remarks = "OK" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("Invoice MA/26-27/031 approved.", (await r.Content.ReadFromJsonAsync<Zed.Core.Http.MessageResponse>(Web))!.Message);
+        var steps = System.Text.Json.JsonSerializer.Deserialize<List<ExpenditureInvoices.ReviewStep>>(
+            FakeSql.Arg(_host.Sql.Calls.Single(c => c.Name == ExpenditureInvoices.ApproveSql).Args, "Log")!, Web)!;
+        Assert.Equal(["Uploaded", "Returned", "Uploaded", "Approved"], steps.Select(x => x.Step));
+        Assert.Equal("Wrong GSTIN", steps[1].Remarks);
+        Assert.Equal("OK", steps[3].Remarks);
+        // Uploaded again after the return.
+        Assert.True(ExpenditureInvoices.Resubmitted(new ExpenditureInvoices.Row { Status = "Submitted", ReviewLog = log }));
+        Assert.False(ExpenditureInvoices.Resubmitted(new ExpenditureInvoices.Row { Status = "Submitted" }));
+    }
+
+    [Fact]
+    public async Task The_monthly_invoices_list_is_filtered_counted_and_paged_on_the_server()
+    {
+        var fy = Expenditure.FyOf(DateTime.UtcNow.AddMinutes(330).Date) - 1;
+        var start = new DateTime(fy, 4, 1);
+        object Inv(int id, string party, int month, string status, decimal amount, decimal portal, int daysAgo = 0, string? no = null) => new
+        {
+            Id = id, PartyId = party, InvoiceMonth = start.AddMonths(month), InvoiceNo = no ?? $"INV/{id}", InvoiceDate = start.AddMonths(month + 1),
+            InvoiceAmount = amount, PortalTotal = portal, Status = status, SubmittedOn = DateTime.UtcNow.AddDays(-daysAgo),
+        };
+        var rows = new List<object>
+        {
+            Inv(1, "AGENCY1", 0, "Approved", 100m, 100m), Inv(2, "AGENCY1", 1, "Submitted", 120m, 100m, 9, "QA/INV/2026/118"),
+            Inv(3, "AGENCY1", 2, "Returned", 100m, 100m), Inv(4, "AGENCY1", 3, "Submitted", 100m, 100m, 11), Inv(5, "AGENCY2", 1, "Submitted", 100m, 100m, 30),
+        };
+        rows.AddRange(Enumerable.Range(10, 30).Select(i => Inv(i, "AGENCY1", 4 + i % 6, "Approved", 50m, 50m)));
+        _host.Sql.Queries[ExpenditureInvoices.PeriodSql] = _ => rows;
+        _host.Sql.Queries[ExpenditureInvoices.OpenSql] = _ => rows.Where(r => ((dynamic)r).Status != "Approved").ToList();
+        _host.Sql.Queries[ExpenditureInvoices.FirstSql] = _ => [(object)start];
+        // AGENCY1 had cases in May (invoiced) and in July of the year with no invoice: one month ended with none.
+        _host.Sql.Queries[ExpenditureQueries.MainPartyMonthSql] = _ =>
+            [new { PartyId = "AGENCY1", Month = start.AddMonths(1), Cases = 4 }, new { PartyId = "AGENCY1", Month = start.AddMonths(15), Cases = 2 }];
+        var master = await SignIn("MASTER1");
+
+        var page = await master.GetFromJsonAsync<ExpenditureController.InvoicePage>($"/api/staff/expenditure/invoices/list?fy={fy}", Web);
+        Assert.Equal((34, 1, 25, 25), (page!.Total, page.Page, page.PageSize, page.Rows.Count));
+        // To review first, the longest waiting at the top; then returned; then the rest.
+        Assert.Equal([4, 2, 3], page.Rows.Take(3).Select(r => r.Invoice.Id));
+        Assert.Equal((11, 9), (page.Rows[0].WaitDays, page.Rows[1].WaitDays));
+        Assert.Equal(new ExpenditureController.InvoiceCounts(34, 2, 1, 31, 1), page.Counts);
+        // AGENCY2's invoice (another master admin's) is not in the list nor the figures.
+        Assert.Equal((2, 11, 1, 1600m), (page.Figures.ToReview, page.Figures.OldestDays, page.Figures.Returned, page.Figures.ApprovedAmount));
+        Assert.Equal(0, page.Figures.MonthsWithoutInvoice); // July of the next year is outside this one
+        Assert.Equal(["AGENCY1"], page.Parties.Select(p => p.Code));
+        Assert.Contains(page.Years, y => y.Code == fy.ToString());
+
+        var second = await master.GetFromJsonAsync<ExpenditureController.InvoicePage>($"/api/staff/expenditure/invoices/list?fy={fy}&page=2", Web);
+        Assert.Equal(9, second!.Rows.Count);
+        var differs = await master.GetFromJsonAsync<ExpenditureController.InvoicePage>($"/api/staff/expenditure/invoices/list?fy={fy}&status=Differs", Web);
+        Assert.Equal([2], differs!.Rows.Select(r => r.Invoice.Id));
+        var search = await master.GetFromJsonAsync<ExpenditureController.InvoicePage>($"/api/staff/expenditure/invoices/list?fy={fy}&q=qa/inv", Web);
+        Assert.Equal([2], search!.Rows.Select(r => r.Invoice.Id));
+        Assert.Equal(1, search.Counts.All);
+        var month = await master.GetFromJsonAsync<ExpenditureController.InvoicePage>(
+            $"/api/staff/expenditure/invoices/list?fy={fy}&month={start.AddMonths(2):yyyy-MM}&status=Returned", Web);
+        Assert.Equal([3], month!.Rows.Select(r => r.Invoice.Id));
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync($"/api/staff/expenditure/invoices/list?fy={fy}&month={start.AddYears(1):yyyy-MM}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/expenditure/invoices/list?sort=x")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/expenditure/invoices/list?partyId=AGENCY2")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await SignIn("AGENCY1")).GetAsync("/api/staff/expenditure/invoices/list")).StatusCode);
+
+        // The months ended with no invoice of the current year.
+        _host.Sql.Queries[ExpenditureQueries.MainPartyMonthSql] = _ => [new { PartyId = "AGENCY1", Month = start.AddMonths(12), Cases = 2 }];
+        var now = DateTime.UtcNow.AddMinutes(330).Date;
+        var thisYear = await master.GetFromJsonAsync<ExpenditureController.InvoicePage>("/api/staff/expenditure/invoices/list", Web);
+        Assert.Equal(fy + 1, thisYear!.Fy);
+        Assert.Equal(now.Month == 4 ? 0 : 1, thisYear.Figures.MonthsWithoutInvoice);
+    }
+
+    [Fact]
+    public void A_late_case_of_an_approved_month_counts_in_the_first_month_not_approved_at_the_rate_of_its_day()
+    {
+        var shift = ExpenditureSweep.CountOnSql("ISNULL(C.CertificationStatusDate, GETDATE())", "LTRIM(RTRIM(C.CertificationBodyUserId))");
+        Assert.Contains("ExpCountedOn = " + shift, ExpenditureSweep.MainSql);
+        Assert.Contains("ExpCountedOn = " + shift, ExpenditureSweep.SurveillanceSql);
+        Assert.Contains("I.Status = 'Approved'", shift);
+        // The rate stays the one in force on the day the case really finished.
+        Assert.Contains("R.EffectiveFrom <= CAST(ISNULL(C.CertificationStatusDate, GETDATE()) AS date)", ExpenditureSweep.MainSql);
+        Assert.Contains("R.EffectiveFrom <= CAST(D.CountedOn AS date)", ExpenditureSweep.MilestoneSql(1));
+        Assert.Contains("ExpM1CountedOn = " + ExpenditureSweep.CountOnSql("D.CountedOn", "LTRIM(RTRIM(C.CertificationBodyUserId))"), ExpenditureSweep.MilestoneSql(1));
+    }
+
+    [Fact]
+    public async Task An_approved_month_shows_the_figures_it_was_approved_with()
+    {
+        var fy = Expenditure.FyOf(DateTime.UtcNow.AddMinutes(330).Date) - 1;
+        var sep = new DateTime(fy, 9, 1);
+        _host.Sql.Queries[ExpenditureQueries.MainMonthSql] = _ => [new { Month = sep, Kind = "Completed", Cases = 44, Amount = 132000m }];
+        _host.Sql.Queries[ExpenditureInvoices.ListSql] = _ => [new
+        {
+            Id = 3, PartyId = "AGENCY1", InvoiceMonth = sep, InvoiceNo = "MA/9", InvoiceDate = sep.AddMonths(1), InvoiceAmount = 141600m, Status = "Approved",
+            PortalCompleted = 40, PortalAmount = 120000m, GstPercent = 18m, PortalTotal = 141600m,
+        }];
+        var mine = await (await SignIn("AGENCY1")).GetFromJsonAsync<MyInvoicesController.MyResponse>($"/api/staff/expenditure/my?fy={fy}", Web);
+        var m = mine!.Months.Single(x => x.Month == sep.ToString("yyyy-MM"));
+        Assert.Equal((40, 40, 120000m, 141600m, false), (m.Completed, m.Cases, m.Amount, m.Total, m.CanUpload));
     }
 
     // ------------------------------------------------------------------ the agency's Expenditure page (2026-11-18)
@@ -848,11 +988,13 @@ public sealed class ExpenditureTests : IDisposable
     }
 
     [Fact]
-    public async Task The_agencys_months_are_the_current_one_and_the_12_before_with_gst_and_the_invoice_status()
+    public async Task The_agencys_months_are_those_of_a_financial_year_with_gst_and_the_invoice_status()
     {
+        // 2026-12-15 (approved design "Monthly invoices: built for many records"): a financial year at a time (April to March).
         var today = DateTime.UtcNow.AddMinutes(330).Date;
         var current = new DateTime(today.Year, today.Month, 1);
-        var last = current.AddMonths(-1);
+        var currentFy = Expenditure.FyOf(today);
+        var last = new DateTime(currentFy, 1, 1); // January of the last financial year: every month around it ended
         _host.Sql.Queries[ExpenditureQueries.MainMonthSql] = _ =>
         [
             new { Month = last, Kind = "Completed", Cases = 41, Amount = 123000m },
@@ -867,18 +1009,28 @@ public sealed class ExpenditureTests : IDisposable
         }];
         var agency = await SignIn("AGENCY1");
 
-        var mine = await agency.GetFromJsonAsync<MyInvoicesController.MyResponse>("/api/staff/expenditure/my", Web);
-        Assert.Equal(MyInvoicesController.Months + 1, mine!.Months.Count);
-        var now = mine.Months[0];
-        Assert.Equal((current.ToString("yyyy-MM"), 2, false, false), (now.Month, now.Cases, now.Ended, now.CanUpload));
-        var m = mine.Months[1];
+        var thisYear = await agency.GetFromJsonAsync<MyInvoicesController.MyResponse>("/api/staff/expenditure/my", Web);
+        Assert.Equal(currentFy, thisYear!.Fy);
+        Assert.Equal((current.Year - currentFy) * 12 + current.Month - 4 + 1, thisYear.Months.Count);
+        var now = thisYear.Months[0];
+        Assert.Equal((current.ToString("yyyy-MM"), false, false), (now.Month, now.Ended, now.CanUpload));
+        Assert.Equal(new DateTime(currentFy, 4, 1).ToString("yyyy-MM"), thisYear.Months[^1].Month);
+        // The years from the first invoice (last.AddMonths(-2): November of the year before) to this one.
+        Assert.Equal([currentFy.ToString(), (currentFy - 1).ToString()], thisYear.Years!.Select(y => y.Code));
+        Assert.Equal($"FY {currentFy - 1}-{currentFy % 100:00}", thisYear.Years![1].Name);
+        Assert.Equal(HttpStatusCode.BadRequest, (await agency.GetAsync($"/api/staff/expenditure/my?fy={currentFy + 1}")).StatusCode);
+
+        var mine = await agency.GetFromJsonAsync<MyInvoicesController.MyResponse>($"/api/staff/expenditure/my?fy={currentFy - 1}", Web);
+        Assert.Equal(12, mine!.Months.Count);
+        Assert.Equal(new DateTime(currentFy, 3, 1).ToString("yyyy-MM"), mine.Months[0].Month);
+        var m = mine.Months.Single(x => x.Month == last.ToString("yyyy-MM"));
         Assert.Equal((41, 3, 14, 58), (m.Completed, m.Rejected, m.Surveillance, m.Cases));
         Assert.Equal((155500m, 18m, 27990m, 183490m), (m.Amount, m.GstPercent, m.GstAmount, m.Total));
         Assert.True(m.Ended && m.CanUpload && m.Invoice is null);
-        var returned = mine.Months[3];
+        var returned = mine.Months.Single(x => x.Month == last.AddMonths(-2).ToString("yyyy-MM"));
         Assert.Equal(("Returned", "Wrong GSTIN", true), (returned.Invoice!.Status, returned.Invoice.Remarks, returned.CanUpload));
         // 2026-12-06: an ended month without cases has nothing to invoice.
-        var empty = mine.Months[2];
+        var empty = mine.Months.Single(x => x.Month == last.AddMonths(-1).ToString("yyyy-MM"));
         Assert.Equal((0, true, false), (empty.Cases, empty.Ended, empty.CanUpload));
         // No tax details yet: the page asks for them (pre-filled from the agency form's GSTIN when there is one).
         Assert.True(mine.Tax.Available);

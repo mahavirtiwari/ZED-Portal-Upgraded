@@ -3,8 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { AdminPortal } from '../admin-portal';
+import { STAFF_SYSTEM } from '../staff-menu';
 import { ToastService } from '../toast';
 import { ExpenditureApi, InvoiceDetail, openBlob, rateLineText, rupees, shownDate, statusTone } from './expenditure.api';
+import { InvoiceTimeline } from './invoice-timeline';
 import { TaxDetailsCard } from './tax-details';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -16,7 +18,7 @@ import { TextPipe, t } from '../../content/page-text';
  */
 @Component({
   selector: 'zed-invoice-review',
-  imports: [FormsModule, TaxDetailsCard, TextPipe],
+  imports: [FormsModule, TaxDetailsCard, InvoiceTimeline, TextPipe],
   styleUrl: './exp-dialog.scss',
   styles: `
     .xr-lines { margin: 0 0 12px; padding-left: 18px; font-size: 13px; color: #3d5559; }
@@ -55,7 +57,9 @@ import { TextPipe, t } from '../../content/page-text';
               @for (l of x.lines; track $index) { <li>{{ line(l) }}</li> }
             </ul>
           }
-          @if (inv.remarks) { <p class="xd-note">{{ inv.reviewedBy ? ('Remarks ({by}): {remarks}' | t: 'staff.expenditure.review.remarksByText' : { by: inv.reviewedBy, remarks: inv.remarks }) : ('Remarks: {remarks}' | t: 'staff.expenditure.review.remarksText' : { remarks: inv.remarks }) }}</p> }
+          <!-- 2026-12-15: every upload and review (the approval overwrote the return's remarks). -->
+          <zed-invoice-timeline [history]="inv.history" />
+          @if (inv.remarks && !inv.history?.length) { <p class="xd-note">{{ inv.reviewedBy ? ('Remarks ({by}): {remarks}' | t: 'staff.expenditure.review.remarksByText' : { by: inv.reviewedBy, remarks: inv.remarks }) : ('Remarks: {remarks}' | t: 'staff.expenditure.review.remarksText' : { remarks: inv.remarks }) }}</p> }
           @if (inv.canReview) {
             <label class="xd-field"><span>{{ 'Remarks (required to return)' | t: 'staff.expenditure.review.remarksLabel' }}</span>
               <textarea class="form-control" rows="3" maxlength="2000" name="remarks" [placeholder]="'Optional when approving' | t: 'staff.expenditure.review.remarksPlaceholder'" [(ngModel)]="remarks"></textarea></label>
@@ -79,6 +83,7 @@ import { TextPipe, t } from '../../content/page-text';
 export class InvoiceReviewDialog implements OnInit {
   private readonly api = inject(ExpenditureApi);
   private readonly toast = inject(ToastService);
+  private readonly system = inject(STAFF_SYSTEM);
 
   readonly invoiceId = input.required<number>();
   readonly portal = input<AdminPortal | null>(null);
@@ -135,7 +140,9 @@ export class InvoiceReviewDialog implements OnInit {
   protected async decide(what: 'approve' | 'return'): Promise<void> {
     const remarks = this.remarks.trim();
     if (what === 'return' && !remarks) {
-      this.error.set(t('staff.expenditure.review.remarksError', 'Please enter the remarks: they tell the agency what to correct.'));
+      this.error.set(this.system === 'consultancy' || this.portal() === 'consultancy'
+        ? t('staff.expenditure.review.consultancy.remarksError', 'Please enter the remarks: they tell the consultant organisation what to correct.')
+        : t('staff.expenditure.review.remarksError', 'Please enter the remarks: they tell the agency what to correct.'));
       return;
     }
     this.busy.set(true);

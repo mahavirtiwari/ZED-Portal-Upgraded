@@ -12,9 +12,9 @@ import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { ExpenditureCasesDialog } from './cases-dialog';
 import {
-  EarlyCount, ExpenditureApi, ExpenditureFilter, ExpenditureRow, ExpenditureSummary, Invoice, Option, PayeeKind, poPill, rupees, rupeesShort, shownDate, statusTone,
+  EarlyCount, ExpenditureApi, ExpenditureFilter, ExpenditureRow, ExpenditureSummary, Option, PayeeKind, poPill, rupees, rupeesShort, shownDate, statusTone,
 } from './expenditure.api';
-import { InvoiceReviewDialog } from './invoice-review';
+import { InvoiceList } from './invoice-list';
 import { PoCard } from './po-card';
 import { TaxDetailsCard } from './tax-details';
 import { TextPipe, t } from '../../content/page-text';
@@ -32,7 +32,7 @@ type View = 'agencies' | 'organisations';
  */
 @Component({
   selector: 'zed-staff-expenditure',
-  imports: [FormsModule, PageHead, ListCounts, PagerComponent, ExpenditureCasesDialog, InvoiceReviewDialog, TaxDetailsCard, PoCard, TextPipe, DashIcon],
+  imports: [FormsModule, PageHead, ListCounts, PagerComponent, ExpenditureCasesDialog, InvoiceList, TaxDetailsCard, PoCard, TextPipe, DashIcon],
   templateUrl: './expenditure.html',
   styles: `
     .xp-tabs { display: inline-flex; border: 1px solid #dde7e8; border-radius: 9px; overflow: hidden; }
@@ -87,7 +87,6 @@ export class ExpenditurePage {
   protected readonly to = signal('');
 
   protected readonly data = signal<ExpenditureSummary | null>(null);
-  protected readonly invoices = signal<Invoice[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   // 2026-11-21 (UI audit C4): 10 rows per page, as the other staff lists.
@@ -99,7 +98,6 @@ export class ExpenditurePage {
    */
   protected readonly poFor = signal<{ partyId: string; partyName: string } | null>(null);
   protected readonly showsPos = computed(() => this.portal() === 'consultancy' && this.user()?.roleId === StaffRole.Admin);
-  protected readonly reviewing = signal<number | null>(null);
 
   protected readonly counts = computed<ListCount[]>(() => {
     const c = this.data()?.cards;
@@ -134,7 +132,6 @@ export class ExpenditurePage {
     this.poFor.set(null);
     this.level.set('');
     this.data.set(null);
-    this.invoices.set([]);
     void this.load();
   }
 
@@ -153,6 +150,7 @@ export class ExpenditurePage {
 
   /** 2026-11-27: cases counted as completed before their visit and already in an invoice (Admin / Master Admin, assessment agencies). */
   protected readonly early = signal<EarlyCount[]>([]);
+  protected readonly earlyView = new PagedView<EarlyCount>(this.early, 10);
 
   private async loadEarly(): Promise<void> {
     if (this.system !== 'main' || this.view() === 'organisations' || !([StaffRole.Admin, StaffRole.MasterAdmin] as number[]).includes(this.user()?.roleId ?? 0)) { this.early.set([]); return; }
@@ -169,12 +167,8 @@ export class ExpenditurePage {
     void this.loadEarly();
     let again = false;
     try {
-      const [summary, invoices] = await Promise.all([
-        firstValueFrom(this.api.summary(this.filter(), this.portal())),
-        firstValueFrom(this.api.invoices(this.partyId() || null, this.portal())),
-      ]);
+      const summary = await firstValueFrom(this.api.summary(this.filter(), this.portal()));
       this.data.set(summary);
-      this.invoices.set(invoices);
       // 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the Level list is the chosen
       // agency's (organisation's); a level it no longer lists is cleared and the figures read again.
       const level = this.level();
@@ -209,11 +203,6 @@ export class ExpenditurePage {
     return n === 1 ? t('staff.expenditure.row.case', '{count} case', { count: n }) : t('staff.expenditure.row.cases', '{count} cases', { count: n });
   }
 
-  protected reviewed(changed: boolean): void {
-    this.reviewing.set(null);
-    if (changed) void this.load();
-  }
-
   protected async export(): Promise<void> {
     const rows = this.data()?.rows ?? [];
     const kind: PayeeKind = this.consultant() ? 'Consultant' : 'Agency';
@@ -238,18 +227,10 @@ export class ExpenditurePage {
     const body = rows.map((r) => [r.partyName, r.partyId, r.levelName, r.poLabel ?? noPo, r.poCases,
       ...(kind === 'Consultant' ? [r.milestones] : [r.completed, r.rejected, r.surveillance]),
       r.poState === 'NoPo' ? null : r.balance, r.payable, r.invoiced, r.outstanding]);
-    const inv = this.invoices().map((i) => [i.partyName, i.monthLabel, i.invoiceNo, i.invoiceDate, i.portalCases, i.portalTotal, i.invoiceAmount, i.status,
-      i.status === 'Approved' ? i.erpExport ?? t('staff.expenditure.export.erpPending', 'Pending') : null]);
-    const invoiceColumns = [
-      this.word(), t('staff.expenditure.export.invoice.month', 'Month'), t('staff.expenditure.export.invoice.invoice', 'Invoice'),
-      t('staff.expenditure.export.invoice.date', 'Invoice date'), t('staff.expenditure.export.invoice.cases', 'Cases'),
-      t('staff.expenditure.export.invoice.portalAmount', 'Portal amount incl. GST (₹)'), t('staff.expenditure.export.invoice.amount', 'Invoice amount (₹)'),
-      t('staff.expenditure.export.invoice.status', 'Status'), t('staff.expenditure.export.invoice.erp', 'ERP'),
-    ];
+    // 2026-12-15: the monthly invoices export from their own card (it follows that list's filters).
     try {
       await this.excel.xlsx(this.consultant() ? 'expenditure-consultant-organisations' : 'expenditure-assessment-agencies', [
         { name: 'Expenditure', columns: cols, rows: body },
-        { name: 'Invoices', columns: invoiceColumns, rows: inv },
       ]);
     } catch (e) {
       this.toast.error(t('staff.expenditure.toast.exportFailed', 'Export failed'), apiErrorMessage(e));

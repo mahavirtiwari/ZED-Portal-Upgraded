@@ -1,0 +1,56 @@
+/* 2026-12-15 (approved design "Monthly invoices: built for many records"): fixed columns, no sideways scroll in the 1294px card. */
+.il-card { padding: 16px 18px; margin-bottom: 16px; }
+.il-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.il-head h2 { margin: 0; font-size: 17px; font-weight: 700; color: #17373b; }
+.il-head .btn { margin-left: auto; }
+.il-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #1f5c61; color: #fff; display: grid; place-items: center; font-weight: 800; }
+.il-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.il-fig { border: 1px solid #e2eaea; border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; min-width: 0; }
+.il-fig b { display: block; font-size: 20px; color: #16353a; white-space: nowrap; }
+.il-fig span { color: #5d7275; font-size: 12.5px; }
+.il-fi { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: #fff; }
+.il-fi.warn { background: #a8650a; }
+.il-fi.bad { background: #b3362b; }
+.il-fi.good { background: #1b7a57; }
+.il-fi.grey { background: #5d7275; }
+.il-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.il-chip { border: 1px solid #c9d6d7; background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; color: #16353a;
+  display: inline-flex; gap: 6px; align-items: center; }
+.il-chip b { background: #eef2f2; border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+.il-chip.attn b { background: #fcf0db; color: #a8650a; }
+.il-chip.on { background: #1f3f43; color: #fff; border-color: #1f3f43; }
+.il-chip.on b { background: rgba(255, 255, 255, .2); color: #fff; }
+.il-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(150px, 1.2fr)) auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+.il-filters label { margin: 0; min-width: 0; }
+.il-filters label > span { display: block; font-size: 12px; font-weight: 700; color: #5d7275; margin-bottom: 4px; }
+.il-filters .form-control, .il-filters .form-select { height: 38px; width: 100%; }
+.il-clear { border: 0; background: none; color: #1f5c61; font-weight: 700; padding: 8px 4px; white-space: nowrap; }
+.il-clear:disabled { color: #9aabad; }
+.il-table { table-layout: fixed; width: 100%; margin: 0; }
+.il-table th, .il-table td { padding: 10px; vertical-align: top; overflow-wrap: anywhere; }
+.il-table th { white-space: normal; }
+.c-party { width: 19%; } .c-month { width: 9%; } .c-inv { width: 16%; } .c-cases { width: 6%; } .c-amt { width: 11%; }
+.c-amt2 { width: 14%; } .c-st { width: 16%; } .c-act { width: 9%; }
+.il-table td small { display: block; color: #5d7275; font-size: 12px; margin-top: 2px; }
+.il-table tr.need td { background: #fffbf2; }
+.num { text-align: right; }
+.num, .nw { white-space: nowrap; }
+td.num small { white-space: normal; }
+.il-no { font-weight: 600; }
+.il-link { border: 0; background: none; padding: 0; color: #1f5c61; font-weight: 700; text-decoration: underline; font-size: 12px; }
+small.same { color: #1b7a57 !important; font-weight: 700; }
+small.diff { color: #b3362b !important; font-weight: 700; }
+.il-st { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+.il-st.sub { background: #fcf0db; color: #8a5208; }
+.il-st.ret { background: #fbe8e5; color: #b3362b; }
+.il-st.app { background: #e2f3eb; color: #1b6b4c; }
+.il-wrap { white-space: pre-line; }
+.il-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; color: #5d7275; font-size: 13px; }
+.il-pager zed-pager { margin-left: auto; }
+@media (max-width: 991.98px) {
+  .il-filters { grid-template-columns: 1fr 1fr; }
+  .il-table thead { display: none; }
+  .il-table, .il-table tbody, .il-table tr, .il-table td { display: block; width: 100%; }
+  .il-table tr { border-bottom: 1px solid #e2eaea; padding: 6px 0; }
+  .il-table td { border: 0; padding: 4px 10px; text-align: left; }
+}

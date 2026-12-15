@@ -1,0 +1,110 @@
+<div class="zed-card il-card">
+  <div class="il-head">
+    <span class="il-ico" aria-hidden="true">₹</span>
+    <h2>{{ 'Monthly invoices' | t: 'staff.expenditure.invoices.title' }}</h2>
+    <button type="button" class="btn btn-default btn-sm" [disabled]="!data()?.total" (click)="export()">{{ 'Export Excel' | t: 'staff.expenditure.invoices.exportButton' }}</button>
+  </div>
+
+  @if (data(); as d) {
+    @let f = d.figures;
+    <div class="il-figs">
+      <div class="il-fig" data-fig="review"><span class="il-fi warn" aria-hidden="true">!</span>
+        <div><b>{{ f.toReview }}</b><span>{{ 'To review' | t: 'staff.expenditure.invoices.figure.toReview' }} {{ oldestText(f.oldestDays) }}</span></div></div>
+      <div class="il-fig" data-fig="returned"><span class="il-fi bad" aria-hidden="true">↩</span>
+        <div><b>{{ f.returned }}</b><span>{{ consultant() ? ('Returned, waiting for the organisation' | t: 'staff.expenditure.invoices.figure.returnedOrganisation') : ('Returned, waiting for the agency' | t: 'staff.expenditure.invoices.figure.returned') }}</span></div></div>
+      <div class="il-fig" data-fig="approved"><span class="il-fi good" aria-hidden="true">✓</span>
+        <div><b>{{ money(f.approvedAmount) }}</b><span>{{ approvedLabel() }}</span></div></div>
+      <div class="il-fig" data-fig="missing"><span class="il-fi grey" aria-hidden="true">⧗</span>
+        <div><b>{{ f.monthsWithoutInvoice }}</b><span>{{ 'Months ended with no invoice' | t: 'staff.expenditure.invoices.figure.missing' }}</span></div></div>
+    </div>
+
+    <div class="il-chips" role="group" [attr.aria-label]="'Invoice status' | t: 'staff.expenditure.invoices.chipsAria'">
+      @for (c of chips(); track c.key) {
+        <button type="button" class="il-chip" [class.on]="status() === c.key" [class.attn]="c.attn && c.count > 0" [attr.aria-pressed]="status() === c.key"
+                [attr.data-chip]="c.key || 'all'" (click)="setStatus(c.key)">{{ c.label }} <b>{{ c.count }}</b></button>
+      }
+    </div>
+
+    <div class="il-filters">
+      <label class="il-search"><span>{{ 'Search' | t: 'staff.expenditure.invoices.searchLabel' }}</span>
+        <input class="form-control" type="search" name="invoiceSearch" [ngModel]="search()" (ngModelChange)="setSearch($event)"
+               [placeholder]="'Invoice no., name or ID' | t: 'staff.expenditure.invoices.searchPlaceholder'" /></label>
+      <label><span>{{ word() }}</span>
+        <select class="form-select" name="invoiceParty" [ngModel]="partyId()" (ngModelChange)="partyId.set($event); refilter()">
+          <option value="">{{ allParties() }}</option>
+          @for (p of d.parties; track p.code) { <option [value]="p.code">{{ p.name }}</option> }
+        </select></label>
+      <label><span>{{ 'Financial year' | t: 'staff.expenditure.invoices.fyLabel' }}</span>
+        <select class="form-select" name="invoiceFy" [ngModel]="shownFy() ? '' + shownFy() : ''" (ngModelChange)="setFy($event)">
+          @for (y of d.years; track y.code) { <option [value]="y.code">{{ y.name }}</option> }
+        </select></label>
+      <label><span>{{ 'Month' | t: 'staff.expenditure.invoices.monthLabel' }}</span>
+        <select class="form-select" name="invoiceMonth" [ngModel]="month()" (ngModelChange)="month.set($event); refilter()">
+          <option value="">{{ 'All months' | t: 'staff.expenditure.invoices.allMonths' }}</option>
+          @for (m of months(); track m.code) { <option [value]="m.code">{{ m.name }}</option> }
+        </select></label>
+      <label><span>{{ 'Sort' | t: 'staff.expenditure.invoices.sortLabel' }}</span>
+        <select class="form-select" name="invoiceSort" [ngModel]="sort()" (ngModelChange)="sort.set($event); refilter()">
+          <option value="review">{{ 'To review first, oldest' | t: 'staff.expenditure.invoices.sort.review' }}</option>
+          <option value="newest">{{ 'Month, newest first' | t: 'staff.expenditure.invoices.sort.newest' }}</option>
+          <option value="oldest">{{ 'Month, oldest first' | t: 'staff.expenditure.invoices.sort.oldest' }}</option>
+          <option value="amount">{{ 'Invoice amount, highest first' | t: 'staff.expenditure.invoices.sort.amount' }}</option>
+        </select></label>
+      <button type="button" class="il-clear" [disabled]="!filtering()" (click)="clearAll()">{{ 'Clear all' | t: 'staff.expenditure.invoices.clearAll' }}</button>
+    </div>
+  }
+
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+
+  <table class="table table-zed il-table">
+    <colgroup><col class="c-party" /><col class="c-month" /><col class="c-inv" /><col class="c-cases" /><col class="c-amt" /><col class="c-amt2" /><col class="c-st" /><col class="c-act" /></colgroup>
+    <thead><tr>
+      <th>{{ word() }}</th><th>{{ 'Month' | t: 'staff.expenditure.invoices.column.month' }}</th><th>{{ 'Invoice' | t: 'staff.expenditure.invoices.column.invoice' }}</th>
+      <th class="num">{{ 'Cases' | t: 'staff.expenditure.invoices.column.cases' }}</th><th class="num">{{ 'Portal total' | t: 'staff.expenditure.invoices.column.portalTotal' }}</th>
+      <th class="num">{{ 'Invoice amount' | t: 'staff.expenditure.invoices.column.invoiceAmount' }}</th><th>{{ 'Status' | t: 'staff.expenditure.invoices.column.status' }}</th><th></th>
+    </tr></thead>
+    <tbody>
+      @for (r of rows(); track r.invoice.id) {
+        @let i = r.invoice;
+        <tr [class.need]="i.status === 'Submitted'" [attr.data-invoice]="i.id">
+          <td>{{ i.partyName }}<small>{{ i.partyId }}</small></td>
+          <td class="nw">{{ i.monthLabel }}</td>
+          <td><span class="il-no">{{ i.invoiceNo }}</span>
+            <small class="nw">{{ date(i.invoiceDate) }} · <button type="button" class="il-link" (click)="pdf(i.id)">{{ 'PDF' | t: 'staff.expenditure.invoices.pdfLink' }}</button></small></td>
+          <td class="num">{{ i.portalCases }}</td>
+          <td class="num">{{ money(i.portalTotal) }}</td>
+          <td class="num">{{ money(i.invoiceAmount) }}<small [class.same]="i.difference === 0" [class.diff]="i.difference !== 0">{{ difference(i.difference) }}</small></td>
+          <td>
+            @switch (i.status) {
+              @case ('Submitted') {
+                <span class="il-st sub">{{ waitText(r) }}</span>
+                @if (r.resubmitted) { <small>{{ 'Uploaded again after return' | t: 'staff.expenditure.invoices.resubmitted' }}</small> }
+              }
+              @case ('Returned') {
+                <span class="il-st ret">{{ 'Returned' | t: 'staff.expenditure.invoices.status.returned' }}</span>
+                @if (i.remarks) { <small class="il-wrap">{{ i.remarks }}</small> }
+              }
+              @default {
+                <span class="il-st app">{{ 'Approved' | t: 'staff.expenditure.invoices.status.approved' }}</span>
+                <small>{{ 'ERP: {state}' | t: 'staff.expenditure.invoices.erpText' : { state: i.erpExport ? i.erpExport.toLowerCase() : ('pending' | t: 'staff.expenditure.invoices.erpPending') } }}</small>
+              }
+            }
+          </td>
+          <td class="num">
+            <button type="button" [class]="i.canReview ? 'btn btn-primary btn-sm' : 'btn btn-default btn-sm'" (click)="reviewing.set(i.id)">
+              {{ i.canReview ? ('Review' | t: 'staff.expenditure.invoices.reviewButton') : ('View' | t: 'staff.expenditure.invoices.viewButton') }}</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8" class="p-0"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.expenditure.invoices.loading') : filtering() ? ('No invoice matches these filters.' | t: 'staff.expenditure.invoices.noMatch') : ('No invoice uploaded yet.' | t: 'staff.expenditure.invoices.empty') }}</div></td></tr>
+      }
+    </tbody>
+  </table>
+  @if ((data()?.total ?? 0) > 0) {
+    <div class="il-pager"><span role="status">{{ showing() }}</span><zed-pager [pager]="pager" [showCount]="false" [sizes]="[25, 50, 100]" /></div>
+  }
+</div>
+
+@if (reviewing(); as id) {
+  <zed-invoice-review [invoiceId]="id" [portal]="portal()" (closed)="reviewed($event)" />
+}

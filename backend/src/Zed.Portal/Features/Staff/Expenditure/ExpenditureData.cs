@@ -53,6 +53,15 @@ public static class Expenditure
     /// <summary>Today in India (the portal's dates are Indian dates).</summary>
     public static DateTime Today => DateTime.UtcNow.AddMinutes(330).Date;
 
+    /// <summary>2026-12-15 (approved design "Monthly invoices: built for many records"): the financial year (April to March) of a day, by its first year.</summary>
+    public static int FyOf(DateTime day) => day.Month >= 4 ? day.Year : day.Year - 1;
+
+    /// <summary>The first day of the financial year starting in April of <paramref name="fy"/>.</summary>
+    public static DateTime FyStart(int fy) => new(fy, 4, 1);
+
+    /// <summary>"FY 2026-27".</summary>
+    public static string FyLabel(int fy) => $"FY {fy}-{(fy + 1) % 100:00}";
+
     public static string KindOf(PortalHost host) => host.System == PortalSystem.Consultancy ? Consultant : Agency;
 
     public static bool IsManager(int roleId) => roleId is (int)UserRole.Admin or (int)UserRole.MasterAdmin;
@@ -182,9 +191,29 @@ public static class ExpenditureSweep
         "(C.CertificationStatus = 99 AND ((F.Flow IN @RejectLast AND (CASE WHEN F.Flow = 'Desktop' THEN C.DesktopAssessorId ELSE C.SiteAssessorId END) IS NOT NULL) " +
         "OR (F.Flow IN @RejectDesktop AND COALESCE(C.DesktopAssessorId, C.SiteAssessorId) IS NOT NULL) OR F.Flow IN @RejectAny))";
 
+    /// <summary>
+    /// 2026-12-15 (invoice flow end-to-end test: "a late case counted into an already-approved month could never be invoiced"): the
+    /// day a case counts. <paramref name="done"/> (the day it really finished) unless the party's invoice of that month is already
+    /// approved: then the first day of the first later month without an approved invoice (normally the current month). The rate
+    /// stays the one in force on <paramref name="done"/> (each statement reads it from that day): the frozen-rate rule holds, and the
+    /// approved invoice's figures never change.
+    /// </summary>
+    internal static string CountOnSql(string done, string party)
+    {
+        var month = $"DATEFROMPARTS(YEAR({done}), MONTH({done}), 1)";
+        string Approved(string m) =>
+            $"EXISTS (SELECT 1 FROM dbo.ExpenditureInvoices I WHERE I.PartyId = {party} AND I.Status = 'Approved' AND I.InvoiceMonth = {m})";
+        var steps = string.Join(", ", Enumerable.Range(1, 36).Select(n => $"({n})"));
+        return $"(CASE WHEN {Approved(month)} THEN ISNULL((SELECT TOP (1) DATEADD(month, N.n, {month}) FROM (VALUES {steps}) N(n) " +
+               $"WHERE NOT {Approved($"DATEADD(month, N.n, {month})")} ORDER BY N.n), DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)) ELSE {done} END)";
+    }
+
+    private const string MainDone = "ISNULL(C.CertificationStatusDate, GETDATE())";
+    private const string MainParty = "LTRIM(RTRIM(C.CertificationBodyUserId))";
+
     /// <summary>Main: an assessment case (one row per unit and level); arguments <see cref="MainArgs"/>.</summary>
-    internal const string MainSql =
-        "UPDATE C SET ExpCountedOn = ISNULL(C.CertificationStatusDate, GETDATE()), " +
+    internal static readonly string MainSql =
+        "UPDATE C SET ExpCountedOn = " + CountOnSql(MainDone, MainParty) + ", " +
         "ExpCaseKind = CASE WHEN C.CertificationStatus = 99 THEN 'Rejected' ELSE 'Completed' END, " +
         "ExpAgencyId = LTRIM(RTRIM(C.CertificationBodyUserId)), " +
         "ExpRate = (SELECT TOP (1) CASE WHEN C.CertificationStatus = 99 THEN R.RateRejected ELSE R.RateCompleted END " +
@@ -209,8 +238,8 @@ public static class ExpenditureSweep
     }
 
     /// <summary>Main, ZED_SURVEILLANCE's rows: one per surveillance visit (@Reached, @Rejected: <see cref="ExpenditureCountRules"/>).</summary>
-    internal const string SurveillanceSql =
-        "UPDATE C SET ExpCountedOn = ISNULL(C.CertificationStatusDate, GETDATE()), ExpCaseKind = 'Surveillance', " +
+    internal static readonly string SurveillanceSql =
+        "UPDATE C SET ExpCountedOn = " + CountOnSql(MainDone, MainParty) + ", ExpCaseKind = 'Surveillance', " +
         "ExpAgencyId = LTRIM(RTRIM(C.CertificationBodyUserId)), " +
         "ExpRate = (SELECT TOP (1) R.RateSurveillance FROM dbo.ExpenditureRates R WHERE R.Kind = 'Agency' AND R.SupersededOn IS NULL AND R.Level = C.Certification " +
         "AND R.EffectiveFrom <= CAST(ISNULL(C.CertificationStatusDate, GETDATE()) AS date) ORDER BY R.EffectiveFrom DESC) " +
@@ -239,7 +268,7 @@ public static class ExpenditureSweep
     /// (counts when the unit is certified at the level, or when milestone n was paid if the certificate came first).
     /// </summary>
     internal static string MilestoneSql(int n) =>
-        $"UPDATE C SET ExpM{n}CountedOn = D.CountedOn, ExpM{n}OrgId = LTRIM(RTRIM(C.CertificationBodyUserId)), " +
+        $"UPDATE C SET ExpM{n}CountedOn = {CountOnSql("D.CountedOn", MainParty)}, ExpM{n}OrgId = LTRIM(RTRIM(C.CertificationBodyUserId)), " +
         $"ExpM{n}Rate = (SELECT TOP (1) R.Milestone{n}Rate FROM ZEDCS_V2_LIVE.dbo.ExpenditureRates R WHERE R.Kind = 'Consultant' " +
         "AND R.SupersededOn IS NULL AND R.Level = C.Certification AND R.EffectiveFrom <= CAST(D.CountedOn AS date) ORDER BY R.EffectiveFrom DESC) " +
         "FROM dbo.MsmeCertifications C CROSS APPLY (SELECT CASE " +
@@ -442,6 +471,48 @@ public static class ExpenditureQueries
     internal static readonly string MainMonthSql = MonthSql(Cases(""));
     internal static readonly string SurveillanceMonthSql = MonthSql(Cases("ZED_SURVEILLANCE."));
     internal static readonly string MilestoneMonthSql = MonthSql(Milestones);
+
+    /// <summary>2026-12-15: the counted cases of every party per month (the months ended with no invoice).</summary>
+    public sealed class PartyMonth
+    {
+        public string? PartyId { get; init; }
+        public DateTime Month { get; init; }
+        public int Cases { get; init; }
+    }
+
+    private static string PartyMonthSql(string rows) =>
+        "SELECT LTRIM(RTRIM(X.PartyId)) AS PartyId, DATEFROMPARTS(YEAR(X.CountedOn), MONTH(X.CountedOn), 1) AS Month, COUNT(*) AS Cases FROM " + rows +
+        " WHERE X.PartyId IS NOT NULL AND (@PartyId IS NULL OR X.PartyId = @PartyId) AND X.CountedOn >= @From AND X.CountedOn < @To" +
+        " GROUP BY LTRIM(RTRIM(X.PartyId)), DATEFROMPARTS(YEAR(X.CountedOn), MONTH(X.CountedOn), 1);";
+
+    internal static readonly string MainPartyMonthSql = PartyMonthSql(Cases(""));
+    internal static readonly string SurveillancePartyMonthSql = PartyMonthSql(Cases("ZED_SURVEILLANCE."));
+    internal static readonly string MilestonePartyMonthSql = PartyMonthSql(Milestones);
+
+    public static async Task<List<PartyMonth>> PartyMonthsAsync(ISqlExecutor db, PortalHost host, string? partyId, DateTime from, DateTime to, ILogger log, CancellationToken ct)
+    {
+        string[] sqls = host.System == PortalSystem.Consultancy ? [MilestonePartyMonthSql] : [MainPartyMonthSql, SurveillancePartyMonthSql];
+        var all = new List<PartyMonth>();
+        foreach (var sql in sqls) all.AddRange(await TryAsync<PartyMonth>(db, sql, new { PartyId = partyId, From = from, To = to }, log, ct));
+        return all;
+    }
+
+    /// <summary>2026-12-15: the first month the party had a counted case (the agency's first financial year).</summary>
+    private static string FirstSql(string rows) => "SELECT MIN(X.CountedOn) FROM " + rows + " WHERE X.PartyId = @PartyId;";
+
+    internal static readonly string MainFirstSql = FirstSql(Cases(""));
+    internal static readonly string SurveillanceFirstSql = FirstSql(Cases("ZED_SURVEILLANCE."));
+    internal static readonly string MilestoneFirstSql = FirstSql(Milestones);
+
+    public static async Task<DateTime?> FirstCountedAsync(ISqlExecutor db, PortalHost host, string partyId, ILogger log, CancellationToken ct)
+    {
+        string[] sqls = host.System == PortalSystem.Consultancy ? [MilestoneFirstSql] : [MainFirstSql, SurveillanceFirstSql];
+        DateTime? first = null;
+        foreach (var sql in sqls)
+            foreach (var d in await TryAsync<DateTime?>(db, sql, new { PartyId = partyId }, log, ct))
+                if (d is { } v && (first is null || v < first)) first = v;
+        return first;
+    }
 
     public static async Task<List<MonthCount>> MonthsAsync(ISqlExecutor db, PortalHost host, string partyId, DateTime from, DateTime to, ILogger log, CancellationToken ct)
     {
