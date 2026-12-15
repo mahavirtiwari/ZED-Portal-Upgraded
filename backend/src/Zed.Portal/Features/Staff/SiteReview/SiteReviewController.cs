@@ -59,7 +59,7 @@ public sealed class SiteReviewController(
         "ZedId", "Certification", "PUnitName", "UdyogAadharNo", "PlantAddress", "BasicInfoStatus", "DocVerifiAllot",
         "DesktopVerificationCompleted", "ModeOfAssessment", "AssessmentDate", "CompletedOn",
         "Nc1Raised", "Nc1Submitted", "Nc2Raised", "Nc2Submitted", "Nc3Raised", "Nc3Submitted", "Nc4Raised", "Nc4Submitted",
-        "Nc5Raised", "Nc5Submitted",
+        "Nc5Raised", "Nc5Submitted", "NcClosed", "GetCertified",
         "CertificationStatus", "NcCount", "NcStatus", "Nc1Status", "Nc2Status", "Nc3Status", "Nc4Status", "Nc5Status",
         "IsAutoReject", "SendBackStatus", "SendBackRemarks", "SaAssessorRemarks", "IsSaVerified",
         "AuditsConducted", "SaAuditsConducted", "DomesticCustomers", "SaDomesticCustomers", "InternationalCustomers", "SaInternationalCustomers",
@@ -262,6 +262,15 @@ public sealed class SiteReviewController(
         "SELECT COUNT(*) FROM AssessorComments WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentType = 'SA' " +
         "AND LTRIM(RTRIM(SaAssessorRemarks)) = @Remark";
 
+    /// <summary>
+    /// 2026-12-16 (the user, approved Onsite assessment card): when the site (or remote) assessment was first submitted, the first
+    /// final-submit comment SP_ASSESSMENT_RA_FINAL_SUBMIT writes (AssessorComments, 'SA', round 0).
+    /// </summary>
+    public const string SiteSubmittedSql =
+        "SELECT TOP (1) FORMAT(CertificationStatusDate, 'MMMM d, yyyy hh:mm tt') FROM AssessorComments " +
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentType = 'SA' AND ISNULL(NcCount, 0) = 0 " +
+        "AND CertificationStatusDate IS NOT NULL ORDER BY CertificationStatusDate, Id";
+
     /// <summary>The text is a final-submit comment of the case's site assessment (any round).</summary>
     private async Task<bool> IsSiteFinalCommentAsync(string zedId, string level, string remark, CancellationToken ct) =>
         (await db.QuerySqlAsync<int>(SiteFinalCommentSql, new { ZedId = zedId, Certification = level, Remark = remark }, ct)).FirstOrDefault() > 0;
@@ -348,6 +357,9 @@ public sealed class SiteReviewController(
         msme["AssessmentFlow"] = CertLevels.CaseFlows.Stored(record.AssessmentFlow) ?? await CertLevels.LevelFlows.FlowAsync(db, level, log, ct);
         // 2026-12-11 (NC tab design): the day the unit's NC reply is due (the NC final closure date), on the open round's line.
         msme["NcFinalClosureDt"] = await NcClosureAsync(record.Id, ct);
+        // 2026-12-16 (approved Onsite assessment card): the day and time the site assessment was submitted.
+        if (host.System != PortalSystem.Surveillance)
+            msme["SaSubmittedOn"] = (await db.QuerySqlAsync<string?>(SiteSubmittedSql, new { ZedId = zedId, Certification = level }, ct)).FirstOrDefault();
         if (!qc)
         {
             foreach (var f in StaffNameFields) msme[f] = Value(main, f);

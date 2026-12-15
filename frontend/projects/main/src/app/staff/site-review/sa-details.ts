@@ -254,14 +254,26 @@ export class SaDetailsPage {
         visit.push({ label: remote ? t('staff.saDetails.fact.remoteAssessor.label', 'Remote assessor') : t('staff.saDetails.fact.siteAssessor.label', 'Site assessor'),
           ...named('SiteAssessorId', 'SiteAssessorName'), key: 'assessor' });
       }
-      visit.push({ label: remote ? t('staff.saDetails.fact.remoteDate.label', 'Remote assessment date') : t('staff.saDetails.fact.saDate.label', 'Site assessment date'), value: v('AssessmentDate'), key: 'sa-date' });
+      // 2026-12-16 (the user, approved design): the card's timeline in the same rows: scheduled on, the meetings, submitted, each NC
+      // round's raised and unit replied (once raised), completed (the NCs closed) and the certificate; no distance row (the map has it).
+      visit.push({ label: remote ? t('staff.saDetails.fact.remoteScheduled.label', 'Remote assessment scheduled on') : t('staff.saDetails.fact.siteScheduled.label', 'Site assessment scheduled on'), value: v('AssessmentDate') || notYet, key: 'sa-date' });
       if (!this.isQc() && v('CoAssessorId')) visit.push({ label: t('staff.saDetails.fact.coAssessor.label', 'Co-assessor'), ...named('CoAssessorId', 'CoAssessorName'), key: 'co-assessor' });
       visit.push(
         { label: t('staff.saDetails.fact.openMeeting.label', 'Opening meeting'), value: d?.openMeeting?.heldOn || notYet, key: 'open-meeting' },
         { label: t('staff.saDetails.fact.closeMeeting.label', 'Closing meeting'), value: d?.closeMeeting?.heldOn || notYet, key: 'close-meeting' },
-        { label: remote ? t('staff.saDetails.fact.remoteCompleted.label', 'Remote assessment completed') : t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') || notYet, key: 'completed' },
+        { label: remote ? t('staff.saDetails.fact.remoteSubmitted.label', 'Remote assessment submitted') : t('staff.saDetails.fact.siteSubmitted.label', 'Site assessment submitted'), value: v('SaSubmittedOn') || notYet, key: 'sa-submitted' },
       );
-      if (apart) visit.push({ label: t('staff.saDetails.fact.distance.label', 'Distance from the unit location'), value: apart, key: 'distance' });
+      for (const round of [1, 2, 3, 4, 5]) {
+        if (!v(`Nc${round}Raised`)) continue;
+        visit.push(
+          { label: t('staff.saDetails.fact.ncRaised.label', 'NC {round} raised', { round }), value: v(`Nc${round}Raised`), key: `nc${round}-raised` },
+          { label: t('staff.saDetails.fact.ncReplied.label', 'NC {round} unit replied', { round }), value: v(`Nc${round}Submitted`) || notYet, key: `nc${round}-replied` },
+        );
+      }
+      visit.push(
+        { label: remote ? t('staff.saDetails.fact.remoteCompleted.label', 'Remote assessment completed') : t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('NcClosed') || v('CompletedOn') || notYet, key: 'completed' },
+        { label: t('staff.saDetails.fact.certificate.label', 'Certificate issued'), value: v('GetCertified') || notYet, key: 'certificate' },
+      );
       if (d?.surveillance?.meetingLink) {
         visit.push({ label: t('staff.saDetails.fact.meetingLink.label', 'Meeting link'), value: '', link: { label: t('staff.saDetails.fact.joinButton', 'Click here to Join'), url: d.surveillance.meetingLink }, key: 'meeting' });
       }

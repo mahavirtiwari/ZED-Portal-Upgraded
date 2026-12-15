@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13119,
+  "count": 13125,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -133880,6 +133880,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.fact.certificate.label",
+      "standard": "Certificate issued",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.fact.closeMeeting.label",
       "standard": "Closing meeting",
       "kind": "label",
@@ -133918,18 +133930,6 @@
     {
       "key": "staff.saDetails.fact.desktopCompleted.label",
       "standard": "Desktop verification completed",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.fact.distance.label",
-      "standard": "Distance from the unit location",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -133988,6 +133988,34 @@
       ]
     },
     {
+      "key": "staff.saDetails.fact.ncRaised.label",
+      "standard": "NC {round} raised",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.ncReplied.label",
+      "standard": "NC {round} unit replied",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.fact.openMeeting.label",
       "standard": "Opening meeting",
       "kind": "label",
@@ -134026,6 +134054,30 @@
     {
       "key": "staff.saDetails.fact.remoteDate.label",
       "standard": "Remote assessment date",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.remoteScheduled.label",
+      "standard": "Remote assessment scheduled on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.remoteSubmitted.label",
+      "standard": "Remote assessment submitted",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -134100,6 +134152,30 @@
     {
       "key": "staff.saDetails.fact.siteLocation.label",
       "standard": "Site assessment location",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.siteScheduled.label",
+      "standard": "Site assessment scheduled on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.siteSubmitted.label",
+      "standard": "Site assessment submitted",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",

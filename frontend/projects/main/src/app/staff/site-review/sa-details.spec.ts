@@ -225,7 +225,8 @@ describe('SaDetailsPage', () => {
 
   it('opens with the header card (chips, the site stage as a centred status line), the two summary cards and the NC rounds (2026-12-02)', async () => {
     await open(details({ msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', DesktopVerificationCompleted: '03 Nov 2026', AssessmentDate: '10 Nov 2026',
-      CertificationStatus: 16, NcCount: 1, Nc1Raised: '11 Nov 2026', Nc1Submitted: '12 Nov 2026', CompletedOn: '14 Nov 2026', IsCertified: true, PlantAddress: 'Plot 4' } }));
+      CertificationStatus: 16, NcCount: 1, Nc1Raised: '11 Nov 2026', Nc1Submitted: '12 Nov 2026', CompletedOn: '14 Nov 2026', IsCertified: true, PlantAddress: 'Plot 4',
+      SaSubmittedOn: 'November 10, 2026 05:40 PM', NcClosed: '13 Nov 2026', GetCertified: '14 Nov 2026' } }));
     expect(el.querySelector('zed-case-header h2 > span')!.textContent!.trim()).toBe('Unit 1');
     expect(el.querySelector('zed-case-header .zc-crumb .zc-lvl')!.textContent!.trim()).toBe('Silver');
     expect(el.querySelector('zed-case-header [data-chip="result"]')!.textContent!.trim()).toBe('Certified');
@@ -240,7 +241,8 @@ describe('SaDetailsPage', () => {
     const value = (key: string) => el.querySelector(`[data-cell="${key}"]`)!.textContent!.replace(/\s+/g, ' ').trim();
     expect(el.querySelector('[data-cell="agency"] zed-person-link')!.textContent!.trim()).toBe('Agency SV');
     expect(value('address')).toContain('Plot 4');
-    expect(value('completed')).toBe('14 Nov 2026');
+    // 2026-12-16: "Site assessment completed" is the day the site lead closed the NCs.
+    expect(value('completed')).toBe('13 Nov 2026');
     expect(el.querySelector('[data-cell="same-pan"] zed-same-pan-count')).not.toBeNull();
     expect(el.querySelector('.locations')).toBeNull();
     // 2026-12-11 (the user, approved design): one card per mode, each with its result in the head and its own map (latitude and
@@ -257,7 +259,18 @@ describe('SaDetailsPage', () => {
     expect(maps.length).toBe(2);
     expect(maps.every((m) => !!m.querySelector('iframe') && /\d+(\.\d+)?, \d+(\.\d+)?/.test(m.querySelector('[data-latlng] span')!.textContent!))).toBe(true);
     expect(el.querySelector('[data-card="site"] [data-distance]')!.textContent).toContain('from the unit location');
-    expect(value('distance')).toMatch(/(m|km)$/);
+    // 2026-12-16 (the user, approved design): the card's rows are its timeline, in order (this user sees no assessor row); no
+    // distance row (the map says it).
+    expect([...el.querySelectorAll('[data-card="site"] [data-cell]')].map((c) => c.getAttribute('data-cell')))
+      .toEqual(['sa-date', 'open-meeting', 'close-meeting', 'sa-submitted', 'nc1-raised', 'nc1-replied', 'completed', 'certificate']);
+    expect(el.querySelector('[data-card="site"]')!.textContent).toContain('Site assessment scheduled on');
+    expect(el.querySelector('[data-card="site"]')!.textContent).not.toContain('Distance from the unit location');
+    expect(value('sa-submitted')).toContain('November 10, 2026 05:40 PM');
+    expect(value('nc1-raised')).toContain('11 Nov 2026');
+    expect(value('nc1-replied')).toContain('12 Nov 2026');
+    expect(value('certificate')).toContain('14 Nov 2026');
+    expect(el.querySelector('[data-cell="nc2-raised"]')).toBeNull();
+    expect(el.querySelector('[data-cell="distance"]')).toBeNull();
     // 2026-12-16 (the user: "Remove this from bottom"): no Non-conformances card on the overview.
     expect(el.querySelector('[data-nc-card]')).toBeNull();
   });
