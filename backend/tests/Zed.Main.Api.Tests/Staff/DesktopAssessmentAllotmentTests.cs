@@ -485,6 +485,34 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
     // ----- 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the count cards of staff-11 / staff-12 -----
 
     [Fact]
+    public async Task Completed_and_rejected_keep_the_rows_of_the_date_range()
+    {
+        // 2026-12-15 (the user: "date range filter … in all users"): the rows whose status date ("Completed on" / "Rejected on")
+        // is in the range, both ends included; main then reads SP_MONITORING_GET_LIST (the paginated procedure has no dates).
+        _host.Sql.Procs["SP_MONITORING_GET_LIST"] = _ => FakeSql.Sets(
+            [
+                new { ZedId = "ZEDM000001", Certification = "Bronze", PUnitName = "A", SameUdyamAddress = 0, CertificationStatusDate = "November 30, 2026" },
+                new { ZedId = "ZEDM000002", Certification = "Bronze", PUnitName = "B", SameUdyamAddress = 0, CertificationStatusDate = "December 1, 2026" },
+                new { ZedId = "ZEDM000003", Certification = "Silver", PUnitName = "C", SameUdyamAddress = 0, CertificationStatusDate = "December 10, 2026" },
+                new { ZedId = "ZEDM000004", Certification = "Gold", PUnitName = "D", SameUdyamAddress = 0, CertificationStatusDate = (string?)null },
+            ]);
+        var client = await DaTestUsers.SignInAsync(_host, "AGENCY1");
+        var page = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed?from=2026-12-01&to=2026-12-10");
+        Assert.Equal(2, page.GetProperty("totalCount").GetInt32());
+        Assert.Equal(["ZEDM000002", "ZEDM000003"], page.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("ZedId").GetString()).ToArray());
+        Assert.Empty(DaTestUsers.CallsTo(_host.Sql, "SP_MONITORING_GET_LIST_PAGINATION"));
+        var counts = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed/counts?to=2026-11-30");
+        Assert.Equal(1, counts.GetProperty("total").GetInt32());
+        var rejected = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/rejected?from=2026-12-02");
+        Assert.Equal(1, rejected.GetProperty("totalCount").GetInt32());
+        Assert.Equal("99", FakeSql.Arg(DaTestUsers.CallsTo(_host.Sql, "SP_MONITORING_GET_LIST").Last().Args, "Status"));
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await client.GetAsync("/api/staff/assessment/completed?from=01-12-2026")).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await client.GetAsync("/api/staff/assessment/completed?from=2026-12-10&to=2026-12-01")).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await client.GetAsync("/api/staff/assessment/rejected/counts?to=2026-13-01")).StatusCode);
+    }
+
+    [Fact]
     public async Task Completed_counts_read_every_row_of_the_filter()
     {
         var today = DateTime.UtcNow.AddMinutes(330).Date;

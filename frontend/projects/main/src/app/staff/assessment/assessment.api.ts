@@ -90,6 +90,9 @@ export interface ResultsFilter {
   milestone?: string;
   /** Completed (2026-12-11): the agency's (Consultancy: consultant organisation's) user ID; empty for all. */
   agency?: string;
+  /** 2026-12-15: the Completed on / Rejected on range, yyyy-MM-dd; empty for open. */
+  from?: string;
+  to?: string;
   pageNo: number;
   pageSize: number;
 }

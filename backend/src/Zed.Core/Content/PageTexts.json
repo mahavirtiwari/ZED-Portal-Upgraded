@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12961,
+  "count": 12966,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -36521,6 +36521,18 @@
       ]
     },
     {
+      "key": "staff.assessmentResults.filter.clearDates",
+      "standard": "Clear",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
       "key": "staff.assessmentResults.filter.coLabel",
       "standard": "Consultant organisation",
       "kind": "label",
@@ -36572,6 +36584,30 @@
       "key": "staff.assessmentResults.filter.completedAsSa",
       "standard": "SA only",
       "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.completedBetween",
+      "standard": "Completed between",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.fromAria",
+      "standard": "From",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "assessmentResults",
       "pageName": "Assessment results",
@@ -36662,6 +36698,18 @@
       "placeholders": [
         "number"
       ],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.rejectedBetween",
+      "standard": "Rejected between",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
       "files": [
         "staff/assessment/assessment-results.ts"
       ]
@@ -36766,6 +36814,18 @@
       "key": "staff.assessmentResults.filter.stateLabel",
       "standard": "State",
       "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.toAria",
+      "standard": "To",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "assessmentResults",
       "pageName": "Assessment results",

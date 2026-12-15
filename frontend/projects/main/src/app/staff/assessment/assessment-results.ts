@@ -213,6 +213,16 @@ const EXPORT_LIMIT = 10_000;
           </div>
         }
       }
+      <!-- 2026-12-15 (the user: "date range filter … in all users"): the rows whose Completed on / Rejected on date is in the range. -->
+      <div class="filter rs-range">
+        <label class="form-label" for="resFrom">{{ completed() ? ('Completed between' | t: 'staff.assessmentResults.filter.completedBetween') : ('Rejected between' | t: 'staff.assessmentResults.filter.rejectedBetween') }}</label>
+        <div class="rs-dates">
+          <input type="date" id="resFrom" class="form-control" [max]="toDate || today" [attr.aria-label]="'From' | t: 'staff.assessmentResults.filter.fromAria'" [(ngModel)]="fromDate" (ngModelChange)="search()" />
+          <span aria-hidden="true">–</span>
+          <input type="date" id="resTo" class="form-control" [min]="fromDate" [max]="today" [attr.aria-label]="'To' | t: 'staff.assessmentResults.filter.toAria'" [(ngModel)]="toDate" (ngModelChange)="search()" />
+          @if (fromDate || toDate) { <button type="button" class="btn btn-link rs-clear" (click)="clearDates()">{{ 'Clear' | t: 'staff.assessmentResults.filter.clearDates' }}</button> }
+        </div>
+      </div>
     </div>
 
     <div class="list-card">
@@ -392,6 +402,10 @@ const EXPORT_LIMIT = 10_000;
     .rs-find svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #6f8487; }
     .rs-find input { padding-left: 36px; background-image: none !important; }
     .rs-q { display: flex; gap: 12px; }
+    .rs-filters .filter.rs-range { flex: 2 1 330px; }
+    .rs-dates { display: flex; align-items: center; gap: 6px; }
+    .rs-dates input { flex: 1 1 130px; min-width: 0; }
+    .rs-clear { flex: none; padding: 0 4px; font-weight: 700; color: #24666b; text-transform: none; }
     .rs-q .btn { flex: none; min-width: 110px; }
     .rs-hb { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     .rs-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
@@ -457,6 +471,10 @@ export class AssessmentResultsPage {
   protected completedAs = '';
   /** Completed, master admin side (2026-12-11): the agency's (Consultancy: consultant organisation's) user ID; '' all. */
   protected agency = '';
+  /** 2026-12-15: the date range (yyyy-MM-dd, either may be empty) of the Completed on / Rejected on date. */
+  protected fromDate = '';
+  protected toDate = '';
+  protected readonly today = indiaToday();
   /** The Agency filter's choices: the agencies of the rows for the other filters (from the counts); the chosen one is kept. */
   private readonly agencyList = signal<{ id: string; name: string }[]>([]);
   protected readonly agencyOptions = computed(() => this.agencyList());
@@ -567,6 +585,12 @@ export class AssessmentResultsPage {
         if (!this.completed() && !this.consultancy && this.isMasterAdmin()) void this.loadAllotRows();
       });
     });
+  }
+
+  protected clearDates(): void {
+    this.fromDate = '';
+    this.toDate = '';
+    this.search();
   }
 
   protected search(): void {
@@ -798,6 +822,8 @@ export class AssessmentResultsPage {
     if (this.assessorView()) filter.completedAs = this.completedAs;
     if (this.consultancy) filter.milestone = this.milestone;
     if (this.agencyFilter()) filter.agency = this.agency;
+    filter.from = this.fromDate;
+    filter.to = this.toDate;
     return filter;
   }
 
@@ -890,4 +916,9 @@ export class AssessmentResultsPage {
         da(s) ? col(s, 'DocVerifiAllot') : '', sa(s) ? col(s, 'ScheduledOn') : '', da(s) ? this.assessedOn(s, 'desk') : '', sa(s) ? this.assessedOn(s, 'site') : '']),
     };
   }
+}
+
+/** Today in India as yyyy-MM-dd (the date inputs' latest day). */
+function indiaToday(): string {
+  return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 }

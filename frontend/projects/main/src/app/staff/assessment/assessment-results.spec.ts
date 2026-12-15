@@ -241,6 +241,49 @@ describe('AssessmentResultsPage agency filter', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('#resAgency')).toBeNull();
   });
 
+  // 2026-12-15 (the user: "date range filter … in all users").
+  for (const kind of ['completed', 'rejected'] as const) {
+    it(`${kind}: the date range goes to the list and the counts, and Clear removes it`, async () => {
+      const fixture = await create('main', 2, kind);
+      http.expectOne((r) => r.url === `/api/staff/assessment/${kind}`).flush(empty);
+      http.expectOne((r) => r.url === `/api/staff/assessment/${kind}/counts`).flush({ ...counts, agencies: null });
+      await settle(fixture);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('label[for="resFrom"]')!.textContent!.trim()).toBe(kind === 'completed' ? 'Completed between' : 'Rejected between');
+      for (const [id, value] of [['#resFrom', '2026-12-01'], ['#resTo', '2026-12-10']]) {
+        const input = el.querySelector(id) as HTMLInputElement;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        await settle(fixture);
+        http.match((r) => r.url === `/api/staff/assessment/${kind}`).forEach((r) => r.flush(empty));
+        http.match((r) => r.url === `/api/staff/assessment/${kind}/counts`).forEach((r) => r.flush({ ...counts, agencies: null }));
+      }
+      (el.querySelector('.rs-clear') as HTMLButtonElement).click();
+      await settle(fixture);
+      const list = http.expectOne((r) => r.url === `/api/staff/assessment/${kind}`);
+      expect(list.request.params.has('from')).toBe(false);
+      list.flush(empty);
+      http.expectOne((r) => r.url === `/api/staff/assessment/${kind}/counts`).flush({ ...counts, agencies: null });
+    });
+  }
+
+  it('sends both dates of the range', async () => {
+    const fixture = await create('main', 2, 'completed');
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush(empty);
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush({ ...counts, agencies: null });
+    const page = fixture.componentInstance as unknown as { fromDate: string; toDate: string; search(): void };
+    page.fromDate = '2026-12-01';
+    page.toDate = '2026-12-10';
+    page.search();
+    await settle(fixture);
+    const list = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
+    expect([list.request.params.get('from'), list.request.params.get('to')]).toEqual(['2026-12-01', '2026-12-10']);
+    list.flush(empty);
+    const c = http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts');
+    expect([c.request.params.get('from'), c.request.params.get('to')]).toEqual(['2026-12-01', '2026-12-10']);
+    c.flush({ ...counts, agencies: null });
+  });
+
   // 2026-12-15 (the user: "Remove the highlighted section"): the agency's Rejected has one count only, so no card; the master
   // admin's three (rejected, waiting to be re-allotted, re-allotted) still show.
   it('Rejected: no lone count card for an agency, the three cards when there are more', async () => {

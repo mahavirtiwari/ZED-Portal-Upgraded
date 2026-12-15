@@ -91,6 +91,24 @@ public sealed class AssessorCompletedTests : IDisposable
     }
 
     [Fact]
+    public async Task Assessor_completed_date_range_uses_the_day_the_assessor_finished_its_part()
+    {
+        // 2026-12-15 (the user: date range "in all users"): the assessor's own rows by the day its part was submitted (the list's date).
+        AssessorRecords(
+            AssessorRecord("ZEDMSME000023", "Silver", 6, desk: "ASSESSOR1", daAt: new DateTime(2026, 11, 20)),
+            AssessorRecord("ZEDMSME000030", "Gold", 16, desk: "ASSESSOR1", site: "ASSESSOR1", daAt: new DateTime(2026, 10, 1), saAt: new DateTime(2026, 12, 3),
+                statusDate: new DateTime(2026, 12, 9), saNo: "SA-1"),
+            AssessorRecord("ZEDMSME000070", "Bronze", 5, desk: "ASSESSOR1", daAt: new DateTime(2026, 11, 29)));
+        var client = await DaTestUsers.SignInAsync(_host, "ASSESSOR1");
+
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed?from=2026-11-25&to=2026-12-05");
+        Assert.Equal(["ZEDMSME000030", "ZEDMSME000070"], json.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("ZedId").GetString()).ToArray());
+        var counts = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed/counts?from=2026-11-25&to=2026-12-05");
+        Assert.Equal(2, counts.GetProperty("total").GetInt32());
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await client.GetAsync("/api/staff/assessment/completed/counts?from=2026-12-05&to=2026-11-25")).StatusCode);
+    }
+
+    [Fact]
     public async Task Assessor_completed_passes_the_filters_and_search_to_the_query()
     {
         AssessorRecords();
