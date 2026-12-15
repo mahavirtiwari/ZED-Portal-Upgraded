@@ -328,6 +328,30 @@ describe('SaDetailsPage', () => {
     for (const r of http.match((x) => x.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
   });
 
+  it('puts the site description file in its own column and opens a PDF as a link (2026-12-15)', async () => {
+    const shot = (url: string, pdf = false) => ({ ...photo(url), latitude: '21.2131', longitude: '72.8506', pdf });
+    await open(details({
+      msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', IsSaVerified: 'No' },
+      location: { Latitude: '21.2131', Longitude: '72.8506' },
+      products: [
+        { id: null, source: 'sa', productName: 'Gear', exported: 'Yes', photoUrl: null, descriptionUrl: null, descriptionKind: null, isVerified: null, assessorRemarks: null,
+          isSaVerified: null, saAssessorRemarks: null, photos: [shot(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/BasicInfo/9.jpg')],
+          descriptionPhotos: [shot(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/BasicInfo/10.pdf', true)] },
+      ],
+    }));
+    tab('Basic Information');
+    await settle();
+    const sa = el.querySelector('[data-q="productDetailsList"] .zb-sa')!;
+    expect(sa.querySelectorAll('[data-sa-files="photo"] img')).toHaveLength(1);
+    expect(sa.querySelector('[data-sa-files="photo"] [data-sa-pdf]')).toBeNull();
+    const pdf = sa.querySelector('[data-sa-files="description"] a[data-sa-pdf]') as HTMLAnchorElement;
+    expect(pdf.getAttribute('href')).toBe(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/BasicInfo/10.pdf');
+    expect(pdf.querySelector('.pdf-tag')!.textContent!.trim()).toBe('PDF');
+    expect(pdf.textContent).toContain('Product description');
+    expect(sa.querySelector('[data-sa-files="description"] img')).toBeNull();
+    for (const r of http.match((x) => x.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+  });
+
   it('says so when no product was captured at site (2026-12-11)', async () => {
     await open(details({
       msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', IsSaVerified: 'No' },

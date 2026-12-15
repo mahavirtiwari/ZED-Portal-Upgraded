@@ -78,7 +78,8 @@ public sealed class SiteReviewTests : IDisposable
                 [],
                 [new { Id = 22, ProductName = "New nut", Exported = "Yes" }],
                 [],
-                [new { Id = 6, ProductId = 21, name = "Product", src = $"{Host}/mobileapi/SaPhotos/{Zed}/Silver/BasicInfo/6.jpg" }],
+                [new { Id = 6, ProductId = 21, name = "Product", PhotoType = "ProductPhotos", PhotoExtension = "jpg", src = $"{Host}/mobileapi/SaPhotos/{Zed}/Silver/BasicInfo/6.jpg" },
+                 new { Id = 8, ProductId = 21, name = "Product Description Photo", PhotoType = "ProductDescriptionPhotos", PhotoExtension = "pdf", src = $"{Host}/mobileapi/SaPhotos/{Zed}/Silver/BasicInfo/8.pdf" }],
                 [new { Id = 7, PhotoPath = $"{Host}/mobileapi/SaPhotos/{Zed}/Silver/ASSESSORSV.jpg", src = "javascript:alert(1)" }]);
         };
 
@@ -225,6 +226,12 @@ public sealed class SiteReviewTests : IDisposable
         Assert.Equal(prefix + "mobileapi/Photos/ZEDMSME000001/Silver/BasicInfo/p1.jpg", products[0].GetProperty("photoUrl").GetString());
         Assert.Equal("pdf", products[0].GetProperty("descriptionKind").GetString());
         Assert.Equal(prefix + "mobileapi/SaPhotos/ZEDMSME000001/Silver/BasicInfo/6.jpg", products[0].GetProperty("photos")[0].GetProperty("url").GetString());
+        // 2026-12-15 (the user): the app's description file is in its own column, not among the product photos; a PDF is marked.
+        Assert.Equal(1, products[0].GetProperty("photos").GetArrayLength());
+        Assert.False(products[0].GetProperty("photos")[0].GetProperty("pdf").GetBoolean());
+        var described = products[0].GetProperty("descriptionPhotos");
+        Assert.Equal(prefix + "mobileapi/SaPhotos/ZEDMSME000001/Silver/BasicInfo/8.pdf", described[0].GetProperty("url").GetString());
+        Assert.True(described[0].GetProperty("pdf").GetBoolean());
         Assert.Equal("sa", products[1].GetProperty("source").GetString());
 
         var requirement = json.GetProperty("requirements")[0];

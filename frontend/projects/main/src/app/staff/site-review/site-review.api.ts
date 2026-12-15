@@ -21,6 +21,8 @@ export interface SaPhoto {
   /** 2026-12-03: where the app took it (null without a fix), shown on one line under the photo. */
   latitude?: string | null;
   longitude?: string | null;
+  /** 2026-12-15: the file is a PDF (shown as a link, not a picture). */
+  pdf?: boolean;
 }
 
 export interface SaMeeting {
@@ -49,6 +51,8 @@ export interface SaProduct {
   isSaVerified: string | null;
   saAssessorRemarks: string | null;
   photos: SaPhoto[];
+  /** 2026-12-15: the Product Label/Description files the ZED SA app took (photos holds the product photos only). */
+  descriptionPhotos?: SaPhoto[];
 }
 
 export interface SaEvidencePhoto {

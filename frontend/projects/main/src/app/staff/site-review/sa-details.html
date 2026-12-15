@@ -323,6 +323,19 @@
           <span class="zb-geo zb-nogeo" data-geo-none>{{ 'Location not recorded' | t: 'staff.saDetails.basic.noLocation' }}</span>
         }
       </ng-template>
+      <!-- 2026-12-15 (the user: the description picture was not in its place, an app PDF did not open): the ZED SA app's product
+           files, each in its own column; a PDF opens as a link instead of a broken picture. -->
+      <ng-template #saProductFiles let-files let-alt="alt" let-kind="kind">
+        <div class="zb-pics" [attr.data-sa-files]="kind">
+          @for (pp of files; track $index) {
+            @if (pp.url && pp.pdf) {
+              <a [href]="pp.url" target="_blank" rel="noopener" data-sa-pdf><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ alt }}</span></a>
+            } @else if (pp.url) {
+              <button type="button" class="zb-shot" data-shot (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="alt" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: pp }" /></button>
+            }
+          } @empty { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
+        </div>
+      </ng-template>
       @if (tab() === 4 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
           <!-- 2026-12-03 (the user): no All / Differences filter and no "Differs" badge; every question is listed side by side. -->
@@ -403,11 +416,7 @@
                                       @if (p.photoUrl) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.photoUrl)"><img [src]="p.photoUrl" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button> }
                                       @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
                                     } @else {
-                                      <div class="zb-pics">
-                                        @for (pp of p.photos; track $index) {
-                                          @if (pp.url) { <button type="button" class="zb-shot" data-shot (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="pp.name || ('Product' | t: 'staff.saDetails.basic.product.alt')" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: pp }" /></button> }
-                                        } @empty { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
-                                      </div>
+                                      <ng-container [ngTemplateOutlet]="saProductFiles" [ngTemplateOutletContext]="{ $implicit: p.photos, alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'photo' }" />
                                     }
                                   }
                                   @case ('productDescriptionPhoto') {
@@ -417,7 +426,9 @@
                                       } @else if (p.descriptionKind === 'image') {
                                         <button type="button" class="zb-shot" data-shot (click)="openImage(p.descriptionUrl)"><img [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button>
                                       } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
-                                    } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
+                                    } @else {
+                                      <ng-container [ngTemplateOutlet]="saProductFiles" [ngTemplateOutletContext]="{ $implicit: p.descriptionPhotos ?? [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
+                                    }
                                   }
                                 }
                               </td>

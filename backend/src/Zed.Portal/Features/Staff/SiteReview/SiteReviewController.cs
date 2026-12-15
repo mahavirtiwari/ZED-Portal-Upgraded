@@ -117,6 +117,8 @@ public sealed class SiteReviewController(
         /// <summary>2026-12-03 (the owner: "show lat lon in single line on each picture"): where the app took it (null without a fix).</summary>
         public string? Latitude { get; init; }
         public string? Longitude { get; init; }
+        /// <summary>2026-12-15 (the user: a PDF uploaded from the app did not open): the file is a PDF (SaPhotos.PhotoExtension), shown as a link.</summary>
+        public bool Pdf { get; init; }
     }
 
     public sealed record Meeting(long? Id, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants)
@@ -131,7 +133,14 @@ public sealed class SiteReviewController(
         long? Id, string Source, string? ProductName, string? Exported,
         string? PhotoUrl, string? DescriptionUrl, string? DescriptionKind,
         string? IsVerified, string? AssessorRemarks, string? IsSaVerified, string? SaAssessorRemarks,
-        IReadOnlyList<Photo> Photos);
+        IReadOnlyList<Photo> Photos)
+    {
+        /// <summary>
+        /// 2026-12-15 (the user: "the product description picture is not in its place"): the Product Label/Description files the
+        /// ZED SA app took (SaPhotos.PhotoType 'ProductDescriptionPhotos'); <see cref="Photos"/> keeps the product photos only.
+        /// </summary>
+        public IReadOnlyList<Photo> DescriptionPhotos { get; init; } = [];
+    }
 
     public sealed record EvidencePhoto(string? SectionCode, string? RequirementCode, string? RequirementId, string? Name, string? Url, string? CreatedDate);
 
@@ -341,8 +350,12 @@ public sealed class SiteReviewController(
         }).ToList();
 
         var productPhotos = sa[11];
+        // Set 11 has both kinds of product file (SaPhotos.PhotoType ProductPhotos / ProductDescriptionPhotos); each goes in its own column.
+        static bool IsDescription(IDictionary<string, object?> ph) => string.Equals(ph.Text("PhotoType").Trim(), "ProductDescriptionPhotos", StringComparison.OrdinalIgnoreCase);
         IReadOnlyList<Photo> PhotosOf(IDictionary<string, object?> product) =>
-            Photos(productPhotos.Where(ph => SameText(ph, "ProductId", product, "Id")), zedId, level);
+            Photos(productPhotos.Where(ph => SameText(ph, "ProductId", product, "Id") && !IsDescription(ph)), zedId, level);
+        IReadOnlyList<Photo> DescriptionsOf(IDictionary<string, object?> product) =>
+            Photos(productPhotos.Where(ph => SameText(ph, "ProductId", product, "Id") && IsDescription(ph)), zedId, level);
         var products = da[1].Select(p =>
             {
                 var description = p.Text("ProductDescriptionPhoto");
@@ -350,11 +363,13 @@ public sealed class SiteReviewController(
                 return new Product(Long(p, "Id"), "da", Str(p, "ProductName"), Str(p, "Exported"),
                     SiteReviewFiles.AppUpload(zedId, level, moved, "BasicInfo", p.Text("ProductPhoto")),
                     kind is null ? null : SiteReviewFiles.AppUpload(zedId, level, moved, "BasicInfo", description), kind,
-                    Str(p, "IsVerified"), Str(p, "AssessorRemarks"), Str(p, "IsSaVerified"), Str(p, "SaAssessorRemarks"), PhotosOf(p));
+                    Str(p, "IsVerified"), Str(p, "AssessorRemarks"), Str(p, "IsSaVerified"), Str(p, "SaAssessorRemarks"), PhotosOf(p))
+                { DescriptionPhotos = DescriptionsOf(p) };
             })
             // Products added during the site assessment (SaProducts): no DA files; their remarks could not be edited.
             .Concat(sa[9].Select(p => new Product(Long(p, "Id"), "sa", Str(p, "ProductName"), Str(p, "Exported"), null, null, null,
-                Str(p, "IsVerified"), Str(p, "AssessorRemarks"), Str(p, "IsSaVerified"), Str(p, "SaAssessorRemarks"), PhotosOf(p))))
+                Str(p, "IsVerified"), Str(p, "AssessorRemarks"), Str(p, "IsSaVerified"), Str(p, "SaAssessorRemarks"), PhotosOf(p))
+                { DescriptionPhotos = DescriptionsOf(p) }))
             .ToList();
 
         var evidencePhotos = sa[7];
@@ -767,6 +782,8 @@ public sealed class SiteReviewController(
             Str(r, "CreatedDate"), Str(r, "IsVerified"), Str(r, "AssessorRemarks"))
         {
             Latitude = Coordinate(r, "Latitude"), Longitude = Coordinate(r, "Longitude"),
+            Pdf = string.Equals(r.Text("PhotoExtension").Trim().TrimStart('.'), "pdf", StringComparison.OrdinalIgnoreCase)
+                || (r.Text("src") is { Length: > 0 } src ? src : r.Text("Photo")).Trim().EndsWith(".pdf", StringComparison.OrdinalIgnoreCase),
         }).ToList();
 
     private static bool SameText(IDictionary<string, object?> a, string columnA, IDictionary<string, object?> b, string columnB)
