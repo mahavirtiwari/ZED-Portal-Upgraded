@@ -167,10 +167,44 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
     [SubRole(SubRoles.DesktopVerification)]
     public async Task<ActionResult<ListResponse>> DaVerificationList(CancellationToken ct)
     {
-        var rows = Pick((await List(db, UserId, RoleId, null, null, Filter.None, ct))[0], ListFields);
+        var rows = Pick((await List(db, UserId, RoleId, null, null, Filter.None, ct))[0], [.. ListFields, .. PlaceFields]);
         await AddDesktopStartedAsync(rows, ct);
+        await AddOwnSiteAsync(rows, ct);
         await Monitoring.SentBackNote.AddToRowsAsync(db, log, rows, ct);
         return new ListResponse(rows);
+    }
+
+    /// <summary>2026-12-15 (approved redesign): the unit's short location (city, district, state, PIN) and size, under its name.</summary>
+    internal static readonly string[] PlaceFields = ["PCity", "PDistrictName", "PStateName", "PPin", "EnterpriseType"];
+
+    /// <summary>
+    /// 2026-12-15 (the user: "show only those mode allocated to assessor"): the case's site step (Remote / Onsite) is the assessor's
+    /// too when the latest row of the unit and level has the signed-in assessor as its site assessor; desktop and site may be done by
+    /// two assessors, so the list's mode tags show only the parts allotted to this one.
+    /// </summary>
+    internal const string OwnSiteSql =
+        "SELECT ZedId, Certification FROM dbo.MsmeCertifications WHERE LTRIM(RTRIM(SiteAssessorId)) = @UserId AND Id IN " +
+        "(SELECT MAX(Id) FROM dbo.MsmeCertifications WHERE ZedId IN @ZedIds GROUP BY ZedId, Certification);";
+
+    private async Task AddOwnSiteAsync(List<Dictionary<string, object?>> rows, CancellationToken ct)
+    {
+        foreach (var r in rows) r["OwnSite"] = false;
+        var ids = rows.Select(r => r.Text("ZedId").Trim()).Where(AssessmentInput.IsId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (ids.Count == 0) return;
+        var mine = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var chunk in ids.Chunk(1000))
+                foreach (var s in await db.QuerySqlAsync<StartedRow>(OwnSiteSql, new { ZedIds = chunk, UserId = AssessmentInput.Ansi(UserId, 50) }, ct))
+                    mine.Add($"{s.ZedId?.Trim()}|{s.Certification?.Trim()}");
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Desktop verification list: the assessor's own site steps could not be read");
+            return;
+        }
+        foreach (var r in rows)
+            r["OwnSite"] = mine.Contains($"{r.Text("ZedId").Trim()}|{r.Text("Certification").Trim()}");
     }
 
     /// <summary>

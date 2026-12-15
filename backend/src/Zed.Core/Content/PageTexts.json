@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13042,
+  "count": 13051,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -49718,6 +49718,30 @@
       ]
     },
     {
+      "key": "staff.daVerification.allLevels",
+      "standard": "All levels",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.chips.label",
+      "standard": "Show",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
       "key": "staff.daVerification.column.actions",
       "standard": "Actions",
       "kind": "label",
@@ -49732,18 +49756,6 @@
     {
       "key": "staff.daVerification.column.agency",
       "standard": "Agency",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daVerification",
-      "pageName": "Da verification",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-verification.ts"
-      ]
-    },
-    {
-      "key": "staff.daVerification.column.level",
-      "standard": "Level",
       "kind": "label",
       "portal": "staff",
       "page": "daVerification",
@@ -49803,7 +49815,7 @@
     },
     {
       "key": "staff.daVerification.count.allLabel",
-      "standard": "Allotted to me",
+      "standard": "All",
       "kind": "label",
       "portal": "staff",
       "page": "daVerification",
@@ -49826,9 +49838,9 @@
       ]
     },
     {
-      "key": "staff.daVerification.countsLabel",
-      "standard": "Units by status",
-      "kind": "label",
+      "key": "staff.daVerification.empty",
+      "standard": "No unit to show. Units allotted to you for desktop verification are listed here.",
+      "kind": "note",
       "portal": "staff",
       "page": "daVerification",
       "pageName": "Da verification",
@@ -49838,9 +49850,57 @@
       ]
     },
     {
-      "key": "staff.daVerification.empty",
-      "standard": "No unit to show. Units allotted to you for desktop verification are listed here.",
-      "kind": "note",
+      "key": "staff.daVerification.hint.accept",
+      "standard": "Accept to start the desktop verification, or reject it from the ⋮ menu.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.hint.app",
+      "standard": "Verify it here after its final submit in the Surveillance app.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.hint.inProgress",
+      "standard": "Checkpoints answered; final submit pending.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.hint.notStarted",
+      "standard": "Not started yet.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.levelAria",
+      "standard": "Level",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "daVerification",
       "pageName": "Da verification",
@@ -49877,6 +49937,42 @@
       "key": "staff.daVerification.menu.rejectLabel",
       "standard": "Reject",
       "kind": "label",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.mode.desktop",
+      "standard": "Desktop",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.mode.desktopOnsite",
+      "standard": "Desktop + Onsite",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.mode.desktopRemote",
+      "standard": "Desktop + Remote",
+      "kind": "text",
       "portal": "staff",
       "page": "daVerification",
       "pageName": "Da verification",
@@ -49975,6 +50071,18 @@
     {
       "key": "staff.daVerification.row.assessButton",
       "standard": "Assess",
+      "kind": "button",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.row.continueButton",
+      "standard": "Continue",
       "kind": "button",
       "portal": "staff",
       "page": "daVerification",

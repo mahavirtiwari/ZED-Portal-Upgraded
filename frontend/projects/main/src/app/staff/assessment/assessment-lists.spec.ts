@@ -649,6 +649,36 @@ describe('assessment list pages', () => {
     expect(rows[1].querySelector('[data-sent-back]')).toBeNull();
   });
 
+  // 2026-12-15 (approved redesign; the user: "show only those mode allocated to assessor").
+  it('Desktop Verification: short location, only the modes allotted to this assessor, chips and level filter', async () => {
+    const fixture = await create(DaVerificationPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne('/api/staff/assessment/da-verification').flush({
+      rows: [
+        { ZedId: 'ZEDMSME000001', Certification: 'Silver', DesktopAccepted: true, ModeOfAssessment: 'Onsite Assessment', OwnSite: false,
+          PCity: 'DELHI', PDistrictName: 'SOUTH WEST', PStateName: 'DELHI', PPin: '110002', EnterpriseType: 'Small', UnitSpocName: 'SHRI A KUMAR', UnitSpocMobileNo: '9450239133' },
+        { ZedId: 'ZEDMSME000002', Certification: 'Gold', DesktopAccepted: true, DesktopStarted: true, ModeOfAssessment: 'Remote Assessment', OwnSite: true },
+        { ZedId: 'ZEDMSME000003', Certification: 'Bronze', DesktopAccepted: null },
+      ],
+    });
+    await settle(fixture);
+    const row = (z: string) => el.querySelector(`tr[data-zed="${z}"]`) as HTMLElement;
+    expect(row('ZEDMSME000001').textContent).toContain('Delhi, South West, Delhi – 110002');
+    expect(row('ZEDMSME000001').textContent).toContain('Shri A Kumar');
+    expect(row('ZEDMSME000001').querySelector('a[href="tel:9450239133"]')).not.toBeNull();
+    // The site step is another assessor's: Desktop only; this assessor's own remote step: Desktop + Remote.
+    expect(row('ZEDMSME000001').querySelector('[data-mode]')!.textContent!.trim()).toBe('Desktop');
+    expect(row('ZEDMSME000002').querySelector('[data-mode]')!.textContent!.trim()).toBe('Desktop + Remote');
+    expect(row('ZEDMSME000002').textContent).toContain('Continue');
+    expect(row('ZEDMSME000003').classList).toContain('dv-wait');
+    expect([...el.querySelectorAll('.cf-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['All 3', 'To accept 1', 'To assess 2']);
+    const level = el.querySelector('[data-level-filter]') as HTMLSelectElement;
+    level.value = 'Gold';
+    level.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(el.querySelectorAll('tbody tr[data-zed]').length).toBe(1);
+  });
+
   it('Non-Conformances: Bronze opens here, Silver/Gold on the current portal; filters reload', async () => {
     const fixture = await create(NonConformancesPage);
     const el: HTMLElement = fixture.nativeElement;
@@ -855,8 +885,8 @@ describe('assessment list pages', () => {
     http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [] });
     await settle(fixture);
     expect(tiles()).toEqual(['5 Rejected', '2 Waiting to be re-allotted', '3 Re-allotted']);
-    // staff-12's own filter row: no labels, no Search button.
-    expect(el.querySelectorAll('.rs-filters .form-label').length).toBe(0);
+    // staff-12's own filter row: no labels but the date range's (2026-12-15), no Search button.
+    expect([...el.querySelectorAll('.rs-filters .form-label')].map((l) => l.textContent!.trim())).toEqual(['Rejected between']);
     expect(buttons(el, 'Search').length).toBe(0);
   });
 
