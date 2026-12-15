@@ -42,11 +42,12 @@ public sealed class DesktopAssessmentEmails(
     /// <summary>The acceptance window's details of a mail (<see cref="SendAcceptanceAsync"/>).</summary>
     /// <param name="NewAgencyId">The agency the unit was re-allotted to; null when it waits for the Master Admin.</param>
     /// <param name="TakenBackBy">The Master Admin who pressed "Re-allot now"; null when the window lapsed on its own.</param>
+    /// <param name="Milestone">Consultancy (0179): the handholding milestone allotted to the Consultant Organisation.</param>
     public sealed record AcceptanceMail(string AgencyId, string? AgencyName, DateTime AllottedOn, DateTime DueOn, int Days,
-        string? NewAgencyId, string? NewAgencyName, string? TakenBackBy);
+        string? NewAgencyId, string? NewAgencyName, string? TakenBackBy, int? Milestone = null);
 
     /// <summary>The {{Placeholder}} fields of the acceptance window's mails (Admin → Email Templates).</summary>
-    public static readonly string[] AcceptancePlaceholders = ["ZedId", "Certification", "UnitName", "AgencyId", "AgencyName", "AllottedOn", "DueOn", "Days", "NewAgency"];
+    public static readonly string[] AcceptancePlaceholders = ["ZedId", "Certification", "UnitName", "AgencyId", "AgencyName", "AllottedOn", "DueOn", "Days", "NewAgency", "Milestone"];
 
     public static DesktopAssessmentEmails Create(IServiceProvider sp) => ActivatorUtilities.CreateInstance<DesktopAssessmentEmails>(sp);
 
@@ -129,11 +130,15 @@ public sealed class DesktopAssessmentEmails(
             var surveillance = host.System == PortalSystem.Surveillance;
             var cc = surveillance ? await addresses.CopyAsync(EmailAddresses.RegistrationCc, ct) : null;
             var level = Zed.Core.Data.LevelRegistry.NameOf(certification);
+            // 2026-12-15 (0179): on Consultancy the window is the Consultant Organisation's, for a handholding milestone.
+            var co = host.System == PortalSystem.Consultancy;
+            var m = co ? info.Milestone?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? row.Text("NcCount") : null;
+            var work = co ? $" for Handholding Support (Milestone {m})" : "";
             var values = new Dictionary<string, object?>
             {
                 ["ZedId"] = zedId, ["Certification"] = certification, ["UnitName"] = row.UnitName(), ["AgencyId"] = info.AgencyId,
                 ["AgencyName"] = info.AgencyName ?? info.AgencyId, ["AllottedOn"] = When(info.AllottedOn), ["DueOn"] = When(info.DueOn),
-                ["Days"] = info.Days, ["NewAgency"] = NewAgency(info),
+                ["Days"] = info.Days, ["NewAgency"] = NewAgency(info), ["Milestone"] = m,
             };
             switch (kind)
             {
@@ -142,16 +147,17 @@ public sealed class DesktopAssessmentEmails(
                     // The agency the unit is allotted to (the procedure's AgencyEmailId: the current one).
                     await SendAsync(kind, zedId, certification, row.Text("AgencyEmailId"),
                         (kind == Kind.AcceptLastDay ? "Last day to accept or reject the allocation of MSME" : "Reminder: accept or reject the allocation of MSME") +
-                        $" under {Scheme} - {zedId}", AcceptReminder(row, zedId, level, info, kind == Kind.AcceptLastDay), cc, ct, values);
+                        $"{work} under {Scheme} - {zedId}", AcceptReminder(row, zedId, level, info, kind == Kind.AcceptLastDay, m), cc, ct, values);
                     break;
                 case Kind.NotAcceptedUnit:
                     await SendAsync(kind, zedId, certification, row.Text("EmailId"),
-                        $"Your ZED assessment is being allotted to another agency under {Scheme} - {zedId}", NotAcceptedUnit(row, zedId, level, info), cc, ct, values);
+                        co ? $"Your handholding support (Milestone {m}) is being allotted to another Consultant Organisation under {Scheme} - {zedId}"
+                           : $"Your ZED assessment is being allotted to another agency under {Scheme} - {zedId}", NotAcceptedUnit(row, zedId, level, info, m), cc, ct, values);
                     break;
                 case Kind.NotAcceptedTeam:
                     await SendAsync(kind, zedId, certification,
                         await addresses.GetAsync(EmailAddresses.ZedTeamInbox, ct) ?? EmailAddresses.LegacyTeamInbox,
-                        $"Allocation not accepted within the time limit under {Scheme} - {zedId}", NotAcceptedTeam(row, zedId, level, info),
+                        $"Allocation{work} not accepted within the time limit under {Scheme} - {zedId}", NotAcceptedTeam(row, zedId, level, info, m),
                         await addresses.CopyAsync(EmailAddresses.RegistrationCc, ct), ct, values);
                     break;
                 default:
@@ -183,57 +189,72 @@ public sealed class DesktopAssessmentEmails(
         await email.SendAsync(new EmailMessage(to.Trim(), subject, html, EmailProfiles.Allocation, cc), ct);
     }
 
-    private string AcceptReminder(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info, bool lastDay)
+    /// <param name="milestone">Consultancy: the handholding milestone (the Consultant Organisation's wording); null elsewhere.</param>
+    private string AcceptReminder(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info, bool lastDay, string? milestone)
     {
+        var co = milestone is not null;
+        var whose = co ? "organisation" : "agency";
+        var work = co ? $"Handholding Support (Milestone {milestone})" : "ZED Assessment";
         var sb = new StringBuilder();
         P(sb, "Dear Madam/Sir,");
         P(sb, lastDay
-            ? "Today is the last day for your agency to accept or reject the MSME unit allocated to you for ZED Assessment. The details are as follows:"
-            : "The MSME unit allocated to your agency for ZED Assessment has not been accepted or rejected yet. The details are as follows:");
-        Table(sb,
-            ("MSME ZED ID", zedId),
-            ("Unit Name", row.UnitName()),
-            ("Certification Level", level),
-            ("Allocated on", When(info.AllottedOn)),
-            ("Accept or reject by", When(info.DueOn)));
-        P(sb, $"Please log-in to your account to accept (by allotting an assessor) or reject this allocation within the time limit of {info.Days} day{(info.Days == 1 ? "" : "s")}. " +
-              "If it is not accepted or rejected by then, it will be taken back and allotted to another agency.");
+            ? $"Today is the last day for your {whose} to accept or reject the MSME unit allocated to you for {work}. The details are as follows:"
+            : $"The MSME unit allocated to your {whose} for {work} has not been accepted or rejected yet. The details are as follows:");
+        var rows = new List<(string, string?)> { ("MSME ZED ID", zedId), ("Unit Name", row.UnitName()), ("Certification Level", level) };
+        if (co) rows.Add(("Milestone", milestone));
+        rows.Add(("Allocated on", When(info.AllottedOn)));
+        rows.Add(("Accept or reject by", When(info.DueOn)));
+        Table(sb, [.. rows]);
+        P(sb, $"Please log-in to your account to accept (by allotting {(co ? "a lead consultant" : "an assessor")}) or reject this allocation within the time limit of {info.Days} day{(info.Days == 1 ? "" : "s")}. " +
+              $"If it is not accepted or rejected by then, it will be taken back and allotted to another {(co ? "Consultant Organisation" : "agency")}.");
         Button(sb, StaffLogin, "Click here to Login");
         P(sb, "In case of any query, please mail us at: zed.support@qcin.org. Please mention your Agency ID in all your correspondence.");
         Closing(sb);
         return sb.ToString();
     }
 
-    private static string NotAcceptedUnit(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info)
+    private static string NotAcceptedUnit(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info, string? milestone)
     {
         var sb = new StringBuilder();
         P(sb, "Dear Madam/Sir,");
         P(sb, "Greetings of the day!");
-        P(sb, $"The assessment agency allocated for your ZED {level} assessment did not take it up within the time limit.");
-        P(sb, info.NewAgencyId is not null
-            ? "Your assessment has been allotted to another assessment agency, which will contact you shortly."
-            : "The ZED team will allot your assessment to another assessment agency shortly.");
-        Table(sb, ("Unit Name", row.UnitName()), ("ZED ID", zedId), ("Certification Level", level));
+        if (milestone is not null)
+        {
+            P(sb, $"The Consultant Organisation allocated for your ZED {level} handholding support (Milestone {milestone}) did not take it up within the time limit.");
+            P(sb, info.NewAgencyId is not null
+                ? "Your handholding support has been allotted to another Consultant Organisation, which will contact you shortly."
+                : "The ZED team will allot your handholding support to another Consultant Organisation shortly.");
+            Table(sb, ("Unit Name", row.UnitName()), ("ZED ID", zedId), ("Certification Level", level), ("Milestone", milestone));
+        }
+        else
+        {
+            P(sb, $"The assessment agency allocated for your ZED {level} assessment did not take it up within the time limit.");
+            P(sb, info.NewAgencyId is not null
+                ? "Your assessment has been allotted to another assessment agency, which will contact you shortly."
+                : "The ZED team will allot your assessment to another assessment agency shortly.");
+            Table(sb, ("Unit Name", row.UnitName()), ("ZED ID", zedId), ("Certification Level", level));
+        }
         P(sb, "No action is needed from you. In case of any query, please mail us at: zed.support@qcin.org.");
         Closing(sb);
         return sb.ToString();
     }
 
-    private static string NotAcceptedTeam(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info)
+    private static string NotAcceptedTeam(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info, string? milestone)
     {
+        var co = milestone is not null;
         var sb = new StringBuilder();
         P(sb, "Dear Madam/Sir,");
-        P(sb, "The allocation below was not accepted or rejected by the agency within the time limit and has been taken back from it. The details are as follows:");
+        P(sb, $"The allocation below was not accepted or rejected by the {(co ? "Consultant Organisation" : "agency")} within the time limit and has been taken back from it. The details are as follows:");
         var agency = string.IsNullOrWhiteSpace(info.AgencyName) ? info.AgencyId : $"{info.AgencyName.Trim()} ({info.AgencyId})";
-        Table(sb,
-            ("MSME ZED ID", zedId),
-            ("Unit Name", row.UnitName()),
-            ("Certification Level", level),
-            ("Registered Assessment Agency", agency),
-            ("Allocated on", When(info.AllottedOn)),
-            ("Time limit", $"{info.Days} day{(info.Days == 1 ? "" : "s")} (until {When(info.DueOn)})"),
-            ("Taken back", info.TakenBackBy is null ? "Automatically, when the time limit lapsed" : $"By {info.TakenBackBy}"),
-            ("Now", info.NewAgencyId is not null ? $"Re-allotted by round robin to {NewAgency(info)}" : "Waiting on the Allot list for the Master Admin"));
+        var rows = new List<(string, string?)> { ("MSME ZED ID", zedId), ("Unit Name", row.UnitName()), ("Certification Level", level) };
+        if (co) rows.Add(("Milestone", milestone));
+        rows.Add((co ? "Consultant Organisation" : "Registered Assessment Agency", agency));
+        rows.Add(("Allocated on", When(info.AllottedOn)));
+        rows.Add(("Time limit", $"{info.Days} day{(info.Days == 1 ? "" : "s")} (until {When(info.DueOn)})"));
+        rows.Add(("Taken back", info.TakenBackBy is null ? "Automatically, when the time limit lapsed" : $"By {info.TakenBackBy}"));
+        rows.Add(("Now", info.NewAgencyId is not null ? $"Re-allotted by round robin to {NewAgency(info)}"
+            : co ? "Waiting on the Allot Consultancy list for the Master Admin" : "Waiting on the Allot list for the Master Admin"));
+        Table(sb, [.. rows]);
         Closing(sb);
         return sb.ToString();
     }

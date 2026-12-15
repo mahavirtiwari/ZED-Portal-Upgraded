@@ -313,7 +313,7 @@ public sealed class AssessmentSurveillanceTests : IDisposable
         _record = Record(3);
         _s.Sql.Procs["SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 1 }], [new { RaisedForNc = 1 }]);
         var client = await _s.SignInAsync("ASSESSOR1", 3, "DesktopVerification");
-        var res = await client.PostAsJsonAsync($"/api/staff/assessment/da/{Zed}/Bronze/final-submit", new { checklist = AssessorTicks, remarks = "NCs" });
+        var res = await client.PostAsJsonAsync($"/api/staff/assessment/da/{Zed}/Bronze/final-submit", new { checklist = AssessorTicks, remarks = "NCs", eligibleForHigherLevel = "No" });
         res.EnsureSuccessStatusCode();
         var mail = Assert.Single(_s.Email.Sent);
         Assert.StartsWith("First Non-conformance(s) raised for Surveillance Assessment under", mail.Subject);

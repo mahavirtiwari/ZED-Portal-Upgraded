@@ -11,12 +11,12 @@ namespace Zed.Portal.Features.Staff.Assessment;
 /// accept or reject a unit allotted to it, per level (dbo.SectionTypes.AgencyAcceptDays; blank = <see cref="AgencyAcceptance.DefaultDays"/>),
 /// and whether a unit not accepted in time is re-allotted automatically (dbo.V4Settings <see cref="AgencyAcceptance.AutoKey"/>; off = it is
 /// only listed for the Master Admin). On the TAT page because the window is a turnaround time of the agency's allotment step; under its
-/// route so the portal switch edits Surveillance's own settings from the main portal. Main and Surveillance (no agency acceptance step
-/// on Consultancy).
+/// route so the portal switch edits Surveillance's and Consultancy's own settings from the main portal. Main, Surveillance and
+/// (2026-12-15, migration 0179) Consultancy: the Consultant Organisation's acceptance of a handholding milestone.
 /// </summary>
 [Route("api/staff/settings/tat/acceptance")]
 [StaffRoles(UserRole.Admin)]
-[PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
+[PortalSystems(PortalSystem.Main, PortalSystem.Surveillance, PortalSystem.Consultancy)]
 public sealed class AgencyAcceptanceSettingsController(AgencyAcceptance acceptance, PortalHost host,
     ILogger<AgencyAcceptanceSettingsController> log) : StaffApiController
 {
@@ -30,7 +30,7 @@ public sealed class AgencyAcceptanceSettingsController(AgencyAcceptance acceptan
 
     public sealed record AcceptanceRequest(bool? AutoReallot, IReadOnlyList<LevelDaysItem>? Levels);
 
-    public const string NotSaved = "The acceptance window could not be saved. Please ask the administrator to apply database migration 0136.";
+    public const string NotSaved = "The acceptance window could not be saved. Please ask the administrator to apply database migration 0136 (Consultancy: 0179).";
 
     [HttpGet]
     public async Task<AcceptanceSettings> Get(CancellationToken ct)

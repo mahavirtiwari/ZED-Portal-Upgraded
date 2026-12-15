@@ -69,10 +69,15 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
           AND ISNULL(AllotType, '') <> 'SchemeOnsite' AND ISNULL(AllotType, '') NOT LIKE 'Handholding%';
         """;
 
-    /// <summary>The allotments of ZED_CONSULTANT (no AgencyAllotmentHistory there): its "… Alotted to Agency {id}" history lines.</summary>
+    /// <summary>
+    /// The allotments of ZED_CONSULTANT (no AgencyAllotmentHistory there): its "… Alotted to Agency {id}" history lines, also those
+    /// SP_ASSESSMENT_ALLOT_TO_AGENCY renamed "{ZedId}_DEL" when it allotted the milestone again (2026-12-15: the earlier organisation's
+    /// allotment, its rejection and lapse, still count to it).
+    /// </summary>
     public const string AllotmentsFromLines = """
         INSERT INTO #A (AgencyId, ZedId, Lvl, At)
-        SELECT x.AgencyId, h.ZedId, h.CertificationType, h.CreatedDate FROM dbo.MsmeHistory h WITH (NOLOCK)
+        SELECT x.AgencyId, CASE WHEN h.ZedId LIKE '%[_]DEL' THEN LEFT(h.ZedId, LEN(h.ZedId) - 4) ELSE h.ZedId END, h.CertificationType, h.CreatedDate
+        FROM dbo.MsmeHistory h WITH (NOLOCK)
         CROSS APPLY (SELECT LTRIM(RTRIM(LEFT(SUBSTRING(h.Descrip, CHARINDEX(' Alotted to Agency ', h.Descrip) + 19, 50), 50))) AS AgencyId) x
         WHERE h.Descrip LIKE '% Alotted to Agency %' AND h.CreatedDate IS NOT NULL AND h.CreatedDate < @To AND x.AgencyId <> '';
         """;

@@ -27,8 +27,12 @@ namespace Zed.Portal.Features.Staff.Assessment;
 /// (never to an agency that rejected or let it lapse; the allotment mail to the new agency). With no other agency it waits on the
 /// Master Admin's Allot list as any rejection. The unit and the ZED team (the Master Admin's inbox) are told.</item>
 /// </list>
-/// The agency's acceptance of a Consultancy milestone is not covered (no acceptance step there: the milestone is allotted to the
-/// Consultant Organisation's consultant directly).
+/// <para>2026-12-15 (the user: "Same as agencies", migration 0179): on Consultancy too. A Consultant Organisation must accept a paid
+/// handholding milestone allotted to it (allot its lead consultant, SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA) or reject it within the window;
+/// each milestone row (NcCount) has its own window, started at its allotment line (MsmeHistory 'CoAlloted'). The lapse is taken back
+/// as a rejection of that milestone and re-allotted by the round robin of 0122; the days per level are V4Settings
+/// <see cref="DaysKeyPrefix"/>&lt;level&gt; (ZED_CONSULTANT's SectionTypes has no level flag). It counts in the organisation's rating
+/// (measure acceptance).</para>
 /// </summary>
 public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSettings settings, AgencyRejections rejections, IServiceProvider services,
     ILogger<AgencyAcceptance> log)
@@ -45,7 +49,10 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     /// <summary>The system reason of a lapse (not in the Admin's list; agencies never pick it).</summary>
     public static readonly RejectionReason Reason = new("not-accepted", ReasonText, RejectionReasons.Auto);
 
-    public static bool Supported(PortalSystem system) => system is PortalSystem.Main or PortalSystem.Surveillance;
+    /// <summary>Consultancy: the window of each level (V4Settings key + level code; missing = <see cref="DefaultDays"/>).</summary>
+    public const string DaysKeyPrefix = "Allotment.AcceptanceDays.";
+
+    public static bool Supported(PortalSystem system) => system is PortalSystem.Main or PortalSystem.Surveillance or PortalSystem.Consultancy;
 
     // ------------------------------------------------------------------ SQL
 
@@ -61,6 +68,13 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
         "C.IdDisabled IS NULL AND ((C.CertificationStatus < 2 AND ISNULL(C.DesktopAssessorId, '') = '') " +
         "OR (C.CertificationStatus IN (6, 8) AND ISNULL(C.SiteAssessorId, '') = ''))";
 
+    /// <summary>
+    /// Consultancy (0179): a paid milestone (status 6, as the Master Admin's Allot Consultancy list) allotted to a Consultant
+    /// Organisation that has not allotted its lead consultant yet; the CO's list (SP_ASSESSMENT_ALLOT_LIST, RoleId 2) shows it.
+    /// </summary>
+    internal const string ConsultancyWaiting = WaitingCommon +
+        "C.IdDisabled IS NULL AND C.Certification <> 'Bronze' AND C.CertificationStatus = 6 AND ISNULL(C.SiteAssessorId, '') = ''";
+
     private const string ClearHead =
         "UPDATE C SET AgencyWindowAgency = NULL, AgencyWindowFrom = NULL, AgencyWindowAuto = NULL, AgencyWindowReminders = NULL " +
         "FROM dbo.MsmeCertifications C WHERE C.AgencyWindowAgency IS NOT NULL AND CASE WHEN ";
@@ -68,6 +82,7 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     /// <summary>The windows of units accepted or rejected since (a later allotment starts a new one).</summary>
     internal const string MainClearSql = ClearHead + MainWaiting + " THEN 1 ELSE 0 END = 0;";
     internal const string SurveillanceClearSql = ClearHead + SurveillanceWaiting + " THEN 1 ELSE 0 END = 0;";
+    internal const string ConsultancyClearSql = ClearHead + ConsultancyWaiting + " THEN 1 ELSE 0 END = 0;";
 
     private const string StampHead = """
         UPDATE C SET AgencyWindowAgency = LTRIM(RTRIM(C.CertificationBodyUserId)), AgencyWindowFrom = F.WindowFrom,
@@ -92,8 +107,23 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     internal const string MainStampSql = StampHead + " " + MainWaiting + StampTail;
     internal const string SurveillanceStampSql = StampHead + " " + SurveillanceWaiting + StampTail;
 
+    /// <summary>
+    /// Consultancy: the milestone's allotment is its last 'CoAlloted' line (SP_ASSESSMENT_ALLOT_TO_AGENCY: the Master Admin, the
+    /// milestone 1 allotment at payment and the round robin; ZED_CONSULTANT has no AgencyAllotmentHistory). Milestones 2 and 3 that
+    /// follow the previous organisation have no line: their window starts when first seen.
+    /// </summary>
+    internal const string ConsultancyStampSql = """
+        UPDATE C SET AgencyWindowAgency = LTRIM(RTRIM(C.CertificationBodyUserId)), AgencyWindowFrom = F.WindowFrom,
+            AgencyWindowAuto = CASE WHEN F.WindowFrom >= @Start THEN 1 ELSE 0 END, AgencyWindowReminders = 0
+        FROM dbo.MsmeCertifications C
+        OUTER APPLY (SELECT MAX(h.CreatedDate) AS LastOn FROM dbo.MsmeHistory h
+                     WHERE h.ZedId = C.ZedId AND h.CertificationType = C.Certification AND h.NcCount = C.NcCount AND h.StatusType = 'CoAlloted') H
+        CROSS APPLY (SELECT CASE WHEN H.LastOn >= DATEADD(DAY, -1, @Now) AND H.LastOn <= @Now THEN H.LastOn ELSE @Now END AS WindowFrom) F
+        WHERE
+        """ + " " + ConsultancyWaiting + StampTail;
+
     private const string WaitingHead = """
-        SELECT C.Id, C.ZedId, C.Certification, LTRIM(RTRIM(C.CertificationBodyUserId)) AS Agency, C.CertificationStatus,
+        SELECT C.Id, C.ZedId, C.Certification, LTRIM(RTRIM(C.CertificationBodyUserId)) AS Agency, C.CertificationStatus, C.NcCount,
             C.AgencyWindowFrom, C.AgencyWindowAuto, C.AgencyWindowReminders, M.UnitName, M.PStateName, U.UserName AS AgencyName
         FROM dbo.MsmeCertifications C
         OUTER APPLY (SELECT TOP (1) COALESCE(NULLIF(LTRIM(RTRIM(PUnitName)), ''), EnterpriseName) AS UnitName, PStateName FROM dbo.Msme WHERE ZedId = C.ZedId) M
@@ -104,6 +134,7 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     /// <summary>The units waiting for their agency, with their windows.</summary>
     internal const string MainWaitingSql = WaitingHead + " " + MainWaiting + " ORDER BY C.AgencyWindowFrom;";
     internal const string SurveillanceWaitingSql = WaitingHead + " " + SurveillanceWaiting + " ORDER BY C.AgencyWindowFrom;";
+    internal const string ConsultancyWaitingSql = WaitingHead + " " + ConsultancyWaiting + " ORDER BY C.AgencyWindowFrom;";
 
     /// <summary>Claims a reminder (one per step even with two portal servers).</summary>
     internal const string ReminderSql =
@@ -127,6 +158,12 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     /// </summary>
     internal const string MainLapseSql = LapseHead + " " + MainWaiting + ";";
     internal const string SurveillanceLapseSql = LapseHead + " " + SurveillanceWaiting + ";";
+    internal const string ConsultancyLapseSql = LapseHead + " " + ConsultancyWaiting + ";";
+
+    /// <summary>Consultancy: the lapse's history line on the milestone (MsmeHistory.NcCount, as the legacy procedures write it).</summary>
+    internal const string ConsultancyHistorySql =
+        "INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType, NcCount) " +
+        "VALUES (@ZedId, @Descrip, GETDATE(), @Certification, @StatusType, @Milestone);";
 
     /// <summary>The agency's count of lapsed units (the staff dashboard; a later rating may use it).</summary>
     internal const string LapseCountSql =
@@ -153,6 +190,8 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
         public string? Certification { get; init; }
         public string? Agency { get; init; }
         public int? CertificationStatus { get; init; }
+        /// <summary>Consultancy: the milestone (1-3).</summary>
+        public int? NcCount { get; init; }
         public DateTime? AgencyWindowFrom { get; init; }
         public bool? AgencyWindowAuto { get; init; }
         public byte? AgencyWindowReminders { get; init; }
@@ -214,7 +253,8 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     public sealed record RunSummary(int Waiting, int Reminded, int Lapsed, int Reallotted);
 
     private bool Surveillance => host.System == PortalSystem.Surveillance;
-    private string WaitingSql => Surveillance ? SurveillanceWaitingSql : MainWaitingSql;
+    private bool Consultancy => host.System == PortalSystem.Consultancy;
+    private string WaitingSql => Consultancy ? ConsultancyWaitingSql : Surveillance ? SurveillanceWaitingSql : MainWaitingSql;
 
     // ------------------------------------------------------------------ settings
 
@@ -228,6 +268,14 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     /// <summary>The window of each level as set (null = <see cref="DefaultDays"/>); empty before migration 0136.</summary>
     public async Task<Dictionary<string, int?>> StoredDaysAsync(CancellationToken ct)
     {
+        if (Consultancy)
+        {
+            var map = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var level in LevelRegistry.Handholding)
+                map[level] = int.TryParse(await settings.GetAsync(DaysKeyPrefix + level, ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var d)
+                             && d is >= 1 and <= MaxDays ? d : null;
+            return map;
+        }
         try
         {
             return (await db.QuerySqlAsync<LevelDaysRow>(LevelDaysSql, null, ct)).Where(r => !string.IsNullOrWhiteSpace(r.Code))
@@ -256,7 +304,9 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
             await db.InTransactionAsync(async tx =>
             {
                 foreach (var (code, days) in levels)
-                    if (await tx.ExecuteSqlAsync(SaveDaysSql, new { Code = AssessmentInput.Ansi(code, 100), Days = days }, ct) == 0)
+                    if (Consultancy)
+                        await settings.SetAsync(tx, DaysKeyPrefix + code, days?.ToString(CultureInfo.InvariantCulture), userId, ct);
+                    else if (await tx.ExecuteSqlAsync(SaveDaysSql, new { Code = AssessmentInput.Ansi(code, 100), Days = days }, ct) == 0)
                         throw new LevelNotFound(code);
                 if (auto is { } on) await settings.SetAsync(tx, AutoKey, on ? "true" : "false", userId, ct);
             }, ct);
@@ -279,8 +329,8 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
     /// <summary>Clears the windows of units accepted or rejected and starts those of units newly waiting.</summary>
     public async Task RefreshAsync(DateTime now, DateTime start, CancellationToken ct)
     {
-        await db.ExecuteSqlAsync(Surveillance ? SurveillanceClearSql : MainClearSql, null, ct);
-        await db.ExecuteSqlAsync(Surveillance ? SurveillanceStampSql : MainStampSql, new { Now = now, Start = start }, ct);
+        await db.ExecuteSqlAsync(Consultancy ? ConsultancyClearSql : Surveillance ? SurveillanceClearSql : MainClearSql, null, ct);
+        await db.ExecuteSqlAsync(Consultancy ? ConsultancyStampSql : Surveillance ? SurveillanceStampSql : MainStampSql, new { Now = now, Start = start }, ct);
     }
 
     /// <summary>The units waiting for their agency with their windows (null before migration 0136).</summary>
@@ -387,7 +437,7 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
         var zedId = row.ZedId!.Trim();
         var level = row.Certification!.Trim();
         var agency = row.Agency!.Trim();
-        var taken = await db.ExecuteSqlAsync(Surveillance ? SurveillanceLapseSql : MainLapseSql, new
+        var taken = await db.ExecuteSqlAsync(Consultancy ? ConsultancyLapseSql : Surveillance ? SurveillanceLapseSql : MainLapseSql, new
         {
             Reason = AssessmentInput.Ansi(ReasonText, 5000), Agency = AssessmentInput.Ansi(agency, 100), row.Id,
         }, ct);
@@ -398,10 +448,29 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
         }
 
         var who = by is { } m ? "taken back by " + CaseHistory.Who("Master Admin", m.Name, m.Id) : "taken back automatically";
-        var descrip = $"{StageOf(row.CertificationStatus)} assessment for {LevelRegistry.NameOf(level)} allotted to " +
-                      $"{CaseHistory.Who("Agency", row.AgencyName, agency)} on {w.From.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)} " +
+        var milestone = Consultancy && row.NcCount is >= 1 and <= 3 ? row.NcCount : null;
+        var what = Consultancy
+            ? $"Handholding milestone {row.NcCount} for {LevelRegistry.NameOf(level)} allotted to {CaseHistory.Who("Consultant Organisation", row.AgencyName, agency)}"
+            : $"{StageOf(row.CertificationStatus)} assessment for {LevelRegistry.NameOf(level)} allotted to {CaseHistory.Who("Agency", row.AgencyName, agency)}";
+        var descrip = $"{what} on {w.From.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)} " +
                       $"was not accepted or rejected within {w.Days} day{(w.Days == 1 ? "" : "s")}: {who} ({ReasonText}).";
-        await CaseHistory.RecordAsync(db, log, long.MaxValue, zedId, level, HistoryType, descrip, null, ct);
+        if (Consultancy)
+        {
+            try
+            {
+                await db.ExecuteSqlAsync(ConsultancyHistorySql, new
+                {
+                    ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50), StatusType = HistoryType,
+                    Descrip = AssessmentInput.Ansi(descrip.Length > 2000 ? descrip[..2000] : descrip, 2000), Milestone = row.NcCount,
+                }, ct);
+            }
+            catch (DbException ex)
+            {
+                log.LogWarning(ex, "{ZedId} {Level}: the lapse's history line not written", zedId, level);
+            }
+        }
+        else
+            await CaseHistory.RecordAsync(db, log, long.MaxValue, zedId, level, HistoryType, descrip, null, ct);
         try
         {
             await db.ExecuteSqlAsync(LapseCountSql, new { Agency = AssessmentInput.Ansi(agency, 50) }, ct);
@@ -412,7 +481,7 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
         }
         log.LogWarning("{ZedId} {Level}: not accepted by {Agency} within {Days} days; {Who}", zedId, level, agency, w.Days, who);
 
-        var outcome = await rejections.AfterRejectAsync(zedId, level, agency, Reason, null, ct);
+        var outcome = await rejections.AfterRejectAsync(zedId, level, agency, Reason, null, ct, milestone);
         var mails = DesktopAssessmentEmails.Create(services);
         var info = Mail(row, w, outcome, by is { } b ? CaseHistory.Who("Master Admin", b.Name, b.Id) : null);
         await mails.SendAcceptanceAsync(DesktopAssessmentEmails.Kind.NotAcceptedUnit, zedId, level, info, ct);
@@ -422,7 +491,7 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
 
     private static DesktopAssessmentEmails.AcceptanceMail Mail(WaitingRow row, Window w, AgencyRejections.Outcome? outcome, string? takenBackBy) => new(
         row.Agency!.Trim(), row.AgencyName?.Trim(), w.From, w.Due, w.Days,
-        outcome?.Reallotted == true ? outcome.Agency : null, outcome?.Reallotted == true ? outcome.AgencyName : null, takenBackBy);
+        outcome?.Reallotted == true ? outcome.Agency : null, outcome?.Reallotted == true ? outcome.AgencyName : null, takenBackBy, row.NcCount);
 
     /// <summary>The Master Admin's answer after "Re-allot now".</summary>
     public static string Message(AgencyRejections.Outcome? o) => o?.Reallotted == true

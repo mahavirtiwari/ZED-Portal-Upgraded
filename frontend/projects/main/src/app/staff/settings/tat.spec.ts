@@ -235,12 +235,12 @@ describe('TatPage', () => {
     expect((el.querySelector('tr[data-status="5"] input') as HTMLInputElement).value).toBe('');
   });
 
-  // 2026-12-13 (Admin audit follow-up): no blank tab — acceptance not on Consultancy, the rating bands on main only.
+  // 2026-12-13 (Admin audit follow-up): no blank tab — the rating bands on main only. 2026-12-15 (0179): the CO acceptance on Consultancy.
   it('shows the agency tabs only where their cards show', async () => {
     const portals = TestBed.inject(AdminPortalService);
     try {
       for (const [portal, tabs] of [
-        ['consultancy', ['Days per status', 'Relations 1', 'Daily overdue mail']],
+        ['consultancy', ['Days per status', 'Relations 1', 'CO acceptance', 'Daily overdue mail']],
         ['surveillance', ['Days per status', 'Relations 1', 'Agency acceptance', 'Daily overdue mail']],
       ] as const) {
         portals.select(portal);
@@ -249,7 +249,13 @@ describe('TatPage', () => {
         await step();
         http.expectOne(TAT_API).flush(data());
         await step();
-        if (portal === 'surveillance') http.expectOne(ACCEPTANCE_API).flush(acceptance());
+        http.expectOne(ACCEPTANCE_API).flush(acceptance());
+        if (portal === 'consultancy') {
+          await step();
+          const card = f.nativeElement.querySelector('[data-acceptance-window]') as HTMLElement;
+          expect(card.textContent).toContain('Consultant Organisation acceptance window');
+          expect(card.textContent).toContain('by allotting its lead consultant');
+        }
         http.expectNone(BANDS_API);
         http.expectOne(OVERDUE_MAIL_API).flush(overdue());
         await step();
@@ -284,6 +290,7 @@ describe('TatPage', () => {
       await step();
       http.expectOne(TAT_API).flush(handholding());
       await step();
+      http.expectOne(ACCEPTANCE_API).flush(acceptance());
       http.expectOne(OVERDUE_MAIL_API).flush(overdue());
       await step();
 

@@ -4,7 +4,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { ALL_PORTALS, AdminPortal, AdminPortalService } from '../admin-portal';
+import { ALL_PORTALS, AdminPortalService } from '../admin-portal';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -21,13 +21,11 @@ export interface AcceptanceSettings {
   levels: { code: string; name: string; days: number | null }[];
 }
 
-/** 2026-12-13 (Admin audit follow-up): where the card shows (the TAT page shows its tab only there). */
-export const acceptanceShown = (portal: AdminPortal): boolean => portal !== 'consultancy';
-
 /**
  * 2026-12-04 (agency acceptance window): Administration → TAT, the card under the relations — the calendar days an assessment
  * agency has to accept (allot its assessor) or reject a unit allotted to it, per level (blank = the default, 3), and whether a unit
- * not accepted in time goes to another agency by round robin. Assessment and Surveillance only (Handholding has no acceptance step).
+ * not accepted in time goes to another agency by round robin. Assessment and Surveillance; since 2026-12-15 (the user: "Same as
+ * agencies", migration 0179) also Consultancy, worded for the Consultant Organisation and its handholding milestone.
  */
 @Component({
   selector: 'zed-tat-acceptance',
@@ -35,11 +33,20 @@ export const acceptanceShown = (portal: AdminPortal): boolean => portal !== 'con
   template: `
     @if (data(); as d) {
       <div class="zed-card ta-card" data-acceptance-window>
-        <h3 class="ta-h">{{ 'Agency acceptance window' | t: 'staff.tat.acceptance.heading' }}</h3>
-        <p class="ta-note">{{ 'Calendar days an assessment agency has to accept a unit allotted to it (by allotting its assessor) or reject it. The agency is reminded after day 1 and on the last day.' | t: 'staff.tat.acceptance.note' }}</p>
+        @if (co) {
+          <h3 class="ta-h">{{ 'Consultant Organisation acceptance window' | t: 'staff.tat.acceptance.co.heading' }}</h3>
+          <p class="ta-note">{{ 'Calendar days a Consultant Organisation has to accept a handholding milestone allotted to it (by allotting its lead consultant) or reject it. The organisation is reminded after day 1 and on the last day. A lapse counts in its rating.' | t: 'staff.tat.acceptance.co.note' }}</p>
+        } @else {
+          <h3 class="ta-h">{{ 'Agency acceptance window' | t: 'staff.tat.acceptance.heading' }}</h3>
+          <p class="ta-note">{{ 'Calendar days an assessment agency has to accept a unit allotted to it (by allotting its assessor) or reject it. The agency is reminded after day 1 and on the last day.' | t: 'staff.tat.acceptance.note' }}</p>
+        }
         <label class="form-check ta-switch">
           <input type="checkbox" class="form-check-input" [ngModel]="auto()" (ngModelChange)="auto.set($event); dirty.set(true)" data-auto-reallot />
-          <span class="form-check-label">{{ 'Re-allot automatically by round robin when the time lapses (never to the same agency)' | t: 'staff.tat.acceptance.auto' }}</span>
+          @if (co) {
+            <span class="form-check-label">{{ 'Re-allot automatically by round robin when the time lapses (never to the same organisation)' | t: 'staff.tat.acceptance.co.auto' }}</span>
+          } @else {
+            <span class="form-check-label">{{ 'Re-allot automatically by round robin when the time lapses (never to the same agency)' | t: 'staff.tat.acceptance.auto' }}</span>
+          }
         </label>
         <div class="table-responsive">
           <table class="table table-zed ta-table">
@@ -61,8 +68,13 @@ export const acceptanceShown = (portal: AdminPortal): boolean => portal !== 'con
         </div>
         <div class="ta-foot">
           <small class="text-muted">
-            @if (d.startedOn) { {{ 'Units allotted before {date} are not moved automatically: the Master Admin re-allots them from Monitoring.' | t: 'staff.tat.acceptance.started' : { date: (d.startedOn | date: 'd MMM y, h:mm a') ?? '' } }} }
-            @else { {{ 'Not started: database migration 0136 is not applied.' | t: 'staff.tat.acceptance.notStarted' }} }
+            @if (co) {
+              @if (d.startedOn) { {{ 'Milestones allotted before {date} are not moved automatically.' | t: 'staff.tat.acceptance.co.started' : { date: (d.startedOn | date: 'd MMM y, h:mm a') ?? '' } }} }
+              @else { {{ 'Not started: database migration 0179 is not applied.' | t: 'staff.tat.acceptance.co.notStarted' }} }
+            } @else {
+              @if (d.startedOn) { {{ 'Units allotted before {date} are not moved automatically: the Master Admin re-allots them from Monitoring.' | t: 'staff.tat.acceptance.started' : { date: (d.startedOn | date: 'd MMM y, h:mm a') ?? '' } }} }
+              @else { {{ 'Not started: database migration 0136 is not applied.' | t: 'staff.tat.acceptance.notStarted' }} }
+            }
           </small>
           <button type="button" class="btn btn-primary" [disabled]="!dirty() || busy()" (click)="save()" data-save-acceptance>{{ 'Save acceptance window' | t: 'staff.tat.acceptance.saveButton' }}</button>
         </div>
@@ -84,8 +96,8 @@ export const acceptanceShown = (portal: AdminPortal): boolean => portal !== 'con
 export class TatAcceptanceCard {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
-  /** Handholding (Consultancy) has no agency acceptance step: no card there. */
-  private readonly shown = acceptanceShown(inject(AdminPortalService).effective(ALL_PORTALS));
+  /** Consultancy (0179): the Consultant Organisation's window, worded for it. */
+  protected readonly co = inject(AdminPortalService).effective(ALL_PORTALS) === 'consultancy';
 
   protected readonly data = signal<AcceptanceSettings | null>(null);
   protected readonly draft = signal<Record<string, number | null>>({});
@@ -94,7 +106,7 @@ export class TatAcceptanceCard {
   protected readonly busy = signal(false);
 
   constructor() {
-    if (this.shown) void this.load();
+    void this.load();
   }
 
   protected async load(): Promise<void> {
@@ -121,7 +133,9 @@ export class TatAcceptanceCard {
     if (!d) return;
     const draft = this.draft();
     const bad = d.levels.find((l) => draft[l.code] !== null && draft[l.code] !== undefined && !(Number.isInteger(draft[l.code]) && draft[l.code]! >= 1 && draft[l.code]! <= d.maxDays));
-    const title = t('staff.tat.acceptance.toast.title', 'Agency acceptance window');
+    const title = this.co
+      ? t('staff.tat.acceptance.co.toast.title', 'Consultant Organisation acceptance window')
+      : t('staff.tat.acceptance.toast.title', 'Agency acceptance window');
     if (bad) {
       this.toast.error(title, t('staff.tat.acceptance.toast.range', '{level}: enter 1 to {max} days, or leave it blank for {days}.', { level: bad.name, max: d.maxDays, days: d.defaultDays }));
       return;

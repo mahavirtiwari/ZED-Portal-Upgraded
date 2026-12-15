@@ -10,11 +10,11 @@ namespace Zed.Portal.Features.Staff.Assessment;
 /// (Monitoring → "Waiting for agency acceptance", a side drawer), with the days pending and whether the window lapsed, and its
 /// "Re-allot now" for a lapsed one (also the units allotted before the feature started, never moved automatically): the same take-back
 /// and round robin as the sweep (<see cref="AgencyAcceptance"/>). Plus the agencies' counts for the staff dashboard. Within the
-/// login's scope. Main and Surveillance.
+/// login's scope. Main, Surveillance and (2026-12-15, 0179) Consultancy, for the Consultant Organisations.
 /// </summary>
 [Route("api/staff/monitoring/agency-acceptance")]
 [StaffRoles(UserRole.MasterAdmin)]
-[PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
+[PortalSystems(PortalSystem.Main, PortalSystem.Surveillance, PortalSystem.Consultancy)]
 public sealed class AgencyAcceptanceController(AgencyAcceptance acceptance, ILogger<AgencyAcceptanceController> log) : StaffApiController
 {
     /// <param name="Enabled">False before migration 0136 (nothing is listed).</param>

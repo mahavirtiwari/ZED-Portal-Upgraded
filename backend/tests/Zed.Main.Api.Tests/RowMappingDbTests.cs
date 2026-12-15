@@ -824,6 +824,84 @@ public sealed class RowMappingDbTests
     }
 
     /// <summary>
+    /// 2026-12-15 (0179, the Consultant Organisation's window): on ZED_CONSULTANT a paid milestone allotted to a CO waits; its window
+    /// starts at the milestone's 'CoAlloted' line; the lapse takes it back once, writes the history line on the milestone and lists the
+    /// CO as lapsed. Inside a rolled-back transaction.
+    /// </summary>
+    [Fact]
+    public async Task The_consultancy_acceptance_window_sql_runs_per_milestone()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var catalog = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase);
+        if (catalog == b.InitialCatalog) return;
+        b.InitialCatalog = catalog;
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+        await conn.OpenAsync();
+        await using var tx = conn.BeginTransaction();
+        var co = await Dapper.SqlMapper.QueryFirstOrDefaultAsync<string?>(conn,
+            "SELECT TOP (1) LTRIM(RTRIM(UserId)) FROM dbo.Users WHERE RoleId = 2 AND LEN(LTRIM(RTRIM(UserId))) BETWEEN 1 AND 50 ORDER BY Id;", transaction: tx);
+        Assert.NotNull(co);
+        var id = await Dapper.SqlMapper.QuerySingleAsync<int>(conn, "SELECT MAX(Id) FROM dbo.MsmeCertifications;", transaction: tx);
+        await Dapper.SqlMapper.ExecuteAsync(conn,
+            "UPDATE dbo.MsmeCertifications SET CertificationStatus = 6, Certification = 'Silver', NcCount = 2, CertificationBodyUserId = @Co, SiteAssessorId = NULL, " +
+            "AcceptOrRejectDate = NULL, ReasonForRejection = NULL, LapsedAgencies = NULL, IdDisabled = NULL, AgencyWindowAgency = NULL, AgencyWindowFrom = NULL WHERE Id = @Id;",
+            new { Co = co, Id = id }, tx);
+        var zedId = await Dapper.SqlMapper.QuerySingleAsync<string>(conn, "SELECT LTRIM(RTRIM(ZedId)) FROM dbo.MsmeCertifications WHERE Id = @Id;", new { Id = id }, tx);
+        var now = DateTime.Now;
+        var allotted = now.AddHours(-2);
+        await Dapper.SqlMapper.ExecuteAsync(conn,
+            "INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType, NcCount) VALUES (@ZedId, 'DA for Silver Alotted to Agency ' + @Co, @At, 'Silver', 'CoAlloted', 2);",
+            new { ZedId = zedId, Co = co, At = allotted }, tx);
+
+        await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyClearSql, transaction: tx);
+        await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyStampSql, new { Now = now, Start = now.AddDays(-1) }, tx);
+        var row = Assert.Single(await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.WaitingRow>(conn,
+            Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyWaitingSql, transaction: tx), w => w.Id == id);
+        Assert.Equal(co, row.Agency);
+        Assert.Equal(2, row.NcCount);
+        Assert.True(row.AgencyWindowAuto);
+        Assert.InRange(row.AgencyWindowFrom!.Value, allotted.AddSeconds(-1), allotted.AddSeconds(1));
+
+        Dapper.DbString Ansi(string v, int len) => new() { Value = v, IsAnsi = true, Length = len };
+        var lapse = new { Reason = Ansi(Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ReasonText, 5000), Agency = Ansi(co!, 100), Id = id };
+        Assert.Equal(1, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyLapseSql, lapse, tx));
+        Assert.Equal(0, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyLapseSql, lapse, tx));
+        Assert.Equal(1, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyHistorySql, new
+        {
+            ZedId = Ansi(zedId, 50), Certification = Ansi("Silver", 50), StatusType = Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.HistoryType,
+            Descrip = Ansi("Handholding milestone 2 for Silver ... not accepted", 2000), Milestone = (int?)2,
+        }, tx));
+        Assert.Equal(1, await Dapper.SqlMapper.QuerySingleAsync<int>(conn,
+            "SELECT COUNT(*) FROM dbo.MsmeHistory WHERE ZedId = @ZedId AND StatusType = 'AgencyNotAccepted' AND NcCount = 2;", new { ZedId = zedId }, tx));
+        var lapsed = await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.LapsedAgenciesRow>(conn,
+            Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.LapsedAgenciesSql, new { ZedId = Ansi(zedId, 50), Certification = Ansi("Silver", 50) }, tx);
+        Assert.Contains(co, Assert.Single(lapsed).LapsedAgencies ?? "");
+        Assert.Equal(1, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.LapseCountSql, new { Agency = Ansi(co!, 50) }, tx));
+        // Lapsed: not waiting any more, its window cleared.
+        await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyClearSql, transaction: tx);
+        Assert.DoesNotContain(await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.WaitingRow>(conn,
+            Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyWaitingSql, transaction: tx), w => w.Id == id);
+
+        // The round robin's allotment (the legacy procedure, as AgencyRejections calls it): the milestone waits again, for the new
+        // organisation, with a new window; the earlier allotment line is renamed "_DEL" by the procedure (the ratings still count it).
+        var next = await Dapper.SqlMapper.QueryFirstOrDefaultAsync<string?>(conn,
+            "SELECT TOP (1) LTRIM(RTRIM(UserId)) FROM dbo.Users WHERE RoleId = 2 AND LEN(LTRIM(RTRIM(UserId))) BETWEEN 1 AND 50 AND LTRIM(RTRIM(UserId)) <> @Co ORDER BY Id;",
+            new { Co = co }, tx) ?? co;
+        await Dapper.SqlMapper.ExecuteAsync(conn, "SP_ASSESSMENT_ALLOT_TO_AGENCY", new { ZedId = zedId, Certification = "Silver", CertificationBodyUserId = next }, tx,
+            commandType: System.Data.CommandType.StoredProcedure);
+        Assert.Equal(1, await Dapper.SqlMapper.QuerySingleAsync<int>(conn,
+            "SELECT COUNT(*) FROM dbo.MsmeHistory WHERE ZedId = @ZedId + '_DEL' AND StatusType = 'CoAlloted' AND NcCount = 2;", new { ZedId = zedId }, tx));
+        var later = now.AddMinutes(5);
+        await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyStampSql, new { Now = later, Start = now.AddDays(-1) }, tx);
+        var again = Assert.Single(await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.WaitingRow>(conn,
+            Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.ConsultancyWaitingSql, transaction: tx), w => w.Id == id);
+        Assert.Equal(next, again.Agency);
+        Assert.True(again.AgencyWindowFrom > allotted.AddHours(1));
+        await tx.RollbackAsync();
+    }
+
+    /// <summary>
     /// 2026-12-05 (daily overdue mail): the owners' e-mails and the claim of the day, inside a rolled-back transaction (claimed once a day).
     /// </summary>
     [Fact]

@@ -65,7 +65,7 @@ public static class RatingCatalog
     {
         AssessmentAgency => [Tat, Acceptance, Rejection, SentBack, Quality],
         Assessor => [Tat, NcReview, NcOverturned, SentBack, Quality, Punch],
-        ConsultantOrganisation => [Tat, Rejection, Quality],
+        ConsultantOrganisation => [Tat, Acceptance, Rejection, Quality],   // acceptance: 2026-12-15, the CO window (0179)
         Consultant => [Tat, SentBack, Quality, Punch],
         IncentiveAgency => [Tat, Rejection],
         VerificationOfficer => [Tat, SentBack],

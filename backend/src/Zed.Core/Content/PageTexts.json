@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13035,
+  "count": 13042,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -147790,6 +147790,80 @@
       ]
     },
     {
+      "key": "staff.tat.acceptance.co.auto",
+      "standard": "Re-allot automatically by round robin when the time lapses (never to the same organisation)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.co.heading",
+      "standard": "Consultant Organisation acceptance window",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.co.notStarted",
+      "standard": "Not started: database migration 0179 is not applied.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.co.note",
+      "standard": "Calendar days a Consultant Organisation has to accept a handholding milestone allotted to it (by allotting its lead consultant) or reject it. The organisation is reminded after day 1 and on the last day. A lapse counts in its rating.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.co.started",
+      "standard": "Milestones allotted before {date} are not moved automatically.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.co.toast.title",
+      "standard": "Consultant Organisation acceptance window",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
       "key": "staff.tat.acceptance.column.days",
       "standard": "Days to accept or reject",
       "kind": "label",
@@ -149282,6 +149356,18 @@
     {
       "key": "staff.tat.tab.bands",
       "standard": "Agency rating bands",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.tab.coAcceptance",
+      "standard": "CO acceptance",
       "kind": "label",
       "portal": "staff",
       "page": "tat",
