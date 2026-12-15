@@ -598,7 +598,8 @@
                         } @else {
                           <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
                         }
-                        @if (qoMaster()) { <button type="button" class="btn btn-link btn-sm p-0 qo-add" (click)="observe(r)">{{ '+ Observation' | t: 'staff.saDetails.params.observeButton' }}</button> }
+                        <!-- 2026-12-15 (the user: "Please make it like a button"): a full dark button with a plus icon (it was a cramped, clipped pill). -->
+                        @if (qoMaster()) { <button type="button" class="btn qo-add" data-observe (click)="observe(r)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{{ 'Observation' | t: 'staff.saDetails.params.observation.button' }}</button> }
                       </div>
 
                       <div class="zp-req-body">

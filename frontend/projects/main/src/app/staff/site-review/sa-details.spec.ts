@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
+import { AuthService } from '@zed/shared';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { QoUnitView } from '../quality/quality.api';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
@@ -628,6 +629,30 @@ describe('SaDetailsPage', () => {
     await settle();
     http.expectOne(API).flush(details());
     await settle();
+  });
+
+  // 2026-12-15 (the user: "Please make it like a button"): the Master Admin's Observation on a requirement row is a full button.
+  it('gives the Master Admin a full Observation button with a plus icon on each requirement row (2026-12-15)', async () => {
+    (TestBed.inject(AuthService) as unknown as { user: { set(u: unknown): void } }).user.set({ roleId: 7 });
+    await open(details({
+      sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership', IsAssessmentExcempted: 'No' }],
+      requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', RequirementName: 'All equipment is maintained clean', Conformance: 'Yes', SaConformance: 'Yes', Photos: [] }],
+    }));
+    for (const r of http.match((q) => q.url.startsWith('/api/staff/quality-observations'))) r.flush({ canRaise: true, canRespond: false, canClose: false, items: [], reasons: [] });
+    tab('Parameters');
+    await settle();
+    const row = el.querySelector('.zp-main .zp-req .zp-req-title')!;
+    const btn = row.querySelector<HTMLButtonElement>('[data-observe]')!;
+    expect(btn.textContent!.trim()).toBe('Observation');
+    expect(btn.querySelector('svg')).not.toBeNull();
+    expect(btn.classList).toContain('qo-add');
+    expect(['p-0', 'btn-link', 'btn-sm'].some((c) => btn.classList.contains(c))).toBe(false);
+    // Right after the requirement's Yes chip.
+    expect(btn.previousElementSibling!.classList).toContain('zp-req-status');
+    btn.click();
+    await settle();
+    expect(fixture.debugElement.query(By.directive(QualityObservationsPanel)).componentInstance.open()).toBe(true);
+    for (const r of http.match(() => true)) r.flush([]);
   });
 
   it('lists the parameters with their site status and shows the selected one as requirement cards', async () => {

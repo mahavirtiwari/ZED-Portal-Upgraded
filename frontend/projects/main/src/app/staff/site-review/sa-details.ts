@@ -19,6 +19,7 @@ import { SiteTourCards } from '../site-tour-cards';
 import { PhotoMeta, PhotoName } from '../photo-caption';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { QoButton } from '../quality/qo-button';
+import { QO_ADD_STYLES } from '../quality/qo-add.styles';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget, requirementTargets } from '../quality/quality.api';
@@ -85,7 +86,7 @@ export function saTabTitle(id: number): string {
   selector: 'zed-staff-sa-details',
   imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent],
   templateUrl: './sa-details.html',
-  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
+  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
 })
 export class SaDetailsPage {

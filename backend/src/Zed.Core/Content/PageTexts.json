@@ -48022,8 +48022,8 @@
       ]
     },
     {
-      "key": "staff.daDetails.params.req.observationButton",
-      "standard": "+ Observation",
+      "key": "staff.daDetails.params.req.observation.button",
+      "standard": "Observation",
       "kind": "button",
       "portal": "staff",
       "page": "daDetails",
@@ -131697,8 +131697,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.params.observeButton",
-      "standard": "+ Observation",
+      "key": "staff.saDetails.params.observation.button",
+      "standard": "Observation",
       "kind": "button",
       "portal": "staff",
       "page": "saDetails",

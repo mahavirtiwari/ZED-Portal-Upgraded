@@ -394,7 +394,8 @@
                           } @else {
                             <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
                           }
-                          @if (qoMaster()) { <button type="button" class="btn btn-outline-primary btn-sm qo-add" (click)="observe(r)">{{ '+ Observation' | t: 'staff.daDetails.params.req.observationButton' }}</button> }
+                          <!-- 2026-12-15 (the user: "Please make it like a button"): a full dark button with a plus icon. -->
+                          @if (qoMaster()) { <button type="button" class="btn qo-add" data-observe (click)="observe(r)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{{ 'Observation' | t: 'staff.daDetails.params.req.observation.button' }}</button> }
                         }
                         <button type="button" class="zp-fold" [attr.aria-expanded]="!closed" [attr.aria-label]="closed ? ('Open {code}' | t: 'staff.daDetails.params.req.openAria' : { code: no(s) + '.' + t(r, 'RequirementCode') }) : ('Close {code}' | t: 'staff.daDetails.params.req.closeAria' : { code: no(s) + '.' + t(r, 'RequirementCode') })" (click)="toggleReq(t(r, 'Id'))">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>

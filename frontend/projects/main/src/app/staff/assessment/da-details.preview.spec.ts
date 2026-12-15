@@ -113,7 +113,7 @@ describe('DaDetailsPage: the agency preview before acceptance (2026-11-18)', () 
     await settle();
     expect(el.textContent).toContain('Has a quality policy');
     expect(el.querySelector('a[href$="Evidences/5551.pdf"]')).toBeTruthy();
-    for (const label of ['Validate', 'Edit', 'Final Submit', '+ Observation', 'Edit Remarks']) expect(button(label)).toBeUndefined();
+    for (const label of ['Validate', 'Edit', 'Final Submit', 'Observation', 'Edit Remarks']) expect(button(label)).toBeUndefined();
     expect(el.querySelector('.zp-foot')).toBeNull();
     expect(el.querySelector('.zp-req-status')).toBeNull();
     expect(el.querySelector('.zp-head-status')).toBeNull();
