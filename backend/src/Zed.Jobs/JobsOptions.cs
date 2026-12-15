@@ -33,6 +33,13 @@ public sealed class JobsOptions
 
     /// <summary>The built-in job that freezes the MIS figures of the month and mails the owners (MisSnapshot.cs).</summary>
     public MisSnapshotOptions MisSnapshot { get; set; } = new();
+
+    /// <summary>The weekly index and statistics maintenance of every database (IndexMaintenance.cs); on by default.</summary>
+    public IndexMaintenanceOptions IndexMaintenance { get; set; } = new();
+
+    /// <summary>The procedure jobs: <see cref="Schedules"/> and, when enabled, <see cref="IndexMaintenance"/>.</summary>
+    public IReadOnlyList<JobDefinition> ProcedureJobs() =>
+        IndexMaintenance.Enabled ? [.. Schedules, IndexMaintenance.AsJob(Databases)] : Schedules;
 }
 
 /// <summary>

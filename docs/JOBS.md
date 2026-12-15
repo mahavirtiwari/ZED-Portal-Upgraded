@@ -174,6 +174,30 @@ unused account `OutlookMail` (zed.admin@qcin.org) exists too.
   basic authentication for SMTP AUTH in Exchange Online: if the old Database Mail still delivers, the tenant still
   allows it, but plan for an SMTP relay or a tenant exception before relying on it for V4 (MailKit supports both).
 
+## Weekly index maintenance (Jobs:IndexMaintenance)
+
+SQL Server Express has no SQL Agent and so no maintenance plan. Since 2026-12-15 Zed.Jobs runs
+`dbo.SP_V4_INDEX_MAINTENANCE` (migration 0177) **every Sunday at 05:00** in Main, Consultancy and Surveillance, one
+step per database (a failed step does not stop the others). Unlike the converted Agent jobs it is **on by default**: an
+update keeps the server's own `appsettings.json`, and a copy without an `IndexMaintenance` section runs it too. To stop
+it or move it, add the section there: `"IndexMaintenance": { "Enabled": false }`, or other `DaysOfWeek` / `DailyAt`.
+
+One run, per database:
+1. a heap (table without a clustered index) of 1,000 pages (8 MB) or more whose forwarded rows are 10 % of its rows or
+   more is rebuilt whole (`ALTER TABLE ... REBUILD`, which rebuilds its other indexes too);
+2. on the other tables, an index of 1,000 pages or more is rebuilt from 30 % fragmentation and reorganised from 5 %;
+3. statistics with changes since their last update are updated (default sampling).
+
+Every table is looked at, and every action run, waiting at most 30 s for a lock; then it is skipped and counted as
+failed, and no new action starts after 60 minutes. Not online (Express has no online rebuild): a table is locked while
+it is rebuilt, seconds at today's sizes. When an action failed, the step fails with error 50177 naming the first one,
+which **dbo.V4JobRuns** shows. The procedure runs `WITH EXECUTE AS OWNER` (the jobs login may only execute
+procedures), so each database needs an owner that is a valid login; migration 0177 warns otherwise.
+
+By hand (SSMS, in one database): `EXEC dbo.SP_V4_INDEX_MAINTENANCE @DryRun = 1;` lists what a run would do;
+without `@DryRun` it runs and lists each action with its outcome. `@MinPages`, `@ReorganizeAbove`, `@RebuildAbove`,
+`@HeapForwardedPercent` and `@MaxMinutes` change the limits for that call.
+
 ## Renaming the folders of rejected units (Jobs:FolderRename)
 
 **What the old job did.** When a unit is rejected, its rows are archived under a new ZED ID (`ZEDMSME000123_D_45`;

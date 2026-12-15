@@ -47,7 +47,7 @@ var host = builder.Build();
 if (check)
 {
     var jobs = host.Services.GetRequiredService<IOptions<JobsOptions>>().Value;
-    var code = await host.Services.GetRequiredService<JobChecker>().ReportAsync(jobs.Schedules, Console.Out, CancellationToken.None);
+    var code = await host.Services.GetRequiredService<JobChecker>().ReportAsync(jobs.ProcedureJobs(), Console.Out, CancellationToken.None);
     var folders = await host.Services.GetRequiredService<FolderRenameChecker>().ReportAsync(jobs.FolderRename, Console.Out, CancellationToken.None);
     return Math.Max(code, folders);
 }

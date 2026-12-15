@@ -22,7 +22,7 @@ public sealed class ProcedureJobWorker(
         var o = options.Value;
         var zone = TimeZoneInfo.FindSystemTimeZoneById(o.TimeZone);
         var jobs = new List<JobDefinition>();
-        foreach (var job in o.Schedules.Where(j => j.Enabled))
+        foreach (var job in o.ProcedureJobs().Where(j => j.Enabled))
         {
             var check = await checker.CheckAsync(job, stoppingToken);
             foreach (var w in check.Warnings) log.LogWarning("Job {Job}: {Warning}", job.Name, w);
