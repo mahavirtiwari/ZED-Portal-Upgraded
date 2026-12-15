@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Zed.Core.Data;
 using Zed.Core.Http;
@@ -9,9 +10,15 @@ namespace Zed.Portal.Features.Staff.Assessment;
 /// <param name="Action"><see cref="RejectionReasons.Auto"/>: the unit goes to another agency by round robin
 /// (<see cref="AgencyRejections"/>); <see cref="RejectionReasons.MasterAdmin"/>: it waits on the Master Admin's Allot list.</param>
 /// <param name="RemarksRequired">2026-12-10: the remarks must be typed with this reason (e.g. "Other"); the Admin ticks it.</param>
-public sealed record RejectionReason(string Id, string Text, string Action, bool Active = true, bool RemarksRequired = false)
+/// <param name="NotAgainstAgency">2026-12-15 (the user approved the rating changes): the Admin switched "Counts against the agency"
+/// off for this reason, so a rejection for it does not lower the agency's rating. Stored only when true (the list is kept short).</param>
+public sealed record RejectionReason(string Id, string Text, string Action, bool Active = true, bool RemarksRequired = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NotAgainstAgency = false)
 {
     public bool AutoReallot => Action == RejectionReasons.Auto;
+
+    [JsonIgnore]
+    public bool CountsAgainstAgency => !NotAgainstAgency;
 }
 
 /// <summary>
@@ -70,8 +77,13 @@ public static partial class RejectionReasons
     public static async Task<IReadOnlyList<RejectionReason>> LoadAsync(IPortalSettings settings, CancellationToken ct,
         PortalSystem system = PortalSystem.Main)
     {
+        return Parse(await settings.GetAsync(Key, ct), system);
+    }
+
+    /// <summary>A saved list's JSON as reasons, or the system's defaults (none saved, or not readable).</summary>
+    public static IReadOnlyList<RejectionReason> Parse(string? text, PortalSystem system = PortalSystem.Main)
+    {
         var defaults = DefaultsFor(system);
-        var text = await settings.GetAsync(Key, ct);
         if (string.IsNullOrWhiteSpace(text)) return defaults;
         try
         {

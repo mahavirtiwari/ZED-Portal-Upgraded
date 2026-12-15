@@ -6,6 +6,7 @@ import { TextPipe } from '../../content/page-text';
 import { SideDrawer } from '../side-drawer';
 import { IndianTimePipe } from '../utc-time';
 import { RatingCard } from './rating-card';
+import { RatingRange, rangeParams } from './rating-range';
 import { RATINGS_ADMIN_API, RATINGS_API, RatingCardData, RatingComments, RatingEntity, ratingMonthLabel, ratingSystemName, ratingTypeName } from './ratings.api';
 
 /**
@@ -59,6 +60,8 @@ export class RatingDrawer implements OnInit {
   readonly entity = input.required<RatingEntity>();
   /** The Admin's view: the comments too. */
   readonly withComments = input(false);
+  /** 2026-12-15: the leaderboard's From–To range (none: this month). */
+  readonly range = input<RatingRange | null>(null);
   readonly closed = output<void>();
 
   protected readonly card = signal<RatingCardData | null>(null);
@@ -74,8 +77,9 @@ export class RatingDrawer implements OnInit {
   async ngOnInit(): Promise<void> {
     const e = this.entity();
     const params = { type: e.type, system: e.system, id: e.id };
+    const range = this.range();
     try {
-      this.card.set(await firstValueFrom(this.http.get<RatingCardData>(`${RATINGS_API}/card`, { params })));
+      this.card.set(await firstValueFrom(this.http.get<RatingCardData>(`${RATINGS_API}/card`, { params: { ...params, ...(range ? rangeParams(range) : {}) } })));
       if (this.withComments()) this.comments.set(await firstValueFrom(this.http.get<RatingComments>(`${RATINGS_ADMIN_API}/comments`, { params })));
     } catch (err) {
       this.error.set(apiErrorMessage(err));

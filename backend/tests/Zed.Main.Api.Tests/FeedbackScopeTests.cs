@@ -67,7 +67,7 @@ public sealed class FeedbackScopeTests : IDisposable
             new { SubjectKind = "AssessmentAgency", SubjectSystem = "Main", UserId = "AGENCY2", UserName = "Agency Two" },
             new { SubjectKind = "Assessor", SubjectSystem = "Main", UserId = "ASSESSOR1", UserName = "Asha" },
         ];
-        _host.Sql.Queries[RatingStore.TeamMonthSql] = args =>
+        _host.Sql.Queries[RatingStore.RangeSql] = args =>
         {
             var types = (IEnumerable<string>)args!.GetType().GetProperty("Types")!.GetValue(args)!;
             return new[]

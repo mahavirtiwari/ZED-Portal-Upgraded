@@ -29,11 +29,7 @@
             @for (ty of boardTypes(); track ty) { <option [value]="ty">{{ boardTypeName(ty) }}</option> }
           </select>
         </label>
-        <label>{{ 'Month' | t: 'staff.ratings.filter.month' }}
-          <select class="form-select" name="raMonth" [ngModel]="month()" (ngModelChange)="setFilter('month', $event)">
-            @for (m of months; track m) { <option [value]="m">{{ monthLabel(m) }}</option> }
-          </select>
-        </label>
+        <zed-rating-range [range]="range()" (changed)="pickRange($event)" />
         <label>{{ 'State' | t: 'staff.ratings.filter.state' }}
           <select class="form-select" name="raState" [ngModel]="state()" (ngModelChange)="setFilter('state', $event)">
             <option value="">{{ 'All' | t: 'staff.ratings.filter.all' }}</option>
@@ -44,7 +40,8 @@
       </div>
       @if (board(); as b) {
         <p class="ra-note">
-          @if (b.frozen) { {{ '{month} is final.' | t: 'staff.ratings.admin.monthFinal' : { month: monthLabel(b.month) } }} }
+          @if (isRange()) { {{ 'Average of {range}; each month counts once it has enough cases.' | t: 'staff.ratings.admin.rangeNote' : { range: rangeLabel() } }} }
+          @else if (b.frozen) { {{ '{month} is final.' | t: 'staff.ratings.admin.monthFinal' : { month: monthLabel(b.month) } }} }
           @else { {{ '{month} is provisional until it is frozen at the start of next month.' | t: 'staff.ratings.admin.monthOpen' : { month: monthLabel(b.month) } }} }
         </p>
         <div class="table-responsive">
@@ -67,14 +64,16 @@
                   <td class="num">{{ r.rank || '–' }}</td>
                   <td><b>{{ r.name }}</b><span class="ra-sub">{{ rowName(r) }}</span></td>
                   <td>{{ r.stateName || '–' }}</td>
-                  <td class="num ra-overall">@if (r.overall !== null) { {{ score(r.overall) }} } @else { <small>{{ 'Not enough data' | t: 'staff.ratings.card.sourceNoData' }}</small> }</td>
+                  <td class="num ra-overall">@if (r.overall !== null) { {{ score(r.overall) }} } @else { <small>{{ 'Not enough data' | t: 'staff.ratings.card.sourceNoData' }}</small> }
+                    @if (r.caseCount !== null && r.caseCount !== undefined) { <span class="ra-sub">{{ '{count} cases' | t: 'staff.ratings.admin.cases' : { count: r.caseCount } }}</span> }</td>
                   <td class="num">{{ score(r.feedback) }}@if (r.feedbackCount) { <span class="ra-sub">{{ '{count} answers' | t: 'staff.ratings.card.answers' : { count: r.feedbackCount } }}</span> }</td>
                   <td class="num">{{ score(r.performance) }}</td>
                   <td class="num">{{ score(r.supervisor) }}</td>
                   <td><button type="button" class="btn btn-link ra-link" (click)="open(r)">{{ 'View card' | t: 'staff.ratings.rate.viewCard' }}</button></td>
                 </tr>
               } @empty {
-                <tr><td colspan="8" class="ra-none">{{ 'No rating for this month yet. Use Recalculate this month to work it out now.' | t: 'staff.ratings.admin.empty' }}</td></tr>
+                <tr><td colspan="8" class="ra-none">@if (isRange()) { {{ 'No rating in these months.' | t: 'staff.ratings.admin.emptyRange' }} }
+                  @else { {{ 'No rating for this month yet. Use Recalculate this month to work it out now.' | t: 'staff.ratings.admin.empty' }} }</td></tr>
               }
             </tbody>
           </table>
@@ -112,6 +111,19 @@
               <input id="wSupervisor" type="number" min="0" max="100" class="form-control" [ngModel]="w.supervisor" (ngModelChange)="setSource('supervisor', $event)" />
               <span class="ra-share">{{ share(w.supervisor, sourceSum()) }}</span>
             </div>
+            <!-- 2026-12-15 (approved): below this many cases a month shows "Not enough data" and has no effect on allotment. -->
+            <div class="ra-wrow ra-min">
+              <label for="wMinimum">{{ 'Minimum cases in a month' | t: 'staff.ratings.weights.minimum' }}<small>{{ 'Below this a month shows no score. 0 = any.' | t: 'staff.ratings.weights.minimumHint' }}</small></label>
+              <input id="wMinimum" type="number" min="0" max="50" class="form-control" [ngModel]="w.minimumCases" (ngModelChange)="setMinimum($event)" />
+              <span></span>
+            </div>
+            @if (rules(); as r) {
+              <div class="ra-wrow ra-min">
+                <label for="wNcDays">{{ 'Days to review an NC reply' | t: 'staff.ratings.weights.ncDays' }}<small>{{ 'For all assessors: the "NC replies reviewed on time" measure.' | t: 'staff.ratings.weights.ncDaysHint' }}</small></label>
+                <input id="wNcDays" type="number" min="1" max="60" class="form-control" [ngModel]="r.ncReviewDays" (ngModelChange)="setNcDays($event)" />
+                <span></span>
+              </div>
+            }
           </section>
           <section>
             <h5 class="ra-h">{{ 'Performance measures' | t: 'staff.ratings.card.measuresTitle' }}</h5>
@@ -168,5 +180,5 @@
 }
 
 @if (opened(); as e) {
-  <zed-rating-drawer [entity]="e" [withComments]="true" (closed)="opened.set(null)" />
+  <zed-rating-drawer [entity]="e" [withComments]="true" [range]="tab() === 'leaderboard' ? range() : null" (closed)="opened.set(null)" />
 }

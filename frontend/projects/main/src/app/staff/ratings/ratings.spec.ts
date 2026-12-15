@@ -84,10 +84,32 @@ describe('Ratings', () => {
       expect(el.querySelector('[data-source="feedback"]')).toBeNull();
       expect(el.textContent).toContain('Final');
     });
+
+    it('says what the score is based on and how many cases are still needed (2026-12-15)', async () => {
+      const { fixture, el } = create(RatingCard);
+      const c = card({ minimumCases: 3 });
+      fixture.componentRef.setInput('card', { ...c, current: { ...c.current!, caseCount: 7 } });
+      await settle(fixture);
+      expect(el.querySelector('[data-basis]')?.textContent).toContain('Based on 7 cases · 6 unit answers');
+      expect(el.querySelector('[data-needed]')).toBeNull();
+      expect(el.textContent).toContain('A month needs at least 3 cases before its score counts.');
+
+      fixture.componentRef.setInput('card', { ...c, current: { ...c.current!, overall: null, caseCount: 1 } });
+      await settle(fixture);
+      expect(el.querySelector('[data-needed]')?.textContent).toContain('1 of 3 cases needed');
+
+      // A range: the months' average; no row at all is "no cases", not "no measure switched on".
+      fixture.componentRef.setInput('card', { ...c, fromMonth: '2026-10', current: null });
+      await settle(fixture);
+      expect(el.textContent).toContain('Oct 2026 – Dec 2026');
+      expect(el.textContent).toContain('Average of the months');
+      expect(el.querySelector('[data-no-cases]')).not.toBeNull();
+      expect(el.textContent).not.toContain('No measure is switched on');
+    });
   });
 
   describe('My rating', () => {
-    it('shows the card of the login for the chosen month', async () => {
+    it('shows the card of the login for the chosen range of months', async () => {
       const { fixture, el } = create(MyRatingPage);
       fixture.detectChanges();
       const req = http.expectOne((r) => r.url === `${RATINGS_API}/me`);
@@ -97,10 +119,18 @@ describe('Ratings', () => {
       expect(el.querySelector('zed-rating-card')).not.toBeNull();
       expect(el.textContent).toContain('Agency One');
 
-      const select = el.querySelector<HTMLSelectElement>('#mr-month')!;
-      select.value = select.options[1].value;
-      select.dispatchEvent(new Event('change'));
-      http.expectOne((r) => r.url === `${RATINGS_API}/me` && r.params.get('month') === lastMonths()[1]).flush({ rated: true, card: card() });
+      // 2026-12-15 (the user): From and To months.
+      const from = el.querySelector<HTMLSelectElement>('select[name="rrFrom"]')!;
+      from.value = from.options[2].value;
+      from.dispatchEvent(new Event('change'));
+      http.expectOne((r) => r.url === `${RATINGS_API}/me` && r.params.get('from') === lastMonths()[2] && r.params.get('to') === lastMonths()[0])
+        .flush({ rated: true, card: card() });
+      await settle(fixture);
+      // A To month before the From month moves the From month with it.
+      const to = el.querySelector<HTMLSelectElement>('select[name="rrTo"]')!;
+      to.value = to.options[4].value;
+      to.dispatchEvent(new Event('change'));
+      http.expectOne((r) => r.url === `${RATINGS_API}/me` && r.params.get('month') === lastMonths()[4]).flush({ rated: true, card: card() });
       await settle(fixture);
     });
 
@@ -117,9 +147,18 @@ describe('Ratings', () => {
     const team = (): TeamResponse => ({
       month: '2026-12',
       members: [
-        { type: 'Assessor', system: 'Main', id: 'ASR1', name: 'Asha Rao', stateName: 'UTTAR PRADESH', overall: 3.5, frozen: false, stars: null, comment: null, ratedOn: null, ratedByName: null },
-        { type: 'Assessor', system: 'Main', id: 'ASR2', name: 'Ravi Kumar', stateName: null, overall: null, frozen: false, stars: 4, comment: 'Good', ratedOn: '2026-12-02T05:00:00', ratedByName: 'Agency One' },
+        { type: 'Assessor', system: 'Main', id: 'ASR1', name: 'Asha Rao', stateName: 'UTTAR PRADESH', overall: 3.5, frozen: false, stars: null, comment: null, ratedOn: null, ratedByName: null,
+          caseCount: 7, feedbackCount: 4, measures: [
+            { key: 'tat', score: 4.29, weight: 30, enabled: true, count: 6, of: 7 },
+            { key: 'ncreview', score: 5, weight: 15, enabled: true, count: 3, of: 3 },
+            { key: 'sentback', score: 3.33, weight: 20, enabled: true, count: 2, of: 6 },
+            { key: 'punch', score: 4, weight: 10, enabled: true, count: 1, of: 5 },
+            { key: 'quality', score: null, weight: 0, enabled: false, count: 0, of: 0 },
+          ] },
+        { type: 'Assessor', system: 'Main', id: 'ASR2', name: 'Ravi Kumar', stateName: null, overall: null, frozen: false, stars: 4, comment: 'Good', ratedOn: '2026-12-02T05:00:00', ratedByName: 'Agency One',
+          caseCount: 1, feedbackCount: 0, measures: [] },
       ],
+      minimumCases: { Assessor: 3 },
     });
 
     it('saves the stars and the comment of a member, then reloads the team', async () => {
@@ -146,6 +185,39 @@ describe('Ratings', () => {
       expect(el.querySelector('.alert-success')?.textContent).toContain('Asha Rao');
     });
 
+    it('shows the figures, what each score is based on, the signals and the All / Not rated / Rated chips (2026-12-15)', async () => {
+      const { fixture, el } = create(RateTeam);
+      fixture.detectChanges();
+      http.expectOne(`${RATINGS_API}/team`).flush(team());
+      await settle(fixture);
+      const fig = (k: string) => el.querySelector(`[data-fig="${k}"]`)!.textContent!.replace(/\s+/g, ' ');
+      expect(fig('team')).toContain('2');
+      expect(fig('team')).toContain('Assessors in your team');
+      expect(fig('rated')).toContain('1 of 2');
+      expect(fig('average')).toContain('3.50');
+      expect(fig('average')).toContain('1 with enough data');
+      const asha = el.querySelector('[data-member="ASR1"]')!.textContent!.replace(/\s+/g, ' ');
+      expect(asha).toContain('Based on 7 cases · 4 unit answers');
+      expect(asha).toContain('TAT 6 of 7 on time');
+      expect(asha).toContain('NC reviews 3 of 3 on time');
+      expect(asha).toContain('Sent back 2');
+      expect(asha).toContain('Punch flags 1');
+      expect(asha).toContain('AR');
+      const ravi = el.querySelector('[data-member="ASR2"]')!;
+      expect(ravi.querySelector('[data-thin]')?.textContent).toContain('1 of 3 cases needed');
+      expect(ravi.classList).toContain('done');
+      expect(ravi.textContent).toContain('Very good');
+      expect(ravi.textContent).toContain('State not given');
+
+      const chips = el.querySelectorAll<HTMLButtonElement>('.rt-chips .rt-chip');
+      chips[1].click();
+      await settle(fixture);
+      expect([...el.querySelectorAll('tbody tr[data-member]')].map((r) => r.getAttribute('data-member'))).toEqual(['ASR1']);
+      chips[2].click();
+      await settle(fixture);
+      expect([...el.querySelectorAll('tbody tr[data-member]')].map((r) => r.getAttribute('data-member'))).toEqual(['ASR2']);
+    });
+
     it('shows the stars already given and opens a member card in the side panel', async () => {
       const { fixture, el } = create(RateTeam);
       fixture.detectChanges();
@@ -153,6 +225,7 @@ describe('Ratings', () => {
       await settle(fixture);
       const row = el.querySelector('[data-member="ASR2"]')!;
       expect(row.querySelectorAll('.rt-star.on').length).toBe(4);
+      expect(row.querySelector('.rt-btn')).toBeNull();   // saved and unchanged: "Saved", no Save button
       row.querySelector<HTMLButtonElement>('.rt-link')!.click();
       await settle(fixture);
       const req = http.expectOne((r) => r.url === `${RATINGS_API}/card`);
@@ -189,6 +262,26 @@ describe('Ratings', () => {
       await settle(fixture);
       return { fixture, el };
     }
+
+    it('ranks a range of months and opens a card for the same range (2026-12-15)', async () => {
+      const { fixture, el } = await page();
+      const from = el.querySelector<HTMLSelectElement>('select[name="rrFrom"]')!;
+      from.value = from.options[2].value;
+      from.dispatchEvent(new Event('change'));
+      const req = http.expectOne((r) => r.url === `${RATINGS_ADMIN_API}/leaderboard`);
+      expect([req.request.params.get('from'), req.request.params.get('to'), req.request.params.get('month')]).toEqual([lastMonths()[2], lastMonths()[0], null]);
+      req.flush({ ...board(), from: '2026-10' });
+      await settle(fixture);
+      expect(el.textContent).toContain('Average of Oct 2026 – Dec 2026');
+      el.querySelector<HTMLButtonElement>('[data-row="AG1"] .ra-link')!.click();
+      await settle(fixture);
+      const c = http.expectOne((r) => r.url === `${RATINGS_API}/card`);
+      expect(c.request.params.get('from')).toBe(lastMonths()[2]);
+      c.flush(card());
+      await settle(fixture);
+      http.expectOne((r) => r.url === `${RATINGS_ADMIN_API}/comments`).flush({ feedback: [], supervisor: [] });
+      await settle(fixture);
+    });
 
     it('ranks the month, filters by state, exports to Excel and opens a card with its comments', async () => {
       const { fixture, el } = await page();
@@ -256,10 +349,19 @@ describe('Ratings', () => {
       (el.querySelectorAll<HTMLButtonElement>('.ra-tabs button')[1]).click();
       await settle(fixture);
       http.expectOne(`${RATINGS_ADMIN_API}/weights`).flush([
-        { type: 'AssessmentAgency', feedback: 40, performance: 40, supervisor: 20, measures: [{ key: 'tat', enabled: true, weight: 40 }, { key: 'quality', enabled: true, weight: 20 }] },
-        { type: 'Assessor', feedback: 40, performance: 40, supervisor: 20, measures: [{ key: 'nc', enabled: true, weight: 15 }] },
+        { type: 'AssessmentAgency', feedback: 40, performance: 40, supervisor: 20, measures: [{ key: 'tat', enabled: true, weight: 40 }, { key: 'quality', enabled: true, weight: 20 }], minimumCases: 3 },
+        { type: 'Assessor', feedback: 40, performance: 40, supervisor: 20, measures: [{ key: 'ncreview', enabled: true, weight: 15 }], minimumCases: 3 },
       ]);
       await settle(fixture);
+      http.expectOne(`${RATINGS_ADMIN_API}/rules`).flush({ ncReviewDays: 7 });
+      await settle(fixture);
+      // 2026-12-15 (approved): the minimum cases of the type and the days to review an NC reply.
+      const min = el.querySelector<HTMLInputElement>('#wMinimum')!;
+      min.value = '5';
+      min.dispatchEvent(new Event('input'));
+      const days = el.querySelector<HTMLInputElement>('#wNcDays')!;
+      days.value = '10';
+      days.dispatchEvent(new Event('input'));
       const sup = el.querySelector<HTMLInputElement>('#wSupervisor')!;
       sup.value = '0';
       sup.dispatchEvent(new Event('input'));
@@ -270,11 +372,17 @@ describe('Ratings', () => {
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${RATINGS_ADMIN_API}/weights`);
       expect(put.request.body).toEqual({
         type: 'AssessmentAgency', feedback: 40, performance: 40, supervisor: 0,
-        measures: [{ key: 'tat', enabled: true, weight: 40 }, { key: 'quality', enabled: false, weight: 20 }],
+        measures: [{ key: 'tat', enabled: true, weight: 40 }, { key: 'quality', enabled: false, weight: 20 }], minimumCases: 5,
       });
       put.flush(null, { status: 204, statusText: 'No Content' });
       await settle(fixture);
+      const rules = http.expectOne((r) => r.method === 'PUT' && r.url === `${RATINGS_ADMIN_API}/rules`);
+      expect(rules.request.body).toEqual({ ncReviewDays: 10 });
+      rules.flush(null, { status: 204, statusText: 'No Content' });
+      await settle(fixture);
       http.expectOne(`${RATINGS_ADMIN_API}/weights`).flush([]);
+      await settle(fixture);
+      http.expectOne(`${RATINGS_ADMIN_API}/rules`).flush({ ncReviewDays: 10 });
       await settle(fixture);
     });
 

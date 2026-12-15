@@ -79,10 +79,15 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
 
     /// <summary>
     /// The counts of a month (@From, @To: local time, as MsmeHistory) by role (agency = the agency or organisation; assessor = the
-    /// assessor or consultant): allotted, rejected (a "Rejected by Agency" line, of the agency of the last allotment before it),
-    /// sentback (to the agency by the Master Admin; to the desktop assessor by the agency; to the consultant by the CO), active (cases
-    /// with a history line in the month), ncassess / ncraised (desktop and site assessments of the month and their NC count), quality
-    /// (the points of the month's quality observations: about the agency, and about the assessor).
+    /// assessor or consultant): allotted, rejected (a "Rejected by Agency" line, of the agency of the last allotment before it; the
+    /// measure carries the reason, "rejected:{reason}", as the Admin decides which reasons count against the agency), lapsed (a unit
+    /// not accepted within the window, 0136), sentback (to the agency by the Master Admin; to the desktop or site assessor named in
+    /// the line by the agency or the Master Admin; to the consultant by the CO), active (cases with a history line in the month),
+    /// ncrounds / ncoverturned (NC rounds raised; withdrawn by the Master Admin), ncreviewok / ncreviewlate (the unit's NC replies
+    /// reviewed within @NcDays: on time in the month of the review, late in the month the days ran out), quality (the points of the
+    /// month's quality observations: about the agency, and about the assessor).
+    /// <para>2026-12-15: an assessor's NC line belongs to the site assessor once the case had a site schedule (ScheduledOn) before it,
+    /// else to the desktop assessor; the handholding consultant is the case's SiteAssessorId (as the TAT dashboard reads it).</para>
     /// </summary>
     public static string CountsSql(PortalSystem system) => """
         SET NOCOUNT ON;
@@ -90,21 +95,51 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         CREATE TABLE #A (AgencyId varchar(50) NOT NULL, ZedId varchar(50) NULL, Lvl varchar(50) NULL, At datetime NOT NULL);
         """ + "\n" + (system == PortalSystem.Consultancy ? AllotmentsFromLines : AllotmentsFromTable) + "\n" + """
         SELECT t.Role, t.EntityId, t.Measure, SUM(t.N) AS N FROM (
-            SELECT 'agency' AS Role, a.AgencyId AS EntityId, 'allotted' AS Measure, 1 AS N FROM #A a WHERE a.At >= @From AND a.At < @To
+            SELECT 'agency' AS Role, a.AgencyId AS EntityId, CAST('allotted' AS varchar(170)) AS Measure, 1 AS N FROM #A a WHERE a.At >= @From AND a.At < @To
             UNION ALL
-            SELECT 'agency', x.AgencyId, 'rejected', 1
+            SELECT 'agency', x.AgencyId,
+                   'rejected:' + LEFT(LTRIM(RTRIM(SUBSTRING(h.Descrip, CHARINDEX(' due to ', h.Descrip) + 8, 400))), 150), 1
             FROM dbo.MsmeHistory h WITH (NOLOCK)
             CROSS APPLY (SELECT TOP (1) a.AgencyId FROM #A a WHERE a.ZedId = h.ZedId AND a.Lvl = h.CertificationType AND a.At <= h.CreatedDate ORDER BY a.At DESC) x
             WHERE h.CreatedDate >= @From AND h.CreatedDate < @To
               AND (h.Descrip LIKE 'DA for % Rejected by Agency due to %' OR h.Descrip LIKE 'SA for % Rejected by Agency due to %')
             UNION ALL
-            SELECT CASE WHEN h.StatusType LIKE 'MasterAdmin %' THEN 'agency' ELSE 'assessor' END,
-                   LTRIM(RTRIM(CASE WHEN h.StatusType LIKE 'MasterAdmin %' THEN c.CertificationBodyUserId ELSE c.DesktopAssessorId END)), 'sentback', 1
+            SELECT 'agency', x.AgencyId, CASE WHEN h.StatusType = 'AgencyNotAccepted' THEN 'lapsed' ELSE 'sentback' END, 1
+            FROM dbo.MsmeHistory h WITH (NOLOCK)
+            CROSS APPLY (SELECT TOP (1) a.AgencyId FROM #A a WHERE a.ZedId = h.ZedId AND a.Lvl = h.CertificationType AND a.At <= h.CreatedDate ORDER BY a.At DESC) x
+            WHERE h.CreatedDate >= @From AND h.CreatedDate < @To
+              AND h.StatusType IN ('AgencyNotAccepted', 'MasterAdmin Send back to Agency for Reallocation')
+            UNION ALL
+            SELECT 'assessor', LTRIM(RTRIM(CASE
+                       WHEN h.StatusType = 'CO Send back to Consultant' THEN COALESCE(NULLIF(LTRIM(c.SiteAssessorId), ''), c.DesktopAssessorId)
+                       WHEN h.Descrip LIKE '%site assessor%' THEN c.SiteAssessorId
+                       WHEN h.Descrip LIKE '%desktop assessor%' THEN c.DesktopAssessorId
+                       WHEN s.Site = 1 AND NULLIF(LTRIM(c.SiteAssessorId), '') IS NOT NULL THEN c.SiteAssessorId
+                       ELSE c.DesktopAssessorId END)),
+                   CASE WHEN h.StatusType = 'MasterAdmin NC Step Back' THEN 'ncoverturned'
+                        WHEN h.StatusType LIKE 'Nc_Raised' THEN 'ncrounds' ELSE 'sentback' END, 1
             FROM dbo.MsmeHistory h WITH (NOLOCK)
             JOIN dbo.MsmeCertifications c WITH (NOLOCK) ON c.ZedId = h.ZedId AND c.Certification = h.CertificationType
+            CROSS APPLY (SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.MsmeHistory p WITH (NOLOCK) WHERE p.ZedId = h.ZedId
+                         AND p.CertificationType = h.CertificationType AND p.StatusType = 'ScheduledOn' AND p.CreatedDate <= h.CreatedDate) THEN 1 ELSE 0 END AS Site) s
             WHERE h.CreatedDate >= @From AND h.CreatedDate < @To
-              AND h.StatusType IN ('MasterAdmin Send back to Agency for Reallocation', 'MasterAdmin Send back to Assessor from Rejection', 'MasterAdmin NC Step Back',
-                                   'Agency Send back to Assessor', 'CO Send back to Consultant')
+              AND (h.StatusType IN ('MasterAdmin Send back to Assessor from Rejection', 'MasterAdmin NC Step Back', 'Agency Send back to Assessor',
+                                    'CO Send back to Consultant')
+                   OR h.StatusType LIKE 'Nc[1-5]Raised')
+            UNION ALL
+            SELECT 'assessor', LTRIM(RTRIM(CASE WHEN s.Site = 1 AND NULLIF(LTRIM(c.SiteAssessorId), '') IS NOT NULL THEN c.SiteAssessorId ELSE c.DesktopAssessorId END)),
+                   CASE WHEN d.At IS NOT NULL AND d.At <= r.Due THEN 'ncreviewok' ELSE 'ncreviewlate' END, 1
+            FROM dbo.MsmeHistory h WITH (NOLOCK)
+            JOIN dbo.MsmeCertifications c WITH (NOLOCK) ON c.ZedId = h.ZedId AND c.Certification = h.CertificationType
+            CROSS APPLY (SELECT DATEADD(day, @NcDays, h.CreatedDate) AS Due) r
+            OUTER APPLY (SELECT MIN(n.CreatedDate) AS At FROM dbo.MsmeHistory n WITH (NOLOCK)
+                         WHERE n.ZedId = h.ZedId AND n.CertificationType = h.CertificationType AND n.CreatedDate >= h.CreatedDate AND n.Id <> h.Id
+                           AND (n.StatusType LIKE 'Nc[2-5]Raised' OR n.StatusType = 'NcClosed' OR n.StatusType LIKE '%Reject%')) d
+            CROSS APPLY (SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.MsmeHistory p WITH (NOLOCK) WHERE p.ZedId = h.ZedId
+                         AND p.CertificationType = h.CertificationType AND p.StatusType = 'ScheduledOn' AND p.CreatedDate <= h.CreatedDate) THEN 1 ELSE 0 END AS Site) s
+            WHERE h.StatusType LIKE 'Nc[1-5]Submitted' AND h.CreatedDate < @To
+              AND ((d.At IS NOT NULL AND d.At <= r.Due AND d.At >= @From AND d.At < @To)
+                   OR ((d.At IS NULL OR d.At > r.Due) AND r.Due >= @From AND r.Due < @To AND r.Due < GETDATE()))
             UNION ALL
             SELECT v.Role, LTRIM(RTRIM(v.UserId)), 'active', 1
             FROM (SELECT DISTINCT ZedId, CertificationType FROM dbo.MsmeHistory WITH (NOLOCK) WHERE CreatedDate >= @From AND CreatedDate < @To) h
@@ -112,12 +147,6 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
             CROSS APPLY (VALUES ('agency', c.CertificationBodyUserId), ('assessor', c.DesktopAssessorId),
                                 ('assessor', CASE WHEN c.SiteAssessorId <> ISNULL(c.DesktopAssessorId, '') THEN c.SiteAssessorId END)) v (Role, UserId)
             WHERE NULLIF(LTRIM(v.UserId), '') IS NOT NULL
-            UNION ALL
-            SELECT 'assessor', LTRIM(RTRIM(CASE WHEN k.AssessmentType = 'DA' THEN c.DesktopAssessorId ELSE c.SiteAssessorId END)), m.Measure, m.N
-            FROM dbo.AssessorComments k WITH (NOLOCK)
-            JOIN dbo.MsmeCertifications c WITH (NOLOCK) ON c.ZedId = k.ZedId AND c.Certification = k.Certification
-            CROSS APPLY (VALUES ('ncassess', 1), ('ncraised', ISNULL(k.NcCount, 0))) m (Measure, N)
-            WHERE k.AssessmentType IN ('DA', 'SA') AND k.CertificationStatusDate >= @From AND k.CertificationStatusDate < @To
             UNION ALL
             SELECT q.Role, LTRIM(RTRIM(q.UserId)), 'quality', CASE k.QoSeverity WHEN 'Critical' THEN 5 WHEN 'Major' THEN 3 ELSE 1 END
             FROM dbo.AssessorComments k WITH (NOLOCK)
@@ -131,7 +160,33 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         DROP TABLE #A;
         """;
 
-    /// <summary>The incentive agencies' allotments and rejections of the month (main's staff history lines of the scheme workflow).</summary>
+    /// <summary>
+    /// 2026-12-15: the punches of the month by person (the ZED SA app's dbo.ZedDailyAttendance; ZED_CONSULTANT's
+    /// dbo.ConsultantDailyAttendance): punches (punch-ins), punchflag (a punch the face check flagged, migration 0134: mismatch, no
+    /// face, several faces, not a live photo) and punchmissed (a punch-in of a day before today with no punch-out that day).
+    /// </summary>
+    public static string PunchSql(PortalSystem system)
+    {
+        var table = system == PortalSystem.Consultancy ? "dbo.ConsultantDailyAttendance" : "dbo.ZedDailyAttendance";
+        return $"""
+            SELECT 'assessor' AS Role, LTRIM(RTRIM(a.ConsultantId)) AS EntityId, m.Measure, SUM(m.N) AS N
+            FROM {table} a WITH (NOLOCK)
+            CROSS APPLY (VALUES
+                ('punches', CASE WHEN UPPER(LTRIM(RTRIM(a.AttendanceType))) = 'LOGIN' THEN 1 ELSE 0 END),
+                ('punchflag', CASE WHEN a.FaceStatus IN ('Mismatch', 'NoFace', 'MultipleFaces', 'NotLive') THEN 1 ELSE 0 END),
+                ('punchmissed', CASE WHEN UPPER(LTRIM(RTRIM(a.AttendanceType))) = 'LOGIN' AND CAST(a.CreatedDate AS date) < CAST(GETDATE() AS date)
+                    AND NOT EXISTS (SELECT 1 FROM {table} o WITH (NOLOCK) WHERE o.ConsultantId = a.ConsultantId AND o.ZedId = a.ZedId
+                        AND o.Certification = a.Certification AND UPPER(LTRIM(RTRIM(o.AttendanceType))) = 'LOGOUT'
+                        AND CAST(o.CreatedDate AS date) = CAST(a.CreatedDate AS date)) THEN 1 ELSE 0 END)) m (Measure, N)
+            WHERE a.CreatedDate >= @From AND a.CreatedDate < @To AND NULLIF(LTRIM(a.ConsultantId), '') IS NOT NULL AND m.N > 0
+            GROUP BY LTRIM(RTRIM(a.ConsultantId)), m.Measure;
+            """;
+    }
+
+    /// <summary>
+    /// The incentive agencies' allotments and rejections of the month (main's staff history lines of the scheme workflow); 2026-12-15:
+    /// and the verification officers' applications sent back to them in the agency's QC, against the applications they had in the month.
+    /// </summary>
     public const string IncentiveCountsSql = """
         SELECT 'incentive' AS Role, t.EntityId, t.Measure, COUNT(*) AS N FROM (
             SELECT CASE WHEN h.Descrip LIKE '% rejected by agency %' THEN 'rejected' ELSE 'allotted' END AS Measure,
@@ -143,7 +198,26 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
                    OR h.Descrip LIKE 'Scheme application allotment rejected by agency %' OR h.Descrip LIKE 'Onsite allotment rejected by agency %')
         ) t
         WHERE t.EntityId <> ''
-        GROUP BY t.Measure, t.EntityId;
+        GROUP BY t.Measure, t.EntityId
+        UNION ALL
+        SELECT 'assessor', o.EntityId, o.Measure, COUNT(*) FROM (
+            SELECT DISTINCT h.ZedId, h.CertificationType, LTRIM(RTRIM(v.UserId)) AS EntityId, 'active' AS Measure, 0 AS Id
+            FROM dbo.MsmeHistory h WITH (NOLOCK)
+            JOIN dbo.FinancialAssistance f WITH (NOLOCK) ON f.ZedId = h.ZedId AND f.SchemeCode = h.CertificationType
+            CROSS APPLY (VALUES (f.FinancialAssessorId), (f.OnsiteAssessorId)) v (UserId)
+            WHERE h.StatusType = 'StaffAction' AND h.CreatedDate >= @From AND h.CreatedDate < @To AND NULLIF(LTRIM(v.UserId), '') IS NOT NULL
+            UNION ALL
+            SELECT h.ZedId, h.CertificationType,
+                   LTRIM(RTRIM(CASE WHEN h.Descrip LIKE 'Scheme application sent back to the onsite assessor %' THEN f.OnsiteAssessorId ELSE f.FinancialAssessorId END)),
+                   'sentback', h.Id
+            FROM dbo.MsmeHistory h WITH (NOLOCK)
+            JOIN dbo.FinancialAssistance f WITH (NOLOCK) ON f.ZedId = h.ZedId AND f.SchemeCode = h.CertificationType
+            WHERE h.StatusType = 'StaffAction' AND h.CreatedDate >= @From AND h.CreatedDate < @To
+              AND (h.Descrip LIKE 'Scheme application sent back to the assessor in QC by agency %'
+                   OR h.Descrip LIKE 'Scheme application sent back to the onsite assessor in QC by agency %')
+        ) o
+        WHERE NULLIF(o.EntityId, '') IS NOT NULL
+        GROUP BY o.EntityId, o.Measure;
         """;
 
     public sealed record CountRow(string Role, string EntityId, string Measure, int N);
@@ -217,6 +291,10 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         public Dictionary<(string Kind, string System, string Id), (int Answers, decimal Average)> Feedback { get; } = new(KeyComparer.Instance3);
         public Dictionary<(string System, string Role, string Id, string Measure), int> Counts { get; } = new(KeyComparer.Instance4);
         public Dictionary<(string Type, string System, string Id), (int Within, int Delayed)> Tat { get; } = new(KeyComparer.Instance3);
+        /// <summary>2026-12-15: operation admins: the cases that waited for them (late, all, days past the TAT added up).</summary>
+        public Dictionary<(string Type, string System, string Id), (int Late, int Cases, decimal Days)> Waiting { get; } = new(KeyComparer.Instance3);
+        /// <summary>2026-12-15: per portal, the rejection reasons the Admin marked as not the agency's doing (their wording).</summary>
+        public Dictionary<string, IReadOnlyList<string>> NotAgainstAgency { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<(string Type, string System, string Id), decimal> Supervisor { get; } = new(KeyComparer.Instance3);
         /// <summary>The stored rows of the month (a month already over keeps its TAT figure).</summary>
         public Dictionary<(string Type, string System, string Id), RatingScoreRow> Stored { get; } = new(KeyComparer.Instance3);
@@ -229,7 +307,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         month = RatingMath.MonthOf(month);
         var settings = await RatingStore.SettingsAsync(db, ct);
         var entities = await EntitiesAsync(ct);
-        var data = await ReadMonthAsync(month, entities, ct);
+        var data = await ReadMonthAsync(month, entities, settings, ct);
         var written = 0;
         foreach (var e in entities)
         {
@@ -239,6 +317,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
             {
                 RatingMonth = month, row.EntityType, row.EntitySystem, row.EntityId, EntityName = Cut(row.EntityName, 200), row.SupervisorId,
                 StateName = Cut(row.StateName, 200), row.Overall, row.FeedbackScore, row.FeedbackCount, row.PerformanceScore, row.SupervisorScore, row.Measures,
+                row.CaseCount,
             }, ct);
             written++;
         }
@@ -246,7 +325,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         return written;
     }
 
-    private async Task<MonthData> ReadMonthAsync(DateTime month, IReadOnlyList<RatedEntity> entities, CancellationToken ct)
+    private async Task<MonthData> ReadMonthAsync(DateTime month, IReadOnlyList<RatedEntity> entities, RatingSettings settings, CancellationToken ct)
     {
         var data = new MonthData();
         var next = month.AddMonths(1);
@@ -274,14 +353,20 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
             var name = RatingCatalog.SystemOf(system);
             try
             {
-                var rows = (await sdb.QuerySqlAsync<CountRow>(CountsSql(system), new { From = month, To = next }, ct)).ToList();
+                var rows = (await sdb.QuerySqlAsync<CountRow>(CountsSql(system), new { From = month, To = next, NcDays = settings.NcReviewDays }, ct)).ToList();
                 if (system == PortalSystem.Main)
                     rows.AddRange(await sdb.QuerySqlAsync<CountRow>(IncentiveCountsSql, new { From = month, To = next }, ct));
-                foreach (var c in rows)
+                try
                 {
-                    var key = (name, c.Role, c.EntityId.Trim(), c.Measure);
-                    data.Counts[key] = data.Counts.GetValueOrDefault(key) + c.N;
+                    rows.AddRange(await sdb.QuerySqlAsync<CountRow>(PunchSql(system), new { From = month, To = next }, ct));
                 }
+                catch (DbException ex)
+                {
+                    log.LogWarning(ex, "Ratings of {Month:yyyy-MM}: the punches of {System} could not be read (is migration 0134 applied?)", month, system);
+                }
+                var notAgainst = await NotAgainstAgencyAsync(sdb, system, ct);
+                data.NotAgainstAgency[name] = notAgainst;
+                AddCounts(data.Counts, name, rows, notAgainst);
             }
             catch (DbException ex)
             {
@@ -296,7 +381,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
             try
             {
                 var set = await services.GetRequiredService<TatDashboardData>().GetAsync(false, ct);
-                CountTat(set.Cases, entities, data.Tat);
+                CountTat(set.Cases, entities, data.Tat, month, data.Waiting);
             }
             catch (Exception ex) when (ex is DbException or InvalidOperationException)
             {
@@ -305,6 +390,44 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         }
         return data;
     }
+
+    /// <summary>
+    /// Adds a portal's count rows: a rejection ("rejected:{reason}") counts as "rejected" unless its reason starts with the wording of a
+    /// reason the Admin marked as not against the agency (2026-12-15).
+    /// </summary>
+    public static void AddCounts(IDictionary<(string System, string Role, string Id, string Measure), int> into, string system, IEnumerable<CountRow> rows,
+        IReadOnlyList<string> notAgainstAgency)
+    {
+        foreach (var c in rows)
+        {
+            var measure = c.Measure;
+            if (measure.StartsWith("rejected:", StringComparison.Ordinal))
+            {
+                var reason = measure["rejected:".Length..].Trim();
+                if (notAgainstAgency.Any(r => r.Length > 0 && reason.StartsWith(r, StringComparison.OrdinalIgnoreCase))) continue;
+                measure = "rejected";
+            }
+            var key = (system, c.Role, c.EntityId.Trim(), measure);
+            into[key] = (into.TryGetValue(key, out var n) ? n : 0) + c.N;
+        }
+    }
+
+    /// <summary>The wording of a portal's rejection reasons that do not count against the agency (its own V4Settings list).</summary>
+    private async Task<IReadOnlyList<string>> NotAgainstAgencyAsync(ISqlExecutor sdb, PortalSystem system, CancellationToken ct)
+    {
+        try
+        {
+            var text = (await sdb.QuerySqlAsync<string>(ReasonsSql, new { Key = Staff.Assessment.RejectionReasons.Key }, ct)).FirstOrDefault();
+            return Staff.Assessment.RejectionReasons.Parse(text, system).Where(r => !r.CountsAgainstAgency).Select(r => r.Text.Trim()).ToList();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Ratings: the rejection reasons of {System} could not be read; every rejection counts", system);
+            return [];
+        }
+    }
+
+    private const string ReasonsSql = "SELECT TOP (1) SettingValue FROM dbo.V4Settings WHERE SettingKey = @Key;";
 
     /// <summary>The system of a TAT dashboard module.</summary>
     public static string SystemOfModule(string module) => module switch
@@ -326,9 +449,15 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         _ => null,
     };
 
-    /// <summary>Within / delayed of the open cases with a TAT, by owner (operation admins: the cases of their portal and states).</summary>
+    /// <summary>
+    /// Within / delayed by owner: the open cases with a TAT the owner holds now, and (2026-12-15, the user: "count the month's completed
+    /// cases") the stages with a TAT that ended in <paramref name="month"/>, each to the one who held it: the assessor, consultant or
+    /// verification officer of its slot, the agency or organisation answerable for it, an operation admin of its portal and states.
+    /// Operation admins also get <paramref name="waiting"/>: each case counted, late or not, and its days past the TAT.
+    /// </summary>
     public static void CountTat(IEnumerable<TatDashboardCase> cases, IEnumerable<RatedEntity> entities,
-        IDictionary<(string Type, string System, string Id), (int Within, int Delayed)> into)
+        IDictionary<(string Type, string System, string Id), (int Within, int Delayed)> into, DateTime? month = null,
+        IDictionary<(string Type, string System, string Id), (int Late, int Cases, decimal Days)>? waiting = null)
     {
         var ops = entities.Where(e => e.Type == RatingCatalog.OperationAdmin).ToList();
         void Add((string, string, string) key, bool delayed)
@@ -336,24 +465,66 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
             (int Within, int Delayed) v = into.TryGetValue(key, out var x) ? x : (0, 0);
             into[key] = delayed ? (v.Within, v.Delayed + 1) : (v.Within + 1, v.Delayed);
         }
+        void Wait((string, string, string) key, double lateDays)
+        {
+            if (waiting is null) return;
+            (int Late, int Cases, decimal Days) v = waiting.TryGetValue(key, out var x) ? x : (0, 0, 0m);
+            var late = lateDays > 0;
+            waiting[key] = (v.Late + (late ? 1 : 0), v.Cases + 1, v.Days + (late ? Math.Round((decimal)lateDays, 1) : 0m));
+        }
+        IEnumerable<RatedEntity> OpsOf(TatDashboardCase c, string system)
+        {
+            var incentives = c.Module == TatDashboardData.Incentives;
+            return ops.Where(o => o.System == system && (system != RatingCatalog.Main || o.IncentivesAdmin == incentives) && InScope(o.ScopeStates, c.StateCode));
+        }
+        var from = month;
+        var to = month?.AddMonths(1);
         foreach (var c in cases)
         {
-            if (!c.Open || c.LateDays is not { } late) continue;
             var system = SystemOfModule(c.Module);
-            var delayed = late > 0;
-            if (c.OwnerType == TatDashboardOwners.OperationAdmin)
+            if (c.Open && c.LateDays is { } late)
             {
-                var incentives = c.Module == TatDashboardData.Incentives;
-                foreach (var o in ops)
+                var delayed = late > 0;
+                if (c.OwnerType == TatDashboardOwners.OperationAdmin)
                 {
-                    if (o.System != system || (system == RatingCatalog.Main && o.IncentivesAdmin != incentives)) continue;
-                    if (!InScope(o.ScopeStates, c.StateCode)) continue;
-                    Add((o.Type, o.System, o.Id), delayed);
+                    foreach (var o in OpsOf(c, system))
+                    {
+                        Add((o.Type, o.System, o.Id), delayed);
+                        Wait((o.Type, o.System, o.Id), late);
+                    }
                 }
-                continue;
+                else if (TypeOfOwner(c.OwnerType) is { } type && !string.IsNullOrWhiteSpace(c.OwnerId))
+                    Add((type, system, c.OwnerId.Trim()), delayed);
             }
-            if (TypeOfOwner(c.OwnerType) is not { } type || string.IsNullOrWhiteSpace(c.OwnerId)) continue;
-            Add((type, system, c.OwnerId.Trim()), delayed);
+            if (from is null) continue;
+            foreach (var s in c.Steps ?? [])
+            {
+                if (s.Kind != TatDashboardStep.StatusKind || !s.Done || s.TatDays is not { } tat || s.EndedOn is not { } ended || ended < from || ended >= to) continue;
+                var owner = TatDashboardOwners.StageOwner(c.Module, s.Key);
+                if (owner == TatDashboardOwners.OperationAdmin)
+                {
+                    foreach (var o in OpsOf(c, system))
+                    {
+                        Add((o.Type, o.System, o.Id), s.Late);
+                        Wait((o.Type, o.System, o.Id), s.Days - tat);
+                    }
+                    continue;
+                }
+                if (TatDashboardOwners.PersonSlot(c.Module, s.Key) is { } slot && TypeOfOwner(owner) is { } personType)
+                {
+                    var person = slot == "desk" ? c.People?.DesktopAssessorId : c.People?.SiteAssessorId;
+                    if (!string.IsNullOrWhiteSpace(person)) Add((personType, system, person.Trim()), s.Late);
+                }
+                var agency = s.AgencyHeld ? (s.AgencyId ?? c.AgencyId) : null;
+                var agencyType = c.Module switch
+                {
+                    TatDashboardData.Handholding => RatingCatalog.ConsultantOrganisation,
+                    TatDashboardData.Incentives => RatingCatalog.IncentiveAgency,
+                    _ => RatingCatalog.AssessmentAgency,
+                };
+                if (!string.IsNullOrWhiteSpace(agency) && owner != TatDashboardOwners.Msme && owner != TatDashboardOwners.Dfo)
+                    Add((agencyType, system, agency.Trim()), s.Late);
+            }
         }
     }
 
@@ -389,7 +560,17 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         else if (data.Stored.TryGetValue(key, out var old) && RatingStore.ParseMeasures(old.Measures).FirstOrDefault(m => m.Key == RatingCatalog.Tat) is { } t)
             tat = (t.Count, Math.Max(0, t.Of - t.Count));
 
+        // 2026-12-15: operation admins' waiting cases (live, as TAT; a month already over keeps what was stored).
+        (int Late, int Cases, decimal Days) wait = (0, 0, 0m);
+        if (data.TatLive && data.Waiting.TryGetValue(key, out var w)) wait = w;
+        else if (data.Stored.TryGetValue(key, out var oldW) && RatingStore.ParseMeasures(oldW.Measures).FirstOrDefault(m => m.Key == RatingCatalog.Waiting) is { } sw)
+            wait = (sw.Count, sw.Of, (sw.Average ?? 0m) * sw.Of);
+
         var active = Count("active");
+        var reviewOk = Count("ncreviewok");
+        var reviewLate = Count("ncreviewlate");
+        var punches = Count("punches");
+        var punchBad = Count("punchflag") + Count("punchmissed");
         var results = new List<MeasureResult>();
         foreach (var m in RatingCatalog.MeasuresOf(e.Type))
         {
@@ -400,14 +581,22 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
                 RatingCatalog.Nc => new(m, RatingMath.Nc(Count("ncraised"), Count("ncassess")), weight, enabled, Count("ncraised"), Count("ncassess")),
                 RatingCatalog.Rejection => new(m, RatingMath.Rejection(Count("rejected"), Count("allotted")), weight, enabled, Count("rejected"), Count("allotted")),
                 RatingCatalog.SentBack => new(m, RatingMath.SentBack(Count("sentback"), active), weight, enabled, Count("sentback"), active),
+                RatingCatalog.NcReview => new(m, RatingMath.Tat(reviewOk, reviewLate), weight, enabled, reviewOk, reviewOk + reviewLate),
+                RatingCatalog.NcOverturned => new(m, RatingMath.Share(Count("ncoverturned"), Count("ncrounds")), weight, enabled, Count("ncoverturned"), Count("ncrounds")),
+                RatingCatalog.Acceptance => new(m, RatingMath.Share(Count("lapsed"), Count("allotted")), weight, enabled, Count("lapsed"), Count("allotted")),
+                RatingCatalog.Punch => new(m, RatingMath.Share(punchBad, punches), weight, enabled, punchBad, punches),
+                RatingCatalog.Waiting => new(m, RatingMath.Waiting(wait.Days, wait.Cases), weight, enabled, wait.Late, wait.Cases,
+                    wait.Cases == 0 ? null : Math.Round(wait.Days / wait.Cases, 1)),
                 _ => new(m, RatingMath.Quality(Count("quality"), active), weight, enabled, Count("quality"), active),
             });
         }
 
+        // 2026-12-15 (approved): the cases the month is based on; below the type's minimum the month shows no score.
+        var cases = Math.Max(Math.Max(active, tat.Within + tat.Delayed), Math.Max(Count("allotted"), wait.Cases));
         var performance = RatingMath.Performance(results);
-        var overall = RatingMath.Overall(feedbackScore, performance, supervisor, settings.SourcesOf(e.Type));
+        var overall = settings.Gate(e.Type, RatingMath.Overall(feedbackScore, performance, supervisor, settings.SourcesOf(e.Type)), cases);
         return new RatingScoreRow(0, month, e.Type, e.System, e.Id, e.Name, e.SupervisorId, e.StateName, overall, feedbackScore, feedback?.Answers ?? 0,
-            performance, supervisor, RatingStore.MeasuresJson(results), false, DateTime.Now, null);
+            performance, supervisor, RatingStore.MeasuresJson(results), false, DateTime.Now, null, cases);
     }
 
     /// <summary>A stored month with the current weights (or a new supervisor score): measures re-weighted, sources re-combined.</summary>
@@ -418,7 +607,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
             .Select(m => { var (enabled, weight) = settings.MeasureOf(row.EntityType, m.Key); return m with { Enabled = enabled, Weight = weight }; })
             .ToList();
         var performance = measures.Count == 0 ? row.PerformanceScore : RatingMath.Performance(measures);
-        var overall = RatingMath.Overall(row.FeedbackScore, performance, supervisor, settings.SourcesOf(row.EntityType));
+        var overall = settings.Gate(row.EntityType, RatingMath.Overall(row.FeedbackScore, performance, supervisor, settings.SourcesOf(row.EntityType)), row.CaseCount);
         return (overall, performance, RatingStore.MeasuresJson(measures));
     }
 
@@ -456,12 +645,12 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
             .FirstOrDefault(r => r.RatingMonth == month);
         if (row is null)
         {
-            var overall = RatingMath.Overall(null, null, stars, settings.SourcesOf(e.Type));
+            var overall = settings.Gate(e.Type, RatingMath.Overall(null, null, stars, settings.SourcesOf(e.Type)), 0);
             await db.ExecuteSqlAsync(RatingStore.UpsertSql, new
             {
                 RatingMonth = month, EntityType = e.Type, EntitySystem = e.System, EntityId = e.Id, EntityName = Cut(e.Name, 200), e.SupervisorId,
                 StateName = Cut(e.StateName, 200), Overall = overall, FeedbackScore = (decimal?)null, FeedbackCount = 0, PerformanceScore = (decimal?)null,
-                SupervisorScore = (decimal?)stars, Measures = (string?)null,
+                SupervisorScore = (decimal?)stars, Measures = (string?)null, CaseCount = (int?)0,
             }, ct);
             return;
         }

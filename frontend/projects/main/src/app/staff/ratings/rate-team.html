@@ -1,40 +1,67 @@
 @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
 
+<!-- 2026-12-15 (approved design): the month and its deadline, four figures, chips and search, a richer row per member. -->
 @if (data(); as d) {
+  <p class="rt-month" data-month>★ {{ monthLabel() }} <small>{{ 'open until {date} ({days} days left)' | t: 'staff.ratings.rate.openUntil' : { date: lastDay(), days: daysLeft() } }}</small></p>
+
+  <div class="rt-figs">
+    <div class="rt-fig" data-fig="team"><span class="rt-ic">👥</span><div><b>{{ members().length }}</b><span>{{ teamLabel() }}</span></div></div>
+    <div class="rt-fig" data-fig="rated"><span class="rt-ic ok">✓</span><div class="rt-grow">
+      <b>{{ '{count} of {of}' | t: 'staff.ratings.rate.ratedOf' : { count: ratedCount(), of: members().length } }}</b><span>{{ 'Rated this month' | t: 'staff.ratings.rate.figRated' }}</span>
+      <span class="rt-meter"><i [style.width.%]="ratedShare()"></i></span></div></div>
+    <div class="rt-fig" data-fig="open"><span class="rt-ic warn">⏳</span><div><b>{{ members().length - ratedCount() }}</b><span>{{ 'Not rated yet' | t: 'staff.ratings.rate.figOpen' }}</span></div></div>
+    <div class="rt-fig" data-fig="average"><span class="rt-ic warn">★</span><div><b>{{ score(average().value) }}</b>
+      <span>{{ 'Team average · {count} with enough data' | t: 'staff.ratings.rate.figAverage' : { count: average().count } }}</span></div></div>
+  </div>
+
   <div class="zed-card rt-card">
-    <div class="rt-toolbar">
-      <p class="rt-month">{{ 'Your rating for {month}. You can change it until the month ends.' | t: 'staff.ratings.rate.month' : { month: monthLabel() } }}</p>
+    <div class="rt-bar">
+      <div class="rt-chips" role="group" [attr.aria-label]="'Show' | t: 'staff.ratings.rate.showAria'">
+        <button type="button" class="rt-chip" [class.on]="view() === 'all'" [attr.aria-pressed]="view() === 'all'" (click)="setView('all')">{{ 'All' | t: 'staff.ratings.filter.all' }}<em>{{ members().length }}</em></button>
+        <button type="button" class="rt-chip" [class.on]="view() === 'open'" [attr.aria-pressed]="view() === 'open'" (click)="setView('open')">{{ 'Not rated yet' | t: 'staff.ratings.rate.figOpen' }}<em>{{ members().length - ratedCount() }}</em></button>
+        <button type="button" class="rt-chip" [class.on]="view() === 'rated'" [attr.aria-pressed]="view() === 'rated'" (click)="setView('rated')">{{ 'Rated' | t: 'staff.ratings.rate.chipRated' }}<em>{{ ratedCount() }}</em></button>
+      </div>
       @if (types().length > 1) {
-        <select class="form-select rt-type" [attr.aria-label]="'Type' | t: 'staff.ratings.rate.typeAria'" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
-          <option value="">{{ 'All' | t: 'staff.ratings.filter.all' }}</option>
+        <select class="form-select rt-type" [attr.aria-label]="'Type' | t: 'staff.ratings.rate.typeAria'" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event); page.set(0)">
+          <option value="">{{ 'All types' | t: 'staff.ratings.rate.allTypes' }}</option>
           @for (ty of types(); track ty) { <option [value]="ty">{{ typeName(ty) }}</option> }
         </select>
       }
       <input type="search" class="form-control rt-search" [attr.aria-label]="'Search' | t: 'staff.ratings.rate.searchAria'"
-             [placeholder]="'Search by name, login or state' | t: 'staff.ratings.rate.searchPlaceholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+             [placeholder]="'Search by name, login or state' | t: 'staff.ratings.rate.searchPlaceholder'" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(0)" />
     </div>
     <div class="table-responsive">
       <table class="table table-zed rt-table">
+        <colgroup><col style="width: 21%" /><col style="width: 25%" /><col style="width: 16%" /><col style="width: 25%" /><col style="width: 13%" /></colgroup>
         <thead>
           <tr>
             <th>{{ 'Name' | t: 'staff.ratings.col.name' }}</th>
-            <th>{{ 'State' | t: 'staff.ratings.col.state' }}</th>
-            <th class="num">{{ 'Rating so far' | t: 'staff.ratings.col.soFar' }}</th>
+            <th>{{ 'Rating so far' | t: 'staff.ratings.col.soFar' }}</th>
             <th>{{ 'Your stars' | t: 'staff.ratings.col.stars' }}</th>
-            <th>{{ 'Comment' | t: 'staff.ratings.col.comment' }}</th>
+            <th>{{ 'Comment (optional)' | t: 'staff.ratings.col.commentOptional' }}</th>
             <th>{{ 'Action' | t: 'staff.ratings.col.action' }}</th>
           </tr>
         </thead>
         <tbody>
-          @for (m of shown(); track key(m)) {
-            <tr [attr.data-member]="m.id">
+          @for (m of pageRows(); track key(m)) {
+            <tr [attr.data-member]="m.id" [class.done]="!!m.ratedOn && !changed(m)">
               <td>
-                <b>{{ m.name }}</b>
-                <span class="rt-sub">{{ m.id }} · {{ typeName(m.type) }}@if (m.type === 'OperationAdmin') { · {{ systemName(m.system) }} }</span>
+                <div class="rt-who"><span class="rt-av" aria-hidden="true">{{ initials(m.name) }}</span>
+                  <div><b>{{ m.name }}</b><small>{{ m.id }} · {{ typeName(m.type) }}@if (m.type === 'OperationAdmin') { · {{ systemName(m.system) }} } · {{ m.stateName || ('State not given' | t: 'staff.ratings.rate.noState') }}</small></div></div>
               </td>
-              <td>{{ m.stateName || '–' }}</td>
-              <td class="num">{{ score(m.overall) }}</td>
+              <td>
+                @if (m.overall !== null) {
+                  <span class="rt-so" data-so>★ {{ score(m.overall) }}</span>
+                  @if (basis(m)) { <span class="rt-basis">{{ basis(m) }}</span> }
+                } @else {
+                  <span class="rt-none">{{ 'No score yet' | t: 'staff.ratings.rate.noScore' }}</span>
+                  <span class="rt-basis" data-thin>{{ thin(m) }}</span>
+                }
+                @if (signals(m).length) {
+                  <div class="rt-sig">@for (s of signals(m); track s.text) { <span [class]="s.tone">{{ s.text }}</span> }</div>
+                }
+              </td>
               <td>
                 <div class="rt-stars" role="group" [attr.aria-label]="'Stars' | t: 'staff.ratings.rate.starsAria'">
                   @for (n of stars; track n) {
@@ -42,25 +69,43 @@
                             (click)="setStars(m, n)">★</button>
                   }
                 </div>
-                @if (m.ratedOn) { <span class="rt-sub">{{ 'Saved {date}' | t: 'staff.ratings.rate.savedOn' : { date: (m.ratedOn | indianTime) } }}</span> }
+                <span class="rt-lbl" [class.set]="draft(m).stars > 0">{{ starWord(draft(m).stars) }}</span>
               </td>
               <td>
-                <textarea class="form-control rt-comment" rows="2" maxlength="500" [attr.aria-label]="'Comment' | t: 'staff.ratings.col.comment'"
-                          [ngModel]="draft(m).comment" (ngModelChange)="setComment(m, $event)"></textarea>
+                <textarea class="form-control rt-comment" [class.open]="focused() === key(m) || draft(m).comment.length > 40" rows="1" maxlength="500"
+                          [attr.aria-label]="'Comment' | t: 'staff.ratings.col.comment'" [placeholder]="'Add a short comment' | t: 'staff.ratings.rate.commentPlaceholder'"
+                          [ngModel]="draft(m).comment" (ngModelChange)="setComment(m, $event)" (focus)="focused.set(key(m))" (blur)="focused.set('')"></textarea>
+                @if (focused() === key(m) || draft(m).comment.length) { <span class="rt-cnt">{{ draft(m).comment.length }} / 500</span> }
               </td>
               <td>
                 <div class="rt-actions">
-                  <button type="button" class="btn btn-primary rt-btn" [disabled]="!changed(m) || !!busy()" (click)="save(m)">{{ 'Save' | t: 'staff.ratings.rate.save' }}</button>
-                  <button type="button" class="btn btn-link rt-link" (click)="open(m)">{{ 'View card' | t: 'staff.ratings.rate.viewCard' }}</button>
+                  @if (m.ratedOn && !changed(m)) {
+                    <span class="rt-saved">✓ {{ 'Saved {date}' | t: 'staff.ratings.rate.savedOn' : { date: (m.ratedOn | indianTime: 'd MMM') } }}</span>
+                  } @else {
+                    <button type="button" class="btn btn-primary rt-btn" [disabled]="!changed(m) || !!busy()" (click)="save(m)">{{ 'Save' | t: 'staff.ratings.rate.save' }}</button>
+                  }
+                  <button type="button" class="btn rt-link" (click)="open(m)">{{ 'View card' | t: 'staff.ratings.rate.viewCard' }}</button>
                 </div>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="rt-none">{{ 'No one to rate.' | t: 'staff.ratings.rate.none' }}</td></tr>
+            <tr><td colspan="5" class="rt-empty">{{ 'No one to rate.' | t: 'staff.ratings.rate.none' }}</td></tr>
           }
         </tbody>
       </table>
     </div>
+    @if (shown().length) {
+      <div class="rt-foot">
+        <span>{{ 'Showing {first}–{last} of {count}' | t: 'staff.ratings.rate.showing' : { first: page() * pageSize + 1, last: lastShown(), count: shown().length } }}</span>
+        @if (pages() > 1) {
+          <div class="rt-pg">
+            <button type="button" class="rt-chip" [disabled]="page() === 0" (click)="page.set(page() - 1)">{{ 'Previous' | t: 'staff.ratings.rate.prev' }}</button>
+            <span>{{ '{page} of {pages}' | t: 'staff.ratings.rate.pageOf' : { page: page() + 1, pages: pages() } }}</span>
+            <button type="button" class="rt-chip" [disabled]="page() + 1 >= pages()" (click)="page.set(page() + 1)">{{ 'Next' | t: 'staff.ratings.rate.next' }}</button>
+          </div>
+        }
+      </div>
+    }
   </div>
 } @else if (!error()) {
   <p class="text-muted">{{ 'Loading…' | t: 'staff.ratings.loading' }}</p>

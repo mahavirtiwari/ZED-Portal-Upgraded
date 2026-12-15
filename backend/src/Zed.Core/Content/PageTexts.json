@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12966,
+  "count": 13035,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -121193,6 +121193,20 @@
       ]
     },
     {
+      "key": "staff.ratings.admin.cases",
+      "standard": "{count} cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/ratings/admin-ratings.html"
+      ]
+    },
+    {
       "key": "staff.ratings.admin.crumb",
       "standard": "Ratings",
       "kind": "label",
@@ -121208,6 +121222,18 @@
       "key": "staff.ratings.admin.empty",
       "standard": "No rating for this month yet. Use Recalculate this month to work it out now.",
       "kind": "note",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.admin.emptyRange",
+      "standard": "No rating in these months.",
+      "kind": "text",
       "portal": "staff",
       "page": "ratings",
       "pageName": "Ratings",
@@ -121266,6 +121292,20 @@
       "placeholders": [],
       "files": [
         "staff/ratings/admin-ratings.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.admin.rangeNote",
+      "standard": "Average of {range}; each month counts once it has enough cases.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "range"
+      ],
+      "files": [
+        "staff/ratings/admin-ratings.html"
       ]
     },
     {
@@ -121493,6 +121533,36 @@
       ]
     },
     {
+      "key": "staff.ratings.card.basedOnCases",
+      "standard": "Based on {count} cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts",
+        "staff/ratings/rating-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.card.casesNeeded",
+      "standard": "{count} of {minimum} cases needed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "minimum"
+      ],
+      "files": [
+        "staff/ratings/rating-card.ts"
+      ]
+    },
+    {
       "key": "staff.ratings.card.final",
       "standard": "Final",
       "kind": "text",
@@ -121517,7 +121587,7 @@
         "of"
       ],
       "files": [
-        "staff/ratings/rating-card.ts"
+        "staff/ratings/ratings.api.ts"
       ]
     },
     {
@@ -121530,6 +121600,32 @@
       "placeholders": [],
       "files": [
         "staff/ratings/admin-ratings.html",
+        "staff/ratings/rating-card.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.card.minimumHint",
+      "standard": "A month needs at least {count} cases before its score counts.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/ratings/rating-card.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.card.noCases",
+      "standard": "No cases yet in this period.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
         "staff/ratings/rating-card.html"
       ]
     },
@@ -121582,6 +121678,18 @@
       ]
     },
     {
+      "key": "staff.ratings.card.rangeAverage",
+      "standard": "Average of the months",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rating-card.html"
+      ]
+    },
+    {
       "key": "staff.ratings.card.renormalised",
       "standard": "A source without data this month is left out and the others count for more.",
       "kind": "note",
@@ -121603,6 +121711,7 @@
       "placeholders": [],
       "files": [
         "staff/ratings/admin-ratings.html",
+        "staff/ratings/rate-team.ts",
         "staff/ratings/rating-card.html"
       ]
     },
@@ -121660,6 +121769,21 @@
       ]
     },
     {
+      "key": "staff.ratings.card.unitAnswers",
+      "standard": "{count} unit answers",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts",
+        "staff/ratings/rating-card.ts"
+      ]
+    },
+    {
       "key": "staff.ratings.card.weight",
       "standard": "Weight {weight}%",
       "kind": "note",
@@ -121699,8 +121823,32 @@
       ]
     },
     {
+      "key": "staff.ratings.col.cases",
+      "standard": "Cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.ts"
+      ]
+    },
+    {
       "key": "staff.ratings.col.comment",
       "standard": "Comment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.col.commentOptional",
+      "standard": "Comment (optional)",
       "kind": "label",
       "portal": "staff",
       "page": "ratings",
@@ -121808,8 +121956,7 @@
       "placeholders": [],
       "files": [
         "staff/ratings/admin-ratings.html",
-        "staff/ratings/admin-ratings.ts",
-        "staff/ratings/rate-team.html"
+        "staff/ratings/admin-ratings.ts"
       ]
     },
     {
@@ -121822,6 +121969,127 @@
       "placeholders": [],
       "files": [
         "staff/ratings/admin-ratings.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.count.lapsed",
+      "standard": "{count} of {of} not accepted in time",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.count.onTime",
+      "standard": "{count} of {of} on time",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.count.points",
+      "standard": "{count} points in {of} cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.count.punch",
+      "standard": "{count} flagged of {of} punches",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.count.rejected",
+      "standard": "{count} of {of} rejected",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.count.sentBack",
+      "standard": "{count} of {of} sent back",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.count.waiting",
+      "standard": "{count} of {of} past TAT · {days} days on average",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of",
+        "days"
+      ],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.count.withdrawn",
+      "standard": "{count} of {of} withdrawn",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/ratings.api.ts"
       ]
     },
     {
@@ -121912,19 +122180,6 @@
       ]
     },
     {
-      "key": "staff.ratings.filter.month",
-      "standard": "Month",
-      "kind": "label",
-      "portal": "staff",
-      "page": "ratings",
-      "pageName": "Ratings",
-      "placeholders": [],
-      "files": [
-        "staff/ratings/admin-ratings.html",
-        "staff/ratings/my-rating.ts"
-      ]
-    },
-    {
       "key": "staff.ratings.filter.state",
       "standard": "State",
       "kind": "label",
@@ -121964,8 +122219,56 @@
       ]
     },
     {
+      "key": "staff.ratings.measure.acceptance",
+      "standard": "Accepted within the window",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
       "key": "staff.ratings.measure.nc",
       "standard": "Non-conformances raised",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.measure.ncoverturned",
+      "standard": "NC rounds withdrawn",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.measure.ncreview",
+      "standard": "NC replies reviewed on time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.measure.punch",
+      "standard": "Punch and face check",
       "kind": "text",
       "portal": "staff",
       "page": "ratings",
@@ -122024,8 +122327,68 @@
       ]
     },
     {
+      "key": "staff.ratings.measure.waiting",
+      "standard": "Days cases waited for them",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.measureHint.acceptance",
+      "standard": "Units not accepted or rejected within the window, of the allotments",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
       "key": "staff.ratings.measureHint.nc",
       "standard": "5 − non-conformances per assessment of the month",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.measureHint.ncoverturned",
+      "standard": "NC rounds the Master Admin stepped back, of the rounds raised",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.measureHint.ncreview",
+      "standard": "The unit's NC replies reviewed within the days the Admin sets",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.measureHint.punch",
+      "standard": "Punches flagged by the face check or with no punch-out, of the punch-ins",
       "kind": "text",
       "portal": "staff",
       "page": "ratings",
@@ -122072,8 +122435,20 @@
       ]
     },
     {
-      "key": "staff.ratings.measureHint.tat",
-      "standard": "5 × open cases within TAT ÷ open cases with a TAT",
+      "key": "staff.ratings.measureHint.tat2",
+      "standard": "Stages finished this month and open cases, on time against the TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/ratings.api.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.measureHint.waiting",
+      "standard": "5 − ½ for each day past the TAT, on average",
       "kind": "text",
       "portal": "staff",
       "page": "ratings",
@@ -122120,15 +122495,161 @@
       ]
     },
     {
-      "key": "staff.ratings.rate.month",
-      "standard": "Your rating for {month}. You can change it until the month ends.",
-      "kind": "note",
+      "key": "staff.ratings.range.from",
+      "standard": "From",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rating-range.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.range.to",
+      "standard": "To",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rating-range.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.allTypes",
+      "standard": "All types",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.chipRated",
+      "standard": "Rated",
+      "kind": "button",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.commentPlaceholder",
+      "standard": "Add a short comment",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.figAverage",
+      "standard": "Team average · {count} with enough data",
+      "kind": "text",
       "portal": "staff",
       "page": "ratings",
       "pageName": "Ratings",
       "placeholders": [
-        "month"
+        "count"
       ],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.figOpen",
+      "standard": "Not rated yet",
+      "kind": "button",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.figRated",
+      "standard": "Rated this month",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.figTeam",
+      "standard": "To rate this month",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.figTeamOf",
+      "standard": "{type} in your team",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "type"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.next",
+      "standard": "Next",
+      "kind": "button",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.noScore",
+      "standard": "No score yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.noState",
+      "standard": "State not given",
+      "kind": "note",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
       "files": [
         "staff/ratings/rate-team.html"
       ]
@@ -122141,6 +122662,75 @@
       "page": "ratings",
       "pageName": "Ratings",
       "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.openUntil",
+      "standard": "open until {date} ({days} days left)",
+      "kind": "note",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "date",
+        "days"
+      ],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.pageOf",
+      "standard": "{page} of {pages}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "page",
+        "pages"
+      ],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.pick",
+      "standard": "Pick 1 to 5 stars",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.prev",
+      "standard": "Previous",
+      "kind": "button",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.ratedOf",
+      "standard": "{count} of {of}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
       "files": [
         "staff/ratings/rate-team.html"
       ]
@@ -122210,6 +122800,34 @@
       ]
     },
     {
+      "key": "staff.ratings.rate.showAria",
+      "standard": "Show",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.showing",
+      "standard": "Showing {first}–{last} of {count}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "first",
+        "last",
+        "count"
+      ],
+      "files": [
+        "staff/ratings/rate-team.html"
+      ]
+    },
+    {
       "key": "staff.ratings.rate.starAria",
       "standard": "{stars} of 5 stars",
       "kind": "tooltip",
@@ -122236,6 +122854,21 @@
       ]
     },
     {
+      "key": "staff.ratings.rate.thin",
+      "standard": "Not enough data · {count} of {minimum} cases needed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "minimum"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
       "key": "staff.ratings.rate.typeAria",
       "standard": "Type",
       "kind": "tooltip",
@@ -122258,6 +122891,163 @@
       "files": [
         "staff/ratings/admin-ratings.html",
         "staff/ratings/rate-team.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.word1",
+      "standard": "Poor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.word2",
+      "standard": "Fair",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.word3",
+      "standard": "Good",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.word4",
+      "standard": "Very good",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.rate.word5",
+      "standard": "Excellent",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.signal.nc",
+      "standard": "NC reviews {count} of {of} on time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.signal.noNc",
+      "standard": "No NC reviews",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.signal.punchFlags",
+      "standard": "Punch flags {count}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.signal.punchOk",
+      "standard": "Punch OK",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.signal.rejected",
+      "standard": "Rejected {count} of {of}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.signal.sentBack",
+      "standard": "Sent back {count}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.signal.tat",
+      "standard": "TAT {count} of {of} on time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [
+        "count",
+        "of"
+      ],
+      "files": [
+        "staff/ratings/rate-team.ts"
       ]
     },
     {
@@ -122547,6 +123337,54 @@
     {
       "key": "staff.ratings.weights.measuresHint",
       "standard": "Each measure is a score from 0 to 5. Switch off a measure to leave it out.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.weights.minimum",
+      "standard": "Minimum cases in a month",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.weights.minimumHint",
+      "standard": "Below this a month shows no score. 0 = any.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.weights.ncDays",
+      "standard": "Days to review an NC reply",
+      "kind": "label",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.weights.ncDaysHint",
+      "standard": "For all assessors: the \"NC replies reviewed on time\" measure.",
       "kind": "note",
       "portal": "staff",
       "page": "ratings",
@@ -123725,6 +124563,18 @@
       ]
     },
     {
+      "key": "staff.rejectionReasons.column.rating",
+      "standard": "Agency rating",
+      "kind": "label",
+      "portal": "staff",
+      "page": "rejectionReasons",
+      "pageName": "Rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/rejection-reasons.ts"
+      ]
+    },
+    {
       "key": "staff.rejectionReasons.column.reason",
       "standard": "Reason",
       "kind": "label",
@@ -123788,6 +124638,18 @@
       "key": "staff.rejectionReasons.dialog.closeAria",
       "standard": "Close",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "rejectionReasons",
+      "pageName": "Rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.rejectionReasons.dialog.counts.label",
+      "standard": "Counts against the agency's rating",
+      "kind": "label",
       "portal": "staff",
       "page": "rejectionReasons",
       "pageName": "Rejection reasons",
@@ -123957,6 +124819,18 @@
       ]
     },
     {
+      "key": "staff.rejectionReasons.ratingNote",
+      "standard": "A rejection lowers the agency's rating only when its reason counts against it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "rejectionReasons",
+      "pageName": "Rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/rejection-reasons.ts"
+      ]
+    },
+    {
       "key": "staff.rejectionReasons.resetButton",
       "standard": "Reset to standard reasons",
       "kind": "button",
@@ -124005,6 +124879,18 @@
       ]
     },
     {
+      "key": "staff.rejectionReasons.row.counts",
+      "standard": "Counts against it",
+      "kind": "label",
+      "portal": "staff",
+      "page": "rejectionReasons",
+      "pageName": "Rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/rejection-reasons.ts"
+      ]
+    },
+    {
       "key": "staff.rejectionReasons.row.editButton",
       "standard": "Edit",
       "kind": "button",
@@ -124032,6 +124918,18 @@
       "key": "staff.rejectionReasons.row.moveUpTooltip",
       "standard": "Move up",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "rejectionReasons",
+      "pageName": "Rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.rejectionReasons.row.notCounted",
+      "standard": "Not counted",
+      "kind": "text",
       "portal": "staff",
       "page": "rejectionReasons",
       "pageName": "Rejection reasons",

@@ -25,7 +25,7 @@ describe('RejectionReasonsPage', () => {
   const response = (customised = false): RejectionReasonsResponse => ({
     reasons: [
       { id: 'no-assessor', text: 'No assessor available', action: 'Auto', active: true },
-      { id: 'conflict', text: 'Conflict of interest', action: 'MasterAdmin', active: true, remarksRequired: true },
+      { id: 'conflict', text: 'Conflict of interest', action: 'MasterAdmin', active: true, remarksRequired: true, notAgainstAgency: true },
       { id: 'other', text: 'Other', action: 'MasterAdmin', active: false },
     ],
     actions: ['Auto', 'MasterAdmin'],
@@ -63,6 +63,8 @@ describe('RejectionReasonsPage', () => {
       expect(row('conflict')).toContain('Master Admin allots');
       expect(row('conflict')).toContain('Remarks required');
       expect(row('no-assessor')).not.toContain('Remarks required');
+      expect([row('no-assessor'), row('conflict')].map((r) => r.includes('Counts against it'))).toEqual([true, false]);
+      expect(row('conflict')).toContain('Not counted');
       expect(row('other')).toContain('Off');
       expect(el.textContent).toContain('Standard reasons (not changed yet).');
       expect(button(el, 'Reset to standard reasons').disabled).toBe(true);
@@ -88,11 +90,15 @@ describe('RejectionReasonsPage', () => {
       (dialog.querySelector('#rejectionReasonActive') as HTMLInputElement).click();
       // 2026-12-10: the remarks can be made required with the reason.
       (dialog.querySelector('#rejectionReasonRemarks') as HTMLInputElement).click();
+      // 2026-12-15 (approved): a reason can be kept out of the agency's rating.
+      const counts = dialog.querySelector('#rejectionReasonCounts') as HTMLInputElement;
+      expect(counts.checked).toBe(true);
+      counts.click();
       await settle(fixture);
       button(dialog, 'Save').click();
       await settle(fixture);
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === url);
-      expect(put.request.body.reasons[2]).toEqual({ id: 'other', text: 'Unit outside our region', action: 'Auto', active: true, remarksRequired: true });
+      expect(put.request.body.reasons[2]).toEqual({ id: 'other', text: 'Unit outside our region', action: 'Auto', active: true, remarksRequired: true, notAgainstAgency: true });
       put.flush({ message: 'Rejection reasons saved.' });
       await reload(true);
       expect(el.querySelector('.alert-success')!.textContent).toContain('Rejection reasons saved.');

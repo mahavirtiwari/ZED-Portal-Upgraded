@@ -10,10 +10,11 @@ import { StaffRole } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { RateTeam } from './rate-team';
 import { RatingDrawer } from './rating-drawer';
+import { RatingRange, RatingRangePicker, rangeParams, thisMonthRange } from './rating-range';
 import { FeedbackModuleTabs } from '../feedback/module-tabs';
 import {
-  ALLOT_KINDS, AllotSetting, LeaderRow, LeaderboardResponse, MeasureSetting, RATINGS_ADMIN_API, RATING_TYPES, RatingEntity, WeightSetting,
-  allotKindName, lastMonths, ratingMeasureHint, ratingMeasureName, ratingMonthLabel, ratingSystemName, ratingTypeName, score,
+  ALLOT_KINDS, AllotSetting, LeaderRow, LeaderboardResponse, MeasureSetting, RATINGS_ADMIN_API, RATING_TYPES, RatingEntity, RatingRules, WeightSetting,
+  allotKindName, ratingMeasureHint, ratingMeasureName, ratingMonthLabel, ratingRangeLabel, ratingSystemName, ratingTypeName, score,
 } from './ratings.api';
 
 type Tab = 'leaderboard' | 'weights' | 'allotment' | 'rate';
@@ -27,7 +28,7 @@ type Tab = 'leaderboard' | 'weights' | 'allotment' | 'rate';
  */
 @Component({
   selector: 'zed-admin-ratings',
-  imports: [PageHead, TextPipe, FormsModule, RateTeam, RatingDrawer, FeedbackModuleTabs],
+  imports: [PageHead, TextPipe, FormsModule, RateTeam, RatingDrawer, FeedbackModuleTabs, RatingRangePicker],
   templateUrl: './admin-ratings.html',
   styleUrl: './admin-ratings.scss',
 })
@@ -46,7 +47,6 @@ export class AdminRatingsPage {
 
   protected readonly types = RATING_TYPES;
   protected readonly kinds = ALLOT_KINDS;
-  protected readonly months = lastMonths();
   protected readonly typeName = ratingTypeName;
   protected readonly systemName = ratingSystemName;
   protected readonly measureName = ratingMeasureName;
@@ -62,7 +62,13 @@ export class AdminRatingsPage {
   protected readonly moduleTabs = computed(() => this.board()?.modules ?? []);
   /** The tab's types the login sees (an agency: itself and its team, no operation admins). */
   protected readonly boardTypes = computed(() => this.board()?.types ?? RATING_TYPES);
-  protected readonly month = signal(this.months[0]);
+  /** 2026-12-15 (the user): From–To months on every module tab; one month is that month's ranking. */
+  protected readonly range = signal<RatingRange>(thisMonthRange());
+  protected readonly rangeLabel = computed(() => {
+    const b = this.board();
+    return b ? ratingRangeLabel(b.from, b.month) : '';
+  });
+  protected readonly isRange = computed(() => !!this.board()?.from && this.board()?.from !== this.board()?.month);
   protected readonly state = signal('');
   protected readonly board = signal<LeaderboardResponse | null>(null);
   protected readonly opened = signal<RatingEntity | null>(null);
@@ -76,6 +82,9 @@ export class AdminRatingsPage {
     return w ? w.feedback + w.performance + w.supervisor : 0;
   });
   protected readonly measureSum = computed(() => (this.editing()?.measures ?? []).filter((m) => m.enabled).reduce((n, m) => n + m.weight, 0));
+  /** 2026-12-15 (approved): the days an assessor has to review the unit's NC reply (the "NC replies reviewed on time" measure). */
+  protected readonly rules = signal<RatingRules | null>(null);
+  private savedRules: RatingRules | null = null;
 
   // ----- allotment
   protected readonly allot = signal<AllotSetting[]>([]);
@@ -110,12 +119,16 @@ export class AdminRatingsPage {
     return ratingTypeName(type);
   }
 
-  protected setFilter(key: 'type' | 'month' | 'state', value: string): void {
+  protected setFilter(key: 'type' | 'state', value: string): void {
     if (key === 'type') {
       this.type.set(value);
       this.state.set('');
-    } else if (key === 'month') this.month.set(value);
-    else this.state.set(value ?? '');
+    } else this.state.set(value ?? '');
+    void this.loadBoard();
+  }
+
+  protected pickRange(range: RatingRange): void {
+    this.range.set(range);
     void this.loadBoard();
   }
 
@@ -123,7 +136,7 @@ export class AdminRatingsPage {
     this.error.set('');
     try {
       const params: Record<string, string> = {
-        month: this.month(), ...(this.module() ? { module: this.module() } : {}), ...(this.type() ? { type: this.type() } : {}), ...(this.state() ? { state: this.state() } : {}),
+        ...rangeParams(this.range()), ...(this.module() ? { module: this.module() } : {}), ...(this.type() ? { type: this.type() } : {}), ...(this.state() ? { state: this.state() } : {}),
       };
       const b = await firstValueFrom(this.http.get<LeaderboardResponse>(`${RATINGS_ADMIN_API}/leaderboard`, { params }));
       this.board.set(b);
@@ -171,14 +184,15 @@ export class AdminRatingsPage {
       t('staff.ratings.col.rank', 'Rank'), t('staff.ratings.col.name', 'Name'), t('staff.ratings.col.login', 'Login'), t('staff.ratings.col.portal', 'Portal'),
       t('staff.ratings.col.state', 'State'), t('staff.ratings.col.overall', 'Overall'), t('staff.ratings.source.feedback', 'MSME feedback'),
       t('staff.ratings.col.answers', 'Answers'), t('staff.ratings.source.performance', 'Performance'), t('staff.ratings.source.supervisor', 'Supervisor rating'),
-      t('staff.ratings.col.status', 'Status'),
+      t('staff.ratings.col.cases', 'Cases'), t('staff.ratings.col.status', 'Status'),
     ];
     const rows = b.rows.map((r) => [
       r.rank || '', r.name, r.id, ratingSystemName(r.system), r.stateName ?? '', r.overall, r.feedback, r.feedbackCount, r.performance, r.supervisor,
-      r.frozen ? t('staff.ratings.card.final', 'Final') : t('staff.ratings.admin.provisional', 'Provisional'),
+      r.caseCount ?? '', r.frozen ? t('staff.ratings.card.final', 'Final') : t('staff.ratings.admin.provisional', 'Provisional'),
     ]);
     try {
-      await this.exporter.xlsx(`Ratings ${ratingTypeName(b.type)} ${b.month}`, [{ name: ratingTypeName(b.type), columns, rows }]);
+      await this.exporter.xlsx(`Ratings ${ratingTypeName(b.type)} ${b.from && b.from !== b.month ? `${b.from} to ${b.month}` : b.month}`,
+        [{ name: ratingTypeName(b.type), columns, rows }]);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }
@@ -190,6 +204,9 @@ export class AdminRatingsPage {
     try {
       this.weights.set(await firstValueFrom(this.http.get<WeightSetting[]>(`${RATINGS_ADMIN_API}/weights`)));
       this.pickWeights(this.weightType());
+      const rules = await firstValueFrom(this.http.get<RatingRules>(`${RATINGS_ADMIN_API}/rules`));
+      this.rules.set({ ...rules });
+      this.savedRules = rules;
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }
@@ -212,6 +229,18 @@ export class AdminRatingsPage {
     this.editing.set({ ...w, measures: w.measures.map((x) => (x.key === m.key ? { ...x, ...patch, weight: clampWeight(patch.weight ?? x.weight) } : x)) });
   }
 
+  /** 2026-12-15 (approved): the cases a month needs before its score counts (0-50; 0 = any). */
+  protected setMinimum(value: number | string): void {
+    const w = this.editing();
+    const n = Math.round(Number(value));
+    if (w) this.editing.set({ ...w, minimumCases: Number.isFinite(n) ? Math.min(50, Math.max(0, n)) : 0 });
+  }
+
+  protected setNcDays(value: number | string): void {
+    const n = Math.round(Number(value));
+    this.rules.set({ ncReviewDays: Number.isFinite(n) ? Math.min(60, Math.max(1, n)) : 7 });
+  }
+
   protected share(n: number, sum: number): string {
     return sum > 0 ? `${Math.round((100 * n) / sum)}%` : '–';
   }
@@ -228,6 +257,8 @@ export class AdminRatingsPage {
     this.success.set('');
     try {
       await firstValueFrom(this.http.put(`${RATINGS_ADMIN_API}/weights`, w));
+      const rules = this.rules();
+      if (rules && rules.ncReviewDays !== this.savedRules?.ncReviewDays) await firstValueFrom(this.http.put(`${RATINGS_ADMIN_API}/rules`, rules));
       this.success.set(t('staff.ratings.weights.saved', 'Weights saved for {type}. This month is worked out again with them.', { type: ratingTypeName(w.type) }));
       await this.loadWeights();
     } catch (err) {

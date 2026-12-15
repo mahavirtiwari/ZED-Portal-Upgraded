@@ -28,7 +28,9 @@ public sealed class RatingsAdminController(ISqlExecutor db, IPortalSettings port
 
     public sealed record MeasureSetting(string Key, bool Enabled, int Weight);
 
-    public sealed record WeightSetting(string Type, int Feedback, int Performance, int Supervisor, IReadOnlyList<MeasureSetting> Measures);
+    /// <param name="MinimumCases">2026-12-15: the cases a month needs before its score counts (0-50; 0 = always).</param>
+    public sealed record WeightSetting(string Type, int Feedback, int Performance, int Supervisor, IReadOnlyList<MeasureSetting> Measures,
+        int MinimumCases = RatingCatalog.DefaultMinimumCases);
 
     /// <summary>GET api/staff/ratings/admin/weights — every type's source weights and its measures (on/off, weight within performance).</summary>
     [HttpGet("weights")]
@@ -40,7 +42,8 @@ public sealed class RatingsAdminController(ISqlExecutor db, IPortalSettings port
         {
             var w = s.SourcesOf(t);
             return new WeightSetting(t, w.Feedback, w.Performance, w.Supervisor,
-                RatingCatalog.MeasuresOf(t).Select(k => { var (enabled, weight) = s.MeasureOf(t, k); return new MeasureSetting(k, enabled, weight); }).ToList());
+                RatingCatalog.MeasuresOf(t).Select(k => { var (enabled, weight) = s.MeasureOf(t, k); return new MeasureSetting(k, enabled, weight); }).ToList(),
+                s.MinimumOf(t));
         }).ToList();
     }
 
@@ -58,13 +61,38 @@ public sealed class RatingsAdminController(ISqlExecutor db, IPortalSettings port
         if (measures.Any(m => !allowed.Contains(m.Key) || m.Weight is < 0 or > 100))
             return this.Problem400("Each measure weight must be between 0 and 100.");
         if (measures.Select(m => m.Key).Distinct().Count() != measures.Count) return this.Problem400("A measure is listed twice.");
+        if (req.MinimumCases is < 0 or > RatingCatalog.MaxMinimumCases)
+            return this.Problem400($"The minimum cases must be between 0 and {RatingCatalog.MaxMinimumCases}.");
 
         await db.ExecuteSqlAsync(RatingStore.SaveWeightSql,
-            new { Type = req.Type, Feedback = req.Feedback, Performance = req.Performance, Supervisor = req.Supervisor, UserId = ActorId }, ct);
+            new { Type = req.Type, Feedback = req.Feedback, Performance = req.Performance, Supervisor = req.Supervisor, req.MinimumCases, UserId = ActorId }, ct);
         foreach (var m in measures)
             await db.ExecuteSqlAsync(RatingStore.SaveMeasureSql, new { Type = req.Type, Measure = m.Key, m.Enabled, m.Weight, UserId = ActorId }, ct);
         var count = await RatingEngine.RecombineMonthAsync(db, ThisMonth, ct);
         log.LogInformation("Ratings: {By} saved the weights of {Type}; {Count} rows of this month re-combined", ActorId, req.Type, count);
+        return NoContent();
+    }
+
+    // ------------------------------------------------------------------ rules (2026-12-15)
+
+    public sealed record RulesSetting(int NcReviewDays);
+
+    /// <summary>GET api/staff/ratings/admin/rules — the days an assessor has to review a unit's NC reply (the "NC replies reviewed on time" measure).</summary>
+    [HttpGet("rules")]
+    public async Task<ActionResult<RulesSetting>> Rules(CancellationToken ct)
+    {
+        if (!IsAdmin) return Feedback.FeedbackViewAccess.Refused();
+        return new RulesSetting(RatingStore.ParseDays(await portalSettings.GetAsync(RatingCatalog.NcReviewDaysKey, ct)));
+    }
+
+    /// <summary>PUT api/staff/ratings/admin/rules — saves the NC review days (1-60); the measure uses them from the next recalculation.</summary>
+    [HttpPut("rules")]
+    public async Task<IActionResult> SaveRules([FromBody] RulesSetting req, CancellationToken ct)
+    {
+        if (!IsAdmin) return Feedback.FeedbackViewAccess.Refused();
+        if (req.NcReviewDays is < 1 or > 60) return this.Problem400("The days to review an NC reply must be between 1 and 60.");
+        await portalSettings.SetAsync(RatingCatalog.NcReviewDaysKey, req.NcReviewDays.ToString(System.Globalization.CultureInfo.InvariantCulture), ActorId, ct);
+        log.LogInformation("Ratings: {By} set the NC review days to {Days}", ActorId, req.NcReviewDays);
         return NoContent();
     }
 

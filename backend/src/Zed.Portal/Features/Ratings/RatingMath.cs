@@ -3,7 +3,8 @@ namespace Zed.Portal.Features.Ratings;
 /// <summary>One performance measure of a month: its 0-5 sub-score (null = no data), the Admin's weight and the counts behind it.</summary>
 /// <param name="Count">The measure's own count (cases within TAT, rejections, send-backs, quality points; NC: NCs raised).</param>
 /// <param name="Of">What it is counted against (cases with a TAT, allotments, active cases; NC: assessments).</param>
-public sealed record MeasureResult(string Key, decimal? Score, int Weight, bool Enabled, int Count, int Of);
+/// <param name="Average">2026-12-15: operation admins' waiting measure: the average days past the TAT of the cases counted.</param>
+public sealed record MeasureResult(string Key, decimal? Score, int Weight, bool Enabled, int Count, int Of, decimal? Average = null);
 
 /// <summary>The weights of the three sources of a type (dbo.RatingWeights, 0-100 each).</summary>
 public sealed record SourceWeights(int Feedback, int Performance, int Supervisor)
@@ -20,6 +21,8 @@ public sealed record SourceWeights(int Feedback, int Performance, int Supervisor
 /// <item>rejection: 5 × (1 − rejected ÷ allotted), the allotments and rejections of the month (rejected never above allotted).</item>
 /// <item>sentback: 5 × (1 − sent back ÷ active cases), send-backs to the entity in the month against the cases it worked on.</item>
 /// <item>quality: 5 − quality points ÷ active cases (Minor 1, Major 3, Critical 5), not below 0.</item>
+/// <item>2026-12-15 ncreview: as tat, over the unit's NC replies reviewed within the Admin's days; acceptance, ncoverturned, punch:
+/// <see cref="Share"/>; waiting: <see cref="Waiting"/>.</item>
 /// </list>
 /// </summary>
 public static class RatingMath
@@ -48,6 +51,16 @@ public static class RatingMath
         if (sentBack <= 0 && active <= 0) return null;
         return Clamp(Max * (1m - (decimal)sentBack / Math.Max(active, sentBack)));
     }
+
+    /// <summary>2026-12-15: a share that should stay low (lapses, NC rounds withdrawn, flagged punches): 5 × (1 − bad ÷ total).</summary>
+    public static decimal? Share(int bad, int total)
+    {
+        if (bad <= 0 && total <= 0) return null;
+        return Clamp(Max * (1m - (decimal)bad / Math.Max(total, bad)));
+    }
+
+    /// <summary>2026-12-15: operation admins: 5 − ½ point per day the cases waited past the TAT on average (on-time cases count 0 days).</summary>
+    public static decimal? Waiting(decimal lateDays, int cases) => cases <= 0 ? null : Clamp(Max - 0.5m * lateDays / cases);
 
     public static decimal? Quality(int points, int active)
     {
@@ -92,6 +105,24 @@ public static class RatingMath
         if (string.IsNullOrWhiteSpace(month)) return null;
         return DateTime.TryParseExact(month.Trim(), "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.None, out var d) ? d : null;
+    }
+
+    /// <summary>The longest "From – To" range the pages ask for (2026-12-15).</summary>
+    public const int MaxRangeMonths = 12;
+
+    /// <summary>
+    /// 2026-12-15 (the user: "the date range filter in all modules, all users"): the months of a page's range: "from" and "to"
+    /// (yyyy-MM), else the one "month", else this month; never after this month, at most <see cref="MaxRangeMonths"/> months.
+    /// False when the range is reversed or longer.
+    /// </summary>
+    public static bool TryRange(string? month, string? from, string? to, DateTime thisMonth, out DateTime first, out DateTime last)
+    {
+        var single = ParseMonth(month) ?? thisMonth;
+        last = ParseMonth(to) ?? (string.IsNullOrWhiteSpace(from) ? single : thisMonth);
+        first = ParseMonth(from) ?? (string.IsNullOrWhiteSpace(to) ? single : last);
+        if (last > thisMonth) last = thisMonth;
+        if (first > last) return false;
+        return first.AddMonths(MaxRangeMonths) > last;
     }
 
     public static string MonthKey(DateTime month) => month.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);

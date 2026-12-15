@@ -25,6 +25,7 @@
 .ra-h { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--ink); }
 .ra-wrow, .ra-mrow { display: grid; grid-template-columns: minmax(0, 1fr) 90px 48px; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #eef3f3; font-size: 13px; }
 .ra-wrow label { margin: 0; font-weight: 600; color: var(--ink); }
+.ra-min label small { display: block; font-size: 11.5px; font-weight: 500; color: var(--mute); }
 .ra-switch { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-weight: 600; color: var(--ink); }
 .ra-switch small { display: block; font-size: 11.5px; font-weight: 500; color: var(--mute); }
 .ra-share { text-align: right; font-weight: 700; color: var(--ok); }

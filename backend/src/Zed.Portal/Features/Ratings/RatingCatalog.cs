@@ -43,21 +43,45 @@ public static class RatingCatalog
     public const string SentBack = "sentback";
     public const string Quality = "quality";
 
+    // 2026-12-15 (the user approved the nine rating changes): the measures added to the first five.
+    /// <summary>Assessors: NC replies of the unit reviewed within the Admin's days (replaces "NCs raised" for the score).</summary>
+    public const string NcReview = "ncreview";
+    /// <summary>Assessors: NC rounds the Master Admin withdrew (NC step back) against the NC rounds raised.</summary>
+    public const string NcOverturned = "ncoverturned";
+    /// <summary>Assessment agencies: units not accepted or rejected within the acceptance window, against the allotments.</summary>
+    public const string Acceptance = "acceptance";
+    /// <summary>Assessors and consultants: punches flagged by the face check (mismatch, no face, not a live photo) and punch-ins without a punch-out.</summary>
+    public const string Punch = "punch";
+    /// <summary>Operation admins: the cases that waited for them past the TAT, and how many days on average.</summary>
+    public const string Waiting = "waiting";
+
     /// <remarks>2026-12-09 (the user: feedback is on the processes, "not a ticketing system"): the "complaints" measure is gone with the
     /// complaint tickets; its 0130 rows in dbo.RatingMeasures stay unused and a stored month's complaints sub-score is dropped when re-weighted.</remarks>
-    public static readonly IReadOnlyList<string> Measures = [Tat, Nc, Rejection, SentBack, Quality];
+    /// <remarks>2026-12-15: "nc" stays readable for the months stored with it, but no type uses it any more.</remarks>
+    public static readonly IReadOnlyList<string> Measures = [Tat, Nc, Rejection, SentBack, Quality, NcReview, NcOverturned, Acceptance, Punch, Waiting];
 
-    /// <summary>The measures that apply to a type (the rows migration 0130 seeds in dbo.RatingMeasures).</summary>
+    /// <summary>The measures that apply to a type (the rows migrations 0130 and 0178 seed in dbo.RatingMeasures).</summary>
     public static IReadOnlyList<string> MeasuresOf(string type) => type switch
     {
-        AssessmentAgency => [Tat, Rejection, SentBack, Quality],
-        Assessor => [Tat, Nc, SentBack, Quality],
+        AssessmentAgency => [Tat, Acceptance, Rejection, SentBack, Quality],
+        Assessor => [Tat, NcReview, NcOverturned, SentBack, Quality, Punch],
         ConsultantOrganisation => [Tat, Rejection, Quality],
-        Consultant => [Tat, SentBack, Quality],
+        Consultant => [Tat, SentBack, Quality, Punch],
         IncentiveAgency => [Tat, Rejection],
-        VerificationOfficer or OperationAdmin => [Tat],
+        VerificationOfficer => [Tat, SentBack],
+        OperationAdmin => [Tat, Waiting],
         _ => [],
     };
+
+    /// <summary>2026-12-15: the cases (or applications) a month must have before its score counts (Admin → Ratings; 0 = always).</summary>
+    public const int DefaultMinimumCases = 3;
+
+    public const int MaxMinimumCases = 50;
+
+    /// <summary>2026-12-15: the days an assessor has to review a unit's NC reply (V4Settings; Admin → Ratings).</summary>
+    public const string NcReviewDaysKey = "Ratings.NcReviewDays";
+
+    public const int DefaultNcReviewDays = 7;
 
     // ------------------------------------------------------------------ sources
 

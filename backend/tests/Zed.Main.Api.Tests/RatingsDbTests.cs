@@ -52,12 +52,15 @@ public sealed class RatingsDbTests
         var catalog = conn.Database;
         var month = RatingMath.MonthOf(DateTime.Now);
         var range = new { From = month.AddMonths(-24), To = month.AddMonths(1) };
+        var counts = new { From = month.AddMonths(-24), To = month.AddMonths(1), NcDays = 7 };
 
         await conn.QueryAsync<RatingWeightRow>(Prefixed(RatingStore.WeightsSql, catalog));
         await conn.QueryAsync<RatingMeasureRow>(Prefixed(RatingStore.MeasuresSql, catalog));
         await conn.QueryAsync<RatingScoreRow>(Prefixed(RatingStore.MonthSql, catalog), new { Month = month });
         await conn.QueryAsync<RatingScoreRow>(Prefixed(RatingStore.EntitySql, catalog), new { Type = "Assessor", System = "Main", EntityId = "X", From = month.AddMonths(-11) });
         await conn.QueryAsync<RatingScoreRow>(Prefixed(RatingStore.TeamMonthSql, catalog), new { Month = month, Types = new[] { "Assessor", "Consultant" } });
+        await conn.QueryAsync<RatingScoreRow>(Prefixed(RatingStore.RangeSql, catalog), new { From = month.AddMonths(-11), To = month, Types = new[] { "Assessor" } });
+        await conn.QueryAsync<string>(Prefixed(RatingStore.SettingSql, catalog), new { Key = "Ratings.NcReviewDays" });
         await conn.QueryAsync<RatingSupervisorRow>(Prefixed(RatingStore.SupervisorMonthSql, catalog), new { Month = month });
         await conn.QueryAsync<RatingSupervisorRow>(Prefixed(RatingStore.SupervisorEntitySql, catalog), new { Type = "Assessor", System = "Main", EntityId = "X", From = month });
         await conn.QueryAsync<RatingStore.FeedbackRow>(Prefixed(RatingStore.FeedbackSql, catalog), range);
@@ -69,8 +72,9 @@ public sealed class RatingsDbTests
         var mainUsers = (await conn.QueryAsync<RatingEngine.UserRow>(RatingEngine.MainUsersSql)).ToList();
         var mainOps = (await conn.QueryAsync<RatingEngine.OperationAdminRow>(RatingEngine.OperationAdminsSql)).ToList();
         Assert.NotEmpty(RatingEngine.Classify(PortalSystem.Main, mainUsers, mainOps));
-        await conn.QueryAsync<RatingEngine.CountRow>(RatingEngine.CountsSql(PortalSystem.Main), range);
+        await conn.QueryAsync<RatingEngine.CountRow>(RatingEngine.CountsSql(PortalSystem.Main), counts);
         await conn.QueryAsync<RatingEngine.CountRow>(RatingEngine.IncentiveCountsSql, range);
+        await conn.QueryAsync<RatingEngine.CountRow>(RatingEngine.PunchSql(PortalSystem.Main), range);
         if (mainUsers.FirstOrDefault(u => u.RoleId == 2) is { } agency)
             await conn.QueryAsync<RatingEngine.UserRow>(RatingsController.TeamSql, new { UserId = agency.UserId });
 
@@ -81,7 +85,8 @@ public sealed class RatingsDbTests
             var users = await other.QueryAsync<RatingEngine.UserRow>(RatingEngine.OtherUsersSql);
             var ops = await other.QueryAsync<RatingEngine.OperationAdminRow>(RatingEngine.OperationAdminsSql);
             _ = RatingEngine.Classify(system, users, ops).ToList();
-            await other.QueryAsync<RatingEngine.CountRow>(RatingEngine.CountsSql(system), range);
+            await other.QueryAsync<RatingEngine.CountRow>(RatingEngine.CountsSql(system), counts);
+            await other.QueryAsync<RatingEngine.CountRow>(RatingEngine.PunchSql(system), range);
             await other.QueryAsync<RatingEngine.UserRow>(RatingsController.TeamSql, new { UserId = "X" });
             // The card and "Rate my team" of these hosts read main's tables from their own connection.
             await other.QueryAsync<RatingScoreRow>(Prefixed(RatingStore.EntitySql, catalog), new { Type = "Consultant", System = "Consultancy", EntityId = "X", From = month });
@@ -101,7 +106,7 @@ public sealed class RatingsDbTests
         {
             RatingMonth = m, EntityType = "AssessmentAgency", EntitySystem = "Main", EntityId = "ZZRATETEST1", EntityName = "Rating test", SupervisorId = (string?)null,
             StateName = "UTTAR PRADESH", Overall = overall, FeedbackScore = (decimal?)4.5m, FeedbackCount = 2, PerformanceScore = (decimal?)3m, SupervisorScore = (decimal?)null,
-            Measures = measures,
+            Measures = measures, CaseCount = (int?)5,
         };
         var json = RatingStore.MeasuresJson([new MeasureResult("tat", 3m, 40, true, 3, 5)]);
         await conn.ExecuteAsync(Prefixed(RatingStore.UpsertSql, catalog), Row(last, 3.5m, json), tx);
@@ -132,12 +137,14 @@ public sealed class RatingsDbTests
         Assert.Equal((5, "Very good"), ((int)stars.Stars, stars.Comment));
 
         // The Admin's weights (the CHECK keeps 0-100).
-        await conn.ExecuteAsync(Prefixed(RatingStore.SaveWeightSql, catalog), new { Type = "Assessor", Feedback = 50, Performance = 30, Supervisor = 20, UserId = "ADMIN1" }, tx);
+        await conn.ExecuteAsync(Prefixed(RatingStore.SaveWeightSql, catalog), new { Type = "Assessor", Feedback = 50, Performance = 30, Supervisor = 20, MinimumCases = (int?)4, UserId = "ADMIN1" }, tx);
+        await conn.ExecuteAsync(Prefixed(RatingStore.SaveMeasureSql, catalog), new { Type = "Assessor", Measure = "ncreview", Enabled = true, Weight = 20, UserId = "ADMIN1" }, tx);
         await conn.ExecuteAsync(Prefixed(RatingStore.SaveMeasureSql, catalog), new { Type = "Assessor", Measure = "nc", Enabled = false, Weight = 5, UserId = "ADMIN1" }, tx);
         var weights = (await conn.QueryAsync<RatingWeightRow>(Prefixed(RatingStore.WeightsSql, catalog), transaction: tx)).Single(w => w.EntityType == "Assessor");
-        Assert.Equal((50, 30, 20), (weights.FeedbackWeight, weights.PerformanceWeight, weights.SupervisorWeight));
+        Assert.Equal((50, 30, 20, (int?)4), (weights.FeedbackWeight, weights.PerformanceWeight, weights.SupervisorWeight, weights.MinimumCases));
+        Assert.Equal(5, rows[1].CaseCount);
         await Assert.ThrowsAsync<SqlException>(() => conn.ExecuteAsync(Prefixed(RatingStore.SaveWeightSql, catalog),
-            new { Type = "Assessor", Feedback = 150, Performance = 0, Supervisor = 0, UserId = "ADMIN1" }, tx));
+            new { Type = "Assessor", Feedback = 150, Performance = 0, Supervisor = 0, MinimumCases = (int?)null, UserId = "ADMIN1" }, tx));
     }
 
     [Fact]
@@ -152,7 +159,7 @@ public sealed class RatingsDbTests
         {
             RatingMonth = last, EntityType = "AssessmentAgency", EntitySystem = "Main", EntityId = "ZZRATETEST2", EntityName = "Low", SupervisorId = (string?)null,
             StateName = (string?)null, Overall = (decimal?)2.5m, FeedbackScore = (decimal?)null, FeedbackCount = 0, PerformanceScore = (decimal?)2.5m,
-            SupervisorScore = (decimal?)null, Measures = (string?)null,
+            SupervisorScore = (decimal?)null, Measures = (string?)null, CaseCount = (int?)10,
         }, tx);
         await conn.ExecuteAsync("UPDATE dbo.RatingScores SET Frozen = 1 WHERE EntityId = 'ZZRATETEST2';", transaction: tx);
         async Task<bool> SkipAsync(string agency) => await conn.ExecuteScalarAsync<bool>(

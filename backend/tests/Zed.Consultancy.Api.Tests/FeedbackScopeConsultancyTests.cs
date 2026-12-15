@@ -49,7 +49,7 @@ public sealed class FeedbackScopeConsultancyTests : IDisposable
             new { UserId = "MASTER1S01", OwnerUserId = "MASTER1", IncentivesAdmin = false },
             new { UserId = "MASTER9S01", OwnerUserId = "MASTER9", IncentivesAdmin = false },
         ];
-        _host.Sql.Queries[RatingStore.TeamMonthSql] = args =>
+        _host.Sql.Queries[RatingStore.RangeSql] = args =>
         {
             var types = (IEnumerable<string>)args!.GetType().GetProperty("Types")!.GetValue(args)!;
             return new[]

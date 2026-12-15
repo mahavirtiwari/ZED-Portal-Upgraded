@@ -5,18 +5,22 @@
         <b>{{ score(current()!.overall) }}</b><small>{{ 'out of 5' | t: 'staff.ratings.card.outOf' }}</small>
       } @else {
         <b class="rc-none">–</b><small>{{ 'Not enough data yet' | t: 'staff.ratings.card.noData' }}</small>
+        @if (needed()) { <small class="rc-needed" data-needed>{{ needed() }}</small> }
       }
     </div>
     <div class="rc-meta">
       @if (showName()) { <h4>{{ card().entity.name }}</h4><p class="rc-who">{{ who() }}</p> }
       <p class="rc-month">
         {{ monthLabel() }}
-        @if (current()?.frozen) {
+        @if (isRange()) {
+          <span class="rc-tag">{{ 'Average of the months' | t: 'staff.ratings.card.rangeAverage' }}</span>
+        } @else if (current()?.frozen) {
           <span class="rc-tag final">{{ 'Final' | t: 'staff.ratings.card.final' }}</span>
         } @else {
           <span class="rc-tag">{{ 'Provisional: this month is still running' | t: 'staff.ratings.card.provisional' }}</span>
         }
       </p>
+      @if (basis()) { <p class="rc-basis" data-basis>{{ basis() }}</p> }
     </div>
   </div>
 
@@ -34,6 +38,9 @@
         </div>
       }
       <p class="rc-hint">{{ 'A source without data this month is left out and the others count for more.' | t: 'staff.ratings.card.renormalised' }}</p>
+      @if (card().minimumCases) {
+        <p class="rc-hint">{{ 'A month needs at least {count} cases before its score counts.' | t: 'staff.ratings.card.minimumHint' : { count: card().minimumCases } }}</p>
+      }
     </div>
 
     <div class="rc-box rc-card">
@@ -48,7 +55,12 @@
           </span>
         </div>
       } @empty {
-        <p class="rc-hint">{{ 'No measure is switched on for this login.' | t: 'staff.ratings.card.noMeasures' }}</p>
+        @if (current()) {
+          <p class="rc-hint">{{ 'No measure is switched on for this login.' | t: 'staff.ratings.card.noMeasures' }}</p>
+        } @else {
+          <!-- 2026-12-15: no row for the period is not "switched off". -->
+          <p class="rc-hint" data-no-cases>{{ 'No cases yet in this period.' | t: 'staff.ratings.card.noCases' }}</p>
+        }
       }
     </div>
   </div>

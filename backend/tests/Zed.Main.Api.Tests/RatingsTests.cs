@@ -134,6 +134,111 @@ public sealed class RatingsTests : IDisposable
         Assert.Equal(6, into.Count);
     }
 
+    [Fact]
+    public void Tat_also_counts_the_stages_that_ended_in_the_month_to_whoever_held_them()
+    {
+        var month = new DateTime(2026, 12, 1);
+        var ops = new[] { new RatedEntity("OperationAdmin", "Main", "OPS1", "Ops One", null, null, "") };
+        TatDashboardStep Step(string key, double days, int? tat, DateTime ended, bool agencyHeld = true) =>
+            new(TatDashboardStep.StatusKind, key, key, 1, days, tat, true, ended, "AG1", "Agency", agencyHeld);
+        var done = Case("Assessment", "agency", "AG1", null, open: false) with
+        {
+            People = new TatCasePeople("DA1", "Desk", "SA1", "Site", 0),
+            Steps =
+            [
+                Step("2", 3, 15, month.AddDays(2)),                 // desktop assessor's stage, on time
+                Step("9", 12, 10, month.AddDays(5)),                // site assessor's stage, late
+                Step("6", 2, 5, month.AddDays(6)),                  // the agency's own stage, on time
+                Step("4", 40, 30, month.AddDays(7), false),         // the unit's NC reply: nobody's but the unit's
+                Step("8", 1, 2, month.AddDays(-3)),                 // ended last month: not this month's
+                Step("3", 1, null, month.AddDays(3)),               // no TAT
+            ],
+        };
+        var into = new Dictionary<(string, string, string), (int Within, int Delayed)>();
+        var waiting = new Dictionary<(string, string, string), (int Late, int Cases, decimal Days)>();
+        RatingEngine.CountTat([done, Case("Assessment", "operation-admin", null, 4)], ops, into, month, waiting);
+        Assert.Equal((1, 0), into[("Assessor", "Main", "DA1")]);
+        Assert.Equal((0, 1), into[("Assessor", "Main", "SA1")]);
+        Assert.Equal((2, 1), into[("AssessmentAgency", "Main", "AG1")]);   // its stages and its people's, not the unit's
+        Assert.Equal((0, 1), into[("OperationAdmin", "Main", "OPS1")]);
+        Assert.Equal((1, 1, 4m), waiting[("OperationAdmin", "Main", "OPS1")]);
+        Assert.Equal(3m, RatingMath.Waiting(4m, 1));
+    }
+
+    [Fact]
+    public void Rejections_for_a_reason_the_admin_marked_not_against_the_agency_do_not_count()
+    {
+        var into = new Dictionary<(string, string, string, string), int>();
+        RatingEngine.AddCounts(into, "Main",
+        [
+            new("agency", "AG1", "rejected:Conflict of interest with the unit", 2),
+            new("agency", "AG1", "rejected:Unit details incorrect / not reachable – phone off", 1),
+            new("agency", "AG1", "allotted", 5),
+            new("agency", "AG1", "lapsed", 1),
+        ], ["Unit details incorrect / not reachable"]);
+        Assert.Equal(2, into[("Main", "agency", "AG1", "rejected")]);
+        Assert.Equal(5, into[("Main", "agency", "AG1", "allotted")]);
+        Assert.Equal(3, into.Count);
+
+        var reasons = Zed.Portal.Features.Staff.Assessment.RejectionReasons.Parse(
+            """[{"id":"a","text":"A","action":"Auto"},{"id":"b","text":"B","action":"MasterAdmin","notAgainstAgency":true}]""");
+        Assert.Equal([true, false], reasons.Select(r => r.CountsAgainstAgency).ToArray());
+    }
+
+    [Fact]
+    public void The_new_measures_score_from_their_counts()
+    {
+        var assessor = new RatedEntity("Assessor", "Main", "AS1", "Asha", "AG1", null);
+        var data = new RatingEngine.MonthData { TatLive = true };
+        data.Counts[("Main", "assessor", "AS1", "active")] = 4;
+        data.Counts[("Main", "assessor", "AS1", "ncreviewok")] = 3;
+        data.Counts[("Main", "assessor", "AS1", "ncreviewlate")] = 1;
+        data.Counts[("Main", "assessor", "AS1", "ncrounds")] = 4;
+        data.Counts[("Main", "assessor", "AS1", "ncoverturned")] = 1;
+        data.Counts[("Main", "assessor", "AS1", "punches")] = 5;
+        data.Counts[("Main", "assessor", "AS1", "punchflag")] = 1;
+        var settings = new RatingSettings
+        {
+            Sources = new Dictionary<string, SourceWeights>(),
+            Measures = RatingCatalog.MeasuresOf("Assessor").ToDictionary(m => ("Assessor", m), _ => (true, 10)),
+        };
+        var m = RatingStore.ParseMeasures(RatingEngine.Score(assessor, new DateTime(2026, 12, 1), data, settings).Measures).ToDictionary(x => x.Key);
+        Assert.Equal(["tat", "ncreview", "ncoverturned", "sentback", "quality", "punch"], m.Keys.ToArray());
+        Assert.Equal((3.75m, 3, 4), (m["ncreview"].Score!.Value, m["ncreview"].Count, m["ncreview"].Of));
+        Assert.Equal(3.75m, m["ncoverturned"].Score);
+        Assert.Equal((4m, 1, 5), (m["punch"].Score!.Value, m["punch"].Count, m["punch"].Of));
+        Assert.Null(m["tat"].Score);
+    }
+
+    [Fact]
+    public void A_range_of_months_is_checked_and_combined()
+    {
+        var now = new DateTime(2026, 12, 1);
+        Assert.True(RatingMath.TryRange(null, null, null, now, out var f, out var l));
+        Assert.Equal((now, now), (f, l));
+        Assert.True(RatingMath.TryRange(null, "2026-09", "2026-11", now, out f, out l));
+        Assert.Equal((new DateTime(2026, 9, 1), new DateTime(2026, 11, 1)), (f, l));
+        Assert.True(RatingMath.TryRange("2026-10", null, null, now, out f, out l));
+        Assert.Equal((new DateTime(2026, 10, 1), new DateTime(2026, 10, 1)), (f, l));
+        Assert.True(RatingMath.TryRange(null, "2026-11", "2027-03", now, out f, out l));   // never after this month
+        Assert.Equal(now, l);
+        Assert.False(RatingMath.TryRange(null, "2026-11", "2026-09", now, out _, out _));
+        Assert.False(RatingMath.TryRange(null, "2025-11", "2026-11", now, out _, out _));   // 13 months
+
+        RatingScoreRow Row(int month, decimal? overall, int answers, decimal? feedback, string measures, bool frozen) =>
+            new(month, new DateTime(2026, month, 1), "Assessor", "Main", "AS1", "Asha", null, null, overall, feedback, answers, overall, null, measures, frozen,
+                new DateTime(2026, month, 2), null, 4);
+        var combined = RatingStore.Combine(
+        [
+            Row(10, 4m, 1, 5m, RatingStore.MeasuresJson([new MeasureResult("tat", 4m, 40, true, 4, 5)]), true),
+            Row(11, null, 3, 3m, RatingStore.MeasuresJson([new MeasureResult("tat", 2m, 40, true, 2, 5)]), false),
+        ])!;
+        Assert.Equal((4m, 4m, 3.5m, 4, 8, false), (combined.Overall!.Value, combined.PerformanceScore!.Value, combined.FeedbackScore!.Value,
+            combined.FeedbackCount, combined.CaseCount!.Value, combined.Frozen));
+        var tat = Assert.Single(RatingStore.ParseMeasures(combined.Measures));
+        Assert.Equal((3m, 6, 10), (tat.Score!.Value, tat.Count, tat.Of));
+    }
+
     private static RatingSettings Settings() => new()
     {
         Sources = new Dictionary<string, SourceWeights> { ["AssessmentAgency"] = new(40, 40, 20), ["OperationAdmin"] = new(0, 60, 40) },
@@ -179,11 +284,17 @@ public sealed class RatingsTests : IDisposable
         // An operation admin: no feedback source; TAT only.
         var ops = new RatedEntity("OperationAdmin", "Main", "OPS1", "Ops", null, null, "9");
         var od = new RatingEngine.MonthData { TatLive = true };
-        od.Tat[("OperationAdmin", "Main", "OPS1")] = (1, 1);
+        od.Tat[("OperationAdmin", "Main", "OPS1")] = (2, 2);
         var orow = RatingEngine.Score(ops, new DateTime(2026, 12, 1), od, Settings());
-        Assert.Equal(["tat"], RatingStore.ParseMeasures(orow.Measures).Select(x => x.Key).ToArray());
+        Assert.Equal(["tat", "waiting"], RatingStore.ParseMeasures(orow.Measures).Select(x => x.Key).ToArray());
         Assert.Equal(2.5m, orow.PerformanceScore);
         Assert.Equal(2.5m, orow.Overall);
+        Assert.Equal(4, orow.CaseCount);
+
+        // 2026-12-15: below the type's minimum (3 cases by default) the month shows no score; the parts stay.
+        od.Tat[("OperationAdmin", "Main", "OPS1")] = (1, 1);
+        var thin = RatingEngine.Score(ops, new DateTime(2026, 12, 1), od, Settings());
+        Assert.Equal((2.5m, (decimal?)null, (int?)2), (thin.PerformanceScore!.Value, thin.Overall, thin.CaseCount));
     }
 
     [Fact]
@@ -308,7 +419,7 @@ public sealed class RatingsTests : IDisposable
     [Fact]
     public async Task The_leaderboard_ranks_the_month_best_first_with_not_enough_data_last()
     {
-        _host.Sql.Queries[RatingStore.TeamMonthSql] = _ =>
+        _host.Sql.Queries[RatingStore.RangeSql] = _ =>
         [
             ScoreRow("AssessmentAgency", "Main", "AG1", 3.5m), ScoreRow("AssessmentAgency", "Main", "AG2", null),
             ScoreRow("AssessmentAgency", "Main", "AG3", 4.25m, "DELHI"), ScoreRow("AssessmentAgency", "Main", "AG4", 3.5m),
@@ -349,10 +460,16 @@ public sealed class RatingsTests : IDisposable
 
         _host.Sql.Queries[RatingStore.MonthSql] = _ => [ScoreRow("Assessor", "Main", "AS1", 3m)];
         var ok = await admin.PutAsJsonAsync("/api/staff/ratings/admin/weights",
-            new { type = "Assessor", feedback = 50, performance = 30, supervisor = 20, measures = new[] { new { key = "nc", enabled = false, weight = 0 } } });
+            new { type = "Assessor", feedback = 50, performance = 30, supervisor = 20, measures = new[] { new { key = "ncreview", enabled = false, weight = 0 } }, minimumCases = 5 });
         Assert.Equal(HttpStatusCode.NoContent, ok.StatusCode);
         var saved = Assert.Single(_host.Sql.Calls, c => c.Name == RatingStore.SaveWeightSql);
-        Assert.Equal(("Assessor", "50", "ADMIN1"), (FakeSql.Arg(saved.Args, "Type"), FakeSql.Arg(saved.Args, "Feedback"), FakeSql.Arg(saved.Args, "UserId")));
+        Assert.Equal(("Assessor", "50", "5", "ADMIN1"),
+            (FakeSql.Arg(saved.Args, "Type"), FakeSql.Arg(saved.Args, "Feedback"), FakeSql.Arg(saved.Args, "MinimumCases"), FakeSql.Arg(saved.Args, "UserId")));
+        // 2026-12-15: the old "nc" measure is no longer the assessors'; the minimum is 0-50.
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/staff/ratings/admin/weights",
+            new { type = "Assessor", feedback = 50, performance = 50, supervisor = 0, measures = new[] { new { key = "nc", enabled = true, weight = 10 } } })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/staff/ratings/admin/weights",
+            new { type = "Assessor", feedback = 50, performance = 50, supervisor = 0, measures = Array.Empty<object>(), minimumCases = 51 })).StatusCode);
         Assert.Equal("False", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == RatingStore.SaveMeasureSql).Args, "Enabled"));
         Assert.Single(_host.Sql.Calls, c => c.Name == RatingStore.RecombineSql);
     }
@@ -397,8 +514,9 @@ public sealed class RatingsTests : IDisposable
         var saved = Assert.Single(_host.Sql.Calls, c => c.Name == RatingStore.SaveSupervisorSql);
         Assert.Equal(("ASSESSOR1", "4", "Thorough", "AGENCY1"),
             (FakeSql.Arg(saved.Args, "EntityId"), FakeSql.Arg(saved.Args, "Stars"), FakeSql.Arg(saved.Args, "Comment"), FakeSql.Arg(saved.Args, "RatedBy")));
-        // No row this month yet: one is added with the supervisor's score alone.
-        Assert.Equal(4m, decimal.Parse(FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == RatingStore.UpsertSql).Args, "Overall")!, System.Globalization.CultureInfo.InvariantCulture));
+        // No row this month yet: one is added with the supervisor's score; 2026-12-15: no overall until the month has 3 cases.
+        var added = Assert.Single(_host.Sql.Calls, c => c.Name == RatingStore.UpsertSql).Args;
+        Assert.Equal(("4", null, "0"), (FakeSql.Arg(added, "SupervisorScore"), FakeSql.Arg(added, "Overall"), FakeSql.Arg(added, "CaseCount")));
 
         // The card of a team member is the agency's to see; another agency's assessor is not.
         Assert.Equal(HttpStatusCode.OK, (await agency.GetAsync("/api/staff/ratings/card?type=Assessor&system=Main&id=ASSESSOR1")).StatusCode);

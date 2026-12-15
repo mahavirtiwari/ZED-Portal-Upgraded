@@ -105,29 +105,34 @@ public sealed class RatingsViewController(ISqlExecutor db, IServiceProvider serv
     private static DateTime ThisMonth => RatingMath.MonthOf(DateTime.Now);
 
     public sealed record LeaderRow(int Rank, string Type, string System, string Id, string Name, string? StateName, decimal? Overall, decimal? Feedback,
-        int FeedbackCount, decimal? Performance, decimal? Supervisor, bool Frozen, IReadOnlyList<MeasureResult> Measures);
+        int FeedbackCount, decimal? Performance, decimal? Supervisor, bool Frozen, IReadOnlyList<MeasureResult> Measures, int? CaseCount = null);
 
     /// <param name="Module">2026-12-11: the tab shown.</param>
     /// <param name="Modules">2026-12-11: the login's tabs, in order.</param>
     /// <param name="Types">2026-12-11: the tab's types the login sees (agencies and their people: no operation admins).</param>
+    /// <param name="From">2026-12-15: the first month of the range shown (= Month for one month).</param>
     public sealed record LeaderboardResponse(string Type, string Month, bool Frozen, IReadOnlyList<string> States, IReadOnlyList<LeaderRow> Rows,
-        string? Module = null, IReadOnlyList<string>? Modules = null, IReadOnlyList<string>? Types = null);
+        string? Module = null, IReadOnlyList<string>? Modules = null, IReadOnlyList<string>? Types = null, string? From = null);
 
     /// <summary>GET api/staff/ratings/admin/leaderboard?module=&amp;type=&amp;month=yyyy-MM&amp;state= — the tab's type's month, best first ("not enough data" last).</summary>
     [HttpGet("leaderboard")]
     public async Task<ActionResult<LeaderboardResponse>> Leaderboard([FromQuery] string? module, [FromQuery] string? type, [FromQuery] string? month, [FromQuery] string? state,
-        CancellationToken ct)
+        [FromQuery] string? from, [FromQuery] string? to, CancellationToken ct)
     {
+        if (!RatingMath.TryRange(month, from, to, ThisMonth, out var first, out var last))
+            return this.Problem400("Please choose a range of at most 12 months, the first month before the last.");
         var scope = await FeedbackViewAccess.ScopeAsync(HttpContext, CurrentUser, FeedbackViewAccess.KindRatings, ct);
         if (!scope.Any || scope.Of(module) is not { } ms) return FeedbackViewAccess.Refused();
         var types = FeedbackViewAccess.RatingTypesOf(ms.Module).Where(t => t != RatingCatalog.OperationAdmin || ms.OperationAdmins).ToList();
         type = types.Contains(type ?? "") ? type! : types[0];
-        var m = RatingMath.ParseMonth(month) ?? ThisMonth;
         var ops = type == RatingCatalog.OperationAdmin
             ? await RatingsViewScope.OperationAdminsAsync(services, ms.System, log, ct)
             : new Dictionary<string, RatingsViewScope.OperationAdminRow>(StringComparer.OrdinalIgnoreCase);
-        var rows = (await db.QuerySqlAsync<RatingScoreRow>(RatingStore.TeamMonthSql, new { Month = m, Types = new[] { type } }, ct))
-            .Where(r => RatingsViewScope.Allows(ms, r.EntityType, r.EntitySystem, r.EntityId, r.StateName, ops)).ToList();
+        // 2026-12-15: a range of months shows each entity's months combined (averaged), as its card does.
+        var rows = (await db.QuerySqlAsync<RatingScoreRow>(RatingStore.RangeSql, new { From = first, To = last, Types = new[] { type } }, ct))
+            .Where(r => RatingsViewScope.Allows(ms, r.EntityType, r.EntitySystem, r.EntityId, r.StateName, ops))
+            .GroupBy(r => (r.EntityType, r.EntitySystem, Id: r.EntityId.Trim().ToUpperInvariant()))
+            .Select(g => RatingStore.Combine(g.OrderBy(r => r.RatingMonth).ToList())!).ToList();
         var states = rows.Select(r => r.StateName?.Trim()).Where(s => !string.IsNullOrEmpty(s)).Select(s => s!)
             .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
         if (!string.IsNullOrWhiteSpace(state))
@@ -143,10 +148,10 @@ public sealed class RatingsViewController(ISqlExecutor db, IServiceProvider serv
             if (r.Overall is not null && r.Overall != previous) rank = position;
             previous = r.Overall;
             result.Add(new LeaderRow(r.Overall is null ? 0 : rank, r.EntityType, r.EntitySystem, r.EntityId.Trim(), r.EntityName ?? r.EntityId.Trim(), r.StateName,
-                r.Overall, r.FeedbackScore, r.FeedbackCount, r.PerformanceScore, r.SupervisorScore, r.Frozen, RatingStore.ParseMeasures(r.Measures)));
+                r.Overall, r.FeedbackScore, r.FeedbackCount, r.PerformanceScore, r.SupervisorScore, r.Frozen, RatingStore.ParseMeasures(r.Measures), r.CaseCount));
         }
-        return new LeaderboardResponse(type, RatingMath.MonthKey(m), rows.Count > 0 && rows.All(r => r.Frozen), states, result,
-            ms.Module, scope.Modules.Select(x => x.Module).ToList(), types);
+        return new LeaderboardResponse(type, RatingMath.MonthKey(last), rows.Count > 0 && rows.All(r => r.Frozen), states, result,
+            ms.Module, scope.Modules.Select(x => x.Module).ToList(), types, RatingMath.MonthKey(first));
     }
 
     public sealed record FeedbackComment(int? Stars, string Comment, DateTime AnsweredOn);

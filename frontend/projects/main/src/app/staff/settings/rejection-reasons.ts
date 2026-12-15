@@ -19,6 +19,8 @@ export interface RejectionReasonDef {
   active: boolean;
   /** 2026-12-10: the remarks must be typed with this reason (e.g. "Other"). */
   remarksRequired?: boolean;
+  /** 2026-12-15 (approved): a rejection for this reason does not lower the agency's (or organisation's) rating. */
+  notAgainstAgency?: boolean;
 }
 
 export interface RejectionReasonsResponse {
@@ -44,6 +46,7 @@ interface Editing {
   action: RejectionAction;
   active: boolean;
   remarksRequired: boolean;
+  countsAgainst: boolean;
 }
 
 /**
@@ -79,6 +82,7 @@ interface Editing {
             <col style="width: 56px" />
             <col />
             <col style="width: 220px" />
+            <col style="width: 150px" />
             <col class="col-actions" style="width: 268px" />
           </colgroup>
           <thead>
@@ -86,6 +90,7 @@ interface Editing {
               <th class="text-center">#</th>
               <th>{{ 'Reason' | t: 'staff.rejectionReasons.column.reason' }}</th>
               <th>{{ 'After rejection' | t: 'staff.rejectionReasons.column.after' }}</th>
+              <th>{{ 'Agency rating' | t: 'staff.rejectionReasons.column.rating' }}</th>
               <th class="text-end">{{ 'Action' | t: 'staff.rejectionReasons.column.action' }}</th>
             </tr>
           </thead>
@@ -97,6 +102,10 @@ interface Editing {
                   @if (r.remarksRequired) { <span class="needs-remarks">{{ 'Remarks required' | t: 'staff.rejectionReasons.row.remarksRequiredChip' }}</span> }
                 </td>
                 <td><span class="after" [class.is-auto]="r.action === 'Auto'">{{ actionLabel(r.action) }}</span></td>
+                <td data-rating>
+                  @if (r.notAgainstAgency) { <span class="after">{{ 'Not counted' | t: 'staff.rejectionReasons.row.notCounted' }}</span> }
+                  @else { <span class="after is-counts">{{ 'Counts against it' | t: 'staff.rejectionReasons.row.counts' }}</span> }
+                </td>
                 <td>
                   <div class="st-actions">
                     <button type="button" class="btn btn-outline-primary btn-sm st-move" [title]="'Move up' | t: 'staff.rejectionReasons.row.moveUpTooltip'" [attr.aria-label]="'Move up' | t: 'staff.rejectionReasons.row.moveUpTooltip'" [disabled]="n === 0 || busy()" (click)="move(n, -1)">↑</button>
@@ -118,6 +127,7 @@ interface Editing {
         <span class="info-dot" aria-hidden="true">i</span>
         @if (!d.customised) { <span class="standard-note">{{ 'Standard reasons (not changed yet).' | t: 'staff.rejectionReasons.standardNote' }}</span> }
         {{ 'Only the reasons switched on are offered to the agencies. A unit already rejected keeps the reason it was rejected with.' | t: 'staff.rejectionReasons.note' }}
+        {{ 'A rejection lowers the agency\'s rating only when its reason counts against it.' | t: 'staff.rejectionReasons.ratingNote' }}
       </p>
     } @else if (!busy()) {
       <div class="no-data">{{ 'The rejection reasons could not be loaded' | t: 'staff.rejectionReasons.loadError' }}</div>
@@ -146,6 +156,10 @@ interface Editing {
                 <input class="form-check-input" type="checkbox" id="rejectionReasonRemarks" [(ngModel)]="e.remarksRequired" />
                 <span>{{ 'Remarks required with this reason' | t: 'staff.rejectionReasons.dialog.remarksRequired.label' }}</span>
               </label>
+              <label class="check-line mt-2" for="rejectionReasonCounts">
+                <input class="form-check-input" type="checkbox" id="rejectionReasonCounts" [(ngModel)]="e.countsAgainst" />
+                <span>{{ 'Counts against the agency\'s rating' | t: 'staff.rejectionReasons.dialog.counts.label' }}</span>
+              </label>
               <label class="check-line mt-2" for="rejectionReasonActive">
                 <input class="form-check-input" type="checkbox" id="rejectionReasonActive" [(ngModel)]="e.active" />
                 <span>{{ 'In use' | t: 'staff.rejectionReasons.dialog.active.label' }}</span>
@@ -168,7 +182,7 @@ interface Editing {
   `,
   styles: `
     .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .reasons-table { table-layout: fixed; width: 100%; min-width: 720px; margin-bottom: 0; }
+    .reasons-table { table-layout: fixed; width: 100%; min-width: 870px; margin-bottom: 0; }
     .reasons-table td { overflow-wrap: break-word; vertical-align: middle; }
     .reasons-table tr.is-off td { color: #8a9899; }
     .reason-text { font-size: 14px; color: #232527; }
@@ -176,6 +190,7 @@ interface Editing {
     .needs-remarks { display: inline-block; margin-left: 8px; font-size: 11.5px; padding: 1px 8px; border-radius: 10px; background: #fff4e5; color: #8a5a00; border: 1px solid #f1d9ae; }
     .after { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 10px; background: #eef2f2; color: #3d4f50; border: 1px solid #d9e2e2; }
     .after.is-auto { background: #e6f2f3; color: #24666b; border-color: #cfe3e5; }
+    .after.is-counts { background: #fff4e5; color: #8a5a00; border-color: #f1d9ae; }
     .order-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px;
       background: #eef6f6; color: #23474a; font-weight: 700; font-size: 13px; }
     .sync-note { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: flex-start; color: #5f6f70; font-size: 13px; margin: 10px 0 0; }
@@ -234,13 +249,13 @@ export class RejectionReasonsPage {
   protected add(): void {
     this.modalError.set('');
     this.tried.set(false);
-    this.editing.set({ reason: null, text: '', action: 'MasterAdmin', active: true, remarksRequired: false });
+    this.editing.set({ reason: null, text: '', action: 'MasterAdmin', active: true, remarksRequired: false, countsAgainst: true });
   }
 
   protected edit(r: RejectionReasonDef): void {
     this.modalError.set('');
     this.tried.set(false);
-    this.editing.set({ reason: r, text: r.text, action: r.action, active: r.active, remarksRequired: !!r.remarksRequired });
+    this.editing.set({ reason: r, text: r.text, action: r.action, active: r.active, remarksRequired: !!r.remarksRequired, countsAgainst: !r.notAgainstAgency });
   }
 
   /** The wording's rules (as the server's); null when fine. */
@@ -264,6 +279,7 @@ export class RejectionReasonsPage {
       action: e.action,
       active: e.active,
       remarksRequired: e.remarksRequired,
+      ...(e.countsAgainst ? {} : { notAgainstAgency: true }),
     };
     const reasons = e.reason ? d.reasons.map((r) => (r.id === e.reason!.id ? reason : r)) : [...d.reasons, reason];
     this.busy.set(true);

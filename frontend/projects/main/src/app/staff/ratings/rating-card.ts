@@ -1,6 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
-import { RatingCardData, ratingMeasureHint, ratingMeasureName, ratingMonthLabel, ratingSystemName, ratingTypeName, score } from './ratings.api';
+import {
+  RatingCardData, ratingMeasureCount, ratingMeasureHint, ratingMeasureName, ratingMonthLabel, ratingRangeLabel, ratingSystemName, ratingTypeName, score,
+} from './ratings.api';
 
 /**
  * 2026-12-03 (approved Ratings module): a login's rating card: the month's overall out of 5 (provisional until the month is frozen),
@@ -23,7 +25,27 @@ export class RatingCard {
   protected readonly measureHint = ratingMeasureHint;
 
   protected readonly current = computed(() => this.card().current);
-  protected readonly monthLabel = computed(() => ratingMonthLabel(this.card().month));
+  protected readonly monthLabel = computed(() => ratingRangeLabel(this.card().fromMonth, this.card().month));
+  /** 2026-12-15: more than one month: their average. */
+  protected readonly isRange = computed(() => !!this.card().fromMonth && this.card().fromMonth !== this.card().month);
+
+  /** 2026-12-15 (approved): what the figure is based on: the cases and the units' answers. */
+  protected readonly basis = computed(() => {
+    const c = this.current();
+    if (!c) return '';
+    const parts: string[] = [];
+    if (c.caseCount !== null && c.caseCount !== undefined) parts.push(t('staff.ratings.card.basedOnCases', 'Based on {count} cases', { count: c.caseCount }));
+    if (c.feedbackCount) parts.push(t('staff.ratings.card.unitAnswers', '{count} unit answers', { count: c.feedbackCount }));
+    return parts.join(' · ');
+  });
+
+  /** 2026-12-15 (approved): a month below the Admin's minimum shows no score: "1 case of 3 needed". */
+  protected readonly needed = computed(() => {
+    const c = this.current();
+    const min = this.card().minimumCases ?? 0;
+    if (!c || c.overall !== null || this.isRange() || min <= 0 || c.caseCount === null || c.caseCount === undefined || c.caseCount >= min) return '';
+    return t('staff.ratings.card.casesNeeded', '{count} of {minimum} cases needed', { count: c.caseCount, minimum: min });
+  });
   protected readonly who = computed(() => {
     const e = this.card().entity;
     return `${ratingTypeName(e.type)} · ${ratingSystemName(e.system)}`;
@@ -53,7 +75,5 @@ export class RatingCard {
       : t('staff.ratings.card.trendAria', '{month}: {score} out of 5', { month: p.label, score: score(p.overall) });
   }
 
-  protected measureCount(m: { key: string; count: number; of: number }): string {
-    return m.of ? t('staff.ratings.card.measureCount', '{count} of {of}', { count: m.count, of: m.of }) : '';
-  }
+  protected readonly measureCount = ratingMeasureCount;
 }
