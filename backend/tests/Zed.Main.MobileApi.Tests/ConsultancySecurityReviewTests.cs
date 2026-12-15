@@ -46,7 +46,7 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
         Assert.Equal(message, e.GetProperty("errorMessage").GetString());
     }
 
-    private static void AssertOk(JsonElement e) => Assert.Equal("1", e.GetProperty("status").GetString());
+    private static void AssertOk(JsonElement e) => Assert.True(e.GetProperty("status").GetString() == "1", e.GetRawText());
 
     private static object Photo(string photoId) => new
     {
@@ -59,7 +59,7 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
         allottedParameterObj = new
         {
             Id = "7", parameterId = "1", parameterCode = code,
-            requirements = new[] { new { id = requirementId, planRequirementId, code = "R1", conformance = "True", comments = "r", gapsIdentified = new[] { "Gap" } } },
+            requirements = new[] { new { id = requirementId, planRequirementId, code = "R1", conformance = "True", comments = "r", gapsIdentified = new[] { "Gap" }, isProposedActivityCompleted = "No" } },
         },
     };
 

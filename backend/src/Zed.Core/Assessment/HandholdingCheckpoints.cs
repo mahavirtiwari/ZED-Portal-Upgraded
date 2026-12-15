@@ -30,16 +30,47 @@ public static class HandholdingCheckpoints
     };
 
     /// <summary>
-    /// 2026-12-14 (the user: "In milestone 2 and 3, there are two types of confirmers. Keep only each proposed activity completed
-    /// section. The above yes partial no is not required."): only the baseline (milestone 1) answers the checkpoints. The progress
-    /// reviews (milestones 2 and 3) answer each requirement once, "Is proposed activity completed" (Yes conforms); the checkpoints
-    /// are shown for reference. Review answers given per checkpoint before (MsmeOptions.HhReview1 / HhReview2) are still shown.
+    /// Whether the milestone page answers the checkpoints: the baseline (milestone 1) only. 2026-12-15 (the user, approved design):
+    /// at the progress reviews (milestones 2 and 3) the ZED Consultant app answers each checkpoint again, "Is proposed activity
+    /// completed", with its actionable items Completed / Pending (<see cref="CheckpointAnswers.Check"/>, migration 0181); the
+    /// page shows those answers.
     /// </summary>
     public static bool AnswersCheckpoints(CheckpointAnswers.Stage stage) => stage == CheckpointAnswers.Stage.Baseline;
 
-    /// <summary>The refusal of a checkpoint answer at a progress review (<see cref="AnswersCheckpoints"/>).</summary>
+    /// <summary>The page's refusal of a checkpoint answer at a progress review (<see cref="AnswersCheckpoints"/>).</summary>
     public const string ReviewAnswersRequirement =
-        "At the progress reviews (milestones 2 and 3) the checkpoints are not answered: each requirement is answered by \"Is proposed activity completed\".";
+        "At the progress reviews (milestones 2 and 3) the checkpoints are answered in the ZED Consultant app.";
+
+    /// <summary>2026-12-15 (migration 0181): the actionable items completed at each progress review, by MsmeOptions.Id.</summary>
+    public const string ReviewDoneSql =
+        "SELECT CAST(Id AS bigint) AS Id, HhReview1Done, HhReview2Done FROM dbo.MsmeOptions WHERE ZedId = @ZedId AND SectionType = @Certification " +
+        "AND (HhReview1Done IS NOT NULL OR HhReview2Done IS NOT NULL);";
+
+    public sealed class ReviewDoneRow
+    {
+        public long Id { get; init; }
+        public string? HhReview1Done { get; init; }
+        public string? HhReview2Done { get; init; }
+    }
+
+    /// <summary>The completed items per checkpoint id and review (empty before migration 0181).</summary>
+    public static async Task<IReadOnlyDictionary<long, (IReadOnlyList<string> Review1, IReadOnlyList<string> Review2)>> LoadReviewDoneAsync(
+        ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            var rows = await db.QuerySqlAsync<ReviewDoneRow>(ReviewDoneSql, new { ZedId = Ansi(zedId), Certification = Ansi(level) }, ct);
+            return rows.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => ((IReadOnlyList<string>)Lines(g.First().HhReview1Done), (IReadOnlyList<string>)Lines(g.First().HhReview2Done)));
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Progress review items of {ZedId} {Level} not read (is migration 0181 applied?)", zedId, level);
+            return new Dictionary<long, (IReadOnlyList<string>, IReadOnlyList<string>)>();
+        }
+    }
+
+    private static List<string> Lines(string? stored) =>
+        (stored ?? "").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
 
     /// <summary>
     /// 2026-12-14: a requirement not asked at a progress review (it stays done): at review 1, one whose every checkpoint was answered
@@ -57,13 +88,14 @@ public static class HandholdingCheckpoints
 
     /// <summary>
     /// 2026-12-14: a progress review's answer of a requirement, as the ZED Consultant app checks it (models.ts isProgressReviewValid):
-    /// Yes, Partial or No; Yes and Partial need at least one evidence photo of the requirement. Null when it may be saved.
+    /// Yes, Partial or No. 2026-12-15 (the user: "In case of yes, consultant have to capture the same. In case of no or partial, it
+    /// will be optional."): only a Yes needs an evidence photo of the requirement. Null when it may be saved.
     /// </summary>
     public static string? ProposedActivityProblem(string? requirementCode, string? answer, bool hasPhoto)
     {
         var name = $"Requirement {requirementCode?.Trim()}";
         if (CheckpointAnswers.Normalise(answer) is not { } value) return $"{name}: please answer whether the proposed activity is completed (Yes, Partial or No).";
-        return value != CheckpointAnswers.No && !hasPhoto ? $"{name}: Yes or Partial needs at least one evidence photo." : null;
+        return value == CheckpointAnswers.Yes && !hasPhoto ? $"{name}: Yes needs at least one evidence photo." : null;
     }
 
     public const string PhotoCountSql =
@@ -94,7 +126,7 @@ public static class HandholdingCheckpoints
         CheckpointAnswers.SaveRequest req, string userId, ILogger log, CancellationToken ct, bool photoInRequest = false, bool fromWeb = false, bool enforceAppFloor = true)
     {
         if (StageOf(milestone) is not { } stage) return new("The checkpoints are answered in milestones 1 to 3.", 0);
-        if (!AnswersCheckpoints(stage)) return new(ReviewAnswersRequirement, 0);
+        if (fromWeb && !AnswersCheckpoints(stage)) return new(ReviewAnswersRequirement, 0);
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level, requirementId, Master, log, ct);
         var args = new { Id = requirementId, ZedId = Ansi(zedId), Certification = Ansi(level) };
         // The app sends the requirement's photos with the same submit (they are stored after the answers are checked).

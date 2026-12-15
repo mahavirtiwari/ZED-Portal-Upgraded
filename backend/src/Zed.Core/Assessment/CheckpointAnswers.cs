@@ -50,6 +50,12 @@ public static class CheckpointAnswers
         public string? SiteApp { get; init; }
         /// <summary>2026-12-04: the row's version (<see cref="AnswerVersions"/>): the web page sends it back with an answer.</summary>
         public string? Version { get; init; }
+        /// <summary>
+        /// 2026-12-15 (migration 0181): the actionable items (the baseline's actions) completed at progress review 1 / 2; the others
+        /// were Pending. Set by the milestone page only (<see cref="HandholdingCheckpoints.LoadReviewDoneAsync"/>); null elsewhere.
+        /// </summary>
+        public IReadOnlyList<string>? Review1Done { get; init; }
+        public IReadOnlyList<string>? Review2Done { get; init; }
     }
 
     /// <param name="Version">2026-12-04: the checkpoint's version the web page shows (<see cref="AnswerVersions"/>); null (the apps) = not checked.</param>
@@ -292,10 +298,11 @@ public static class CheckpointAnswers
         if (remarks?.Length > MaxRemarks) return (null, $"{name}: the remark can be up to {MaxRemarks} characters.");
         if (remarks is not null && remarks.Any(ch => char.IsControl(ch) && ch is not '\n' and not '\r')) return (null, $"{name}: the remark contains invalid characters.");
 
+        if (review) return CheckReview(c, a, value, hasPhoto, name);
         var ticked = (a.Actions ?? []).Select(x => x?.Trim() ?? "").Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(x => c.Actions.FirstOrDefault(y => string.Equals(y, x, StringComparison.OrdinalIgnoreCase))).ToList();
         if (ticked.Any(x => x is null)) return (null, $"{name}: please choose the actions from the list.");
-        List<string> actions = value == Yes || review ? [] : ticked.Select(x => x!).ToList();
+        List<string> actions = value == Yes ? [] : ticked.Select(x => x!).ToList();
 
         if (value == Yes)
         {
@@ -313,11 +320,29 @@ public static class CheckpointAnswers
         }
         // 2026-12-04 (approved BDS redesign of the consultant app): in the baseline, the gap identified (the remark) stands in for
         // ticked actions, which are planned in the Handholding Action Plan only.
-        else if (!review && c.Actions.Count > 0 && actions.Count == 0 && !(stage == Stage.Baseline && remarks is not null))
+        else if (c.Actions.Count > 0 && actions.Count == 0 && !(stage == Stage.Baseline && remarks is not null))
             return (null, $"{name}: please tick the actions needed.");
-        else if (!review && c.Actions.Count == 0 && remarks is null)
+        else if (c.Actions.Count == 0 && remarks is null)
             return (null, $"{name}: please write what is needed.");
         return (new Answer(value, actions, remarks), null);
+    }
+
+    /// <summary>
+    /// 2026-12-15 (the user, approved design): a progress review answers each checkpoint again ("Is proposed activity completed",
+    /// Yes / Partial / No) and marks the actionable items, the actions the baseline ticked for it (its Handholding Action Plan
+    /// items), Completed or Pending. <paramref name="a"/>'s actions are the completed ones (an item not sent is Pending). A Yes
+    /// needs every item completed and, as the baseline, the mandatory evidence photographed; Partial / No take the items as they are.
+    /// </summary>
+    private static (Answer? Answer, string? Problem) CheckReview(Checkpoint c, AnswerRequest a, string value, bool hasPhoto, string name)
+    {
+        var items = c.Baseline?.Actions ?? [];
+        var done = (a.Actions ?? []).Select(x => x?.Trim() ?? "").Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(x => items.FirstOrDefault(y => string.Equals(y.Trim(), x, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (done.Any(x => x is null)) return (null, $"{name}: please mark the actionable items of its action plan.");
+        if (value == Yes && done.Count < items.Count) return (null, $"{name}: Yes needs every actionable item completed.");
+        if (value == Yes && c.Evidences.Any(e => e.Mandatory) && !hasPhoto)
+            return (null, $"{name}: Yes needs the mandatory evidence; please add a photo of it to this parameter first.");
+        return (new Answer(value, done.Select(x => x!).ToList(), null), null);
     }
 
     /// <summary>
@@ -378,8 +403,9 @@ public static class CheckpointAnswers
         Stage.Desktop => Update($"DaAnswer = @Answer{i}, DaActions = @Actions{i}, DaRemarks = @Remarks{i}", i),
         Stage.Site => Update($"SaAnswer = @Answer{i}, SaActions = @Actions{i}, SaRemarks = @Remarks{i}", i),
         Stage.Baseline => Update($"HhAnswer = @Answer{i}, HhActions = @Actions{i}, HhRemarks = @Remarks{i}", i),
-        Stage.Review1 => Update($"HhReview1 = @Answer{i}", i),
-        _ => Update($"HhReview2 = @Answer{i}", i),
+        // 2026-12-15 (migration 0181, ZED_CONSULTANT only, as the progress reviews): the actionable items completed.
+        Stage.Review1 => Update($"HhReview1 = @Answer{i}, HhReview1Done = @Actions{i}", i),
+        _ => Update($"HhReview2 = @Answer{i}, HhReview2Done = @Actions{i}", i),
     };
 
     private static string Update(string set, int i) =>

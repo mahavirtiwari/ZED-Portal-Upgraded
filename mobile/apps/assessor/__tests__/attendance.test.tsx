@@ -89,6 +89,10 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     expect(byTestId(r, 'punch-sheet')).toHaveLength(1);
     expect(texts(r)).toEqual(expect.arrayContaining(['ATTENDANCE', 'Punch in', 'Capture your selfie & confirm to start the day.', 'TIME', 'Selfie required', 'Geo-tagged', 'Capture', 'Cancel', 'Punch in & submit']));
     expect(texts(r)).toContain('28.6139, 77.209 · auto-detected');
+    // 2026-12-15 (the user: the buttons fell below a tall popup): the middle scrolls; Cancel and Submit stay outside it.
+    const scroll = byTestId(r, 'punch-scroll')[0]!;
+    expect(scroll.findAll(n => n.props.testID === 'punch-selfie-box')).not.toHaveLength(0);
+    expect(scroll.findAll(n => n.props.testID === 'punch-done' || n.props.testID === 'punch-cancel')).toHaveLength(0);
 
     // One camera icon in the selfie box, and a dark filled Capture button in its middle.
     const box = byTestId(r, 'punch-selfie-box')[0]!;

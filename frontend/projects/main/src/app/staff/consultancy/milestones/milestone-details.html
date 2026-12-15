@@ -467,6 +467,22 @@
                                       @if (t(r, pr.completed); as v) { <span [class]="'cpk-chip cpk-' + v.toLowerCase()">{{ v }}</span> }
                                       @else { <span class="cpk-muted">{{ 'Not given' | t: 'staff.milestoneDetails.parameters.notGiven' }}</span> }
                                     </span></div>
+                                  @let rcs = reviewAnswers(r, pr.stage);
+                                  @if (rcs.length) {
+                                    <div class="cpk-kvr" data-review-checkpoints><span class="cpk-lbl">{{ 'Checkpoints' | t: 'staff.milestoneDetails.parameters.panel.checkpoints' }}</span>
+                                      <span class="cpk-kvv">
+                                        @for (x of rcs; track x.no) {
+                                          <div class="mp-rcp" data-review-checkpoint>
+                                            <b>{{ no(s) }}.{{ t(r, 'RequirementCode') }}.{{ x.no }}</b> <span [class]="'cpk-chip cpk-' + x.value.toLowerCase()">{{ x.value }}</span>
+                                            @for (i of x.items; track $index) {
+                                              <div class="mp-rcp-item" [attr.data-done]="i.done">
+                                                <span [class]="i.done ? 'cpk-chip cpk-yes' : 'cpk-chip cpk-partial'">{{ i.done ? ('Completed' | t: 'staff.milestoneDetails.parameters.itemDone') : ('Pending' | t: 'staff.milestoneDetails.parameters.itemPending') }}</span> {{ i.text }}
+                                              </div>
+                                            }
+                                          </div>
+                                        }
+                                      </span></div>
+                                  }
                                   <ng-container [ngTemplateOutlet]="kvField" [ngTemplateOutletContext]="{ r, f: pr.field, label: ('Remarks' | t: 'staff.cpCard.remarks'), list: true }" />
                                 }
                               </section>

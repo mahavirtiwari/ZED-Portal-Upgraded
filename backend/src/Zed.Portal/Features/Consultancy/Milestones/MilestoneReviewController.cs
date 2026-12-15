@@ -308,11 +308,16 @@ public sealed class MilestoneReviewController(
 
         var checkpoints = (await CheckpointAnswers.LoadAsync(db, z, level, null, Master, log, ct))
             .Where(c => !co || ownRequirementIds.Contains(c.RequirementId.ToString(CultureInfo.InvariantCulture))).ToList();
+        // 2026-12-15 (migration 0181): the items the consultant app marked completed at each progress review.
+        var reviewDone = await HandholdingCheckpoints.LoadReviewDoneAsync(db, z, level, log, ct);
+        if (reviewDone.Count > 0)
+            checkpoints = checkpoints.Select(c => reviewDone.TryGetValue(c.Id, out var d)
+                ? c with { Review1Done = c.Review1 is null ? null : d.Review1, Review2Done = c.Review2 is null ? null : d.Review2 } : c).ToList();
         var siteTour = await TourPhotosAsync(sa[6].Where(Mine).ToList(), z, level, ct);
         // 2026-12-14 (the user: "Assessment agency can only amend comments. Not the conformance"): the CO reviews the consultants'
         // checkpoint answers and does not answer them (Checkpoints refuses it).
-        // 2026-12-14 (the user): milestones 2 and 3 answer each requirement's "Is proposed activity completed" in the consultant app,
-        // not its checkpoints (HandholdingCheckpoints.AnswersCheckpoints): only the baseline is answered on the page.
+        // 2026-12-14 (the user): milestones 2 and 3 are answered in the consultant app (2026-12-15: per checkpoint again, with the
+        // actionable items), not on the page (HandholdingCheckpoints.AnswersCheckpoints): only the baseline is answered on the page.
         var answerStage = ctx.CanEdit && ctx.Party != MilestoneParty.Co && StageOf(ctx.Milestone) is { } st && HandholdingCheckpoints.AnswersCheckpoints(st) ? st : (CheckpointAnswers.Stage?)null;
         var tourSections = await Zed.Core.Assessment.SiteTourSections.UnitAsync(Settings, db, z, level, ct);
         var tourGroups = Zed.Core.Assessment.SiteTourSections.Groups(tourSections, siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)));

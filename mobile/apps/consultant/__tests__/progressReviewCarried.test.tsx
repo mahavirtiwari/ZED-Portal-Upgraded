@@ -67,7 +67,8 @@ function reviewAnswer(milestone: 1 | 2 | 3 | 4, over: Partial<AssessmentDetails>
   r2!.questionDescription = 'The unit keeps test records';
   r2!.options = [
     { id: 1, code: '1', label: 'Policy written', checkpoint: { id: 901, actions: [], evidences: [], baselineAnswer: 'Yes' } },
-    { id: 2, code: '2', label: 'Records kept', checkpoint: { id: 902, actions: [], evidences: [], baselineAnswer: 'No' } },
+    // 2026-12-15: 902's actionable item (ticked at the baseline) and its linked evidence.
+    { id: 2, code: '2', label: 'Records kept', checkpoint: { id: 902, actions: ['Keep a register'], evidences: [{ name: 'Register', mandatory: true }], baselineAnswer: 'No', baselineActions: ['Keep a register'] } },
     { id: 3, code: '3', label: 'Staff trained', checkpoint: { id: 903, actions: [], evidences: [], baselineAnswer: 'Partial', review1Answer: 'Yes' } },
   ];
   params[1]!.requirements![0]!.options = [{ id: 5, code: '1', label: 'Trainer', checkpoint: { id: 905, actions: [], evidences: [], baselineAnswer: 'Yes' } }];
@@ -110,25 +111,28 @@ describe('progress reviews drop what was confirmed before (requirement level)', 
     expect(data.parameters).toHaveLength(1);
     expect(data.parameters[0]!.requirements!.map(q => q.code)).toEqual(['R2']);
     expect(has(r, 'checklist-summary')).toBe(true);
-    expect(texts(r)).toEqual(expect.arrayContaining(['Progress Review', '0 of 1 requirements', 'Proposed activity answered: 0 of 1']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['Progress Review', '0 of 1 requirements', 'Checkpoints: 1 of 2 answered']));
     expect(texts(r)).toContain('Tap a requirement to answer whether its proposed activity is completed.');
     expect(texts(r)).not.toContain('Test Parameter Two');
     // The requirement keeps its number (1.2) although 1.1 dropped out.
     expect(texts(r)).toEqual(expect.arrayContaining(['1.2', 'The unit keeps test records']));
-    expect(textOf(r, 'module-param-0-req-0-checkpoints')).toBe('Proposed activity not answered yet');
-    expect(textOf(r, 'module-param-0-req-0-status')).toBe('Pending');
+    // 903 has its review 1 answer from the server already.
+    expect(textOf(r, 'module-param-0-req-0-checkpoints')).toBe('1 of 2 checkpoints');
+    expect(textOf(r, 'module-param-0-req-0-status')).toBe('In progress');
     await press(r, 'module-param-0-req-0');
-    // One screen for the requirement: every checkpoint for reference, no Yes / Partial / No per checkpoint.
+    // 2026-12-15 (approved design): one screen; each checkpoint not Yes before with its answer, items and linked evidences.
     expect(has(r, 'review-requirement')).toBe(true);
     expect(has(r, 'checkpoint-flow')).toBe(false);
-    expect(texts(r)).toEqual(expect.arrayContaining(['Test Parameter One · 1.2', 'Progress Review 1', 'CHECKPOINTS (3)', 'Policy written', 'Records kept', 'Staff trained']));
-    expect(textOf(r, 'rv-checkpoint-0-baseline')).toBe('Baseline: Yes');
-    expect(textOf(r, 'rv-checkpoint-1-baseline')).toBe('Baseline: No');
-    expect(has(r, 'rv-checkpoint-2-review1')).toBe(false);
-    expect(has(r, 'cp-answer-yes')).toBe(false);
-    expect(has(r, 'cp-proposed')).toBe(true);
-    // 2026-12-14 (the product owner): no requirement result summary.
-    expect(has(r, 'cp-result')).toBe(false);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Test Parameter One · 1.2', 'Progress Review 1', 'CHECKPOINTS (2)', 'Records kept', 'Staff trained']));
+    expect(texts(r)).not.toContain('Policy written');
+    expect(textOf(r, 'rv-checkpoint-0-baseline')).toBe('Baseline: No');
+    expect(has(r, 'rv-checkpoint-1-review1')).toBe(false);
+    expect(has(r, 'rv-checkpoint-0-proposed')).toBe(true);
+    expect(has(r, 'cp-proposed')).toBe(false);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Keep a register', 'Register', 'No actionable item was planned for this checkpoint.']));
+    expect(has(r, 'rv-checkpoint-0-ev-0-capture')).toBe(true);
+    expect(has(r, 'rv-checkpoint-1-ev-free-capture')).toBe(true);
+    expect(textOf(r, 'rv-summary')).toBe('This requirement: 1 of 2 checkpoints Yes · 1 item(s) pending.');
   });
 
   it('review 2: a requirement completed (Yes) at review 1 drops out; otherwise it is asked, with the earlier answers', async () => {
@@ -139,16 +143,19 @@ describe('progress reviews drop what was confirmed before (requirement level)', 
 
     const app = await openReview(3);
     app.details!.allottedParameters![0]!.requirements![1]!.review1ProposedActivity = 'Partial';
+    app.details!.allottedParameters![0]!.requirements![1]!.options![1]!.checkpoint!.review1Answer = 'Partial';
     const r = await openModule(app, 'progressReview');
     expect(moduleData(app, 'progressReview')!.parameters[0]!.requirements!.map(q => q.code)).toEqual(['R2']);
     await press(r, 'module-param-0-req-0');
     expect(texts(r)).toContain('Progress Review 2');
-    // 903 was answered per checkpoint at review 1 (before 2026-12-14): shown.
-    expect(textOf(r, 'rv-checkpoint-2-review1')).toBe('Progress Review 1: Yes');
+    // 903 was Yes at review 1: not asked again; 902 shows its review 1 answer.
+    expect(texts(r)).toContain('CHECKPOINTS (1)');
+    expect(has(r, 'rv-checkpoint-1')).toBe(false);
+    expect(textOf(r, 'rv-checkpoint-0-review1')).toBe('Progress Review 1: Partial');
   });
 });
 
-describe('progress review: one screen per requirement (2026-12-14)', () => {
+describe('progress review: one screen per requirement (2026-12-14), each checkpoint answered (2026-12-15)', () => {
   it('asks no selfie (the user: "selfie not required. punch in and punch out already there")', async () => {
     const app = await openReview(2);
     const r = await openModule(app, 'progressReview');
@@ -170,57 +177,70 @@ describe('progress review: one screen per requirement (2026-12-14)', () => {
     await act(async () => void r.root.findAll(n => n.props.testID === 'requirement-review')[0]!.findAll(n => typeof n.props.onBack === 'function')[0]!.props.onBack());
     expect(has(r, 'review-requirement')).toBe(true);
 
-    // Nothing given: the answer and a point are asked.
+    // Nothing given: each checkpoint's answer, its items and a point are asked.
     await press(r, 'cp-submit');
-    expect(texts(r)).toEqual(expect.arrayContaining(['Please answer whether the proposed activity is completed.', 'Please add at least one point.']));
-    // Yes: the result conforms; a photo is needed.
-    await press(r, 'cp-proposed-yes');
-    expect(byTestId(r, 'cp-proposed-yes')[0]!.props.accessibilityState).toEqual({ selected: true });
-    expect(deepText(r, 'cp-remarks-heading')).toBe('REMARKS *');
-    expect(textOf(r, 'cp-evidence-note')).toBe('Required for Yes or Partial');
+    expect(texts(r)).toEqual(expect.arrayContaining(['Please choose Yes, Partial or No.', 'Please mark each actionable item Completed or Pending.', 'Please add at least one point.']));
+    // Yes with the item pending: every item must be completed.
+    await press(r, 'rv-checkpoint-0-answer-yes');
+    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: true });
+    await press(r, 'rv-checkpoint-0-item-0-pending');
+    await press(r, 'rv-checkpoint-1-answer-yes');
     await addPoint(r, 'Records now kept');
     await press(r, 'cp-submit');
-    expect(texts(r)).toContain('Please add at least one evidence photo (needed when the activity is completed or partly completed).');
+    expect(texts(r)).toContain('Yes needs every actionable item completed.');
+    await press(r, 'rv-checkpoint-0-item-0-done');
+    expect(byTestId(r, 'rv-checkpoint-0-item-0-done')[0]!.props.accessibilityState).toEqual({ selected: true });
+    // Yes: each linked evidence captured, else (no evidence linked) a free photo.
+    await press(r, 'cp-submit');
+    expect(texts(r)).toEqual(expect.arrayContaining(['Please capture the evidence: Register.', 'Please add at least one evidence photo.']));
     expect(has(r, 'review-requirement')).toBe(true);
-    await press(r, 'cp-ev-free-capture');
+    await press(r, 'rv-checkpoint-0-ev-0-capture');
+    await press(r, 'rv-checkpoint-1-ev-free-capture');
+    expect(textOf(r, 'rv-summary')).toBe('This requirement: 2 of 2 checkpoints Yes · 0 item(s) pending.');
     await press(r, 'cp-submit');
     expect(has(r, 'review-requirement')).toBe(false);
 
     const data = moduleData(app, 'progressReview')!;
     const q = data.parameters[0]!.requirements![0]!;
-    expect(q).toMatchObject({ isProposedActivityCompleted: 'Yes', comments: '• Records now kept', reviewNeeded: false, checkpointAnswers: null });
-    expect(q.capturedEvidences).toHaveLength(1);
+    expect(q).toMatchObject({ isProposedActivityCompleted: 'Yes', comments: '• Records now kept', reviewNeeded: false });
+    expect(q.checkpointAnswers!.map(a => [a.id, a.answer, a.actions])).toEqual([[902, 'Yes', ['Keep a register']], [903, 'Yes', []]]);
+    expect(q.capturedEvidences).toHaveLength(2);
+    expect(q.capturedEvidences!.map(p => p.name)).toContain('Register');
     expect(data.parameters[0]!.status).toBe(COMPLETED);
     // Back on the checklist.
     expect(textOf(r, 'module-param-0-req-0-status')).toBe('Conforms');
-    expect(textOf(r, 'module-param-0-req-0-checkpoints')).toBe('Proposed activity completed: Yes');
-    expect(texts(r)).toEqual(expect.arrayContaining(['1 of 1 requirements', 'Proposed activity answered: 1 of 1']));
+    expect(textOf(r, 'module-param-0-req-0-checkpoints')).toBe('2 of 2 checkpoints');
+    expect(texts(r)).toEqual(expect.arrayContaining(['1 of 1 requirements', 'Checkpoints: 2 of 2 answered']));
 
-    // The checklist's Submit: the photos, then SubmitProgressReview with the requirement's answer (no checkpoint answers).
+    // The checklist's Submit: the photos, then SubmitProgressReview with the checkpoint answers and the requirement's answer.
     await press(r, 'module-footer-proceed');
-    expect(server.requests.map(x => x.url.split('/').pop())).toEqual(['SubmitPhotos', 'SubmitProgressReview']);
+    const urls = server.requests.map(x => x.url.split('/').pop());
+    expect(urls.filter(u => u === 'SubmitPhotos')).toHaveLength(2);
+    expect(urls[urls.length - 1]).toBe('SubmitProgressReview');
     const sent = server.last('SubmitProgressReview')!.json!.allottedParameterObj as AllottedParameters;
     expect(sent.requirements).toHaveLength(1);
     expect(sent.requirements![0]).toMatchObject({ isProposedActivityCompleted: 'Yes', comments: '• Records now kept' });
-    expect(sent.requirements![0]!.checkpointAnswers ?? null).toBeNull();
-    expect(sent.requirements![0]!.capturedEvidences).toHaveLength(1);
+    expect(sent.requirements![0]!.checkpointAnswers!.map(a => [a.id, a.answer, a.actions])).toEqual([[902, 'Yes', ['Keep a register']], [903, 'Yes', []]]);
+    expect(sent.requirements![0]!.capturedEvidences).toHaveLength(2);
     expect(data.parameters[0]!.status).toBe(SUBMITTED);
   });
 
-  it('Partial needs a photo; No does not, and is a gap identified', async () => {
+  it('Partial and No need no photo; any of them is a gap identified', async () => {
     const app = await openReview(3);
     const r = await openModule(app, 'progressReview');
     await press(r, 'module-param-0-req-0');
-    await addPoint(r, 'Still no records');
-    await press(r, 'cp-proposed-partial');
-    expect(byTestId(r, 'cp-proposed-partial')[0]!.props.accessibilityState).toEqual({ selected: true });
+    // Review 2: only 902 (903 was Yes at review 1).
+    await addPoint(r, 'Still no register');
+    await press(r, 'rv-checkpoint-0-answer-partial');
+    expect(byTestId(r, 'rv-checkpoint-0-answer-partial')[0]!.props.accessibilityState).toEqual({ selected: true });
     await press(r, 'cp-submit');
-    expect(texts(r)).toContain('Please add at least one evidence photo (needed when the activity is completed or partly completed).');
-    await press(r, 'cp-proposed-no');
-    expect(byTestId(r, 'cp-proposed-no')[0]!.props.accessibilityState).toEqual({ selected: true });
+    expect(texts(r)).toContain('Please mark each actionable item Completed or Pending.');
+    await press(r, 'rv-checkpoint-0-item-0-pending');
     await press(r, 'cp-submit');
     expect(has(r, 'review-requirement')).toBe(false);
-    expect(moduleData(app, 'progressReview')!.parameters[0]!.requirements![0]).toMatchObject({ isProposedActivityCompleted: 'No', comments: '• Still no records' });
+    const q = moduleData(app, 'progressReview')!.parameters[0]!.requirements![0]!;
+    expect(q).toMatchObject({ isProposedActivityCompleted: 'Partial', comments: '• Still no register' });
+    expect(q.checkpointAnswers!.map(a => [a.id, a.answer, a.actions])).toEqual([[902, 'Partial', []]]);
     expect(textOf(r, 'module-param-0-req-0-status')).toBe('Gap identified');
   });
 
@@ -228,13 +248,15 @@ describe('progress review: one screen per requirement (2026-12-14)', () => {
     const app = await openReview(2);
     const r = await openModule(app, 'progressReview');
     await press(r, 'module-param-0-req-0');
-    await press(r, 'cp-proposed-partial');
+    await press(r, 'rv-checkpoint-0-answer-partial');
+    await press(r, 'rv-checkpoint-0-item-0-done');
     await addPoint(r, 'Half done');
     await press(r, 'cp-back');
     expect(has(r, 'review-requirement')).toBe(false);
     await press(r, 'module-param-0-req-0');
     expect(texts(r)).toContain('Half done');
-    expect(byTestId(r, 'cp-proposed-partial')[0]!.props.accessibilityState).toEqual({ selected: true });
+    expect(byTestId(r, 'rv-checkpoint-0-answer-partial')[0]!.props.accessibilityState).toEqual({ selected: true });
+    expect(byTestId(r, 'rv-checkpoint-0-item-0-done')[0]!.props.accessibilityState).toEqual({ selected: true });
   });
 
   it('the fourth milestone (technology upgradation, view only) keeps its list', async () => {
@@ -272,13 +294,17 @@ describe('co-consultant (userType 2) on their own allotted parameters', () => {
   it.each([2, 3] as const)('milestone %i: the requirement screen', async milestone => {
     const app = await openReview(milestone, { over: { userType: 2 } });
     const r = await openModule(app, 'progressReview');
-    expect(textOf(r, 'checklist-checkpoints')).toBe('Proposed activity answered: 0 of 1');
+    const asked = milestone === 2 ? 2 : 1;
+    expect(textOf(r, 'checklist-checkpoints')).toBe(`Checkpoints: ${asked - 1} of ${asked} answered`);
     await press(r, 'module-param-0-req-0');
     await addPoint(r, 'Not started');
-    await press(r, 'cp-proposed-no');
+    for (let k = 0; k < asked; k++) await press(r, `rv-checkpoint-${k}-answer-no`);
+    await press(r, 'rv-checkpoint-0-item-0-pending');
     await press(r, 'cp-submit');
     expect(has(r, 'review-requirement')).toBe(false);
     expect(textOf(r, 'module-param-0-req-0-status')).toBe('Gap identified');
-    expect(moduleData(app, 'progressReview')!.parameters[0]!.requirements![0]).toMatchObject({ isProposedActivityCompleted: 'No', checkpointAnswers: null });
+    const q = moduleData(app, 'progressReview')!.parameters[0]!.requirements![0]!;
+    expect(q.isProposedActivityCompleted).toBe('No');
+    expect(q.checkpointAnswers).toHaveLength(asked);
   });
 });

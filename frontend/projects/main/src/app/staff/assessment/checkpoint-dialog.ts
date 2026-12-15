@@ -38,6 +38,9 @@ export interface Checkpoint {
   baseline: CheckpointAnswer | null;
   review1: CheckpointValue | null;
   review2: CheckpointValue | null;
+  /** 2026-12-15 (migration 0181): the actionable items (baseline actions) completed at progress review 1 / 2; the milestone page only. */
+  review1Done?: string[] | null;
+  review2Done?: string[] | null;
   /** 2026-12-04 (migration 0133): the site assessor's own answer in the ZED SA app, on an onsite review (else null). */
   siteApp?: CheckpointValue | null;
   /** 2026-12-04 (migration 0135): the consultant's answer in the ZED Consultant app at this handholding stage (else null). */

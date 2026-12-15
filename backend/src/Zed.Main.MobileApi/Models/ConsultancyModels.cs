@@ -166,6 +166,9 @@ public sealed class HhCheckpointInfo
     public string? baselineRemarks { get; set; }
     public string? review1Answer { get; set; }
     public string? review2Answer { get; set; }
+    /// <summary>2026-12-15 (migration 0181): the actionable items (baselineActions) completed at progress review 1 / 2; absent until answered.</summary>
+    public List<string>? review1Done { get; set; }
+    public List<string>? review2Done { get; set; }
 }
 
 public sealed class HhCheckpointEvidenceInfo

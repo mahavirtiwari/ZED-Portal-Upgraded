@@ -12,11 +12,15 @@ import {
   checkpointProblem,
   conformanceOf,
   gapPoints,
+  actionItems,
   initialAnswers,
+  initialReviewAnswers,
   parameterState,
   plannedFrom,
+  proposedOf,
   remarkPoints,
   requirementCode,
+  reviewOptions,
   stageOf,
   stageOptions,
   yesRemarks,
@@ -157,8 +161,10 @@ export function BaselineChecklist({ module = 'baselineDiagnostic', stage = 'base
     else nav.push('Requirements', { module, parameterIndex, start: requirementIndex });
   };
   /** A requirement's line under its title: its checkpoints answered (baseline) or its proposed activity's answer (review). */
+  // 2026-12-15 (approved design): a review requirement with checkpoints counts them, as the baseline.
+  const reviewCheckpoints = review && all.some(p => requirementsOf(p).some(q => reviewOptions(q, stage).length > 0));
   const metaOf = (q: RequirementDetails, c: { answered: number; total: number }) =>
-    !review
+    !review || reviewOptions(q, stage).length > 0
       ? t('checklist.checkpointsOf', { Answered: c.answered, Total: c.total })
       : q.isProposedActivityCompleted
         ? t('checklist.proposedAnswer', { Answer: answerLabel(t, q.isProposedActivityCompleted) })
@@ -185,7 +191,7 @@ export function BaselineChecklist({ module = 'baselineDiagnostic', stage = 'base
                 {t('checklist.requirementsOf', { Done: decided, Total: states.length })}
               </Text>
               <Text style={styles.cpLine} testID="checklist-checkpoints">
-                {review ? t('checklist.reviewAnswered', { Answered: cps.answered, Total: cps.total }) : t('checklist.checkpoints', { Answered: cps.answered, Total: cps.total })}
+                {review && !reviewCheckpoints ? t('checklist.reviewAnswered', { Answered: cps.answered, Total: cps.total }) : t('checklist.checkpoints', { Answered: cps.answered, Total: cps.total })}
               </Text>
             </View>
           </View>
@@ -713,13 +719,15 @@ export function CheckpointFlowScreen() {
 const ANSWER_CHIP: Record<string, { bg: string; fg: string }> = { [YES]: CHIP.conforms, [PARTIAL]: CHIP.inProgress, [NO]: CHIP.gap };
 
 /**
- * 2026-12-14 (the user: "In consultants mobile app. In milestone 2 and 3, there are two types of confirmers. Keep only each
- * proposed activity completed section. The above yes partial no is not required."): a progress review requirement on one
- * screen. Its checkpoints for reference (with the answers given before), the earlier sections to view, the evidence photos (at
- * least one for Yes / Partial), the remarks as points (required) and "Is proposed activity completed"; the result follows that
- * answer (Yes conforms, Partial / No a gap). "Submit requirement" keeps it in the same fields as the progress review's page
- * (isProposedActivityCompleted, comments, capturedEvidences; no checkpoint answers) and returns to the checklist; Back keeps the
- * entries on the phone.
+ * 2026-12-14 (the user): a progress review requirement on one screen, with the earlier sections to view and the remarks as points.
+ * 2026-12-15 (the user, approved design: "save the highlighted section just below the checkpoint text ... the actionable items ...
+ * the linked evidences ... In case of yes, consultant have to capture the same. In case of no or partial, it will be optional"):
+ * each checkpoint not confirmed Yes before (reviewOptions) answers "Is proposed activity completed?" just below its text, marks
+ * each actionable item (the actions the baseline ticked for it) Completed or Pending, and captures its linked evidences (else up
+ * to five free photos). Yes needs every item Completed and every linked evidence captured; Partial / No: photos optional. The
+ * requirement's answer follows (all Yes = Yes, all No = No, else Partial). "Submit requirement" keeps the checkpoint answers (the
+ * completed items as their actions), the requirement's answer, remarks and photos and returns to the checklist; Back keeps the
+ * entries on the phone. A requirement without checkpoints keeps the one "Is proposed activity completed" card.
  */
 export function ReviewRequirementScreen() {
   const app = useSa();
@@ -736,9 +744,16 @@ export function ReviewRequirementScreen() {
   const question = parameter?.requirements?.[params.requirementIndex] ?? null;
   const draftKey = parameter && question ? baselineDraftKey(parameter, params.parameterIndex, question, params.requirementIndex) : null;
   const [draft] = useState(() => (data && draftKey ? data.drafts?.[draftKey] : undefined));
+  const options = useMemo(() => (question && stage ? reviewOptions(question, stage) : []), [question, stage]);
+  const [answers, setAnswers] = useState<CheckpointAnswer[]>(() => {
+    if (!question || !stage) return [];
+    const start = initialReviewAnswers(question, stage);
+    const kept = draft?.answers;
+    return kept ? start.map(a => kept.find(k => k.id === a.id) ?? a) : start;
+  });
   const [proposed, setProposed] = useState<string | null>(draft?.proposed !== undefined ? draft.proposed : (question?.isProposedActivityCompleted ?? null));
   const remarks = useBulletComment(REMARKS_MAX, draft?.remarks ?? question?.comments ?? '');
-  const [errors, setErrors] = useState<StepErrors>({});
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const present = usePresentPhotos(question?.capturedEvidences, app.photos, kept => {
     if (question) question.capturedEvidences = kept;
     app.update();
@@ -752,7 +767,7 @@ export function ReviewRequirementScreen() {
 
   // As the requirement pages (audit M1): the entries are kept half a second after each change, and at once when the screen
   // closes (Back keeps them); the photos are on the requirement already.
-  const pending = useRef<{ proposed: string | null; remarks: string } | null>(null);
+  const pending = useRef<{ proposed: string | null; remarks: string; answers: CheckpointAnswer[] } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstRun = useRef(true);
   const keepDraft = useCallback(() => {
@@ -769,10 +784,10 @@ export function ReviewRequirementScreen() {
       return;
     }
     if (leaving.current) return;
-    pending.current = { proposed, remarks: remarks.comment };
+    pending.current = { proposed, remarks: remarks.comment, answers };
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(keepDraft, 500);
-  }, [proposed, remarks.comment, keepDraft]);
+  }, [proposed, remarks.comment, answers, keepDraft]);
   useEffect(() => () => keepDraft(), [keepDraft]);
 
   useBackHandler(() => {
@@ -789,22 +804,30 @@ export function ReviewRequirementScreen() {
   }
 
   const code = checklistCode(app.details, parameter, question, params.requirementIndex);
-  const checkpoints = checkpointOptions(question);
-  const photoNeeded = proposed === YES || proposed === PARTIAL;
+  const perCheckpoint = options.length > 0;
+  const clearError = (...keys: string[]) => setErrors(e => ({ ...e, ...Object.fromEntries(keys.map(k => [k, undefined])) }));
+  const update = (k: number, change: (a: CheckpointAnswer) => CheckpointAnswer) => setAnswers(list => list.map((a, i) => (i === k ? change(a) : a)));
+  const ownPhotos = (k: number, list: CheckpointAnswer[] = answers) => photos.filter(p => (list[k]?.photoIds ?? []).includes(p.photoId));
+  const owned = new Set(answers.flatMap(a => a.photoIds ?? []));
+  /** Photos of the requirement no checkpoint holds (taken before 2026-12-15, or a requirement without checkpoints). */
+  const loose = photos.filter(p => !owned.has(p.photoId));
 
   const setPhotoList = (list: ConsultantPhoto[]) => {
     setPhotos(list);
     question.capturedEvidences = list;
     app.update();
   };
-  const capture = async () => {
+  /** A photo for checkpoint k (null: the requirement's own photos), named for a linked evidence or free; the camera. */
+  const capture = async (k: number | null, label: string | null) => {
     if (busy.current) return;
     busy.current = true;
     try {
       const taken = await capturer.capture('camera');
       if (!taken) return;
-      setPhotoList([...photos, taken]);
-      setErrors(e => ({ ...e, evidence: undefined }));
+      const photo: ConsultantPhoto = label != null ? { ...taken, name: label } : taken;
+      setPhotoList([...photos, photo]);
+      if (k != null) update(k, a => ({ ...a, photoIds: [...(a.photoIds ?? []), photo.photoId] }));
+      clearError(k != null ? `${k}.evidence` : 'evidence');
     } finally {
       busy.current = false;
     }
@@ -819,6 +842,7 @@ export function ReviewRequirementScreen() {
           text: t('common.yes'),
           onPress: () => {
             setPhotoList(photos.filter(p => p.photoId !== photo.photoId));
+            setAnswers(list => list.map(a => (a.photoIds?.includes(photo.photoId) ? { ...a, photoIds: a.photoIds.filter(id => id !== photo.photoId) } : a)));
             void removePhoto(app.photos, photo);
           },
         },
@@ -826,16 +850,55 @@ export function ReviewRequirementScreen() {
       true,
     );
 
+  const pick = (k: number, value: string) => {
+    update(k, a => ({ ...a, answer: value }));
+    clearError(`${k}.answer`, `${k}.items`, `${k}.evidence`);
+  };
+  /** An actionable item marked Completed (done) or Pending. */
+  const mark = (k: number, item: string, done: boolean) => {
+    update(k, a => ({
+      ...a,
+      actions: done ? [...a.actions.filter(x => x !== item), item] : a.actions.filter(x => x !== item),
+      pending: done ? (a.pending ?? []).filter(x => x !== item) : [...(a.pending ?? []).filter(x => x !== item), item],
+    }));
+    clearError(`${k}.items`);
+  };
+
+  /** The problems of checkpoint k: its answer, every item marked (all Completed for Yes), Yes: its evidence. */
+  const problemsOf = (k: number, list: CheckpointAnswer[]): Record<string, string> => {
+    const a = list[k]!;
+    const c = options[k]!.checkpoint!;
+    const out: Record<string, string> = {};
+    if (!a.answer) out[`${k}.answer`] = t('cpflow.error.answer');
+    const items = actionItems(c);
+    if (items.some(i => !a.actions.includes(i) && !(a.pending ?? []).includes(i))) out[`${k}.items`] = t('cpflow.error.items');
+    else if (a.answer === YES && items.some(i => !a.actions.includes(i))) out[`${k}.items`] = t('cpflow.error.itemsYes');
+    if (a.answer === YES) {
+      const own = ownPhotos(k, list);
+      const listed = c.evidences ?? [];
+      if (listed.length > 0) {
+        const missing = listed.map((e, i) => evidenceLabel(t, e, i)).find(label => !own.some(p => p.name === label));
+        if (missing) out[`${k}.evidence`] = t('cpflow.error.evidence', { Evidence: missing });
+      } else if (own.length === 0) out[`${k}.evidence`] = t('cpflow.error.photo');
+    }
+    return out;
+  };
+
   const submitRequirement = async () => {
     if (leaving.current || present == null) return;
     const comment = remarks.final();
     if (comment == null) return;
-    const problems: StepErrors = {};
-    if (!proposed) problems.proposed = t('cpflow.error.proposed');
-    else if (proposed !== NO && photos.length === 0) problems.evidence = t('cpflow.error.proposedPhoto');
+    let problems: Record<string, string> = {};
+    if (perCheckpoint) {
+      answers.forEach((_, k) => (problems = { ...problems, ...problemsOf(k, answers) }));
+    } else if (!proposed) problems.proposed = t('cpflow.error.proposed');
+    else if (proposed === YES && photos.length === 0) problems.evidence = t('cpflow.error.proposedPhoto');
     if (remarkPoints(comment).length === 0) problems.remarks = t('cpflow.error.remarks');
     setErrors(problems);
-    if (Object.keys(problems).length > 0) return;
+    if (Object.keys(problems).length > 0) {
+      ui.toast(Object.values(problems)[0]!);
+      return;
+    }
     leaving.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -845,11 +908,11 @@ export function ReviewRequirementScreen() {
       delete rest[draftKey!];
       data.drafts = rest;
     }
-    // The same fields as the progress review's page: its answer (sent as the conformance), remarks and photos.
-    question.isProposedActivityCompleted = proposed;
+    // The checkpoint answers (the completed items as their actions), the requirement's answer from them, remarks and photos.
+    question.checkpointAnswers = perCheckpoint ? answers.map(a => ({ ...a, remarks: null })) : null;
+    question.isProposedActivityCompleted = perCheckpoint ? proposedOf(answers) : proposed;
     question.comments = comment;
     question.capturedEvidences = photos;
-    question.checkpointAnswers = null;
     question.reviewNeeded = false;
     onRequirementUpdated(parameter, 'progressReview');
     await app.update();
@@ -865,6 +928,30 @@ export function ReviewRequirementScreen() {
         </Text>
       </View>
     ) : null;
+
+  /** Yes / Partial / No buttons. */
+  const answerButtons = (value: string | null, onPick: (v: string) => void, testID: string) => (
+    <View style={styles.answers}>
+      {[YES, PARTIAL, NO].map(v => {
+        const on = value === v;
+        return (
+          <Pressable
+            key={v}
+            style={[styles.answer, on && { backgroundColor: ANSWER_FILL[v], borderColor: ANSWER_FILL[v] }]}
+            onPress={() => onPick(v)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            testID={`${testID}-${v.toLowerCase()}`}
+          >
+            <Text style={[styles.answerText, on && { color: C.tInverse }]}>{t(ANSWER_LABEL[v]!)}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+
+  const yesCount = answers.filter(a => a.answer === YES).length;
+  const pendingCount = answers.reduce((n, a, k) => n + actionItems(options[k]!.checkpoint!).filter(i => !a.actions.includes(i)).length, 0);
 
   return (
     <Page testID="review-requirement">
@@ -898,49 +985,146 @@ export function ReviewRequirementScreen() {
           </View>
         </Card>
 
-        {/* The checkpoints for reference: answered at the baseline only (and per checkpoint at review 1 before 2026-12-14). */}
-        {checkpoints.length > 0 ? (
-          <Card style={styles.proposedCard} testID="rv-checkpoints">
-            <Text style={styles.caps}>{t('cpflow.reviewCheckpoints', { Count: checkpoints.length })}</Text>
-            {checkpoints.map((o, i) => (
-              <View key={`${o.checkpoint!.id}-${i}`} style={[styles.rvCheckpoint, i > 0 && styles.evBlockDivider]} testID={`rv-checkpoint-${i}`}>
-                <Text style={styles.rvNumber}>{`${i + 1}.`}</Text>
+        {perCheckpoint ? <Text style={[styles.caps, styles.rvCount]}>{t('cpflow.reviewCheckpoints', { Count: options.length })}</Text> : null}
+        {options.map((o, k) => {
+          const c = o.checkpoint!;
+          const a = answers[k]!;
+          const items = actionItems(c);
+          const listed = c.evidences ?? [];
+          const own = ownPhotos(k);
+          const failed = errors[`${k}.answer`] || errors[`${k}.items`] || errors[`${k}.evidence`];
+          return (
+            <Card key={`${c.id}-${k}`} style={[styles.proposedCard, failed ? styles.cardError : null]} testID={`rv-checkpoint-${k}`}>
+              <View style={styles.rvCheckpoint}>
+                <Text style={styles.rvNumber}>{`${k + 1}.`}</Text>
                 <View style={styles.flex}>
-                  <Text style={styles.rvText} testID={`rv-checkpoint-${i}-text`}>
+                  <Text style={styles.rvText} testID={`rv-checkpoint-${k}-text`}>
                     {o.label ?? ''}
                   </Text>
                   <View style={styles.rvChips}>
-                    {earlierChip('cpflow.baselineAnswer', o.checkpoint!.baselineAnswer, `rv-checkpoint-${i}-baseline`)}
-                    {stage === 'review2' ? earlierChip('cpflow.review1Answer', o.checkpoint!.review1Answer, `rv-checkpoint-${i}-review1`) : null}
+                    {earlierChip('cpflow.baselineAnswer', c.baselineAnswer, `rv-checkpoint-${k}-baseline`)}
+                    {stage === 'review2' ? earlierChip('cpflow.review1Answer', c.review1Answer, `rv-checkpoint-${k}-review1`) : null}
                   </View>
                 </View>
               </View>
-            ))}
-          </Card>
-        ) : null}
+
+              <View style={styles.rvQuestion} testID={`rv-checkpoint-${k}-proposed`}>
+                <Text style={styles.caps}>
+                  {t('cpflow.proposed')}
+                  <Text style={styles.star}> *</Text>
+                </Text>
+                {answerButtons(a.answer, v => pick(k, v), `rv-checkpoint-${k}-answer`)}
+                {errors[`${k}.answer`] ? <Text style={styles.error}>{errors[`${k}.answer`]}</Text> : null}
+              </View>
+
+              <View style={styles.section} testID={`rv-checkpoint-${k}-items`}>
+                <Text style={styles.caps}>
+                  {t('cpflow.items')}
+                  {items.length > 0 ? <Text style={styles.star}> *</Text> : null}
+                </Text>
+                {items.length === 0 ? <Text style={styles.sectionNote}>{t('cpflow.noItems')}</Text> : null}
+                {items.map((item, i) => {
+                  const done = a.actions.includes(item);
+                  const left = (a.pending ?? []).includes(item);
+                  return (
+                    <View key={`${i}-${item}`} style={[styles.itemRow, i > 0 && styles.evBlockDivider]} testID={`rv-checkpoint-${k}-item-${i}`}>
+                      <Text style={styles.itemText}>{item}</Text>
+                      <View style={styles.itemToggle}>
+                        <Pressable
+                          style={[styles.itemOpt, done && styles.itemDone]}
+                          onPress={() => mark(k, item, true)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: done }}
+                          testID={`rv-checkpoint-${k}-item-${i}-done`}
+                        >
+                          <Text style={[styles.itemOptText, done && { color: C.tInverse }]}>{t('cpflow.itemDone')}</Text>
+                        </Pressable>
+                        <Pressable
+                          style={[styles.itemOpt, left && styles.itemPending]}
+                          onPress={() => mark(k, item, false)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: left }}
+                          testID={`rv-checkpoint-${k}-item-${i}-pending`}
+                        >
+                          <Text style={[styles.itemOptText, left && { color: C.tInverse }]}>{t('cpflow.itemPending')}</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                })}
+                {errors[`${k}.items`] ? <Text style={styles.error}>{errors[`${k}.items`]}</Text> : null}
+              </View>
+
+              <View style={styles.section} testID={`rv-checkpoint-${k}-evidence`}>
+                <View style={styles.sectionHead}>
+                  <Text style={styles.caps}>
+                    {listed.length > 0 ? t('cpflow.linkedEvidences') : t('cpflow.evidence')}
+                    {a.answer === YES ? <Text style={styles.star}> *</Text> : null}
+                  </Text>
+                  <Text style={styles.sectionNote}>{a.answer === YES ? t('cpflow.evidenceRequired') : t('cpflow.evidenceReview')}</Text>
+                </View>
+                {listed.length > 0 ? (
+                  listed.map((e, i) => {
+                    const label = evidenceLabel(t, e, i);
+                    const mine = own.filter(p => p.name === label);
+                    return (
+                      <View key={`${i}-${label}`} style={[styles.evBlock, i > 0 && styles.evBlockDivider]} testID={`rv-checkpoint-${k}-ev-${i}`}>
+                        <View style={styles.evRow}>
+                          <Text style={styles.evName}>{label}</Text>
+                          {mine.length < LISTED_PHOTOS_MAX ? (
+                            <CaptureButton label={t('cpflow.capture')} onPress={() => capture(k, label)} testID={`rv-checkpoint-${k}-ev-${i}-capture`} />
+                          ) : null}
+                        </View>
+                        <PhotoStrip photos={mine} max={LISTED_PHOTOS_MAX} onRemove={remove} testID={`rv-checkpoint-${k}-ev-${i}`} />
+                      </View>
+                    );
+                  })
+                ) : (
+                  <View style={styles.evBlock} testID={`rv-checkpoint-${k}-ev-free`}>
+                    <View style={styles.evRow}>
+                      <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: own.length, Max: FREE_PHOTOS_MAX })}</Text>
+                      {own.length < FREE_PHOTOS_MAX ? (
+                        <CaptureButton label={t('cpflow.capture')} onPress={() => capture(k, null)} testID={`rv-checkpoint-${k}-ev-free-capture`} />
+                      ) : null}
+                    </View>
+                    <PhotoStrip photos={own} max={FREE_PHOTOS_MAX} onRemove={remove} testID={`rv-checkpoint-${k}-ev-free`} />
+                  </View>
+                )}
+                {errors[`${k}.evidence`] ? <Text style={styles.error}>{errors[`${k}.evidence`]}</Text> : null}
+              </View>
+            </Card>
+          );
+        })}
 
         <Card style={[styles.proposedCard, errors.evidence || errors.remarks ? styles.cardError : null]} testID="rv-card">
-          <View testID="cp-evidence">
-            <View style={styles.sectionHead}>
-              <Text style={styles.caps}>
-                {t('cpflow.evidence')}
-                {photoNeeded ? <Text style={styles.star}> *</Text> : null}
-              </Text>
-              <Text style={styles.sectionNote} testID="cp-evidence-note">
-                {t('cpflow.evidenceReview')}
-              </Text>
-            </View>
-            <View style={styles.evBlock} testID="cp-ev-free">
-              <View style={styles.evRow}>
-                <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: photos.length, Max: FREE_PHOTOS_MAX })}</Text>
-                {photos.length < FREE_PHOTOS_MAX ? <CaptureButton label={t('cpflow.capture')} onPress={capture} testID="cp-ev-free-capture" /> : null}
+          {/* A requirement without checkpoints: its photos here; with checkpoints, only photos no checkpoint holds (to remove). */}
+          {!perCheckpoint || loose.length > 0 ? (
+            <View testID="cp-evidence">
+              <View style={styles.sectionHead}>
+                <Text style={styles.caps}>
+                  {perCheckpoint ? t('cpflow.otherPhotos') : t('cpflow.evidence')}
+                  {!perCheckpoint && proposed === YES ? <Text style={styles.star}> *</Text> : null}
+                </Text>
+                {!perCheckpoint ? (
+                  <Text style={styles.sectionNote} testID="cp-evidence-note">
+                    {t('cpflow.evidenceReview')}
+                  </Text>
+                ) : null}
               </View>
-              <PhotoStrip photos={photos} max={FREE_PHOTOS_MAX} onRemove={remove} testID="cp-ev-free" />
+              <View style={styles.evBlock} testID="cp-ev-free">
+                {!perCheckpoint ? (
+                  <View style={styles.evRow}>
+                    <Text style={styles.evName}>{t('cpflow.freeEvidence', { Count: photos.length, Max: FREE_PHOTOS_MAX })}</Text>
+                    {photos.length < FREE_PHOTOS_MAX ? <CaptureButton label={t('cpflow.capture')} onPress={() => capture(null, null)} testID="cp-ev-free-capture" /> : null}
+                  </View>
+                ) : null}
+                <PhotoStrip photos={perCheckpoint ? loose : photos} max={perCheckpoint ? loose.length : FREE_PHOTOS_MAX} onRemove={remove} testID="cp-ev-free" />
+              </View>
+              {errors.evidence ? <Text style={styles.error}>{errors.evidence}</Text> : null}
             </View>
-            {errors.evidence ? <Text style={styles.error}>{errors.evidence}</Text> : null}
-          </View>
+          ) : null}
 
-          <View style={styles.section} testID="cp-remarks">
+          <View style={!perCheckpoint || loose.length > 0 ? styles.section : null} testID="cp-remarks">
             <View style={styles.sectionHead}>
               <Text style={styles.caps} testID="cp-remarks-heading">
                 {t('cpflow.remarks')}
@@ -954,7 +1138,7 @@ export function ReviewRequirementScreen() {
                   ...remarks,
                   add: () => {
                     remarks.add();
-                    setErrors(e => ({ ...e, remarks: undefined }));
+                    clearError('remarks');
                   },
                 }}
                 placeholder={t('cpflow.remarksPlaceholder')}
@@ -965,38 +1149,28 @@ export function ReviewRequirementScreen() {
           </View>
         </Card>
 
-        <Card style={[styles.proposedCard, errors.proposed ? styles.cardError : null]} testID="cp-proposed">
-          <Text style={styles.caps}>
-            {t('cpflow.proposed')}
-            <Text style={styles.star}> *</Text>
-          </Text>
-          <View style={styles.answers}>
-            {[YES, PARTIAL, NO].map(v => {
-              const on = proposed === v;
-              return (
-                <Pressable
-                  key={v}
-                  style={[styles.answer, on && { backgroundColor: ANSWER_FILL[v], borderColor: ANSWER_FILL[v] }]}
-                  onPress={() => {
-                    setProposed(v);
-                    setErrors(e => ({ ...e, proposed: undefined, evidence: undefined }));
-                  }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  testID={`cp-proposed-${v.toLowerCase()}`}
-                >
-                  <Text style={[styles.answerText, on && { color: C.tInverse }]}>{t(ANSWER_LABEL[v]!)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={styles.sectionNote}>{t('cpflow.proposedNote')}</Text>
-          {errors.proposed ? <Text style={styles.error}>{errors.proposed}</Text> : null}
-        </Card>
+        {!perCheckpoint ? (
+          <Card style={[styles.proposedCard, errors.proposed ? styles.cardError : null]} testID="cp-proposed">
+            <Text style={styles.caps}>
+              {t('cpflow.proposed')}
+              <Text style={styles.star}> *</Text>
+            </Text>
+            {answerButtons(proposed, v => {
+              setProposed(v);
+              clearError('proposed', 'evidence');
+            }, 'cp-proposed')}
+            <Text style={styles.sectionNote}>{t('cpflow.proposedNote')}</Text>
+            {errors.proposed ? <Text style={styles.error}>{errors.proposed}</Text> : null}
+          </Card>
+        ) : null}
       </ZScroll>
       {/* Clear of the phone's navigation bar. */}
-      {/* 2026-12-14 (the product owner): no requirement result summary above the buttons. */}
       <View style={[styles.footer, { paddingBottom: 14 + bottomInset }]}>
+        {perCheckpoint ? (
+          <Text style={styles.rvSummary} testID="rv-summary">
+            {t('cpflow.reviewSummary', { Yes: yesCount, Total: options.length, Pending: pendingCount })}
+          </Text>
+        ) : null}
         <View style={styles.footerButtons}>
           <ZButton title={t('common.back')} variant="outline" onPress={() => nav.pop()} style={styles.flex} testID="cp-back" />
           <ZButton title={t('cpflow.submitRequirement')} onPress={submitRequirement} style={[styles.flex, styles.submitRequirement]} testID="cp-submit" />
@@ -1109,4 +1283,15 @@ const styles = StyleSheet.create({
   rvNumber: { fontSize: 14, fontWeight: '800', color: C.primaryDark, lineHeight: 20 },
   rvText: { fontSize: 14, fontWeight: '600', color: C.tPrimary, lineHeight: 20 },
   rvChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  // 2026-12-15 (approved design): each checkpoint's answer, actionable items and linked evidences.
+  rvCount: { marginTop: 14 },
+  rvQuestion: { marginTop: 6 },
+  itemRow: { paddingVertical: 10, gap: 8 },
+  itemText: { fontSize: 13, fontWeight: '600', color: C.tPrimary, lineHeight: 19 },
+  itemToggle: { flexDirection: 'row', gap: 8 },
+  itemOpt: { flex: 1, minHeight: 36, borderRadius: 9, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  itemDone: { backgroundColor: C.success, borderColor: C.success },
+  itemPending: { backgroundColor: C.warning, borderColor: C.warning },
+  itemOptText: { fontSize: 13, fontWeight: '700', color: C.tPrimary },
+  rvSummary: { fontSize: 12, fontWeight: '600', color: C.tSecondary, marginBottom: 8 },
 });

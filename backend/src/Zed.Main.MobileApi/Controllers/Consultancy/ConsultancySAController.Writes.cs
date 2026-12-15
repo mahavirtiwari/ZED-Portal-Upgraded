@@ -682,11 +682,13 @@ public sealed partial class ConsultancySAController
     /// <summary>
     /// 2026-11-16 (approved): the checkpoint answers of the baseline (milestone 1), checked and saved as on the milestone page
     /// (<see cref="HandholdingCheckpoints"/>; a baseline Partial / No adds its ticked actions to the action plan). Saved before the
-    /// parameter, so a refused answer changes nothing; null when saved (or nothing to save). Since 2026-12-14 the progress reviews
-    /// (2, 3) answer per requirement only (<see cref="SubmitProgressReview"/>).
+    /// parameter, so a refused answer changes nothing; null when saved (or nothing to save). 2026-12-15: the progress reviews (2, 3)
+    /// too (<see cref="SubmitProgressReview"/>), the actions being the actionable items completed.
     /// </summary>
     private async Task<string?> SaveCheckpointsAsync(SubmitParameterRequest request, IReadOnlyList<RequirementDetails> requirements, CancellationToken ct)
     {
+        // An answer without a checkpoint id (an older app's shape) names nothing and is not kept.
+        foreach (var r in requirements) r.checkpointAnswers = r.checkpointAnswers?.Where(a => a.id > 0).ToList();
         var answered = requirements.Where(r => r.checkpointAnswers is { Count: > 0 }).ToList();
         if (answered.Count == 0) return null;
         var milestone = await CurrentMilestoneAsync(request.zedId!, request.certificationType!, ct) ?? 0;
@@ -758,16 +760,17 @@ public sealed partial class ConsultancySAController
 
     /// <summary>
     /// Conformance carries isProposedActivityCompleted; no bullets; photos from capturedEvidences.
-    /// 2026-12-14 (the user: "In milestone 2 and 3 ... Keep only each proposed activity completed section. The above yes partial no
-    /// is not required."): the requirement's answer only (<see cref="HandholdingCheckpoints.AnswersCheckpoints"/>); checkpoint answers
-    /// an older app still sends are not kept. Each requirement needs Yes, Partial or No, and a Yes / Partial a photo with it.
+    /// 2026-12-15 (the user, approved design): each checkpoint is answered again ("Is proposed activity completed", with its
+    /// actionable items Completed / Pending; <see cref="CheckpointAnswers.Check"/>) and saved before the parameter, as the baseline;
+    /// the requirement's answer follows them in the app (all Yes = Yes, all No = No, else Partial). A Yes needs a photo with it.
+    /// An older app (2026-12-14 to 15) sends the requirement's answer only, which is still taken.
     /// </summary>
     [HttpPost]
     [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitProgressReview(SubmitParameterRequest request, CancellationToken ct) =>
         Guarded(nameof(SubmitProgressReview), () => SaveParameterAsync(nameof(SubmitProgressReview), request, "ProgressReview",
             r => (r.code, CheckpointAnswers.Normalise(r.isProposedActivityCompleted) ?? r.isProposedActivityCompleted), _ => null, r => r.capturedEvidences, ct,
-            validate: ProgressReviewProblem));
+            checkpoints: true, validate: ProgressReviewProblem));
 
     /// <summary>The first requirement of a progress review that may not be saved (<see cref="HandholdingCheckpoints.ProposedActivityProblem"/>), else null.</summary>
     public static string? ProgressReviewProblem(IReadOnlyList<RequirementDetails> requirements) => requirements
@@ -835,8 +838,6 @@ public sealed partial class ConsultancySAController
             log.LogWarning("Consultancy SA/{Action}: {Problem} ({ZedId} {Level}, parameter {Code}); refused", action, invalid, request.zedId, request.certificationType, parameter.parameterCode);
             return Fail(invalid);
         }
-        if (type == "ProgressReview" && requirements.Any(r => r.checkpointAnswers is { Count: > 0 }))
-            log.LogInformation("Consultancy SA/{Action}: checkpoint answers of {ZedId} {Level} not kept (an older app; answered per requirement)", action, request.zedId, request.certificationType);
         if (prepare is not null) await prepare(request, requirements, ct);
         if (checkpoints && await SaveCheckpointsAsync(request, requirements, ct) is { } problem) return Fail(problem);
 

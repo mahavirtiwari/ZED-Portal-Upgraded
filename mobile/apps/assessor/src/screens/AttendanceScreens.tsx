@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   fileUri,
   findCurrentLocation,
@@ -476,6 +476,9 @@ export function AttendanceScreen() {
             sub={popup === 'LOGOUT' ? t('punch.out.hint') : t('punch.in.hint')}
             onClose={closePopup}
           />
+          {/* 2026-12-15 (the user: "Full screen is not visible. Check the bottom button"): with the head-turned selfie the popup is
+              taller than the phone; the middle scrolls, the title and the buttons stay in view. */}
+          <ScrollView style={styles.punchScroll} keyboardShouldPersistTaps="handled" testID="punch-scroll">
           <TimePlaceCard time={nowText(openedAt)} place={placeText(t, geoText(selfie.selfie?.latitude, selfie.selfie?.longitude), location)} />
           <PunchSelfie uri={selfieUri(selfie.selfie)} onPress={selfie.take} testID="punch-selfie" />
           {selfie.selfie ? <TurnedSelfie taken={!!selfie.turned} onPress={() => void selfie.takeTurned()} /> : null}
@@ -490,6 +493,7 @@ export function AttendanceScreen() {
             </View>
           ) : null}
           <Text style={[z.muted, styles.faceNote]} testID="punch-face-note">{t('punch.faceNote')}</Text>
+          </ScrollView>
           <View style={styles.sheetButtons}>
             <ZButton title={t('common.cancel')} variant="ghost" onPress={closePopup} style={styles.cancel} testID="punch-cancel" />
             <SubmitButton
@@ -772,7 +776,8 @@ const styles = StyleSheet.create({
   punchHead: { paddingHorizontal: 8, paddingBottom: 14, marginBottom: 14, borderBottomColor: C.divider, borderBottomWidth: 1 },
   caps: { fontSize: 11, fontWeight: '600', color: C.tMuted, letterSpacing: 0.5 },
   close: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },
-  sheetButtons: { flexDirection: 'row', marginTop: 24 },
+  sheetButtons: { flexDirection: 'row', marginTop: 16 },
+  punchScroll: { flexGrow: 0, flexShrink: 1 },
   faceRetake: { marginTop: 12 },
   turnBox: { marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.border, alignItems: 'center' },
   turnState: { marginLeft: 4, fontSize: 13, fontWeight: '700', color: C.primaryText },

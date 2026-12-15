@@ -3,7 +3,8 @@
  * HandholdingCheckpoints / CheckpointAnswers, which checks the same rules again). The baseline (milestone 1) takes the actions
  * needed for Partial / No (or what is needed, when the Admin listed none), and those actions join the requirement's
  * Handholding Action Plan, where the consultant can add more or delete them. The progress reviews (milestones 2 and 3) answer
- * no checkpoints since 2026-12-14, only each requirement's "Is proposed activity completed" (stageOptions). A Yes on a checkpoint with mandatory evidence needs a photo on the requirement (handholding keeps its
+ * each checkpoint not confirmed before again (2026-12-15, reviewOptions): "Is proposed activity completed", with its actionable
+ * items (the baseline's actions) Completed or Pending. A Yes on a checkpoint with mandatory evidence needs a photo on the requirement (handholding keeps its
  * photos per requirement).
  */
 import { isProgressReviewValid, NO, PARTIAL, SUBMITTED, YES, type BaselineDiagnosticStudyData, type CheckpointAnswer, type CheckpointInfo, type Option, type RequirementDetails } from './models';
@@ -84,8 +85,41 @@ export function dropCarried(data: BaselineDiagnosticStudyData, stage: Checkpoint
   return dropped;
 }
 
+/**
+ * 2026-12-15 (the user, approved design): the checkpoints a progress review answers: those not confirmed Yes before (isCarried),
+ * each with "Is proposed activity completed", its actionable items and its linked evidences. None at the baseline.
+ */
+export function reviewOptions(q: RequirementDetails, stage: CheckpointStage): Option[] {
+  return stage === 'baseline' ? [] : checkpointOptions(q).filter(o => !isCarried(o.checkpoint!, stage));
+}
+
+/** A checkpoint's actionable items at a progress review: the actions the baseline ticked for it (its action plan items). */
+export const actionItems = (c: CheckpointInfo): string[] => (c.baselineActions ?? []).filter(a => !!a?.trim());
+
+/** The progress review answers to start from: those saved in the requirement, else the server's (with the items it has done). */
+export function initialReviewAnswers(q: RequirementDetails, stage: CheckpointStage): CheckpointAnswer[] {
+  return reviewOptions(q, stage).map(o => {
+    const c = o.checkpoint!;
+    const saved = q.checkpointAnswers?.find(a => a.id === c.id);
+    if (saved) return { ...saved, actions: [...saved.actions], pending: saved.pending ? [...saved.pending] : saved.pending };
+    const answer = (stage === 'review1' ? c.review1Answer : c.review2Answer) ?? null;
+    const done = (stage === 'review1' ? c.review1Done : c.review2Done) ?? [];
+    const items = actionItems(c);
+    const actions = items.filter(i => done.some(d => d.trim().toLowerCase() === i.trim().toLowerCase()));
+    return { id: c.id, answer, actions, remarks: null, pending: answer ? items.filter(i => !actions.includes(i)) : [] };
+  });
+}
+
+/** The requirement's "Is proposed activity completed" from its checkpoints: all Yes = Yes, all No = No, else Partial. */
+export function proposedOf(answers: readonly CheckpointAnswer[]): string | null {
+  if (answers.length === 0 || answers.some(a => !a.answer)) return null;
+  if (answers.every(a => a.answer === YES)) return YES;
+  return answers.every(a => a.answer === NO) ? NO : PARTIAL;
+}
+
 /** The answers to start from: those saved in the requirement, else the server's answers of this stage (its checkpoints only). */
 export function initialAnswers(q: RequirementDetails, stage: CheckpointStage): CheckpointAnswer[] {
+  if (stage !== 'baseline') return initialReviewAnswers(q, stage);
   return stageOptions(q, stage).map(o => {
     const c = o.checkpoint!;
     const saved = q.checkpointAnswers?.find(a => a.id === c.id);
@@ -185,7 +219,7 @@ const savedWith = (q: RequirementDetails, answers: readonly CheckpointAnswer[]) 
  */
 export function baselineState(q: RequirementDetails, answers?: CheckpointAnswer[], stage: CheckpointStage = 'baseline'): RequirementState {
   const list = answers ?? initialAnswers(q, stage);
-  if (stageOptions(q, stage).length === 0) {
+  if (answeredOptions(q, stage).length === 0) {
     if (q.reviewNeeded) return 'inProgress';
     if (stage !== 'baseline') {
       if (!q.isProposedActivityCompleted) return 'pending';
@@ -203,10 +237,13 @@ export function baselineState(q: RequirementDetails, answers?: CheckpointAnswer[
 
 /** Checkpoints answered / in all at the stage (a requirement without any counts as one, answered once it has its answer). */
 export function baselineCounts(q: RequirementDetails, answers?: CheckpointAnswer[], stage: CheckpointStage = 'baseline'): { answered: number; total: number } {
-  if (stageOptions(q, stage).length === 0) return { answered: (stage === 'baseline' ? q.conformance : q.isProposedActivityCompleted) ? 1 : 0, total: 1 };
+  if (answeredOptions(q, stage).length === 0) return { answered: (stage === 'baseline' ? q.conformance : q.isProposedActivityCompleted) ? 1 : 0, total: 1 };
   const list = answers ?? initialAnswers(q, stage);
   return { answered: list.filter(a => !!a.answer).length, total: list.length };
 }
+
+/** The checkpoints answered at the stage: the baseline's, or (2026-12-15) a progress review's. */
+const answeredOptions = (q: RequirementDetails, stage: CheckpointStage) => (stage === 'baseline' ? stageOptions(q, stage) : reviewOptions(q, stage));
 
 /** A parameter's colour: every requirement conforms, any gap, some work done, or nothing yet. */
 export function parameterState(states: readonly RequirementState[]): RequirementState {

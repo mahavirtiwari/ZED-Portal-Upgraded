@@ -52,7 +52,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         Assert.Equal(message, e.GetProperty("errorMessage").GetString());
     }
 
-    private static void AssertOk(JsonElement e) => Assert.Equal("1", e.GetProperty("status").GetString());
+    private static void AssertOk(JsonElement e) => Assert.True(e.GetProperty("status").GetString() == "1", e.GetRawText());
 
     private void AssertNotAllotted(JsonElement e, params string[] procs)
     {
@@ -502,18 +502,20 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     [Theory]
     [InlineData(null, true, "Requirement 1.2: please answer whether the proposed activity is completed (Yes, Partial or No).")]
     [InlineData("Maybe", true, "Requirement 1.2: please answer whether the proposed activity is completed (Yes, Partial or No).")]
-    [InlineData("Yes", false, "Requirement 1.2: Yes or Partial needs at least one evidence photo.")]
-    [InlineData("Partial", false, "Requirement 1.2: Yes or Partial needs at least one evidence photo.")]
-    public async Task A_progress_review_needs_the_proposed_activity_answer_and_a_photo_for_yes_or_partial(string? proposed, bool photo, string message)
+    // 2026-12-15 (the user): only a Yes needs a photo; Partial and No may go without.
+    [InlineData("Yes", false, "Requirement 1.2: Yes needs at least one evidence photo.")]
+    public async Task A_progress_review_needs_the_proposed_activity_answer_and_a_photo_for_yes(string? proposed, bool photo, string message)
     {
         AssertFail(await _t.Json("/SA/SubmitProgressReview", Parameter(Lead, ReviewRequirement(proposed, photo))), message);
         Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
     }
 
     [Fact]
-    public async Task A_progress_review_answered_No_needs_no_photo_and_ignores_checkpoint_answers_from_an_older_app()
+    public async Task A_progress_review_answered_No_or_Partial_needs_no_photo_and_ignores_checkpoint_answers_from_an_older_app()
     {
         var older = new[] { new { optionId = 901, answer = "Yes" } };
+        AssertOk(await _t.Json("/SA/SubmitProgressReview", Parameter(Lead, ReviewRequirement("partial", photo: false, older))));
+        Assert.Equal("Partial", AssessorTestHost.Tvp(_t.LastArgs("SP_APP_SA_SAVE_PARAMETER"), "RequirementsList")!.Rows[0]["Conformance"]);
         AssertOk(await _t.Json("/SA/SubmitProgressReview", Parameter(Lead, ReviewRequirement("no", photo: false, older))));
         var args = _t.LastArgs("SP_APP_SA_SAVE_PARAMETER");
         Assert.Equal("No", AssessorTestHost.Tvp(args, "RequirementsList")!.Rows[0]["Conformance"]);

@@ -153,13 +153,25 @@ export type CheckpointInfo = {
   baselineRemarks?: string | null;
   review1Answer?: string | null;
   review2Answer?: string | null;
+  /** 2026-12-15 (migration 0181): the actionable items (baselineActions) marked completed at progress review 1 / 2. */
+  review1Done?: string[] | null;
+  review2Done?: string[] | null;
 };
 
 /**
  * One checkpoint's answer, sent with the baseline and the progress reviews. photoIds (2026-12-04, BDS redesign; kept on the
  * phone, the server skips it): which of the requirement's photos (capturedEvidences) were captured for this checkpoint.
  */
-export type CheckpointAnswer = { id: number; answer: string | null; actions: string[]; remarks: string | null; photoIds?: string[] | null };
+export type CheckpointAnswer = {
+  id: number;
+  answer: string | null;
+  /** The baseline: the actions ticked. 2026-12-15, a progress review: the actionable items marked Completed. */
+  actions: string[];
+  remarks: string | null;
+  photoIds?: string[] | null;
+  /** 2026-12-15, a progress review (kept on the phone): the actionable items marked Pending; an item in neither list is not marked. */
+  pending?: string[] | null;
+};
 
 export type Option = { id: number; code?: string | null; label?: string | null; subOptions?: Option[] | null; checkpoint?: CheckpointInfo | null };
 
@@ -213,8 +225,9 @@ export const isSuggestionForTechnologyInterventionValid = (r: RequirementDetails
 
 export const isHandholdingActionPlanValid = (r: RequirementDetails) => !empty(r.plannedActivities) && !blank(r.estimatedTimeInDays);
 
+/** 2026-12-15 (the user: "In case of yes, consultant have to capture the same. In case of no or partial, it will be optional."). */
 export const isProgressReviewValid = (r: RequirementDetails) =>
-  !blank(r.isProposedActivityCompleted) && (r.isProposedActivityCompleted === NO || !empty(r.capturedEvidences));
+  !blank(r.isProposedActivityCompleted) && (r.isProposedActivityCompleted !== YES || !empty(r.capturedEvidences));
 
 export type AllottedParameters = {
   parameterId?: string | null;

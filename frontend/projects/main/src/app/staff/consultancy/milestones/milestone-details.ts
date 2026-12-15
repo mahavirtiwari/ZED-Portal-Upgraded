@@ -951,6 +951,21 @@ export class MilestoneDetailsPage {
     return carriedRequirement(checkpointsOf(this.data()?.checkpoints, r['Id']), stage, r['IsProposedActivityCompleted']);
   }
 
+  /**
+   * 2026-12-15 (the user, approved design): the checkpoints the consultant app answered at this progress review, with the
+   * actionable items (the baseline's actions for each) Completed or Pending.
+   */
+  protected reviewAnswers(r: Row, stage: 'Review1' | 'Review2'): { no: number; value: string; items: { text: string; done: boolean }[] }[] {
+    return checkpointsOf(this.data()?.checkpoints, r['Id'])
+      .map((c, i) => {
+        const value = stage === 'Review1' ? c.review1 : c.review2;
+        const done = (stage === 'Review1' ? c.review1Done : c.review2Done) ?? [];
+        const items = (c.baseline?.actions ?? []).map((text) => ({ text, done: done.some((d) => d.trim().toLowerCase() === text.trim().toLowerCase()) }));
+        return { no: i + 1, value: value ?? '', items };
+      })
+      .filter((x) => !!x.value);
+  }
+
   /** 2026-12-14 (Parameters design): a checkpoint of a requirement row, by its option. */
   protected checkpointOf(r: Row, o: Row): Checkpoint | undefined {
     return checkpointsOf(this.data()?.checkpoints, r['Id']).find((x) => x.optionCode === text(o, 'OptionCode').trim());

@@ -90,12 +90,20 @@ public sealed class CheckpointAnswersTests
     }
 
     [Fact]
-    public void Progress_reviews_record_the_answer_only()
+    public void Progress_reviews_record_the_answer_and_the_actionable_items_completed()
     {
-        var (decision, problem) = Decide([Point(1, "1")], Answers(new AnswerRequest(1, "No", ["Write it"], null)), Stage.Review1);
+        // 2026-12-15 (approved design): the actionable items are the baseline's actions; those sent are the ones completed.
+        var point = Point(1, "1") with { Baseline = new Answer(No, ["Write it", "Display it"], null) };
+        var (decision, problem) = Decide([point], Answers(new AnswerRequest(1, "Partial", ["write it"], null)), Stage.Review1);
         Assert.Null(problem);
-        Assert.Empty(decision!.Answers[0].Answer.Actions);
-        Assert.Contains("HhReview1 = @Answer0", UpdateSql(Stage.Review1, 0));
+        Assert.Equal(["Write it"], decision!.Answers[0].Answer.Actions);
+        Assert.Contains("please mark the actionable items", Decide([point], Answers(new AnswerRequest(1, "No", ["Something else"], null)), Stage.Review1).Problem);
+        Assert.Contains("Yes needs every actionable item completed", Decide([point], Answers(new AnswerRequest(1, "Yes", ["Write it"], null)), Stage.Review1).Problem);
+        Assert.Null(Decide([point], Answers(new AnswerRequest(1, "Yes", ["Write it", "Display it"], null)), Stage.Review1).Problem);
+        // No item planned: an answer alone.
+        Assert.Null(Decide([Point(2, "2")], Answers(new AnswerRequest(2, "No", null, null)), Stage.Review1).Problem);
+        Assert.Contains("HhReview1 = @Answer0, HhReview1Done = @Actions0", UpdateSql(Stage.Review1, 0));
+        Assert.Contains("HhReview2 = @Answer1, HhReview2Done = @Actions1", UpdateSql(Stage.Review2, 1));
         Assert.Contains("HhAnswer = @Answer2, HhActions = @Actions2", UpdateSql(Stage.Baseline, 2));
         Assert.Contains("SaAnswer", UpdateSql(Stage.Site, 0));
     }
@@ -203,15 +211,15 @@ public sealed class CheckpointAnswersTests
 
         // Review 1: only checkpoints 2 and 3 are asked; an answer sent for checkpoint 1 is ignored; the carried one counts as Yes.
         var list = new[] { baselineYes, baselineNo, review1Yes };
-        Assert.Contains("Checkpoint 3: please choose", Decide(list, Answers(new AnswerRequest(2, "Yes", null, null)), Stage.Review1).Problem);
-        var (decision, problem) = Decide(list, Answers(new AnswerRequest(1, "No", null, null), new AnswerRequest(2, "Yes", null, null), new AnswerRequest(3, "Yes", null, null)), Stage.Review1);
+        Assert.Contains("Checkpoint 3: please choose", Decide(list, Answers(new AnswerRequest(2, "Yes", ["Write it"], null)), Stage.Review1).Problem);
+        var (decision, problem) = Decide(list, Answers(new AnswerRequest(1, "No", null, null), new AnswerRequest(2, "Yes", ["Write it"], null), new AnswerRequest(3, "Yes", null, null)), Stage.Review1);
         Assert.Null(problem);
         Assert.Equal([2L, 3L], decision!.Answers.Select(a => a.Checkpoint.Id));
         Assert.Equal(Yes, decision.Conformance);
         Assert.Equal(No, Decide(list, Answers(new AnswerRequest(2, "Partial", null, null), new AnswerRequest(3, "Yes", null, null)), Stage.Review1).Decision!.Conformance);
 
         // Review 2: checkpoint 3 (Yes at review 1) is done too; only checkpoint 2 is asked.
-        var two = Decide(list, Answers(new AnswerRequest(2, "Yes", null, null)), Stage.Review2);
+        var two = Decide(list, Answers(new AnswerRequest(2, "Yes", ["Write it"], null)), Stage.Review2);
         Assert.Equal([2L], two.Decision!.Answers.Select(a => a.Checkpoint.Id));
         Assert.Equal(Yes, two.Decision.Conformance);
         // Every checkpoint carried: nothing to write, the requirement conforms.
@@ -221,7 +229,7 @@ public sealed class CheckpointAnswersTests
         // The web's checkpoint-by-checkpoint save refuses a carried checkpoint and decides without it.
         Assert.Contains("confirmed Yes at an earlier stage", DecideOne(list, new AnswerRequest(1, "No", null, null), Stage.Review1, null).Problem);
         var stored = new[] { baselineYes, baselineNo with { Review1 = No } };
-        var one = DecideOne(stored, new AnswerRequest(2, "Yes", null, null), Stage.Review1, null);
+        var one = DecideOne(stored, new AnswerRequest(2, "Yes", ["Write it"], null), Stage.Review1, null);
         Assert.Equal(Yes, one.Decision!.Conformance);
     }
     [Fact]

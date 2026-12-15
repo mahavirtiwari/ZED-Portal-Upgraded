@@ -262,6 +262,28 @@ describe('MilestoneDetailsPage', () => {
     expect(el.querySelector('[data-trail-milestone="1"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('M1 No');
   });
 
+  it('shows the checkpoints the app answered at a progress review, with each actionable item Completed or Pending (2026-12-15)', async () => {
+    const checkpoint = { id: 801, requirementId: 11, optionCode: '1', text: 'Policy', actions: ['Write the policy', 'Display it'], evidences: [],
+      desktop: null, site: null, baseline: { value: 'No' as const, actions: ['Write the policy', 'Display it'], remarks: null },
+      review1: 'Partial' as const, review2: null, review1Done: ['write the policy'], review2Done: [] };
+    const options = [{ SectionCode: '1', RequirementCode: '1', OptionCode: '1', OptionName: 'Written quality policy' }];
+    const base = details();
+    await open(details({
+      options, checkpoints: [checkpoint], checkpointStage: null, sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership', NcCount: 2 }],
+      requirements: [{ ...base.requirements[0], IsProposedActivityCompleted: 'Partial' }],
+    }));
+    await tab('Parameters');
+    await expand('Leadership');
+    const review = el.querySelector('section[data-ms-panel="review-2"]')!;
+    const answered = review.querySelector('[data-review-checkpoint]')!;
+    expect(answered.querySelector('b')!.textContent!.trim()).toBe('1.1.1');
+    expect(answered.querySelector('.cpk-chip')!.textContent!.trim()).toBe('Partial');
+    const items = Array.from(answered.querySelectorAll('.mp-rcp-item')).map((i) => i.textContent!.replace(/\s+/g, ' ').trim());
+    expect(items).toEqual(['Completed Write the policy', 'Pending Display it']);
+    // Not answered at review 2 yet: no checkpoint list there.
+    expect(el.querySelector('section[data-ms-panel="review-3"] [data-review-checkpoints]')).toBeNull();
+  });
+
   it("can't raise the ZED Consultant app's Partial or No to Yes (2026-12-04)", async () => {
     const base = { requirementId: 11, actions: ['Write the policy'], evidences: [], desktop: null, site: null, baseline: null, review1: null, review2: null };
     const checkpoints = [{ ...base, id: 801, optionCode: '1', text: 'Policy' }, { ...base, id: 802, optionCode: '2', text: 'Display' }];

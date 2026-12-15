@@ -92,3 +92,6 @@
 /* 2026-12-10 (the user): the checklist confirmations in the Closing Meeting tab, below the meetings. */
 .ms-records { display: block; margin: 14px 0; }
 .ms-records:empty { display: none; }
+/* 2026-12-15: each checkpoint of a progress review with its actionable items. */
+.mp-rcp { margin-bottom: 6px; }
+.mp-rcp-item { margin: 3px 0 0 14px; font-size: 13px; }

@@ -372,13 +372,20 @@ public sealed class MilestoneReviewTests : IDisposable
             var review = await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
                 new { answers = new object[] { new { id = 801, answer = "Partial" }, new { id = 802, answer = "Yes" } } });
             Assert.Equal(HttpStatusCode.Forbidden, review.StatusCode);
-            Assert.Contains("Is proposed activity completed", await review.Content.ReadAsStringAsync());
+            // 2026-12-15: they are answered in the ZED Consultant app (with their actionable items), not on the page.
+            Assert.Contains("answered in the ZED Consultant app", await review.Content.ReadAsStringAsync());
         }
         Assert.DoesNotContain(_host.Sql.Calls.Skip(calls), c => c.Name.Contains("UPDATE dbo.MsmeOptions", StringComparison.Ordinal));
         var direct = await HandholdingCheckpoints.SaveAsync(_host.Sql, Zed, "Silver", 2, 11,
             new CheckpointAnswers.SaveRequest([new(801, "Yes", null, null), new(802, "Yes", null, null)], null), Lead,
-            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None, photoInRequest: true);
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None, photoInRequest: true, fromWeb: true);
         Assert.Equal(HandholdingCheckpoints.ReviewAnswersRequirement, direct.Problem);
+        // 2026-12-15 (approved design): the app's save (not from the web) answers them, with the completed items.
+        var app = await HandholdingCheckpoints.SaveAsync(_host.Sql, Zed, "Silver", 2, 11,
+            new CheckpointAnswers.SaveRequest([new(801, "Partial", null, null), new(802, "No", null, null)], null), Lead,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None, photoInRequest: true);
+        Assert.Null(app.Problem);
+        Assert.Contains(_host.Sql.Calls.Skip(calls), c => c.Name.Contains(CheckpointAnswers.UpdateSql(CheckpointAnswers.Stage.Review1, 0), StringComparison.Ordinal));
         _milestone = 4;
         calls = _host.Sql.Calls.Count;
         Assert.NotEqual(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints",

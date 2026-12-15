@@ -144,8 +144,11 @@ describe('milestone sections (AllottedParameters.onRequirementUpdated, the valid
     onRequirementUpdated(param, 'technologyIntervention');
     expect(param.status).toBe(IN_PROGRESS);
     const r = param.requirements![0]!;
-    r.isProposedActivityCompleted = 'Partial';
+    // 2026-12-15 (the user): only Yes needs a photo.
+    r.isProposedActivityCompleted = 'Yes';
     expect(isProgressReviewValid(r)).toBe(false);
+    r.isProposedActivityCompleted = 'Partial';
+    expect(isProgressReviewValid(r)).toBe(true);
     r.isProposedActivityCompleted = 'No';
     expect(isProgressReviewValid(r)).toBe(true);
   });

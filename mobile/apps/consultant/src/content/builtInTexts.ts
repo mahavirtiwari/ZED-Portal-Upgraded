@@ -798,11 +798,11 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Progress review checkpoint: heading of the requirement's proposed activity answer (last checkpoint) (Consultancy)
   "app.consultant.cpflow.proposed": "IS PROPOSED ACTIVITY COMPLETED?",
   // Progress review checkpoint: note under the proposed activity answer (Consultancy)
-  "app.consultant.cpflow.proposedNote": "Yes or Partial needs at least one evidence photo in this requirement.",
+  "app.consultant.cpflow.proposedNote": "Yes needs at least one evidence photo in this requirement.",
   // Progress review checkpoint: error, proposed activity not answered (Consultancy)
   "app.consultant.cpflow.error.proposed": "Please answer whether the proposed activity is completed.",
   // Progress review checkpoint: error, no photo for a completed or partly completed activity (Consultancy)
-  "app.consultant.cpflow.error.proposedPhoto": "Please add at least one evidence photo (needed when the activity is completed or partly completed).",
+  "app.consultant.cpflow.error.proposedPhoto": "Please add at least one evidence photo (needed when the activity is completed).",
   // Progress review checklist: requirements answered (summary) (Consultancy)
   "app.consultant.checklist.reviewAnswered": "Proposed activity answered: {{Answered}} of {{Total}}",
   // Progress review checklist: note above the parameters (Consultancy)
@@ -815,12 +815,21 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.cpflow.reviewSubtitle": "Progress Review {{Number}}",
   // Progress review requirement: heading of its checkpoints (for reference) (Consultancy)
   "app.consultant.cpflow.reviewCheckpoints": "CHECKPOINTS ({{Count}})",
+  "app.consultant.cpflow.items": "ACTIONABLE ITEMS (ACTION PLAN)",
+  "app.consultant.cpflow.itemDone": "Completed",
+  "app.consultant.cpflow.itemPending": "Pending",
+  "app.consultant.cpflow.noItems": "No actionable item was planned for this checkpoint.",
+  "app.consultant.cpflow.linkedEvidences": "LINKED EVIDENCES",
+  "app.consultant.cpflow.otherPhotos": "PHOTOS TAKEN EARLIER",
+  "app.consultant.cpflow.error.items": "Please mark each actionable item Completed or Pending.",
+  "app.consultant.cpflow.error.itemsYes": "Yes needs every actionable item completed.",
+  "app.consultant.cpflow.reviewSummary": "This requirement: {{Yes}} of {{Total}} checkpoints Yes · {{Pending}} item(s) pending.",
   // Progress review requirement: a checkpoint's baseline answer (Consultancy)
   "app.consultant.cpflow.baselineAnswer": "Baseline: {{Answer}}",
   // Progress review requirement: a checkpoint's answer at progress review 1 (older cases) (Consultancy)
   "app.consultant.cpflow.review1Answer": "Progress Review 1: {{Answer}}",
   // Progress review requirement: when the evidence is needed (Consultancy)
-  "app.consultant.cpflow.evidenceReview": "Required for Yes or Partial",
+  "app.consultant.cpflow.evidenceReview": "Required for Yes, optional for Partial or No",
   // Progress review requirement: result reason, activity completed (Consultancy)
   "app.consultant.cpflow.reason.proposedYes": "The proposed activity is completed",
   // Progress review requirement: result reason, activity partly completed (Consultancy)

@@ -517,6 +517,7 @@ public sealed partial class ConsultancySAController(
             return;
         }
         if (checkpoints.Count == 0) return;
+        var reviewDone = await HandholdingCheckpoints.LoadReviewDoneAsync(db, zedId, level, log, ct);
         // 2026-12-14 (approved, option A): the evidences of a whole requirement are shown on their best-matching checkpoint.
         var untied = await CheckpointAnswers.LoadUntiedEvidencesAsync(db, zedId, level, HandholdingCheckpoints.Master, log, ct);
         foreach (var r in parameters.SelectMany(p => p.requirements ?? []))
@@ -537,6 +538,8 @@ public sealed partial class ConsultancySAController(
                     baselineRemarks = c.Baseline?.Remarks,
                     review1Answer = c.Review1,
                     review2Answer = c.Review2,
+                    review1Done = reviewDone.TryGetValue(c.Id, out var done) && c.Review1 is not null ? [.. done.Review1] : null,
+                    review2Done = c.Review2 is not null && reviewDone.TryGetValue(c.Id, out var done2) ? [.. done2.Review2] : null,
                 };
             }
             var loose = untied.Where(e => e.RequirementRowId == plan).ToList();

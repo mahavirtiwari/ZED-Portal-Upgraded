@@ -10,7 +10,9 @@ import {
   initialAnswers,
   isCarriedRequirement,
   plannedFrom,
+  proposedOf,
   proposedResult,
+  reviewOptions,
   setAnswer,
   stageOf,
   stageOptions,
@@ -47,8 +49,14 @@ describe('consultant checkpoints', () => {
       { id: 801, answer: 'No', actions: ['Display it'], remarks: null },
       { id: 802, answer: null, actions: [], remarks: null },
     ]);
-    // 2026-12-14: the progress reviews answer no checkpoints.
-    expect(initialAnswers(r, 'review1')).toEqual([]);
+    // 2026-12-15 (approved design): a progress review answers each checkpoint not Yes before, with its completed items.
+    expect(initialAnswers(r, 'review1')).toEqual([
+      { id: 801, answer: null, actions: [], remarks: null, pending: [] },
+      { id: 802, answer: 'Partial', actions: [], remarks: null, pending: [] },
+    ]);
+    r.options![0]!.checkpoint!.review1Answer = 'Partial';
+    r.options![0]!.checkpoint!.review1Done = ['display it'];
+    expect(initialAnswers(r, 'review1')[0]).toEqual({ id: 801, answer: 'Partial', actions: ['Display it'], remarks: null, pending: [] });
   });
 
   it('checks the answers as the server does', () => {
@@ -117,12 +125,14 @@ describe('progress reviews: no checkpoint answers, requirements confirmed before
     };
   }
 
-  it('the baseline asks every checkpoint; the reviews none', () => {
+  it('the baseline asks every checkpoint; a review those not confirmed Yes before (2026-12-15)', () => {
     const q = reviewed();
     expect(stageOptions(q, 'baseline').map(o => o.checkpoint!.id)).toEqual([901, 902, 903]);
     expect(stageOptions(q, 'review1')).toEqual([]);
-    expect(stageOptions(q, 'review2')).toEqual([]);
-    expect(initialAnswers(q, 'review2')).toEqual([]);
+    expect(reviewOptions(q, 'baseline')).toEqual([]);
+    expect(reviewOptions(q, 'review1').map(o => o.checkpoint!.id)).toEqual([902, 903]);
+    expect(reviewOptions(q, 'review2').map(o => o.checkpoint!.id)).toEqual([903]);
+    expect(initialAnswers(q, 'review2').map(a => a.id)).toEqual([903]);
     expect(checkpointProblem(q, [], 'review1', false)).toBeNull();
   });
 
@@ -180,25 +190,34 @@ describe('the baseline gap identified (2026-12-04, BDS redesign)', () => {
 });
 
 describe('the progress review checklist (2026-12-04, as the baseline)', () => {
-  it('a review requirement is decided by its proposed activity alone (Yes conforms; Yes / Partial need a photo)', () => {
+  it('a review requirement is decided by its checkpoints (all Yes conforms; Yes needs a photo)', () => {
     const r = requirement();
-    // Checkpoints, none asked: one answer per requirement.
-    expect(baselineCounts(r, undefined, 'review1')).toEqual({ answered: 0, total: 1 });
-    expect(baselineState(r, undefined, 'review1')).toBe('pending');
-    // An older app's checkpoint answers count for nothing.
-    r.checkpointAnswers = [{ id: 802, answer: 'No', actions: [], remarks: null }];
-    r.isProposedActivityCompleted = 'Yes';
-    expect(baselineCounts(r, undefined, 'review1')).toEqual({ answered: 1, total: 1 });
+    // 2026-12-15 (approved design): each checkpoint not Yes before is answered (802 has its review 1 answer from the server).
+    expect(baselineCounts(r, undefined, 'review1')).toEqual({ answered: 1, total: 2 });
+    expect(baselineState(r, undefined, 'review1')).toBe('inProgress');
+    r.checkpointAnswers = [
+      { id: 801, answer: 'Yes', actions: ['Display it'], remarks: null },
+      { id: 802, answer: 'Yes', actions: [], remarks: null },
+    ];
+    r.isProposedActivityCompleted = proposedOf(r.checkpointAnswers);
+    expect(r.isProposedActivityCompleted).toBe('Yes');
+    expect(baselineCounts(r, undefined, 'review1')).toEqual({ answered: 2, total: 2 });
     expect(baselineState(r, undefined, 'review1')).toBe('inProgress');
     r.capturedEvidences = [{ photoId: 'p1', associatedId: '', status: 0, isPdf: false }];
     expect(baselineState(r, undefined, 'review1')).toBe('conforms');
-    r.isProposedActivityCompleted = 'Partial';
-    expect(baselineState(r, undefined, 'review2')).toBe('gap');
-    r.isProposedActivityCompleted = 'No';
+    r.checkpointAnswers = [r.checkpointAnswers[0]!, { id: 802, answer: 'No', actions: [], remarks: null }];
+    r.isProposedActivityCompleted = proposedOf(r.checkpointAnswers);
+    expect(r.isProposedActivityCompleted).toBe('Partial');
     r.capturedEvidences = [];
-    expect(baselineState(r, undefined, 'review2')).toBe('gap');
+    expect(baselineState(r, undefined, 'review1')).toBe('gap');
+    expect(proposedOf([{ id: 1, answer: 'No', actions: [], remarks: null }])).toBe('No');
     r.reviewNeeded = true;
-    expect(baselineState(r, undefined, 'review2')).toBe('inProgress');
+    expect(baselineState(r, undefined, 'review1')).toBe('inProgress');
+    // A requirement without checkpoints: its one answer; Partial / No need no photo.
+    const plain: RequirementDetails = { id: '330', reviewNeeded: false, options: [{ id: 7, code: '1', label: 'No checkpoints' }], isProposedActivityCompleted: 'Partial' };
+    expect(baselineState(plain, undefined, 'review1')).toBe('gap');
+    plain.isProposedActivityCompleted = 'Yes';
+    expect(baselineState(plain, undefined, 'review1')).toBe('inProgress');
   });
 
   it('the result follows the proposed activity', () => {
