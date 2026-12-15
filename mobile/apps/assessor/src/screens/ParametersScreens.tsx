@@ -27,6 +27,7 @@ import {
   PARTIAL,
   checkpointCounts,
   checkpointOptions,
+  capturedEvidence,
   checkpointProblem,
   conformanceOf,
   hasCheckpoints,
@@ -470,7 +471,7 @@ function QuestionView({
 
   const prepareData = (): RequirementDetails | null => {
     if (checkpointMode) {
-      const problem = checkpointProblem(question, answers, t);
+      const problem = checkpointProblem(question, answers, t, capturedEvidence(checks, listed));
       if (problem) {
         setRadioError(true);
         ui.snackbar(problem);

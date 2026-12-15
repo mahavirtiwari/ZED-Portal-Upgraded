@@ -6,7 +6,7 @@
 import { fillPlaceholders, htmlToPlain } from '@zed/shared';
 import { BUILT_IN_TEXTS } from './content/builtInTexts';
 import { APP_TEXTS, type T } from './content/texts';
-import { NO, YES, type CheckpointAnswer, type Option, type RequirementDetails } from './models';
+import { NO, YES, type CheckpointAnswer, type CheckpointEvidence, type Option, type RequirementDetails } from './models';
 
 export const PARTIAL = 'Partial';
 export const ANSWERS = [YES, PARTIAL, NO] as const;
@@ -37,15 +37,35 @@ export function conformanceOf(answers: CheckpointAnswer[]): string | null {
   return answers.every(a => a.answer === YES) ? YES : NO;
 }
 
+/**
+ * 2026-12-15 (the user: "I have captured all the evidences in Site Assessor app but not able to sync"): the evidences photographed
+ * here (their ids); such an evidence counts for Yes whether or not the unit uploaded it (the server's CheckpointAnswers.Check).
+ */
+export function capturedEvidence(
+  checks: readonly { id: number; available?: string | null; photoIds: string[] }[],
+  listed: readonly { id: number; name: string }[] = [],
+): (e: CheckpointEvidence) => boolean {
+  const ids = new Set(checks.filter(c => c.photoIds.length > 0 && c.available !== NO).map(c => c.id));
+  const key = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
+  // A checkpoint saved on the phone before 2026-12-15 has no evidence ids: matched by name then.
+  const names = new Set(listed.filter(e => ids.has(e.id)).map(e => key(e.name)));
+  return e => (e.id != null ? ids.has(e.id) : key(e.name) !== '' && names.has(key(e.name)));
+}
+
 /** The first problem with the answers (the server's wording, Admin → Texts), or null. */
-export function checkpointProblem(q: RequirementDetails, answers: CheckpointAnswer[], t: T = standardText): string | null {
+export function checkpointProblem(
+  q: RequirementDetails,
+  answers: CheckpointAnswer[],
+  t: T = standardText,
+  captured: (e: CheckpointEvidence) => boolean = () => false,
+): string | null {
   for (const o of checkpointOptions(q)) {
     const name = t('checkpoint.problem.name', { Code: o.code ?? '' });
     const a = answers.find(x => x.id === o.id);
     const c = o.checkpoint!;
     if (!a?.answer) return t('checkpoint.problem.choose', { Checkpoint: name });
     if (a.answer === YES) {
-      const mandatory = c.evidences.filter(e => e.mandatory);
+      const mandatory = c.evidences.filter(e => e.mandatory && !captured(e));
       const missing = mandatory.find(e => !e.uploaded);
       if (missing) return t('checkpoint.problem.notUploaded', { Checkpoint: name, Evidence: missing.name ?? '' });
       const refused = mandatory.find(e => e.verified === NO);

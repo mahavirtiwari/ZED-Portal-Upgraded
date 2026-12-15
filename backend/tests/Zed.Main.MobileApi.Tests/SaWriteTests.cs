@@ -569,6 +569,18 @@ public sealed class SaWriteTests : IDisposable
             "R1: \"Policy\" takes at most 3 photos.");
     }
 
+    // 2026-12-15 (the user: "I have captured all the evidences in Site Assessor app but not able to sync"): a mandatory evidence the
+    // unit did not upload (or the desktop assessor refused) counts for Yes once the site assessor photographs it.
+    [Fact]
+    public async Task A_mandatory_evidence_photographed_at_the_site_counts_for_yes()
+    {
+        Checkpoints(verified: "No");
+        Listed();
+        AssertOk(await _t.Json("/SA/SubmitParameter", EvidenceParameter(AllYes,
+            [new { id = 31, available = "Yes", photoIds = new[] { "p1" } }, new { id = 32, available = "Yes", photoIds = new[] { "p2" } }], ["p1", "p2"])));
+        Assert.Equal("Yes", AssessorTestHost.Tvp(_t.LastArgs("SP_APP_SA_SAVE_PARAMETER"), "RequirementsList")!.Rows[0]["Conformance"]);
+    }
+
     [Fact]
     public async Task An_evidence_not_available_keeps_the_requirement_from_conforming()
     {

@@ -324,6 +324,32 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(byTestId(r, 'cp-ev-74')).toHaveLength(0);
   });
 
+  // 2026-12-15 (the user: "I have captured all the evidences in Site Assessor app but not able to sync").
+  it('a mandatory evidence the unit did not upload counts for Yes once photographed here', async () => {
+    const notUploaded = (photographed: boolean) =>
+      answer({
+        options: [
+          { ...CHECKPOINTS[0], checkpoint: { actions: [], evidences: [{ id: 71, name: 'Training register', mandatory: true, uploaded: false, verified: null }] } },
+          CHECKPOINTS[1],
+        ] as never,
+        listedEvidences: [{ id: 71, name: 'Training register', mandatory: true, checkpoint: '1', uploaded: false, verified: null }],
+        addedEvidences: [{ photoId: 'ph1', evidenceId: 'e1', photo: 'B64', name: 'Training register', type: 1 } as never],
+        evidenceChecks: photographed ? [{ id: 71, available: 'Yes', photoIds: ['ph1'] }] : [],
+      });
+    const message = 'Checkpoint 1: Yes needs every mandatory evidence; "Training register" is not uploaded.';
+    const r = render(await appWith(notUploaded(true)));
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    expect(texts(r)).not.toContain('Training is recorded');
+    await press(r, 'cp-answer-yes');
+    await remark(r, 'Register seen');
+    await press(r, 'cp-save-next');
+    expect(texts(r)).not.toContain(message);
+    // On to checkpoint 2.
+    expect(texts(r)).toContain('Training is recorded');
+  });
+
   it('the remarks box has the mic (2026-12-14)', async () => {
     const app = await appWith(answer());
     resetSpeechAvailabilityForTesting();

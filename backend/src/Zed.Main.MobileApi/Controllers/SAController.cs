@@ -382,7 +382,7 @@ public sealed partial class SAController(
                 o.checkpoint = new CheckpointInfo
                 {
                     actions = [.. c.Actions],
-                    evidences = c.Evidences.Select(e => new CheckpointEvidenceInfo { name = e.Name, mandatory = e.Mandatory, uploaded = e.Uploaded, verified = e.Verified }).ToList(),
+                    evidences = c.Evidences.Select(e => new CheckpointEvidenceInfo { id = e.Id, name = e.Name, mandatory = e.Mandatory, uploaded = e.Uploaded, verified = e.Verified }).ToList(),
                     desktopAnswer = c.Desktop?.Value,
                     siteAnswer = c.Site?.Value,
                     siteActions = c.Site is { Actions.Count: > 0 } s ? [.. s.Actions] : null,
@@ -776,9 +776,12 @@ public sealed partial class SAController(
                 log.LogWarning("SA app {SaId} sent requirement {Id} of {ZedId} without its checkpoint answers (old app)", request.saId, r.id, request.zedId);
                 return Fail(CheckpointsNeedUpdate);
             }
+            // 2026-12-15: an evidence the assessor photographed here counts for Yes (CheckpointAnswers.Check).
+            var captured = (r.evidenceChecks ?? []).Where(x => x.photoIds is { Count: > 0 } && !string.Equals(x.available, "No", StringComparison.OrdinalIgnoreCase))
+                .Select(x => (long)x.id).ToHashSet();
             var (decision, problem) = CheckpointAnswers.Decide(mine,
                 new CheckpointAnswers.SaveRequest(answers.Select(a => new CheckpointAnswers.AnswerRequest(a.id, a.answer, a.actions, a.remarks)).ToList(), r.comments),
-                CheckpointAnswers.Stage.Site);
+                CheckpointAnswers.Stage.Site, captured: captured);
             if (decision is null) return Fail($"{r.code}: {problem}");
             decisions[r.id] = decision;
         }

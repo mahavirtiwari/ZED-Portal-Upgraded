@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
-import { actionsFor, checkpointOptions, checkpointProblem, conformanceOf, initialAnswers, PARTIAL, requirementCode } from '../checkpoints';
+import { actionsFor, capturedEvidence, checkpointOptions, checkpointProblem, conformanceOf, initialAnswers, PARTIAL, requirementCode } from '../checkpoints';
 import { bulletsOf, bulletText, checksForRequest, evidenceCheckpoints, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
 import { COMPLETED, IN_PROGRESS, NO, YES, parameterNo, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from '../models';
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
@@ -216,7 +216,8 @@ export function CheckpointFlowScreen() {
       if (missing) out.evidence = t('cpflow.error.evidence', { Evidence: missing.name });
       else if (isFree(k) && ownPhotos(k, list).length === 0) out.evidence = t('cpflow.error.photo');
       const name = t('checkpoint.problem.name', { Code: o.code ?? '' });
-      const mandatory = c.evidences.filter(e => e.mandatory);
+      // 2026-12-15: an evidence photographed here counts, whether or not the unit uploaded it.
+      const mandatory = c.evidences.filter(e => e.mandatory && !capturedEvidence(checks, listed)(e));
       const notUploaded = mandatory.find(e => !e.uploaded);
       const refused = mandatory.find(e => e.verified === NO);
       if (!out.evidence && notUploaded) out.evidence = t('checkpoint.problem.notUploaded', { Checkpoint: name, Evidence: notUploaded.name ?? '' });
@@ -304,7 +305,7 @@ export function CheckpointFlowScreen() {
     // The server's rules once more (the same wording as it answers).
     const decided = conformanceOf(answers)!;
     const kept = finalChecks();
-    const problem = checkpointProblem(question, answers, t) ?? (listed.length > 0 ? listedProblem(question, kept, added, answers, decided, t) : null);
+    const problem = checkpointProblem(question, answers, t, capturedEvidence(kept, listed)) ?? (listed.length > 0 ? listedProblem(question, kept, added, answers, decided, t) : null);
     if (problem) return { problem };
     const comments = bulletText(answers.flatMap(a => bulletsOf(a.remarks)));
     return {

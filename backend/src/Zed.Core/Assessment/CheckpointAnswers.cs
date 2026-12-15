@@ -252,7 +252,7 @@ public static class CheckpointAnswers
     /// <param name="summarise">Write the summary of the answers as the remarks of a non-conforming requirement without remarks
     /// (the apps and the dialog); the web's checkpoint-wise answering asks the assessor's own remarks instead (2026-12-02).</param>
     public static (Decision? Decision, string? Problem) Decide(IReadOnlyList<Checkpoint> checkpoints, SaveRequest req, Stage stage, bool hasPhoto = false,
-        bool summarise = true)
+        bool summarise = true, IReadOnlySet<long>? captured = null)
     {
         if (checkpoints.Count == 0) return (null, "This requirement has no checkpoints.");
         var given = req.Answers ?? [];
@@ -262,7 +262,7 @@ public static class CheckpointAnswers
         {
             // 2026-12-04: a checkpoint confirmed Yes earlier is not asked again (an answer sent for it is ignored); it counts as Yes.
             if (Carried(c, stage)) continue;
-            var (answer, problem) = Check(c, given.FirstOrDefault(x => x.Id == c.Id), stage, hasPhoto);
+            var (answer, problem) = Check(c, given.FirstOrDefault(x => x.Id == c.Id), stage, hasPhoto, captured);
             if (answer is null) return (null, problem);
             result.Add((c, answer));
         }
@@ -289,7 +289,10 @@ public static class CheckpointAnswers
     /// One checkpoint's answer, checked with the rules of <see cref="Decide"/> (a Yes needs every mandatory evidence; a Partial or
     /// No needs the actions, or a remark when the Admin gave none). Decide checks every checkpoint with it.
     /// </summary>
-    public static (Answer? Answer, string? Problem) Check(Checkpoint c, AnswerRequest? a, Stage stage, bool hasPhoto = false)
+    /// <param name="captured">2026-12-15 (the user: "I have captured all the evidences in Site Assessor app but not able to sync"): at
+    /// the site, the evidences the assessor photographed in the ZED SA app (their ids); such an evidence counts for Yes whether or
+    /// not the unit uploaded it, or the desktop assessor refused the unit's copy.</param>
+    public static (Answer? Answer, string? Problem) Check(Checkpoint c, AnswerRequest? a, Stage stage, bool hasPhoto = false, IReadOnlySet<long>? captured = null)
     {
         var review = stage is Stage.Review1 or Stage.Review2;
         var name = $"Checkpoint {c.OptionCode}";
@@ -307,7 +310,8 @@ public static class CheckpointAnswers
         if (value == Yes)
         {
             // 2026-12-07: at the desktop, a mandatory evidence the Admin does not ask from the unit (never uploaded) is not waited for.
-            var mandatory = c.Evidences.Where(e => e.Mandatory && !(stage == Stage.Desktop && e.NotAsked)).ToList();
+            var mandatory = c.Evidences.Where(e => e.Mandatory && !(stage == Stage.Desktop && e.NotAsked))
+                .Where(e => !(stage == Stage.Site && captured?.Contains(e.Id) == true)).ToList();
             if (stage is Stage.Desktop or Stage.Site)
             {
                 if (mandatory.FirstOrDefault(e => !e.Uploaded) is { } missing)

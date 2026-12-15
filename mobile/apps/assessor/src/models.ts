@@ -111,7 +111,7 @@ export type CheckpointInfo = {
   siteRemarks?: string | null;
 };
 
-export type CheckpointEvidence = { name?: string | null; mandatory: boolean; uploaded: boolean; verified?: string | null };
+export type CheckpointEvidence = { id?: number | null; name?: string | null; mandatory: boolean; uploaded: boolean; verified?: string | null };
 
 /** The site assessor's answer to one checkpoint (Option.id), sent with the parameter. */
 /** photoIds (2026-12-04, kept on the phone): the checkpoint's own photos when the Admin listed no evidence for it (up to 5). */

@@ -12,6 +12,20 @@ public sealed class CheckpointAnswersTests
 
     private static SaveRequest Answers(params AnswerRequest[] answers) => new([.. answers], null);
 
+    // 2026-12-15 (the user: "I have captured all the evidences in Site Assessor app but not able to sync").
+    [Fact]
+    public void At_the_site_an_evidence_the_assessor_photographed_counts_for_yes()
+    {
+        var notUploaded = Point(1, "1", null, new Evidence(5, "Cleaning maintenance of machine", true, false, null));
+        var refused = Point(2, "2", null, new Evidence(6, "Register", true, true, "No"));
+        var yes = Answers(new AnswerRequest(1, "Yes", null, null), new AnswerRequest(2, "Yes", null, null));
+        Assert.Contains("\"Cleaning maintenance of machine\" is not uploaded", Decide([notUploaded, refused], yes, Stage.Site).Problem);
+        Assert.Contains("\"Register\" was not verified", Decide([notUploaded, refused], yes, Stage.Site, captured: new HashSet<long> { 5 }).Problem);
+        Assert.Null(Decide([notUploaded, refused], yes, Stage.Site, captured: new HashSet<long> { 5, 6 }).Problem);
+        // The desktop still waits for the unit's upload.
+        Assert.Contains("is not uploaded", Decide([notUploaded], Answers(new AnswerRequest(1, "Yes", null, null)), Stage.Desktop, captured: new HashSet<long> { 5 }).Problem);
+    }
+
     [Fact]
     public void Every_checkpoint_needs_an_answer_of_its_own()
     {

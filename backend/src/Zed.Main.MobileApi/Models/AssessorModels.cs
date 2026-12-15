@@ -179,6 +179,8 @@ public sealed class CheckpointInfo
 
 public sealed class CheckpointEvidenceInfo
 {
+    /// <summary>2026-12-15: the evidence's id (as in evidenceChecks), so the app knows which ones the assessor photographed.</summary>
+    public long id { get; set; }
     public string? name { get; set; }
     public bool mandatory { get; set; }
     public bool uploaded { get; set; }

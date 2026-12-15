@@ -7,7 +7,7 @@ import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
 import { COMPLETED, IN_PROGRESS } from '../src/models';
-import { checkpointProblem, conformanceOf } from '../src/checkpoints';
+import { capturedEvidence, checkpointProblem, conformanceOf } from '../src/checkpoints';
 import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
@@ -279,6 +279,19 @@ describe('checkpoints (V4: Yes / Partial / No per checkpoint)', () => {
     expect(checkpointProblem(q, yes)).toBe('Checkpoint 1: Yes needs every mandatory evidence; "Training register" was not verified.');
     expect(conformanceOf(yes)).toBe('Yes');
     expect(conformanceOf([{ id: 9303, answer: null, actions: [] }])).toBeNull();
+  });
+
+  it('counts a mandatory evidence the assessor photographed here for Yes (2026-12-15)', () => {
+    const q = withCheckpoints('No').allottedParameters!.find(x => x.parameterId === '9102')!.requirements![0]!;
+    const yes = [{ id: 9303, answer: 'Yes', actions: [] }, { id: 9304, answer: 'Yes', actions: [] }];
+    const listed = [{ id: 71, name: 'Training register' }];
+    expect(checkpointProblem(q, yes, undefined, capturedEvidence([{ id: 71, available: 'Yes', photoIds: [] }], listed))).not.toBeNull();
+    expect(checkpointProblem(q, yes, undefined, capturedEvidence([{ id: 71, available: 'No', photoIds: ['p1'] }], listed))).not.toBeNull();
+    // Matched by name (a checkpoint without evidence ids), or by id.
+    expect(checkpointProblem(q, yes, undefined, capturedEvidence([{ id: 71, available: 'Yes', photoIds: ['p1'] }], listed))).toBeNull();
+    const withIds = { ...q, options: q.options!.map(o => (o.checkpoint ? { ...o, checkpoint: { ...o.checkpoint, evidences: o.checkpoint.evidences.map(e => ({ ...e, id: 71 })) } } : o)) };
+    expect(checkpointProblem(withIds, yes, undefined, capturedEvidence([{ id: 71, available: 'Yes', photoIds: ['p1'] }]))).toBeNull();
+    expect(checkpointProblem(withIds, yes, undefined, capturedEvidence([{ id: 72, available: 'Yes', photoIds: ['p1'] }]))).not.toBeNull();
   });
 });
 
