@@ -112,7 +112,8 @@
               }
             ],
             "styles": [
-              "projects/main/src/styles.scss"
+              "projects/main/src/styles.scss",
+              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false }
             ],
             "outputPath": "dist/consultancy",
             "index": "projects/main/src/index.html",
@@ -195,7 +196,8 @@
               }
             ],
             "styles": [
-              "projects/main/src/styles.scss"
+              "projects/main/src/styles.scss",
+              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false }
             ],
             "outputPath": "dist/surveillance",
             "index": "projects/main/src/index.html",
