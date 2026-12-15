@@ -7,5 +7,6 @@ export const NC_BANNER_STYLES = `
   .zc-nc-banner[data-kind='review'] { border-color: #b9cbe8; color: #1f3c66; }
   .zc-nc-banner[data-kind='next'] { border-color: #9fd3b0; color: #17502c; }
   .zc-nc-banner[data-kind='last'] { border-color: #f0b9b2; color: #7c2219; }
+  .zc-nc-banner[data-kind='rejected'] { border-color: #f0b9b2; background: #fdecea; color: #7c2219; }
   .zc-nc-banner[data-kind='done'] { border-color: #9fd3b0; background: #e8f6ec; color: #17502c; }
 `;

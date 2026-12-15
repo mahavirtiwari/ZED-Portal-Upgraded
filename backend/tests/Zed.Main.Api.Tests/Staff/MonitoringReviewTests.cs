@@ -501,6 +501,57 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.Contains($"/msme/report/assessment/Bronze?record={Zed}_D_45", mail.HtmlBody);
     }
 
+    /// <summary>
+    /// 2026-12-15 (the user: "If agency or admin have not reviewed the case, it will be rejected after that stipulated time from partial
+    /// rejection, and report will be generated and shared with the MSME"): the sweep puts the NCs past their date into partial rejection,
+    /// then rejects a partial rejection older than 15 days with the agency's own steps and the live report link.
+    /// </summary>
+    [Fact]
+    public async Task The_sweep_rejects_a_partial_rejection_not_reviewed_in_time()
+    {
+        _records["Silver"] = Record("Silver", 17, 6, "AGENCYSV", auto: true);
+        var now = new DateTime(2027, 3, 20, 10, 0, 0);
+        _host.Sql.Queries[PartialRejection.DueSql] = args =>
+            FakeSql.Arg(args, "Days") == "15" ? [new { Id = 0L, ZedId = Zed + " ", Certification = "Silver", CertificationStatus = (int?)17 }] : [];
+        await SweepAsync(now);
+
+        var all = _host.Sql.Calls.Select(c => c.Name).ToList();
+        Assert.True(all.IndexOf(PartialRejection.NcExpiryProc) < all.IndexOf(PartialRejection.DueSql));
+        Assert.Single(CallsTo(PartialRejection.DueSql));
+        Assert.Equal(PartialRejection.SystemUser, FakeSql.Arg(Assert.Single(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT")), "UserId"));
+        Assert.Single(CallsTo("SP_MONITORING_REJECT_CERTIFICATION"));
+        var line = Assert.Single(CallsTo(CaseHistory.RecordSql));
+        Assert.Equal("Rejected by the system at the site assessment: the partial rejection was not reviewed within 15 days.", FakeSql.Arg(line, "Descrip"));
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("unit@x.test", mail.To);
+        Assert.Contains($"/msme/report/assessment/Silver?record={Zed}_D_45", mail.HtmlBody);
+    }
+
+    [Fact]
+    public async Task The_sweep_leaves_a_case_the_agency_decided_meanwhile()
+    {
+        _records["Silver"] = Record("Silver", 99, 6, "AGENCYSV");
+        _host.Sql.Queries[PartialRejection.DueSql] = _ => [new { Id = 0L, ZedId = Zed, Certification = "Silver", CertificationStatus = (int?)17 }];
+        await SweepAsync(DateTime.Now);
+        Assert.Single(CallsTo(PartialRejection.NcExpiryProc));
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+        Assert.Empty(_host.Email.Sent);
+    }
+
+    [Fact]
+    public void The_review_window_is_fifteen_days_then_the_day_after()
+    {
+        var w = PartialRejection.Of(new DateTime(2027, 3, 1, 23, 59, 0))!;
+        Assert.Equal((new DateTime(2027, 3, 16), new DateTime(2027, 3, 17)), (w.ReviewBy, w.RejectsOn));
+        Assert.Null(PartialRejection.Of(null));
+    }
+
+    private async Task SweepAsync(DateTime now)
+    {
+        using var scope = _app.Services.CreateScope();
+        await PartialRejection.RunAsync(scope.ServiceProvider, now, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None);
+    }
+
     [Fact]
     public async Task Rejection_is_not_offered_during_the_quality_check()
     {

@@ -170,6 +170,13 @@ public sealed partial class DesktopAssessmentController(
         /// <summary>2026-12-14: the agency's open send back to the assessor (who, when, remarks; <see cref="Monitoring.SentBackNote"/>).</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Monitoring.SentBackNote.Note? SentBack { get; init; }
+
+        /// <summary>
+        /// 2026-12-15 (the user): a partial rejection (status 7 / 17): when it happened, the last day to review it and the day the
+        /// system rejects it on its own (<see cref="Monitoring.PartialRejection"/>).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Monitoring.PartialRejection.Window? PartialRejection { get; init; }
     }
 
     // ======================================================================== read
@@ -306,7 +313,8 @@ public sealed partial class DesktopAssessmentController(
                     da[esg + 1].FirstOrDefault() is { } fs ? Pick(fs, FinancialSupportFields) : null,
                     da[esg + 2].FirstOrDefault() is { } aq ? Pick(aq, AdditionalSupportFields) : null)
                 : null)
-        { Checkpoints = checkpoints, Allotment = allotment, Versions = versions, SentBack = await Monitoring.SentBackNote.ReadAsync(db, log, zedId, level, ct) };
+        { Checkpoints = checkpoints, Allotment = allotment, Versions = versions, SentBack = await Monitoring.SentBackNote.ReadAsync(db, log, zedId, level, ct),
+          PartialRejection = surveillance ? null : await Monitoring.PartialRejection.ForAsync(db, record, log, ct) };
     }
 
     private static bool SameUser(string? column, string userId) =>

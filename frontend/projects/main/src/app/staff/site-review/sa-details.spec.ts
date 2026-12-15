@@ -1064,6 +1064,60 @@ describe('SaDetailsPage', () => {
     expect(items.querySelector('[data-nc-not-sent]')).not.toBeNull();
   });
 
+  // 2026-12-15 (the user: "if the NC file is not closed by the applicant during the stipulated timeline, it will be rejected and go
+  // to the partial rejection ... If agency or admin have not reviewed the case, it will be rejected after that stipulated time").
+  const ncCase = (msme: Record<string, unknown>, extra: Partial<SaDetails> = {}) => {
+    const round = (nc: number, id: number) => ({ ncCount: nc, products: [], oldProducts: [], options: [], subOptions: [], commentsId: 80 + nc, assessorComments: null, photos: [], evidences: [],
+      sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership' }],
+      requirements: [{ Id: id, SectionCode: '1', RequirementCode: '2', RequirementName: 'Quality policy', SaConformance: null, PreviousAssessorRemarks: 'Not displayed', MsmeComments: null }] });
+    return details({ msme: { ...details().msme, Nc1Raised: '2026-12-01', Nc1Submitted: '2026-12-05', Nc2Raised: '2026-12-08', ...msme },
+      ncRounds: [round(1, 211), round(2, 311)] as SaDetails['ncRounds'], ...extra });
+  };
+
+  it('uses the level\'s NC rounds: two chips, and NC 2 waiting says it is the last round with the partial rejection date (2026-12-15)', async () => {
+    await open(ncCase({ CertificationStatus: 14, NcCount: 2, NcFinalClosureDt: '2099-01-01' }, { ncRoundLimit: 2 }));
+    tab('NC rounds');
+    await settle();
+    el.querySelector<HTMLButtonElement>('.zc-round[data-round="2"]')!.click();
+    await settle();
+    expect(el.querySelectorAll('.zc-round').length).toBe(2);
+    const banner = el.querySelector('[data-nc-banner]')!;
+    expect(banner.getAttribute('data-kind')).toBe('last');
+    expect(banner.textContent).toContain('round 2 of 2');
+    expect(banner.textContent).toContain('the case goes to partial rejection');
+    expect(el.querySelector('[data-partial-rejection]')).toBeNull();
+  });
+
+  it('says the reply time is over when the unit did not reply by the NC date (2026-12-15)', async () => {
+    await open(ncCase({ CertificationStatus: 14, NcCount: 2, NcFinalClosureDt: '2020-01-01' }));
+    tab('NC rounds');
+    await settle();
+    el.querySelector<HTMLButtonElement>('.zc-round[data-round="2"]')!.click();
+    await settle();
+    const banner = el.querySelector('[data-nc-banner]')!;
+    expect(banner.getAttribute('data-kind')).toBe('rejected');
+    expect(banner.textContent).toContain('Reply time is over.');
+    expect(banner.textContent).toContain('goes to partial rejection');
+  });
+
+  it('shows a partial rejection with its review window over the review buttons (2026-12-15)', async () => {
+    await open(ncCase({ CertificationStatus: 17, NcCount: 6, IsAutoReject: true, NcFinalClosureDt: '2020-01-01' },
+      { partialRejection: { on: '2099-03-01T10:00:00', reviewBy: '2099-03-16T00:00:00', rejectsOn: '2099-03-17T00:00:00' } }));
+    tab('NC rounds');
+    await settle();
+    el.querySelector<HTMLButtonElement>('.zc-round[data-round="2"]')!.click();
+    await settle();
+    const banner = el.querySelector('[data-nc-banner]')!;
+    expect(banner.getAttribute('data-kind')).toBe('rejected');
+    expect(banner.textContent).toContain('Partially rejected.');
+    expect(banner.textContent).toContain('did not close NC 2 by its date');
+    const note = el.querySelector('[data-partial-rejection]')!.textContent!.replace(/\s+/g, ' ');
+    expect(note).toContain('Partially rejected on');
+    expect(note).toContain('sends the case back by');
+    expect(note).toContain('the system rejects the case on');
+    expect(note).toContain('mails the assessment report to the unit');
+  });
+
   it('lands the lead assessor on an answered NC round with its review actions', async () => {
     const round = {
       ncCount: 1, oldProducts: [], photos: [], options: [], subOptions: [], evidences: [], commentsId: 81, assessorComments: null,

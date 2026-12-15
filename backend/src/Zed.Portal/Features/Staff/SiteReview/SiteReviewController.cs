@@ -192,6 +192,12 @@ public sealed class SiteReviewController(
         public IReadOnlyList<SiteTourSections.Group>? SiteTourSections { get; init; }
 
         /// <summary>
+        /// 2026-12-15 (the user: after the last round an open NC goes to partial rejection): the level's NC rounds as the Admin set
+        /// them (Certification Levels; 5 when not set), the rounds the final submits allow (<see cref="CertLevels.LevelNcRules"/>).
+        /// </summary>
+        public int NcRoundLimit { get; init; } = CertLevels.LevelNcRules.DefaultRounds;
+
+        /// <summary>
         /// 2026-12-03 (the owner: "Show the details checkpoint wise as in assessor mobile app"): the checkpoints of the unit's
         /// requirement rows (first assessment and NC rounds, by MsmeRequirements.Id) with the desktop and the site answer, the
         /// ticked action items and remarks (<see cref="CheckpointAnswers"/>, as the site assessment page reads them). Empty
@@ -205,6 +211,13 @@ public sealed class SiteReviewController(
         /// <summary>2026-12-14: the agency's open send back to the site assessor (who, when, remarks; <see cref="SentBackNote"/>).</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public SentBackNote.Note? SentBack { get; init; }
+
+        /// <summary>
+        /// 2026-12-15 (the user): a partial rejection (status 7 / 17): when it happened, the last day to review it and the day the
+        /// system rejects it on its own (<see cref="Monitoring.PartialRejection"/>).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public Monitoring.PartialRejection.Window? PartialRejection { get; init; }
     }
 
     /// <summary>
@@ -445,6 +458,8 @@ public sealed class SiteReviewController(
             Checkpoints = checkpoints,
             EsgCheckList = EsgOf(da, level, surveillance),
             SentBack = await SentBackNote.ReadAsync(db, log, zedId, level, ct),
+            PartialRejection = surveillance ? null : await PartialRejection.ForAsync(db, record, log, ct),
+            NcRoundLimit = ncCount > 0 ? (await CertLevels.LevelNcRules.ForAsync(db, level, log, ct)).Rounds : CertLevels.LevelNcRules.DefaultRounds,
         };
     }
 

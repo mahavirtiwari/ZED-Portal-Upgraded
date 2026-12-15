@@ -768,6 +768,7 @@
               <div class="sa-final-remarks-text">{{ t(msme(), 'SaAssessorRemarks') }}</div>
             </div>
           }
+          <zed-partial-rejection-note [window]="d.partialRejection" />
           @if (canAssess()) {
             @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
           }
@@ -1079,6 +1080,7 @@
             @if (nc === 5 && n(msme(), 'SendBackStatus') === 1 && t(msme(), 'SendBackRemarks')) {
               <div class="mt-3" [class]="surveillance ? 'label-highlight label-highlight-assesor-remark' : 'alert alert-success'"><strong>{{ 'Agency Send Back Comments:' | t: 'staff.saDetails.ncRound.sendBack.label' }}</strong> {{ t(msme(), 'SendBackRemarks') }}</div>
             }
+            <zed-partial-rejection-note [window]="d.partialRejection" />
             <div class="submit-bar">
               @if (review().editRemarks && rd?.commentsId) {
                 <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('nc-comments', rd?.commentsId, rd?.assessorComments)" />

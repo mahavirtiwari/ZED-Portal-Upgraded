@@ -43,6 +43,21 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>2026-12-15 (the user): the partial rejections due for the system's rejection, and a case's partial rejection date.</summary>
+    [Fact]
+    public async Task The_partial_rejection_rows_read_on_main()
+    {
+        if (Db() is not { } db) return;
+        var due = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.PartialRejection.DueRow>(
+            Zed.Portal.Features.Staff.Monitoring.PartialRejection.DueSql, new { Now = DateTime.Now, Days = Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewDays });
+        Assert.All(due, r => Assert.Contains(r.CertificationStatus, new int?[] { 7, 17 }));
+        foreach (var id in (await db.QuerySqlAsync<long>("SELECT TOP (5) CAST(Id AS bigint) FROM dbo.MsmeCertifications ORDER BY Id DESC;")))
+        {
+            var r = new Zed.Portal.Features.Staff.Assessment.CertificationRecord { Id = id, CertificationStatus = 17 };
+            await Zed.Portal.Features.Staff.Monitoring.PartialRejection.ForAsync(db, r, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None);
+        }
+    }
+
     /// <summary>2026-12-11 ("Mode of assessment" on Allot Assessment): the case flows read on main's database.</summary>
     [Fact]
     public async Task The_case_flows_of_the_allot_list_read_on_main()

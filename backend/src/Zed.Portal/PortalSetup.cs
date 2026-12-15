@@ -80,6 +80,8 @@ public static class PortalSetup
         // 2026-12-04: the agency acceptance window (migration 0136): reminders and the re-allotment of units not accepted in time.
         services.AddScoped<Features.Staff.Assessment.AgencyAcceptance>();
         if (Features.Staff.Assessment.AgencyAcceptance.Supported(system)) services.AddHostedService<Features.Staff.Assessment.AgencyAcceptanceSweepService>();
+        // 2026-12-15 (the user): NCs past their date to partial rejection, and partial rejections not reviewed in 15 days rejected.
+        if (system is PortalSystem.Main or PortalSystem.Surveillance) services.AddHostedService<Features.Staff.Monitoring.PartialRejectionSweepService>();
         // 2026-11-20: incentive schemes the Admin defines (Features/Incentives, migration 0105).
         services.AddScoped<Features.Incentives.SchemeStore>();
         // 2026-12-03 (approved TAT dashboard): the cases of the four modules, kept for a few minutes.

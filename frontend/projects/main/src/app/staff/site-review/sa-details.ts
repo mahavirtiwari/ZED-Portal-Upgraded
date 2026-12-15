@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { ASSESSMENT_SYSTEM, DETAILS_STYLES, flag, num, text } from '../assessment/assessment-shared';
 import { AssessmentApi, isZedId } from '../assessment/assessment.api';
 import { RemarksTarget, ReviewActionsBar, ReviewRemarksDialog } from '../monitoring/review-actions';
+import { PartialRejectionNote } from '../monitoring/partial-rejection-note';
 import { NO_REVIEW, RemarksKind } from '../monitoring/review.api';
 import { SaSurveillanceTab, SurveillanceRemarks } from './sa-surveillance';
 import { Row, SaDetails, SaNcProduct, SaNcRound, SaOriginal, SaPhoto, SiteReviewApi, siteLevel } from './site-review.api';
@@ -70,17 +71,25 @@ export function saTabTitle(id: number): string {
 }
 
 /** A file sent as a picture (shown as a photo, not as a PDF chip). */
-/** 2026-12-15 (approved NC design): the NC rounds a case can have (the round chips show every one, the later ones greyed). */
+/** The NC rounds a case can have at most (the records' five round columns); the level's own number comes with the details. */
 const NC_MAX = 5;
+/** 2026-12-15 (the user): a case not closed in the NC rounds or the time allowed is partially rejected (status 7 / 17). */
+const PARTIAL_REJECTED = [7, 17];
 const PICTURE = /\.(jpe?g|png|gif|webp|bmp)(\?|#|$)/i;
 
 /** The NC round's Basic Information row where the App Forms do not list it (the old forms): site exterior photos, products. */
+/** Days from today to a date (negative: past), null without a date. */
+function daysTo(raw: string): number | null {
+  const due = raw ? new Date(raw) : null;
+  if (!due || Number.isNaN(due.getTime())) return null;
+  const today = new Date();
+  return Math.round((Date.UTC(due.getFullYear(), due.getMonth(), due.getDate()) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+}
+
 /** 2026-12-15 (approved NC design): "46 days left" / "3 days overdue" to a reply's last day ('' without a date). */
 function daysLeft(raw: string): string {
-  const due = raw ? new Date(raw) : null;
-  if (!due || Number.isNaN(due.getTime())) return '';
-  const today = new Date();
-  const days = Math.round((Date.UTC(due.getFullYear(), due.getMonth(), due.getDate()) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+  const days = daysTo(raw);
+  if (days === null) return '';
   return days >= 0 ? t('staff.saDetails.ncRound.strip.left', '{days} days left', { days }) : t('staff.saDetails.ncRound.strip.overdue', '{days} days overdue', { days: -days });
 }
 
@@ -112,7 +121,7 @@ function ncBasicFallback(key: string): BasicRow {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -454,7 +463,7 @@ export class SaDetailsPage {
   protected readonly ncChips = computed(() => {
     // 2026-12-15 (approved NC design "step by step"): every round of the case, the ones not raised (yet) greyed out.
     const have = this.ncTabs();
-    const last = Math.max(NC_MAX, ...have);
+    const last = Math.max(this.ncMax(), ...have);
     return Array.from({ length: last }, (_, i) => i + 1).map((r) => ({
       round: r, off: !have.includes(r), state: have.includes(r) ? (this.ncList().find((l) => l.round === r)?.state ?? null) : null,
     }));
@@ -517,6 +526,8 @@ export class SaDetailsPage {
   private ncCp(row: Row | undefined, c: Checkpoint): Checkpoint | undefined {
     return row ? this.checkpointsOf(row).find((x) => x.optionCode === c.optionCode) : undefined;
   }
+  /** 2026-12-15 (the user): the level's NC rounds (Admin → Certification Levels), 5 when the server does not say. */
+  protected readonly ncMax = computed(() => Math.min(NC_MAX, Math.max(1, this.data()?.ncRoundLimit ?? NC_MAX)));
   /** 2026-12-15 (approved NC design): where round `nc` stands: the unit has not replied, it replied (to review), or reviewed. */
   protected ncPhase(nc: number): 'waiting' | 'review' | 'done' {
     const st = this.ncList().find((l) => l.round === nc)?.state;
@@ -608,14 +619,36 @@ export class SaDetailsPage {
     if (!nc) return null;
     const phase = this.ncPhase(nc);
     const k = this.ncItems(nc);
-    const count = num(this.msme(), 'NcCount');
-    const last = nc >= NC_MAX;
-    const lastText = t('staff.saDetails.ncRound.banner.lastText', 'This is the last NC round (round {round} of {max}).', { round: nc, max: NC_MAX });
+    const m = this.msme();
+    const count = num(m, 'NcCount');
+    const max = this.ncMax();
+    const last = nc >= max;
+    const dueRaw = text(m, 'NcFinalClosureDt');
+    const due = shortDay(dueRaw);
+    const left = daysTo(dueRaw);
+    // 2026-12-15 (the user: "if the NC file is not closed by the applicant during the stipulated timeline, it will be rejected
+    // and go to the partial rejection. Still, if the applicant replied and case is not fulfilling the requirement, it will go to
+    // the partial rejection after review").
+    // The last round raised (a rejection sets NcCount to the rounds + 1, the NC expiry to 6).
+    const raised = this.ncTabs().filter((n) => (this.round(n)?.requirements?.length ?? 0) > 0);
+    if (PARTIAL_REJECTED.includes(num(m, 'CertificationStatus')) && nc === Math.max(0, ...raised)) {
+      const auto = [true, 1, '1', 'true'].includes(m?.['IsAutoReject'] as never);
+      return { kind: 'rejected', lead: t('staff.saDetails.ncRound.banner.rejectedLead', 'Partially rejected.'),
+        text: auto
+          ? t('staff.saDetails.ncRound.banner.rejectedExpired', 'The unit did not close NC {round} by its date, so the case went to partial rejection.', { round: nc })
+          : t('staff.saDetails.ncRound.banner.rejectedReviewed', 'NC {round} was reviewed with items still Partial or No, so the case went to partial rejection.', { round: nc }) };
+    }
+    const lastText = t('staff.saDetails.ncRound.banner.lastText', 'This is the last NC round (round {round} of {max}).', { round: nc, max });
     if (phase === 'waiting') {
+      if (left !== null && left < 0) {
+        return { kind: 'rejected', lead: t('staff.saDetails.ncRound.banner.overdueLead', 'Reply time is over.'),
+          text: t('staff.saDetails.ncRound.banner.overdue', 'The unit did not close the NC by {date}, so the case goes to partial rejection.', { date: due }) };
+      }
       return {
         kind: last ? 'last' : 'wait', lead: t('staff.saDetails.ncRound.banner.waitingLead', 'Waiting for the unit.'),
         text: t('staff.saDetails.ncRound.banner.waiting', '{count} items were raised in NC {round}. The unit answers in the ZED MSME app; the review opens when it submits.', { count: k.total, round: nc })
-          + (last ? ' ' + lastText : ''),
+          + (last ? ' ' + lastText : '')
+          + (due ? ' ' + t('staff.saDetails.ncRound.banner.deadline', 'If the NC is not closed by {date}, the case goes to partial rejection.', { date: due }) : ''),
       };
     }
     if (phase === 'review') {
@@ -627,7 +660,8 @@ export class SaDetailsPage {
       const lead = t('staff.saDetails.ncRound.banner.readyLead', 'Ready for Final Submit.');
       if (!open) return { kind: 'next', lead, text: t('staff.saDetails.ncRound.banner.allClosed', 'Every item is closed; Final Submit closes the NC stage.') };
       return last
-        ? { kind: 'last', lead, text: t('staff.saDetails.ncRound.banner.lastOpen', '{open} still Partial or No.', { open }) + ' ' + lastText }
+        ? { kind: 'rejected', lead, text: t('staff.saDetails.ncRound.banner.lastOpen', '{open} still Partial or No.', { open }) + ' ' + lastText + ' '
+            + t('staff.saDetails.ncRound.banner.toRejection', 'Final Submit sends the case to partial rejection.') }
         : { kind: 'next', lead, text: t('staff.saDetails.ncRound.banner.ready', '{closed} closed; {open} still Partial or No will be raised again in NC {next}.', { closed: k.closed, open, next: nc + 1 }) };
     }
     if (nc < count) return { kind: 'done', lead: t('staff.saDetails.ncRound.banner.reviewedLead', 'NC {round} is reviewed.', { round: nc }),

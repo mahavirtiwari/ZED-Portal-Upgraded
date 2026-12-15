@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Core.Assessment;
 using Zed.Portal.Features.Staff.Assessment;
+using Zed.Portal.Features.Staff.Monitoring;
 using Zed.Portal.Features.Staff.SiteReview;
 
 namespace Zed.Main.Api.Tests.Staff;
@@ -178,6 +179,22 @@ public sealed class SiteReviewTests : IDisposable
         _host.Sql.Queries[SiteReviewController.NcClosureSql] = _ => [new { NcFinalClosureDt = (DateTime?)new DateTime(2027, 2, 2) }];
         json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
         Assert.StartsWith("2027-02-02", json.GetProperty("msme").GetProperty("NcFinalClosureDt").GetString());
+    }
+
+    /// <summary>2026-12-15 (the user): a partial rejection comes with its review window (15 days, then the system rejects it).</summary>
+    [Fact]
+    public async Task A_partial_rejection_comes_with_its_review_window()
+    {
+        var json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+        Assert.False(json.TryGetProperty("partialRejection", out _));
+
+        _record = Record(17, 6);
+        _host.Sql.Queries[PartialRejection.DateSql] = _ => [new { CertificationStatusDate = (DateTime?)new DateTime(2027, 3, 1, 10, 30, 0) }];
+        json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+        var w = json.GetProperty("partialRejection");
+        Assert.StartsWith("2027-03-01T10:30", w.GetProperty("on").GetString());
+        Assert.StartsWith("2027-03-16T00:00", w.GetProperty("reviewBy").GetString());
+        Assert.StartsWith("2027-03-17T00:00", w.GetProperty("rejectsOn").GetString());
     }
 
     [Fact]

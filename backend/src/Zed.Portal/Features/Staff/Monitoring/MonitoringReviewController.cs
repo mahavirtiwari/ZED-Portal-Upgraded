@@ -45,7 +45,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
     /// One decision (final submit, send back, reject) at a time: the procedures read and write the status without locks, so
     /// a double click certified twice (a second QR code after the first mail). The status is checked again inside the lock.
     /// </summary>
-    private const string DecisionLock = "monitoring-decision";
+    internal const string DecisionLock = "monitoring-decision";
 
     /// <summary>The answer to a decision whose record moved on while it waited (a second click, or another user).</summary>
     public const string AlreadyDecided = "This assessment has already been decided. Please reload the page.";
@@ -291,31 +291,16 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         if (!req.Confirmed) return this.Problem400("Please confirm the rejection.");
 
         var completion = CertificationCompletion.Create(HttpContext.RequestServices);
+        bool archived;
         IDictionary<string, object?>? details;
-        var archived = true;
         await using (await db.LockAsync(DecisionLock, ct))
         {
             if (await StillOpen(zedId, certification, a => a.Reject, stage, ct) is { } decided) return decided;
-            var since = await CaseHistory.MarkAsync(db, log, ct);
-            await db.ExecuteProcAsync("SP_MONITORING_REJECT_FINAL_SUBMIT", new { UserId, ZedId = zedId, CertificationType = level }, ct);
             log.LogInformation("Agency {UserId} rejected {ZedId} {Certification}", UserId, zedId, level);
-            // 2026-12-01: who confirmed the rejection, before SP_MONITORING_REJECT_CERTIFICATION archives the history under ZedId_D_{Id}.
-            await CaseHistory.RecordAsync(db, log, since, zedId, level!, CaseHistory.Rejected,
+            // 2026-12-15: the same steps as the system's rejection of a partial rejection not reviewed in time (PartialRejection).
+            (archived, details) = await PartialRejection.RejectAsync(db, log, completion, UserId, zedId, level!,
                 $"Rejection confirmed by {CaseHistory.Who("Agency", ActorName, ActorId)} at the {(stage == ReviewStage.Desktop ? "desktop" : "site")} assessment: the non-conformances were not closed.",
-                CaseHistory.RejectedLines, ct);
-
-            // The mail details are read before the rows are renamed (as the old action did).
-            details = await completion.RejectionDetailsAsync(zedId, level!, ct);
-            try
-            {
-                await db.ExecuteProcAsync("SP_MONITORING_REJECT_CERTIFICATION", new { UserId, ZedId = zedId, CertificationType = level }, ct);
-            }
-            catch (Microsoft.Data.SqlClient.SqlException ex)
-            {
-                // The procedure forces an error when its renaming transaction fails; the rejection itself is saved.
-                log.LogError(ex, "{ZedId} {Certification} rejected but its records could not be archived", zedId, level);
-                archived = false;
-            }
+                ct);
         }
         var mailed = await completion.SendRejectionAsync(zedId, level!, details, ct);
 

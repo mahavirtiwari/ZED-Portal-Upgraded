@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12948,
+  "count": 12958,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -113591,6 +113591,49 @@
       ]
     },
     {
+      "key": "staff.partialRejection.body",
+      "standard": "The agency confirms the rejection or sends the case back by {date}. If neither is done, the system rejects the case on {rejects} and mails the assessment report to the unit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "partialRejection",
+      "pageName": "Partial rejection",
+      "placeholders": [
+        "date",
+        "rejects"
+      ],
+      "files": [
+        "staff/monitoring/partial-rejection-note.ts"
+      ]
+    },
+    {
+      "key": "staff.partialRejection.lead",
+      "standard": "Partially rejected on {date}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "partialRejection",
+      "pageName": "Partial rejection",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/monitoring/partial-rejection-note.ts"
+      ]
+    },
+    {
+      "key": "staff.partialRejection.over",
+      "standard": "It was not reviewed by {date}, so the system rejects the case and mails the assessment report to the unit.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "partialRejection",
+      "pageName": "Partial rejection",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/monitoring/partial-rejection-note.ts"
+      ]
+    },
+    {
       "key": "staff.passwordResetLink.anotherButton",
       "standard": "Send another link",
       "kind": "button",
@@ -132496,6 +132539,20 @@
       ]
     },
     {
+      "key": "staff.saDetails.ncRound.banner.deadline",
+      "standard": "If the NC is not closed by {date}, the case goes to partial rejection.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.ncRound.banner.lastOpen",
       "standard": "{open} still Partial or No.",
       "kind": "text",
@@ -132525,6 +132582,32 @@
       ]
     },
     {
+      "key": "staff.saDetails.ncRound.banner.overdue",
+      "standard": "The unit did not close the NC by {date}, so the case goes to partial rejection.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.overdueLead",
+      "standard": "Reply time is over.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.ncRound.banner.ready",
       "standard": "{closed} closed; {open} still Partial or No will be raised again in NC {next}.",
       "kind": "text",
@@ -132548,6 +132631,46 @@
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.rejectedExpired",
+      "standard": "The unit did not close NC {round} by its date, so the case went to partial rejection.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.rejectedLead",
+      "standard": "Partially rejected.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.rejectedReviewed",
+      "standard": "NC {round} was reviewed with items still Partial or No, so the case went to partial rejection.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
       "files": [
         "staff/site-review/sa-details.ts"
       ]
@@ -132603,6 +132726,18 @@
       "placeholders": [
         "round"
       ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.banner.toRejection",
+      "standard": "Final Submit sends the case to partial rejection.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
       "files": [
         "staff/site-review/sa-details.ts"
       ]

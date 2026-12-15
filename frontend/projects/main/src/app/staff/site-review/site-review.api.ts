@@ -102,6 +102,10 @@ export interface SaPermissions {
 }
 
 export interface SaDetails {
+  /** 2026-12-15: the level's NC rounds as the Admin set them (5 when not set); older servers leave it out. */
+  ncRoundLimit?: number;
+  /** 2026-12-15: a partial rejection's dates (status 7 / 17; main only). */
+  partialRejection?: import('../monitoring/partial-rejection-note').PartialRejectionWindow;
   zedId: string;
   certification: string;
   role: string;

@@ -1,0 +1,172 @@
+using Zed.Core.Data;
+using Zed.Core.Http;
+using Zed.Portal.Features.Staff.Assessment;
+
+namespace Zed.Portal.Features.Staff.Monitoring;
+
+/// <summary>
+/// 2026-12-15 (the user): "if the NC file is not closed by the applicant during the stipulated timeline, it will be rejected and go to
+/// the partial rejection. Still, if the applicant replied and case is not fulfilling the requirement, it will go to the partial
+/// rejection after review. ... If agency or admin have not reviewed the case, it will be rejected after that stipulated time from
+/// partial rejection, and report will be generated and shared with the MSME."
+/// <list type="bullet">
+/// <item>Partial rejection (status 7 desktop / 17 site): the unit's NC reply date passed without a reply (SP_ASSESSMENT_DA_AUTO_REJECT,
+/// migration 0116), or the last NC round was reviewed with items still open (the final submits, migration 0086).</item>
+/// <item>The agency confirms the rejection or sends the case back (<see cref="MonitoringReviewController"/>) within <see cref="ReviewDays"/>
+/// days; the old portal's ZED_Auto_Reject_Expired_NC job (SP_AUTO_FINAL_REJECT_EXPIRED_NC: more than 15 days) rejected the rest.</item>
+/// </list>
+/// Both run here (<see cref="PartialRejectionSweepService"/>) rather than in Zed.Jobs: production's SQL Server Express has no Agent,
+/// and the old procedure mailed a link to the old portal's report. The final rejection is the agency's own Reject (history line,
+/// archived rows, the rejection mail with the live report page's link).
+/// </summary>
+public static class PartialRejection
+{
+    /// <summary>The days the agency has to review a partial rejection (SP_AUTO_FINAL_REJECT_EXPIRED_NC: DATEDIFF(day) &gt; 15).</summary>
+    public const int ReviewDays = 15;
+
+    /// <summary>The user the system's own rejection is recorded under.</summary>
+    public const string SystemUser = "System";
+
+    /// <param name="On">The day the case was partially rejected.</param>
+    /// <param name="ReviewBy">The last day to confirm the rejection or send the case back.</param>
+    /// <param name="RejectsOn">The day the system rejects the case on its own (the day after <paramref name="ReviewBy"/>).</param>
+    public sealed record Window(DateTime On, DateTime ReviewBy, DateTime RejectsOn);
+
+    private sealed record DateRow(DateTime? CertificationStatusDate);
+
+    internal const string DateSql = "SELECT CertificationStatusDate FROM dbo.MsmeCertifications WHERE Id = @Id;";
+
+    public static bool IsPartiallyRejected(int? status) => status is ReviewRules.DesktopRejected or ReviewRules.SiteRejected;
+
+    /// <summary>The window of a partially rejected case (null otherwise, or without its status date).</summary>
+    public static async Task<Window?> ForAsync(ISqlExecutor db, CertificationRecord r, ILogger log, CancellationToken ct)
+    {
+        if (!IsPartiallyRejected(r.CertificationStatus)) return null;
+        try
+        {
+            return Of((await db.QuerySqlAsync<DateRow>(DateSql, new { r.Id }, ct)).FirstOrDefault()?.CertificationStatusDate);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Partial rejection date of {ZedId} {Certification} not readable", r.ZedId, r.Certification);
+            return null;
+        }
+    }
+
+    public static Window? Of(DateTime? on) => on is { } d ? new Window(d, d.Date.AddDays(ReviewDays), d.Date.AddDays(ReviewDays + 1)) : null;
+
+    /// <summary>
+    /// The rejection itself, as the agency's Reject runs it (the caller holds <see cref="MonitoringReviewController.DecisionLock"/>):
+    /// the level unpaid and status 99, the history line, then the rows archived under ZedId_D_{Id}. The caller sends the MSME's
+    /// rejection mail with the returned details after the lock (<see cref="CertificationCompletion.SendRejectionAsync"/>).
+    /// </summary>
+    /// <returns>Archived: the rows were renamed; Details: the mail's details, read before the renaming.</returns>
+    public static async Task<(bool Archived, IDictionary<string, object?>? Details)> RejectAsync(ISqlExecutor db, ILogger log, CertificationCompletion completion,
+        string userId, string zedId, string level, string history, CancellationToken ct)
+    {
+        var since = await CaseHistory.MarkAsync(db, log, ct);
+        await db.ExecuteProcAsync("SP_MONITORING_REJECT_FINAL_SUBMIT", new { UserId = userId, ZedId = zedId, CertificationType = level }, ct);
+        await CaseHistory.RecordAsync(db, log, since, zedId, level, CaseHistory.Rejected, history, CaseHistory.RejectedLines, ct);
+
+        // The mail details are read before the rows are renamed (as the old action did).
+        var details = await completion.RejectionDetailsAsync(zedId, level, ct);
+        var archived = true;
+        try
+        {
+            await db.ExecuteProcAsync("SP_MONITORING_REJECT_CERTIFICATION", new { UserId = userId, ZedId = zedId, CertificationType = level }, ct);
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex)
+        {
+            // The procedure forces an error when its renaming transaction fails; the rejection itself is saved.
+            log.LogError(ex, "{ZedId} {Certification} rejected but its records could not be archived", zedId, level);
+            archived = false;
+        }
+        return (archived, details);
+    }
+
+    public sealed record DueRow(long Id, string? ZedId, string? Certification, int? CertificationStatus);
+
+    /// <summary>Partial rejections older than the review days (the old procedure's test), current rows only.</summary>
+    internal const string DueSql =
+        "SELECT CAST(Id AS bigint) AS Id, ZedId, Certification, CertificationStatus FROM dbo.MsmeCertifications " +
+        "WHERE CertificationStatus IN (7, 17) AND CertificationStatusDate IS NOT NULL AND DATEDIFF(day, CertificationStatusDate, @Now) > @Days " +
+        "AND CHARINDEX('_', ZedId) = 0 ORDER BY Id;";
+
+    /// <summary>Partial rejection on an NC not answered by its date (migration 0116's procedure, every level).</summary>
+    internal const string NcExpiryProc = "SP_ASSESSMENT_DA_AUTO_REJECT";
+
+    /// <summary>
+    /// One sweep: the NCs past their date go to partial rejection (main and Surveillance, as the old AutoReject job ran it on both),
+    /// then, on main, the partial rejections not reviewed in time are rejected (the old job ran on main only).
+    /// </summary>
+    public static async Task RunAsync(IServiceProvider sp, DateTime now, ILogger log, CancellationToken ct)
+    {
+        var db = sp.GetRequiredService<ISqlExecutor>();
+        var system = sp.GetRequiredService<PortalHost>().System;
+        await using (await db.LockAsync(MonitoringReviewController.DecisionLock, ct))
+            await db.ExecuteProcAsync(NcExpiryProc, new { }, ct);
+        if (system != PortalSystem.Main) return;
+
+        var due = (await db.QuerySqlAsync<DueRow>(DueSql, new { Now = now, Days = ReviewDays }, ct)).ToList();
+        if (due.Count == 0) return;
+        var completion = CertificationCompletion.Create(sp);
+        foreach (var d in due)
+        {
+            var zedId = d.ZedId?.Trim() ?? "";
+            var level = d.Certification?.Trim() ?? "";
+            if (zedId.Length == 0 || level.Length == 0) continue;
+            try
+            {
+                bool archived;
+                IDictionary<string, object?>? details;
+                await using (await db.LockAsync(MonitoringReviewController.DecisionLock, ct))
+                {
+                    // Claimed again inside the lock: the agency (or a second portal server) may have decided it meanwhile.
+                    var r = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
+                    if (r is null || r.Id != d.Id || !IsPartiallyRejected(r.CertificationStatus)) continue;
+                    var stage = r.CertificationStatus == ReviewRules.DesktopRejected ? "desktop" : "site";
+                    (archived, details) = await RejectAsync(db, log, completion, SystemUser, zedId, level,
+                        $"Rejected by the system at the {stage} assessment: the partial rejection was not reviewed within {ReviewDays} days.", ct);
+                }
+                var mailed = await completion.SendRejectionAsync(zedId, level, details, ct);
+                log.LogInformation("{ZedId} {Certification} rejected: partial rejection not reviewed in {Days} days (archived {Archived}, mailed {Mailed})",
+                    zedId, level, ReviewDays, archived, mailed);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Partial rejection of {ZedId} {Certification} could not be completed", zedId, level);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// 2026-12-15: <see cref="PartialRejection.RunAsync"/> five minutes after start, then every hour (PartialRejection:SweepMinutes; 0 = off),
+/// on main and Surveillance. Two portal servers may both run it: each case is claimed again under the decision lock.
+/// </summary>
+public sealed class PartialRejectionSweepService(IServiceScopeFactory scopes, IConfiguration config, ILogger<PartialRejectionSweepService> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var minutes = config.GetValue("PartialRejection:SweepMinutes", 60);
+        if (minutes <= 0) return;
+        try
+        {
+            await Task.Delay(TimeSpan.FromMinutes(Math.Min(minutes, 5)), stoppingToken);
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try
+                {
+                    using var scope = scopes.CreateScope();
+                    await PartialRejection.RunAsync(scope.ServiceProvider, DateTime.Now, log, stoppingToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    log.LogError(ex, "Partial rejection sweep failed");
+                }
+                await Task.Delay(TimeSpan.FromMinutes(minutes), stoppingToken);
+            }
+        }
+        catch (OperationCanceledException) { /* stopping */ }
+    }
+}

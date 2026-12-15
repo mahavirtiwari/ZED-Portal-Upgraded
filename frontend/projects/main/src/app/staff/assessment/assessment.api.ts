@@ -120,6 +120,8 @@ export interface DaPermissions {
 }
 
 export interface DaDetails {
+  /** 2026-12-15: a partial rejection's dates (status 7 / 17; main only). */
+  partialRejection?: import('../monitoring/partial-rejection-note').PartialRejectionWindow;
   zedId: string;
   certification: string;
   role: string;
