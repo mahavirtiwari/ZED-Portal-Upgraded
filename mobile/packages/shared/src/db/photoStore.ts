@@ -109,6 +109,22 @@ export class PhotoStore {
   }
 
   /**
+   * 2026-12-15 (the user: "Applicant is closing the non-conformance but getting this error"): the stored copies of the photos
+   * that are still on the phone, in order; a photo deleted from the phone (row and file gone) is left out. The error only when
+   * none is left.
+   */
+  async fillAvailable(photos: PhotoData[], error: string): Promise<PhotoData[]> {
+    const out: PhotoData[] = [];
+    for (const p of photos) {
+      let stored = await this.get(p.photoId);
+      if (stored?.photoPath == null) stored = await this.recover(p);
+      if (stored?.photoPath != null) out.push(stored);
+    }
+    if (out.length === 0) throw new Error(error);
+    return out;
+  }
+
+  /**
    * 2026-12-04 (the product owner: "captured pictures ... visible also. But getting this error"): a photo whose row is gone
    * from the table (a database set aside and made again, an older draft) while its file is still on the phone. The row is
    * made again from the file, so the photo is sent instead of asking for it again; null when the file is gone too.
@@ -121,7 +137,8 @@ export class PhotoStore {
     } catch {
       return null;
     }
-    const base64 = p.isPdf ? null : await readFileBase64(path);
+    // 2026-12-15: the phone's own file reader first (fetch of a file:// address fails on some Android phones).
+    const base64 = p.isPdf ? null : ((await nativeBase64(path)) ?? (await readFileBase64(path)));
     if (!p.isPdf && !base64) return null;
     const row: PhotoData = { ...p, photo: base64, associatedId: p.associatedId || 'recovered', status: p.status ?? PHOTO_DEFAULT, isPdf: !!p.isPdf };
     try {
@@ -130,6 +147,15 @@ export class PhotoStore {
       // sent all the same
     }
     return row;
+  }
+}
+
+/** The file's bytes as base64 through the app's native module; null when it cannot be read. */
+async function nativeBase64(path: string): Promise<string | null> {
+  try {
+    return (await zedDevice().readFileBase64(path)) || null;
+  } catch {
+    return null;
   }
 }
 

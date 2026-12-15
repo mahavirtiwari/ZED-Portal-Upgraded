@@ -215,7 +215,10 @@ export async function submitNcRequirement(app: MsmeApp, type: CertificationType,
   if ((requirement.status ?? Status.TO_START) !== Status.COMPLETED) return errorResponse(null);
   let photos: PhotoData[];
   try {
-    photos = await app.photos.fill(requirement.photos ?? [], `${requirement.id} requirement photos missing, please capture again`);
+    // 2026-12-15: a photo deleted on the phone that stayed in the list (NcRequirementScreen kept the list when the last photo was
+    // deleted) is left out and dropped from the list; the error only when no photo is left.
+    photos = await app.photos.fillAvailable(requirement.photos ?? [], `${requirement.id} requirement photos missing, please capture again`);
+    if (photos.length < (requirement.photos ?? []).length) requirement.photos = (requirement.photos ?? []).filter(p => photos.some(x => x.photoId === p.photoId));
   } catch (e) {
     return errorResponse((e as Error).message);
   }

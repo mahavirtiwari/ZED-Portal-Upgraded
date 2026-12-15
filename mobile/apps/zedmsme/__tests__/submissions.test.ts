@@ -118,6 +118,21 @@ describe('non-conformance replies (NonConformanceViewModel)', () => {
     expect(req.status).toBe(Status.SUBMITTED);
   });
 
+  // 2026-12-15 (the user: "Applicant is closing the non-conformance but getting this error"): a photo deleted on the phone that
+  // stayed in the list is left out; the reply goes with the photos still there.
+  it('sends a requirement reply without a photo deleted from the phone, and drops it from the list', async () => {
+    const server = new FakeServer();
+    const app = await withNc(server);
+    const req = certificationDetailsOf(app.user?.MsmeDetails?.msmeStatus, 'Bronze')!.activeNcDetails!.parameters![0]!.requirements![0]!;
+    req.photos = [{ ...legacyPhoto('ZEDRNTEST00011700000000009', 'deleted.jpg'), photoPath: '/nowhere/deleted.jpg' }, ...req.photos!];
+    await app.photos.delete('ZEDRNTEST00011700000000009');
+    expect((await submitNcRequirement(app, 'Bronze', req)).status).toBe('1');
+    const sent = server.last('SubmitNcRequirement')!;
+    expect(sent.fields).toMatchObject({ isFirst: 'true', isLast: 'true' });
+    expect(sent.files![0]).toMatchObject({ fileName: 'a1.jpg' });
+    expect(req.photos!.map(p => p.photoId)).toEqual(['ZEDRNTEST00011700000000001']);
+  });
+
   it('queues product and requirement replies made offline and sends them when back online', async () => {
     const server = new FakeServer();
     const app = await withNc(server);

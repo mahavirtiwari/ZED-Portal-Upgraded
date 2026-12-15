@@ -478,7 +478,8 @@ export function NcRequirementScreen() {
         photos={requirement.photos ?? []}
         maxPhotos={5}
         onChange={list => {
-          if (list.length > 0) requirement.photos = list;
+          // 2026-12-15: also when the last photo is deleted (the list was kept then, with the deleted photo in it).
+          requirement.photos = list;
           rerender(x => x + 1);
           app.persist();
         }}

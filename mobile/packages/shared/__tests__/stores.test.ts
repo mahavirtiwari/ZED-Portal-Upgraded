@@ -142,6 +142,29 @@ describe('PhotoStore (ZED_MSME_Media_DB.photos_table)', () => {
     }
   });
 
+  // 2026-12-15 (the user: "Applicant is closing the non-conformance but getting this error").
+  it('fillAvailable leaves out a photo deleted from the phone, reads files natively, and fails only when none is left', async () => {
+    const db = await memoryDb();
+    const store = new PhotoStore(db);
+    await store.ensureSchema();
+    await store.insert({ ...photo('new1'), photo: 'NEW' });
+    setZedDeviceForTesting({
+      fileExists: (path: string) => path === '/data/files/kept.jpg',
+      readFileBase64: async () => 'NATIVE',
+    } as never);
+    try {
+      const kept = { ...photo('k2'), photo: null, photoPath: '/data/files/kept.jpg' };
+      const gone = { ...photo('gone'), photoPath: '/data/files/gone.jpg' };
+      const filled = await store.fillAvailable([gone, { ...photo('new1'), photo: null }, kept], 'missing');
+      expect(filled.map(p => p.photoId)).toEqual(['new1', 'k2']);
+      expect(filled[1]!.photo).toBe('NATIVE');
+      await expect(store.fillAvailable([gone], 'missing')).rejects.toThrow('missing');
+      await expect(store.fillAvailable([], 'missing')).rejects.toThrow('missing');
+    } finally {
+      setZedDeviceForTesting(null);
+    }
+  });
+
   it('refuses a photo without owner, as the PhotoData constructor', async () => {
     const db = await memoryDb();
     const store = new PhotoStore(db);

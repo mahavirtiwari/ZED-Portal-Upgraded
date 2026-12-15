@@ -131,6 +131,20 @@ describe('Requirement video (2026-11-08)', () => {
     expect(videoButtons(other)).toHaveLength(0);
   });
 
+  // 2026-12-15 (the user: "Applicant is closing the non-conformance but getting this error"): deleting the only photo kept it in
+  // the list (row and file already gone), so a later Submit said "<id> requirement photos missing".
+  it('non-conformances: deleting the only photo of a requirement takes it off the list', async () => {
+    const { app } = await signedInApp();
+    withNc(app);
+    const req = bronze(app).activeNcDetails!.parameters![0]!.requirements![0]!;
+    req.photos = [{ photoId: 'ZEDRNTEST00011700000000001', associatedId: 'x', photoPath: '/data/a1.jpg', timeStamp: 'Dec 15, 2026 1:02 PM', status: 0, isPdf: false }];
+    const page = render(app, 'NcRequirement', { certificationType: 'Bronze', isSurveillance: false, requirementId: '9301', elementName: 'Leadership', elementCode: '1' });
+    await act(async () => pressables(page, 'nc-requirement-photos-delete')[0]!.props.onPress());
+    await settle();
+    expect(req.photos).toEqual([]);
+    expect(pressables(page, 'nc-requirement-photos-delete')).toHaveLength(0);
+  });
+
   it('non-conformances without videos: no button', async () => {
     const { app } = await signedInApp();
     withNc(app);
