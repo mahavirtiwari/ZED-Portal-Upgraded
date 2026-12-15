@@ -42,8 +42,10 @@ export interface ListCount {
     </div>
     <ng-template #body let-c>
       @if (compact()) {
-        <!-- 2026-12-11 (the user, Monitoring): small filled tiles, the name in bold with the total in brackets, no breakdown. -->
-        <span class="lc-cname">{{ c.label }} ({{ c.value }})</span>
+        <!-- 2026-12-11 (the user, Monitoring): filled tiles, the name in bold with the total, no breakdown. 2026-12-15 (approved
+             design: "Increase the size by little bit ... fill better colour"): an icon in a solid square and the total in a pill. -->
+        <span class="lc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon(c.fill)" /></svg></span>
+        <span class="lc-cname">{{ c.label }}</span>&ngsp;<span class="lc-cn">{{ c.value }}</span>
         @if (buttons()) {<span class="lc-chev" aria-hidden="true"></span>}
       } @else {
       <b [class]="c.tone ? 'is-' + c.tone : ''">{{ c.value }}</b>&ngsp;
@@ -91,18 +93,23 @@ export interface ListCount {
     .lc-delta.down { color: #c8473c; }
     /* 2026-12-11 (the user, approved design): compact filled tiles: about a third of the height, one soft colour per tile,
        the chosen one a deeper fill with a dark border. */
-    .lc-compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-    .lc-compact .lc-item, .lc-compact .lc-btn.on { min-height: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 8px 12px; border-radius: 8px; box-shadow: none; border: 1.5px solid var(--lc-bg); background: var(--lc-bg); color: var(--lc-fg); }
-    .lc-compact .lc-btn:hover { background: var(--lc-on); border-color: var(--lc-on); }
-    .lc-compact .lc-btn.on { background: var(--lc-on); border-color: var(--lc-fg); }
-    .lc-cname { font-size: 13px; font-weight: 700; line-height: 1.3; overflow-wrap: break-word; min-width: 0; }
-    .lc-chev { flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); opacity: 0.7; }
-    .lc-compact [data-fill='blue'] { --lc-bg: #e6f1fb; --lc-on: #b5d4f4; --lc-fg: #0c447c; }
-    .lc-compact [data-fill='teal'] { --lc-bg: #e1f5ee; --lc-on: #9fe1cb; --lc-fg: #085041; }
-    .lc-compact [data-fill='purple'] { --lc-bg: #eeedfe; --lc-on: #cecbf6; --lc-fg: #3c3489; }
-    .lc-compact [data-fill='amber'] { --lc-bg: #faeeda; --lc-on: #fac775; --lc-fg: #633806; }
-    .lc-compact [data-fill='red'] { --lc-bg: #fcebeb; --lc-on: #f7c1c1; --lc-fg: #791f1f; }
+    .lc-compact { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .lc-compact .lc-item, .lc-compact .lc-btn.on { min-height: 68px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px;
+      padding: 12px 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(23, 55, 59, 0.08); border: 2px solid var(--lc-bg); background: var(--lc-bg); color: var(--lc-fg); }
+    .lc-compact .lc-btn:hover { border-color: var(--lc-fg); }
+    .lc-compact .lc-btn.on { background: var(--lc-fg); border-color: var(--lc-fg); color: #fff; box-shadow: 0 6px 16px rgba(23, 55, 59, 0.22); }
+    .lc-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--lc-fg); color: #fff; }
+    .lc-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .lc-btn.on .lc-ic { background: rgba(255, 255, 255, 0.2); }
+    .lc-cname { flex: 1; font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: break-word; min-width: 0; text-align: left; }
+    .lc-cn { flex: none; min-width: 38px; padding: 3px 11px; border-radius: 999px; background: var(--lc-fg); color: #fff; font-size: 15px; font-weight: 800; text-align: center; }
+    .lc-btn.on .lc-cn { background: #fff; color: var(--lc-fg); }
+    .lc-chev { flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+    .lc-compact [data-fill='blue'] { --lc-bg: #d6e7fb; --lc-fg: #1f5fa6; }
+    .lc-compact [data-fill='teal'] { --lc-bg: #d3f0e4; --lc-fg: #137a5a; }
+    .lc-compact [data-fill='purple'] { --lc-bg: #e3e0fb; --lc-fg: #4b3ca8; }
+    .lc-compact [data-fill='amber'] { --lc-bg: #fbe6c2; --lc-fg: #9a5b00; }
+    .lc-compact [data-fill='red'] { --lc-bg: #f9dcdc; --lc-fg: #a83232; }
     @media (max-width: 575.98px) {
       .lc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .lc-item { min-height: 68px; }
@@ -111,6 +118,17 @@ export interface ListCount {
   `,
 })
 export class ListCounts {
+  /** 2026-12-15: the compact tile's icon by its colour (blue scheduled, teal in progress, purple quality check, amber NC, red rejected). */
+  protected icon(fill: ListCount['fill']): string {
+    switch (fill) {
+      case 'blue': return 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 10h18';
+      case 'purple': return 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4';
+      case 'amber': return 'M12 3l10 18H2zM12 10v5M12 18v.5';
+      case 'red': return 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM9 9l6 6M15 9l-6 6';
+      default: return 'M21 12a9 9 0 1 1-3-6.7M21 4v5h-5';
+    }
+  }
+
   /** A line's parts ("Desktop 1 · Site 0" → "Desktop 1", "· Site 0"), each kept on one line. */
   protected parts(sub: string): string[] {
     return sub.split(' · ').map((p, i) => (i && !this.subRows() ? '· ' + p : p));

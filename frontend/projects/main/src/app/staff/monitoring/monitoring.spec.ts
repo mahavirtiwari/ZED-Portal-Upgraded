@@ -362,7 +362,9 @@ describe('MonitoringPage', () => {
     // 2026-11-21 (audit item 7): each count on its own row at every width.
     // 2026-12-11 (the user, approved design): "Name (total)" only, no Desktop/Site chips, each stage in its own fill.
     expect(tile('Quality check').querySelector('.lc-chip')).toBeNull();
-    expect(tile('Quality check').textContent!.replace(/\s+/g, ' ').trim()).toMatch(/^Quality check \(\d+\)$/);
+    // 2026-12-15 (approved design): the total in its own pill after the name, an icon before it.
+    expect(tile('Quality check').textContent!.replace(/\s+/g, ' ').trim()).toMatch(/^Quality check \d+$/);
+    expect(tile('Quality check').querySelector('.lc-ic svg')).not.toBeNull();
     expect(tile('Quality check').getAttribute('data-fill')).toBe('purple');
     expect(tile('Rejected').getAttribute('data-fill')).toBe('red');
     expect(tile('Assessment in progress').textContent).toContain('4');
@@ -709,7 +711,7 @@ describe('MonitoringPage per system', () => {
     });
     await settle();
     // 2026-12-11: the stage total only; the milestone split is on the tabs below.
-    expect(tile('Consultancy in progress').textContent!.replace(/\s+/g, ' ').trim()).toBe('Consultancy in progress (2)');
+    expect(tile('Consultancy in progress').textContent!.replace(/\s+/g, ' ').trim()).toBe('Consultancy in progress 2');
     const tabs = [...el.querySelectorAll('[data-track]')].map((t) => t.textContent!.replace(/\s+/g, ' ').trim());
     expect(tabs).toEqual(['All milestones 2', 'Milestone 1 1', 'Milestone 2 1', 'Milestone 3 0']);
     expect(el.querySelectorAll('tbody tr').length).toBe(2);
