@@ -503,6 +503,24 @@ public sealed class DesktopAssessmentTests : IDisposable
     }
 
     /// <summary>
+    /// 2026-12-15 (migration 0180): the legacy procedure's "missed ... Exemptions" check holds the submit only where the exemption is
+    /// asked, a flow with a step after the desktop; a desktop-only case is never offered it, so it submits.
+    /// </summary>
+    [Theory]
+    [InlineData("Desktop", true)]
+    [InlineData("DesktopOnsite", false)]
+    public async Task Missing_exemptions_hold_the_final_submit_only_where_the_exemption_is_asked(string flow, bool submits)
+    {
+        _record = FlowRecord(3, flow);
+        _host.Sql.Procs["SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets(
+            [new { AllowFinalSubmit = 0, ErrorMessage = "You may have missed assessment of one or more Exemptions. Please review." }], [new { RaisedForNc = 0 }]);
+        var client = await As("ASSESSOR1");
+        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done", eligibleForHigherLevel = "Yes" });
+        Assert.Equal(submits, _host.Sql.Calls.Any(c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT"));
+        if (!submits) Assert.Contains("one or more Exemptions", await r.ProblemTitle());
+    }
+
+    /// <summary>
     /// 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform"): one checkpoint
     /// at a time; the requirement stays Pending until the last one, which sets the conformance with the dialog's procedure.
     /// </summary>

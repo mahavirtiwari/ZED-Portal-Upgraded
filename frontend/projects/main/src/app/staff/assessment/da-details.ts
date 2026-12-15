@@ -741,8 +741,10 @@ export class DaDetailsPage {
    * cannot be opened and no longer hold it: every uploaded one opened (and, as the legacy rule, validated where required).
    */
   protected uploadedOpened(r: Row): boolean {
+    // 2026-12-15: no longer "validated where required": the document Validate went with the checkpoint cards (2026-12-02), and
+    // "Validation required" now only asks the parameter's exemption (migration 0180 copies the Admin's tick to open cases).
     const uploaded = this.evidencesOf(r, this.data()?.evidences).filter((e) => num(e, 'NcCount') === 0 && !!text(e, 'SyncedDate'));
-    return uploaded.every((e) => flag(e, 'Opened') && (!flag(e, 'ValidationRequired') || !!text(e, 'IsVerified')));
+    return uploaded.every((e) => flag(e, 'Opened'));
   }
   /** The checkpoints are locked until the documents are opened: says so under the heading (none of them answerable yet). */
   protected openFirst(r: Row): boolean {

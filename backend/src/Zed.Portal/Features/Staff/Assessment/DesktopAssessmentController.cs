@@ -834,7 +834,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!record!.CanFinalSubmit(CurrentUser)) return Forbidden("This assessment cannot be submitted now.");
-        var check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
+        var check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
         var asked = await SubmissionChecklists.AskedAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(),
             SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, ct);
         return check with
@@ -896,7 +896,7 @@ public sealed partial class DesktopAssessmentController(
         {
             if (await StillSubmittable(zedId, certification, record, ct) is { } submitted) return submitted;
             // The old page sent "isNcRaised" from the browser; the procedure's own answer is used instead.
-            check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
+            check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, record, check, ct));
@@ -997,14 +997,23 @@ public sealed partial class DesktopAssessmentController(
     internal const string OpeningMeetingSql =
         "SELECT COUNT(*) FROM dbo.Meetings WITH (NOLOCK) WHERE ZedId = @ZedId AND CertificationType = @Level AND MeetingType = 'Open Meeting'";
 
-    private async Task<FinalSubmitCheck> Confirm(string zedId, string level, CancellationToken ct)
+    private async Task<FinalSubmitCheck> Confirm(string zedId, string level, bool exemptionAsked, CancellationToken ct)
     {
         var sets = await db.QueryProcMultipleAsync("SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level }, ct);
         var row = sets[0].FirstOrDefault();
         var allowed = row is not null && row.Text("AllowFinalSubmit") == "1";
         var message = row?.Text("ErrorMessage") is { Length: > 0 } m ? m : null;
+        // 2026-12-15 (migration 0180): the legacy procedure wants every parameter with a "Validation required" evidence answered
+        // Exempted Yes / No, its last check (every earlier one passed). A desktop-only flow offers no exemption (nothing after the
+        // desktop to exempt from, 2026-12-03), so there it does not hold the submit.
+        if (!allowed && !exemptionAsked && message is not null && message.Contains("one or more Exemptions", StringComparison.OrdinalIgnoreCase))
+            (allowed, message) = (true, null);
         return new FinalSubmitCheck(allowed, allowed ? null : message ?? "Please complete the assessment before final submit.", sets[1].FirstOrDefault()?.Text("RaisedForNc") == "1");
     }
+
+    /// <summary>The case's flow has a step after the desktop, so its parameters are answered Exempted Yes / No (2026-12-03).</summary>
+    private bool ExemptionAsked(CertificationRecord record, string level) =>
+        !(host.System == PortalSystem.Surveillance ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level) : record.DesktopOnly);
 
     private static string? Validation(ValidationRequest req, out string? verified, out string? remarks)
     {

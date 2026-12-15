@@ -414,6 +414,8 @@ public sealed partial class QuestionnaireController
             }, ct);
         }
 
+        await SyncValidationAsync(section, code, ct);
+
         // 2026-12-03 (migration 0132): the procedure re-inserted the rows (AskInApp NULL = asked); the unticked ones again, on main only.
         if (!MainHost) return;
         for (var i = 0; i < numbered.Count; i++)
@@ -423,6 +425,26 @@ public sealed partial class QuestionnaireController
             {
                 SectionType = section.Type, SectionCode = section.Code, RequirementCode = code, EvidenceCode = (i + 1).ToString(CultureInfo.InvariantCulture),
             }, ct);
+        }
+    }
+
+    /// <summary>
+    /// 2026-12-15 (migration 0180, <see cref="Zed.Core.Assessment.EvidenceValidation"/>): the "Validation required" ticks of the
+    /// requirement copied to the cases still at the desktop (Main and Surveillance; the Consultancy portal has no desktop step).
+    /// The Admin's save stands even if the copy fails (logged).
+    /// </summary>
+    private async Task SyncValidationAsync(Section section, string code, CancellationToken ct)
+    {
+        if (HttpContext?.RequestServices.GetService<PortalHost>() is { System: PortalSystem.Consultancy }) return;
+        try
+        {
+            var n = await db.ExecuteSqlAsync(Zed.Core.Assessment.EvidenceValidation.SyncSql,
+                new { SectionType = section.Type, SectionCode = section.Code, RequirementCode = code }, ct);
+            if (n > 0) log.LogInformation("Validation required of {Type}/{Code}.{Requirement} copied to {Count} evidence(s) of open cases", section.Type, section.Code, code, n);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Validation required of {Type}/{Code}.{Requirement} not copied to the open cases", section.Type, section.Code, code);
         }
     }
 
