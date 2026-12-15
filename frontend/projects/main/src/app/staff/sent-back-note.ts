@@ -51,7 +51,8 @@ export function rowSentBack(row: Record<string, unknown> | null | undefined): Se
   styles: `
     .sbn-row { display: block; margin-top: 4px; font-size: 12px; color: #8a4b00; white-space: normal; overflow-wrap: anywhere; max-width: 320px; }
     .sbn-remarks { display: block; color: #4a3a2a; white-space: pre-line; }
-    .sbn { white-space: pre-line; overflow-wrap: anywhere; }
+    /* 2026-12-15 (the user: "Put background color in light red"): the box stands out from the yellow notes of the page. */
+    .sbn { white-space: pre-line; overflow-wrap: anywhere; background: #fdecec; border: 1px solid #f3b9b9; color: #7a1f1f; }
   `,
 })
 export class SentBackNoteComponent {
