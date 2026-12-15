@@ -82,7 +82,7 @@ describe('Assessment pages (MSME, read-only)', () => {
     fixture.detectChanges();
   }
 
-  /** 2026-12-04: the NC pages also ask for the help on the open NC (not for Bronze); answered empty unless given. */
+  /** 2026-12-04: the NC pages also ask for the help on the open NC (2026-12-15: Bronze too); answered empty unless given. */
   function flushHelp(cert: string, help?: NcHelpReport) {
     for (const r of http.match(`/api/msme/assessment/${cert}/nc-help`)) r.flush(help ?? { certification: cert, ncCount: 0, requirements: [] });
   }
@@ -422,6 +422,30 @@ describe('Assessment pages (MSME, read-only)', () => {
     expectReadOnly(el);
   });
 
+  // 2026-12-15 (the user, on a Bronze Desktop + Onsite case: the NC screen "is not as per instruction (checkpoint wise)"): Bronze has
+  // NC rounds too, so its open round shows each checkpoint answered No / Partial with what to do, as Silver's.
+  it('Bronze non-conformances: the open round shows the checkpoint-wise help too', async () => {
+    const report: NonConformanceReport = {
+      certification: 'Bronze', variant: 'da', ncCount: 1, assessment: assessment(), rounds: [round(1)], saEvidencePhotos: [],
+    };
+    const help: NcHelpReport = {
+      certification: 'Bronze',
+      ncCount: 1,
+      requirements: [{
+        sectionCode: '1', requirementCode: '1', requirementName: 'Trained safety staff', purpose: null, video: null,
+        checkpoints: [{ optionCode: '1', text: 'Safety staff trained every year', answer: 'No', remarks: 'Safety board not displayed.', whatToDo: ['Display the safety board'], templates: [] }],
+      }],
+    };
+    const { el, text } = await open(NonConformancesPage, 'bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze', help);
+    expect(text()).toContain('Use the help below, then close the NC in the ZED MSME app.');
+    const cps = Array.from(el.querySelectorAll<HTMLElement>('zed-msme-nc-help .nch-cp'));
+    expect(cps).toHaveLength(1);
+    expect(cps[0].querySelector('.zp-chip')!.textContent!.trim()).toBe('No');
+    expect(cps[0].textContent).toContain('Safety staff trained every year');
+    expect(cps[0].textContent).toContain('Safety board not displayed.');
+    expect(Array.from(cps[0].querySelectorAll('.nch-list li')).map((l) => l.textContent!.trim())).toEqual(['Display the safety board']);
+  });
+
   it('nc help videos: only addresses that can be played inside the page', () => {
     expect(playableVideo({ kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' })).not.toBeNull();
     expect(playableVideo({ kind: 'youtube', src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })).toBeNull();
@@ -478,6 +502,7 @@ describe('Assessment pages (MSME, read-only)', () => {
     (el.querySelector('.refresh-link') as HTMLButtonElement).click();
     await settle(fixture);
     http.expectOne('/api/msme/assessment/Bronze/non-conformances').flush({ ...report, ncCount: 1, rounds: [round(1)] });
+    flushHelp('Bronze');
     http.expectOne('/api/msme/certifications/Bronze').flush(unit('Bronze'));
     await settle(fixture);
     expect(text()).toContain('Policy not signed (NC1)');

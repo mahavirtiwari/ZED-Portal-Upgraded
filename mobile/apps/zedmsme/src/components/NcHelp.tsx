@@ -49,12 +49,15 @@ export function videoOf(url: string | null | undefined): NcHelpVideo | null {
   return { kind: VIDEO_FILE.test(path) ? 'file' : 'page', src: raw };
 }
 
-/** The open NC's help on one requirement (asked from the portal once per screen); null offline, without help, or for Bronze. */
+/**
+ * The open NC's help on one requirement (asked from the portal once per screen); null offline or without help. 2026-12-15: Bronze too
+ * (a Bronze Desktop + Onsite case has NC rounds; the checkpoints were missing on its NC screen).
+ */
 export function useNcHelp(app: MsmeApp, type: CertificationType, surveillance: boolean, sectionCode: string | null | undefined, requirementCode: string | null | undefined) {
   const [help, setHelp] = useState<NcHelpRequirement | null>(null);
   useEffect(() => {
     let live = true;
-    if (/^bronze/i.test(type) || !sectionCode || !requirementCode) return;
+    if (!sectionCode || !requirementCode) return;
     (async () => {
       try {
         if (!(await isNetworkAvailable())) return;

@@ -111,14 +111,33 @@ public sealed class MsmeNcHelpTests : IDisposable
     }
 
     [Fact]
-    public async Task Bronze_has_no_help_and_reads_nothing()
+    public async Task Bronze_without_an_open_round_has_no_help()
     {
         var client = await SignInAsync();
         var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/assessment/Bronze/nc-help");
         Assert.Equal(0, json.GetProperty("ncCount").GetInt32());
         Assert.Empty(json.GetProperty("requirements").EnumerateArray());
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("MsmeRequirements", StringComparison.Ordinal));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/msme/assessment/Bronze/nc-help/samples/71")).StatusCode);
+    }
+
+    /// <summary>
+    /// 2026-12-15 (the user, on ZEDM000041: the NC screen "is not as per instruction (checkpoint wise)"): a Bronze Desktop + Onsite
+    /// case has NC rounds, and its NC shows each checkpoint answered No / Partial with "What to do" and the templates, as Silver's.
+    /// </summary>
+    [Fact]
+    public async Task Bronze_with_an_open_round_gets_the_checkpoints()
+    {
+        _host.Sql.Queries[MsmeNcHelp.RequirementsSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == Me && FakeSql.Arg(args, "Certification") == "Bronze"
+            ? [new { RequirementRowId = 501L, SectionCode = "1", RequirementCode = "1", RequirementName = "Leadership policy", NcCount = 1,
+                Purpose = (string?)null, VideoUrl = (string?)null }]
+            : [];
+        var client = await SignInAsync();
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/assessment/Bronze/nc-help");
+        Assert.Equal(1, json.GetProperty("ncCount").GetInt32());
+        var points = Assert.Single(json.GetProperty("requirements").EnumerateArray()).GetProperty("checkpoints").EnumerateArray().ToList();
+        Assert.Equal(["No", "Partial"], points.Select(p => p.GetProperty("answer").GetString()));
+        Assert.Equal(["Write the policy", "Display it at the gate"], points[0].GetProperty("whatToDo").EnumerateArray().Select(a => a.GetString()));
+        Assert.Contains(_host.Sql.Calls, c => c.Name.Contains("MsmeRequirements", StringComparison.Ordinal));
     }
 
     [Fact]

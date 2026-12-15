@@ -16,7 +16,9 @@ namespace Zed.Portal.Features.Msme;
 /// one per requirement, played inside the page / app, never a download). Per checkpoint the assessor answered No or Partial: the
 /// answer, the assessor's remark, "What to do" (the ticked actions, else the Admin's actions needed, dbo.Options.ActionsNeeded) and
 /// the "Suggested templates": the Admin's sample copies of the checkpoint's evidences (dbo.Evidences.SampleFile, files in
-/// Uploads/EvidenceSamples). Only what the Admin entered is sent. Not for Bronze (no NC rounds). Nothing is written.
+/// Uploads/EvidenceSamples). Only what the Admin entered is sent. Nothing is written. 2026-12-15 (the user: the NC screen "is not as per instruction
+/// (checkpoint wise)" on a Bronze Desktop + Onsite case): every level, Bronze too; since 2026-11-15 any level can have a flow
+/// with NC rounds, and a case without one has no open round here.
 /// <para>
 /// The open round is the unit's latest MsmeRequirements round (NcCount); its requirements still waiting for the assessor (no Yes
 /// yet) are the open NC. The answers that raised them are those of the round before: the site / remote final submit copies the
@@ -149,14 +151,17 @@ public static partial class MsmeNcHelp
 
     // ------------------------------------------------------------------ reading
 
-    /// <summary>The types without help: Bronze and its surveillance have no NC rounds.</summary>
-    public static bool Applies(string type) => !type.StartsWith("Bronze", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// 2026-12-15: every type has the help (before, not Bronze: its flows then had no NC rounds). A case without an open NC round
+    /// gets none from <see cref="RequirementsSql"/>.
+    /// </summary>
+    public static bool Applies(string type) => !string.IsNullOrWhiteSpace(type);
 
     /// <summary>The database a type is read from and its level code there (surveillance: ZED_SURVEILLANCE, "SilverSurveillance" → "Silver").</summary>
     public static (string Db, string Level) Source(string type) =>
         (MsmeAssessmentReportController.NumbersMaster(type), type.Replace("Surveillance", "", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The help on the unit's open NC of the type; empty (NcCount 0) for Bronze, without an NC, or when the columns are missing.</summary>
+    /// <summary>The help on the unit's open NC of the type; empty (NcCount 0) without an NC, or when the columns are missing.</summary>
     public static async Task<Report> LoadAsync(ISqlExecutor db, string zedId, string type, ILogger log, CancellationToken ct)
     {
         if (!Applies(type)) return new Report(type, 0, []);
@@ -264,7 +269,7 @@ public static partial class MsmeNcHelp
 
     /// <summary>
     /// The sample copy behind a "Suggested template" of the unit's open NC, served as a download; 404 for any other evidence
-    /// (another unit's, a checkpoint answered Yes, a closed round, Bronze). The server picks the file: the questionnaire's
+    /// (another unit's, a checkpoint answered Yes, a closed round). The server picks the file: the questionnaire's
     /// SampleFile, checked as a sample name, inside Uploads/EvidenceSamples.
     /// </summary>
     public static async Task<IActionResult> SampleAsync(ControllerBase controller, ISqlExecutor db, string storageRoot, string zedId, string type, long evidenceId,

@@ -143,13 +143,25 @@ describe('NC help (2026-12-04)', () => {
     delete device.openFile;
   });
 
-  it('Bronze: no help is asked and the screen stays as it was (the options video button)', async () => {
-    const server = new FakeServer();
+  // 2026-12-15 (the user, on a Bronze Desktop + Onsite case: the NC screen "is not as per instruction (checkpoint wise)"): Bronze
+  // has NC rounds too, so its NC screen asks for the help and lists the checkpoints answered No / Partial, as Silver's.
+  it('Bronze: the help is asked and the checkpoints are shown, as for Silver', async () => {
+    const server = new FakeServer(req => (req.url.includes('/Msme/AppNcHelp') ? { status: '1', help: { certification: 'Bronze', ncCount: 1, requirements: [HELP] } } : { status: '1' }));
     const app = await signedInApp(server);
     withNc(app, 'Bronze');
     const r = render(app, 'NcRequirement', { certificationType: 'Bronze', ...PAGE });
     await settle();
-    expect(server.requests.some(q => q.url.includes('AppNcHelp'))).toBe(false);
+    expect(server.requests.some(q => q.url.includes('AppNcHelp'))).toBe(true);
+    expect(nodes(r, 'nc-help-checkpoint-1').length).toBeGreaterThan(0);
+    expect(texts(r)).toContain('Write the roles of every head of section');
+  });
+
+  it('Bronze without help from the portal: the screen stays as it was (the options video button)', async () => {
+    const server = new FakeServer(req => (req.url.includes('/Msme/AppNcHelp') ? { status: '1', help: { certification: 'Bronze', ncCount: 0, requirements: [] } } : { status: '1' }));
+    const app = await signedInApp(server);
+    withNc(app, 'Bronze');
+    const r = render(app, 'NcRequirement', { certificationType: 'Bronze', ...PAGE });
+    await settle();
     expect(nodes(r, 'nc-help-header')).toHaveLength(0);
     expect(nodes(r, 'nc-help-checkpoints')).toHaveLength(0);
     expect(pressables(r, 'req-video-1')).toHaveLength(1);

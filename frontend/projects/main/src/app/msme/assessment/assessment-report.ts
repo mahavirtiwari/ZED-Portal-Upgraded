@@ -267,8 +267,9 @@ export class AssessmentReportView {
         this.extra.set(await extra);
         if (request !== this.request) return;
       } else {
-        // The help is an extra: the page works without it (Bronze has none, no NC rounds).
-        const help = /^bronze/i.test(type) ? Promise.resolve(null) : firstValueFrom(this.api.ncHelp(type)).catch(() => null);
+        // The help is an extra: the page works without it. 2026-12-15: every level, Bronze too (a Bronze Desktop + Onsite case has
+        // NC rounds; the server answers empty for a case without an open round).
+        const help = firstValueFrom(this.api.ncHelp(type)).catch(() => null);
         const report = await firstValueFrom(this.api.nonConformances(type));
         if (request !== this.request) return;
         this.nc.set(report);
