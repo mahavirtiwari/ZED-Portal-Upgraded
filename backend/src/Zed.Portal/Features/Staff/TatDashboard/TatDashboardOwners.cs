@@ -80,6 +80,49 @@ public static class TatDashboardOwners
         };
     }
 
+    /// <summary>
+    /// 2026-12-15 (approved TAT dashboard v3): who usually holds a status (the journey's owner chip when no case is at it; a case's own
+    /// owner may differ, e.g. a main case at status 1 is the unit's until its documents are in).
+    /// </summary>
+    public static string StageOwner(string module, string status) => module switch
+    {
+        TatDashboardData.Handholding => status switch
+        {
+            "1" => OperationAdmin,
+            "8" or "15" => Co,
+            "9" or "13" => Consultant,
+            _ => Msme,
+        },
+        TatDashboardData.Incentives => status switch
+        {
+            WithAgency or OnsiteWithAgency or Qc => IncentiveAgency,
+            WithAssessor or Verifying or OnsiteWithAssessor or OnsiteVisit => Officer,
+            Correction => Msme,
+            Approved => Dfo,
+            _ => OperationAdmin,
+        },
+        TatDashboardData.Surveillance when status is "1" => Assessor,
+        _ => status switch
+        {
+            "1" or "4" or "14" => Msme,
+            "2" or "3" or "8" or "9" or "13" => Assessor,
+            _ => Agency,
+        },
+    };
+
+    /// <summary>
+    /// 2026-12-15: the person answerable for a status, by slot: "desk" (the case's desktop assessor / verification officer) or "site"
+    /// (its site assessor, onsite officer, the handholding consultant); null when an agency, a team or the unit holds it.
+    /// </summary>
+    public static string? PersonSlot(string module, string status) => StageOwner(module, status) is Assessor or Consultant or Officer
+        ? module switch
+        {
+            TatDashboardData.Handholding => "site",
+            TatDashboardData.Incentives => status is OnsiteWithAssessor or OnsiteVisit ? "site" : "desk",
+            _ => status is "1" or "2" or "3" ? "desk" : "site",
+        }
+        : null;
+
     /// <summary>The owner of an open incentive application; null for a final or unknown status.</summary>
     public static Owner? Incentive(string status, string? agency, string? officer, string? onsiteAgency, string? onsiteOfficer)
     {

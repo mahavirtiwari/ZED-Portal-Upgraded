@@ -1,206 +1,133 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
-import {
-  TAT_DASHBOARD_API, TatAgencyRow, TatBand, TatBands, TatStageOption, TatStageDetail, TatStageResponse, tatAgencyLabel, tatBandName, tatDays, tatModuleName,
-  tatStageId, tatStageKindName,
-} from './tat-dashboard.api';
-
-/** Rows of the agency ranking shown before "Show all". */
-const RANKING_ROWS = 15;
+import { TAT_DASHBOARD_API, TatStageOption, TatStageDetail, TatStageResponse, tatAgencyLabel, tatDays, tatModuleName, tatStageId } from './tat-dashboard.api';
 
 /**
  * 2026-12-05 (TAT console views): the stage review — pick a status or a relation and see its defined TAT, average and longest days,
  * finished within against breaching (and those still running), the spread of the finished durations with the TAT line, and the worst
- * 12 agencies at that stage — and the agency risk ranking: every agency's stage checks within the TAT against breaching, its breach
- * share and its band (Within / Average / Breaching / Low volume), with the band limits the Admin sets in Administration → TAT.
+ * 12 agencies at that stage. 2026-12-15 (approved TAT dashboard v3): stage buttons in journey order instead of the list, four figures;
+ * the agency ranking moved to the "Organisations and consultants" view (TatPeople).
  */
 @Component({
   selector: 'zed-tat-stage-review',
-  imports: [FormsModule, TextPipe, DashIcon],
-  styleUrls: ['./tat-views.scss', './tat-cards.scss'],
+  imports: [TextPipe, DashIcon],
+  styleUrls: ['./tat-ui.scss'],
   styles: `
-    .sr-pick { flex: 0 1 420px; min-width: 220px; height: 38px; font-size: 13px; color: var(--ink); border-color: #b9cdcf; }
-    .sr-kpis { --cols: 6; }
-    .sr-stand { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; margin: -4px 0 16px; padding: 10px 14px; border-radius: 10px; background: #f7fbfb; }
-    .sr-stand > b { font-size: 12px; color: #3d5559; }
-    .sr-stand .tv-split { height: 12px; }
-    .sr-stand .tv-keys { grid-column: 2; margin: 0; }
-    .sr-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
-    .sr-sub { margin: 4px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--mute); }
-    .sr-hist { position: relative; display: flex; align-items: stretch; gap: 4px; height: 180px; }
-    .sr-bin { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-    .sr-bin-val { font-size: 11.5px; font-weight: 700; color: var(--ink); }
-    .sr-bin-bar { flex: 1; width: 80%; display: flex; align-items: flex-end; border-bottom: 1px solid #c2cfd0; background: linear-gradient(to bottom, #e9efef 1px, transparent 1px) 0 0 / 100% 25%; }
-    .sr-bin-bar span { width: 100%; border-radius: 4px 4px 0 0; background: #008f94; }
-    .sr-bin-bar span.some { min-height: 3px; }
-    .sr-bin-bar span.over { background: var(--bad); }
+    .chooser { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+    .chooser .mod { width: 100%; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--mute); }
+    .chooser button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 12.5px; font-weight: 700; color: #33504f; text-align: left; }
+    .chooser button em { margin-right: 6px; font-style: normal; font-weight: 600; color: var(--grey); }
+    .chooser button.on { background: var(--teal); border-color: var(--teal); color: #fff; } .chooser button.on em { color: #cfe3e4; }
+    .sr-strip { padding: 16px 20px 0; margin: 0; }
+    .sr-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 18px 20px 20px; }
+    .sr-hist { position: relative; display: flex; align-items: stretch; gap: 6px; height: 170px; margin-top: 22px; }
+    .sr-bin { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .sr-bin-val { font-size: 12px; font-weight: 700; }
+    .sr-bin-bar { flex: 1; width: 100%; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
+    .sr-bin-bar span { width: 100%; border-radius: 5px 5px 0 0; background: #5fa3aa; }
+    .sr-bin-bar span.some { min-height: 3px; } .sr-bin-bar span.over { background: var(--bad); }
     .sr-bin-label { font-size: 11px; color: var(--mute); text-align: center; line-height: 13px; }
-    .sr-tat { position: absolute; top: 16px; bottom: 30px; width: 0; border-left: 2px dashed var(--ink); }
-    .sr-tat span { position: absolute; top: 4px; left: 4px; padding: 1px 5px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #d5e3e3; font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; }
-    .sr-more { margin-top: 8px; }
-    .sr-legend { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid #b9cdcf; background: #f7fbfb; font-size: 12px; color: #3d5559; }
-    .sr-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 12px; background: #edf3f3; font-size: 11.5px; font-weight: 800; color: var(--ink); }
-    tr[data-band="breaching"] .sr-rank { background: #fbe4e1; color: #a1281b; }
-    @media (max-width: 1199.98px) { .sr-kpis { --cols: 3; } .sr-cols { grid-template-columns: 1fr; } }
+    .sr-tat { position: absolute; top: -8px; bottom: 30px; width: 0; border-left: 2px dashed var(--bad); }
+    .sr-tat span { position: absolute; top: -16px; left: 4px; font-size: 11.5px; font-weight: 700; color: var(--bad); white-space: nowrap; }
+    @media (max-width: 1199.98px) { .sr-cols { grid-template-columns: 1fr; } }
   `,
   template: `
-    <section class="tv-box" aria-labelledby="sr-h" data-stage-review>
-      <div class="tv-head">
-        <h3 id="sr-h">{{ 'Stage review' | t: 'staff.tatDashboard.stage.heading' }}</h3>
-        <select class="form-select sr-pick" [attr.aria-label]="'Status or relation' | t: 'staff.tatDashboard.stage.pickAria'" [ngModel]="current()" (ngModelChange)="selected.set($event)">
-          @for (g of groups(); track g.module) {
-            <optgroup [label]="moduleName(g.module)">
-              @for (s of g.stages; track s.id) { <option [value]="s.id">{{ kindName(s.kind) }}: {{ s.name }}</option> }
-            </optgroup>
-          }
-        </select>
-      </div>
-      @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+    <section class="tb" aria-labelledby="sr-h" data-stage-review>
+      <h3 id="sr-h" class="visually-hidden">{{ 'Stage review' | t: 'staff.tatDashboard.stage.heading' }}</h3>
+      @if (error()) { <div class="alert alert-danger m-3" role="alert">{{ error() }}</div> }
       @if (!stages().length) {
-        <p class="tv-none">{{ 'No stage measured under these filters' | t: 'staff.tatDashboard.stage.none' }}</p>
-      } @else if (review(); as r) {
-        <div class="tv-kpis sr-kpis" [style.opacity]="loading() ? .55 : 1">
-          @for (c of cards(r); track c.key) {
-            <div class="tv-kpi" [class]="c.tone" [attr.data-kpi]="c.key">
-              <span class="tv-ico"><zed-dash-icon [name]="c.icon" [size]="16" /></span>
-              <span class="tv-kpi-label">{{ c.label() }}</span>
-              <b>{{ c.value }}</b>
-            </div>
-          }
-        </div>
-        @if (r.within + r.breaching + r.running) {
-          <div class="sr-stand" data-stand>
-            <b>{{ 'Where the steps stand' | t: 'staff.tatDashboard.stage.stand' }}</b>
-            <span class="tv-split" role="img" [attr.aria-label]="standAria(r)">
-              @if (r.within) { <span [style.flex-grow]="r.within"></span> }
-              @if (r.breaching) { <span class="bad" [style.flex-grow]="r.breaching"></span> }
-              @if (r.running) { <span class="none" [style.flex-grow]="r.running"></span> }
-            </span>
-            <ul class="tv-keys">
-              <li><i></i>{{ 'Finished within TAT' | t: 'staff.tatDashboard.stage.kpi.within' }} · {{ r.within }}</li>
-              <li><i class="bad"></i>{{ 'Breaching' | t: 'staff.tatDashboard.stage.kpi.breaching' }} · {{ r.breaching }}</li>
-              <li><i class="none"></i>{{ 'Still running within TAT' | t: 'staff.tatDashboard.stage.kpi.running' }} · {{ r.running }}</li>
-            </ul>
-          </div>
-        }
-        <div class="sr-cols">
-          <div>
-            <p class="sr-sub">{{ 'Days taken, finished steps' | t: 'staff.tatDashboard.stage.histogram' }}</p>
-            @if (r.histogram.length) {
-              <div class="sr-hist" role="img" [attr.aria-label]="histAria(r)">
-                @for (b of bins(); track b.from) {
-                  <div class="sr-bin" [attr.data-bin]="b.from">
-                    <span class="sr-bin-val">{{ b.count }}</span>
-                    <span class="sr-bin-bar"><span [class.over]="b.over" [class.some]="b.count > 0" [style.height.%]="b.height"></span></span>
-                    <span class="sr-bin-label">{{ b.label }}</span>
-                  </div>
-                }
-                @if (tatLine() !== null) {
-                  <span class="sr-tat" [style.left.%]="tatLine()"><span>{{ 'TAT {days}' | t: 'staff.tatDashboard.stage.tatLine' : { days: days(r.tatDays) } }}</span></span>
-                }
-              </div>
-            } @else {
-              <p class="tv-empty" data-no-finished>
-                <span class="tv-ico"><zed-dash-icon name="clock" [size]="20" /></span>
-                <b>{{ 'No finished steps yet' | t: 'staff.tatDashboard.stage.noFinished' }}</b>
-                <span>{{ 'The spread of days taken shows here once cases finish this stage.' | t: 'staff.tatDashboard.stage.noFinishedNote' }}</span>
-              </p>
-            }
-            <p class="tv-hint">{{ 'Breaching counts the steps finished late and the cases still at this stage past the TAT.' | t: 'staff.tatDashboard.stage.hint' }}</p>
-          </div>
-          <div>
-            <p class="sr-sub">{{ 'Worst agencies at this stage' | t: 'staff.tatDashboard.stage.agencies' }}</p>
-            @if (r.agencies.length) {
-              <div class="table-responsive">
-                <table class="table table-zed tv-table">
-                  <thead><tr>
-                    <th>{{ 'Agency' | t: 'staff.tatDashboard.agencies.column.agency' }}</th>
-                    <th class="num">{{ 'Checks' | t: 'staff.tatDashboard.agencies.column.checks' }}</th>
-                    <th class="num">{{ 'Breaching' | t: 'staff.tatDashboard.agencies.column.breaching' }}</th>
-                    <th class="num">{{ 'Breach share' | t: 'staff.tatDashboard.agencies.column.share' }}</th>
-                  </tr></thead>
-                  <tbody>
-                    @for (a of r.agencies; track $index) {
-                      <tr [attr.data-stage-agency]="a.id">
-                        <td>{{ agencyLabel(a, $index) }}@if (a.name && a.id) { <small class="sub">{{ a.id }}</small> }</td>
-                        <td class="num">{{ a.checks }}</td>
-                        <td class="num late">{{ a.breaching }}</td>
-                        <td class="num"><span class="tv-share"><span><i [style.width.%]="a.breachPercent ?? 0"></i></span>{{ percent(a.breachPercent) }}</span></td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            } @else {
-              <p class="tv-empty ok">
-                <span class="tv-ico"><zed-dash-icon name="checkCircle" [size]="20" /></span>
-                <b>{{ 'No agency has breached this stage' | t: 'staff.tatDashboard.stage.noAgencies' }}</b>
-              </p>
-            }
-          </div>
-        </div>
-      } @else if (loading()) {
-        <p class="tv-none">{{ 'Loading…' | t: 'staff.tatDashboard.loading' }}</p>
-      }
-    </section>
-
-    <section class="tv-box" aria-labelledby="sr-rank-h" data-agency-ranking>
-      <div class="tv-head">
-        <h3 id="sr-rank-h">{{ 'Agency risk ranking' | t: 'staff.tatDashboard.agencies.heading' }}</h3>
-        <div class="tv-chips" role="group" [attr.aria-label]="'Band' | t: 'staff.tatDashboard.agencies.bandAria'">
-          <button type="button" class="tv-chip" [class.on]="!band()" [attr.aria-pressed]="!band()" (click)="band.set('')">{{ 'All' | t: 'staff.tatDashboard.filter.all' }} · {{ agencies().length }}</button>
-          @for (b of bandCounts(); track b.band) {
-            <button type="button" class="tv-chip" [class.on]="band() === b.band" [attr.aria-pressed]="band() === b.band" [attr.data-band]="b.band" (click)="band.set(b.band)">{{ bandName(b.band) }} · {{ b.count }}</button>
-          }
-        </div>
-      </div>
-      <p class="sr-legend">{{ 'Within: under {within}% of stage checks past the TAT · Average: {within}% to under {breaching}% · Breaching: {breaching}% or more · Low volume: fewer than {min} checks. The Admin sets these in Administration → TAT.' | t: 'staff.tatDashboard.agencies.legend' : { within: bands().withinBelow, breaching: bands().breachingFrom, min: bands().minChecks } }}</p>
-      @if (ranked().length) {
-        <div class="table-responsive">
-          <table class="table table-zed tv-table">
-            <thead><tr>
-              <th class="num">#</th>
-              <th>{{ 'Agency' | t: 'staff.tatDashboard.agencies.column.agency' }}</th>
-              <th>{{ 'Module' | t: 'staff.tatDashboard.agencies.column.module' }}</th>
-              <th class="num">{{ 'Stage checks' | t: 'staff.tatDashboard.agencies.column.stageChecks' }}</th>
-              <th class="num">{{ 'Within TAT' | t: 'staff.tatDashboard.agencies.column.within' }}</th>
-              <th class="num">{{ 'Breaching' | t: 'staff.tatDashboard.agencies.column.breaching' }}</th>
-              <th class="num">{{ 'Breach share' | t: 'staff.tatDashboard.agencies.column.share' }}</th>
-              <th class="num">{{ 'Average days' | t: 'staff.tatDashboard.agencies.column.average' }}</th>
-              <th>{{ 'Band' | t: 'staff.tatDashboard.agencies.column.band' }}</th>
-            </tr></thead>
-            <tbody>
-              @for (a of ranked(); track a.rank) {
-                <tr [attr.data-rank]="a.rank" [attr.data-agency]="a.row.id" [attr.data-band]="a.row.band">
-                  <td class="num"><span class="sr-rank">{{ a.rank }}</span></td>
-                  <td>{{ agencyLabel(a.row, a.rank - 1) }}@if (a.row.name && a.row.id) { <small class="sub">{{ a.row.id }}</small> }</td>
-                  <td>{{ moduleName(a.row.module) }}</td>
-                  <td class="num">{{ a.row.checks }}</td>
-                  <td class="num">{{ a.row.within }}</td>
-                  <td class="num" [class.late]="a.row.breaching > 0">{{ a.row.breaching }}</td>
-                  <td class="num"><span class="tv-share"><span><i [style.width.%]="a.row.breachPercent ?? 0"></i></span>{{ percent(a.row.breachPercent) }}</span></td>
-                  <td class="num">{{ days(a.row.averageDays) }}</td>
-                  <td><span class="tv-tag" [class]="a.row.band">{{ bandName(a.row.band) }}</span></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (filtered().length > ranked().length) {
-          <button type="button" class="btn btn-link sr-more" (click)="all.set(true)">{{ 'Show all {count}' | t: 'staff.tatDashboard.agencies.showAll' : { count: filtered().length } }}</button>
-        }
+        <p class="empty" style="margin: 16px 20px">{{ 'No stage measured under these filters' | t: 'staff.tatDashboard.stage.none' }}</p>
       } @else {
-        <p class="tv-empty">
-          <span class="tv-ico"><zed-dash-icon name="building" [size]="20" /></span>
-          <b>{{ 'No agency stage checks under these filters' | t: 'staff.tatDashboard.agencies.none' }}</b>
-        </p>
+        <div class="chooser" role="group" [attr.aria-label]="'Status or relation' | t: 'staff.tatDashboard.stage.pickAria'">
+          @for (g of groups(); track g.module) {
+            @if (groups().length > 1) { <span class="mod">{{ moduleName(g.module) }}</span> }
+            @for (s of g.stages; track s.id; let i = $index) {
+              <button type="button" [class.on]="current() === s.id" [attr.aria-pressed]="current() === s.id" [attr.data-stage]="s.id" (click)="selected.set(s.id)">
+                <em>{{ s.kind === 'relation' ? ('Relation' | t: 'staff.tatDashboard.stageKind.relation') : i + 1 }}</em>{{ s.name }}</button>
+            }
+          }
+        </div>
+        @if (review(); as r) {
+          <div class="tf-strip sr-strip" [style.opacity]="loading() ? .55 : 1">
+            <div class="tf k-mid" data-kpi="average">
+              <span class="ic"><zed-dash-icon name="clock" [size]="22" /></span>
+              <b>{{ r.tatDays === null ? days(r.averageDays) : ('{days} / {tat} d' | t: 'staff.tatDashboard.stage.kpi.against' : { days: days(r.averageDays), tat: tatText(r) }) }}</b>
+              <span class="lb">{{ 'Average against the TAT' | t: 'staff.tatDashboard.stage.kpi.averageTat' }}</span>
+              <small>{{ 'Longest {days} days' | t: 'staff.tatDashboard.stage.kpi.longestNote' : { days: days(r.longestDays) } }}</small>
+            </div>
+            <div class="tf k-good" data-kpi="within">
+              <span class="ic"><zed-dash-icon name="checkCircle" [size]="22" /></span><b>{{ r.within }}</b>
+              <span class="lb">{{ 'Finished within TAT' | t: 'staff.tatDashboard.stage.kpi.within' }}</span>
+              <small>{{ r.completed ? ('{percent} of finished steps' | t: 'staff.tatDashboard.stage.kpi.withinNote' : { percent: percent(r.within, r.completed) }) : ('No finished steps yet' | t: 'staff.tatDashboard.stage.noFinished') }}</small>
+            </div>
+            <div class="tf k-bad" [class.hot]="r.breaching > 0" data-kpi="breaching">
+              <span class="ic"><zed-dash-icon name="alert" [size]="22" /></span><b>{{ r.breaching }}</b>
+              <span class="lb">{{ 'Breaching' | t: 'staff.tatDashboard.stage.kpi.breaching' }}</span>
+              <small>{{ 'Finished late or still past the TAT' | t: 'staff.tatDashboard.stage.kpi.breachingNote' }}</small>
+            </div>
+            <div class="tf" data-kpi="running">
+              <span class="ic"><zed-dash-icon name="refresh" [size]="22" /></span><b>{{ r.running }}</b>
+              <span class="lb">{{ 'Still running' | t: 'staff.tatDashboard.stage.kpi.runningShort' }}</span>
+              <small>{{ 'At this stage, inside the TAT' | t: 'staff.tatDashboard.stage.kpi.runningNote' }}</small>
+            </div>
+          </div>
+          <div class="sr-cols">
+            <div>
+              <div class="cg">{{ 'Days taken, finished steps' | t: 'staff.tatDashboard.stage.histogram' }}</div>
+              @if (r.histogram.length) {
+                <div class="sr-hist" role="img" [attr.aria-label]="histAria(r)">
+                  @for (b of bins(); track b.from) {
+                    <div class="sr-bin" [attr.data-bin]="b.from">
+                      <span class="sr-bin-val">{{ b.count || '' }}</span>
+                      <span class="sr-bin-bar"><span [class.over]="b.over" [class.some]="b.count > 0" [style.height.%]="b.height"></span></span>
+                      <span class="sr-bin-label">{{ b.label }}</span>
+                    </div>
+                  }
+                  @if (tatLine() !== null) {
+                    <span class="sr-tat" [style.left.%]="tatLine()"><span>{{ 'TAT {days}' | t: 'staff.tatDashboard.stage.tatLine' : { days: days(r.tatDays) } }}</span></span>
+                  }
+                </div>
+              } @else {
+                <p class="empty" data-no-finished>{{ 'No finished steps yet' | t: 'staff.tatDashboard.stage.noFinished' }}</p>
+              }
+            </div>
+            <div>
+              <div class="cg">{{ orgWord() ? ('Slowest organisations at this stage' | t: 'staff.tatDashboard.stage.orgs') : ('Slowest agencies at this stage' | t: 'staff.tatDashboard.stage.agencies2') }}</div>
+              @if (r.agencies.length) {
+                <div class="table-responsive">
+                  <table class="table table-zed tt">
+                    <thead><tr>
+                      <th>{{ orgWord() ? ('Organisation' | t: 'staff.tatDashboard.people.column.org') : ('Agency' | t: 'staff.tatDashboard.agencies.column.agency') }}</th>
+                      <th class="rt">{{ 'Checks' | t: 'staff.tatDashboard.agencies.column.checks' }}</th>
+                      <th class="rt">{{ 'Breaching' | t: 'staff.tatDashboard.agencies.column.breaching' }}</th>
+                      <th class="rt">{{ 'Breach share' | t: 'staff.tatDashboard.agencies.column.share' }}</th>
+                    </tr></thead>
+                    <tbody>
+                      @for (a of r.agencies; track $index) {
+                        <tr [attr.data-stage-agency]="a.id">
+                          <td>{{ agencyLabel(a, $index) }}@if (a.name && a.id) { <span class="k">{{ a.id }}</span> }</td>
+                          <td class="rt">{{ a.checks }}</td>
+                          <td class="rt" [class.text-danger]="a.breaching > 0">{{ a.breaching }}</td>
+                          <td class="rt">{{ a.breachPercent === null ? '–' : days(a.breachPercent) + '%' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="empty">{{ orgWord() ? ('No organisation has breached this stage' | t: 'staff.tatDashboard.stage.noOrgs') : ('No agency has breached this stage' | t: 'staff.tatDashboard.stage.noAgencies') }}</p>
+              }
+            </div>
+          </div>
+          <p class="hint">{{ 'Breaching counts the steps finished late and the cases still at this stage past the TAT.' | t: 'staff.tatDashboard.stage.hint' }}</p>
+        } @else if (loading()) {
+          <p class="hint">{{ 'Loading…' | t: 'staff.tatDashboard.loading' }}</p>
+        }
       }
-      <p class="tv-hint">{{ 'A stage check is a status or relation with a TAT that the agency finished, or is still at past the TAT. Time the unit takes to reply to a non-conformance or a correction is not counted.' | t: 'staff.tatDashboard.agencies.hint' }}</p>
     </section>
   `,
 })
@@ -208,8 +135,8 @@ export class TatStageReview {
   private readonly http = inject(HttpClient);
 
   readonly stages = input.required<TatStageOption[]>();
-  readonly agencies = input.required<TatAgencyRow[]>();
-  readonly bands = input.required<TatBands>();
+  /** Say "organisations" (the handholding) rather than "agencies". */
+  readonly orgWord = input(false);
   /** The page's filters as the API's query. */
   readonly query = input<Record<string, string>>({});
   /** The stage under review ("module|kind|key"; '' = the first). */
@@ -220,12 +147,8 @@ export class TatStageReview {
   protected readonly review = signal<TatStageDetail | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
-  protected readonly band = signal<'' | TatBand>('');
-  protected readonly all = signal(false);
 
   protected readonly moduleName = tatModuleName;
-  protected readonly kindName = tatStageKindName;
-  protected readonly bandName = tatBandName;
   protected readonly days = tatDays;
   protected readonly agencyLabel = tatAgencyLabel;
 
@@ -244,12 +167,6 @@ export class TatStageReview {
     const ids = this.stages().map(tatStageId);
     return ids.includes(this.selected()) ? this.selected() : (ids[0] ?? '');
   });
-
-  protected readonly bandCounts = computed(() =>
-    (['breaching', 'average', 'within', 'low-volume'] as TatBand[]).map((b) => ({ band: b, count: this.agencies().filter((a) => a.band === b).length })).filter((b) => b.count > 0));
-
-  protected readonly filtered = computed(() => this.agencies().filter((a) => !this.band() || a.band === this.band()));
-  protected readonly ranked = computed(() => (this.all() ? this.filtered() : this.filtered().slice(0, RANKING_ROWS)).map((row, i) => ({ rank: i + 1, row })));
 
   protected readonly bins = computed(() => {
     const r = this.review();
@@ -302,24 +219,8 @@ export class TatStageReview {
     return r.tatMin !== null && r.tatMax !== null && r.tatMin !== r.tatMax ? `${r.tatMin}–${r.tatMax}` : tatDays(r.tatDays);
   }
 
-  /** The six headline cards of the stage under review. */
-  protected cards(r: TatStageDetail): { key: string; icon: string; tone: string; label: () => string; value: string | number }[] {
-    return [
-      { key: 'tat', icon: 'clock', tone: '', label: () => t('staff.tatDashboard.stage.kpi.tat', 'Defined TAT (days)'), value: this.tatText(r) },
-      { key: 'average', icon: 'trend', tone: '', label: () => t('staff.tatDashboard.stage.kpi.average', 'Average days'), value: tatDays(r.averageDays) },
-      { key: 'longest', icon: 'zap', tone: r.longestDays !== null && r.tatDays !== null && r.longestDays > r.tatDays ? 'bad' : '', label: () => t('staff.tatDashboard.stage.kpi.longest', 'Longest days'), value: tatDays(r.longestDays) },
-      { key: 'within', icon: 'checkCircle', tone: 'ok', label: () => t('staff.tatDashboard.stage.kpi.within', 'Finished within TAT'), value: r.within },
-      { key: 'breaching', icon: 'alert', tone: 'bad', label: () => t('staff.tatDashboard.stage.kpi.breaching', 'Breaching'), value: r.breaching },
-      { key: 'running', icon: 'refresh', tone: 'none', label: () => t('staff.tatDashboard.stage.kpi.running', 'Still running within TAT'), value: r.running },
-    ];
-  }
-
-  protected standAria(r: TatStageDetail): string {
-    return t('staff.tatDashboard.stage.standAria', '{within} finished within TAT, {breaching} breaching, {running} still running', { within: r.within, breaching: r.breaching, running: r.running });
-  }
-
-  protected percent(n: number | null): string {
-    return n === null ? '–' : `${tatDays(n)}%`;
+  protected percent(part: number, whole: number): string {
+    return whole ? `${Math.round((100 * part) / whole)}%` : '–';
   }
 
   protected histAria(r: TatStageDetail): string {

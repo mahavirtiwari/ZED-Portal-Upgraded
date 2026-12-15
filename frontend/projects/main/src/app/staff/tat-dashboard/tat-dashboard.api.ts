@@ -24,6 +24,40 @@ export interface TatNamedOwner { type: string; id: string; name: string | null; 
 export interface TatAgeBar { bucket: string; cases: number }
 export interface TatTrendPoint { month: string; closed: number; within: number; percent: number | null }
 
+/** 2026-12-15 (approved TAT dashboard v3): the open cases at a stage for one milestone (0 = every milestone). */
+export interface TatStageCount { milestone: number; cases: number; within: number; delayed: number; averageDays: number | null; averageLateDays: number | null; tatDays: number | null; withUnit?: number }
+/** A timed status of a module in journey order, with who holds it. */
+export interface TatJourneyStage {
+  module: string; status: string; name: string; order: number; owner: string; unitHeld: boolean; counts: TatStageCount[];
+  /** Assessment and Surveillance: 'allotment', 'desktop' or 'site'. A status split by owner (main's status 1). A non-conformance: the unit, then the review. */
+  phase?: string | null; part?: string | null; shared?: boolean;
+}
+export interface TatStageDays { status: string; name: string; order: number; unitHeld: boolean; days: number; tatDays: number | null }
+export interface TatMilestoneRow {
+  milestone: number; open: number; late: number; within: number; onTimePercent: number | null; completed: number; completedWithin: number;
+  openDays: number | null; completedDays: number | null; endTatDays: number | null; openStages: TatStageDays[]; completedStages: TatStageDays[];
+}
+/** 2026-12-15 (approved Assessment mock-up): one certification level, open now and certified in the 13 months read. */
+export interface TatLevelRow {
+  level: string; name: string; desktopOnly: boolean; open: number; late: number; within: number; onTimePercent: number | null; certified: number;
+  certifiedWithin: number; openDays: number | null; certifiedDays: number | null; endTatDays: number | null; openStages: TatStageDays[]; certifiedStages: TatStageDays[];
+}
+export interface TatLateCase {
+  zedId: string; unit: string | null; module: string; levelName: string; status: string; statusName: string; ownerType: string;
+  ownerName: string | null; agencyName: string | null; lateDays: number; milestone: number | null;
+}
+export interface TatOrgStage { key: string; name: string; order: number; owner: string; steps: number; late: number; averageDays: number; tatDays: number | null }
+export interface TatOrgCard {
+  module: string; id: string | null; name: string | null; open: number; lateNow: number; checks: number; within: number; breaching: number;
+  onTimePercent: number | null; averageDays: number | null; band: TatBand; stages: TatOrgStage[]; people: string[]; peopleCount: number;
+}
+export interface TatPersonRow {
+  module: string; type: string; id: string; name: string | null; agencyId: string | null; agencyName: string | null; open: number; lateNow: number;
+  finished: number; checks: number; within: number; onTimePercent: number | null; milestones: number[]; averageLateDays: number | null; band: TatBand;
+  /** Assessment and Surveillance: the stages the person is judged on. */
+  role?: 'desktop' | 'site' | 'both' | null;
+}
+
 export interface TatDashboardResponse {
   generatedAt: string;
   summary: {
@@ -33,6 +67,11 @@ export interface TatDashboardResponse {
     namedOwners: TatNamedOwner[];
     ageing: TatAgeBar[];
     trend: TatTrendPoint[];
+    /** 2026-12-15 (approved TAT dashboard v3). */
+    journey?: TatJourneyStage[];
+    milestones?: TatMilestoneRow[];
+    levels?: TatLevelRow[];
+    lateCases?: TatLateCase[];
   };
   options: {
     modules: string[];
@@ -109,6 +148,9 @@ export interface TatInsights {
   agencies: TatAgencyRow[];
   bands: TatBands;
   limits: { lateShare: number; minSteps: number; noSiteDays: number; minCertified: number };
+  /** 2026-12-15 (approved TAT dashboard v3): organisation scorecards and the people on the cases (none when names are hidden). */
+  organisations?: TatOrgCard[];
+  people?: TatPersonRow[];
 }
 
 /** GET api/staff/tat-dashboard/stage. */
@@ -197,12 +239,18 @@ export interface TatPick {
   ownerId?: string;
   age?: string;
   month?: string;
+  /** 2026-12-15: a handholding milestone ('1'-'3'), over the page's own; an agency's cases; the cases naming a person. */
+  milestone?: string;
+  agency?: string;
+  person?: string;
+  /** 2026-12-15: a certification level's cases. */
+  pickLevel?: string;
 }
 
-/** The page's filters ('' = all). */
-export interface TatFilter { module: string; level: string; state: string; owner: string; from: string; to: string }
+/** The page's filters ('' = all); milestone: 2026-12-15, a handholding milestone '1'-'3'. */
+export interface TatFilter { module: string; level: string; state: string; owner: string; from: string; to: string; milestone: string }
 
-export const NO_TAT_FILTER: TatFilter = { module: '', level: '', state: '', owner: '', from: '', to: '' };
+export const NO_TAT_FILTER: TatFilter = { module: '', level: '', state: '', owner: '', from: '', to: '', milestone: '' };
 
 /** The query of the page's filters and a pick (blank values left out). */
 export function tatQuery(filter: TatFilter, pick: TatPick = {}): Record<string, string> {
@@ -235,6 +283,20 @@ export function tatOwnerName(type: string): string {
     case 'msme': return t('staff.tatDashboard.owner.msme', 'MSME');
     default: return type;
   }
+}
+
+/** 2026-12-15: a band's chip tone. */
+export function tatBandTone(b: TatBand): 'good' | 'warn' | 'bad' | 'grey' {
+  return b === 'within' ? 'good' : b === 'average' ? 'warn' : b === 'breaching' ? 'bad' : 'grey';
+}
+
+/** 2026-12-15: an average against its TAT as a bar: the fill (% of the scale) and the TAT mark (% of the scale), never past the bar. */
+export function tatMeter(days: number | null, tat: number | null): { fill: number; mark: number | null; over: boolean } {
+  const d = days ?? 0;
+  if (tat === null || tat <= 0) return { fill: d > 0 ? 100 : 0, mark: null, over: false };
+  const scale = Math.max(d, tat);
+  // The TAT mark stays inside its bar (1-99%): never a line sticking out at either end.
+  return { fill: (100 * d) / scale, mark: Math.min(99, Math.max(1, (100 * tat) / scale)), over: d > tat };
 }
 
 /** "8.5" (one decimal at most; whole numbers without). */

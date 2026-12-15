@@ -37,6 +37,12 @@ public sealed record TatDashboardCase(
     public bool Within => Open && LateDays <= 0;
     public bool NoTat => Open && LateDays is null;
     public bool WaitingOnMsme => Open && OwnerType == TatDashboardOwners.Msme;
+
+    /// <summary>2026-12-15 (approved TAT dashboard v3): the days of the end-to-end relation to the case's final status (null = none).</summary>
+    public int? EndTatDays { get; init; }
+
+    /// <summary>When that relation started (its start point reached); the case's start when there is no relation.</summary>
+    public DateTime? EndFrom { get; init; }
 }
 
 /// <summary>The assessors (consultants on Handholding) named on a case and how many NC rounds it has had.</summary>
@@ -45,7 +51,14 @@ public sealed record TatCasePeople(string? DesktopAssessorId, string? DesktopAss
     int? Milestone = null);
 
 /// <summary>The cases of every module and the modules that could not be read (their database not reachable from here).</summary>
-public sealed record TatDashboardSet(DateTime GeneratedAt, IReadOnlyList<TatDashboardCase> Cases, IReadOnlyList<string> Unavailable);
+public sealed record TatDashboardSet(DateTime GeneratedAt, IReadOnlyList<TatDashboardCase> Cases, IReadOnlyList<string> Unavailable)
+{
+    /// <summary>2026-12-15 (approved TAT dashboard v3): the days the Admin gave each timed status per level (the journey's TAT of a stage no case is at).</summary>
+    public IReadOnlyList<TatStatusTat> StatusTats { get; init; } = [];
+}
+
+/// <summary>The days of one timed status at one level (Milestone 0 = every milestone).</summary>
+public sealed record TatStatusTat(string Module, string Level, string Status, int Days, int Milestone = 0);
 
 /// <summary>
 /// 2026-12-03 (approved TAT dashboard): reads the cases of the four modules, one set-based query per database (ZEDCS_V2_LIVE:
@@ -280,7 +293,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         if (system is PortalSystem.Consultancy or PortalSystem.Surveillance)
         {
             var own = await PortalAsync(services.GetRequiredService<ISqlExecutor>(), system, since, now, ct);
-            return new TatDashboardSet(now, own.Cases ?? [], own.Cases is null ? [own.Module] : []);
+            return new TatDashboardSet(now, own.Cases ?? [], own.Cases is null ? [own.Module] : []) { StatusTats = own.Tats };
         }
         var main = services.GetRequiredService<ISqlExecutor>();
         var schemes = await services.GetRequiredService<SchemeStore>().AllAsync(ct);
@@ -299,42 +312,54 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var cases = results.Where(r => r.Cases is not null).SelectMany(r => r.Cases!).ToList();
         var unavailable = results.Where(r => r.Cases is null).Select(r => r.Module).ToList();
         log.LogInformation("TAT dashboard read: {Cases} cases ({Unavailable} unavailable)", cases.Count, unavailable.Count == 0 ? "none" : string.Join(", ", unavailable));
-        return new TatDashboardSet(now, cases, unavailable);
+        return new TatDashboardSet(now, cases, unavailable) { StatusTats = results.SelectMany(r => r.Tats).ToList() };
     }
 
-    private async Task<(string Module, List<TatDashboardCase>? Cases)> PortalAsync(ISqlExecutor? db, PortalSystem system, DateTime since, DateTime now,
-        CancellationToken ct)
+    private async Task<(string Module, List<TatDashboardCase>? Cases, List<TatStatusTat> Tats)> PortalAsync(ISqlExecutor? db, PortalSystem system, DateTime since,
+        DateTime now, CancellationToken ct)
     {
         var module = TatCatalog.ModuleOf(system);
-        if (db is null) return (module, null);
+        if (db is null) return (module, null, []);
         try
         {
             var rules = await TatStore.RulesAsync(db, log, ct);
             var rows = await db.QuerySqlAsync<CaseRow>(CasesSql(system), new { Since = since }, ct);
             // 2026-12-08 (STATUS-NAMESv2): main's statuses named by each case's flow.
             var names = system == PortalSystem.Main ? await CaseStatusNames.LoadAsync(services.GetRequiredService<Zed.Core.Content.IContentBlockStore>(), ct) : null;
-            return (module, rows.Select(r => FromCase(system, r, rules, now, names)).Where(c => c is not null).Select(c => c!).ToList());
+            var cases = rows.Select(r => FromCase(system, r, rules, now, names, since)).Where(c => c is not null).Select(c => c!).ToList();
+            return (module, cases, StatusTatsOf(module, TatCatalog.TimedStatuses(system), rules, cases));
         }
         catch (DbException ex)
         {
             log.LogWarning(ex, "TAT dashboard: the {Module} cases are not readable", module);
-            return (module, null);
+            return (module, null, []);
         }
     }
 
-    private async Task<(string Module, List<TatDashboardCase>? Cases)> IncentivesAsync(ISqlExecutor db, IReadOnlyDictionary<string, string> names, DateTime since,
+    /// <summary>2026-12-15: the days of each timed status at each level the module's cases have.</summary>
+    public static List<TatStatusTat> StatusTatsOf(string module, IEnumerable<TatCatalog.Point> statuses, TatRules rules, IEnumerable<TatDashboardCase> cases)
+    {
+        var levels = cases.Select(c => c.Level.Trim()).Where(l => l.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // 0167: the handholding's milestones 1-3 too (each its own days, else the days for every milestone).
+        int[] milestones = module == Handholding ? [0, 1, 2, 3] : [0];
+        return statuses.SelectMany(p => levels.SelectMany(l => milestones.Select(m => (Level: l, p.Code, Milestone: m, Days: rules.DaysFor(l, p.Code, m)))))
+            .Where(x => x.Days is not null).Select(x => new TatStatusTat(module, x.Level, x.Code, x.Days!.Value, x.Milestone)).ToList();
+    }
+
+    private async Task<(string Module, List<TatDashboardCase>? Cases, List<TatStatusTat> Tats)> IncentivesAsync(ISqlExecutor db, IReadOnlyDictionary<string, string> names, DateTime since,
         DateTime now, CancellationToken ct)
     {
         try
         {
             var rules = await IncentiveTatStore.RulesAsync(db, log, ct);
             var rows = await db.QuerySqlAsync<IncentiveRow>(IncentivesSql, new { Since = since }, ct);
-            return (Incentives, rows.Select(r => FromIncentive(r, names, rules, now)).Where(c => c is not null).Select(c => c!).ToList());
+            var cases = rows.Select(r => FromIncentive(r, names, rules, now)).Where(c => c is not null).Select(c => c!).ToList();
+            return (Incentives, cases, StatusTatsOf(Incentives, TatCatalog.Incentives.Where(p => p.IsStatus && !p.Final), rules, cases));
         }
         catch (DbException ex)
         {
             log.LogWarning(ex, "TAT dashboard: the incentive applications are not readable (is migration 0105 applied?)");
-            return (Incentives, null);
+            return (Incentives, null, []);
         }
     }
 
@@ -342,18 +367,29 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
 
     /// <summary>The dashboard's case of a MsmeCertifications row; null when its status is not timed nor a success.</summary>
     /// <param name="names">Main: the status names by the case's flow (<see cref="CaseStatusNames"/>); null: TatCatalog's.</param>
-    public static TatDashboardCase? FromCase(PortalSystem system, CaseRow r, TatRules rules, DateTime now, CaseStatusNames.Namer? names = null)
+    /// <param name="readSince">The start of the 13 months read: a Desktop-only case certified at 6 before it is left out, as one at 16 is.</param>
+    public static TatDashboardCase? FromCase(PortalSystem system, CaseRow r, TatRules rules, DateTime now, CaseStatusNames.Namer? names = null, DateTime? readSince = null)
     {
         var module = TatCatalog.ModuleOf(system);
         var status = r.CertificationStatus ?? 0;
         var code = status.ToString(CultureInfo.InvariantCulture);
-        var catalog = names is null ? TatCatalog.For(system) : names.Points(CaseFlows.Stored(r.AssessmentFlow) ?? CaseFlowRows.LevelFallback(r.Certification));
+        var flow = CaseFlows.Stored(r.AssessmentFlow) ?? CaseFlowRows.LevelFallback(r.Certification);
+        var catalog = names is null ? TatCatalog.For(system) : names.Points(flow);
         var point = catalog.FirstOrDefault(p => p.Code == code);
         if (point is null || !point.IsStatus) return null;
+        // 2026-12-15: a Desktop-only case (Bronze) is certified at 6, the last step of its flow (as Documents and Expenditure count it):
+        // it ended there, read as certified (it was counted open and late at "Desktop assessment completed").
+        if (system == PortalSystem.Main && code == "6" && flow == LevelFlows.Desktop && catalog.FirstOrDefault(p => p.Code == DoneCode(module)) is { } certified)
+        {
+            if (readSince is not null && (r.CertificationStatusDate ?? DateTime.MinValue) < readSince) return null;
+            code = certified.Code;
+            point = certified;
+        }
         var level = r.Certification?.Trim() ?? "";
         var levelName = LevelRegistry.NameOf(level) + (system == PortalSystem.Consultancy && r.NcCount is > 0 ? $" · M{r.NcCount}" : "");
         var sources = r.Sources();
-        var tatCase = TatEvaluator.BuildCase(system, level, status, r.CertificationStatusDate, sources);
+        // 0167: a handholding case is judged by its milestone's own days (its NcCount), else the days for every milestone.
+        var tatCase = TatEvaluator.BuildCase(system, level, status, r.CertificationStatusDate, sources, system == PortalSystem.Consultancy ? r.NcCount : null);
         var started = r.ApplicationReceived ?? (system == PortalSystem.Consultancy ? r.CertificationStatusDate : null) ?? r.CreatedDate;
         var unit = (r.UnitName ?? "").Trim();
         var agencyOf = (Text(r.CertificationBodyUserId), Text(r.AgencyName));
@@ -448,7 +484,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var days = since is { } s ? Math.Max(0, (now - s).TotalDays) : 0;
         return new TatDashboardCase(module, id, zedId?.Trim() ?? "", unit.Length == 0 ? null : unit, stateCode?.Trim(), stateName?.Trim(), level, levelName,
             point.Code, point.Name, point.Order, owner.Type, owner.Id, string.IsNullOrWhiteSpace(ownerName) ? null : ownerName.Trim(), started, true,
-            Math.Round(days, 1), rules.DaysFor(level, point.Code), tat.Primary?.Days, tat.Primary is { } p ? Math.Round(p.LateHours / 24, 2) : null);
+            Math.Round(days, 1), rules.DaysFor(level, point.Code, tatCase.Milestone), tat.Primary?.Days, tat.Primary is { } p ? Math.Round(p.LateHours / 24, 2) : null);
     }
 
     private static string? Text(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
@@ -467,8 +503,11 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         Func<string?, (string? Id, string? Name)> agency)
     {
         var (id, name) = agency(null);
+        var end = EndRelation(rules, c, DoneCode(d.Module));
         return d with
         {
+            EndTatDays = end?.Days,
+            EndFrom = end is { } e ? c.Reached[e.FromStatus] : d.Started,
             Steps = TatDashboardSteps.Of(d.Module, points, c, rules, d.Open, now, agency),
             AgencyId = id, AgencyName = name,
             AllottedOn = TatDashboardSteps.AllottedOn(d.Module, c),
@@ -483,9 +522,13 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
     public static bool? ClosedWithin(TatRules rules, TatCase c, string finalCode, DateTime? closedOn)
     {
         if (closedOn is not { } end) return null;
-        var relation = rules.RelationsFor(c.Level)
-            .Where(r => string.Equals(r.ToStatus, finalCode, StringComparison.OrdinalIgnoreCase) && c.Reached.ContainsKey(r.FromStatus))
-            .OrderBy(r => c.Reached[r.FromStatus]).FirstOrDefault();
+        var relation = EndRelation(rules, c, finalCode);
         return relation is null ? null : end <= c.Reached[relation.FromStatus].AddDays(relation.Days);
     }
+
+    /// <summary>The active end-to-end relation to <paramref name="finalCode"/> that started first for the case (null = none).</summary>
+    public static TatRelation? EndRelation(TatRules rules, TatCase c, string finalCode) =>
+        rules.RelationsFor(c.Level)
+            .Where(r => string.Equals(r.ToStatus, finalCode, StringComparison.OrdinalIgnoreCase) && c.Reached.ContainsKey(r.FromStatus))
+            .OrderBy(r => c.Reached[r.FromStatus]).FirstOrDefault();
 }

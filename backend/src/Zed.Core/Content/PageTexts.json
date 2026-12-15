@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12768,
+  "count": 12822,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -146712,21 +146712,6 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.ageing.aria",
-      "standard": "{bucket} days late: {count} cases",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "bucket",
-        "count"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
       "key": "staff.tatDashboard.ageing.bucket",
       "standard": "{bucket} days",
       "kind": "text",
@@ -146737,7 +146722,7 @@
         "bucket"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
@@ -146751,57 +146736,7 @@
         "bucket"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.ageing.heading",
-      "standard": "Days past the TAT",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.ageing.hint",
-      "standard": "Darker is later. Click a column to see its cases.",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.ageing.total",
-      "standard": "{count} delayed cases",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.bandAria",
-      "standard": "Band",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
@@ -146813,18 +146748,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.column.average",
-      "standard": "Average days",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
+        "staff/tat-dashboard/tat-people.html",
         "staff/tat-dashboard/tat-stage-review.ts"
       ]
     },
@@ -146837,7 +146761,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
@@ -146865,57 +146789,9 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.agencies.column.module",
-      "standard": "Module",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
       "key": "staff.tatDashboard.agencies.column.share",
       "standard": "Breach share",
       "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.column.stageChecks",
-      "standard": "Stage checks",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.column.within",
-      "standard": "Within TAT",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.heading",
-      "standard": "Agency risk ranking",
-      "kind": "heading",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -146935,61 +146811,8 @@
         "n"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.api.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.hint",
-      "standard": "A stage check is a status or relation with a TAT that the agency finished, or is still at past the TAT. Time the unit takes to reply to a non-conformance or a correction is not counted.",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.legend",
-      "standard": "Within: under {within}% of stage checks past the TAT · Average: {within}% to under {breaching}% · Breaching: {breaching}% or more · Low volume: fewer than {min} checks. The Admin sets these in Administration → TAT.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "within",
-        "breaching",
-        "min"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.none",
-      "standard": "No agency stage checks under these filters",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.agencies.showAll",
-      "standard": "Show all {count}",
-      "kind": "button",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
+        "staff/tat-dashboard/tat-dashboard.api.ts",
+        "staff/tat-dashboard/tat-people.ts"
       ]
     },
     {
@@ -147290,20 +147113,6 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.casesAria",
-      "standard": "{count} cases",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
       "key": "staff.tatDashboard.concerns.agencies",
       "standard": "{count} agencies breach the TAT in {limit}% or more of their stage checks",
       "kind": "text",
@@ -147523,7 +147332,7 @@
     {
       "key": "staff.tatDashboard.concerns.kpi.amber",
       "standard": "Slipping; keep an eye on them",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -147535,7 +147344,7 @@
     {
       "key": "staff.tatDashboard.concerns.kpi.green",
       "standard": "Measured and within the TAT",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -147547,7 +147356,7 @@
     {
       "key": "staff.tatDashboard.concerns.kpi.noTrend",
       "standard": "Not enough finished steps to compare quarters",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -147559,7 +147368,7 @@
     {
       "key": "staff.tatDashboard.concerns.kpi.red",
       "standard": "Need action now",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -147842,6 +147651,18 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.concerns.sub",
+      "standard": "Worked out from the cases and the TAT set in Administration → TAT",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.concerns.tone.amber",
       "standard": "Watch",
       "kind": "text",
@@ -147950,32 +147771,6 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.delayedAria",
-      "standard": "{count} delayed",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.drill.closed",
-      "standard": "Closed",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
       "key": "staff.tatDashboard.drill.started",
       "standard": "Started {from} to {to}",
       "kind": "text",
@@ -148019,6 +147814,122 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.fig.allTimed",
+      "standard": "All have a TAT set",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.fig.average",
+      "standard": "Average days at the stage",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.fig.averageNote",
+      "standard": "Of the open cases, at their current stage",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.fig.late",
+      "standard": "Late",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.fig.lateNote",
+      "standard": "{days} days past the TAT on average",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.fig.noLate",
+      "standard": "No team is past its TAT",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.fig.onTimeNote",
+      "standard": "{within} of {timed} inside the TAT of their stage",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "within",
+        "timed"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.fig.open",
+      "standard": "Open",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.fig.openNote",
+      "standard": "{unit} with the unit · {none} with no TAT set",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "unit",
+        "none"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.filter.all",
       "standard": "All",
       "kind": "label",
@@ -148028,8 +147939,7 @@
       "placeholders": [],
       "files": [
         "staff/tat-dashboard/tat-concerns.ts",
-        "staff/tat-dashboard/tat-dashboard.html",
-        "staff/tat-dashboard/tat-stage-review.ts"
+        "staff/tat-dashboard/tat-dashboard.html"
       ]
     },
     {
@@ -148066,6 +147976,19 @@
       "placeholders": [],
       "files": [
         "staff/tat-dashboard/tat-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.filter.milestone",
+      "standard": "Milestone",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.html",
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
@@ -148153,59 +148076,126 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.kpi.aria",
-      "standard": "All modules",
-      "kind": "tooltip",
+      "key": "staff.tatDashboard.journey.allMs",
+      "standard": "All milestones",
+      "kind": "button",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
-      "key": "staff.tatDashboard.kpi.delayedNote",
-      "standard": "Past the TAT of their status",
-      "kind": "note",
+      "key": "staff.tatDashboard.journey.allOnTime",
+      "standard": "all on time",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
-      "key": "staff.tatDashboard.kpi.meterAria",
-      "standard": "{within} of {timed} cases with a TAT are within it",
-      "kind": "tooltip",
+      "key": "staff.tatDashboard.journey.allWithUnit",
+      "standard": "all with the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.avg",
+      "standard": "avg {days} of {tat} days",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [
-        "within",
-        "timed"
+        "days",
+        "tat"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
-      "key": "staff.tatDashboard.kpi.msmeNote",
-      "standard": "Not counted against any team",
-      "kind": "note",
+      "key": "staff.tatDashboard.journey.avgNoTat",
+      "standard": "avg {days} days · no TAT set",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.drillMs",
+      "standard": "{stage} · Milestone {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "stage",
+        "n"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.duoReview",
+      "standard": "Assessor's review",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
-      "key": "staff.tatDashboard.kpi.noTat",
-      "standard": "{count} with no TAT set",
+      "key": "staff.tatDashboard.journey.duoUnit",
+      "standard": "With the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.heading",
+      "standard": "{module} journey",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "module"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.late",
+      "standard": "{count} late",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
@@ -148214,31 +148204,337 @@
         "count"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html",
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
-      "key": "staff.tatDashboard.kpi.onTime",
-      "standard": "On time",
+      "key": "staff.tatDashboard.journey.onTime",
+      "standard": "{count} on time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.partAccept",
+      "standard": "Agency to accept",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
-      "key": "staff.tatDashboard.kpi.withinNote",
-      "standard": "Still inside the TAT",
+      "key": "staff.tatDashboard.journey.partAllot",
+      "standard": "Agency to be allotted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.phaseAllotment",
+      "standard": "Application and allotment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.phaseDesktop",
+      "standard": "Desktop assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.phaseSite",
+      "standard": "Site assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.reviewAvg",
+      "standard": "review avg {days} of {tat} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days",
+        "tat"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.sharedChip",
+      "standard": "Unit / {owner}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "owner"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.step",
+      "standard": "Step {n}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.sub",
+      "standard": "Where the open cases are now. Click a stage for its cases.",
       "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.tat",
+      "standard": "TAT {days} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.unitChip",
+      "standard": "Unit's time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html",
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.unitNote",
+      "standard": "Not counted against any team",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.journey.withUnit",
+      "standard": "unit's time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.kpi.onTime",
+      "standard": "On time",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html",
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.late.all",
+      "standard": "See all {count} late cases",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.late.days",
+      "standard": "{days} days late",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.late.heading",
+      "standard": "Late cases",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.late.sub",
+      "standard": "How far past the TAT",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.levels.certified",
+      "standard": "certified",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.levels.desktopOnly",
+      "standard": "Desktop only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.levels.desktopSite",
+      "standard": "Desktop + site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.levels.done",
+      "standard": "Certified (13 months)",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.levels.end",
+      "standard": "Application to certificate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.levels.heading",
+      "standard": "Level-wise TAT",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.levels.sub",
+      "standard": "Each level from application to certificate against the end-to-end TAT, and where the days go stage by stage",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
@@ -148252,6 +148548,197 @@
       "files": [
         "staff/tat-dashboard/tat-dashboard.html",
         "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.avg",
+      "standard": "avg {days} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.completed",
+      "standard": "completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.done",
+      "standard": "Completed (13 months)",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.drill",
+      "standard": "Milestone {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.end",
+      "standard": "Payment to accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.heading",
+      "standard": "Milestone-wise TAT",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.name",
+      "standard": "Milestone {n}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.html",
+        "staff/tat-dashboard/tat-dashboard.ts",
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.noSlow",
+      "standard": "No stage past its TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.none",
+      "standard": "No cases yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.nothing",
+      "standard": "Nothing to judge yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.openNow",
+      "standard": "Open now",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.slowDays",
+      "standard": "{days} of {tat} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days",
+        "tat"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.slowest",
+      "standard": "Slowest stage:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.sub",
+      "standard": "Each milestone from payment to deliverables accepted: open and late, the end-to-end TAT, and where the days go stage by stage",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.milestones.where",
+      "standard": "Where the days go",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
@@ -148303,19 +148790,6 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.msme.heading",
-      "standard": "Waiting on MSME",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html",
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
       "key": "staff.tatDashboard.noStates",
       "standard": "no state",
       "kind": "text",
@@ -148325,18 +148799,6 @@
       "placeholders": [],
       "files": [
         "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.none",
-      "standard": "No open cases",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
       ]
     },
     {
@@ -148360,7 +148822,8 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.api.ts"
+        "staff/tat-dashboard/tat-dashboard.api.ts",
+        "staff/tat-dashboard/tat-people.ts"
       ]
     },
     {
@@ -148384,7 +148847,8 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.api.ts"
+        "staff/tat-dashboard/tat-dashboard.api.ts",
+        "staff/tat-dashboard/tat-people.ts"
       ]
     },
     {
@@ -148432,7 +148896,8 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.api.ts"
+        "staff/tat-dashboard/tat-dashboard.api.ts",
+        "staff/tat-dashboard/tat-people.ts"
       ]
     },
     {
@@ -148448,42 +148913,6 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.owners.byName",
-      "standard": "By name",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.column.delayed",
-      "standard": "Delayed",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.column.late",
-      "standard": "Average days late",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
       "key": "staff.tatDashboard.owners.column.name",
       "standard": "Name",
       "kind": "label",
@@ -148492,7 +148921,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
@@ -148504,122 +148933,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.column.share",
-      "standard": "Delayed share",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.heading",
-      "standard": "Who is holding the case",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.hiddenTotals",
-      "standard": "Names are hidden for your login. The owner bars above still show the totals.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.lateDays",
-      "standard": "{days} days",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "days"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.legendRest",
-      "standard": "Within TAT or no TAT",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.matchCount",
-      "standard": "{count} of {total} match",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "count",
-        "total"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.msmeList",
-      "standard": "Waiting on MSME (not shown above): {list}",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "list"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.noMatch",
-      "standard": "No name matches.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.onTime",
-      "standard": "On time",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
@@ -148631,67 +148945,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.plural.assessor",
-      "standard": "Assessors",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.plural.co",
-      "standard": "Consultant organisations",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.plural.consultant",
-      "standard": "Consultants",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.plural.incentiveAgency",
-      "standard": "Incentive agencies",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.plural.officer",
-      "standard": "Verification officers",
-      "kind": "text",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
@@ -148703,83 +148957,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.shareAria",
-      "standard": "{pct}% delayed",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "pct"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.showAll",
-      "standard": "Show all {count}",
-      "kind": "button",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.sort.delayed",
-      "standard": "Sort: Most delayed",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.sort.late",
-      "standard": "Sort: Most days late",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.sort.name",
-      "standard": "Sort: Name A–Z",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.owners.sort.open",
-      "standard": "Sort: Most open cases",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
@@ -148791,28 +148969,332 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
-      "key": "staff.tatDashboard.owners.sums",
-      "standard": "{people} · {open} open cases · {delayed} delayed",
+      "key": "staff.tatDashboard.people.agencyHeading",
+      "standard": "Agency performance",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.all",
+      "standard": "All {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.assessorHeading",
+      "standard": "Assessor performance",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.avgStage",
+      "standard": "avg per stage",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.bandChecks",
+      "standard": "{band} · {count} checks",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [
-        "people",
-        "open",
-        "delayed"
+        "band",
+        "count"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
-      "key": "staff.tatDashboard.owners.tabDelayed",
-      "standard": "{count} delayed",
+      "key": "staff.tatDashboard.people.bandHint",
+      "standard": "Band: Within under {within}% of stage checks past the TAT · Average {within}–{breaching}% · Breaching {breaching}% or more · Low volume under {min} checks (Administration → TAT).",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "within",
+        "breaching",
+        "min"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.byStage",
+      "standard": "By stage (average days against the TAT)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.column.late",
+      "standard": "Avg days late",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.column.lateNow",
+      "standard": "Late now",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.column.milestones",
+      "standard": "Milestones open",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.column.org",
+      "standard": "Organisation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html",
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.column.role",
+      "standard": "Role",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.assessors",
+      "standard": "Assessors working",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.attention",
+      "standard": "Need attention",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.attentionNote",
+      "standard": "{orgs} with late work · {people} people with late work",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "orgs",
+        "people"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.checks",
+      "standard": "Stage checks on time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.checksNote",
+      "standard": "{within} of {checks} across all",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "within",
+        "checks"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.consultants",
+      "standard": "Consultants working",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.each",
+      "standard": "{count} open cases each",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.noneOpen",
+      "standard": "None with open cases",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.orgs",
+      "standard": "Consultant organisations",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.fig.orgsNote",
+      "standard": "With cases in this period",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.hidden",
+      "standard": "Names are hidden for your login",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.hiddenOrg",
+      "standard": "Organisation {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.hint",
+      "standard": "Click a row for that person's open cases. Finished and on time count the stages the person holds.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.inAll",
+      "standard": "{count} in all",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
@@ -148821,19 +149303,335 @@
         "count"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
-      "key": "staff.tatDashboard.owners.typeAria",
-      "standard": "Owner type",
-      "kind": "tooltip",
+      "key": "staff.tatDashboard.people.late",
+      "standard": "Late {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.lateNow",
+      "standard": "late now",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.lateWork",
+      "standard": "Late work",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.next",
+      "standard": "Next",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.noMatch",
+      "standard": "Nobody matches",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.noOrgs",
+      "standard": "No cases allotted under these filters",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.nobody",
+      "standard": "Nobody named yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.ok",
+      "standard": "On time {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.openCases",
+      "standard": "Open its cases ›",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.orgHeading",
+      "standard": "Consultant organisation performance",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.orgSub",
+      "standard": "Each against the TAT of the stages it and its people hold",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.page",
+      "standard": "Page {page} of {pages}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "page",
+        "pages"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.peopleOf",
+      "standard": "{count} people · {names}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count",
+        "names"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.personHeading",
+      "standard": "Consultant performance",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.personSub",
+      "standard": "Everyone named on the cases of the period",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.prev",
+      "standard": "Previous",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.roleAll",
+      "standard": "All",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.roleBoth",
+      "standard": "Desktop + site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.roleDesktop",
+      "standard": "Desktop",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.roleDesktopN",
+      "standard": "Desktop {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.roleSite",
+      "standard": "Site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.roleSiteN",
+      "standard": "Site {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.seeAll",
+      "standard": "See all {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.sort.late",
+      "standard": "Most late first",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.sort.name",
+      "standard": "Name A–Z",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.people.sort.open",
+      "standard": "Most open cases",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
@@ -148849,25 +149647,9 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.split.aria",
-      "standard": "{within} within TAT, {delayed} delayed, {noTat} with no TAT set",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "within",
-        "delayed",
-        "noTat"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.stage.agencies",
-      "standard": "Worst agencies at this stage",
-      "kind": "note",
+      "key": "staff.tatDashboard.stage.agencies2",
+      "standard": "Slowest agencies at this stage",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -148903,7 +149685,7 @@
     {
       "key": "staff.tatDashboard.stage.histogram",
       "standard": "Days taken, finished steps",
-      "kind": "note",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -148944,8 +149726,23 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.stage.kpi.average",
-      "standard": "Average days",
+      "key": "staff.tatDashboard.stage.kpi.against",
+      "standard": "{days} / {tat} d",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days",
+        "tat"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.averageTat",
+      "standard": "Average against the TAT",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
@@ -148958,18 +149755,6 @@
     {
       "key": "staff.tatDashboard.stage.kpi.breaching",
       "standard": "Breaching",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.stage.kpi.longest",
-      "standard": "Longest days",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
@@ -148980,8 +149765,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.stage.kpi.running",
-      "standard": "Still running within TAT",
+      "key": "staff.tatDashboard.stage.kpi.breachingNote",
+      "standard": "Finished late or still past the TAT",
       "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
@@ -148992,8 +149777,34 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.stage.kpi.tat",
-      "standard": "Defined TAT (days)",
+      "key": "staff.tatDashboard.stage.kpi.longestNote",
+      "standard": "Longest {days} days",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.runningNote",
+      "standard": "At this stage, inside the TAT",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.runningShort",
+      "standard": "Still running",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149006,7 +149817,7 @@
     {
       "key": "staff.tatDashboard.stage.kpi.within",
       "standard": "Finished within TAT",
-      "kind": "note",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -149016,9 +149827,23 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.stage.kpi.withinNote",
+      "standard": "{percent} of finished steps",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.stage.noAgencies",
       "standard": "No agency has breached this stage",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -149030,7 +149855,7 @@
     {
       "key": "staff.tatDashboard.stage.noFinished",
       "standard": "No finished steps yet",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -149040,8 +149865,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.stage.noFinishedNote",
-      "standard": "The spread of days taken shows here once cases finish this stage.",
+      "key": "staff.tatDashboard.stage.noOrgs",
+      "standard": "No organisation has breached this stage",
       "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149076,20 +149901,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.stage.pickAria",
-      "standard": "Status or relation",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-stage-review.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.stage.stand",
-      "standard": "Where the steps stand",
+      "key": "staff.tatDashboard.stage.orgs",
+      "standard": "Slowest organisations at this stage",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149100,17 +149913,13 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.stage.standAria",
-      "standard": "{within} finished within TAT, {breaching} breaching, {running} still running",
+      "key": "staff.tatDashboard.stage.pickAria",
+      "standard": "Status or relation",
       "kind": "tooltip",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
-      "placeholders": [
-        "within",
-        "breaching",
-        "running"
-      ],
+      "placeholders": [],
       "files": [
         "staff/tat-dashboard/tat-stage-review.ts"
       ]
@@ -149138,7 +149947,9 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.api.ts"
+        "staff/tat-dashboard/tat-dashboard.api.ts",
+        "staff/tat-dashboard/tat-stage-review.ts",
+        "staff/tat-dashboard/tat-steps.ts"
       ]
     },
     {
@@ -149150,12 +149961,13 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.api.ts"
+        "staff/tat-dashboard/tat-dashboard.api.ts",
+        "staff/tat-dashboard/tat-steps.ts"
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.column.average",
-      "standard": "Average days",
+      "key": "staff.tatDashboard.steps.column.averageShort",
+      "standard": "Average",
       "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149186,6 +149998,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
+        "staff/tat-dashboard/tat-people.html",
         "staff/tat-dashboard/tat-steps.ts"
       ]
     },
@@ -149202,8 +150015,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.column.latePercent",
-      "standard": "% late",
+      "key": "staff.tatDashboard.steps.column.stage2",
+      "standard": "Stage",
       "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149214,20 +150027,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.column.stage",
-      "standard": "Status or relation",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-steps.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.steps.column.tat",
-      "standard": "TAT days",
+      "key": "staff.tatDashboard.steps.column.tatShort",
+      "standard": "TAT",
       "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149250,8 +150051,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.column.within",
-      "standard": "In time",
+      "key": "staff.tatDashboard.steps.heading2",
+      "standard": "How each stage performed",
       "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149262,35 +150063,9 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.groupCount",
-      "standard": "{count} stages",
+      "key": "staff.tatDashboard.steps.hint2",
+      "standard": "Counts the steps of open cases and of those closed in the last 13 months. A status counts only when its start and end dates are kept. On time: up to 20% late; mostly late: half or more.",
       "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-steps.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.steps.heading",
-      "standard": "Completed-step performance",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-steps.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.steps.hint",
-      "standard": "Steps finished by the cases read (open, or closed in the last 13 months). A status counts only when its start and end dates are kept; one without its own date (e.g. desktop assessment in progress) shows through the TAT relations. Mostly on time: up to 20% late; mostly late: half or more.",
-      "kind": "tooltip",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -149324,8 +150099,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.kind.status",
-      "standard": "Statuses",
+      "key": "staff.tatDashboard.steps.kind.stages",
+      "standard": "Stages",
       "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149336,20 +150111,22 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.kpi.aria",
-      "standard": "Finished steps",
-      "kind": "tooltip",
+      "key": "staff.tatDashboard.steps.kpi.across",
+      "standard": "Across {count} stages",
+      "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
-      "placeholders": [],
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/tat-dashboard/tat-steps.ts"
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.kpi.days",
-      "standard": "{days} days",
+      "key": "staff.tatDashboard.steps.kpi.d",
+      "standard": "{days} d",
       "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149358,6 +150135,7 @@
         "days"
       ],
       "files": [
+        "staff/tat-dashboard/tat-people.html",
         "staff/tat-dashboard/tat-steps.ts"
       ]
     },
@@ -149386,9 +150164,9 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.kpi.lateNote",
-      "standard": "Took longer than the TAT of the step",
-      "kind": "note",
+      "key": "staff.tatDashboard.steps.kpi.lateNote2",
+      "standard": "Took longer than their TAT",
+      "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -149410,14 +150188,15 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.kpi.onTime",
-      "standard": "{percent}% of the steps with a TAT",
+      "key": "staff.tatDashboard.steps.kpi.ofTimed",
+      "standard": "{within} of {timed} with a TAT",
       "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [
-        "percent"
+        "within",
+        "timed"
       ],
       "files": [
         "staff/tat-dashboard/tat-steps.ts"
@@ -149451,36 +150230,6 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.kpi.splitAria",
-      "standard": "{within} in time, {late} late, {none} with no TAT",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "within",
-        "late",
-        "none"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-steps.ts"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.steps.kpi.stages",
-      "standard": "{count} statuses and relations",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/tat-dashboard/tat-steps.ts"
-      ]
-    },
-    {
       "key": "staff.tatDashboard.steps.kpi.within",
       "standard": "Finished in time",
       "kind": "label",
@@ -149505,9 +150254,23 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.steps.noneNote",
-      "standard": "Steps appear here once cases finish a status or relation with dates kept. Try a wider date range or another module.",
-      "kind": "note",
+      "key": "staff.tatDashboard.steps.noneYet",
+      "standard": "Step {n} · none finished yet",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.notJudged",
+      "standard": "Not judged",
+      "kind": "label",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -149520,6 +150283,35 @@
       "key": "staff.tatDashboard.steps.showAria",
       "standard": "Show",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-open.html",
+        "staff/tat-dashboard/tat-people.html",
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.stepOf",
+      "standard": "Step {n} · {owner}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "n",
+        "owner"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.sub",
+      "standard": "In journey order",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -149540,7 +150332,6 @@
         "tat"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts",
         "staff/tat-dashboard/tat-steps.ts"
       ]
     },
@@ -149555,106 +150346,31 @@
         "days"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts",
         "staff/tat-dashboard/tat-steps.ts"
       ]
     },
     {
-      "key": "staff.tatDashboard.stuck.column.cases",
-      "standard": "Cases",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.stuck.column.days",
-      "standard": "Days / TAT",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.stuck.column.status",
-      "standard": "Status",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.stuck.heading",
-      "standard": "Where cases get stuck",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.stuck.hint",
-      "standard": "Days: average days at the status, against the TAT the Admin set for it. Red when over the TAT.",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.tile.averageDays",
-      "standard": "average days",
+      "key": "staff.tatDashboard.tile.delayed",
+      "standard": "Delayed",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.tile.delayed",
-      "standard": "Delayed",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html",
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
       "key": "staff.tatDashboard.tile.noTat",
       "standard": "No TAT set",
-      "kind": "note",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html",
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
@@ -149666,7 +150382,8 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html",
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
@@ -149678,45 +150395,20 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html",
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
       "key": "staff.tatDashboard.tile.openWord",
       "standard": "open",
-      "kind": "note",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.tile.unavailable",
-      "standard": "Not available now",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.tile.within",
-      "standard": "Within TAT",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html",
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-open.html",
+        "staff/tat-dashboard/tat-people.html"
       ]
     },
     {
@@ -149732,8 +150424,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.trend.aria2",
-      "standard": "{month}: {within} of {closed} closed within TAT ({percent})",
+      "key": "staff.tatDashboard.trend.aria3",
+      "standard": "{month}: {within} of {closed} closed within TAT",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149741,11 +150433,10 @@
       "placeholders": [
         "month",
         "within",
-        "closed",
-        "percent"
+        "closed"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
@@ -149759,7 +150450,7 @@
         "month"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
@@ -149773,7 +150464,7 @@
         "month"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-open.ts"
       ]
     },
     {
@@ -149785,7 +150476,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
@@ -149797,43 +150488,19 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
-      "key": "staff.tatDashboard.trend.hint2",
-      "standard": "Certified, handholding completed or incentive paid, against the TAT relation to that status. The figure on a column is the share closed within TAT.",
+      "key": "staff.tatDashboard.trend.sub",
+      "standard": "Closed against the end-to-end TAT",
       "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.trend.legendLate",
-      "standard": "Closed late",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
-      ]
-    },
-    {
-      "key": "staff.tatDashboard.trend.legendWithin",
-      "standard": "Closed within TAT",
-      "kind": "note",
-      "portal": "staff",
-      "page": "tatDashboard",
-      "pageName": "Tat dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-open.html"
       ]
     },
     {
@@ -149940,6 +150607,18 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.view.agencies",
+      "standard": "Agencies and assessors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.view.aria",
       "standard": "Views",
       "kind": "tooltip",
@@ -149964,8 +150643,34 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.view.lateBadge",
+      "standard": "{count} late",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.view.open",
       "standard": "Open cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.view.orgs",
+      "standard": "Organisations and consultants",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
@@ -149988,8 +150693,8 @@
       ]
     },
     {
-      "key": "staff.tatDashboard.view.stage",
-      "standard": "Stage review and agencies",
+      "key": "staff.tatDashboard.view.stageOnly",
+      "standard": "Stage review",
       "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",

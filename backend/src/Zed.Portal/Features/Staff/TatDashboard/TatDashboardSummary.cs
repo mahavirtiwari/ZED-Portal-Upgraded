@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Zed.Portal.Features.Staff.Dashboard;
 using Zed.Portal.Features.Staff.Neft;
 
@@ -18,10 +18,14 @@ public sealed record TatDashboardFilter(string? Module, string? Level, string? S
     /// <summary>2026-12-12 (approved Dashboards panel): the cases an agency or a person may see (its team's, or its own); null = no limit.</summary>
     public Func<TatDashboardCase, bool>? Reach { get; init; }
 
+    /// <summary>2026-12-15 (approved TAT dashboard v3): a handholding milestone (1-3); the other modules' cases do not match one.</summary>
+    public int? Milestone { get; init; }
+
     /// <summary>Inside the user's states and the page's module, level, state and dates (the owner applies to open cases).</summary>
     public bool Matches(TatDashboardCase c)
     {
         if (Reach is not null && !Reach(c)) return false;
+        if (Milestone is { } ms && (c.Module != TatDashboardData.Handholding || c.People?.Milestone != ms)) return false;
         if (ScopeStates is not null && !InStates(c, ScopeStates)) return false;
         if (Module is not null && !string.Equals(c.Module, Module, StringComparison.OrdinalIgnoreCase)) return false;
         if (Level is not null && !string.Equals(c.Level, Level, StringComparison.OrdinalIgnoreCase)) return false;
@@ -34,7 +38,10 @@ public sealed record TatDashboardFilter(string? Module, string? Level, string? S
 }
 
 /// <summary>What a number of the page stands for (the drill-down): one of these, with the module / status / owner / age / month it needs.</summary>
-public sealed record TatDashboardPick(string? Kind, string? Module, string? Status, string? OwnerType, string? OwnerId, string? Age, string? Month);
+/// <param name="Agency">2026-12-15: the cases of one agency / consulting organisation (whoever holds them now).</param>
+/// <param name="Person">2026-12-15: the cases naming one person (desktop or site assessor, consultant, verification officer).</param>
+public sealed record TatDashboardPick(string? Kind, string? Module, string? Status, string? OwnerType, string? OwnerId, string? Age, string? Month,
+    string? Agency = null, string? Person = null, string? Level = null);
 
 /// <summary>2026-12-03 (approved TAT dashboard): the page's figures from the kept cases (<see cref="TatDashboardData"/>).</summary>
 public static class TatDashboardSummary
@@ -72,7 +79,19 @@ public static class TatDashboardSummary
     public sealed record TrendPoint(string Month, int Closed, int Within, double? Percent);
 
     public sealed record Summary(IReadOnlyList<ModuleTile> Modules, IReadOnlyList<StatusBar> Statuses, IReadOnlyList<OwnerBar> Owners,
-        IReadOnlyList<NamedOwner> NamedOwners, IReadOnlyList<AgeBar> Ageing, IReadOnlyList<TrendPoint> Trend);
+        IReadOnlyList<NamedOwner> NamedOwners, IReadOnlyList<AgeBar> Ageing, IReadOnlyList<TrendPoint> Trend)
+    {
+        /// <summary>2026-12-15 (approved TAT dashboard v3): every timed status of each module in order, with its open cases.</summary>
+        public IReadOnlyList<TatDashboardJourney.Stage> Journey { get; init; } = [];
+
+        /// <summary>2026-12-15: the handholding milestones (1-3), open now and completed.</summary>
+        public IReadOnlyList<TatDashboardJourney.MilestoneRow> Milestones { get; init; } = [];
+        /// <summary>2026-12-15 (approved Assessment mock-up): the certification levels (Assessment shown).</summary>
+        public IReadOnlyList<TatDashboardJourney.LevelRow> Levels { get; init; } = [];
+
+        /// <summary>2026-12-15: the open cases most past their TAT (<see cref="TatDashboardJourney.LateRows"/>).</summary>
+        public IReadOnlyList<TatDashboardJourney.LateCase> LateCases { get; init; } = [];
+    }
 
     public static string? AgeOf(TatDashboardCase c)
     {
@@ -134,7 +153,17 @@ public static class TatDashboardSummary
             return new TrendPoint(m.ToString("yyyy-MM", CultureInfo.InvariantCulture), inMonth.Count, within, Percent(within, inMonth.Count));
         }).ToList();
 
-        return new Summary(modules, statuses, owners, named, ageing, trend);
+        // A milestone is the handholding's: the other modules' journeys go with it.
+        var shown = TatDashboardData.Modules.Where(m => (filter.Module is null || string.Equals(m, filter.Module, StringComparison.OrdinalIgnoreCase))
+                && (filter.Milestone is null || m == TatDashboardData.Handholding))
+            .Where(m => !set.Unavailable.Contains(m)).ToList();
+        return new Summary(modules, statuses, owners, named, ageing, trend)
+        {
+            Journey = TatDashboardJourney.Stages(set, shown, filter, open),
+            Milestones = shown.Contains(TatDashboardData.Handholding) ? TatDashboardJourney.Milestones(cases, now) : [],
+            LateCases = TatDashboardJourney.LateRows(open, hideNames),
+            Levels = shown.Contains(TatDashboardData.Assessment) ? TatDashboardJourney.Levels(cases, now) : [],
+        };
     }
 
     /// <summary>The cases behind one number of the page (most late first); the total before the cut at <see cref="MaxRows"/>.</summary>
@@ -145,6 +174,10 @@ public static class TatDashboardSummary
             && (pick.Status is null || string.Equals(c.Status, pick.Status, StringComparison.OrdinalIgnoreCase))
             && (pick.OwnerType is null || (c.Open && string.Equals(c.OwnerType, pick.OwnerType, StringComparison.OrdinalIgnoreCase)))
             && (pick.OwnerId is null || string.Equals(c.OwnerId, pick.OwnerId, StringComparison.OrdinalIgnoreCase))
+            && (pick.Agency is null || string.Equals(c.AgencyId?.Trim(), pick.Agency, StringComparison.OrdinalIgnoreCase))
+            && (pick.Person is null || string.Equals(c.People?.DesktopAssessorId?.Trim(), pick.Person, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(c.People?.SiteAssessorId?.Trim(), pick.Person, StringComparison.OrdinalIgnoreCase))
+            && (pick.Level is null || string.Equals(c.Level.Trim(), pick.Level, StringComparison.OrdinalIgnoreCase))
             && (pick.Age is null || AgeOf(c) == pick.Age)
             && (pick.Month is null || (!c.Open && c.ClosedWithin is not null && c.ClosedOn?.ToString("yyyy-MM", CultureInfo.InvariantCulture) == pick.Month))
             && pick.Kind switch

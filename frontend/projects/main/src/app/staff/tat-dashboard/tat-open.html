@@ -1,0 +1,248 @@
+@let k = strip();
+<div class="tf-strip" data-open-strip>
+  <button type="button" class="tf" data-fig="open" [disabled]="!k.open" (click)="openAll()">
+    <span class="ic"><zed-dash-icon name="file" [size]="22" /></span><b>{{ k.open }}</b>
+    <span class="lb">{{ 'Open' | t: 'staff.tatDashboard.fig.open' }}</span>
+    <small>{{ k.unit || k.noTat
+      ? ('{unit} with the unit · {none} with no TAT set' | t: 'staff.tatDashboard.fig.openNote' : { unit: k.unit, none: k.noTat })
+      : ('All have a TAT set' | t: 'staff.tatDashboard.fig.allTimed') }}</small>
+  </button>
+  <button type="button" class="tf k-bad" [class.hot]="k.late > 0" data-fig="late" [disabled]="!k.late" (click)="openLate()">
+    <span class="ic"><zed-dash-icon name="alert" [size]="22" /></span><b>{{ k.late }}</b>
+    <span class="lb">{{ 'Late' | t: 'staff.tatDashboard.fig.late' }}</span>
+    <small>{{ k.late ? ('{days} days past the TAT on average' | t: 'staff.tatDashboard.fig.lateNote' : { days: days(k.averageLate) }) : ('No team is past its TAT' | t: 'staff.tatDashboard.fig.noLate') }}</small>
+  </button>
+  <div class="tf k-good" data-fig="percent">
+    <span class="ic"><zed-dash-icon name="checkCircle" [size]="22" /></span><b>{{ k.percent === null ? '–' : days(k.percent) + '%' }}</b>
+    <span class="lb">{{ 'On time' | t: 'staff.tatDashboard.kpi.onTime' }}</span>
+    <svg class="ring" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" class="rt" /><circle cx="21" cy="21" r="16" class="ro" pathLength="100" [attr.stroke-dasharray]="ring()" /></svg>
+    <small>{{ '{within} of {timed} inside the TAT of their stage' | t: 'staff.tatDashboard.fig.onTimeNote' : { within: k.within, timed: k.within + k.late } }}</small>
+  </div>
+  <div class="tf k-mid" data-fig="average">
+    <span class="ic"><zed-dash-icon name="clock" [size]="22" /></span><b>{{ days(k.average) }}</b>
+    <span class="lb">{{ 'Average days at the stage' | t: 'staff.tatDashboard.fig.average' }}</span>
+    <small>{{ 'Of the open cases, at their current stage' | t: 'staff.tatDashboard.fig.averageNote' }}</small>
+  </div>
+</div>
+
+@for (m of modules(); track m) {
+  <section class="tb" [attr.data-journey]="m">
+    <div class="tb-h">
+      <div>
+        <h3>{{ '{module} journey' | t: 'staff.tatDashboard.journey.heading' : { module: moduleName(m) } }}</h3>
+        <div class="sub">{{ 'Where the open cases are now. Click a stage for its cases.' | t: 'staff.tatDashboard.journey.sub' }}</div>
+      </div>
+      @if (m === 'Handholding' && canSwitch()) {
+        <div class="seg" role="group" [attr.aria-label]="'Milestone' | t: 'staff.tatDashboard.filter.milestone'" data-ms-switch>
+          @for (n of [0, 1, 2, 3]; track n) {
+            <button type="button" [class.on]="ms() === n" [attr.aria-pressed]="ms() === n" (click)="ms.set(n)">{{ n ? ('Milestone {n}' | t: 'staff.tatDashboard.milestones.name' : { n }) : ('All milestones' | t: 'staff.tatDashboard.journey.allMs') }}</button>
+          }
+        </div>
+      }
+    </div>
+    @for (g of groupsOf(m); track g.phase) {
+      @if (g.phase) { <div class="phase" [attr.data-phase]="g.phase">{{ phaseName(g.phase) }}</div> }
+      <div class="journey">
+        @for (x of g.stages; track x.s.status + (x.s.part ?? '')) {
+          @let s = x.s;
+          @let c = countOf(s);
+          @let mt = meter(c.averageDays, c.tatDays);
+          <button type="button" class="st" [class.empty]="!c.cases" [class.late]="hot(s, c)" [class.unit]="s.unitHeld" [disabled]="!c.cases"
+                  [attr.data-stage]="s.status" [attr.data-part]="s.part" (click)="openStage(s, c)">
+            <span class="n">{{ 'Step {n}' | t: 'staff.tatDashboard.journey.step' : { n: x.n } }}</span>
+            <span class="nm">{{ stageName(s) }}</span>
+            <span class="own" [class.un]="s.unitHeld">{{ s.unitHeld ? ("Unit's time" | t: 'staff.tatDashboard.journey.unitChip')
+              : s.shared ? ('Unit / {owner}' | t: 'staff.tatDashboard.journey.sharedChip' : { owner: ownerName(s.owner) }) : ownerName(s.owner) }}</span>
+            <span class="cnt">{{ c.cases }}<small [class.r]="c.delayed > 0 && !s.unitHeld">{{ lateText(c, s) }}</small></span>
+            @if (s.shared && c.cases) {
+              <span class="duo" data-duo><span>{{ 'With the unit' | t: 'staff.tatDashboard.journey.duoUnit' }}<b>{{ c.withUnit ?? 0 }}</b></span>
+                <span>{{ "Assessor's review" | t: 'staff.tatDashboard.journey.duoReview' }}<b>{{ c.cases - (c.withUnit ?? 0) }}</b></span></span>
+            }
+            @if (c.cases && !s.unitHeld) {
+              <span class="split" aria-hidden="true">
+                @if (c.within) { <span [style.flex-grow]="c.within"></span> }
+                @if (c.delayed) { <span class="r" [style.flex-grow]="c.delayed"></span> }
+                @if (c.cases - c.within - c.delayed > 0) { <span class="n" [style.flex-grow]="c.cases - c.within - c.delayed"></span> }
+              </span>
+            }
+            @if (s.unitHeld) {
+              <span class="meter">{{ 'Not counted against any team' | t: 'staff.tatDashboard.journey.unitNote' }}</span>
+            } @else if (c.cases && c.tatDays !== null) {
+              <span class="meter">{{ s.shared ? ('review avg {days} of {tat} days' | t: 'staff.tatDashboard.journey.reviewAvg' : { days: days(c.averageDays), tat: days(c.tatDays) })
+                : ('avg {days} of {tat} days' | t: 'staff.tatDashboard.journey.avg' : { days: days(c.averageDays), tat: days(c.tatDays) }) }}</span>
+              <span class="mbar"><span [class.over]="mt.over" [style.width.%]="mt.fill"></span>@if (mt.mark !== null) { <em [style.left.%]="mt.mark"></em> }</span>
+            } @else if (c.cases) {
+              <span class="meter">{{ 'avg {days} days · no TAT set' | t: 'staff.tatDashboard.journey.avgNoTat' : { days: days(c.averageDays) } }}</span>
+            } @else {
+              <span class="meter">{{ c.tatDays !== null ? ('TAT {days} days' | t: 'staff.tatDashboard.journey.tat' : { days: days(c.tatDays) }) : ('No TAT set' | t: 'staff.tatDashboard.tile.noTat') }}</span>
+            }
+          </button>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (levels().length) {
+  <section class="tb" data-levels>
+    <div class="tb-h">
+      <div>
+        <h3>{{ 'Level-wise TAT' | t: 'staff.tatDashboard.levels.heading' }}</h3>
+        <div class="sub">{{ 'Each level from application to certificate against the end-to-end TAT, and where the days go stage by stage' | t: 'staff.tatDashboard.levels.sub' }}</div>
+      </div>
+      <div class="seg" role="group" [attr.aria-label]="'Show' | t: 'staff.tatDashboard.steps.showAria'">
+        <button type="button" [class.on]="mode() === 'open'" [attr.aria-pressed]="mode() === 'open'" (click)="mode.set('open')">{{ 'Open now' | t: 'staff.tatDashboard.milestones.openNow' }}</button>
+        <button type="button" [class.on]="mode() === 'done'" [attr.aria-pressed]="mode() === 'done'" (click)="mode.set('done')" data-lv-done>{{ 'Certified (13 months)' | t: 'staff.tatDashboard.levels.done' }}</button>
+      </div>
+    </div>
+    <div class="ms">
+      @for (c of levels(); track c.level) {
+        <div class="mc" [class.off]="c.none" [attr.data-level]="c.level">
+          <div class="mc-h">
+            <b>{{ c.name }}</b>
+            @if (mode() === 'open' && c.late) { <span class="pill p-bad">{{ '{count} late' | t: 'staff.tatDashboard.journey.late' : { count: c.late } }}</span> }
+            @else if (!c.none) { <span class="pill p-good">{{ 'On time' | t: 'staff.tatDashboard.kpi.onTime' }}</span> }
+          </div>
+          <span class="pill lv-kind">{{ c.desktopOnly ? ('Desktop only' | t: 'staff.tatDashboard.levels.desktopOnly') : ('Desktop + site' | t: 'staff.tatDashboard.levels.desktopSite') }}</span>
+          <div class="mc-figs">
+            <button type="button" [disabled]="!c.open" (click)="openLevel(c.level, c.name, c.open)"><b>{{ c.open }}</b><span>{{ 'open' | t: 'staff.tatDashboard.tile.openWord' }}</span></button>
+            <div><b [class.good]="c.percent !== null">{{ c.percent === null ? '–' : days(c.percent) + '%' }}</b><span>{{ 'on time' | t: 'staff.tatDashboard.tile.onTime' }}</span></div>
+            <div><b>{{ c.completed }}</b><span>{{ 'certified' | t: 'staff.tatDashboard.levels.certified' }}</span></div>
+          </div>
+          <div>
+            <div class="lab">{{ 'Application to certificate' | t: 'staff.tatDashboard.levels.end' }}
+              <span>{{ c.days === null ? (c.endTatDays === null ? '–' : ('TAT {days} days' | t: 'staff.tatDashboard.journey.tat' : { days: days(c.endTatDays) }))
+                : c.endTatDays === null ? ('avg {days} days' | t: 'staff.tatDashboard.milestones.avg' : { days: days(c.days) })
+                : ('avg {days} of {tat} days' | t: 'staff.tatDashboard.journey.avg' : { days: days(c.days), tat: days(c.endTatDays) }) }}</span></div>
+            @if (c.endTatDays !== null) {
+              <span class="mbar"><span [class.over]="c.end.over" [style.width.%]="c.end.fill"></span>@if (c.end.mark !== null && c.days !== null) { <em [style.left.%]="c.end.mark"></em> }</span>
+            }
+          </div>
+          <div>
+            <div class="lab">{{ 'Where the days go' | t: 'staff.tatDashboard.milestones.where' }} <span>{{ c.total ? ('avg {days} days' | t: 'staff.tatDashboard.milestones.avg' : { days: days(c.total) }) : '–' }}</span></div>
+            <span class="stack" role="img" [attr.aria-label]="'Where the days go' | t: 'staff.tatDashboard.milestones.where'">
+              @for (s of c.stages; track s.status) { <span [style.flex-grow]="s.days" [style.background]="s.colour" [title]="s.name + ' · ' + days(s.days)"></span> }
+            </span>
+          </div>
+          <div class="slow">
+            @if (c.slow; as w) {
+              {{ 'Slowest stage:' | t: 'staff.tatDashboard.milestones.slowest' }} <b>{{ w.name }}</b> · {{ '{days} of {tat} days' | t: 'staff.tatDashboard.milestones.slowDays' : { days: days(w.days), tat: days(w.tatDays) } }}
+            } @else if (c.none) {
+              {{ 'Nothing to judge yet' | t: 'staff.tatDashboard.milestones.nothing' }}
+            } @else {
+              {{ 'No stage past its TAT' | t: 'staff.tatDashboard.milestones.noSlow' }}
+            }
+          </div>
+        </div>
+      }
+    </div>
+    @if (levelLegend().length) {
+      <ul class="lg ms-lg">@for (l of levelLegend(); track l.status) { <li><i [style.background]="l.colour"></i>{{ l.name }}</li> }</ul>
+    }
+  </section>
+}
+
+@if (hasHandholding() && milestones().length) {
+  <section class="tb" data-milestones>
+    <div class="tb-h">
+      <div>
+        <h3>{{ 'Milestone-wise TAT' | t: 'staff.tatDashboard.milestones.heading' }}</h3>
+        <div class="sub">{{ 'Each milestone from payment to deliverables accepted: open and late, the end-to-end TAT, and where the days go stage by stage' | t: 'staff.tatDashboard.milestones.sub' }}</div>
+      </div>
+      <div class="seg" role="group" [attr.aria-label]="'Show' | t: 'staff.tatDashboard.steps.showAria'">
+        <button type="button" [class.on]="mode() === 'open'" [attr.aria-pressed]="mode() === 'open'" (click)="mode.set('open')">{{ 'Open now' | t: 'staff.tatDashboard.milestones.openNow' }}</button>
+        <button type="button" [class.on]="mode() === 'done'" [attr.aria-pressed]="mode() === 'done'" (click)="mode.set('done')" data-ms-done>{{ 'Completed (13 months)' | t: 'staff.tatDashboard.milestones.done' }}</button>
+      </div>
+    </div>
+    <div class="ms">
+      @for (c of milestones(); track c.milestone) {
+        <div class="mc" [class.off]="c.none" [attr.data-milestone]="c.milestone">
+          <div class="mc-h">
+            <b>{{ 'Milestone {n}' | t: 'staff.tatDashboard.milestones.name' : { n: c.milestone } }}</b>
+            @if (c.none) { <span class="pill">{{ 'No cases yet' | t: 'staff.tatDashboard.milestones.none' }}</span> }
+            @else if (mode() === 'open' && c.late) { <span class="pill p-bad">{{ '{count} late' | t: 'staff.tatDashboard.journey.late' : { count: c.late } }}</span> }
+            @else { <span class="pill p-good">{{ 'On time' | t: 'staff.tatDashboard.kpi.onTime' }}</span> }
+          </div>
+          <div class="mc-figs">
+            <button type="button" [disabled]="!c.open" (click)="openMilestone(c.milestone, c.open)"><b>{{ c.open }}</b><span>{{ 'open' | t: 'staff.tatDashboard.tile.openWord' }}</span></button>
+            <div><b [class.good]="c.percent !== null">{{ c.percent === null ? '–' : days(c.percent) + '%' }}</b><span>{{ 'on time' | t: 'staff.tatDashboard.tile.onTime' }}</span></div>
+            <div><b>{{ c.completed }}</b><span>{{ 'completed' | t: 'staff.tatDashboard.milestones.completed' }}</span></div>
+          </div>
+          <div>
+            <div class="lab">{{ 'Payment to accepted' | t: 'staff.tatDashboard.milestones.end' }}
+              <span>{{ c.days === null ? (c.endTatDays === null ? '–' : ('TAT {days} days' | t: 'staff.tatDashboard.journey.tat' : { days: days(c.endTatDays) }))
+                : c.endTatDays === null ? ('avg {days} days' | t: 'staff.tatDashboard.milestones.avg' : { days: days(c.days) })
+                : ('avg {days} of {tat} days' | t: 'staff.tatDashboard.journey.avg' : { days: days(c.days), tat: days(c.endTatDays) }) }}</span></div>
+            @if (c.endTatDays !== null) {
+              <span class="mbar"><span [class.over]="c.end.over" [style.width.%]="c.end.fill"></span>@if (c.end.mark !== null && c.days !== null) { <em [style.left.%]="c.end.mark"></em> }</span>
+            }
+          </div>
+          <div>
+            <div class="lab">{{ 'Where the days go' | t: 'staff.tatDashboard.milestones.where' }} <span>{{ c.total ? ('avg {days} days' | t: 'staff.tatDashboard.milestones.avg' : { days: days(c.total) }) : '–' }}</span></div>
+            <span class="stack" role="img" [attr.aria-label]="'Where the days go' | t: 'staff.tatDashboard.milestones.where'">
+              @for (s of c.stages; track s.status) { <span [style.flex-grow]="s.days" [style.background]="s.colour" [title]="s.name + ' · ' + days(s.days)"></span> }
+            </span>
+          </div>
+          <div class="slow">
+            @if (c.slow; as w) {
+              {{ 'Slowest stage:' | t: 'staff.tatDashboard.milestones.slowest' }} <b>{{ w.name }}</b> · {{ '{days} of {tat} days' | t: 'staff.tatDashboard.milestones.slowDays' : { days: days(w.days), tat: days(w.tatDays) } }}
+            } @else if (c.none) {
+              {{ 'Nothing to judge yet' | t: 'staff.tatDashboard.milestones.nothing' }}
+            } @else {
+              {{ 'No stage past its TAT' | t: 'staff.tatDashboard.milestones.noSlow' }}
+            }
+          </div>
+        </div>
+      }
+    </div>
+    @if (legend().length) {
+      <ul class="lg ms-lg">@for (l of legend(); track l.status) { <li><i [style.background]="l.colour"></i>{{ l.name }}</li> }</ul>
+    }
+  </section>
+}
+
+<div class="grid2">
+  <section class="tb" data-late>
+    <div class="tb-h"><div><h3>{{ 'Late cases' | t: 'staff.tatDashboard.late.heading' }}</h3><div class="sub">{{ 'How far past the TAT' | t: 'staff.tatDashboard.late.sub' }}</div></div></div>
+    <div class="tb-b">
+      <div class="buckets">
+        @for (a of ageing(); track a.bucket) {
+          <button type="button" class="bk" [class.h1]="a.cases > 0" [disabled]="!a.cases" [attr.data-age]="a.bucket" (click)="openAge(a.bucket, a.cases)">
+            <b>{{ a.cases }}</b><span>{{ '{bucket} days' | t: 'staff.tatDashboard.ageing.bucket' : { bucket: a.bucket } }}</span>
+          </button>
+        }
+      </div>
+      @for (l of lateCases(); track l.zedId + l.status) {
+        <div class="late-row" [attr.data-late-case]="l.zedId">
+          <span>{{ l.unit ?? l.zedId }}@if (l.unit) { · {{ l.zedId }} }
+            <small>{{ l.milestone ? ('Milestone {n}' | t: 'staff.tatDashboard.milestones.name' : { n: l.milestone }) + ' · ' : '' }}{{ l.statusName }}@if (l.ownerName) { · {{ l.ownerName }} }@if (l.agencyName && l.agencyName !== l.ownerName) { ({{ l.agencyName }}) }</small></span>
+          <b>{{ '{days} days late' | t: 'staff.tatDashboard.late.days' : { days: days(l.lateDays) } }}</b>
+        </div>
+      } @empty {
+        <p class="empty">{{ 'No team is past its TAT' | t: 'staff.tatDashboard.fig.noLate' }}</p>
+      }
+      @if (k.late > lateCases().length) {
+        <button type="button" class="link more" (click)="openLate()">{{ 'See all {count} late cases' | t: 'staff.tatDashboard.late.all' : { count: k.late } }}</button>
+      }
+    </div>
+  </section>
+
+  <section class="tb" data-trend>
+    <div class="tb-h">
+      <div><h3>{{ 'Closed within TAT, last 12 months' | t: 'staff.tatDashboard.trend.heading' }}</h3><div class="sub">{{ 'Closed against the end-to-end TAT' | t: 'staff.tatDashboard.trend.sub' }}</div></div>
+      <ul class="lg"><li><i></i>{{ 'On time' | t: 'staff.tatDashboard.kpi.onTime' }}</li><li><i class="r"></i>{{ 'Late' | t: 'staff.tatDashboard.fig.late' }}</li></ul>
+    </div>
+    <div class="tb-b">
+      <div class="trend">
+        @for (p of trend(); track p.month) {
+          <button type="button" class="tcol" [attr.data-month]="p.month" [disabled]="!p.closed" [attr.aria-label]="trendAria(p)" [title]="trendAria(p)" (click)="openMonth(p)">
+            <span class="tbar"><span class="tstk" [style.height.%]="p.height">@if (p.late) { <span class="r" [style.flex-grow]="p.late"></span> }@if (p.within) { <span [style.flex-grow]="p.within"></span> }</span></span>
+            <span class="tm">{{ p.short }}</span>
+            <span class="tp">{{ p.percent === null ? '–' : days(p.percent) + '%' }}</span>
+          </button>
+        }
+        @if (!trendClosed()) { <p class="trend-empty" data-trend-empty>{{ 'No cases closed in these 12 months' | t: 'staff.tatDashboard.trend.empty' }}</p> }
+      </div>
+    </div>
+  </section>
+</div>

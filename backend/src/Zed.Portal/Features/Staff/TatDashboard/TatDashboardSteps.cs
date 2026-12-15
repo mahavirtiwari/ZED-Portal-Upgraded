@@ -1,4 +1,4 @@
-using Zed.Portal.Features.Incentives;
+﻿using Zed.Portal.Features.Incentives;
 using Zed.Portal.Features.Staff.Tat;
 
 namespace Zed.Portal.Features.Staff.TatDashboard;
@@ -70,7 +70,7 @@ public static class TatDashboardSteps
             }
             var (id, name) = agency(s.Track);
             var held = !HeldByUnit(module, s.Code);
-            var days = rules.DaysFor(c.Level, s.Code);
+            var days = rules.DaysFor(c.Level, s.Code, c.Milestone);   // 0167: the handholding milestone's own days first
             if (end is { } e)
             {
                 if (!blocked) steps.Add(new(TatDashboardStep.StatusKind, s.Code, s.Name, s.Order, Days(start, e), days, true, e, id, name, held));

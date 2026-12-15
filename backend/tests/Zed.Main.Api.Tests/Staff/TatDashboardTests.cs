@@ -207,6 +207,20 @@ public sealed class TatDashboardTests : IDisposable
             Id = 3, Certification = "Silver", CertificationStatus = 16, CertificationStatusDate = Now.AddDays(-1), ApplicationReceived = Now.AddDays(-100),
         }, rules, Now)!;
         Assert.Equal((false, false), (done.Open, done.ClosedWithin!.Value));   // 99 days against 90
+        // 2026-12-15: a Desktop-only case (Bronze) is certified at 6 (the last step of its flow); one before the 13 months read is left out.
+        var bronze = TatDashboardData.FromCase(PortalSystem.Main, new TatDashboardData.CaseRow
+        {
+            Id = 4, Certification = "Bronze", CertificationStatus = 6, CertificationStatusDate = Now.AddDays(-3), ApplicationReceived = Now.AddDays(-40),
+        }, rules, Now, readSince: Now.AddMonths(-13))!;
+        Assert.Equal((false, "16", "Certified"), (bronze.Open, bronze.Status, bronze.StatusName));
+        Assert.Null(TatDashboardData.FromCase(PortalSystem.Main, new TatDashboardData.CaseRow
+            { Certification = "Bronze", CertificationStatus = 6, CertificationStatusDate = Now.AddYears(-2) }, rules, Now, readSince: Now.AddMonths(-13)));
+        // At 6 a Desktop + site case is not certified: its site assessment is still to come.
+        Assert.True(TatDashboardData.FromCase(PortalSystem.Main, new TatDashboardData.CaseRow
+            { Certification = "Silver", CertificationStatus = 6, CertificationStatusDate = Now.AddDays(-3) }, rules, Now)!.Open);
+        // A Silver case whose stored flow is Desktop only ends at 6 too.
+        Assert.False(TatDashboardData.FromCase(PortalSystem.Main, new TatDashboardData.CaseRow
+            { Certification = "Silver", AssessmentFlow = "Desktop", CertificationStatus = 6, CertificationStatusDate = Now.AddDays(-3) }, rules, Now)!.Open);
         // A rejection is not a closing of the trend; an unknown status is not a case.
         Assert.Null(TatDashboardData.FromCase(PortalSystem.Main, new TatDashboardData.CaseRow { Certification = "Silver", CertificationStatus = 99 }, rules, Now));
         Assert.Null(TatDashboardData.FromCase(PortalSystem.Main, new TatDashboardData.CaseRow { Certification = "Silver", CertificationStatus = 11 }, rules, Now));

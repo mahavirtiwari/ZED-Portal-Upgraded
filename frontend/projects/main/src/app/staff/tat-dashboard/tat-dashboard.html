@@ -10,14 +10,16 @@
   </div>
 }
 
-<div class="td-box td-filters">
-  <div class="filter">
-    <label class="form-label" for="td-module">{{ 'Module' | t: 'staff.tatDashboard.filter.module' }}</label>
-    <select id="td-module" class="form-select" [ngModel]="filter().module" (ngModelChange)="set('module', $event)">
-      <option value="">{{ 'All' | t: 'staff.tatDashboard.filter.all' }}</option>
-      @for (m of data()?.options?.modules ?? []; track m) { <option [value]="m">{{ moduleName(m) }}</option> }
-    </select>
-  </div>
+<div class="td-filters">
+  @if ((data()?.options?.modules?.length ?? 0) > 1) {
+    <div class="filter">
+      <label class="form-label" for="td-module">{{ 'Module' | t: 'staff.tatDashboard.filter.module' }}</label>
+      <select id="td-module" class="form-select" [ngModel]="filter().module" (ngModelChange)="set('module', $event)">
+        <option value="">{{ 'All' | t: 'staff.tatDashboard.filter.all' }}</option>
+        @for (m of data()?.options?.modules ?? []; track m) { <option [value]="m">{{ moduleName(m) }}</option> }
+      </select>
+    </div>
+  }
   <div class="filter">
     <label class="form-label" for="td-level">{{ 'Level / scheme' | t: 'staff.tatDashboard.filter.level' }}</label>
     <select id="td-level" class="form-select" [ngModel]="filter().level" (ngModelChange)="set('level', $event)">
@@ -25,6 +27,15 @@
       @for (l of levelOptions(); track l.module + l.code) { <option [value]="l.code">{{ levelLabel(l) }}</option> }
     </select>
   </div>
+  @if (showMilestone()) {
+    <div class="filter">
+      <label class="form-label" for="td-milestone">{{ 'Milestone' | t: 'staff.tatDashboard.filter.milestone' }}</label>
+      <select id="td-milestone" class="form-select" [ngModel]="filter().milestone" (ngModelChange)="set('milestone', $event)">
+        <option value="">{{ 'All' | t: 'staff.tatDashboard.filter.all' }}</option>
+        @for (n of ['1', '2', '3']; track n) { <option [value]="n">{{ 'Milestone {n}' | t: 'staff.tatDashboard.milestones.name' : { n } }}</option> }
+      </select>
+    </div>
+  }
   <div class="filter">
     <label class="form-label" for="td-state">{{ 'State' | t: 'staff.tatDashboard.filter.state' }}</label>
     <select id="td-state" class="form-select" [ngModel]="filter().state" (ngModelChange)="set('state', $event)">
@@ -60,305 +71,24 @@
     <p class="td-note" data-unavailable>{{ 'Not available now: {modules}. The other figures are complete.' | t: 'staff.tatDashboard.unavailable' : { modules: unavailable() } }}</p>
   }
 
-  @if (d.insights) {
-    <div class="td-views" role="tablist" [attr.aria-label]="'Views' | t: 'staff.tatDashboard.view.aria'">
-      @for (v of views; track v.key) {
-        <button type="button" role="tab" class="td-view" [id]="'td-tab-' + v.key" [class.on]="view() === v.key" [attr.aria-selected]="view() === v.key"
-                [attr.aria-controls]="'td-panel'" (click)="view.set(v.key)">{{ v.label() }}</button>
-      }
-    </div>
-    @if (view() !== 'open' && view() !== 'concerns' && filter().owner) {
-      <p class="td-note" data-owner-note>{{ 'The owner filter applies to the open cases only; these figures cover every owner.' | t: 'staff.tatDashboard.view.ownerNote' }}</p>
+  <div class="td-views" role="tablist" [attr.aria-label]="'Views' | t: 'staff.tatDashboard.view.aria'">
+    @for (v of views(); track v.key) {
+      <button type="button" role="tab" class="td-view" [id]="'td-tab-' + v.key" [class.on]="view() === v.key" [attr.aria-selected]="view() === v.key"
+              [attr.aria-controls]="'td-panel'" [attr.data-view]="v.key" (click)="view.set(v.key)">{{ v.label }}@if (v.badge) { <i class="td-badge">{{ v.badge }}</i> }</button>
     }
+  </div>
+  @if (view() !== 'open' && view() !== 'concerns' && filter().owner) {
+    <p class="td-note" data-owner-note>{{ 'The owner filter applies to the open cases only; these figures cover every owner.' | t: 'staff.tatDashboard.view.ownerNote' }}</p>
   }
 
   <div id="td-panel" role="tabpanel" [attr.aria-labelledby]="'td-tab-' + view()" [class.is-busy]="loading()">
-  @if (view() === 'steps' && d.insights) {
-    <zed-tat-steps [steps]="d.insights.steps" (review)="reviewStage($event)" />
-  } @else if (view() === 'stage' && d.insights) {
-    <zed-tat-stage-review [stages]="d.insights.stages" [agencies]="d.insights.agencies" [bands]="d.insights.bands" [query]="query()"
-      [version]="d.generatedAt" [(selected)]="stage" />
-  } @else if (view() === 'concerns' && d.insights) {
-    <!-- 2026-12-10 (the user): the areas of concern in their own tab, after the stage review. -->
-    <zed-tat-concerns [insights]="d.insights" [stateFilter]="filter().state" (review)="reviewStage($event)" (state)="set('state', $event)" />
-  } @else {
-  <!-- 2026-12-09: the headline figures of every module together; each opens its cases. -->
-  <div class="td-kpis" role="group" [attr.aria-label]="'All modules' | t: 'staff.tatDashboard.kpi.aria'">
-    @let k = total();
-    <button type="button" class="td-box td-kpi" data-kpi="open" [disabled]="!k.open" (click)="openTile('', 'open', k.open)">
-      <span class="td-kpi-icon"><zed-dash-icon name="file" [size]="18" /></span>
-      <span class="td-kpi-label">{{ 'Open cases' | t: 'staff.tatDashboard.tile.open' }}</span>
-      <b class="td-kpi-val">{{ k.open }}</b>
-      <span class="td-kpi-note">{{ '{count} with no TAT set' | t: 'staff.tatDashboard.kpi.noTat' : { count: k.noTat } }}</span>
-    </button>
-    <button type="button" class="td-box td-kpi bad" data-kpi="delayed" [disabled]="!k.delayed" (click)="openTile('', 'delayed', k.delayed)">
-      <span class="td-kpi-icon"><zed-dash-icon name="alert" [size]="18" /></span>
-      <span class="td-kpi-label">{{ 'Delayed' | t: 'staff.tatDashboard.tile.delayed' }}</span>
-      <b class="td-kpi-val">{{ k.delayed }}</b>
-      <span class="td-kpi-note">{{ 'Past the TAT of their status' | t: 'staff.tatDashboard.kpi.delayedNote' }}</span>
-    </button>
-    <button type="button" class="td-box td-kpi ok" data-kpi="within" [disabled]="!k.within" (click)="openTile('', 'within', k.within)">
-      <span class="td-kpi-icon"><zed-dash-icon name="checkCircle" [size]="18" /></span>
-      <span class="td-kpi-label">{{ 'Within TAT' | t: 'staff.tatDashboard.tile.within' }}</span>
-      <b class="td-kpi-val">{{ k.within }}</b>
-      <span class="td-kpi-note">{{ 'Still inside the TAT' | t: 'staff.tatDashboard.kpi.withinNote' }}</span>
-    </button>
-    <div class="td-box td-kpi td-kpi-ring" data-kpi="percent">
-      <span class="td-kpi-icon"><zed-dash-icon name="clock" [size]="18" /></span>
-      <span class="td-kpi-label">{{ 'On time' | t: 'staff.tatDashboard.kpi.onTime' }}</span>
-      <b class="td-kpi-val">{{ percent(k.percent) }}</b>
-      <span class="td-kpi-note">{{ meterAria(k.within, k.delayed) }}</span>
-      <svg class="td-ring" viewBox="0 0 100 100" aria-hidden="true">
-        <circle class="track" cx="50" cy="50" r="40" />
-        @for (a of ring(); track a.kind) { <circle [attr.class]="'arc ' + a.kind" cx="50" cy="50" r="40" [attr.stroke-dasharray]="a.dash" [attr.stroke-dashoffset]="a.offset" /> }
-      </svg>
-    </div>
-    <button type="button" class="td-box td-kpi" data-kpi="msme" data-msme [disabled]="!k.msme" (click)="openTile('', 'msme', k.msme)">
-      <span class="td-kpi-icon"><zed-dash-icon name="users" [size]="18" /></span>
-      <span class="td-kpi-label">{{ 'Waiting on MSME' | t: 'staff.tatDashboard.msme.heading' }}</span>
-      <b class="td-kpi-val td-big">{{ k.msme }}</b>
-      <span class="td-kpi-note">{{ 'Not counted against any team' | t: 'staff.tatDashboard.kpi.msmeNote' }}</span>
-    </button>
-  </div>
-
-  <div class="td-tiles" [class.is-busy]="loading()">
-    @for (m of d.summary.modules; track m.module) {
-      <div class="td-box td-tile" [attr.data-module]="m.module">
-        <div class="td-tile-head"><h2>{{ moduleName(m.module) }}</h2></div>
-        @if (m.available) {
-          <div class="td-tile-body">
-          <span class="td-donut" [title]="splitAria(m.within, m.delayed, m.noTat)">
-            <svg viewBox="0 0 100 100" role="img" [attr.aria-label]="splitAria(m.within, m.delayed, m.noTat)">
-              <circle class="track" cx="50" cy="50" r="40" />
-              @for (a of donuts().get(m.module) ?? []; track a.kind) {
-                <circle [attr.class]="'arc ' + a.kind" cx="50" cy="50" r="40" [attr.stroke-dasharray]="a.dash" [attr.stroke-dashoffset]="a.offset" />
-              }
-            </svg>
-            <button type="button" class="td-big" [disabled]="!m.open" (click)="openTile(m.module, 'open', m.open)">
-              {{ m.open }}<small>{{ 'open' | t: 'staff.tatDashboard.tile.openWord' }}</small>
-            </button>
-          </span>
-          <div class="td-tile-row">
-            <button type="button" class="td-fig" data-fig="within" [disabled]="!m.within" (click)="openTile(m.module, 'within', m.within)">
-              <span class="sw ok"></span><b>{{ m.within }}</b><span class="td-fig-label">{{ 'Within TAT' | t: 'staff.tatDashboard.tile.within' }}</span></button>
-            <button type="button" class="td-fig" data-fig="delayed" [disabled]="!m.delayed" (click)="openTile(m.module, 'delayed', m.delayed)">
-              <span class="sw bad"></span><b>{{ m.delayed }}</b><span class="td-fig-label">{{ 'Delayed' | t: 'staff.tatDashboard.tile.delayed' }}</span></button>
-            <button type="button" class="td-fig" data-fig="no-tat" [disabled]="!m.noTat" (click)="openTile(m.module, 'no-tat', m.noTat)">
-              <span class="sw none"></span><b>{{ m.noTat }}</b><span class="td-fig-label">{{ 'No TAT set' | t: 'staff.tatDashboard.tile.noTat' }}</span></button>
-          </div>
-          </div>
-          <div class="td-tile-foot">
-            <span><b data-fig="percent">{{ percent(m.onTimePercent) }}</b> {{ 'on time' | t: 'staff.tatDashboard.tile.onTime' }}</span>
-            <span><b>{{ days(m.averageDays) }}</b> {{ 'average days' | t: 'staff.tatDashboard.tile.averageDays' }}</span>
-          </div>
-        } @else {
-          <p class="td-off">{{ 'Not available now' | t: 'staff.tatDashboard.tile.unavailable' }}</p>
-        }
-      </div>
+    @switch (view()) {
+      @case ('steps') { @if (d.insights) { <zed-tat-steps [steps]="d.insights.steps" [journey]="d.summary.journey ?? []" (review)="reviewStage($event)" /> } }
+      @case ('stage') { @if (d.insights) { <zed-tat-stage-review [stages]="d.insights.stages" [orgWord]="orgWord()" [query]="query()" [version]="d.generatedAt" [(selected)]="stage" /> } }
+      @case ('people') { @if (d.insights) { <zed-tat-people [insights]="d.insights" [hideNames]="d.hideNames" [orgWord]="orgWord()" (drill)="open($event)" /> } }
+      @case ('concerns') { @if (d.insights) { <zed-tat-concerns [insights]="d.insights" [stateFilter]="filter().state" (review)="reviewStage($event)" (state)="set('state', $event)" /> } }
+      @default { <zed-tat-open [data]="d" [milestone]="filter().milestone" (drill)="open($event)" /> }
     }
-  </div>
-
-  <div class="td-mid">
-    <section class="td-box td-card" aria-labelledby="td-stuck-h">
-      <div class="td-card-head">
-        <h3 id="td-stuck-h">{{ 'Where cases get stuck' | t: 'staff.tatDashboard.stuck.heading' }}</h3>
-        <ul class="td-legend">
-          <li><span class="sw ok"></span>{{ 'Within TAT' | t: 'staff.tatDashboard.tile.within' }}</li>
-          <li><span class="sw bad"></span>{{ 'Delayed' | t: 'staff.tatDashboard.tile.delayed' }}</li>
-          <li><span class="sw none"></span>{{ 'No TAT set' | t: 'staff.tatDashboard.tile.noTat' }}</li>
-        </ul>
-      </div>
-      @if (stuck().length) {
-        <div class="td-bar-row td-bar-head" aria-hidden="true">
-          <span>{{ 'Status' | t: 'staff.tatDashboard.stuck.column.status' }}</span>
-          <span></span>
-          <span class="num">{{ 'Cases' | t: 'staff.tatDashboard.stuck.column.cases' }}</span>
-          <span class="num">{{ 'Delayed' | t: 'staff.tatDashboard.tile.delayed' }}</span>
-          <span class="num">{{ 'Days / TAT' | t: 'staff.tatDashboard.stuck.column.days' }}</span>
-        </div>
-      }
-      @for (g of stuck(); track g.module) {
-        @if (stuck().length > 1) { <p class="td-group">{{ moduleName(g.module) }}</p> }
-        @for (b of g.bars; track b.status) {
-          <div class="td-bar-row" [attr.data-status]="b.module + ':' + b.status">
-            <span class="td-bar-name">{{ b.name }}</span>
-            <span class="td-stack" role="img" [style.width.%]="b.width" [attr.aria-label]="splitAria(b.within, b.delayed, b.noTat)" [title]="splitAria(b.within, b.delayed, b.noTat)">
-              @if (b.within) { <span class="seg ok" [style.flex-grow]="b.within"></span> }
-              @if (b.delayed) { <span class="seg bad" [style.flex-grow]="b.delayed"></span> }
-              @if (b.noTat) { <span class="seg none" [style.flex-grow]="b.noTat"></span> }
-            </span>
-            <button type="button" class="td-count" [attr.aria-label]="'{count} cases' | t: 'staff.tatDashboard.casesAria' : { count: b.cases }"
-                    (click)="open(statusTitle(b), { kind: 'open', pickModule: b.module, status: b.status }, b.cases)">{{ b.cases }}</button>
-            <button type="button" class="td-count" [disabled]="!b.delayed" [attr.aria-label]="'{count} delayed' | t: 'staff.tatDashboard.delayedAria' : { count: b.delayed }"
-                    (click)="open(statusDelayedTitle(b), { kind: 'delayed', pickModule: b.module, status: b.status }, b.delayed)">{{ b.delayed }}</button>
-            <span class="td-bar-val" [class.over]="b.over" [title]="barText(b)">{{ days(b.averageDays) }}@if (b.tatDays !== null) { <small>/ {{ days(b.tatDays) }}</small> }</span>
-          </div>
-        }
-      } @empty {
-        <p class="td-none">{{ 'No open cases' | t: 'staff.tatDashboard.none' }}</p>
-      }
-      @if (stuck().length) {
-        <p class="td-hint">{{ 'Days: average days at the status, against the TAT the Admin set for it. Red when over the TAT.' | t: 'staff.tatDashboard.stuck.hint' }}</p>
-      }
-    </section>
-
-    <section class="td-box td-card" aria-labelledby="td-owners-h">
-      <div class="td-card-head">
-        <h3 id="td-owners-h">{{ 'Who is holding the case' | t: 'staff.tatDashboard.owners.heading' }}</h3>
-        <ul class="td-legend">
-          <li><span class="sw ok"></span>{{ 'Within TAT' | t: 'staff.tatDashboard.tile.within' }}</li>
-          <li><span class="sw bad"></span>{{ 'Delayed' | t: 'staff.tatDashboard.tile.delayed' }}</li>
-          <li><span class="sw none"></span>{{ 'No TAT set' | t: 'staff.tatDashboard.tile.noTat' }}</li>
-        </ul>
-      </div>
-      @if (owners().length) {
-        <div class="td-bar-row td-owner-row td-bar-head" aria-hidden="true">
-          <span>{{ 'Owner' | t: 'staff.tatDashboard.filter.owner' }}</span>
-          <span></span>
-          <span class="num">{{ 'Cases' | t: 'staff.tatDashboard.stuck.column.cases' }}</span>
-          <span class="num">{{ 'Delayed' | t: 'staff.tatDashboard.tile.delayed' }}</span>
-        </div>
-      }
-      @for (o of owners(); track o.type) {
-        <div class="td-bar-row td-owner-row" [attr.data-owner]="o.type">
-          <span class="td-bar-name">{{ ownerName(o.type) }}</span>
-          <span class="td-stack" role="img" [style.width.%]="o.width" [attr.aria-label]="splitAria(o.within, o.delayed, o.noTat)" [title]="splitAria(o.within, o.delayed, o.noTat)">
-            @if (o.within) { <span class="seg ok" [style.flex-grow]="o.within"></span> }
-            @if (o.delayed) { <span class="seg bad" [style.flex-grow]="o.delayed"></span> }
-            @if (o.noTat) { <span class="seg none" [style.flex-grow]="o.noTat"></span> }
-          </span>
-          <button type="button" class="td-count" [attr.aria-label]="'{count} cases' | t: 'staff.tatDashboard.casesAria' : { count: o.cases }"
-                  (click)="open(ownerName(o.type), { kind: 'open', ownerType: o.type }, o.cases)">{{ o.cases }}</button>
-          <button type="button" class="td-count" [disabled]="!o.delayed" [attr.aria-label]="'{count} delayed' | t: 'staff.tatDashboard.delayedAria' : { count: o.delayed }"
-                  (click)="open(ownerDelayedTitle(o.type), { kind: 'delayed', ownerType: o.type }, o.delayed)">{{ o.delayed }}</button>
-        </div>
-      } @empty {
-        <p class="td-none">{{ 'No open cases' | t: 'staff.tatDashboard.none' }}</p>
-      }
-      @if (msmeByModule().length) {
-        <p class="td-hint" data-msme-modules>{{ 'Waiting on MSME (not shown above): {list}' | t: 'staff.tatDashboard.owners.msmeList' : { list: msmeList() } }}</p>
-      }
-
-      <!-- 2026-12-12 (approved tat-by-name-2026-12-12.html): tabs with counts, ranked compact rows, delayed share, days-late tag. -->
-      <div class="bn-head">
-        <h4 class="td-sub">{{ 'By name' | t: 'staff.tatDashboard.owners.byName' }}</h4>
-        @if (!d.hideNames && namedTypes().length) {
-          <div class="bn-tools">
-            <ul class="bn-legend"><li class="a">{{ 'Delayed' | t: 'staff.tatDashboard.tile.delayed' }}</li><li class="b">{{ 'Within TAT or no TAT' | t: 'staff.tatDashboard.owners.legendRest' }}</li></ul>
-            <input type="search" class="form-control bn-search" maxlength="60" autocomplete="off" data-named-search
-                   [placeholder]="'Search name or ID' | t: 'staff.tatDashboard.owners.search'" [attr.aria-label]="'Search name or ID' | t: 'staff.tatDashboard.owners.search'"
-                   [ngModel]="namedQuery()" (ngModelChange)="namedQuery.set($event)" />
-            <select class="form-select bn-sort" data-named-sort [attr.aria-label]="'Sort' | t: 'staff.tatDashboard.owners.sortAria'" [ngModel]="namedSort()" (ngModelChange)="namedSort.set($event)">
-              <option value="delayed">{{ 'Sort: Most delayed' | t: 'staff.tatDashboard.owners.sort.delayed' }}</option>
-              <option value="open">{{ 'Sort: Most open cases' | t: 'staff.tatDashboard.owners.sort.open' }}</option>
-              <option value="late">{{ 'Sort: Most days late' | t: 'staff.tatDashboard.owners.sort.late' }}</option>
-              <option value="name">{{ 'Sort: Name A–Z' | t: 'staff.tatDashboard.owners.sort.name' }}</option>
-            </select>
-          </div>
-        }
-      </div>
-      @if (d.hideNames) {
-        <p class="bn-hidden" data-hidden-names>{{ 'Names are hidden for your login. The owner bars above still show the totals.' | t: 'staff.tatDashboard.owners.hiddenTotals' }}</p>
-      } @else if (namedTypes().length) {
-        <div class="bn-tabs" role="group" [attr.aria-label]="'Owner type' | t: 'staff.tatDashboard.owners.typeAria'">
-          @for (tb of namedTabs(); track tb.type) {
-            <button type="button" class="bn-tab" [class.on]="tb.type === shownType()" [attr.aria-pressed]="tb.type === shownType()" (click)="pickNamedType(tb.type)" [attr.data-tab]="tb.type">
-              <span class="bn-tl">{{ ownerPlural(tb.type) }}</span><span class="bn-n">{{ tb.count }}</span>
-              @if (tb.delayedPeople) { <span class="bn-d">{{ '{count} delayed' | t: 'staff.tatDashboard.owners.tabDelayed' : { count: tb.delayedPeople } }}</span> }
-            </button>
-          }
-        </div>
-        <div class="table-responsive">
-          <table class="table table-zed td-table bn-table">
-            <thead><tr>
-              <th class="bn-rk">#</th>
-              <th>{{ 'Name' | t: 'staff.tatDashboard.owners.column.name' }}</th>
-              <th class="num">{{ 'Open' | t: 'staff.tatDashboard.owners.column.open' }}</th>
-              <th class="num">{{ 'Delayed' | t: 'staff.tatDashboard.owners.column.delayed' }}</th>
-              <th class="bn-sh">{{ 'Delayed share' | t: 'staff.tatDashboard.owners.column.share' }}</th>
-              <th class="num">{{ 'Average days late' | t: 'staff.tatDashboard.owners.column.late' }}</th>
-            </tr></thead>
-            <tbody>
-              @for (n of namedShown(); track n.id; let i = $index) {
-                <tr [attr.data-named]="n.id">
-                  <td><span class="bn-rank">{{ i + 1 }}</span></td>
-                  <td><span class="bn-who"><b>{{ n.name ?? n.id }}</b>@if (n.name) { <span class="bn-id">{{ n.id }}</span> }</span></td>
-                  <td class="num"><button type="button" class="td-link" (click)="open(namedTitle(n), { kind: 'open', ownerType: n.type, ownerId: n.id }, n.cases)">{{ n.cases }}</button></td>
-                  <td class="num"><button type="button" class="td-link bad" [disabled]="!n.delayed" (click)="open(namedTitle(n), { kind: 'delayed', ownerType: n.type, ownerId: n.id }, n.delayed)">{{ n.delayed }}</button></td>
-                  <td><span class="bn-share" [attr.aria-label]="'{pct}% delayed' | t: 'staff.tatDashboard.owners.shareAria' : { pct: delayedShare(n) }">
-                    <span class="bn-bar"><i [style.width.%]="delayedShare(n)"></i></span><b [class.bad]="n.delayed" data-share>{{ delayedShare(n) }}%</b></span></td>
-                  <td class="num"><span [class]="'bn-late ' + lateTone(n)" data-late>{{ lateTone(n) === 'l0' ? ('On time' | t: 'staff.tatDashboard.owners.onTime') : ('{days} days' | t: 'staff.tatDashboard.owners.lateDays' : { days: days(n.averageLateDays) }) }}</span></td>
-                </tr>
-              } @empty {
-                <tr><td colspan="6" class="bn-none">{{ 'No name matches.' | t: 'staff.tatDashboard.owners.noMatch' }}</td></tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <div class="bn-foot" data-named-foot>
-          <span>{{ namedQuery().trim()
-            ? ('{count} of {total} match' | t: 'staff.tatDashboard.owners.matchCount' : { count: namedShown().length, total: namedSums().people })
-            : ('{people} · {open} open cases · {delayed} delayed' | t: 'staff.tatDashboard.owners.sums' : { people: namedSums().people + ' ' + ownerPlural(shownType()).toLowerCase(), open: namedSums().open, delayed: namedSums().delayed }) }}</span>
-          @if (namedHidden() > 0) {
-            <button type="button" class="btn bn-more" (click)="namedAll.set(true)" data-show-all>{{ 'Show all {count}' | t: 'staff.tatDashboard.owners.showAll' : { count: namedMatching().length } }}</button>
-          }
-        </div>
-      } @else {
-        <p class="td-none">{{ 'No open cases' | t: 'staff.tatDashboard.none' }}</p>
-      }
-    </section>
-  </div>
-
-  <div class="td-low">
-    <section class="td-box td-card" aria-labelledby="td-age-h">
-      <div class="td-card-head">
-        <h3 id="td-age-h">{{ 'Days past the TAT' | t: 'staff.tatDashboard.ageing.heading' }}</h3>
-        <span class="td-head-note">{{ '{count} delayed cases' | t: 'staff.tatDashboard.ageing.total' : { count: total().delayed } }}</span>
-      </div>
-      <div class="td-plot">
-        <div class="td-cols">
-          @for (a of ageing(); track a.bucket; let i = $index) {
-            <button type="button" class="td-col" [attr.data-age]="a.bucket" [disabled]="!a.cases" [title]="ageAria(a.bucket, a.cases)" [attr.aria-label]="ageAria(a.bucket, a.cases)"
-                    (click)="openAge(a.bucket, a.cases)">
-              <span class="td-col-bar"><span class="stk" [style.height.%]="a.height"><span class="td-col-val">{{ a.cases }}</span>@if (a.cases) { <span [class]="'fill a' + i"></span> }</span></span>
-              <span class="td-col-label">{{ '{bucket} days' | t: 'staff.tatDashboard.ageing.bucket' : { bucket: a.bucket } }}</span>
-            </button>
-          }
-        </div>
-      </div>
-      <p class="td-hint">{{ 'Darker is later. Click a column to see its cases.' | t: 'staff.tatDashboard.ageing.hint' }}</p>
-    </section>
-
-    <section class="td-box td-card td-trend" aria-labelledby="td-trend-h">
-      <div class="td-card-head">
-        <h3 id="td-trend-h">{{ 'Closed within TAT, last 12 months' | t: 'staff.tatDashboard.trend.heading' }}</h3>
-        <ul class="td-legend">
-          <li><span class="sw ok"></span>{{ 'Closed within TAT' | t: 'staff.tatDashboard.trend.legendWithin' }}</li>
-          <li><span class="sw bad"></span>{{ 'Closed late' | t: 'staff.tatDashboard.trend.legendLate' }}</li>
-        </ul>
-      </div>
-      <div class="td-plot">
-        <div class="td-cols">
-          @for (p of trend(); track p.month) {
-            <button type="button" class="td-col" [attr.data-month]="p.month" [disabled]="!p.closed" [attr.aria-label]="trendAria(p)" [title]="trendAria(p)"
-                    (click)="open(trendTitle(p), { kind: 'closed', month: p.month }, p.closed)">
-              <span class="td-col-bar"><span class="stk" [style.height.%]="p.height">
-                <span class="td-col-val">{{ p.percent === null ? '' : percent(p.percent) }}</span>
-                @if (p.late) { <span class="fill bad" [style.flex-grow]="p.late"></span> }
-                @if (p.within) { <span class="fill ok" [style.flex-grow]="p.within"></span> }
-              </span></span>
-              <span class="td-col-label">{{ p.short }}<small>{{ p.year }}</small></span>
-            </button>
-          }
-        </div>
-        @if (!trendClosed()) {
-          <p class="td-plot-empty" data-trend-empty>{{ 'No cases closed in these 12 months' | t: 'staff.tatDashboard.trend.empty' }}</p>
-        }
-      </div>
-      <p class="td-hint">{{ 'Certified, handholding completed or incentive paid, against the TAT relation to that status. The figure on a column is the share closed within TAT.' | t: 'staff.tatDashboard.trend.hint2' }}</p>
-    </section>
-  </div>
-  }
   </div>
 } @else if (loading()) {
   <p class="td-none">{{ 'Loading…' | t: 'staff.tatDashboard.loading' }}</p>

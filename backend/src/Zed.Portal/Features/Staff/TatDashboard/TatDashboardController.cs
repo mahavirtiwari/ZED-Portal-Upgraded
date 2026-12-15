@@ -62,11 +62,13 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     /// <summary>GET api/staff/tat-dashboard?module=&amp;level=&amp;state=&amp;owner=&amp;from=&amp;to=&amp;fresh=</summary>
     [HttpGet]
     public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
-        [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] bool fresh, CancellationToken ct)
+        [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] bool fresh, [FromQuery] int? milestone, CancellationToken ct)
     {
         if (!TatDashboardAccess.CanView(CurrentUser)) return Refused();
         if (Filter(module, level, state, owner, from, to, out var problem) is not { } picked) return this.Problem400(problem!);
-        if (Own(picked) is not { } f) return this.Problem400("Invalid module.");
+        if (Own(picked) is not { } own) return this.Problem400("Invalid module.");
+        if (milestone is not (null or >= 1 and <= 3)) return this.Problem400("Invalid milestone.");
+        var f = own with { Milestone = milestone };
         if (await ReachAsync(ct) is not { Ok: true } reach) return Refused();
         var scope = await ScopeAsync(ct);
         var set = await data.GetAsync(fresh, ct);
@@ -84,11 +86,13 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     [HttpGet("stage")]
     public async Task<ActionResult<StageResponse>> Stage([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
         [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? stageModule, [FromQuery] string? stageKind,
-        [FromQuery] string? stage, CancellationToken ct)
+        [FromQuery] string? stage, [FromQuery] int? milestone, CancellationToken ct)
     {
         if (!TatDashboardAccess.CanView(CurrentUser)) return Refused();
         if (Filter(module, level, state, owner, from, to, out var problem) is not { } picked) return this.Problem400(problem!);
-        if (Own(picked) is not { } f) return this.Problem400("Invalid module.");
+        if (Own(picked) is not { } own) return this.Problem400("Invalid module.");
+        if (milestone is not (null or >= 1 and <= 3)) return this.Problem400("Invalid milestone.");
+        var f = own with { Milestone = milestone };
         if (Module(Blank(stageModule)) is not { } sm || !Mine().Contains(sm)) return this.Problem400("Invalid module.");
         if (Blank(stageKind) is not (TatDashboardStep.StatusKind or TatDashboardStep.RelationKind)) return this.Problem400("Invalid stage.");
         if (Blank(stage) is not { Length: <= TatStore.MaxName } key) return this.Problem400("Invalid stage.");
@@ -108,25 +112,29 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
     public async Task<ActionResult<CasesResponse>> Cases([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
         [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? kind, [FromQuery] string? pickModule,
         [FromQuery] string? status, [FromQuery] string? ownerType, [FromQuery] string? ownerId, [FromQuery] string? age, [FromQuery] string? month,
-        CancellationToken ct)
+        [FromQuery] int? milestone, [FromQuery] string? agency, [FromQuery] string? person, [FromQuery] string? pickLevel, CancellationToken ct)
     {
         if (!TatDashboardAccess.CanView(CurrentUser)) return Refused();
         if (Filter(module, level, state, owner, from, to, out var problem) is not { } picked) return this.Problem400(problem!);
-        if (Own(picked) is not { } f) return this.Problem400("Invalid module.");
+        if (Own(picked) is not { } own) return this.Problem400("Invalid module.");
+        if (milestone is not (null or >= 1 and <= 3)) return this.Problem400("Invalid milestone.");
+        var f = own with { Milestone = milestone };
         var hide = TatDashboardAccess.HidesNames(CurrentUser);
         if (Blank(kind) is { } k && !TatDashboardSummary.Kinds.Contains(k)) return this.Problem400("Invalid kind.");
         if (Blank(pickModule) is { } pm && (Module(pm) is not { } pmod || !Mine().Contains(pmod))) return this.Problem400("Invalid module.");
         if (Blank(ownerType) is { } ot && !TatDashboardOwners.Types.Contains(ot)) return this.Problem400("Invalid owner.");
         if (Blank(age) is { } a && !TatDashboardSummary.AgeBuckets.Contains(a)) return this.Problem400("Invalid ageing.");
         if (Blank(month) is { } m && !MonthPattern().IsMatch(m)) return this.Problem400("Invalid month.");
-        if (Blank(status) is { Length: > 30 } || Blank(ownerId) is { Length: > 50 }) return this.Problem400("Invalid filter.");
-        // Names hidden: no owner can be picked by its id either.
-        if (hide && Blank(ownerId) is not null) return this.Problem400("Invalid filter.");
+        if (Blank(status) is { Length: > 30 } || Blank(ownerId) is { Length: > 50 } || Blank(agency) is { Length: > 50 } || Blank(person) is { Length: > 50 }
+            || Blank(pickLevel) is { Length: > 20 })
+            return this.Problem400("Invalid filter.");
+        // Names hidden: no owner, agency or person can be picked by its id either.
+        if (hide && (Blank(ownerId) ?? Blank(agency) ?? Blank(person)) is not null) return this.Problem400("Invalid filter.");
 
         if (await ReachAsync(ct) is not { Ok: true } reach) return Refused();
         var scope = await ScopeAsync(ct);
         var set = await data.GetAsync(false, ct);
-        var pick = new TatDashboardPick(Blank(kind), Module(Blank(pickModule)), Blank(status), Blank(ownerType), Blank(ownerId), Blank(age), Blank(month));
+        var pick = new TatDashboardPick(Blank(kind), Module(Blank(pickModule)), Blank(status), Blank(ownerType), Blank(ownerId), Blank(age), Blank(month), Blank(agency), Blank(person), Blank(pickLevel));
         var (rows, total) = TatDashboardSummary.Cases(set, f with { ScopeStates = scope, Reach = reach.Cases }, pick);
         return new CasesResponse(rows.Select(c => new CaseRow(c.ZedId, c.Unit, c.Module, c.Level, c.LevelName, c.Status, c.StatusName, c.OwnerType,
             hide ? null : c.OwnerName, c.Days, c.TatDays, c.LateDays, c.ClosedOn, c.ClosedWithin)).ToList(), total, rows.Count, hide);

@@ -4,10 +4,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EXPORT_XLSX_API } from '../table-export';
 import { TatDashboardPage } from './tat-dashboard';
-import { TAT_DASHBOARD_API, TatCasesResponse, TatDashboardResponse, TatInsights, TatStageResponse, tatQuery } from './tat-dashboard.api';
+import { TAT_DASHBOARD_API, TatCasesResponse, TatDashboardResponse, TatInsights, TatOrgCard, TatPersonRow, TatStageResponse, tatQuery } from './tat-dashboard.api';
 import { quarterLabel } from './tat-concerns';
 
-/** 2026-12-03 (approved TAT dashboard). */
+/** 2026-12-03 (approved TAT dashboard); 2026-12-15 (approved v3: five views, the journey, milestones, organisations and people). */
 describe('TatDashboardPage', () => {
   let fixture: ComponentFixture<TatDashboardPage>;
   let http: HttpTestingController;
@@ -48,6 +48,35 @@ describe('TatDashboardPage', () => {
         { month: '2026-11', closed: 0, within: 0, percent: null },
         { month: '2026-12', closed: 2, within: 1, percent: 50 },
       ],
+      // 2026-12-15 (v3): each module's journey, the handholding's milestones and the late cases.
+      journey: [
+        { module: 'Assessment', status: '1', name: 'Application submitted', order: 1, owner: 'msme', unitHeld: true,
+          counts: [{ milestone: 0, cases: 3, within: 0, delayed: 1, averageDays: 2, averageLateDays: 40, tatDays: null }] },
+        { module: 'Assessment', status: '3', name: 'Desktop assessment', order: 2, owner: 'assessor', unitHeld: false,
+          counts: [{ milestone: 0, cases: 2, within: 0, delayed: 2, averageDays: 10, averageLateDays: 5, tatDays: 5 }] },
+        { module: 'Handholding', status: '1', name: 'Milestone payment done', order: 1, owner: 'operation-admin', unitHeld: false,
+          counts: [
+            { milestone: 0, cases: 2, within: 1, delayed: 1, averageDays: 3, averageLateDays: 1, tatDays: 3 },
+            { milestone: 1, cases: 1, within: 0, delayed: 1, averageDays: 4, averageLateDays: 1, tatDays: 3 },
+            { milestone: 2, cases: 1, within: 1, delayed: 0, averageDays: 2, averageLateDays: null, tatDays: 3 },
+            { milestone: 3, cases: 0, within: 0, delayed: 0, averageDays: null, averageLateDays: null, tatDays: 3 },
+          ] },
+        { module: 'Handholding', status: '9', name: 'Site visit', order: 2, owner: 'consultant', unitHeld: false,
+          counts: [0, 1, 2, 3].map((milestone) => ({ milestone, cases: 0, within: 0, delayed: 0, averageDays: null, averageLateDays: null, tatDays: 15 })) },
+      ],
+      milestones: [
+        { milestone: 1, open: 1, late: 1, within: 0, onTimePercent: 0, completed: 2, completedWithin: 1, openDays: 4, completedDays: 40, endTatDays: 45,
+          openStages: [{ status: '1', name: 'Milestone payment done', order: 1, unitHeld: false, days: 4, tatDays: 3 }],
+          completedStages: [{ status: '1', name: 'Milestone payment done', order: 1, unitHeld: false, days: 3, tatDays: 3 }, { status: '9', name: 'Site visit', order: 2, unitHeld: false, days: 20, tatDays: 15 }] },
+        { milestone: 2, open: 1, late: 0, within: 1, onTimePercent: 100, completed: 0, completedWithin: 0, openDays: 2, completedDays: null, endTatDays: 45,
+          openStages: [{ status: '1', name: 'Milestone payment done', order: 1, unitHeld: false, days: 2, tatDays: 3 }], completedStages: [] },
+        { milestone: 3, open: 0, late: 0, within: 0, onTimePercent: null, completed: 0, completedWithin: 0, openDays: null, completedDays: null, endTatDays: 45,
+          openStages: [], completedStages: [] },
+      ],
+      lateCases: [
+        { zedId: 'ZED2', unit: 'Unit Two', module: 'Assessment', levelName: 'Silver', status: '3', statusName: 'Desktop assessment', ownerType: 'assessor',
+          ownerName: 'Asha Rao', agencyName: 'Acme Agency', lateDays: 5, milestone: null },
+      ],
     },
     options: {
       modules: ['Assessment', 'Handholding', 'Surveillance', 'Incentives'],
@@ -86,87 +115,78 @@ describe('TatDashboardPage', () => {
 
   afterEach(() => http.verify());
 
-  it('shows a tile per module, the user\'s states and the modules not available now', async () => {
+  it('opens on the open cases: four figures, each module\'s journey and the late cases (v3, 2026-12-15)', async () => {
     await open();
-    const tile = (m: string) => el.querySelector(`[data-module="${m}"]`) as HTMLElement;
-    expect(tile('Assessment').querySelector('.td-big')!.textContent).toContain('5');
-    expect(tile('Assessment').querySelector('[data-fig="delayed"]')!.textContent).toContain('3');
-    expect(tile('Assessment').querySelector('[data-fig="percent"]')!.textContent).toBe('25%');
-    expect(tile('Assessment').textContent).toContain('12.5');
-    expect(tile('Surveillance').textContent).toContain('Not available now');
+    const fig = (k: string) => el.querySelector(`[data-open-strip] [data-fig="${k}"]`) as HTMLElement;
+    // 7 open (3 with the unit), 3 late (the unit's time left out), 1 within: 25% on time.
+    expect(['open', 'late', 'percent'].map((k) => fig(k).querySelector('b')!.textContent!.trim())).toEqual(['7', '3', '25%']);
+    expect(fig('open').textContent).toContain('3 with the unit');
+    expect(fig('late').classList).toContain('hot');
+    // No coloured side or top stripe on the figure cards.
+    expect(['', '0px', '1px']).toContain(getComputedStyle(fig('late')).borderLeftWidth);
+    expect(['', '0px', '1px']).toContain(getComputedStyle(fig('late')).borderTopWidth);
     expect(el.querySelector('[data-unavailable]')!.textContent).toContain('Surveillance');
     expect(el.textContent).toContain('UTTAR PRADESH');
-    // 2026-12-09: the headline cards add up the modules that could be read.
-    const kpi = (k: string) => el.querySelector(`[data-kpi="${k}"] .td-kpi-val`)!.textContent!.trim();
-    expect([kpi('open'), kpi('delayed'), kpi('within'), kpi('percent'), kpi('msme')]).toEqual(['6', '4', '1', '20%', '1']);
-    expect(el.querySelectorAll('[data-module="Assessment"] .td-donut .arc').length).toBe(3);
-    expect(el.querySelectorAll('[data-kpi="percent"] .td-ring .arc').length).toBe(2);
-    // "Where cases get stuck": within / delayed / no TAT stacked; the days in red when over the TAT.
-    const bar = (key: string) => el.querySelector(`[data-status="${key}"]`) as HTMLElement;
-    expect(bar('Assessment:3').querySelector('.td-bar-val')!.classList).toContain('over');
-    expect(bar('Assessment:3').querySelectorAll('.seg').length).toBe(1);
-    expect(bar('Assessment:3').querySelector('.seg.bad')).not.toBeNull();
-    expect(bar('Assessment:1').querySelector('.td-bar-val')!.classList).not.toContain('over');
-    expect((bar('Assessment:1').querySelector('.seg.none') as HTMLElement).style.flexGrow).toBe('2');
-    expect(bar('Assessment:1').getAttribute('data-status')).toBe('Assessment:1');
-    expect(bar('Assessment:1').querySelector('.td-stack')!.getAttribute('aria-label')).toBe('0 within TAT, 1 delayed, 2 with no TAT set');
-    // Waiting on MSME apart, not among the owners.
-    expect(el.querySelector('[data-owner="msme"]')).toBeNull();
-    expect(el.querySelector('[data-msme] .td-big')!.textContent).toContain('1');
-    // Named owners of the first type; the chips switch the type.
-    expect(el.querySelector('[data-named="ASR1"]')!.textContent).toContain('Asha Rao');
-    (el.querySelector('[data-tab="incentive-agency"]') as HTMLButtonElement).click();
-    await settle();
-    expect(el.querySelector('[data-named="INC1"]')).not.toBeNull();
-    expect(el.querySelector('[data-named="ASR1"]')).toBeNull();
-    // Ageing and the trend.
-    expect([...el.querySelectorAll('[data-age]')].map((b) => `${b.querySelector('.td-col-val')!.textContent!.trim()} ${b.querySelector('.td-col-label')!.textContent!.trim()}`))
-      .toEqual(['1 1-7 days', '1 8-15 days', '1 16-30 days', '1 30+ days']);
-    expect(el.querySelector('[data-month="2026-12"]')!.textContent).toContain('50%');
-    expect((el.querySelector('[data-month="2026-11"]') as HTMLButtonElement).disabled).toBe(true);
-    expect(el.querySelector('[data-trend-empty]')).toBeNull();
-  });
+    // The views, the late count on the first.
+    expect([...el.querySelectorAll<HTMLElement>('[role="tab"]')].map((b) => b.dataset['view'])).toEqual(['open', 'steps', 'stage', 'people', 'concerns']);
+    expect(tab('Open cases').querySelector('.td-badge')!.textContent).toBe('3 late');
+    expect(tab('Agencies and assessors')).toBeTruthy();
 
-  it('opens the delayed cases of every module from the headline card and of one status from its row', async () => {
-    await open();
-    (el.querySelector('[data-kpi="delayed"]') as HTMLButtonElement).click();
+    // The journey: the unit's stage dashed and not counted; a late stage tinted; the bar under its text, the TAT mark inside it.
+    const stage = (m: string, s: string) => el.querySelector(`[data-journey="${m}"] [data-stage="${s}"]`) as HTMLButtonElement;
+    expect(stage('Assessment', '1').classList).toContain('unit');
+    expect(stage('Assessment', '1').textContent).toContain('Not counted against any team');
+    expect(stage('Assessment', '3').classList).toContain('late');
+    expect(stage('Assessment', '3').textContent).toContain('avg 10 of 5 days');
+    expect(stage('Assessment', '3').querySelector('.meter')!.nextElementSibling!.classList).toContain('mbar');
+    expect((stage('Assessment', '3').querySelector('.mbar em') as HTMLElement).style.left).toBe('50%');
+    expect(stage('Handholding', '9').disabled).toBe(true);
+    expect(stage('Handholding', '9').classList).toContain('empty');
+    // The milestone switch on the handholding journey.
+    expect(stage('Handholding', '1').querySelector('.cnt')!.textContent).toContain('2');
+    [...el.querySelectorAll<HTMLButtonElement>('[data-ms-switch] button')].find((b) => b.textContent!.trim() === 'Milestone 2')!.click();
     await settle();
-    let req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
-    expect(req.request.params.get('kind')).toBe('delayed');
-    expect(req.request.params.has('pickModule')).toBe(false);
+    expect(stage('Handholding', '1').querySelector('.cnt')!.textContent).toContain('1');
+    expect(stage('Handholding', '1').classList).not.toContain('late');
+    stage('Handholding', '1').click();
+    await settle();
+    const req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
+    expect([req.request.params.get('kind'), req.request.params.get('pickModule'), req.request.params.get('status'), req.request.params.get('milestone')])
+      .toEqual(['open', 'Handholding', '1', '2']);
     req.flush(cases());
     await settle();
-    expect(el.querySelector('[data-drawer="tat-cases"] h3')!.textContent).toBe('Delayed');
+    expect(el.querySelector('[data-drawer="tat-cases"] h3')!.textContent).toBe('Milestone payment done · Milestone 2');
     (el.querySelector('[data-drawer="tat-cases"] .sd-x') as HTMLButtonElement).click();
     await settle();
-    (el.querySelectorAll('[data-status="Assessment:3"] .td-count')[1] as HTMLButtonElement).click();
-    await settle();
-    req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
-    expect([req.request.params.get('kind'), req.request.params.get('pickModule'), req.request.params.get('status')]).toEqual(['delayed', 'Assessment', '3']);
-    req.flush(cases());
-    await settle();
-    expect(el.querySelector('[data-drawer="tat-cases"] h3')!.textContent).toBe('Assessment · Desktop assessment · Delayed');
-  });
 
-  it('says so when no case closed in the 12 months', async () => {
-    await open(data({ summary: { ...data().summary, trend: [{ month: '2026-12', closed: 0, within: 0, percent: null }] } }));
-    expect(el.querySelector('[data-trend-empty]')!.textContent).toContain('No cases closed in these 12 months');
+    // Milestone-wise TAT: M1 late, M3 with no cases yet; completed mode.
+    const ms = (n: number) => el.querySelector(`[data-milestones] [data-milestone="${n}"]`) as HTMLElement;
+    expect(ms(1).textContent).toContain('1 late');
+    expect(ms(3).classList).toContain('off');
+    (el.querySelector('[data-ms-done]') as HTMLButtonElement).click();
+    await settle();
+    expect(ms(1).textContent).toContain('2');
+
+    // Late cases, ageing and the trend.
+    expect(el.querySelector('[data-late-case="ZED2"]')!.textContent).toContain('Asha Rao');
+    expect(el.querySelectorAll('[data-age]').length).toBe(4);
+    expect(el.querySelector('[data-month="2026-12"]')!.textContent).toContain('50%');
+    expect(el.querySelector('[data-trend-empty]')).toBeNull();
   });
 
   it('opens the cases behind a number in the side panel and exports them to Excel', async () => {
     await open();
-    (el.querySelector('[data-module="Assessment"] [data-fig="delayed"]') as HTMLButtonElement).click();
+    (el.querySelector('[data-fig="late"]') as HTMLButtonElement).click();
     await settle();
     const req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
     expect(req.request.params.get('kind')).toBe('delayed');
-    expect(req.request.params.get('pickModule')).toBe('Assessment');
+    expect(req.request.params.has('pickModule')).toBe(false);
     req.flush(cases());
     await settle();
     const drawer = el.querySelector('[data-drawer="tat-cases"]') as HTMLElement;
-    expect(drawer.querySelector('h3')!.textContent).toBe('Assessment · Delayed');
+    expect(drawer.querySelector('h3')!.textContent).toBe('Delayed');
     expect(drawer.querySelector('[data-zed="ZED2"]')!.textContent!.replace(/\s+/g, ' ')).toContain('Asha Rao (Assessor)');
     expect(drawer.querySelector('[data-zed="ZED2"] td.late')!.textContent).toBe('20');
-    expect(drawer.querySelector('[data-zed="ZED1"]')!.textContent).toContain('Assessor');
     expect(drawer.textContent).toContain('2 cases');
 
     [...drawer.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Export to Excel')!.click();
@@ -177,10 +197,55 @@ describe('TatDashboardPage', () => {
     expect(sheet.rows[0]).toEqual(['ZED2', 'Unit Two', 'Assessment', 'Silver', 'Desktop assessment', 'Asha Rao (Assessor)', 25, 5, 20]);
     post.flush(new Blob());
     await settle();
-
     (drawer.querySelector('.sd-x') as HTMLButtonElement).click();
     await settle();
     expect(el.querySelector('[data-drawer="tat-cases"]')).toBeNull();
+  });
+
+  it('says so when no case closed in the 12 months', async () => {
+    await open(data({ summary: { ...data().summary, trend: [{ month: '2026-12', closed: 0, within: 0, percent: null }] } }));
+    expect(el.querySelector('[data-trend-empty]')!.textContent).toContain('No cases closed in these 12 months');
+  });
+
+  it('sends the filters with every call; the milestone filter is the handholding\'s (2026-12-15)', async () => {
+    await open();
+    const select = (id: string, value: string) => {
+      const s = el.querySelector(id) as HTMLSelectElement;
+      s.value = value;
+      s.dispatchEvent(new Event('change'));
+    };
+    // A milestone with every module shown picks the handholding.
+    select('#td-milestone', '2');
+    await settle();
+    let req = dashboard();
+    expect([req.request.params.get('milestone'), req.request.params.get('module')]).toEqual(['2', 'Handholding']);
+    req.flush(data());
+    await settle();
+    // Another module clears it, and the milestone filter goes.
+    select('#td-module', 'Incentives');
+    await settle();
+    req = dashboard();
+    expect(req.request.params.get('module')).toBe('Incentives');
+    expect(req.request.params.has('milestone')).toBe(false);
+    req.flush(data());
+    await settle();
+    expect(el.querySelector('#td-milestone')).toBeNull();
+    expect([...(el.querySelector('#td-level') as HTMLSelectElement).options].map((o) => o.textContent!.trim())).toEqual(['All', 'Solar Scheme']);
+  });
+
+  it('refreshes on demand and shows no names when they are hidden for the login', async () => {
+    await open(data({ hideNames: true, scopeStates: null, insights: insights({ people: [] }) }));
+    expect(el.textContent).toContain('All India');
+    tab('Agencies and assessors').click();
+    await settle();
+    expect(el.querySelector('[data-hidden-names]')!.textContent).toContain('Names are hidden for your login');
+    expect(el.querySelector('[data-person]')).toBeNull();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Refresh')!.click();
+    await settle();
+    const req = dashboard();
+    expect(req.request.params.get('fresh')).toBe('true');
+    req.flush(data());
+    await settle();
   });
 
   it('offers only the states and owners that go with the chosen module and level (2026-12-12)', async () => {
@@ -207,85 +272,6 @@ describe('TatDashboardPage', () => {
     await settle();
     expect(opts('#td-owner')).toEqual(['', 'incentive-agency', 'msme']);
     expect(opts('#td-state')).toEqual(['', '27']);
-  });
-
-  it('sends the filters with every call, narrows the levels to the module and opens a named owner\'s cases', async () => {
-    await open();
-    const module = el.querySelector('#td-module') as HTMLSelectElement;
-    module.value = 'Incentives';
-    module.dispatchEvent(new Event('change'));
-    await settle();
-    const req = dashboard();
-    expect(req.request.params.get('module')).toBe('Incentives');
-    req.flush(data());
-    await settle();
-    expect([...(el.querySelector('#td-level') as HTMLSelectElement).options].map((o) => o.textContent!.trim())).toEqual(['All', 'Solar Scheme']);
-
-    (el.querySelector('[data-named="ASR1"] .td-link.bad') as HTMLButtonElement).click();
-    await settle();
-    const c = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
-    expect(c.request.params.get('module')).toBe('Incentives');
-    expect(c.request.params.get('ownerType')).toBe('assessor');
-    expect(c.request.params.get('ownerId')).toBe('ASR1');
-    expect(c.request.params.get('kind')).toBe('delayed');
-    c.flush({ rows: [], total: 0, shown: 0, hideNames: false });
-    await settle();
-    expect(el.querySelector('[data-drawer="tat-cases"]')!.textContent).toContain('No cases');
-  });
-
-  it('By name: tabs with counts, most delayed first, the share and days-late tags, search and Show all (2026-12-12)', async () => {
-    const d = data();
-    const agencies = Array.from({ length: 12 }, (_, i) => ({ type: 'agency', id: `AG${i + 1}`, name: `Agency ${i + 1}`, cases: 4, delayed: 0, averageLateDays: null as number | null }));
-    agencies[5] = { ...agencies[5], delayed: 3, averageLateDays: 12 };
-    agencies[8] = { ...agencies[8], delayed: 1, averageLateDays: 2 };
-    d.summary.namedOwners = [...agencies, ...d.summary.namedOwners];
-    await open(d);
-    const tab = el.querySelector('[data-tab="agency"]')!;
-    expect([...tab.querySelectorAll('span')].map((x) => x.textContent!.trim())).toEqual(['Agencies', '12', '2 delayed']);
-    const rows = () => [...el.querySelectorAll<HTMLElement>('[data-named]')];
-    // Most delayed first, 10 rows, then Show all.
-    expect(rows().map((r) => r.getAttribute('data-named')).slice(0, 2)).toEqual(['AG6', 'AG9']);
-    expect(rows().length).toBe(10);
-    expect(rows()[0].querySelector('[data-share]')!.textContent).toBe('75%');
-    expect(rows()[0].querySelector('[data-late]')!.classList).toContain('l2');
-    expect(rows()[0].querySelector('[data-late]')!.textContent!.trim()).toBe('12 days');
-    expect(rows()[1].querySelector('[data-late]')!.classList).toContain('l1');
-    expect(rows()[2].querySelector('[data-late]')!.textContent!.trim()).toBe('On time');
-    expect(el.querySelector('[data-named-foot]')!.textContent).toContain('12 agencies · 48 open cases · 4 delayed');
-    (el.querySelector('[data-show-all]') as HTMLButtonElement).click();
-    await settle();
-    expect(rows().length).toBe(12);
-    expect(el.querySelector('[data-show-all]')).toBeNull();
-    // Search by name or ID.
-    const q = el.querySelector('[data-named-search]') as HTMLInputElement;
-    q.value = 'ag1';
-    q.dispatchEvent(new Event('input'));
-    await settle();
-    expect(rows().map((r) => r.getAttribute('data-named'))).toEqual(['AG1', 'AG10', 'AG11', 'AG12']);
-    expect(el.querySelector('[data-named-foot]')!.textContent).toContain('4 of 12 match');
-    // Sort by name; another tab clears the search.
-    const sort = el.querySelector('[data-named-sort]') as HTMLSelectElement;
-    sort.value = 'name';
-    sort.dispatchEvent(new Event('change'));
-    await settle();
-    expect(rows()[0].getAttribute('data-named')).toBe('AG1');
-    (el.querySelector('[data-tab="assessor"]') as HTMLButtonElement).click();
-    await settle();
-    expect(rows().map((r) => r.getAttribute('data-named'))).toEqual(['ASR1']);
-    expect((el.querySelector('[data-named-search]') as HTMLInputElement).value).toBe('');
-  });
-
-  it('refreshes on demand and shows no names when they are hidden for the login', async () => {
-    await open(data({ hideNames: true, scopeStates: null }));
-    expect(el.querySelector('[data-hidden-names]')!.textContent).toContain('Names are hidden for your login.');
-    expect(el.querySelector('[data-named]')).toBeNull();
-    expect(el.textContent).toContain('All India');
-    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Refresh')!.click();
-    await settle();
-    const req = dashboard();
-    expect(req.request.params.get('fresh')).toBe('true');
-    req.flush(data());
-    await settle();
   });
 
   // ------------------------------------------------------------------ 2026-12-05: the TAT console views
@@ -316,6 +302,8 @@ describe('TatDashboardPage', () => {
       { module: 'Handholding', id: 'CO1', name: 'Gamma Consultants', checks: 3, within: 3, breaching: 0, breachPercent: 0, band: 'low-volume', averageDays: 2 },
     ],
     bands: { minChecks: 10, withinBelow: 20, breachingFrom: 50 },
+    organisations: [],
+    people: [],
     limits: { lateShare: 25, minSteps: 5, noSiteDays: 90, minCertified: 10 },
     ...over,
   });
@@ -330,54 +318,57 @@ describe('TatDashboardPage', () => {
     },
   });
 
-  const tab = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent!.trim() === label)!;
+  const tab = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent!.trim().startsWith(label))!;
+
+  const org = (id: string, lateNow: number): TatOrgCard => ({
+    module: 'Handholding', id, name: `Gamma ${id}`, open: 3, lateNow, checks: 4, within: 3, breaching: 1, onTimePercent: 75, averageDays: 6, band: 'average',
+    stages: [{ key: '9', name: 'Site visit', order: 2, owner: 'consultant', steps: 4, late: 1, averageDays: 6, tatDays: 5 }], people: ['Asha', 'Ravi'], peopleCount: 2,
+  });
+  const person = (id: string, lateNow: number): TatPersonRow => ({
+    module: 'Handholding', type: 'consultant', id, name: `Consultant ${id}`, agencyId: 'CO1', agencyName: 'Gamma CO1', open: 2, lateNow, finished: 3, checks: 4,
+    within: 3, onTimePercent: 75, milestones: lateNow ? [2, 0, 1] : [1, 1, 0], averageLateDays: lateNow ? 3 : null, band: 'average',
+  });
 
   it('flags the areas of concern red, amber and green and opens a stage or a state from them', async () => {
     await open(data({ insights: insights() }));
-    // 2026-12-10: the areas of concern are their own tab, after the stage review (not on the open cases).
     expect(el.querySelector('[data-concern]')).toBeNull();
-    expect([...el.querySelectorAll('[role="tab"]')].map((b) => b.textContent!.trim()))
-      .toEqual(['Open cases', 'Completed steps', 'Stage review and agencies', 'Areas of concern']);
+    expect(tab('Areas of concern').querySelector('.td-badge')!.textContent).toBe('3');
     tab('Areas of concern').click();
     await settle();
     const rows = [...el.querySelectorAll<HTMLElement>('[data-concern]')];
-    // 2026-12-10: grouped by tone (act, watch, on track), the server's order within each.
     expect(rows.map((r) => r.dataset['concern'])).toEqual(['late-stage', 'agency-breach', 'trend', 'no-site', 'slow-state', 'pending-state']);
+    // Tinted rows, no stripe.
+    expect(['', '0px']).toContain(getComputedStyle(rows[0]).borderLeftWidth);
     const kpi = (k: string) => el.querySelector(`[data-concern-kpis] [data-kpi="${k}"]`)!.textContent!.replace(/\s+/g, ' ');
     expect(['red', 'amber', 'green'].map((k) => el.querySelector(`[data-concern-kpis] [data-kpi="${k}"] b`)!.textContent!.trim())).toEqual(['3', '2', '1']);
     expect(kpi('trend')).toContain('33.3%');
     expect(kpi('trend')).toContain('Last quarter 70%');
-    expect(el.querySelector('[data-concern="late-stage"] .tc-meter')!.textContent).toContain('66.7% late · limit 25%');
-    expect((el.querySelector('[data-concern="late-stage"] .tc-meter em') as HTMLElement).style.left).toBe('25%');
-    // Only the concerns to act on.
-    (el.querySelector('.tc-chip[data-tone="red"]') as HTMLButtonElement).click();
+    expect(el.querySelector('[data-concern="late-stage"] .cmeter')!.textContent).toContain('66.7% late · limit 25%');
+    expect((el.querySelector('[data-concern="late-stage"] .cmeter em') as HTMLElement).style.left).toBe('25%');
+    (el.querySelector('[data-concerns] .seg button[data-tone="red"]') as HTMLButtonElement).click();
     await settle();
     expect([...el.querySelectorAll<HTMLElement>('[data-concern]')].map((r) => r.dataset['tone'])).toEqual(['red', 'red', 'red']);
-    (el.querySelector('[data-concerns] .tv-chip') as HTMLButtonElement).click();
+    (el.querySelector('[data-concerns] .seg button') as HTMLButtonElement).click();
     await settle();
     const text = (kind: string) => el.querySelector(`[data-concern="${kind}"]`)!.textContent!.replace(/\s+/g, ' ');
     expect(text('late-stage')).toContain('Site assessment scheduled (Assessment): 4 of 6 finished late (66.7%)');
-    expect(text('late-stage')).toContain('7.7 days on average against a TAT of 7 days');
     expect(text('agency-breach')).toContain('Acme Agency (Assessment): 4 of 6 stage checks past the TAT (66.7%)');
-    expect(text('no-site')).toContain('3 open cases allotted over 90 days ago, no site assessment yet');
-    expect(text('slow-state')).toContain('All India 62 days');
-    expect(text('trend')).toContain('On-time share falling: 33.3% this quarter against 70% last quarter');
     expect(text('trend')).toContain('Oct–Dec 2026 so far against Jul–Sep 2026');
     expect(quarterLabel('2026-01')).toBe('Jan–Mar 2026');
 
     // A state narrows the page.
-    (el.querySelector('[data-concern="pending-state"] .tv-link') as HTMLButtonElement).click();
+    (el.querySelector('[data-concern="pending-state"] .cbtn') as HTMLButtonElement).click();
     await settle();
     const req = dashboard();
     expect(req.request.params.get('state')).toBe('27');
     req.flush(data({ insights: insights() }));
     await settle();
-    expect(el.querySelector('[data-concern="pending-state"] .tv-link')).toBeNull();   // already narrowed to it
+    expect(el.querySelector('[data-concern="pending-state"] .cbtn')).toBeNull();
 
     // A stage opens the stage review.
-    (el.querySelector('[data-concern="late-stage"] .tv-link') as HTMLButtonElement).click();
+    (el.querySelector('[data-concern="late-stage"] .cbtn') as HTMLButtonElement).click();
     await settle();
-    expect(tab('Stage review and agencies').getAttribute('aria-selected')).toBe('true');
+    expect(tab('Stage review').getAttribute('aria-selected')).toBe('true');
     const s = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage`);
     expect([s.request.params.get('stageModule'), s.request.params.get('stageKind'), s.request.params.get('stage'), s.request.params.get('state')])
       .toEqual(['Assessment', 'status', '8', '27']);
@@ -385,111 +376,210 @@ describe('TatDashboardPage', () => {
     await settle();
   });
 
-  it('lists the completed steps against their TAT, sortable, with a verdict and a bar', async () => {
+  it('lists the completed steps in journey order against their TAT, with a verdict and a bar', async () => {
     await open(data({ insights: insights() }));
     tab('Completed steps').click();
     await settle();
     const keys = () => [...el.querySelectorAll<HTMLElement>('[data-step]')].map((r) => r.dataset['step']);
-    // Worst share late first within each module.
-    expect(keys()).toEqual(['Assessment:status:8', 'Assessment:status:9', 'Assessment:relation:Registration to certification', 'Handholding:status:1']);
+    // The journey's stages first (finished or not), then the module's other statuses, then its relations.
+    expect(keys()).toEqual(['Assessment:status:1', 'Assessment:status:3', 'Assessment:status:8', 'Assessment:status:9',
+      'Assessment:relation:Registration to certification', 'Handholding:status:1', 'Handholding:status:9']);
+    expect(el.querySelector('[data-step="Assessment:status:3"]')!.textContent).toContain('none finished yet');
     const row = el.querySelector('[data-step="Assessment:status:8"]') as HTMLElement;
-    expect(row.querySelector('.tv-tag')!.textContent!.trim()).toBe('Mostly late');
-    expect(row.querySelector('.tv-fill')!.classList).toContain('over');
-    expect(row.querySelector('.tv-mark')).not.toBeNull();
-    expect(el.querySelector('[data-step="Handholding:status:1"] .tv-tag')!.textContent!.trim()).toBe('No TAT set');
-    expect(el.querySelector('[data-step="Handholding:status:1"] .tv-mark')).toBeNull();
+    expect(row.querySelector('.pill')!.textContent!.trim()).toBe('Mostly late');
+    expect(row.querySelector('.pill')!.classList).toContain('p-bad');
+    expect(row.querySelector('.mbar > span')!.classList).toContain('over');
+    expect(row.querySelector('.mbar em')).not.toBeNull();
+    expect(el.querySelector('[data-step="Handholding:status:1"] .pill')!.textContent!.trim()).toBe('No TAT set');
+    expect(el.querySelector('[data-step="Handholding:status:1"] .mbar em')).toBeNull();
 
-    // The headline cards: finished, in time (share of the steps with a TAT), late, and the stage slowest against its TAT.
     const card = (k: string) => el.querySelector(`[data-steps-kpis] [data-kpi="${k}"]`) as HTMLElement;
-    expect(['finished', 'within', 'late'].map((k) => card(k).querySelector('b')!.textContent!.trim())).toEqual(['22', '13', '7']);
-    expect(card('within').textContent).toContain('65% of the steps with a TAT');
-    expect(card('finished').querySelectorAll('.tv-split > span').length).toBe(3);
-    expect(card('slowest').textContent).toContain('7.7 days');
+    expect(['finished', 'within', 'late'].map((k) => card(k).querySelector('b')!.textContent!.trim())).toEqual(['22', '65%', '7']);
     expect(card('slowest').textContent).toContain('Site assessment scheduled · TAT 7 days');
-    expect(card('slowest').classList).toContain('bad');
-
-    // Sort by average days (longest first), then the other way.
-    const header = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.ts-sort')].find((b) => b.textContent!.includes(label))!;
-    header('Average days').click();
-    await settle();
-    expect(keys().slice(0, 3)).toEqual(['Assessment:relation:Registration to certification', 'Assessment:status:8', 'Assessment:status:9']);
-    expect(header('Average days').closest('th')!.getAttribute('aria-sort')).toBe('descending');
-    header('Average days').click();
-    await settle();
-    expect(keys().slice(0, 3)).toEqual(['Assessment:status:9', 'Assessment:status:8', 'Assessment:relation:Registration to certification']);
 
     // Relations only.
-    [...el.querySelectorAll<HTMLButtonElement>('[data-steps] .tv-chip')].find((b) => b.textContent!.trim() === 'Relations')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('[data-steps] .seg button')].find((b) => b.textContent!.trim() === 'Relations')!.click();
     await settle();
     expect(keys()).toEqual(['Assessment:relation:Registration to certification']);
     expect(card('finished').querySelector('b')!.textContent!.trim()).toBe('4');
 
     // A stage's name opens its review.
-    (el.querySelector('[data-step="Assessment:relation:Registration to certification"] .tv-link') as HTMLButtonElement).click();
+    (el.querySelector('[data-step="Assessment:relation:Registration to certification"] .link') as HTMLButtonElement).click();
     await settle();
     const s = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage`);
-    expect(s.request.params.get('stage')).toBe('Registration to certification');
-    expect(s.request.params.get('stageKind')).toBe('relation');
+    expect([s.request.params.get('stage'), s.request.params.get('stageKind')]).toEqual(['Registration to certification', 'relation']);
     s.flush({ hideNames: false, stage: null });
     await settle();
   });
 
-  it('reviews a stage with its histogram and TAT line, and ranks the agencies in the bands', async () => {
+  it('reviews a stage picked by its button: four figures, the histogram with the TAT line, the slowest agencies', async () => {
     await open(data({ insights: insights() }));
-    tab('Stage review and agencies').click();
+    tab('Stage review').click();
     await settle();
     http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage` && r.params.get('stage') === '8').flush(stage());
     await settle();
+    expect(el.querySelector('[data-stage-review] select')).toBeNull();
+    expect((el.querySelector('[data-stage="Assessment|status|8"]') as HTMLElement).classList).toContain('on');
     const kpi = (k: string) => el.querySelector(`[data-kpi="${k}"] b`)!.textContent!.trim();
-    expect([kpi('tat'), kpi('average'), kpi('longest'), kpi('within'), kpi('breaching'), kpi('running')]).toEqual(['7', '7.7', '10', '2', '5', '1']);
+    expect([kpi('average'), kpi('within'), kpi('breaching'), kpi('running')]).toEqual(['7.7 / 7 d', '2', '5', '1']);
+    expect(el.querySelector('[data-kpi="breaching"]')!.classList).toContain('hot');
     const bins = [...el.querySelectorAll<HTMLElement>('[data-bin]')];
     expect(bins.length).toBe(10);
     expect(bins[5].querySelector('.sr-bin-bar span')!.classList).toContain('over');
-    expect(bins[1].querySelector('.sr-bin-bar span')!.classList).not.toContain('over');
     expect(bins[9].querySelector('.sr-bin-label')!.textContent!.trim()).toBe('18+');
-    expect((el.querySelector('.sr-tat') as HTMLElement).style.left).toBe('35%');   // 7 of 20 days
+    expect((el.querySelector('.sr-tat') as HTMLElement).style.left).toBe('35%');
     expect(el.querySelector('[data-stage-agency="AGY1"]')!.textContent).toContain('Acme Agency');
-    expect(el.querySelector('[data-kpi="breaching"]')!.classList).toContain('bad');
-    expect(el.querySelector('[data-stand] .tv-keys')!.textContent).toContain('Breaching · 5');
-
-    // Another stage.
-    const pick = el.querySelector('.sr-pick') as HTMLSelectElement;
-    pick.value = 'Handholding|status|1';
-    pick.dispatchEvent(new Event('change'));
+    (el.querySelector('[data-stage="Handholding|status|1"]') as HTMLButtonElement).click();
     await settle();
     http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage` && r.params.get('stageModule') === 'Handholding').flush({ hideNames: false, stage: null });
     await settle();
-
-    // The ranking, its band chips and the Admin's limits.
-    const ranking = el.querySelector('[data-agency-ranking]') as HTMLElement;
-    expect([...ranking.querySelectorAll<HTMLElement>('tr[data-rank]')].map((r) => r.dataset['band'])).toEqual(['breaching', 'average', 'low-volume']);
-    expect(ranking.textContent).toContain('Breaching: 50% or more');
-    expect(ranking.textContent).toContain('fewer than 10 checks');
-    (ranking.querySelector('[data-band="breaching"]') as HTMLButtonElement).click();
-    await settle();
-    expect([...ranking.querySelectorAll<HTMLElement>('tr[data-agency]')].map((r) => r.dataset['agency'])).toEqual(['AGY1']);
   });
 
-  it('labels the agencies by rank when names are hidden and says the owner filter is for open cases', async () => {
-    const hidden = insights({ agencies: insights().agencies.map((a) => ({ ...a, id: null, name: null })) });
-    await open(data({ hideNames: true, insights: hidden }));
-    const owner = el.querySelector('#td-owner') as HTMLSelectElement;
-    owner.value = 'agency';
-    owner.dispatchEvent(new Event('change'));
+  it('scores the organisations and their people, opens their cases and lists all in the side panel (v3, 2026-12-15)', async () => {
+    const orgs = Array.from({ length: 8 }, (_, i) => org(`CO${i + 1}`, i === 3 ? 2 : 0));
+    const people = Array.from({ length: 30 }, (_, i) => person(`C${i + 1}`, i < 4 ? 1 : 0));
+    await open(data({ insights: insights({ organisations: orgs, people }) }));
+    tab('Agencies and assessors').click();
     await settle();
-    dashboard().flush(data({ hideNames: true, insights: hidden }));
+    const fig = (k: string) => el.querySelector(`[data-people-strip] [data-fig="${k}"] b`)!.textContent!.trim();
+    expect([fig('orgs'), fig('people'), fig('checks'), fig('attention')]).toEqual(['8', '30', '75%', '5']);
+    // Six cards, the late one first, then "See all".
+    const cards = () => [...el.querySelectorAll<HTMLElement>('[data-orgs] .orgs [data-org]')].map((c) => c.dataset['org']);
+    expect(cards().length).toBe(6);
+    expect(cards()[0]).toBe('CO4');
+    const first = el.querySelector('[data-org="CO4"]') as HTMLElement;
+    expect(first.textContent).toContain('Gamma CO4');
+    expect(first.querySelector('[data-org-stage="9"] .mbar em')).not.toBeNull();
+    expect(first.textContent).toContain('2 people · Asha, Ravi');
+    // No stripe on the cards.
+    expect(['', '0px', '1px']).toContain(getComputedStyle(first).borderLeftWidth);
+    [...first.querySelectorAll('button')].find((b) => b.textContent!.includes('Open its cases'))!.click();
     await settle();
-    expect(el.querySelector('[data-owner-note]')).toBeNull();   // the open cases view
-    tab('Stage review and agencies').click();
+    let req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
+    expect([req.request.params.get('kind'), req.request.params.get('agency'), req.request.params.get('pickModule')]).toEqual(['open', 'CO4', 'Handholding']);
+    req.flush(cases());
     await settle();
-    http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage`).flush({ hideNames: true, stage: null });
+    (el.querySelector('[data-drawer="tat-cases"] .sd-x') as HTMLButtonElement).click();
     await settle();
-    expect(el.querySelector('[data-owner-note]')!.textContent).toContain('The owner filter applies to the open cases only');
-    const names = [...el.querySelectorAll<HTMLElement>('tr[data-rank] td:nth-child(2)')].map((c) => c.textContent!.trim());
-    expect(names).toEqual(['Agency 1', 'Agency 2', 'Agency 3']);
+    (el.querySelector('[data-see-all]') as HTMLButtonElement).click();
+    await settle();
+    expect(el.querySelectorAll('[data-drawer="tat-orgs"] [data-org]').length).toBe(8);
+    (el.querySelector('[data-drawer="tat-orgs"] .sd-x') as HTMLButtonElement).click();
+    await settle();
+
+    // People: 25 a page, the late filter, search, a row opens the person's cases.
+    const rows = () => [...el.querySelectorAll<HTMLElement>('[data-person]')].map((r) => r.dataset['person']);
+    expect(rows().length).toBe(25);
+    expect(el.querySelector('[data-people] .pager')!.textContent).toContain('Page 1 of 2');
+    (el.querySelector('[data-who="late"]') as HTMLButtonElement).click();
+    await settle();
+    expect(rows()).toEqual(['C1', 'C2', 'C3', 'C4']);
+    expect(el.querySelector('[data-person="C1"]')!.textContent).toContain('M1 2 · M3 1');
+    const q = el.querySelector('[data-people-search]') as HTMLInputElement;
+    q.value = 'c3';
+    q.dispatchEvent(new Event('input'));
+    await settle();
+    expect(rows()).toEqual(['C3']);
+    (el.querySelector('[data-person="C3"]') as HTMLElement).click();
+    await settle();
+    req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
+    expect([req.request.params.get('person'), req.request.params.get('pickModule')]).toEqual(['C3', 'Handholding']);
+    req.flush(cases());
+    await settle();
+  });
+
+  it('shows the assessment journey by phase, the non-conformance split, the level-wise TAT and the assessors\' roles (2026-12-15)', async () => {
+    const c = (cases: number, within: number, delayed: number, withUnit = 0) =>
+      [{ milestone: 0, cases, within, delayed, averageDays: 4, averageLateDays: delayed ? 2 : null, tatDays: 5, withUnit }];
+    const base = data();
+    const journey = [
+      { module: 'Assessment', status: '1', name: 'Payment done, documents pending', order: 10, owner: 'msme', unitHeld: true, counts: c(4, 0, 0), phase: 'allotment', part: 'msme' },
+      { module: 'Assessment', status: '1', name: 'Payment done, documents pending', order: 10, owner: 'operation-admin', unitHeld: false, counts: c(2, 1, 1), phase: 'allotment', part: 'operation-admin' },
+      { module: 'Assessment', status: '1', name: 'Payment done, documents pending', order: 10, owner: 'agency', unitHeld: false, counts: c(0, 0, 0), phase: 'allotment', part: 'agency' },
+      { module: 'Assessment', status: '3', name: 'Desktop in progress', order: 30, owner: 'assessor', unitHeld: false, counts: c(10, 9, 1), phase: 'desktop' },
+      { module: 'Assessment', status: '4', name: 'Desktop non-conformance', order: 40, owner: 'assessor', unitHeld: false, counts: c(6, 1, 1, 4), phase: 'desktop', shared: true },
+      { module: 'Assessment', status: '9', name: 'Site in progress', order: 90, owner: 'assessor', unitHeld: false, counts: c(1, 1, 0), phase: 'site' },
+    ];
+    const levels = [
+      { level: 'BRONZE', name: 'Bronze', desktopOnly: true, open: 3, late: 0, within: 3, onTimePercent: 100, certified: 5, certifiedWithin: 4, openDays: 12, certifiedDays: 30,
+        endTatDays: 45, openStages: [{ status: '3', name: 'Desktop in progress', order: 30, unitHeld: false, days: 6, tatDays: 5 }], certifiedStages: [] },
+      { level: 'SILVER', name: 'Silver', desktopOnly: false, open: 7, late: 2, within: 5, onTimePercent: 71.4, certified: 2, certifiedWithin: 1, openDays: 50, certifiedDays: 96,
+        endTatDays: 90, openStages: [{ status: '1', name: 'Payment done', order: 10, unitHeld: true, days: 8, tatDays: null }, { status: '9', name: 'Site in progress', order: 90, unitHeld: false, days: 12, tatDays: 10 }],
+        certifiedStages: [{ status: '9', name: 'Site in progress', order: 90, unitHeld: false, days: 30, tatDays: 10 }] },
+    ];
+    const assessor = (id: string, role: 'desktop' | 'site' | 'both'): TatPersonRow => ({ ...person(id, 0), module: 'Assessment', type: 'assessor', milestones: [], role });
+    await open(data({ summary: { ...base.summary, journey, levels, milestones: [] },
+      insights: insights({ people: [assessor('DA1', 'desktop'), assessor('SA1', 'site'), assessor('AB1', 'both')] }) }));
+
+    const j = el.querySelector('[data-journey="Assessment"]') as HTMLElement;
+    expect([...j.querySelectorAll<HTMLElement>('[data-phase]')].map((p) => p.textContent!.trim()))
+      .toEqual(['Application and allotment', 'Desktop assessment', 'Site assessment']);
+    const parts = [...j.querySelectorAll<HTMLElement>('[data-stage="1"]')];
+    expect(parts.map((b) => b.querySelector('.nm')!.textContent!.trim())).toEqual(['Payment done, documents pending', 'Agency to be allotted', 'Agency to accept']);
+    expect(parts.map((b) => b.querySelector('.n')!.textContent!.trim())).toEqual(['Step 1', 'Step 2', 'Step 3']);
+    expect(parts[0].classList).toContain('unit');
+    // Tinted only with a quarter or more late: 1 of 2 yes, 1 of 10 no (its late count alone is red).
+    expect(parts[1].classList).toContain('late');
+    const desk = j.querySelector('[data-stage="3"]') as HTMLElement;
+    expect(desk.classList).not.toContain('late');
+    expect(desk.querySelector('.cnt small')!.classList).toContain('r');
+    // The non-conformance: the unit's time and the assessor's review apart; judged on the review.
+    const nc = j.querySelector('[data-stage="4"]') as HTMLElement;
+    expect(nc.querySelector('.own')!.textContent!.trim()).toBe('Unit / Assessor');
+    expect(nc.querySelector('[data-duo]')!.textContent!.replace(/\s+/g, ' ')).toContain('With the unit4');
+    expect(nc.textContent).toContain('review avg 4 of 5 days');
+    expect(nc.classList).toContain('late');   // 1 of the 2 in review
+    // The unit's part of the non-conformance is not late: 4 + 4 with the unit.
+    expect(el.querySelector('[data-fig="open"]')!.textContent).toContain('8 with the unit');
+
+    // A part opens its owner's cases at the status.
+    parts[1].click();
+    await settle();
+    let req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
+    expect([req.request.params.get('status'), req.request.params.get('ownerType')]).toEqual(['1', 'operation-admin']);
+    req.flush(cases());
+    await settle();
+    (el.querySelector('[data-drawer="tat-cases"] .sd-x') as HTMLButtonElement).click();
+    await settle();
+
+    // Level-wise TAT.
+    const lv = el.querySelector('[data-levels]') as HTMLElement;
+    expect([...lv.querySelectorAll<HTMLElement>('[data-level]')].map((x) => x.dataset['level'])).toEqual(['BRONZE', 'SILVER']);
+    const silver = lv.querySelector('[data-level="SILVER"]') as HTMLElement;
+    expect(silver.textContent).toContain('Desktop + site');
+    expect(lv.querySelector('[data-level="BRONZE"]')!.textContent).toContain('Desktop only');
+    expect(silver.textContent).toContain('avg 50 of 90 days');
+    expect(silver.querySelector('.p-bad')!.textContent).toContain('2 late');
+    expect(silver.querySelectorAll('.stack > span').length).toBe(2);
+    expect(silver.querySelector('.mbar em')).not.toBeNull();
+    (lv.querySelector('[data-lv-done]') as HTMLButtonElement).click();
+    await settle();
+    expect(silver.textContent).toContain('avg 96 of 90 days');
+    expect(silver.textContent).toContain('Slowest stage: Site in progress');
+    silver.querySelector('button')!.click();
+    await settle();
+    req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
+    expect([req.request.params.get('pickModule'), req.request.params.get('pickLevel')]).toEqual(['Assessment', 'SILVER']);
+    req.flush(cases());
+    await settle();
+    (el.querySelector('[data-drawer="tat-cases"] .sd-x') as HTMLButtonElement).click();
+    await settle();
+
+    // Assessors: their role, and the Desktop / Site switch (desktop + site counts in both).
+    tab('Agencies and assessors').click();
+    await settle();
+    const roles = () => [...el.querySelectorAll<HTMLElement>('[data-person-role]')].map((r) => r.dataset['personRole']);
+    expect(roles()).toEqual(['desktop', 'site', 'both']);
+    expect(el.querySelector('[data-role="site"]')!.textContent!.trim()).toBe('Site 2');
+    (el.querySelector('[data-role="site"]') as HTMLButtonElement).click();
+    await settle();
+    expect(roles()).toEqual(['site', 'both']);
   });
 
   it('leaves blank filters out of the query', () => {
-    expect(tatQuery({ module: 'Assessment', level: '', state: '9', owner: '', from: '', to: '' }, { kind: 'msme' })).toEqual({ module: 'Assessment', state: '9', kind: 'msme' });
+    expect(tatQuery({ module: 'Assessment', level: '', milestone: '', state: '9', owner: '', from: '', to: '' }, { kind: 'msme' }))
+      .toEqual({ module: 'Assessment', state: '9', kind: 'msme' });
+    expect(tatQuery({ module: '', level: '', milestone: '2', state: '', owner: '', from: '', to: '' }, { kind: 'open', person: 'C1' }))
+      .toEqual({ milestone: '2', kind: 'open', person: 'C1' });
   });
 });

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Zed.Core.Data;
 using Zed.Portal.Features.Staff.Dashboard;
 using Zed.Portal.Features.Staff.Neft;
@@ -86,7 +86,14 @@ public static class TatDashboardInsights
     public sealed record Limits(double LateShare, int MinSteps, int NoSiteDays, int MinCertified);
 
     public sealed record Insights(IReadOnlyList<Concern> Concerns, IReadOnlyList<StepRow> Steps, IReadOnlyList<StageOption> Stages,
-        IReadOnlyList<AgencyRow> Agencies, Bands Bands, Limits Limits);
+        IReadOnlyList<AgencyRow> Agencies, Bands Bands, Limits Limits)
+    {
+        /// <summary>2026-12-15 (approved TAT dashboard v3): the organisation scorecards (<see cref="TatDashboardPeople.Organisations"/>).</summary>
+        public IReadOnlyList<TatDashboardPeople.OrgCard> Organisations { get; init; } = [];
+
+        /// <summary>2026-12-15: the people on the cases (<see cref="TatDashboardPeople.People"/>); none when names are hidden.</summary>
+        public IReadOnlyList<TatDashboardPeople.PersonRow> People { get; init; } = [];
+    }
 
     /// <param name="To">Null for the last bin ("and more").</param>
     /// <param name="Over">The bin starts at or after the TAT.</param>
@@ -151,8 +158,13 @@ public static class TatDashboardInsights
             .Select(g => new StageOption(g.Key.Module, g.Key.Kind, g.First().Step.Key, g.First().Step.Name)).ToList();
 
         var agencies = Agencies(all, bands, hideNames);
-        var concerns = Concerns(cases, steps, Agencies(all, bands, false), bands, hideNames, now);
-        return new Insights(concerns, steps, stages, agencies, bands, new Limits(LateShareWatch, MinSteps, NoSiteDays, MinCertified));
+        var named = Agencies(all, bands, false);
+        var concerns = Concerns(cases, steps, named, bands, hideNames, now);
+        return new Insights(concerns, steps, stages, agencies, bands, new Limits(LateShareWatch, MinSteps, NoSiteDays, MinCertified))
+        {
+            Organisations = TatDashboardPeople.Organisations(cases, named, bands, hideNames),
+            People = TatDashboardPeople.People(cases, bands, hideNames),
+        };
     }
 
     /// <summary>

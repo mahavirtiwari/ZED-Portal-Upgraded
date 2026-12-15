@@ -1,0 +1,52 @@
+/* 2026-12-15 (approved TAT dashboard v3): shared by every view. Teal for the page, green only "on time", red only "late", amber only the
+   unit's time; no coloured side or top stripe on any card (a tint, a thin full border or a chip instead). */
+:host { display: block; --ink: #16353a; --mute: #5d7275; --line: #e2eaea; --bg: #f1f5f5; --teal: #1f5c61; --teal-2: #2f7f88; --teal-l: #e4f0f0;
+  --good: #1b7a57; --good-l: #e2f3eb; --bad: #b3362b; --bad-l: #fbe8e5; --warn: #a8650a; --warn-l: #fcf0db; --grey: #8a9b9d; --grey-l: #eef2f2; color: var(--ink); }
+button { font: inherit; }
+button:disabled { cursor: default; opacity: 1; }
+.tb { background: #fff; border: 1px solid var(--line); border-radius: 16px; margin-bottom: 16px; min-width: 0; }
+.tb-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.tb-h h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.tb-h .sub { margin-top: 2px; font-size: 12.5px; color: var(--mute); }
+.tb-b { padding: 16px 20px; }
+.hint { margin: 0; padding: 10px 20px 14px; font-size: 12px; color: var(--mute); }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 10px; background: var(--grey-l); }
+.seg button { border: 0; border-radius: 8px; background: none; padding: 5px 12px; font-size: 12.5px; font-weight: 700; color: #33504f; }
+.seg button.on { background: var(--teal); color: #fff; }
+.tf-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.tf { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 16px 18px; text-align: left;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); min-width: 0; }
+button.tf:not(:disabled):hover { border-color: #b9cdcf; }
+.tf .ic { grid-row: 1 / 3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--c, var(--teal)); color: #fff; }
+.tf b { font-size: 28px; line-height: 32px; font-weight: 800; overflow-wrap: anywhere; }
+.tf .lb { grid-column: 2; font-size: 13px; font-weight: 700; color: var(--mute); }
+.tf small { grid-column: 1 / -1; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mute); }
+.tf .ring { grid-row: 1 / 3; grid-column: 3; width: 46px; height: 46px; }
+.k-bad { --c: var(--bad); } .k-good { --c: var(--good); } .k-mid { --c: var(--teal-2); } .k-warn { --c: var(--warn); }
+.tf.k-bad.hot b { color: var(--bad); } .tf.k-good b { color: var(--good); }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--grey-l); color: #4f6567; }
+.p-bad { background: var(--bad-l); color: var(--bad); } .p-good { background: var(--good-l); color: var(--good); } .p-warn { background: var(--warn-l); color: var(--warn); }
+.own { align-self: flex-start; display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--teal-l); color: var(--teal); }
+.own.un { background: var(--warn-l); color: var(--warn); }
+/* An average against the TAT: the mark stays inside the bar's height. */
+.mbar { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--grey-l); }
+.mbar > span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--good); }
+.mbar > span.over { background: var(--bad); }
+.mbar > em { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
+.split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--grey-l); }
+.split > span { min-width: 3px; background: var(--good); } .split > .r { background: var(--bad); } .split > .n { background: #b9c7c8; }
+.lg { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; font-size: 12px; color: var(--mute); }
+.lg i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; vertical-align: -1px; background: var(--good); }
+.lg i.r { background: var(--bad); } .lg i.n { background: #b9c7c8; }
+.cg { margin: 4px 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--mute); }
+.tb table.table.table-zed.tt { margin: 0; }
+.tb table.table.table-zed.tt > * > tr > * { padding: 11px 12px; font-size: 13px; line-height: 18px; vertical-align: middle; overflow-wrap: anywhere; }
+.tb table.table.table-zed.tt > thead > tr > th { padding: 10px 12px; font-size: 12px; overflow-wrap: normal; }
+.tt .rt { text-align: right; white-space: nowrap; }
+.tt .k { display: block; margin-top: 2px; font-size: 11.5px; color: var(--mute); }
+.tt .muted { color: var(--grey); }
+.link { border: 0; background: none; padding: 0; font-weight: 700; color: var(--teal); text-align: left; }
+.link:not(:disabled):hover { text-decoration: underline; }
+.empty { margin: 0; padding: 26px 16px; text-align: center; border: 1px dashed #cfdcdc; border-radius: 12px; color: var(--mute); font-size: 13px; }
+@media (max-width: 1199.98px) { .tf-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) { .tf-strip { grid-template-columns: 1fr; } }
