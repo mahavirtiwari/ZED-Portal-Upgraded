@@ -1376,14 +1376,23 @@ INSERT #V4_EDITS (ProcName, Note, Find, Repl, Expect) VALUES
 		DECLARE @V4SurveillanceLevel varchar(50) = LEFT(@CertificationType, LEN(@CertificationType) - 12)
 		exec ZED_SURVEILLANCE.[dbo].[SP_MSME_GET_DETAILS] null, @ZedId, @V4SurveillanceLevel
 	END', -1),
+-- 2026-12-16: Find starts at the end of the Silver branch, so a procedure that already has the V4 branch (between
+-- Silver and Gold) no longer matches. "ELSE IF @CertificationType='GoldSurveillance'" alone is still there after the
+-- edit; when the V4 branch's text is not recognised as in place (its ZED_SURVEILLANCE name differs, as on a copy
+-- under another database prefix), the old Find added the branch a second time and the ALTER failed with Msg 134
+-- (@V4SurveillanceLevel declared twice). Optional (-1) because that case finds neither text; the check after the
+-- edits below stops the migration when the procedure ends up without exactly one V4 branch.
 (N'dbo.SP_MSME_GET_DETAILS', N'V4 levels: surveillance details from ZED_SURVEILLANCE, as Gold''s',
- N'ELSE IF @CertificationType=''GoldSurveillance''',
- N'ELSE IF dbo.FN_V4_LEVEL_MODE(CASE WHEN LEN(@CertificationType) > 12 AND RIGHT(@CertificationType, 12) = ''Surveillance'' THEN LEFT(@CertificationType, LEN(@CertificationType) - 12) END) IS NOT NULL   -- V4: ZED-X and every V4 level''s surveillance (migrations 0032 / 0033)
+ N'''Silver'' END ELSE IF @CertificationType=''GoldSurveillance''',
+ N'''Silver''
+	END
+
+	ELSE IF dbo.FN_V4_LEVEL_MODE(CASE WHEN LEN(@CertificationType) > 12 AND RIGHT(@CertificationType, 12) = ''Surveillance'' THEN LEFT(@CertificationType, LEN(@CertificationType) - 12) END) IS NOT NULL   -- V4: ZED-X and every V4 level''s surveillance (migrations 0032 / 0033)
 	BEGIN
 		DECLARE @V4SurveillanceLevel varchar(50) = LEFT(@CertificationType, LEN(@CertificationType) - 12)
 		exec ZED_SURVEILLANCE.[dbo].[SP_MSME_GET_DETAILS] null, @ZedId, @V4SurveillanceLevel
 	END
-	ELSE IF @CertificationType=''GoldSurveillance''', 1),
+	ELSE IF @CertificationType=''GoldSurveillance''', -1),
 (N'dbo.SP_ASSESSMENT_DA_AUTO_REJECT', N'V4 site levels: site NC past its closure date rejected as Silver / Gold (from the ZED-X-only version)',
  N'Certification in (''Silver'',''Gold'',''ZEDX'')',
  N'(Certification in (''Silver'',''Gold'') OR dbo.FN_V4_LEVEL_MODE(Certification) = ''Site'')', -1),
@@ -1429,6 +1438,11 @@ BEGIN TRY
         IF @@ROWCOUNT = 0 BREAK;
         EXEC #V4_REWRITE_PROCEDURE @Procedure = @proc, @Mode = @Mode, @PrintDefinition = @PrintDefinitions;
     END
+    -- SP_MSME_GET_DETAILS: both of its V4 edits are optional (-1), so check the result: exactly one V4 surveillance branch.
+    DECLARE @v4Def nvarchar(max) = OBJECT_DEFINITION(OBJECT_ID(N'dbo.SP_MSME_GET_DETAILS', N'P'));
+    DECLARE @v4Branches int = (LEN(@v4Def) - LEN(REPLACE(@v4Def, N'@V4SurveillanceLevel varchar', N''))) / LEN(N'@V4SurveillanceLevel varchar');
+    IF @Mode = 'APPLY' AND @v4Def IS NOT NULL AND @v4Branches <> 1
+        THROW 50172, 'dbo.SP_MSME_GET_DETAILS: the V4 surveillance branch is not there exactly once after the edits. The live definition differs from the reviewed one: diff it and adapt the edits. Nothing changed.', 1;
     COMMIT TRANSACTION;
     IF @Mode = 'PREVIEW' PRINT N'PREVIEW: nothing was changed. Set @Mode = ''APPLY'' to make the changes.';
 END TRY
