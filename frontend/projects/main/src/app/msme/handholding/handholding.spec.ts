@@ -12,7 +12,7 @@ function level(certification: 'Silver' | 'Gold' | 'ZEDX', overrides: Partial<Lev
   return { certification, enabled: true, milestonesStarted: 0, nextMilestone: 1, canPay: true, refusal: null, awaitingAcceptance: null, ...overrides };
 }
 
-function summary(status: Record<string, number> = {}, levels: LevelState[] = [level('Silver'), level('Gold', { enabled: false, canPay: false })]): HandholdingSummary {
+function summary(status: Record<string, number | string> = {}, levels: LevelState[] = [level('Silver'), level('Gold', { enabled: false, canPay: false })]): HandholdingSummary {
   return {
     msme: { ZedId: 'ZEDMSME000001', EnterpriseName: 'Acme', EnterpriseType: 'Micro', RegistrationType: 'UDYAM', PledgeOn: 'May 1, 2024', IsSilverPaymentDone: 0, IsGoldPaymentDone: 0 },
     basicInfo: { UdyogAadharNo: 'UDYAM-UP-29-0003915' },
@@ -63,13 +63,16 @@ describe('HandholdingPage', () => {
 
   afterEach(() => http.verify());
 
-  it('2026-11-17: shows only the level open to the unit (no greyed-out cards), its milestones open below', async () => {
+  it('2026-12-16: shows Silver, Gold and ZED-X; a level not open is disabled with its reason; the open one\'s milestones below', async () => {
     await open();
     expect(el.querySelector('.ph-title')!.textContent).toContain('Handholding support');
     expect(el.querySelector('.ph-crumb')!.textContent).toContain('Incentives');
-    expect(cards().length).toBe(1);
+    expect(cards().map((c) => c.dataset['level'])).toEqual(['Silver', 'Gold', 'ZEDX']);
     expect(card('Silver')!.querySelector('.hh-name')!.textContent).toBe('Silver');
-    expect(card('Gold')).toBeNull();
+    expect(card('Gold')!.classList).toContain('is-locked');
+    expect(card('Gold')!.querySelector('.hh-apply')).toBeNull();
+    expect((card('Gold')!.querySelector('.hh-pick') as HTMLButtonElement).disabled).toBe(true);
+    expect(card('ZEDX')!.querySelector('[data-locked]')!.textContent).toContain('Opens when your unit is ZED Gold certified.');
     expect(card('Silver')!.querySelector('.hh-chip')!.textContent).toContain('Not started');
     expect([...card('Silver')!.querySelectorAll('.hh-track .lbl')].map((l) => l.textContent)).toEqual(['Baseline', 'Review 1', 'Review 2', 'Complete']);
     // The only level is outlined and its milestones are shown on the same page.
@@ -145,12 +148,13 @@ describe('HandholdingPage', () => {
     expect(items[1]).toContain('Applied');
   });
 
-  it('2026-11-16: a Gold-certified unit takes ZED-X handholding, only its card shown', async () => {
+  it('2026-11-16: a Gold-certified unit takes ZED-X handholding (Silver and Gold disabled)', async () => {
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     await open(summary(
-      { EnableSilver: 0, EnableGold: 0, EnableZEDX: 1, ZEDXStatus: 4, ZEDXStatusOfNc: 1, ZEDXStatusOfNc1: 1, MilestoneCompletionStatusZEDX1: 100 },
+      { EnableSilver: 0, EnableGold: 0, EnableZEDX: 1, CertifiedLevel: 'Gold', ZEDXStatus: 4, ZEDXStatusOfNc: 1, ZEDXStatusOfNc1: 1, MilestoneCompletionStatusZEDX1: 100 },
       [level('Silver', { enabled: false, canPay: false }), level('Gold', { enabled: false, canPay: false }), level('ZEDX', { milestonesStarted: 1, nextMilestone: 2 })]));
-    expect(cards().length).toBe(1);
+    expect(cards().filter((c) => !c.classList.contains('is-locked')).map((c) => c.dataset['level'])).toEqual(['ZEDX']);
+    expect(card('Silver')!.querySelector('[data-locked]')!.textContent).toContain('Not needed: your unit is already Gold certified.');
     expect(card('ZEDX')!.querySelector('.hh-name')!.textContent).toBe('ZED-X');
     expect(card('ZEDX')!.classList).toContain('hh-zedx');
     expect(card('ZEDX')!.querySelector('.hh-badge img')!.getAttribute('src')).toBe('/Images/Dashboard/zedx.svg');
@@ -171,13 +175,13 @@ describe('HandholdingPage', () => {
 
   it('ignores ?level= for a disabled level', async () => {
     await open(summary(), 'Gold');
-    expect(card('Gold')).toBeNull();
+    expect(card('Gold')!.classList).toContain('is-locked');
     expect(msTitle()).toBe('Silver handholding: milestones');
   });
 
   it('keeps a disabled level the unit already started (paid or in progress) and switches levels from the cards', async () => {
     await open(summary({ EnableSilver: 0, EnableGold: 1, SilverStatus: 2 }, [level('Silver', { enabled: false, canPay: false }), level('Gold')]));
-    expect(cards().map((c) => c.dataset['level'])).toEqual(['Silver', 'Gold']);
+    expect(cards().filter((c) => !c.classList.contains('is-locked')).map((c) => c.dataset['level'])).toEqual(['Silver', 'Gold']);
     (card('Gold')!.querySelector('.hh-pick') as HTMLElement).click();
     await settled();
     expect(msTitle()).toBe('Gold handholding: milestones');
@@ -185,11 +189,37 @@ describe('HandholdingPage', () => {
     expect(card('Gold')!.classList).toContain('is-active');
   });
 
-  it('says so when no level is open to the unit', async () => {
-    await open(summary({ EnableSilver: 0, EnableGold: 0 }, [level('Silver', { enabled: false, canPay: false }), level('Gold', { enabled: false, canPay: false })]));
-    expect(cards().length).toBe(0);
-    expect(el.querySelector('[data-no-handholding]')!.textContent).toContain('No handholding is available');
+  it('2026-12-16: a ZED-X-certified unit sees every level disabled, no milestones or cost', async () => {
+    await open(summary({ EnableSilver: 0, EnableGold: 0, EnableZEDX: 0, CertifiedLevel: 'ZEDX' },
+      [level('Silver', { enabled: false, canPay: false }), level('Gold', { enabled: false, canPay: false }), level('ZEDX', { enabled: false, canPay: false })]));
+    expect(cards().filter((c) => c.classList.contains('is-locked')).length).toBe(3);
+    expect(card('ZEDX')!.querySelector('[data-locked]')!.textContent).toContain('Not needed: your unit is already ZED-X certified.');
     expect(el.querySelector('#hh-milestones')).toBeNull();
+    expect(el.textContent).not.toContain('Cost and subsidy');
+  });
+
+  it('2026-12-16: no next level while a handholding is unfinished, even when a new certificate makes it due', async () => {
+    // The user's case: Bronze, Silver handholding at milestone 1 accepted only, Silver certified meanwhile.
+    await open(summary({ EnableSilver: 0, EnableGold: 0, CertifiedLevel: 'Silver', SilverStatus: 4, SilverStatusOfNc: 1, SilverStatusOfNc1: 1, MilestoneCompletionStatus1: 100 },
+      [level('Silver', { enabled: false, canPay: false, milestonesStarted: 1, nextMilestone: 2 }), level('Gold', { enabled: false, canPay: false })]));
+    expect(card('Silver')!.classList).not.toContain('is-locked');
+    expect(card('Silver')!.classList).toContain('is-active');
+    expect(card('Gold')!.querySelector('[data-locked]')!.textContent).toContain('Opens when your Silver handholding is complete.');
+    expect(card('ZEDX')!.querySelector('[data-locked]')!.textContent).toContain('Opens when your unit is ZED Gold certified.');
+  });
+
+  it('2026-12-16: a level finished earlier stays open for its reports and final report', async () => {
+    await open(summary({ EnableSilver: 0, EnableGold: 1, CertifiedLevel: 'Silver', SilverStatus: 4, SilverStatusOfNc: 3, SilverStatusOfNc1: 1, SilverStatusOfNc2: 1, SilverStatusOfNc3: 1,
+      MilestoneCompletionStatus1: 100, MilestoneCompletionStatus2: 100, MilestoneCompletionStatus3: 100 },
+      [level('Silver', { enabled: false, canPay: false, milestonesStarted: 3, nextMilestone: 3 }), level('Gold')]));
+    expect(msTitle()).toBe('Gold handholding: milestones'); // the level it can take now first
+    (card('Silver')!.querySelector('.hh-pick') as HTMLElement).click();
+    await settled();
+    expect(msTitle()).toBe('Silver handholding: milestones');
+    expect(find('a', 'View action plan')!.getAttribute('href')).toBe('/msme/certification/SilverMilestone1');
+    expect([...el.querySelectorAll('a')].filter((a) => a.textContent!.trim() === 'View report').map((a) => a.getAttribute('href')))
+      .toEqual(['/msme/certification/SilverMilestone2', '/msme/certification/SilverMilestone3']);
+    expect(el.querySelector('[data-final-report]')!.getAttribute('href')).toBe('/msme/certification/SilverMilestone3');
   });
 
   it('shows the details pop-up for an unpaid level and the information pop-ups', async () => {

@@ -89,8 +89,30 @@ export class HandholdingPage {
    */
   protected readonly shownLevels = computed(() => {
     if (!this.data()) return [];
-    return this.levels.filter((l) => !this.cardDisabled(l) || this.started(l) || this.num(`${l}Status`) > 0);
+    // 2026-12-16 (the user: "do not remove any certification label in handholding. Only disable it as per the rule"):
+    // Silver, Gold and ZED-X are always shown; a level not open by the rule and never taken is disabled with its reason.
+    return [...this.levels];
   });
+
+  /** Disabled: not open to the unit by the rule and never taken (a level taken earlier stays usable for its data). */
+  protected locked(level: HandholdingLevel): boolean {
+    return this.cardDisabled(level) && !this.started(level) && this.num(`${level}Status`) === 0;
+  }
+
+  /** Why a disabled level is not open, from the unit's certified level (HandholdingEligibility's rule). */
+  private lockReason(level: HandholdingLevel): string {
+    const order = ['Bronze', 'Silver', 'Gold', 'ZEDX'];
+    const certified = String(this.status()['CertifiedLevel'] ?? '').trim();
+    if (order.indexOf(certified) >= order.indexOf(level))
+      return t('msme.handholding.levelCard.locked.certified', 'Not needed: your unit is already {level} certified.', { level: certified === 'ZEDX' ? 'ZED-X' : certified });
+    if (level === 'Silver' && this.started('Gold')) return t('msme.handholding.levelCard.locked.silver', 'Closed because Gold handholding has started.');
+    // The certificate the level waits for first, then (2026-12-16, the user) any other handholding still unfinished.
+    if (level === 'ZEDX' && certified !== 'Gold') return t('msme.handholding.levelCard.locked.zedx', 'Opens when your unit is ZED Gold certified.');
+    if (!order.includes(certified)) return t('msme.handholding.levelCard.locked.bronze', 'Opens when your unit is ZED Bronze certified.');
+    const busy = this.levels.find((l) => l !== level && this.started(l) && !this.completed(l));
+    if (busy) return t('msme.handholding.levelCard.locked.busy', 'Opens when your {level} handholding is complete.', { level: handholdingLevelName(busy) });
+    return t('msme.handholding.levelCard.locked.bronze', 'Opens when your unit is ZED Bronze certified.');
+  }
   protected readonly levelName = handholdingLevelName;
 
   /** The level's picture (ZED-X has an SVG). */
@@ -169,6 +191,7 @@ export class HandholdingPage {
         points: [...points, { label: t('msme.handholding.levelCard.step.complete', 'Complete'), done: completed, now: false }],
         canApply: !started && !!this.state(level)?.canPay,
         selected: this.selected() === level,
+        lockedNote: this.locked(level) ? this.lockReason(level) : null,
       };
     }),
   );
@@ -229,15 +252,16 @@ export class HandholdingPage {
     if (!this.preselected) {
       this.preselected = true;
       const level = handholdingLevel(this.levelParam());
-      if (level && shown.includes(level) && !this.cardDisabled(level)) {
+      if (level && shown.includes(level) && !this.locked(level)) {
         this.selected.set(level);
         return;
       }
     }
     const current = this.selected();
-    if (current && shown.includes(current)) return;
+    if (current && shown.includes(current) && !this.locked(current)) return;
     const busy = shown.filter((l) => this.started(l));
-    this.selected.set(busy.find((l) => !this.completed(l)) ?? busy[0] ?? shown[0] ?? null);
+    // In progress first, then a level the unit can take now, then one it finished earlier (its milestones and reports).
+    this.selected.set(busy.find((l) => !this.completed(l)) ?? shown.find((l) => !this.locked(l) && !this.started(l)) ?? busy[0] ?? null);
   }
 
   protected state(level: HandholdingLevel): LevelState | undefined {
@@ -277,7 +301,7 @@ export class HandholdingPage {
 
   /** A level card: show its milestones below. */
   protected openLevel(level: HandholdingLevel): void {
-    if (!this.shownLevels().includes(level)) return;
+    if (!this.shownLevels().includes(level) || this.locked(level)) return;
     this.selected.set(level);
     if (window.innerWidth < 992) document.getElementById('hh-milestones')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }

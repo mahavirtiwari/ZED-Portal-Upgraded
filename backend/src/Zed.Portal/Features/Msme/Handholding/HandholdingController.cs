@@ -34,7 +34,7 @@ public sealed class HandholdingController(ISqlExecutor db, ILogger<HandholdingCo
     /// <summary>The status columns the page binds to (steppers, milestone panels, accept buttons).</summary>
     public static readonly string[] StatusFields =
     [
-        "EnableSilver", "EnableGold", "EnableZEDX",
+        "EnableSilver", "EnableGold", "EnableZEDX", "CertifiedLevel",
         "SilverStatus", "SilverStatus2", "SilverStatus3", "GoldStatus", "GoldStatus2", "GoldStatus3", "ZEDXStatus", "ZEDXStatus2", "ZEDXStatus3",
         "SilverStatusOfNc", "GoldStatusOfNc", "ZEDXStatusOfNc",
         "SilverStatusOfNc1", "SilverStatusOfNc2", "SilverStatusOfNc3", "GoldStatusOfNc1", "GoldStatusOfNc2", "GoldStatusOfNc3",

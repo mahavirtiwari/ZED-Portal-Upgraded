@@ -18,7 +18,8 @@ namespace Zed.Portal.Features.Msme.Handholding;
 /// <para>
 /// 2026-11-16 (approved): which levels a unit may take follows its latest certified level on the main portal (the
 /// certified-by-record rule of migration 0079): Bronze → Silver or Gold, Silver → Gold, Gold → ZED-X, ZED-X → none.
-/// A level already started stays open until its three milestones are accepted, whatever the rule says.
+/// A level already started stays open until its three milestones are accepted, whatever the rule says, and while it is
+/// unfinished no other level opens (2026-12-16).
 /// <see cref="Apply"/> sets <c>Enable{Level}</c> by it; ZED-X's own columns (the legacy procedure knows Silver and Gold
 /// only) come from <see cref="ExtraSql"/>.
 /// </para>
@@ -108,10 +109,15 @@ public static class HandholdingEligibility
         bool Done(string level) => Int(row, level + "StatusOfNc") >= Milestones && Int(row, CompletionColumn(level, Milestones)) == Accepted;
         var silver = (certified == "Bronze" && Int(row, "GoldStatusOfNc") == 0) || InProgress("Silver");
         var gold = (certified is "Bronze" or "Silver" && (Int(row, "SilverStatusOfNc") == 0 || Done("Silver"))) || InProgress("Gold");
-        var zedxOpen = certified == "Gold" || InProgress(ZedX);
+        // 2026-12-16 (the user): a new level never opens while another handholding is unfinished, even when a new
+        // certificate makes it due (Silver handholding at milestone 1, Silver then Gold certified: ZED-X waits until
+        // Silver's three milestones are accepted). Gold already waits for Silver above.
+        var zedxOpen = (certified == "Gold" && !InProgress("Silver") && !InProgress("Gold")) || InProgress(ZedX);
         row["EnableSilver"] = silver ? 1 : 0;
         row["EnableGold"] = gold ? 1 : 0;
         row["EnableZEDX"] = zedxOpen ? 1 : 0;
+        // 2026-12-16: the page always shows the ZED-X card; locked, it says why (not Gold yet, or already ZED-X).
+        row["CertifiedLevel"] = certified;
         return row;
     }
 

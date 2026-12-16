@@ -17,7 +17,6 @@
 .hh-rail { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 
 .hh-box { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); min-width: 0; scroll-margin-top: 16px; }
-.hh-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; margin-bottom: 20px; color: #6f8487; }
 .hh-box-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8;
   h3 { flex: 1 1 auto; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; min-width: 0; }
 }
@@ -26,7 +25,7 @@
 }
 .hh-rupee { font-weight: 700; font-size: 15px; }
 .hh-icon-btn { background: none; border: 0; padding: 0; cursor: pointer; flex: none;
-  img { width: 18px; }
+  img { width: 18px; filter: brightness(0) opacity(.45); } // 2026-12-16: the icon is white; it was invisible on white boxes
 }
 .hh-text-btn { background: none; border: 0; padding: 0; font-size: 13px; font-weight: 600; color: var(--zt-dark); cursor: pointer; white-space: nowrap; }
 

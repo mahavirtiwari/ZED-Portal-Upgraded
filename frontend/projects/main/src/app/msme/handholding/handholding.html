@@ -25,18 +25,12 @@
         </button>
       </zed-page-head>
 
-      @if (!shownLevels().length) {
-        <div class="hh-box hh-empty">
-          <p class="mb-0" data-no-handholding>{{ "No handholding is available for your unit's certification level now." | t: 'msme.handholding.empty' }}</p>
-          <button type="button" class="hh-icon-btn" [attr.aria-label]="'About Handholding Support' | t: 'msme.handholding.infoAria'" (click)="info.set('My')"><img src="/Images/svgicons/infoIcon.svg" alt="" /></button>
-        </div>
-      } @else {
-        <div class="hh-levels">
-          @for (c of cards(); track c.code) {
-            <zed-hh-level-card [vm]="c" (pick)="openLevel(c.code)" (apply)="applyLevel(c)" (info)="info.set(c.code)" />
-          }
-        </div>
-      }
+      <!-- 2026-12-16: Silver, Gold and ZED-X always; a level not open by the rule is disabled with its reason. -->
+      <div class="hh-levels">
+        @for (c of cards(); track c.code) {
+          <zed-hh-level-card [vm]="c" (pick)="openLevel(c.code)" (apply)="applyLevel(c)" (info)="info.set(c.code)" />
+        }
+      </div>
 
       <div class="hh-grid">
         @if (selected(); as level) {
@@ -76,7 +70,7 @@
                             <button type="button" class="btn btn-primary" (click)="openAccept(m)">{{ 'Accept milestone {number}' | t: 'msme.handholding.milestones.acceptButton' : { number: m.number } }}</button>
                           }
                           @if (m.applied) {
-                            <a [class]="m.canAccept ? 'btn btn-outline-primary' : 'btn btn-primary'" [routerLink]="milestoneRoute(m)">{{ m.number === 1 ? ('View action plan' | t: 'msme.handholding.milestones.planButton') : ('View milestone' | t: 'msme.handholding.milestones.viewButton') }}</a>
+                            <a [class]="m.canAccept ? 'btn btn-outline-primary' : 'btn btn-primary'" [routerLink]="milestoneRoute(m)">{{ m.number === 1 ? ('View action plan' | t: 'msme.handholding.milestones.planButton') : m.accepted ? ('View report' | t: 'msme.handholding.milestones.reportButton') : ('View milestone' | t: 'msme.handholding.milestones.viewButton') }}</a>
                           } @else if (m.canApply) {
                             <button type="button" class="btn btn-primary ms-apply" (click)="apply(m)">{{ 'Apply' | t: 'msme.handholding.milestones.applyButton' }}</button>
                           }
@@ -94,9 +88,17 @@
                     <small class="ms-eyebrow">{{ 'Completion' | t: 'msme.handholding.completion.label' }}</small>
                     <span class="ms-state">{{ done ? ('Completed' | t: 'msme.handholding.completion.doneLabel') : ('Not started' | t: 'msme.handholding.completion.notStartedLabel') }}</span>
                   </div>
-                  <strong class="ms-title">{{ 'Handholding closed' | t: 'msme.handholding.completion.title' }}</strong>
-                  <div class="ms-desc">
-                    <zed-text key="msme.handholding.steps.3"><p>Handholding is complete when all the actions of the implementation plan are done.</p></zed-text>
+                  <div class="ms-main">
+                    <div class="ms-text">
+                      <strong class="ms-title">{{ 'Handholding closed' | t: 'msme.handholding.completion.title' }}</strong>
+                      <div class="ms-desc">
+                        <zed-text key="msme.handholding.steps.3"><p>Handholding is complete when all the actions of the implementation plan are done.</p></zed-text>
+                      </div>
+                    </div>
+                    <!-- 2026-12-16 (the user: a unit "want to access his old data also, his old report also"): the final report of a finished level. -->
+                    @if (done) {
+                      <div class="ms-act"><a class="btn btn-primary" data-final-report [routerLink]="'/msme/certification/' + level + 'Milestone3'">{{ 'View final report' | t: 'msme.handholding.completion.reportButton' }}</a></div>
+                    }
                   </div>
                 </div>
               </li>
@@ -109,7 +111,8 @@
           </section>
         }
 
-        @if (shownLevels().length) {
+        <!-- 2026-12-16: only beside an open level (not when the only card is the locked ZED-X). -->
+        @if (selected()) {
           <aside class="hh-rail">
             <section class="hh-box" aria-labelledby="hh-cost-title">
               <header class="hh-box-head">

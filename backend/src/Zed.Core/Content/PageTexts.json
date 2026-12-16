@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13097,
+  "count": 13104,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -13412,6 +13412,18 @@
       ]
     },
     {
+      "key": "msme.handholding.completion.reportButton",
+      "standard": "View final report",
+      "kind": "button",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
       "key": "msme.handholding.completion.title",
       "standard": "Handholding closed",
       "kind": "heading",
@@ -13634,18 +13646,6 @@
       ]
     },
     {
-      "key": "msme.handholding.empty",
-      "standard": "No handholding is available for your unit's certification level now.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "handholding",
-      "pageName": "Handholding",
-      "placeholders": [],
-      "files": [
-        "msme/handholding/handholding.html"
-      ]
-    },
-    {
       "key": "msme.handholding.error.backButton",
       "standard": "Back to dashboard",
       "kind": "button",
@@ -13734,6 +13734,18 @@
       ]
     },
     {
+      "key": "msme.handholding.levelCard.chip.locked",
+      "standard": "Locked",
+      "kind": "label",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding-level-card.ts"
+      ]
+    },
+    {
       "key": "msme.handholding.levelCard.chip.notStarted",
       "standard": "Not started",
       "kind": "label",
@@ -13769,6 +13781,70 @@
       ],
       "files": [
         "msme/handholding/handholding-level-card.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.bronze",
+      "standard": "Opens when your unit is ZED Bronze certified.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.busy",
+      "standard": "Opens when your {level} handholding is complete.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.certified",
+      "standard": "Not needed: your unit is already {level} certified.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.silver",
+      "standard": "Closed because Gold handholding has started.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.zedx",
+      "standard": "Opens when your unit is ZED Gold certified.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.ts"
       ]
     },
     {
@@ -13974,6 +14050,18 @@
     {
       "key": "msme.handholding.milestones.planButton",
       "standard": "View action plan",
+      "kind": "button",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.milestones.reportButton",
+      "standard": "View report",
       "kind": "button",
       "portal": "msme",
       "page": "handholding",

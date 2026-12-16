@@ -146,7 +146,9 @@ public sealed class HandholdingTests : IDisposable
     [InlineData("Gold", 0, 0, 0, "ZEDX")]
     [InlineData("ZEDX", 0, 0, 0, "")]                // no handholding after ZED-X
     [InlineData(null, 0, 0, 0, "")]                  // not certified
-    [InlineData("Gold", 2, 0, 0, "Silver,ZEDX")]     // Silver started before Gold came: it goes on
+    [InlineData("Gold", 2, 0, 0, "Silver")]          // Silver started before Gold came: it goes on; ZED-X waits for it (2026-12-16)
+    [InlineData("Silver", 1, 0, 0, "Silver")]        // the user's case: Silver handholding at milestone 1, Silver certified: Gold waits
+    [InlineData("Gold", 0, 1, 0, "Gold")]            // Gold handholding unfinished, Gold certified: ZED-X waits
     [InlineData("ZEDX", 0, 0, 1, "ZEDX")]            // ZED-X handholding started before ZED-X came: it goes on
     public void The_levels_follow_the_certified_level(string? certified, int silverStarted, int goldStarted, int zedxStarted, string open)
     {
