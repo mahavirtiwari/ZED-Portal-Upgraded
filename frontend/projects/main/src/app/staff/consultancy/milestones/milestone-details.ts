@@ -430,7 +430,9 @@ export class MilestoneDetailsPage {
       { label: t('staff.milestoneDetails.overview.samePanLabel', 'Same PAN units'), samePan: v(m1, 'ZedId') || d?.zedId || this.zedId(), key: 'same-pan' },
       {
         label: t('staff.milestoneDetails.overview.addressLabel', 'Unit Address'), value: v(m1, 'PlantAddress'), wide: true, key: 'address',
-        map: { coords: coords(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']), url: mapLink(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']) },
+        // 2026-12-16 (the user: "For the first one will be the certification map"): its map is named so.
+        map: { coords: coords(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']), url: mapLink(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']),
+               title: t('staff.milestoneDetails.location.certificationTitle', 'Certification location (unit)') },
       },
       // 2026-12-06 (the approved design): where each milestone's visit was punched, on the overview's location card (the
       // separate Locations card is gone).

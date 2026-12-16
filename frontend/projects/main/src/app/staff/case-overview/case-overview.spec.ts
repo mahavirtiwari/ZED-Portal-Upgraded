@@ -167,7 +167,7 @@ describe('Case overview (2026-12-02, approved redesign of every case details pag
       const loc = el.querySelector('[data-card="location"]')!;
       expect(loc.querySelector('iframe.zc-map-frame')!.getAttribute('src')).toBe('https://maps.google.com/maps?q=26.44,80.32&z=16&output=embed');
       expect(loc.querySelector('.zc-geo strong')!.textContent!.trim()).toBe('26.44, 80.32');
-      expect(loc.querySelector<HTMLAnchorElement>('.zc-card-head a.zc-map-link')!.getAttribute('href')).toBe('https://www.google.com/maps?q=26.44,80.32');
+      expect(loc.querySelector<HTMLAnchorElement>('[data-map-point] a.zc-map-open')!.getAttribute('href')).toBe('https://www.google.com/maps?q=26.44,80.32');
     });
 
     it('lists the stages on the timeline: done, current and later, with their dates or "Not yet"', () => {

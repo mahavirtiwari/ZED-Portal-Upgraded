@@ -485,7 +485,7 @@ describe('DaDetailsPage', () => {
     expect(value('address')).toContain('Plot 4, Industrial Area');
     expect(cards[2].querySelector('.zc-geo strong')!.textContent!.trim()).toBe('28.6, 77.2');
     expect(cards[2].querySelector('iframe.zc-map-frame')).not.toBeNull();
-    const map = cards[2].querySelector<HTMLAnchorElement>('a.zc-map-link')!;
+    const map = cards[2].querySelector<HTMLAnchorElement>('a.zc-map-open')!;
     expect(map.getAttribute('href')).toBe('https://www.google.com/maps?q=28.6,77.2');
     expect(map.getAttribute('target')).toBe('_blank');
     // The stages as the timeline beside them.

@@ -41,7 +41,7 @@ export interface CaseCell {
   /** A login ID (agency, assessor, consultant): the value opens the people / organisation linkage panel (Master Admin). */
   personId?: string | null;
   /** Coordinates and their map under the value. */
-  map?: { coords: string; url: string } | null;
+  map?: { coords: string; url: string; title?: string | null } | null;
   /** A button under the value (the meeting link). */
   link?: { label: string; url: string } | null;
   /** data-cell, for tests. */
@@ -323,7 +323,7 @@ export function hoursText(minutes: number): string {
 export function mapPoints(cards: CaseCard[]): MapPoint[] {
   return cards.flatMap((c) => c.cells).flatMap((c) => {
     const p = pointOf(c.map?.url);
-    return p && c.map ? [{ label: c.label, ...p, coords: c.map.coords || `${p.lat}, ${p.lng}`, url: c.map.url }] : [];
+    return p && c.map ? [{ label: c.map.title || c.label, ...p, coords: c.map.coords || `${p.lat}, ${p.lng}`, url: c.map.url }] : [];
   });
 }
 
@@ -336,6 +336,17 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
   selector: 'zed-case-summary',
   imports: [SamePanCount, TextPipe, PersonLink],
   host: { class: 'zc-summary' },
+  // 2026-12-16 (the user: separate maps for separate milestones): a map per point, two to a row, the unit's first. Here, not in
+  // the global _case-overview.scss, to keep the portals' start-up bundle under its 1 MB budget.
+  styles: `
+    .zc-maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 14px; }
+    .zc-maps-one { grid-template-columns: minmax(0, 1fr); }
+    .zc-mapcell { min-width: 0; border: 1px solid #dde7e8; border-radius: 10px; overflow: hidden; background: #fff; }
+    .zc-mapcell-head { min-height: 46px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 10px 14px; border-bottom: 1px solid #e6eded; }
+    .zc-mapcell-title { font-size: 14px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
+    .zc-mapcell .zc-geo { border-top: 1px solid #e6eded; }
+    @media (max-width: 767.98px) { .zc-maps { grid-template-columns: minmax(0, 1fr); padding: 10px; } }
+  `,
   template: `
     <div class="zc-ov" [class.zc-ov-one]="!steps().length">
       <div class="zc-ov-main">
@@ -397,19 +408,22 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
             <div class="zc-card-head" data-tone="amber">
               <span class="zc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg></span>
               <h3 class="zc-card-title">{{ 'Location' | t: 'staff.caseOverview.location.title' }}</h3>
-              @if (apart(); as ap) { <span class="zc-res info" data-apart>{{ '{distance} apart' | t: 'staff.caseOverview.location.apart' : { distance: ap } }}</span> }
-              <a class="zc-map-link" [href]="points()[0].url" target="_blank" rel="noopener">{{ 'Open in Google Maps' | t: 'staff.caseOverview.location.open' }}</a>
             </div>
-            @if (frame(); as fr) {
-              <!-- 2026-12-11 (the user: "include Lat long in maps"): the point's latitude and longitude on the map. -->
-              <div class="zc-map-wrap">
-                <iframe class="zc-map-frame" [src]="fr" [title]="'Map of the unit' | t: 'staff.caseOverview.location.frameTitle'" loading="lazy" referrerpolicy="no-referrer"></iframe>
-                <div class="zc-ll" data-latlng><b>{{ 'Latitude, longitude' | t: 'staff.caseOverview.location.latLngLabel' }}</b><span>{{ points()[0].lat }}, {{ points()[0].lng }}</span></div>
-              </div>
-            }
-            <div class="zc-geo">
+            <!-- 2026-12-16 (the user: "Please show separate maps for separate milestones. For the first one will be the certification
+                 map"): one map per point, the unit's (ZED certification) location first, each later one with its distance from it. -->
+            <div class="zc-maps" [class.zc-maps-one]="points().length === 1">
               @for (p of points(); track $index) {
-                <div><span>{{ p.label }}</span><strong>{{ p.coords }}</strong>@if (!$first) { <a class="zc-map-link" [href]="p.url" target="_blank" rel="noopener">{{ 'Open map' | t: 'staff.caseOverview.openMap' }}</a> }</div>
+                <div class="zc-mapcell" data-map-point>
+                  <div class="zc-mapcell-head">
+                    <span class="zc-mapcell-title">{{ p.label }}</span>
+                    @if (fromFirst()[$index]; as d) { <span class="zc-res info" data-from-unit>{{ '{distance} from the unit location' | t: 'staff.caseOverview.location.fromUnit' : { distance: d } }}</span> }
+                  </div>
+                  <div class="zc-map-wrap">
+                    <iframe class="zc-map-frame" [src]="frames()[$index]" [title]="p.label" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                    <a class="zc-map-open" [href]="p.url" target="_blank" rel="noopener">{{ 'Open in Google Maps' | t: 'staff.caseOverview.location.open' }}</a>
+                  </div>
+                  <div class="zc-geo"><div><span>{{ 'Latitude, longitude' | t: 'staff.caseOverview.location.latLngLabel' }}</span><strong>{{ p.coords }}</strong></div></div>
+                </div>
               }
             </div>
           </section>
@@ -448,14 +462,12 @@ export class CaseSummary {
   /** 2026-12-11: the cards carry their own maps (no separate Location card). */
   protected readonly ownMaps = computed(() => this.cards().some((c) => c.place !== undefined || c.noPlace));
   protected readonly points = computed(() => mapPoints(this.cards()));
-  protected readonly apart = computed(() => {
-    const [a, b] = this.points();
-    return a && b ? distanceText(distanceM(a, b)) : '';
-  });
-  /** The embedded map of the first point (numbers only in the address). */
-  protected readonly frame = computed<SafeResourceUrl | null>(() => {
-    const p = this.points()[0];
-    return p ? this.embed(p.lat, p.lng) : null;
+  /** 2026-12-16: each point's own embedded map. */
+  protected readonly frames = computed<SafeResourceUrl[]>(() => this.points().map((p) => this.embed(p.lat, p.lng)));
+  /** 2026-12-16: how far each later point is from the first (the unit's location); '' for the first. */
+  protected readonly fromFirst = computed(() => {
+    const [first] = this.points();
+    return this.points().map((p, i) => (i && first ? distanceText(distanceM(first, p)) : ''));
   });
   /** The embedded Google map of a point (numbers only in the address). */
   private embed(lat: number, lng: number): SafeResourceUrl {

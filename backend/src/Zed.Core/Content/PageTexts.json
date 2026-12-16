@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13188,
+  "count": 13186,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -44020,32 +44020,6 @@
       ]
     },
     {
-      "key": "staff.caseOverview.location.apart",
-      "standard": "{distance} apart",
-      "kind": "text",
-      "portal": "staff",
-      "page": "caseOverview",
-      "pageName": "Case overview",
-      "placeholders": [
-        "distance"
-      ],
-      "files": [
-        "staff/case-overview/case-overview.ts"
-      ]
-    },
-    {
-      "key": "staff.caseOverview.location.frameTitle",
-      "standard": "Map of the unit",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "caseOverview",
-      "pageName": "Case overview",
-      "placeholders": [],
-      "files": [
-        "staff/case-overview/case-overview.ts"
-      ]
-    },
-    {
       "key": "staff.caseOverview.location.fromUnit",
       "standard": "{distance} from the unit location",
       "kind": "text",
@@ -44109,18 +44083,6 @@
         "staff/consultancy/milestones/milestone-details.ts",
         "staff/site-review/sa-details.ts",
         "staff/site-review/sa-surveillance.ts"
-      ]
-    },
-    {
-      "key": "staff.caseOverview.openMap",
-      "standard": "Open map",
-      "kind": "button",
-      "portal": "staff",
-      "page": "caseOverview",
-      "pageName": "Case overview",
-      "placeholders": [],
-      "files": [
-        "staff/case-overview/case-overview.ts"
       ]
     },
     {
@@ -45240,18 +45202,6 @@
       ]
     },
     {
-      "key": "staff.coAllotment.dialog.co.empty",
-      "standard": "No other consultants.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "coAllotment",
-      "pageName": "Co allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/co-allotment.ts"
-      ]
-    },
-    {
       "key": "staff.coAllotment.dialog.co.label",
       "standard": "Co-consultant(s)",
       "kind": "label",
@@ -45276,9 +45226,9 @@
       ]
     },
     {
-      "key": "staff.coAllotment.dialog.experts.empty",
-      "standard": "No technical experts.",
-      "kind": "note",
+      "key": "staff.coAllotment.dialog.dates.hint",
+      "standard": "Dates of the visit to the unit.",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "coAllotment",
       "pageName": "Co allotment",
@@ -45362,9 +45312,21 @@
       ]
     },
     {
-      "key": "staff.coAllotment.dialog.selectLabel",
-      "standard": "--Select--",
-      "kind": "label",
+      "key": "staff.coAllotment.dialog.search.placeholder",
+      "standard": "Type a name or ID to search",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.coAllotment.dialog.team.hint",
+      "standard": "The lead consultant is required; add co-consultants and technical experts as needed.",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "coAllotment",
       "pageName": "Co allotment",
@@ -96847,6 +96809,18 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.location.certificationTitle",
+      "standard": "Certification location (unit)",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {

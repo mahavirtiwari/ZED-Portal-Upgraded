@@ -523,8 +523,11 @@ describe('MilestoneDetailsPage', () => {
     expect(m2.textContent).toContain('June 1, 2025');
     expect(m2.textContent).not.toContain('Co-consultant');
     const loc = el.querySelector('[data-card="location"]')!;
-    expect([...loc.querySelectorAll('.zc-geo span')].map((x) => x.textContent!.trim())).toEqual(['Unit Address', 'Location-Milestone 1']);
-    expect(loc.querySelector('[data-apart]')!.textContent).toContain('km apart');
+    // 2026-12-16: a map per point, the unit's (certification) location first, the milestone's with its distance from it.
+    expect([...loc.querySelectorAll('.zc-mapcell-title')].map((x) => x.textContent!.trim())).toEqual(['Certification location (unit)', 'Location-Milestone 1']);
+    expect(loc.querySelectorAll('iframe.zc-map-frame').length).toBe(2);
+    expect(loc.querySelectorAll('[data-from-unit]').length).toBe(1);
+    expect(loc.querySelector('[data-from-unit]')!.textContent).toContain('km from the unit location');
     const maps = Array.from(loc.querySelectorAll<HTMLAnchorElement>('a[target=_blank]')).map((a) => a.getAttribute('href'));
     expect(maps).toEqual(['https://www.google.com/maps?q=28.5,77.1', 'https://www.google.com/maps?q=28.6,77.2']);
   });
@@ -562,7 +565,7 @@ describe('MilestoneDetailsPage', () => {
     expect(cell('m1-completed')).toBe('November 15, 2026');
     expect(cell('m2-lead')).toBe('ZEDCC0016 Lead Two');
     expect(cell('m2-completed')).toBe('Not yet');
-    expect(el.querySelector('[data-card="location"] a.zc-map-link')!.getAttribute('href')).toBe('https://www.google.com/maps?q=28.5,77.1');
+    expect(el.querySelector('[data-card="location"] a.zc-map-open')!.getAttribute('href')).toBe('https://www.google.com/maps?q=28.5,77.1');
   });
 
   it('keeps a milestone the lead consultant submitted as the current one until its consultant organisation completes it (2026-12-06)', async () => {

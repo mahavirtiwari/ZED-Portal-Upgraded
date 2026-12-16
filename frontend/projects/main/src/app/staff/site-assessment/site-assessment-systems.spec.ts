@@ -115,7 +115,8 @@ describe('SaAllotmentPage (consultancy)', () => {
     await settle(fixture);
     expect(el.querySelector('#HapFromDate')).toBeNull();
     expect([...el.querySelectorAll('.modal .stage')].map((d) => d.textContent!.trim())).toEqual(['Milestone 1', 'Consultancy Team']);
-    choose(el, '#LeadConsultant', 'CC1');
+    // 2026-12-16: the lead is picked in the searchable drop-down.
+    (el.querySelector('#lead-CC1') as HTMLInputElement).click();
     await settle(fixture);
     // The lead is not offered as a co-consultant.
     expect(el.querySelector('#co-CC1')).toBeNull();
@@ -160,7 +161,8 @@ describe('SaAllotmentPage (consultancy)', () => {
   it('requires the dates before sending', async () => {
     button(el, 'Accept')!.click();
     await settle(fixture);
-    choose(el, '#LeadConsultant', 'CC1');
+    // 2026-12-16: the lead is picked in the searchable drop-down.
+    (el.querySelector('#lead-CC1') as HTMLInputElement).click();
     await settle(fixture);
     (el.querySelector('.submit') as HTMLButtonElement).click();
     await settle(fixture);

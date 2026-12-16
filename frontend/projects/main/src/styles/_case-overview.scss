@@ -287,7 +287,6 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .zc-kv td + th { border-left: 0; }
   .zc-kv .zc-kv-empty { display: none; }
 }
-.zc-loc .zc-card-head .zc-map-link { margin-left: auto; font-size: 13px; }
 .zc-map-frame { display: block; width: 100%; height: 220px; border: 0; background: #e8efe9; }
 // 2026-12-11 (the user: "include Lat long in maps", DA and SA maps apart): the point's latitude and longitude on its map, the
 // stage's own map under its facts with the distance from the unit location, the stage's result in the card head.

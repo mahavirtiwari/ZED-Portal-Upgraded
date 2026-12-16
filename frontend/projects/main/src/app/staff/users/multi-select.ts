@@ -25,15 +25,17 @@ export interface MultiSelectOption {
   template: `
     @switch (variant()) {
       @case ('chips') {
-        <div class="msc" [class.open]="open()" [class.disabled]="disabled()" (focusout)="left($event)">
+        <div class="msc" [class.open]="open()" [class.inline]="inline()" [class.disabled]="disabled()" (focusout)="left($event)">
           <div class="msc-top">
             @if (heading()) { <label class="msc-label" [attr.for]="inputId()">{{ heading() }}@if (required()) {<span class="req">*</span>}</label> }
-            <span class="msc-meta" aria-live="polite">{{ countText() }}
-              @if (!disabled()) {
-                · <button type="button" class="msc-link" (click)="selectAll()" [disabled]="allShownSelected()">{{ 'Select all' | t: 'common.multiSelect.selectAllButton' }}</button>
-                · <button type="button" class="msc-link" (click)="clear()" [disabled]="value().length === 0">{{ 'Clear' | t: 'common.multiSelect.clearButton' }}</button>
-              }
-            </span>
+            @if (!single()) {
+              <span class="msc-meta" aria-live="polite">{{ countText() }}
+                @if (!disabled()) {
+                  · <button type="button" class="msc-link" (click)="selectAll()" [disabled]="allShownSelected()">{{ 'Select all' | t: 'common.multiSelect.selectAllButton' }}</button>
+                  · <button type="button" class="msc-link" (click)="clear()" [disabled]="value().length === 0">{{ 'Clear' | t: 'common.multiSelect.clearButton' }}</button>
+                }
+              </span>
+            }
           </div>
           <div class="msc-box" (click)="focusInput()">
             @for (v of value(); track v) {
@@ -48,7 +50,9 @@ export interface MultiSelectOption {
             }
           </div>
           @if (!disabled()) {
-            <ul class="options msc-list" [class.wide]="wide()" role="group" [attr.aria-label]="shownLabel()">
+            <!-- 2026-12-16 (Allot unit, several co-consultants): a click in the list keeps the focus in the search box, so the list
+                 stays open for the next tick instead of closing after each one. -->
+            <ul class="options msc-list" [class.wide]="wide()" role="group" [attr.aria-label]="shownLabel()" (mousedown)="$event.preventDefault()">
               <ng-container *ngTemplateOutlet="ticks" />
             </ul>
           }
@@ -114,7 +118,7 @@ export interface MultiSelectOption {
       @for (o of filtered(); track o.value) {
         <li>
           <label class="option" [class.on]="value().includes(o.value)">
-            <input type="checkbox" [checked]="value().includes(o.value)" (change)="toggle(o.value)" />
+            <input [type]="single() ? 'radio' : 'checkbox'" [attr.id]="optionIdPrefix() ? optionIdPrefix() + o.value : null" [checked]="value().includes(o.value)" (change)="toggle(o.value)" />
             <span>{{ o.label }}</span>
           </label>
         </li>
@@ -181,6 +185,8 @@ export interface MultiSelectOption {
     .msc-list, .msd-panel { display: none; position: absolute; left: 0; right: 0; z-index: 30; margin-top: 4px; padding: 8px; max-height: 240px; background: #fff;
       border: 1px solid #dde7e8; border-radius: 12px; box-shadow: 0 10px 28px rgba(16, 61, 64, .18); }
     .msc.open .msc-list { display: grid; }
+    /* 2026-12-16: 'inline' (inside a pop-up whose body scrolls): the list opens in the flow and pushes the fields below down. */
+    .msc.inline .msc-list { position: static; box-shadow: 0 4px 12px rgba(16, 61, 64, .1); }
     .msd-btn { width: 100%; height: 40px; text-align: left; font-size: 13px; font-weight: 500; color: var(--zt-ink); border: 1.2px solid #b9cdcf; border-radius: 9px; background-color: #fff; }
     .msd.open .msd-panel { display: block; max-height: none; }
     .msd-panel .ms-actions { gap: 10px; font-size: 12px; font-weight: 600; }
@@ -207,6 +213,12 @@ export class MultiSelect {
   readonly allText = input('');
   /** 'dropdown': the button's text when nothing is chosen (2026-12-04, ESG checklist: "All levels"); empty: "None selected". */
   readonly noneText = input('');
+  /** 2026-12-16 (Allot unit, the lead consultant): one choice only; picking an option replaces the choice and closes the list. */
+  readonly single = input(false);
+  /** 2026-12-16: the options' ids ('co-' + value), for labels and tests. */
+  readonly optionIdPrefix = input<string | null>(null);
+  /** 2026-12-16: 'chips' list in the flow rather than floating (a pop-up's scrolling body would cut a floating one off). */
+  readonly inline = input(false);
 
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly open = signal(false);
@@ -242,6 +254,12 @@ export class MultiSelect {
 
   protected toggle(v: string): void {
     const current = this.value();
+    if (this.single()) {
+      this.value.set([v]);
+      this.filter.set('');
+      this.open.set(false);
+      return;
+    }
     this.value.set(current.includes(v) ? current.filter((x) => x !== v) : [...current, v]);
   }
 
@@ -262,7 +280,11 @@ export class MultiSelect {
   /** The focus left the field and its list: the list closes. */
   protected left(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
-    if (!next || !(this.host.nativeElement as HTMLElement).contains(next)) this.open.set(false);
+    if (!next || !(this.host.nativeElement as HTMLElement).contains(next)) {
+      this.open.set(false);
+      // 2026-12-16: the search typed but not used goes with the list.
+      this.filter.set('');
+    }
   }
 
   @HostListener('document:keydown.escape')

@@ -19,6 +19,10 @@ import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
 import { SamePanCount } from '../msme-profile/same-pan';
+import { MultiSelect, MultiSelectOption } from '../users/multi-select';
+
+/** 2026-12-16: a consultant or expert as a searchable drop-down's option, "Name (ID)". */
+const personOption = (a: Assessor): MultiSelectOption => ({ value: a.userId, label: `${a.userName} (${a.userId})` });
 
 interface CoForm {
   unit: Row;
@@ -44,7 +48,7 @@ interface CoForm {
  */
 @Component({
   selector: 'zed-staff-co-allotment',
-  imports: [PersonLink, SamePanCount, FormsModule, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, RouterLink, TextPipe],
+  imports: [PersonLink, SamePanCount, MultiSelect, FormsModule, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, RouterLink, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="'Allot Consultancy' | t: 'staff.coAllotment.title'"
@@ -139,54 +143,55 @@ interface CoForm {
               </div>
               <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.coAllotment.dialog.closeAria'" (click)="close()"></button>
             </div>
-            <div class="modal-body">
-              <div class="row mb-3">
-                <!-- 2026-12-01 (the user: "Keep only one allocation with date range. You can write Milestone 1"): one date range,
-                     named by the milestone; milestone 1 keeps it as both its BDS and HAP dates. -->
-                <div class="col-sm-4"><div class="stage">{{ 'Milestone {number}' | t: 'staff.coAllotment.dialog.milestoneDates.label' : { number: f.milestone } }}</div></div>
-                <div class="col-sm-4">
-                  <label class="form-label" for="BdsFromDate">{{ 'From' | t: 'staff.coAllotment.dialog.from.label' }}<span class="req">*</span></label>
-                  <input type="date" id="BdsFromDate" name="BdsFromDate" class="form-control" [min]="minDate" [(ngModel)]="f.bdsFromDate" />
+            <!-- 2026-12-16 (the user: improve the design of the section): two numbered blocks, the visit dates and the team, the
+                 co-consultants and technical experts as tick tiles with their IDs. -->
+            <div class="modal-body co-body">
+              <section class="co-sec">
+                <div class="co-sec-head">
+                  <span class="co-num" aria-hidden="true">1</span>
+                  <div>
+                    <!-- 2026-12-01 (the user: "Keep only one allocation with date range. You can write Milestone 1"): one date range,
+                         named by the milestone; milestone 1 keeps it as both its BDS and HAP dates. -->
+                    <div class="stage">{{ 'Milestone {number}' | t: 'staff.coAllotment.dialog.milestoneDates.label' : { number: f.milestone } }}</div>
+                    <small class="co-hint">{{ 'Dates of the visit to the unit.' | t: 'staff.coAllotment.dialog.dates.hint' }}</small>
+                  </div>
                 </div>
-                <div class="col-sm-4">
-                  <label class="form-label" for="BdsToDate">{{ 'To' | t: 'staff.coAllotment.dialog.to.label' }}<span class="req">*</span></label>
-                  <input type="date" id="BdsToDate" name="BdsToDate" class="form-control" [min]="f.bdsFromDate || minDate" [(ngModel)]="f.bdsToDate" />
+                <div class="co-grid">
+                  <div>
+                    <label class="form-label" for="BdsFromDate">{{ 'From' | t: 'staff.coAllotment.dialog.from.label' }}<span class="req">*</span></label>
+                    <input type="date" id="BdsFromDate" name="BdsFromDate" class="form-control" [min]="minDate" [(ngModel)]="f.bdsFromDate" />
+                  </div>
+                  <div>
+                    <label class="form-label" for="BdsToDate">{{ 'To' | t: 'staff.coAllotment.dialog.to.label' }}<span class="req">*</span></label>
+                    <input type="date" id="BdsToDate" name="BdsToDate" class="form-control" [min]="f.bdsFromDate || minDate" [(ngModel)]="f.bdsToDate" />
+                  </div>
                 </div>
-              </div>
-              <div class="row">
-                <div class="col-sm-4"><div class="stage">{{ 'Consultancy Team' | t: 'staff.coAllotment.dialog.team.label' }}</div></div>
-                <div class="col-sm-8">
-                  <label class="form-label" for="LeadConsultant">{{ 'Lead Consultant' | t: 'staff.coAllotment.dialog.lead.label' }}<span class="req">*</span></label>
-                  <select id="LeadConsultant" name="LeadConsultant" class="form-select mb-3" [(ngModel)]="f.leadConsultantId" (ngModelChange)="leadChanged(f)">
-                    <option value="">{{ '--Select--' | t: 'staff.coAllotment.dialog.selectLabel' }}</option>
-                    @for (a of consultants(); track a.userId) {
-                      <option [value]="a.userId">{{ a.userName }}</option>
-                    }
-                  </select>
-                  <fieldset class="mb-3">
-                    <legend class="form-label fs-6 mb-1">{{ 'Co-consultant(s)' | t: 'staff.coAllotment.dialog.co.label' }}</legend>
-                    @for (a of coCandidates(f.leadConsultantId); track a.userId) {
-                      <div class="form-check">
-                        <input type="checkbox" class="form-check-input co" [id]="'co-' + a.userId" [checked]="f.coConsultantIds.includes(a.userId)" (change)="toggle(f.coConsultantIds, a.userId)" />
-                        <label class="form-check-label" [for]="'co-' + a.userId">{{ a.userName }} ({{ a.userId }})</label>
-                      </div>
-                    } @empty {
-                      <small class="text-muted">{{ 'No other consultants.' | t: 'staff.coAllotment.dialog.co.empty' }}</small>
-                    }
-                  </fieldset>
-                  <fieldset>
-                    <legend class="form-label fs-6 mb-1">{{ 'Technical Expert(s)' | t: 'staff.coAllotment.dialog.experts.label' }}</legend>
-                    @for (a of experts(); track a.userId) {
-                      <div class="form-check">
-                        <input type="checkbox" class="form-check-input expert" [id]="'te-' + a.userId" [checked]="f.technicalExpertIds.includes(a.userId)" (change)="toggle(f.technicalExpertIds, a.userId)" />
-                        <label class="form-check-label" [for]="'te-' + a.userId">{{ a.userName }} ({{ a.userId }})</label>
-                      </div>
-                    } @empty {
-                      <small class="text-muted">{{ 'No technical experts.' | t: 'staff.coAllotment.dialog.experts.empty' }}</small>
-                    }
-                  </fieldset>
+              </section>
+              <section class="co-sec">
+                <div class="co-sec-head">
+                  <span class="co-num" aria-hidden="true">2</span>
+                  <div>
+                    <div class="stage">{{ 'Consultancy Team' | t: 'staff.coAllotment.dialog.team.label' }}</div>
+                    <small class="co-hint">{{ 'The lead consultant is required; add co-consultants and technical experts as needed.' | t: 'staff.coAllotment.dialog.team.hint' }}</small>
+                  </div>
                 </div>
-              </div>
+                <!-- 2026-12-16 (the user: an organisation may have more than 100 consultants and technical experts): each field is a
+                     drop-down with search; the lead one choice, the co-consultants and technical experts several. -->
+                <div class="co-fields">
+                  <zed-multi-select variant="chips" [inline]="true" inputId="LeadConsultant" optionIdPrefix="lead-" [single]="true" [required]="true"
+                                    [heading]="'Lead Consultant' | t: 'staff.coAllotment.dialog.lead.label'" [options]="leadOptions()"
+                                    [placeholder]="'Type a name or ID to search' | t: 'staff.coAllotment.dialog.search.placeholder'"
+                                    [value]="f.leadConsultantId ? [f.leadConsultantId] : []" (valueChange)="f.leadConsultantId = $event[0] ?? ''; leadChanged(f)" />
+                  <zed-multi-select variant="chips" [inline]="true" inputId="CoConsultants" optionIdPrefix="co-"
+                                    [heading]="'Co-consultant(s)' | t: 'staff.coAllotment.dialog.co.label'" [options]="coOptions(f.leadConsultantId)"
+                                    [placeholder]="'Type a name or ID to search' | t: 'staff.coAllotment.dialog.search.placeholder'"
+                                    [value]="f.coConsultantIds" (valueChange)="f.coConsultantIds = $event" />
+                  <zed-multi-select variant="chips" [inline]="true" inputId="TechnicalExperts" optionIdPrefix="te-"
+                                    [heading]="'Technical Expert(s)' | t: 'staff.coAllotment.dialog.experts.label'" [options]="expertOptions()"
+                                    [placeholder]="'Type a name or ID to search' | t: 'staff.coAllotment.dialog.search.placeholder'"
+                                    [value]="f.technicalExpertIds" (valueChange)="f.technicalExpertIds = $event" />
+                </div>
+              </section>
               @if (formError()) {
                 <div class="alert alert-danger mt-2 mb-0" role="alert">{{ formError() }}</div>
               }
@@ -233,7 +238,16 @@ interface CoForm {
     .co-pop { border: 0; border-radius: 12px; }
     .co-pop-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--zt-ink, #173f44); }
     .co-pop-sub { margin: 2px 0 0; font-size: 13px; color: #5f6f70; }
-    .stage { background: var(--zt-tint-2); color: var(--zt-ink); font-weight: 600; border-radius: 8px; padding: 8px 10px; }
+    /* 2026-12-16: the pop-up's two numbered blocks (dates, team) and the team as tick tiles. */
+    .co-body { display: flex; flex-direction: column; gap: 14px; background: var(--zt-pale); }
+    .co-sec { background: #fff; border: 1px solid #dde7e8; border-radius: 12px; padding: 14px 16px 16px; }
+    .co-sec-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+    .co-num { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: var(--zt-dark); }
+    .stage { font-size: 15px; font-weight: 700; line-height: 26px; color: var(--zt-ink); }
+    .co-hint { display: block; font-size: 12px; color: #6f8487; line-height: 1.35; }
+    .co-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    .co-fields { display: flex; flex-direction: column; gap: 14px; }
+    @media (max-width: 575.98px) { .co-grid { grid-template-columns: minmax(0, 1fr); } }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
   `,
 })
@@ -308,6 +322,10 @@ export class CoAllotmentPage {
   protected readonly rejectFor = signal<Row | null>(null);
   protected readonly minDate = todayIso();
   protected readonly coCandidates = (leadId: string) => this.consultants().filter((a) => a.userId !== leadId);
+  /** 2026-12-16: the searchable drop-downs' options, "Name (ID)". */
+  protected readonly leadOptions = computed(() => this.consultants().map(personOption));
+  protected readonly coOptions = (leadId: string) => this.coCandidates(leadId).map(personOption);
+  protected readonly expertOptions = computed(() => this.experts().map(personOption));
 
   constructor() {
     void this.load();
@@ -400,12 +418,6 @@ export class CoAllotmentPage {
 
   protected leadChanged(f: CoForm): void {
     f.coConsultantIds = f.coConsultantIds.filter((id) => id !== f.leadConsultantId);
-  }
-
-  protected toggle(list: string[], id: string): void {
-    const i = list.indexOf(id);
-    if (i >= 0) list.splice(i, 1);
-    else list.push(id);
   }
 
   protected async allot(f: CoForm): Promise<void> {
