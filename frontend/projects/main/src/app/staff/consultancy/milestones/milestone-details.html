@@ -374,11 +374,11 @@
                         } @else {
                           @let cps = optionsOf(r);
                           @let m1Photos = photosOf(r, 1);
-                          <!-- Milestone 1 : Basic Diagnostic Study -->
+                          <!-- Milestone 1 : Baseline Diagnostic Study -->
                           <section class="cpk-stage mp-panel mp-diag mp-m1" data-ms-panel="diagnostic">
                             <div class="cpk-st-h">
                               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></svg>
-                              <span>{{ 'Milestone 1 · Basic diagnostic study' | t: 'staff.milestoneDetails.parameters.panel.diagnostic' }}</span>
+                              <span>{{ 'Milestone 1 · Baseline diagnostic study' | t: 'staff.milestoneDetails.parameters.panel.diagnostic' }}</span>
                               @if (t(r, 'BaselineDate')) { <small>{{ 'Submitted {date}' | t: 'staff.milestoneDetails.parameters.panel.submitted' : { date: t(r, 'BaselineDate') } }}</small> }
                             </div>
                             <div class="cpk-blk mp-cps">

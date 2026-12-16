@@ -117,7 +117,9 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
     /// <summary>2026-12-01: the Basic Information questions as Admin → App Forms words them (null in tests: the standard wording).</summary>
     private AppForms? _forms => appForms;
 
-    private static readonly string[] MilestoneNames = ["BDSR / HAP", "Progress review 1", "Progress review 2"];
+    /// <summary>2026-12-16: the milestones' one name for every level, as the applicant pages (handholdingMilestoneName).</summary>
+    private static readonly string[] MilestoneNames =
+        ["Baseline Diagnostic Study and Handholding Action Plan", "Implementation & Progress Review 1", "Implementation & Progress Review 2"];
 
     // ------------------------------------------------------------------ assessment and surveillance
 

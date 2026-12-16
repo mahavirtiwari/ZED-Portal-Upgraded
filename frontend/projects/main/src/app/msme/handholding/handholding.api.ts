@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { t } from '../../content/page-text';
 
 export type Row = Record<string, string | number | boolean | null>;
 
@@ -33,16 +34,22 @@ export interface HandholdingSummary {
   levels: LevelState[];
 }
 
-/** Milestone titles of the old page (Silver and Gold name them differently; ZED-X takes Gold's). */
-export const MILESTONE_TITLES: Record<HandholdingLevel, readonly string[]> = {
-  Silver: [
-    'Milestone 1: Baseline Diagnostic Study and Handholding Action Plan',
-    'Milestone 2: Implementation & Progress Review 1',
-    'Milestone 3: Implementation & Progress Review 2',
-  ],
-  Gold: ['Milestone 1: BASIC DIAGNOSTIC STUDY AND HANDHOLDING', 'Milestone 2: PROGRESS REVIEW 1', 'Milestone 3: PROGRESS REVIEW 2'],
-  ZEDX: ['Milestone 1: BASIC DIAGNOSTIC STUDY AND HANDHOLDING', 'Milestone 2: PROGRESS REVIEW 1', 'Milestone 3: PROGRESS REVIEW 2'],
-};
+/** The handholding milestones, numbered 1 to 3. */
+export const MILESTONE_NUMBERS: readonly number[] = [1, 2, 3];
+
+/**
+ * 2026-12-16 (the user: "Silver and Gold flows are not aligned"): one name per milestone for every level (Silver, Gold and
+ * ZED-X), used by the handholding page, the payment page, the payment result and the milestone report. Before, Gold had its
+ * own names ("Basic diagnostic study and handholding", "Progress review 1") and the payment and report pages a third set.
+ */
+export function handholdingMilestoneName(milestone: number | null | undefined): string | null {
+  switch (milestone) {
+    case 1: return t('msme.handholding.milestones.name1', 'Baseline Diagnostic Study and Handholding Action Plan');
+    case 2: return t('msme.handholding.milestones.name2', 'Implementation & Progress Review 1');
+    case 3: return t('msme.handholding.milestones.name3', 'Implementation & Progress Review 2');
+    default: return null;
+  }
+}
 
 export function handholdingLevel(value: string | null | undefined): HandholdingLevel | null {
   return HANDHOLDING_LEVELS.find((l) => l.toLowerCase() === (value ?? '').trim().toLowerCase()) ?? null;

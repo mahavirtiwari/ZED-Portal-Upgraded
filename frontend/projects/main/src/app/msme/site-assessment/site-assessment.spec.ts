@@ -276,7 +276,7 @@ describe('SiteAssessmentPage', () => {
     expect(el.querySelector('.zp-nav-item .zp-nav-meta')!.textContent!.trim()).toBe('0 of 1 requirements');
     expect(el.querySelector('.zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters · 0 of 1 complete');
     expect(el.querySelector('.zp-req .zp-req-status')!.textContent!.trim()).toBe('Partial');
-    expect(text()).toContain('Milestone 1 : Basic Diagnostic Study');
+    expect(text()).toContain('Milestone 1 : Baseline Diagnostic Study');
     expect(text()).toContain('Conformance Partially');
     expect(text()).toContain('GAPS IDENTIFIED Gap one');
     expect(text()).toContain('PLANNED ACTIVITIES Plan one');
@@ -284,10 +284,10 @@ describe('SiteAssessmentPage', () => {
     expect(text()).toContain('SUGGESTED TENCHNOLOGY INTERVENTION ERP');
     expect(text()).toContain('RATIONALE FOR TENCHNOLOGY INTERVENTION Needs ERP');
     expect(text()).toContain('Generated at May 02, 2024 10:00 AM');
-    expect(text()).toContain('Milestone 2 : Progress Review 1');
+    expect(text()).toContain('Milestone 2 : Implementation & Progress Review 1');
     expect(text()).toContain('Is Proposed Activity Completed Yes');
     expect(text()).toContain('Done');
-    expect(text()).not.toContain('Milestone 3 : Progress Review 2');
+    expect(text()).not.toContain('Milestone 3 : Implementation & Progress Review 2');
   });
 
   it('rejects an unknown certification without calling the API', async () => {

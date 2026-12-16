@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13104,
+  "count": 13093,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -2201,42 +2201,6 @@
       "placeholders": [],
       "files": [
         "report/report-page.html"
-      ]
-    },
-    {
-      "key": "common.report.milestone1Name",
-      "standard": "BDSR / HAP",
-      "kind": "text",
-      "portal": "common",
-      "page": "report",
-      "pageName": "Report",
-      "placeholders": [],
-      "files": [
-        "report/report-page.ts"
-      ]
-    },
-    {
-      "key": "common.report.milestone2Name",
-      "standard": "Progress review 1",
-      "kind": "text",
-      "portal": "common",
-      "page": "report",
-      "pageName": "Report",
-      "placeholders": [],
-      "files": [
-        "report/report-page.ts"
-      ]
-    },
-    {
-      "key": "common.report.milestone3Name",
-      "standard": "Progress review 2",
-      "kind": "text",
-      "portal": "common",
-      "page": "report",
-      "pageName": "Report",
-      "placeholders": [],
-      "files": [
-        "report/report-page.ts"
       ]
     },
     {
@@ -13998,39 +13962,39 @@
       ]
     },
     {
-      "key": "msme.handholding.milestones.gold1Title",
-      "standard": "Basic diagnostic study and handholding",
-      "kind": "heading",
+      "key": "msme.handholding.milestones.name1",
+      "standard": "Baseline Diagnostic Study and Handholding Action Plan",
+      "kind": "text",
       "portal": "msme",
       "page": "handholding",
       "pageName": "Handholding",
       "placeholders": [],
       "files": [
-        "msme/handholding/handholding.ts"
+        "msme/handholding/handholding.api.ts"
       ]
     },
     {
-      "key": "msme.handholding.milestones.gold2Title",
-      "standard": "Progress review 1",
-      "kind": "heading",
+      "key": "msme.handholding.milestones.name2",
+      "standard": "Implementation & Progress Review 1",
+      "kind": "text",
       "portal": "msme",
       "page": "handholding",
       "pageName": "Handholding",
       "placeholders": [],
       "files": [
-        "msme/handholding/handholding.ts"
+        "msme/handholding/handholding.api.ts"
       ]
     },
     {
-      "key": "msme.handholding.milestones.gold3Title",
-      "standard": "Progress review 2",
-      "kind": "heading",
+      "key": "msme.handholding.milestones.name3",
+      "standard": "Implementation & Progress Review 2",
+      "kind": "text",
       "portal": "msme",
       "page": "handholding",
       "pageName": "Handholding",
       "placeholders": [],
       "files": [
-        "msme/handholding/handholding.ts"
+        "msme/handholding/handholding.api.ts"
       ]
     },
     {
@@ -14069,42 +14033,6 @@
       "placeholders": [],
       "files": [
         "msme/handholding/handholding.html"
-      ]
-    },
-    {
-      "key": "msme.handholding.milestones.silver1Title",
-      "standard": "Baseline Diagnostic Study and Handholding Action Plan",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "handholding",
-      "pageName": "Handholding",
-      "placeholders": [],
-      "files": [
-        "msme/handholding/handholding.ts"
-      ]
-    },
-    {
-      "key": "msme.handholding.milestones.silver2Title",
-      "standard": "Implementation & Progress Review 1",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "handholding",
-      "pageName": "Handholding",
-      "placeholders": [],
-      "files": [
-        "msme/handholding/handholding.ts"
-      ]
-    },
-    {
-      "key": "msme.handholding.milestones.silver3Title",
-      "standard": "Implementation & Progress Review 2",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "handholding",
-      "pageName": "Handholding",
-      "placeholders": [],
-      "files": [
-        "msme/handholding/handholding.ts"
       ]
     },
     {
@@ -14515,42 +14443,6 @@
       ]
     },
     {
-      "key": "msme.handholdingPayment.milestone1.text",
-      "standard": "Baseline Diagnostic Study and Handholding Action Plan",
-      "kind": "note",
-      "portal": "msme",
-      "page": "handholdingPayment",
-      "pageName": "Handholding payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-payment.api.ts"
-      ]
-    },
-    {
-      "key": "msme.handholdingPayment.milestone2.text",
-      "standard": "Implementation & Progress Review 1",
-      "kind": "note",
-      "portal": "msme",
-      "page": "handholdingPayment",
-      "pageName": "Handholding payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-payment.api.ts"
-      ]
-    },
-    {
-      "key": "msme.handholdingPayment.milestone3.text",
-      "standard": "Implementation & Progress Review 2",
-      "kind": "note",
-      "portal": "msme",
-      "page": "handholdingPayment",
-      "pageName": "Handholding payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-payment.api.ts"
-      ]
-    },
-    {
       "key": "msme.handholdingPayment.paidAtFirstNote",
       "standard": "Milestone {milestone} was paid with milestone 1: there is nothing to pay. Proceed to start it.",
       "kind": "note",
@@ -14845,37 +14737,16 @@
       ]
     },
     {
-      "key": "msme.handholdingResult.success.milestone1",
-      "standard": "ZED Handholding Support Milestone 1: Baseline Diagnostic Study and Handholding Action Plan",
-      "kind": "message",
+      "key": "msme.handholdingResult.success.milestoneLabel",
+      "standard": "Milestone {number}: {name}",
+      "kind": "label",
       "portal": "msme",
       "page": "handholdingResult",
       "pageName": "Handholding result",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-result.ts"
-      ]
-    },
-    {
-      "key": "msme.handholdingResult.success.milestone2",
-      "standard": "Milestone 2 : Implementation & Progress Review 1",
-      "kind": "message",
-      "portal": "msme",
-      "page": "handholdingResult",
-      "pageName": "Handholding result",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-result.ts"
-      ]
-    },
-    {
-      "key": "msme.handholdingResult.success.milestone3",
-      "standard": "Milestone 3 : Implementation & Progress Review 2",
-      "kind": "message",
-      "portal": "msme",
-      "page": "handholdingResult",
-      "pageName": "Handholding result",
-      "placeholders": [],
+      "placeholders": [
+        "number",
+        "name"
+      ],
       "files": [
         "msme/payment/consultancy-result.ts"
       ]
@@ -21413,7 +21284,7 @@
     },
     {
       "key": "msme.siteAssessment.milestone.baselineHeading",
-      "standard": "Milestone 1 : Basic Diagnostic Study",
+      "standard": "Milestone 1 : Baseline Diagnostic Study",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
@@ -21437,7 +21308,7 @@
     },
     {
       "key": "msme.siteAssessment.milestone.conformanceLabel",
-      "standard": "Conformance (basic diagnostic study)",
+      "standard": "Conformance (baseline diagnostic study)",
       "kind": "label",
       "portal": "msme",
       "page": "siteAssessment",
@@ -21569,7 +21440,7 @@
     },
     {
       "key": "msme.siteAssessment.milestone.review1Heading",
-      "standard": "Milestone 2 : Progress Review 1",
+      "standard": "Milestone 2 : Implementation & Progress Review 1",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
@@ -21581,7 +21452,7 @@
     },
     {
       "key": "msme.siteAssessment.milestone.review2Heading",
-      "standard": "Milestone 3 : Progress Review 2",
+      "standard": "Milestone 3 : Implementation & Progress Review 2",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
@@ -96973,7 +96844,7 @@
     },
     {
       "key": "staff.milestoneDetails.parameters.panel.diagnostic",
-      "standard": "Milestone 1 · Basic diagnostic study",
+      "standard": "Milestone 1 · Baseline diagnostic study",
       "kind": "text",
       "portal": "staff",
       "page": "milestoneDetails",

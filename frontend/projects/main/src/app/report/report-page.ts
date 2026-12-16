@@ -10,6 +10,7 @@ import {
   ReportTarget, reportApiUrl, reportLinkApiUrl,
 } from './report.api';
 import { TextPipe, t } from '../content/page-text';
+import { handholdingMilestoneName } from '../msme/handholding/handholding.api';
 
 /** The <style> of the printed report's running header and footer (v3). */
 const PRINT_STYLE_ID = 'zed-report-print';
@@ -18,16 +19,6 @@ const PRINT_STYLE_ID = 'zed-report-print';
 export const PRINT_PAGE = new InjectionToken<() => void>('PRINT_PAGE', { providedIn: 'root', factory: () => () => window.print() });
 
 interface Chip { id: string; label: string }
-
-/** A handholding milestone's name (the report page's toolbar). */
-function milestoneName(n: number): string {
-  switch (n) {
-    case 1: return t('common.report.milestone1Name', 'BDSR / HAP');
-    case 2: return t('common.report.milestone2Name', 'Progress review 1');
-    case 3: return t('common.report.milestone3Name', 'Progress review 2');
-    default: return '';
-  }
-}
 
 /**
  * A ZED report as a page (2026-11-15, docs/designs/reports-html.html): the assessment, surveillance or handholding milestone
@@ -83,7 +74,8 @@ export class ReportPageView implements OnInit, OnDestroy {
     if (!r) return t('common.report.title', 'ZED Report');
     if (r.kind === 'milestone') {
       const n = r.milestone?.number ?? 0;
-      const name = milestoneName(n);
+      // 2026-12-16: the milestone's one name for every level (Silver, Gold, ZED-X), as on the handholding page.
+      const name = handholdingMilestoneName(n);
       return name
         ? t('common.report.milestoneNamedTitle', 'Handholding Report · Milestone {no} ({name})', { no: n, name })
         : t('common.report.milestoneTitle', 'Handholding Report · Milestone {no}', { no: n });

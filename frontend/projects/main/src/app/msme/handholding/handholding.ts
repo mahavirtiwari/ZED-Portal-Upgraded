@@ -11,10 +11,11 @@ import {
   HandholdingLevel,
   HandholdingSummary,
   LevelState,
-  MILESTONE_TITLES,
+  MILESTONE_NUMBERS,
   Row,
   completionColumn,
   handholdingLevel,
+  handholdingMilestoneName,
   handholdingLevelName,
 } from './handholding.api';
 import { HandholdingLevelCard, LevelCardVm } from './handholding-level-card';
@@ -42,21 +43,6 @@ interface MilestoneRow {
   now: boolean;
   /** Its state, top right ("Completed", "Starts after Milestone 1", ...). */
   state: string;
-}
-
-/**
- * A milestone's name: the old titles (MILESTONE_TITLES) without their "Milestone n:" prefix, in sentence case when they
- * were in capitals (Silver and Gold name them differently; ZED-X takes Gold's).
- */
-function milestoneName(level: HandholdingLevel, n: number): string {
-  if (level === 'Silver') {
-    if (n === 1) return t('msme.handholding.milestones.silver1Title', 'Baseline Diagnostic Study and Handholding Action Plan');
-    if (n === 2) return t('msme.handholding.milestones.silver2Title', 'Implementation & Progress Review 1');
-    return t('msme.handholding.milestones.silver3Title', 'Implementation & Progress Review 2');
-  }
-  if (n === 1) return t('msme.handholding.milestones.gold1Title', 'Basic diagnostic study and handholding');
-  if (n === 2) return t('msme.handholding.milestones.gold2Title', 'Progress review 1');
-  return t('msme.handholding.milestones.gold3Title', 'Progress review 2');
 }
 
 /**
@@ -201,11 +187,10 @@ export class HandholdingPage {
     if (!level) return [];
     const state = this.state(level);
     let nowTaken = false;
-    return MILESTONE_TITLES[level].map((_, i) => {
-      const n = i + 1;
+    return MILESTONE_NUMBERS.map((n) => {
       const row = {
         number: n,
-        title: milestoneName(level, n),
+        title: handholdingMilestoneName(n) ?? '',
         disabled: n > 1 && this.num(completionColumn(level, n - 1)) < 100,
         applied: this.num(`${level}StatusOfNc${n}`) === 1,
         canApply: !!state?.canPay && state.nextMilestone === n,

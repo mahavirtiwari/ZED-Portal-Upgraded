@@ -430,6 +430,9 @@ $Migrations = @(
        DbMarkers = @{ $Surv = @('DEF:dbo.SP_MONITORING_DA_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MONITORING_RA_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MONITORING_REJECT_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO:V4 0189 TAN', 'DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_REJECTED_MSME:V4 0189 report', 'DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_PAYMENT_RECEIVED:V4 0189 report') } }
     # 2026-12-16: the Payment Received report (surveillance, handholding) had TransactionDate twice; the number is TransactionDateNum.
     @{ File = '0190_payment_report_one_date.sql'; Dbs = @($Cons, $Surv); Markers = @('DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_PAYMENT_RECEIVED:V4 0190') }
+    # 2026-12-16: Silver and Gold handholding as one flow (stepper, Gold's single-row reads, the level accepted, TU at milestone 3
+    # for every level, ZED-X milestone pages).
+    @{ File = '0191_handholding_levels_aligned_main.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_CONSULTANCY_APP_MSME_STATUS:V4 0191 handholding', 'DEF:dbo.SP_MONITORING_RA_APPLICANT_ACCEPTANCE:V4 0191 accept', 'DEF:dbo.SP_MSME_GET_DETAILS:V4 0191 ZED-X milestones') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

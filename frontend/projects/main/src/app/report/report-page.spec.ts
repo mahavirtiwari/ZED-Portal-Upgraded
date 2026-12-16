@@ -274,7 +274,7 @@ describe('Report page', () => {
       },
     });
     await settle(fixture);
-    expect(el.querySelector('.rp-title')!.textContent).toContain('Handholding Report · Milestone 1 (BDSR / HAP)');
+    expect(el.querySelector('.rp-title')!.textContent).toContain('Handholding Report · Milestone 1 (Baseline Diagnostic Study and Handholding Action Plan)');
     expect([...el.querySelectorAll('.rp-toc button')].map((b) => b.textContent!.trim()))
       .toEqual(['Cover', 'Overview', 'Gaps and plan', 'Unit details', 'Meetings', 'Way forward']);
     expect(el.querySelector('#rp-plan')!.textContent).toContain('Install sub-meters.');

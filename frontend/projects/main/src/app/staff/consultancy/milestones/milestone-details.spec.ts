@@ -129,7 +129,7 @@ describe('MilestoneDetailsPage', () => {
     // The first parameter is shown.
     expect(el.querySelector('[data-requirement]')).not.toBeNull();
     await expand('Leadership');
-    expect(el.textContent).toContain('Milestone 1 · Basic diagnostic study');
+    expect(el.textContent).toContain('Milestone 1 · Baseline diagnostic study');
     // Progress reviews are a "not reached yet" line before the section reaches milestone 2 (2026-12-14 design).
     expect(el.querySelector('[data-ms-panel="review-2"]')!.textContent).toContain('Milestone 2 · Progress Review 1: not reached yet.');
     expect(el.querySelector('section[data-ms-panel="review-2"]')).toBeNull();
@@ -172,7 +172,7 @@ describe('MilestoneDetailsPage', () => {
     expect(Array.from(el.querySelectorAll('.zp-main .zp-req [data-trail] .zp-chip')).map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['M1 Partial', 'M2 –', 'M3 –']);
     expect(el.querySelector('.zp-main .zp-foot')).toBeNull();
     expect(Array.from(el.querySelectorAll('.zp-main section.mp-panel .cpk-st-h span')).map((h) => h.textContent!.trim())).toEqual([
-      'Milestone 1 · Basic diagnostic study', 'Milestone 1 · Handholding action plan', 'Milestone 1 · Technology intervention',
+      'Milestone 1 · Baseline diagnostic study', 'Milestone 1 · Handholding action plan', 'Milestone 1 · Technology intervention',
     ]);
 
     items[1].click();

@@ -196,9 +196,9 @@ export class ConsultancyResultPage {
   /** "Your payment towards <strong>Milestone 2 : …</strong> is successful." (null for an unknown milestone). */
   protected readonly paidLine = computed(() => {
     const n = this.milestoneNumber();
-    const bold = n === 1 ? t('msme.handholdingResult.success.milestone1', 'ZED Handholding Support Milestone 1: Baseline Diagnostic Study and Handholding Action Plan')
-      : n === 2 ? t('msme.handholdingResult.success.milestone2', 'Milestone 2 : Implementation & Progress Review 1')
-        : n === 3 ? t('msme.handholdingResult.success.milestone3', 'Milestone 3 : Implementation & Progress Review 2') : null;
+    const name = milestoneTitle(n);
+    // 2026-12-16: the milestone's one name for every level (handholdingMilestoneName), as the handholding and payment pages.
+    const bold = name === null ? null : t('msme.handholdingResult.success.milestoneLabel', 'Milestone {number}: {name}', { number: n, name });
     return bold === null ? null
       : boldParts(t('msme.handholdingResult.success.milestoneText', 'Your payment towards {milestone} is successful.', { milestone: BOLD }), bold);
   });

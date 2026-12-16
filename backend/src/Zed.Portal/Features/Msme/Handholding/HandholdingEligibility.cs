@@ -95,7 +95,8 @@ public static class HandholdingEligibility
         {
             var s = zedx[n - 1];
             row[$"MilestoneCompletionStatusZEDX{n}"] = s ?? 0;
-            // Paid = the milestone's record exists (the gateway creates it); the stepper values of the procedure's Silver.
+            // Paid = the milestone's record exists (the gateway creates it); the stepper values of the procedure's Silver and Gold
+            // (one rule for both since 0191: >16 → 4, >8 → 3, >2 → 2).
             row[n == 1 ? "ZEDXStatus" : $"ZEDXStatus{n}"] = s is not { } v ? 0 : v > 16 ? 4 : v > 8 ? 3 : v > 2 ? 2 : 1;
             row[$"ZEDXStatusOfNc{n}"] = s is null ? 0 : 1;
         }

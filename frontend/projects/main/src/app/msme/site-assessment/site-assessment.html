@@ -472,9 +472,9 @@
           <div class="zp-req-body">
             <ng-container *ngTemplateOutlet="checkpointsBlock; context: { $implicit: r }" />
 
-            <!-- Milestone 1 : Basic Diagnostic Study -->
+            <!-- Milestone 1 : Baseline Diagnostic Study -->
             <div class="zp-block zp-milestone milestone-1">
-              <div class="zp-block-head">{{ 'Milestone 1 : Basic Diagnostic Study' | t: 'msme.siteAssessment.milestone.baselineHeading' }}</div>
+              <div class="zp-block-head">{{ 'Milestone 1 : Baseline Diagnostic Study' | t: 'msme.siteAssessment.milestone.baselineHeading' }}</div>
               <div class="zp-block-body">
                 <ng-container *ngTemplateOutlet="milestonePhotos; context: { $implicit: r.photos, section: s }" />
                 @if (!exempted(s)) {
@@ -517,15 +517,15 @@
             </div>
 
             @if ((s.ncCount ?? 0) > 1) {
-              <ng-container *ngTemplateOutlet="progressReview; context: { title: ('Milestone 2 : Progress Review 1' | t: 'msme.siteAssessment.milestone.review1Heading'), css: 'milestone-2', photos: photosOf(r, 2), section: s, completed: r.milestone['IsProposedActivityCompleted'], remarks: r.milestone['ProgressReviewRemarks'] }" />
+              <ng-container *ngTemplateOutlet="progressReview; context: { title: ('Milestone 2 : Implementation & Progress Review 1' | t: 'msme.siteAssessment.milestone.review1Heading'), css: 'milestone-2', photos: photosOf(r, 2), section: s, completed: r.milestone['IsProposedActivityCompleted'], remarks: r.milestone['ProgressReviewRemarks'] }" />
             }
             @if (s.ncCount === 3) {
-              <ng-container *ngTemplateOutlet="progressReview; context: { title: ('Milestone 3 : Progress Review 2' | t: 'msme.siteAssessment.milestone.review2Heading'), css: 'milestone-3', photos: photosOf(r, 3), section: s, completed: r.milestone['IsProposedActivityCompleted2'], remarks: r.milestone['ProgressReviewRemarks2'] }" />
+              <ng-container *ngTemplateOutlet="progressReview; context: { title: ('Milestone 3 : Implementation & Progress Review 2' | t: 'msme.siteAssessment.milestone.review2Heading'), css: 'milestone-3', photos: photosOf(r, 3), section: s, completed: r.milestone['IsProposedActivityCompleted2'], remarks: r.milestone['ProgressReviewRemarks2'] }" />
             }
           </div>
           <div class="zp-foot">
             <div class="zp-conf">
-              <div class="zp-label">{{ 'Conformance (basic diagnostic study)' | t: 'msme.siteAssessment.milestone.conformanceLabel' }}</div>
+              <div class="zp-label">{{ 'Conformance (baseline diagnostic study)' | t: 'msme.siteAssessment.milestone.conformanceLabel' }}</div>
               <div class="zp-row">
                 @if (exempted(s)) {
                   <span class="zp-chip" data-v="Exempt">{{ 'Exempt' | t: 'msme.siteAssessment.parameters.exemptChip' }}</span>

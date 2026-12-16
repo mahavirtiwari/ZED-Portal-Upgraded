@@ -160,7 +160,8 @@ describe('HandholdingPage', () => {
     expect(card('ZEDX')!.querySelector('.hh-badge img')!.getAttribute('src')).toBe('/Images/Dashboard/zedx.svg');
 
     expect(msTitle()).toBe('ZED-X handholding: milestones');
-    expect(el.textContent).toContain('Basic diagnostic study and handholding');
+    expect(el.textContent).toContain('Baseline Diagnostic Study and Handholding Action Plan'); // 2026-12-16: one name for every level
+    expect(el.textContent).not.toContain('Basic diagnostic study');
     expect(find('a', 'View action plan')!.getAttribute('href')).toBe('/msme/certification/ZEDXMilestone1');
     milestoneApplies()[0].click();
     expect(navigate).toHaveBeenCalledWith(['/msme/handholding', 'ZEDX', 'payment']);

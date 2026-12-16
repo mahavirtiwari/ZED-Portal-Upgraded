@@ -179,7 +179,7 @@ public static class MilestoneReport
         switch (milestone)
         {
             case "1":
-                table.Row(Cell.Of("Milestone 1 : Basic Diagnostic Study", center: true, fill: Milestone1), new Cell(
+                table.Row(Cell.Of("Milestone 1 : Baseline Diagnostic Study", center: true, fill: Milestone1), new Cell(
                 [
                     new CellText($"Conformance: {m.Text("SaConformance")}"),
                     Title("GAPS IDENTIFIED", m.Text("BaselineDate")),
@@ -203,7 +203,7 @@ public static class MilestoneReport
             case "2":
             case "3":
                 var suffix = milestone == "2" ? "" : "2";
-                table.Row(Cell.Of($"Milestone {milestone} : Progress Review {(milestone == "2" ? 1 : 2)}", center: true, fill: Milestone1), new Cell(
+                table.Row(Cell.Of($"Milestone {milestone} : Implementation & Progress Review {(milestone == "2" ? 1 : 2)}", center: true, fill: Milestone1), new Cell(
                 [
                     new CellText($"Is Proposed Activity Completed: {m.Text("IsProposedActivityCompleted" + suffix)}"),
                     Title("REMARKS IF ANY", m.Text("ProgressReviewDate" + suffix)),

@@ -60,7 +60,7 @@ describe('ConsultancyResultPage', () => {
     expect(crumbs).toEqual(['Home', 'Incentives', 'Handholding support', 'Payment']);
 
     expect(el.textContent).toContain('Payment successful');
-    expect(el.textContent).toContain('Milestone 2 : Implementation & Progress Review 1');
+    expect(el.textContent).toContain('Milestone 2: Implementation & Progress Review 1');
     expect(el.textContent).toContain('₹ 23,600.00 received for Silver Handholding support, Milestone 2.');
     const facts = el.querySelector('.pr-facts')!.textContent!;
     expect(facts).toContain('114000000077');
@@ -84,7 +84,7 @@ describe('ConsultancyResultPage', () => {
     http.expectOne(`${API}/Gold/confirmation?milestone=1`).flush(confirmation({ certification: 'Gold', milestone: 1, invoiceUrl: null, invoiceNo: null }));
     await settle(fixture);
 
-    expect(el.textContent).toContain('ZED Handholding Support Milestone 1: Baseline Diagnostic Study and Handholding Action Plan');
+    expect(el.textContent).toContain('Milestone 1: Baseline Diagnostic Study and Handholding Action Plan');
     const invoice = el.querySelector('button[data-invoice]') as HTMLButtonElement;
     expect(invoice.disabled).toBe(true);
     expect(el.querySelector('#invoiceNote')!.textContent).toBe('The tax invoice is issued shortly; it will be in My Documents.');
