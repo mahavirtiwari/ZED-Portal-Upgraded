@@ -64,6 +64,7 @@
                           }
                         </div>
                       </div>
+                      <!-- 2026-12-16 (the user): every milestone has its button like Milestone 1; it stays disabled until the milestone opens. -->
                       @if (m.canAccept || m.applied || m.canApply) {
                         <div class="ms-act">
                           @if (m.canAccept) {
@@ -76,6 +77,10 @@
                           } @else if (m.canApply) {
                             <button type="button" class="btn btn-primary ms-apply" (click)="apply(m)">{{ 'Apply' | t: 'msme.handholding.milestones.applyButton' }}</button>
                           }
+                        </div>
+                      } @else {
+                        <div class="ms-act">
+                          <button type="button" class="btn ms-wait" disabled [attr.title]="m.state" data-ms-wait><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ 'Apply' | t: 'msme.handholding.milestones.applyButton' }}</button>
                         </div>
                       }
                     </div>
@@ -100,6 +105,8 @@
                     <!-- 2026-12-16 (the user: a unit "want to access his old data also, his old report also"): the final report of a finished level. -->
                     @if (done) {
                       <div class="ms-act"><a class="btn btn-primary" data-final-report [routerLink]="'/msme/certification/' + level + 'Milestone3'">{{ 'View final report' | t: 'msme.handholding.completion.reportButton' }}</a></div>
+                    } @else {
+                      <div class="ms-act"><button type="button" class="btn ms-wait" disabled data-ms-wait><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ 'View final report' | t: 'msme.handholding.completion.reportButton' }}</button></div>
                     }
                   </div>
                 </div>

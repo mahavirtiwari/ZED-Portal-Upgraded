@@ -237,6 +237,14 @@ describe('HandholdingPage', () => {
     expect(msTitle()).toBe('Silver handholding: milestones');
   });
 
+  it('2026-12-16: milestones not open yet show their button disabled, like Milestone 1', async () => {
+    await open();
+    expect(milestoneApplies().length).toBe(1);
+    const waiting = [...el.querySelectorAll('[data-ms-wait]')] as HTMLButtonElement[];
+    expect(waiting.map((b) => b.textContent!.trim())).toEqual(['Apply', 'Apply', 'View final report']);
+    expect(waiting.every((b) => b.disabled)).toBe(true);
+  });
+
   it('shows the details pop-up for an unpaid level and the information pop-ups', async () => {
     await open();
     find('button', 'View details')!.click();
