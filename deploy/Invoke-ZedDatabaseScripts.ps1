@@ -428,6 +428,8 @@ $Migrations = @(
     # ERP receipt of manual updates (all three databases), two report columns.
     @{ File = '0189_live_rules_surveillance.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('COL:dbo.ManualUpdatePaymentDetails.OldTanNumber', 'DEF:dbo.SP_API_FINANCE_GET_RECEIPT_DETAILS:V4 0189 ERP');
        DbMarkers = @{ $Surv = @('DEF:dbo.SP_MONITORING_DA_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MONITORING_RA_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MONITORING_REJECT_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO:V4 0189 TAN', 'DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_REJECTED_MSME:V4 0189 report', 'DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_PAYMENT_RECEIVED:V4 0189 report') } }
+    # 2026-12-16: the Payment Received report (surveillance, handholding) had TransactionDate twice; the number is TransactionDateNum.
+    @{ File = '0190_payment_report_one_date.sql'; Dbs = @($Cons, $Surv); Markers = @('DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_PAYMENT_RECEIVED:V4 0190') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{
