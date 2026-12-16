@@ -25,7 +25,7 @@ import {
   NonConformancesScreen,
 } from './src/screens/NonConformanceScreens';
 import { PaymentScreen } from './src/screens/PaymentScreen';
-import { HandholdingPaymentScreen, HandholdingScreen } from './src/screens/HandholdingScreens';
+import { HandholdingMilestoneScreen, HandholdingPaymentScreen, HandholdingScreen } from './src/screens/HandholdingScreens';
 import { EditHistoryScreen } from './src/screens/EditHistoryScreen';
 import { FeedbackScreen } from './src/screens/FeedbackScreens';
 import { PendingUploadsScreen } from './src/screens/PendingUploadsScreen';
@@ -68,6 +68,8 @@ export const SCREENS: ScreenMap = {
   // 2026-11-21: Handholding Support and its milestone payments in the app (were the web).
   Handholding: HandholdingScreen,
   HandholdingPayment: HandholdingPaymentScreen,
+  // 2026-12-16 (the user): accept or reject a milestone with the OTP mailed to the contact e-mail.
+  HandholdingMilestone: HandholdingMilestoneScreen,
   EditHistory: EditHistoryScreen,
   PendingUploads: PendingUploadsScreen,
   // 2026-12-03 (the Feedback module): the step feedback cards and My Feedback (tickets), as on the web.

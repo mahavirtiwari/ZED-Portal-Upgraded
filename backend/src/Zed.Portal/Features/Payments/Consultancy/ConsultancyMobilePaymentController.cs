@@ -240,19 +240,75 @@ public sealed partial class ConsultancyMobilePaymentController(
         return LegacyJson(new { status = "1", errorMessage = (string?)null, message = r.Message, next = r.Next.ToString(), nextMilestone = r.NextMilestone });
     }
 
-    /// <summary>2026-12-16, for the ZED MSME app: mails the OTP to accept a milestone to the unit's contact e-mail (as the web page).</summary>
+    /// <summary>
+    /// 2026-12-16, for the ZED MSME app (the user: "I had a reject with OTP in MSME app too"): mails the OTP to accept or reject
+    /// a milestone (action accept, the default for the first app builds, or reject) to the unit's contact e-mail, as the web page.
+    /// </summary>
     [HttpPost("/ConsultancyPay/MilestoneOtp")]
     [DeviceBound(MobileApps.Msme, "zedId", TokenRequired = true)]
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
-    public async Task<IActionResult> MilestoneOtpForApp(string? certification, int? milestone, string? zedId, CancellationToken ct)
+    public async Task<IActionResult> MilestoneOtpForApp(string? certification, int? milestone, string? zedId, string? action, CancellationToken ct)
+    {
+        zedId = zedId?.Trim();
+        if (string.IsNullOrEmpty(zedId) || zedId.Length > 50 || HandholdingEligibility.Canonical(certification) is not { } level ||
+            milestone is not (>= 1 and <= HandholdingEligibility.Milestones) ||
+            (string.IsNullOrWhiteSpace(action) ? MilestoneOtp.Accept : MilestoneOtp.Canonical(action)) is not { } chosen)
+            return Refuse("Invalid milestone.");
+        var r = await HttpContext.RequestServices.GetRequiredService<MilestoneOtp>().SendAsync(zedId, level, milestone.Value, chosen, ct);
+        if (r.Error is not null) return Refuse(r.Error);
+        return LegacyJson(new { status = "1", errorMessage = (string?)null, message = $"OTP sent to {r.SentTo}.", sentTo = r.SentTo });
+    }
+
+    /// <summary>
+    /// 2026-12-16, for the ZED MSME app's accept / reject screen (as the web page's GET milestone/{level}/{n}): whether the
+    /// milestone waits for the unit, where the OTP goes, and the Admin's reasons in use (Admin → Milestone Rejection Reasons).
+    /// </summary>
+    [HttpPost("/ConsultancyPay/MilestoneDecision")]
+    [DeviceBound(MobileApps.Msme, "zedId", TokenRequired = true)]
+    public async Task<IActionResult> MilestoneDecision(string? certification, int? milestone, string? zedId, CancellationToken ct)
     {
         zedId = zedId?.Trim();
         if (string.IsNullOrEmpty(zedId) || zedId.Length > 50 || HandholdingEligibility.Canonical(certification) is not { } level ||
             milestone is not (>= 1 and <= HandholdingEligibility.Milestones))
             return Refuse("Invalid milestone.");
-        var r = await HttpContext.RequestServices.GetRequiredService<MilestoneOtp>().SendAsync(zedId, level, milestone.Value, MilestoneOtp.Accept, ct);
+        var status = await HandholdingEligibility.StatusAsync(db, zedId, log, ct);
+        var waiting = HandholdingEligibility.Int(status, HandholdingEligibility.CompletionColumn(level, milestone.Value)) == HandholdingEligibility.AwaitingAcceptance;
+        var settings = HttpContext.RequestServices.GetRequiredService<IPortalSettings>();
+        var reasons = (await MilestoneRejectionReasons.LoadAsync(settings, ct)).Where(r => r.Active).Select(r => new { id = r.Id, text = r.Text }).ToList();
+        var otpEmail = await HttpContext.RequestServices.GetRequiredService<MilestoneOtp>().AddressAsync(zedId, ct);
+        return LegacyJson(new
+        {
+            status = "1", errorMessage = (string?)null, certification = level, levelName = HandholdingEligibility.Display(level), milestone,
+            milestoneName = HandholdingEligibility.MilestoneName(milestone.Value), waiting, otpEmail, reasons, maxRemarks = MilestoneRejectionReasons.MaxRemarks,
+        });
+    }
+
+    /// <summary>
+    /// 2026-12-16, for the ZED MSME app: rejects the milestone waiting for the unit, as the web page (<see cref="HandholdingRejection"/>):
+    /// one or more of the Admin's reasons (reasonIds, comma separated), a remark and the OTP mailed for "reject". The milestone goes
+    /// back to the Consultant Organisation's quality check.
+    /// </summary>
+    [HttpPost("/ConsultancyPay/RejectMilestone")]
+    [DeviceBound(MobileApps.Msme, "zedId", TokenRequired = true)]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public async Task<IActionResult> RejectMilestone(string? certification, int? milestone, string? zedId, string? reasonIds, string? remarks, string? otp,
+        CancellationToken ct)
+    {
+        zedId = zedId?.Trim();
+        if (string.IsNullOrEmpty(zedId) || zedId.Length > 50 || HandholdingEligibility.Canonical(certification) is not { } level ||
+            milestone is not (>= 1 and <= HandholdingEligibility.Milestones))
+            return Refuse("Invalid milestone.");
+        var settings = HttpContext.RequestServices.GetRequiredService<IPortalSettings>();
+        var ids = (reasonIds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (ids.Length > MilestoneRejectionReasons.MaxReasons ||
+            MilestoneRejectionReasons.Pick(await MilestoneRejectionReasons.LoadAsync(settings, ct), ids) is not { } reasons)
+            return Refuse("Please tick at least one reason from the list.");
+        if (!MilestoneRejectionReasons.TryRemarks(remarks, out var remark, out var remarkError)) return Refuse(remarkError!);
+        if (await HttpContext.RequestServices.GetRequiredService<MilestoneOtp>().VerifyAsync(zedId, level, milestone.Value, MilestoneOtp.Reject, otp, ct) is { } wrong)
+            return Refuse(wrong);
+        var r = await HandholdingRejection.RejectAsync(HttpContext.RequestServices, db, zedId, level, milestone.Value, reasons, remark, log, ct);
         if (r.Error is not null) return Refuse(r.Error);
-        return LegacyJson(new { status = "1", errorMessage = (string?)null, message = $"OTP sent to {r.SentTo}.", sentTo = r.SentTo });
+        return LegacyJson(new { status = "1", errorMessage = (string?)null, message = r.Message });
     }
 
     // ----- Consultant Organisation (milestone 1) -----

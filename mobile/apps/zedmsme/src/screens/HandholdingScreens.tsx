@@ -13,8 +13,10 @@ import {
   useRoute,
   useUi,
   ZedButton,
+  ZedTextInput,
+  CheckBox,
 } from '@zed/shared';
-import type { HandholdingLevel, PaymentDetails, PaymentDetailsResponse, PaymentTokenRequest } from '../api';
+import type { HandholdingLevel, MilestoneAction, MilestoneDecisionResponse, PaymentDetails, PaymentDetailsResponse, PaymentTokenRequest } from '../api';
 import { useMsme } from '../app/context';
 import { checkoutOrder, isPaid, startCheckout } from '../ccavenue';
 import { coAnswerFields, coAnswerProblem, CoAssistQuestion, NO_CO_ANSWER, type CoAnswer } from '../components/CoAssistQuestion';
@@ -65,43 +67,6 @@ export function HandholdingScreen() {
   const [levels, setLevels] = useState<HandholdingLevel[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // The milestone is filled per button (the placeholder is kept here).
-  const confirmText = useAppText('app.msme.handholding.acceptMilestone.confirm', { Milestone: '{{Milestone}}' });
-
-  /**
-   * 2026-11-21 (the user): "Accept Milestone n". Each milestone paid: then the payment of the next milestone opens; one payment
-   * for all milestones (made at milestone 1): the server has started the next milestone, nothing to pay.
-   */
-  const accept = (level: HandholdingLevel, milestone: number) => {
-    const text = confirmText?.html
-      ? htmlToPlain(confirmText.html.replace(/\{\{\s*Milestone\s*\}\}/g, String(milestone))).trim()
-      : `I accept the activities conducted & recommendations given in Milestone-${milestone}`;
-    ui.alert(`Accept Milestone ${milestone}`, text, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Accept',
-        onPress: async () => {
-          ui.showLoading();
-          try {
-            const r = await app.api.acceptHandholdingMilestone(level.certification, milestone, zedId);
-            if (!isSuccess(r)) return ui.showAlert(r.errorMessage?.trim() || 'The milestone could not be accepted. Please try again.');
-            if (r.next === 'Pay' && r.nextMilestone) {
-              ui.toast(r.message?.trim() || `Milestone ${milestone} accepted.`, { long: true });
-              nav.push('HandholdingPayment', { certification: level.certification, name: level.name, milestone: r.nextMilestone });
-              return;
-            }
-            ui.showAlert(r.message?.trim() || `Milestone ${milestone} accepted.`);
-            await load();
-          } catch (e) {
-            ui.showAlert(e instanceof Error && e.message.trim() ? e.message : 'The milestone could not be accepted. Please try again.');
-          } finally {
-            ui.hideLoading();
-          }
-        },
-      },
-    ]);
-  };
-
   const load = useCallback(async () => {
     ui.showLoading();
     setError(null);
@@ -144,7 +109,10 @@ export function HandholdingScreen() {
             <LevelCard
               key={l.certification}
               level={l}
-              onAccept={() => l.awaitingAcceptance && accept(l, l.awaitingAcceptance)}
+              onDecide={action =>
+                l.awaitingAcceptance &&
+                nav.push('HandholdingMilestone', { certification: l.certification, name: l.name, milestone: l.awaitingAcceptance, action })
+              }
               onPay={() => nav.push('HandholdingPayment', { certification: l.certification, name: l.name, milestone: l.nextMilestone })}
             />
           ))}
@@ -154,7 +122,7 @@ export function HandholdingScreen() {
   );
 }
 
-function LevelCard({ level, onPay, onAccept }: { level: HandholdingLevel; onPay: () => void; onAccept: () => void }) {
+function LevelCard({ level, onPay, onDecide }: { level: HandholdingLevel; onPay: () => void; onDecide: (action: MilestoneAction) => void }) {
   const id = `handholding-${level.certification}`;
   const allPaid = level.milestonesStarted >= 3;
   return (
@@ -179,7 +147,11 @@ function LevelCard({ level, onPay, onAccept }: { level: HandholdingLevel; onPay:
         );
       })}
       {level.awaitingAcceptance ? (
-        <ZedButton title={`Accept Milestone ${level.awaitingAcceptance}`} onPress={onAccept} style={{ marginTop: dimens.padding2 }} testID={`${id}-accept`} />
+        // 2026-12-16 (the user): Accept and Reject each open the OTP screen (HandholdingMilestoneScreen).
+        <View style={styles.decide}>
+          <ZedButton title={`Accept Milestone ${level.awaitingAcceptance}`} onPress={() => onDecide('accept')} style={styles.decideButton} testID={`${id}-accept`} />
+          <ZedButton title={`Reject Milestone ${level.awaitingAcceptance}`} onPress={() => onDecide('reject')} style={[styles.decideButton, styles.danger]} testID={`${id}-reject`} />
+        </View>
       ) : level.canPay ? (
         <ZedButton title={`Pay Milestone ${level.nextMilestone}`} onPress={onPay} style={{ marginTop: dimens.padding2 }} testID={`${id}-pay`} />
       ) : (
@@ -188,6 +160,214 @@ function LevelCard({ level, onPay, onAccept }: { level: HandholdingLevel; onPay:
         </Text>
       )}
     </View>
+  );
+}
+
+type DecisionParams = { certification: string; name: string; milestone: number; action: MilestoneAction };
+
+const DECISION_ERROR = 'The milestone could not be opened. Check your internet connection and try again.';
+
+/**
+ * 2026-12-16 (the user: "For the acceptance and rejection, click will route to the new screen where applicant have to enter OTP";
+ * "I had a reject with OTP in MSME app too"): accept or reject a handholding milestone, as the web page
+ * (msme/handholding/{level}/milestone/{n}/{action}). The OTP goes to the contact person's e-mail; a rejection needs one or more
+ * of the Admin's reasons and a remark, and sends the milestone back to the Consultant Organisation's quality check.
+ */
+export function HandholdingMilestoneScreen() {
+  const app = useMsme();
+  const nav = useNavigation();
+  const ui = useUi();
+  const { certification, name, milestone, action } = useRoute<DecisionParams>().params;
+  const zedId = app.user?.MsmeDetails?.ZedId ?? '';
+  const reject = action === 'reject';
+  const [view, setView] = useState<MilestoneDecisionResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [remarks, setRemarks] = useState('');
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [otp, setOtp] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const confirmText = useAppText('app.msme.handholding.acceptMilestone.confirm', { Milestone: String(milestone) });
+  const declaration = confirmText?.html
+    ? htmlToPlain(confirmText.html).trim()
+    : `I accept the activities conducted & recommendations given in Milestone-${milestone}`;
+
+  const load = useCallback(async () => {
+    ui.showLoading();
+    setError(null);
+    try {
+      const r = await app.api.getMilestoneDecision(certification, milestone, zedId);
+      if (!isSuccess(r)) throw new Error(r.errorMessage?.trim() || DECISION_ERROR);
+      setView(r);
+    } catch (e) {
+      setView(null);
+      setError(e instanceof Error && e.message.trim() ? e.message : DECISION_ERROR);
+    } finally {
+      ui.hideLoading();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app, zedId, certification, milestone]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const reasons = view?.reasons ?? [];
+  const maxRemarks = view?.maxRemarks ?? 1000;
+
+  /** What still stops the action, else null (as the web page). */
+  const check = (): string | null => {
+    if (reject) {
+      if (ticked.length === 0) return 'Please tick at least one reason.';
+      if (!remarks.trim()) return 'Please enter your remark.';
+    } else if (!confirmed) return 'Please tick the declaration to accept the milestone.';
+    if (!sentTo) return 'Please send the OTP to your e-mail first.';
+    if (!/^[0-9]{6}$/.test(otp.trim())) return 'Please enter the 6-digit OTP from the e-mail.';
+    return null;
+  };
+
+  const sendOtp = async () => {
+    ui.showLoading();
+    try {
+      const r = await app.api.sendMilestoneOtp(certification, milestone, zedId, action);
+      if (!isSuccess(r)) return ui.showAlert(r.errorMessage?.trim() || 'The OTP could not be sent. Please try again.');
+      setSentTo(r.sentTo?.trim() || view?.otpEmail || '');
+      setOtp('');
+      setProblem(null);
+    } catch (e) {
+      ui.showAlert(e instanceof Error && e.message.trim() ? e.message : 'The OTP could not be sent. Please try again.');
+    } finally {
+      ui.hideLoading();
+    }
+  };
+
+  const submit = async () => {
+    const p = check();
+    setProblem(p);
+    if (p) return;
+    ui.showLoading();
+    try {
+      if (reject) {
+        const ids = reasons.filter(r => ticked.includes(r.id)).map(r => r.id);
+        const r = await app.api.rejectHandholdingMilestone(certification, milestone, zedId, ids, remarks.trim(), otp.trim());
+        if (!isSuccess(r)) return setProblem(r.errorMessage?.trim() || 'The milestone could not be rejected. Please try again.');
+        ui.showAlert(r.message?.trim() || `Milestone ${milestone} rejected.`, null, () => nav.pop());
+        return;
+      }
+      const r = await app.api.acceptHandholdingMilestone(certification, milestone, zedId, otp.trim());
+      if (!isSuccess(r)) return setProblem(r.errorMessage?.trim() || 'The milestone could not be accepted. Please try again.');
+      // 2026-11-21 (the user): each milestone paid: Accept leads to the next milestone's payment.
+      if (r.next === 'Pay' && r.nextMilestone) {
+        ui.toast(r.message?.trim() || `Milestone ${milestone} accepted.`, { long: true });
+        nav.replace('HandholdingPayment', { certification, name, milestone: r.nextMilestone });
+        return;
+      }
+      ui.showAlert(r.message?.trim() || `Milestone ${milestone} accepted.`, null, () => nav.pop());
+    } catch (e) {
+      setProblem(e instanceof Error && e.message.trim() ? e.message : 'Please try again.');
+    } finally {
+      ui.hideLoading();
+    }
+  };
+
+  const title = `${reject ? 'Reject' : 'Accept'} Milestone ${milestone}`;
+  return (
+    <ScreenFrame title={title} backBar={{ zedId, onBack: () => nav.pop() }} testID="handholding-milestone">
+      {error != null ? (
+        <View style={{ flex: 1 }} testID="handholding-milestone-error">
+          <View style={styles.centre}>
+            <Text style={styles.message}>{error}</Text>
+          </View>
+          <LegacyFooter onBack={() => nav.pop()} proceedTitle="RETRY" onProceed={() => void load()} backTestID="decision-back" proceedTestID="decision-retry" />
+        </View>
+      ) : view == null ? null : !view.waiting ? (
+        <View style={styles.centre} testID="decision-not-waiting">
+          <Text style={styles.message}>{`Milestone ${milestone} is not waiting for your acceptance.`}</Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={{ padding: dimens.padding2 }} keyboardShouldPersistTaps="handled">
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{`${view.levelName ?? name} Handholding Support`}</Text>
+            <Text style={styles.milestoneTitle}>{`Milestone ${milestone}: ${view.milestoneName ?? milestoneTitle(milestone)}`}</Text>
+
+            {reject ? (
+              <>
+                <Text style={styles.label}>Reasons for rejection *</Text>
+                <Text style={styles.hint}>Tick every reason that applies.</Text>
+                {reasons.map(r => (
+                  <CheckBox
+                    key={r.id}
+                    label={r.text}
+                    checked={ticked.includes(r.id)}
+                    onChange={c => setTicked(t => reasons.map(x => x.id).filter(x => (x === r.id ? c : t.includes(x))))}
+                    testID={`decision-reason-${r.id}`}
+                  />
+                ))}
+                <Text style={styles.label}>Remark *</Text>
+                <ZedTextInput
+                  value={remarks}
+                  onChangeText={setRemarks}
+                  multiline
+                  maxLength={maxRemarks}
+                  placeholder="Tell your Consultant Organisation what needs to be done again"
+                  style={styles.remarks}
+                  testID="decision-remarks"
+                />
+                <Text style={styles.count}>{`${remarks.length} of ${maxRemarks} characters`}</Text>
+                <Text style={styles.note}>
+                  The milestone goes back to your Consultant Organisation for quality check with your reasons and remark. Your handholding is not cancelled.
+                </Text>
+              </>
+            ) : (
+              <View style={{ marginTop: dimens.padding2 }}>
+                <CheckBox label={declaration} checked={confirmed} onChange={setConfirmed} testID="decision-declaration" />
+              </View>
+            )}
+
+            <Text style={styles.label}>Confirm with OTP</Text>
+            {view.otpEmail ? (
+              <>
+                <Text style={styles.hint} testID="decision-otp-email">{`The OTP is sent to your contact person's e-mail: ${view.otpEmail}`}</Text>
+                <ZedButton title={sentTo ? 'Resend OTP' : 'Send OTP'} onPress={() => void sendOtp()} allCaps={false} small testID="decision-send-otp" />
+                {sentTo ? (
+                  <>
+                    <ZedTextInput
+                      value={otp}
+                      onChangeText={v => setOtp(v.replace(/[^0-9]/g, ''))}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      placeholder="6-digit OTP"
+                      style={styles.otp}
+                      testID="decision-otp"
+                    />
+                    <Text style={styles.sent}>{`OTP sent to ${sentTo}. It is valid for 10 minutes.`}</Text>
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <Text style={styles.refusal}>No contact e-mail is registered for your unit. Please contact zed.support@qcin.org.</Text>
+            )}
+
+            {problem ? (
+              <Text style={styles.refusal} testID="decision-problem">
+                {problem}
+              </Text>
+            ) : null}
+            <ZedButton
+              title={title}
+              onPress={() => void submit()}
+              disabled={!view.otpEmail}
+              style={[{ marginTop: dimens.padding4 }, reject ? styles.danger : null]}
+              testID="decision-submit"
+            />
+          </View>
+        </ScrollView>
+      )}
+    </ScreenFrame>
   );
 }
 
@@ -436,4 +616,14 @@ const styles = StyleSheet.create({
   resultText: { fontSize: 15, color: colors.darkGrey2, textAlign: 'center', marginTop: dimens.padding4, lineHeight: 22 },
   resultButtons: { padding: dimens.padding4, gap: dimens.padding2, backgroundColor: colors.white },
   outlineButton: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.appColor },
+  decide: { marginTop: dimens.padding2, gap: dimens.padding1 },
+  decideButton: { margin: 0 },
+  danger: { backgroundColor: '#B0362B' },
+  label: { fontWeight: 'bold', color: colors.textColor, fontSize: dimens.textSize14, marginTop: dimens.padding4, marginBottom: dimens.padding1 },
+  hint: { color: colors.labelColor, fontSize: 13, marginBottom: dimens.padding1 },
+  remarks: { borderWidth: 1, borderColor: colors.labelColor, borderRadius: 6, minHeight: 110, textAlignVertical: 'top', padding: dimens.padding2, fontSize: dimens.textSize14, color: colors.black },
+  count: { alignSelf: 'flex-end', color: colors.labelColor, fontSize: 12, marginTop: 2 },
+  note: { marginTop: dimens.padding2, padding: dimens.padding2, borderRadius: 8, backgroundColor: colors.appColor3, color: colors.textColor, fontSize: 13 },
+  otp: { borderWidth: 1, borderColor: colors.labelColor, borderRadius: 6, padding: dimens.padding2, fontSize: 18, letterSpacing: 4, marginTop: dimens.padding2, color: colors.black },
+  sent: { color: colors.appColorDark, fontSize: 13, marginTop: dimens.padding1 },
 });

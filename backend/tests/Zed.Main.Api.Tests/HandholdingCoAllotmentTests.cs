@@ -345,7 +345,8 @@ public sealed class HandholdingCoAllotmentTests : IDisposable
     public async Task The_apps_handholding_calls_need_its_token_for_the_unit()
     {
         var anonymous = App().CreateClient();
-        foreach (var path in new[] { "/ConsultancyPay/GetHandholdingStatus", "/ConsultancyPay/AcceptMilestone", "/ConsultancyPay/GetConsultantOrganisations" })
+        foreach (var path in new[] { "/ConsultancyPay/GetHandholdingStatus", "/ConsultancyPay/AcceptMilestone", "/ConsultancyPay/GetConsultantOrganisations",
+                     "/ConsultancyPay/MilestoneOtp", "/ConsultancyPay/MilestoneDecision", "/ConsultancyPay/RejectMilestone" })
         {
             var r = await Json(await anonymous.PostAsync(path, new FormUrlEncodedContent(new Dictionary<string, string>
             {
@@ -475,6 +476,74 @@ public sealed class HandholdingCoAllotmentTests : IDisposable
         {
             var bound = typeof(ConsultancyMobilePaymentController).GetMethod(name)!.GetCustomAttribute<DeviceBoundAttribute>();
             Assert.Equal(["zedId"], bound!.UserFields);
+        }
+    }
+
+    /// <summary>2026-12-16 (the user: "I had a reject with OTP in MSME app too"): the app rejects a milestone as the web page.</summary>
+    [Fact]
+    public async Task The_app_rejects_a_milestone_with_reasons_a_remark_and_the_otp()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Msme.RegistrationContactPerson.ReadSqlIn("dbo")] = _ =>
+            [new Zed.Portal.Features.Msme.RegistrationContactPerson.Row("R Sharma", "Director", "9876543210", "contact@acme.test")];
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+        [
+            new
+            {
+                SettingKey = Zed.Portal.Features.Msme.Handholding.MilestoneRejectionReasons.Key,
+                SettingValue = """[{"id":"plan","text":"Plan not followed","active":true},{"id":"old","text":"Old reason","active":false},{"id":"other","text":"Other","active":true}]""",
+            },
+        ];
+        _host.Sql.Queries[Zed.Portal.Features.Msme.Handholding.HandholdingRejection.OrganisationSql] = _ =>
+            [new { Email = "co@org.test", OrganisationName = "Best Consultants", EnterpriseName = "Acme" }];
+        _host.Sql.Procs["SP_CONSULTANCY_APP_MSME_STATUS"] = _ => FakeSql.Sets([HandholdingTests.Status(silverStarted: 1, silverCompletion: [16, 0, 0])]);
+        var app = await AppClientAsync();
+        Task<JsonElement> Post(string path, Dictionary<string, string> extra)
+        {
+            var form = new Dictionary<string, string> { ["zedId"] = Me, ["certification"] = "silver", ["milestone"] = "1", ["deviceInfo.deviceId"] = "device-1" };
+            foreach (var (k, v) in extra) form[k] = v;
+            return app.PostAsync(path, new FormUrlEncodedContent(form)).ContinueWith(t => Json(t.Result)).Unwrap();
+        }
+        Task<JsonElement> Reject(string ids, string remarks, string otp) =>
+            Post("/ConsultancyPay/RejectMilestone", new() { ["reasonIds"] = ids, ["remarks"] = remarks, ["otp"] = otp });
+
+        var screen = await Post("/ConsultancyPay/MilestoneDecision", []);
+        Assert.Equal("1", screen.GetProperty("status").GetString());
+        Assert.True(screen.GetProperty("waiting").GetBoolean());
+        Assert.Equal("contact@acme.test", screen.GetProperty("otpEmail").GetString());
+        Assert.Equal("Baseline Diagnostic Study and Handholding Action Plan", screen.GetProperty("milestoneName").GetString());
+        Assert.Equal(["plan", "other"], screen.GetProperty("reasons").EnumerateArray().Select(r => r.GetProperty("id").GetString()));
+        Assert.Equal(1000, screen.GetProperty("maxRemarks").GetInt32());
+
+        Assert.Equal("Please tick at least one reason from the list.", (await Reject("", "x", "123456")).GetProperty("errorMessage").GetString());
+        Assert.Equal("Please tick at least one reason from the list.", (await Reject("old", "x", "123456")).GetProperty("errorMessage").GetString());
+        Assert.Equal("Please enter your remark.", (await Reject("plan", " ", "123456")).GetProperty("errorMessage").GetString());
+        Assert.Equal("Please request an OTP first.", (await Reject("plan", "Work not done", "123456")).GetProperty("errorMessage").GetString());
+
+        // The accept OTP does not reject: each action has its own.
+        Assert.Equal("1", (await Post("/ConsultancyPay/MilestoneOtp", [])).GetProperty("status").GetString());
+        var acceptOtp = HandholdingTests.OtpOf(_host.Email.Sent.Last().HtmlBody);
+        Assert.Equal("1", (await Post("/ConsultancyPay/MilestoneOtp", new() { ["action"] = "reject" })).GetProperty("status").GetString());
+        var mail = _host.Email.Sent.Last();
+        Assert.Contains("reject", mail.Subject, StringComparison.OrdinalIgnoreCase);
+        var otp = HandholdingTests.OtpOf(mail.HtmlBody);
+        if (acceptOtp != otp) Assert.Equal("Invalid OTP.", (await Reject("plan", "Work not done", acceptOtp)).GetProperty("errorMessage").GetString());
+
+        var ok = await Reject("other, plan", " Work not done ", otp);
+        Assert.Equal("1", ok.GetProperty("status").GetString());
+        Assert.Contains("gone back to your Consultant Organisation", ok.GetProperty("message").GetString());
+        var update = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Msme.Handholding.HandholdingRejection.RejectSql);
+        Assert.Equal(Me, FakeSql.Arg(update.Args, "ZedId"));
+        Assert.Equal("Silver", FakeSql.Arg(update.Args, "Level"));
+        Assert.Equal("plan,other", FakeSql.Arg(update.Args, "ReasonIds"));
+        Assert.Equal("Work not done", FakeSql.Arg(update.Args, "Remarks"));
+        Assert.Equal("co@org.test", _host.Email.Sent.Last().To);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MONITORING_RA_APPLICANT_ACCEPTANCE");
+
+        foreach (var name in new[] { nameof(ConsultancyMobilePaymentController.RejectMilestone), nameof(ConsultancyMobilePaymentController.MilestoneDecision) })
+        {
+            var bound = typeof(ConsultancyMobilePaymentController).GetMethod(name)!.GetCustomAttribute<DeviceBoundAttribute>();
+            Assert.Equal(["zedId"], bound!.UserFields);
+            Assert.True(bound.TokenRequired);
         }
     }
 

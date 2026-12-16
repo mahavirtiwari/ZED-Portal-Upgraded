@@ -356,6 +356,30 @@ export interface AcceptMilestoneResponse extends BaseServiceResponse {
   nextMilestone?: number | null;
 }
 
+/** 2026-12-16: the accept / reject screen of a milestone (ConsultancyPay/MilestoneDecision). */
+export interface MilestoneDecisionResponse extends BaseServiceResponse {
+  levelName?: string | null;
+  milestoneName?: string | null;
+  /** The milestone waits for the unit's acceptance. */
+  waiting?: boolean | null;
+  /** Where the OTP goes (the contact person's e-mail); null when none is registered. */
+  otpEmail?: string | null;
+  /** The Admin's reasons in use (Admin → Milestone Rejection Reasons). */
+  reasons?: Array<{ id: string; text: string }> | null;
+  maxRemarks?: number | null;
+}
+
+export interface MilestoneOtpResponse extends BaseServiceResponse {
+  message?: string | null;
+  sentTo?: string | null;
+}
+
+export interface RejectMilestoneResponse extends BaseServiceResponse {
+  message?: string | null;
+}
+
+export type MilestoneAction = 'accept' | 'reject';
+
 export class MsmeApi {
   readonly http: HttpClient;
   /** The portal site (pledge certificate, Msme/ViewStatus). */
@@ -912,9 +936,32 @@ export class MsmeApi {
     return this.http.postJson<HandholdingStatusResponse>(this.consultancyPay + 'GetHandholdingStatus', { zedId });
   }
 
-  /** "Accept Milestone n" of a level (the milestone waiting for the unit's acceptance). */
-  acceptHandholdingMilestone(certification: string, milestone: number, zedId: string) {
-    return this.http.postJson<AcceptMilestoneResponse>(this.consultancyPay + 'AcceptMilestone', { certification, milestone, zedId });
+  /**
+   * "Accept Milestone n" of a level (the milestone waiting for the unit's acceptance). 2026-12-16 (the user): only with the OTP
+   * mailed to the contact e-mail (sendMilestoneOtp with "accept").
+   */
+  acceptHandholdingMilestone(certification: string, milestone: number, zedId: string, otp: string) {
+    return this.http.postJson<AcceptMilestoneResponse>(this.consultancyPay + 'AcceptMilestone', { certification, milestone, zedId, otp });
+  }
+
+  /** 2026-12-16: whether the milestone waits for the unit, where the OTP goes and the reasons to reject it. */
+  getMilestoneDecision(certification: string, milestone: number, zedId: string) {
+    return this.http.postJson<MilestoneDecisionResponse>(this.consultancyPay + 'MilestoneDecision', { certification, milestone, zedId });
+  }
+
+  /** 2026-12-16: mails the OTP to accept or reject the milestone to the unit's contact e-mail. */
+  sendMilestoneOtp(certification: string, milestone: number, zedId: string, action: MilestoneAction) {
+    return this.http.postJson<MilestoneOtpResponse>(this.consultancyPay + 'MilestoneOtp', { certification, milestone, zedId, action });
+  }
+
+  /**
+   * 2026-12-16 (the user: "I had a reject with OTP in MSME app too"): rejects the milestone with one or more of the Admin's
+   * reasons, a remark and the OTP; it goes back to the Consultant Organisation's quality check.
+   */
+  rejectHandholdingMilestone(certification: string, milestone: number, zedId: string, reasonIds: string[], remarks: string, otp: string) {
+    return this.http.postJson<RejectMilestoneResponse>(this.consultancyPay + 'RejectMilestone', {
+      certification, milestone, zedId, reasonIds: reasonIds.join(','), remarks, otp,
+    });
   }
 
   /** The handholding fee rows of the level's milestone due (WithCoupon / WithOutCoupon / CouponStatus). */

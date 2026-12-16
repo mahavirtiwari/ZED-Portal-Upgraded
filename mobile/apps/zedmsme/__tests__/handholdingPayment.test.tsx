@@ -84,14 +84,11 @@ const settle = () =>
   });
 
 let alerts: string[] = [];
-let buttons: Array<{ text?: string; onPress?: () => unknown }> = [];
 let alertSpy: jest.SpyInstance;
 beforeEach(() => {
   alerts = [];
-  buttons = [];
-  alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_t, m, b) => {
+  alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_t, m) => {
     alerts.push(String(m ?? ''));
-    buttons = (b as typeof buttons | undefined) ?? [];
   });
 });
 afterEach(() => {
@@ -207,35 +204,76 @@ describe('Handholding Support in the app', () => {
     expect(has(r, 'handholding-payment-success')).toBe(true);
   });
 
-  describe('Accept Milestone (2026-11-21)', () => {
+  describe('Accept / Reject Milestone with the OTP (2026-11-21, 2026-12-16)', () => {
     const WAITING: Level = {
       certification: 'Silver', name: 'Silver', milestonesStarted: 1, nextMilestone: 2, canPay: false,
       refusal: 'Milestone 1 must be completed and accepted before Milestone 2 can be paid.', awaitingAcceptance: 1,
     };
+    const DECISION = {
+      status: '1', levelName: 'Silver', milestoneName: 'Baseline Diagnostic Study and Handholding Action Plan', waiting: true,
+      otpEmail: 'contact@acme.test', maxRemarks: 1000,
+      reasons: [{ id: 'plan', text: 'Plan not followed' }, { id: 'other', text: 'Other' }],
+    };
 
-    async function acceptWith(answer: Record<string, unknown>, fee: Record<string, unknown> = { ...FEE, MileStone: 2 }) {
-      let accepted = false;
-      const s = new FakeServer(req => {
+    function decisionServer(answer: Record<string, unknown>, fee: Record<string, unknown> = { ...FEE, MileStone: 2 }) {
+      let done = false;
+      return new FakeServer(req => {
         if (req.url.endsWith('ConsultancyPay/GetHandholdingStatus'))
-          return { status: '1', levels: [accepted ? { ...WAITING, awaitingAcceptance: null, milestonesStarted: answer.next === 'Started' ? 2 : 1 } : WAITING] };
-        if (req.url.endsWith('ConsultancyPay/AcceptMilestone')) return ((accepted = true), answer);
+          return { status: '1', levels: [done ? { ...WAITING, awaitingAcceptance: null, milestonesStarted: answer.next === 'Started' ? 2 : 1 } : WAITING] };
+        if (req.url.endsWith('ConsultancyPay/MilestoneDecision')) return DECISION;
+        if (req.url.endsWith('ConsultancyPay/MilestoneOtp')) return { status: '1', message: 'OTP sent to contact@acme.test.', sentTo: 'contact@acme.test' };
+        if (req.url.endsWith('ConsultancyPay/AcceptMilestone') || req.url.endsWith('ConsultancyPay/RejectMilestone')) {
+          const otp = (req.json as { otp?: string } | undefined)?.otp;
+          if (otp !== '123456') return { status: '0', errorMessage: 'Invalid OTP.' };
+          return ((done = true), answer);
+        }
         if (req.url.endsWith('Msme/GetConsultancyPaymentDetailsByType')) return { WithOutCoupon: [fee], WithCoupon: [], CouponStatus: [{ IsCouponUsed: 1 }] };
         return { status: '1' };
       });
+    }
+
+    const type = (r: ReactTestRenderer.ReactTestRenderer, id: string, value: string) =>
+      act(async () => r.root.findAll(n => n.props.testID === id && typeof n.props.onChangeText === 'function')[0]!.props.onChangeText(value));
+    const problem = (r: ReactTestRenderer.ReactTestRenderer) =>
+      r.root.findAll(n => n.props.testID === 'decision-problem' && (n.type as unknown) === 'Text').map(n => [n.props.children].flat().join(''))[0];
+
+    async function open(s: FakeServer, action: 'accept' | 'reject') {
       const r = render(await signedInApp(s));
       await settle();
       expect(has(r, 'handholding-Silver-pay')).toBe(false);
-      await press(r, 'handholding-Silver-accept');
-      expect(alerts[0]).toBe('I accept the activities conducted & recommendations given in Milestone-1');
-      await act(async () => {
-        await buttons.find(b => b.text === 'Accept')!.onPress!();
-      });
+      expect(has(r, 'handholding-Silver-reject')).toBe(true);
+      await press(r, `handholding-Silver-${action}`);
       await settle();
-      expect(s.last('ConsultancyPay/AcceptMilestone')!.json).toEqual({ certification: 'Silver', milestone: 1, zedId: ZED_ID });
+      expect(has(r, 'handholding-milestone')).toBe(true);
+      expect(s.last('ConsultancyPay/MilestoneDecision')!.json).toEqual({ certification: 'Silver', milestone: 1, zedId: ZED_ID });
+      expect(texts(r).join(' ')).toContain("The OTP is sent to your contact person's e-mail: contact@acme.test");
+      return r;
+    }
+
+    async function acceptWith(answer: Record<string, unknown>) {
+      const s = decisionServer(answer);
+      const r = await open(s, 'accept');
+      expect(texts(r)).toContain('I accept the activities conducted & recommendations given in Milestone-1');
+      await press(r, 'decision-submit');
+      expect(problem(r)).toBe('Please tick the declaration to accept the milestone.');
+      await press(r, 'decision-declaration');
+      await press(r, 'decision-submit');
+      expect(problem(r)).toBe('Please send the OTP to your e-mail first.');
+      await press(r, 'decision-send-otp');
+      await settle();
+      expect(s.last('ConsultancyPay/MilestoneOtp')!.json).toEqual({ certification: 'Silver', milestone: 1, zedId: ZED_ID, action: 'accept' });
+      await type(r, 'decision-otp', '000000');
+      await press(r, 'decision-submit');
+      await settle();
+      expect(problem(r)).toBe('Invalid OTP.');
+      await type(r, 'decision-otp', '123456');
+      await press(r, 'decision-submit');
+      await settle();
+      expect(s.last('ConsultancyPay/AcceptMilestone')!.json).toEqual({ certification: 'Silver', milestone: 1, zedId: ZED_ID, otp: '123456' });
       return { r, s };
     }
 
-    it('each milestone paid: accepting opens the payment of the next milestone', async () => {
+    it('each milestone paid: accepting with the OTP opens the payment of the next milestone', async () => {
       const { r, s } = await acceptWith({ status: '1', message: 'Milestone 1 accepted. Please pay for Milestone 2 to start it.', next: 'Pay', nextMilestone: 2 });
       expect(has(r, 'handholding-payment')).toBe(true);
       expect(s.last('Msme/GetConsultancyPaymentDetailsByType')!.json).toEqual({ certification: 'Silver', zedId: ZED_ID });
@@ -252,7 +290,31 @@ describe('Handholding Support in the app', () => {
       expect(has(r, 'handholding-payment')).toBe(false);
       expect(alerts).toContain('Milestone 1 accepted. Milestone 2 has started with your Consultant Organisation (already paid with milestone 1).');
       expect(s.last('Msme/GetConsultancyPaymentDetailsByType')).toBeUndefined();
-      expect(s.requests.filter(q => q.url.endsWith('ConsultancyPay/GetHandholdingStatus')).length).toBe(2);
+    });
+
+    it('rejects with the ticked reasons, a remark and the OTP, then goes back to the list', async () => {
+      const s = decisionServer({ status: '1', message: 'Milestone 1 rejected. It has gone back to your Consultant Organisation with your reasons and remark.' });
+      const r = await open(s, 'reject');
+      expect(texts(r)).toEqual(expect.arrayContaining(['Plan not followed', 'Other']));
+      await press(r, 'decision-send-otp');
+      await settle();
+      expect(s.last('ConsultancyPay/MilestoneOtp')!.json).toEqual({ certification: 'Silver', milestone: 1, zedId: ZED_ID, action: 'reject' });
+      await type(r, 'decision-otp', '123456');
+      await press(r, 'decision-submit');
+      expect(problem(r)).toBe('Please tick at least one reason.');
+      await press(r, 'decision-reason-other');
+      await press(r, 'decision-reason-plan');
+      await press(r, 'decision-submit');
+      expect(problem(r)).toBe('Please enter your remark.');
+      await type(r, 'decision-remarks', ' Work not done ');
+      expect(texts(r)).toContain('15 of 1000 characters');
+      await press(r, 'decision-submit');
+      await settle();
+      expect(s.last('ConsultancyPay/RejectMilestone')!.json).toEqual({
+        certification: 'Silver', milestone: 1, zedId: ZED_ID, reasonIds: 'plan,other', remarks: 'Work not done', otp: '123456',
+      });
+      expect(alerts).toContain('Milestone 1 rejected. It has gone back to your Consultant Organisation with your reasons and remark.');
+      expect(s.last('ConsultancyPay/AcceptMilestone')).toBeUndefined();
     });
   });
 
