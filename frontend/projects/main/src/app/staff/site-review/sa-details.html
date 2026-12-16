@@ -469,7 +469,8 @@
       @if (tab() === 14 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel" data-esg-tab>
           @if (d.esgCheckList?.length) {
-            <zed-esg-checklists [lists]="esgLists()" />
+            <!-- 2026-12-16 (the user: "remove highlighted"): no All / Yes / No / Not applicable chips on the site page. -->
+            <zed-esg-checklists [lists]="esgLists()" [summary]="false" />
           } @else {
             <p class="zp-muted">{{ 'No ESG answers were captured in the desktop assessment.' | t: 'staff.saDetails.esg.empty' }}</p>
           }

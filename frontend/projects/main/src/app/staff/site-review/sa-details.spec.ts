@@ -155,6 +155,8 @@ describe('SaDetailsPage', () => {
     expect(pane.textContent).toContain('Is there a waste policy?');
     expect(pane.textContent).toContain('Are workers given safety gear?');
     expect(pane.querySelector('input, textarea, select')).toBeNull();
+    // 2026-12-16 (the user: "remove highlighted"): no filter chips.
+    expect(pane.querySelector('.ze-chips')).toBeNull();
     fixture.destroy();
     fixture = TestBed.createComponent(SaDetailsPage);
     el = fixture.nativeElement;
