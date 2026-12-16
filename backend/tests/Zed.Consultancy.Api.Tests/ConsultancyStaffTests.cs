@@ -802,6 +802,7 @@ public sealed class ConsultancyStaffTests : IDisposable
         _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => PaymentRecorded() ? FakeSql.Sets(Array.Empty<object>()) : FakeSql.Sets([new
         {
             ZedId = "ZEDMSME1", TransactionId = "T1", Certification = "Silver", AllowManualUpdate = 1, IsCouponUsed = 0, MileStoneNumber = 1,
+            TanNo = "DELA12345B",
         }]);
         _host.Sql.Queries[Zed.Portal.Features.Payments.Consultancy.ConsultancyGateway.MilestoneQuery] = _ => [new { OrderMilestone = (int?)1, DueMilestone = 1, Payments = 0 }];
         _host.Sql.Queries[Zed.Portal.Features.Payments.Consultancy.HandholdingAutoAllotment.MilestoneSql] = _ =>
@@ -814,9 +815,13 @@ public sealed class ConsultancyStaffTests : IDisposable
         {
             zedId = "ZEDMSME1", transactionId = "T1", certification = "Silver", pgType = "Net Banking", trackingId = "123456789012",
             bankRefNumber = "B1", paymentReceivedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), paymentRemarks = "Bank confirmed",
+            tanNumber = "dela12345c",
         });
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        // 2026-12-16 (migration 0187): the TAN of a transaction that has one is corrected here too.
+        var update = Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+        Assert.Equal("DELA12345C", FakeSql.Arg(update.Args, "TanNumber"));
         var allot = Assert.Single(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_ALLOT_TO_AGENCY");
         Assert.Equal("ZEDMSME1", FakeSql.Arg(allot.Args, "ZedId"));
         Assert.Equal("CO1", FakeSql.Arg(allot.Args, "CertificationBodyUserId"));

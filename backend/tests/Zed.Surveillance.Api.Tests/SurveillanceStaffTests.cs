@@ -210,16 +210,19 @@ public sealed class SurveillanceStaffTests : IDisposable
     {
         _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => PaymentRecorded() ? FakeSql.Sets(Array.Empty<object>()) : FakeSql.Sets([new
         {
-            ZedId = "ZEDMSME1", TransactionId = "T1", Certification = "ZEDX", AllowManualUpdate = 1, IsCouponUsed = 0,
+            ZedId = "ZEDMSME1", TransactionId = "T1", Certification = "ZEDX", AllowManualUpdate = 1, IsCouponUsed = 0, TanNo = "DELA12345B",
         }]);
         var master = await SurveillanceLogin.SignInAsync(_host, "MASTER1");
         var r = await master.PostAsJsonAsync("/api/staff/dashboard/failed-transactions/update-payment", new
         {
             zedId = "ZEDMSME1", transactionId = "T1", certification = "ZEDX", pgType = "Net Banking", trackingId = "123456789012",
             bankRefNumber = "B1", paymentReceivedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), paymentRemarks = "Bank confirmed",
+            tanNumber = "DELA12345C",
         });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var update = Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+        // 2026-12-16: this portal's procedure takes no TAN (0186 main, 0187 handholding only).
+        Assert.Null(FakeSql.Arg(update.Args, "TanNumber"));
         // 2026-12-13 (Admin audit): the procedure records the payment only for RoleId 10; a Master Admin's update did nothing.
         Assert.Equal("10", FakeSql.Arg(update.Args, "RoleId"));
         // As after a gateway payment (SurveillancePaymentCompletion): ZED-X's flags, questionnaire and minimum parameters.
