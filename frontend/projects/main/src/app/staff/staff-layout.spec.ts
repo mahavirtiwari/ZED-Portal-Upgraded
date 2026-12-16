@@ -57,21 +57,18 @@ describe('StaffLayout (2026-11-18 designs)', () => {
   });
 
   // 2026-12-02 (the user, assessor login: "please show there profile which assessor ID"): the account menu's header.
-  it('heads the account menu with the name, user ID, role, sub-role and the assessor agency, then My profile', async () => {
+  // 2026-12-16 (the user: "remove the highlighted part"): no role / sub-role and no agency lines in the menu.
+  it('heads the account menu with the name and user ID only, then My profile', async () => {
     const el = await render({}, { userId: 'ZEDBA3653', userName: 'Asha Rao', roleId: 3, role: 'DesktopAssessor', subRoles: ['DesktopVerification'] });
     (el.querySelector('.user-menu > button') as HTMLButtonElement).click();
-    const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/staff/profile/me').flush({
-      userId: 'ZEDBA3653', userName: 'Asha Rao', roleId: 3, organisation: { userId: 'ZEDAA0080', name: 'Mahavir Agency', spocName: null, email: null, mobileNo: null },
-    });
-    await new Promise((r) => setTimeout(r));
+    TestBed.inject(HttpTestingController).expectNone('/api/staff/profile/me');
     TestBed.tick();
     const head = el.querySelector('[data-user-head]')!;
     const text = head.textContent!.replace(/\s+/g, ' ');
     expect(head.querySelector('.um-name')!.textContent!.trim()).toBe('Asha Rao');
     expect(head.querySelector('[data-user-id]')!.textContent!.trim()).toBe('ZEDBA3653');
-    expect(text).toContain('Desktop Assessor · Desktop verification');
-    expect(head.querySelector('[data-user-org]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Mahavir Agency (ZEDAA0080)');
+    expect(text).not.toContain('Desktop verification');
+    expect(head.querySelector('[data-user-org]')).toBeNull();
     const links = [...el.querySelectorAll('.user-menu .dropdown-item')].map((a) => a.textContent!.trim());
     expect(links).toEqual(['My profile', 'Change Password', 'Logout']);
     expect(el.querySelector('.user-menu a[href="/staff/profile"]')).not.toBeNull();

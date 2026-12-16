@@ -11,7 +11,6 @@ import { ATTENTION_ROLES, AttentionBell } from './attention';
 import { ToastHost } from './toast';
 import { ConfirmHost } from './confirm-dialog';
 import { TextPipe } from '../content/page-text';
-import { ASSESSOR_ROLE_IDS, ProfileOrganisation, StaffProfileData, subRoleNames } from './profile/staff-profile-data';
 import { FindAnyone } from './linkage/find-anyone';
 import { LinkagePanel } from './linkage/linkage-panel';
 import { LinkageService } from './linkage/linkage.api';
@@ -217,10 +216,8 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                     @if (user()?.actingUserId) {
                       <span class="um-line">{{ 'Working for {name} ({id})' | t: 'staff.layout.user.workingForTooltip' : { name: user()?.userName, id: user()?.userId } }}</span>
                     }
-                    <span class="um-line">{{ roleName() }}@if (subRoleText()) { · {{ subRoleText() }} }</span>
-                    @if (organisation(); as org) {
-                      <span class="um-line um-org" data-user-org>{{ org.name || org.userId }}@if (org.name) { ({{ org.userId }}) }</span>
-                    }
+                    <!-- 2026-12-16 (the user: "remove the highlighted part"): no role / sub-role line and no agency line here;
+                         the role is on the menu button and the agency on My profile. -->
                   </li>
                   <li><hr class="dropdown-divider" /></li>
                   <li><a class="dropdown-item" routerLink="/staff/profile">{{ 'My profile' | t: 'staff.layout.user.profileLink' }}</a></li>
@@ -364,10 +361,6 @@ export class StaffLayout {
   protected readonly roleName = computed(() => staffRoleName(this.user()));
   /** 2026-12-02: the user ID of the sign-in (a sub-user's own). */
   protected readonly ownId = computed(() => this.user()?.actingUserId || this.user()?.userId || '');
-  protected readonly subRoleText = computed(() => subRoleNames(this.user()).join(', '));
-  /** An assessor's / consultant's agency (My profile), read when the account menu first opens. */
-  protected readonly organisation = signal<ProfileOrganisation | null>(null);
-  private readonly profileData = inject(StaffProfileData);
   /** 2026-11-25/26: the login's home is the incentives dashboard (the Incentives Master Admin, an incentive agency): no "Home" beside its Dashboard. */
   protected readonly incentivesAdmin = computed(() => {
     const u = this.user();
@@ -480,9 +473,6 @@ export class StaffLayout {
     event.stopPropagation();
     this.openGroup.set(null);
     this.userMenuOpen.update((v) => !v);
-    const u = this.user();
-    if (this.userMenuOpen() && u && ASSESSOR_ROLE_IDS.includes(u.roleId))
-      this.profileData.load().then((p) => this.organisation.set(p.organisation)).catch(() => this.organisation.set(null));
   }
 
   protected toggleGroup(group: string, event: Event): void {
