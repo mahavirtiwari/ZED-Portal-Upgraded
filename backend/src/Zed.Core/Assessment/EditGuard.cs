@@ -411,8 +411,16 @@ public static class SubmitSummaries
         var args = new { ZedId = Ansi(zedId), Certification = Ansi(level), NcCount = ncCount };
         var counts = (await db.QuerySqlAsync<CountRow>(CountsSql(site), args, ct)).FirstOrDefault() ?? new CountRow();
         var round = (await db.QuerySqlAsync<IdRow>(RoundRequirementsSql, args, ct)).Select(r => r.Id).ToHashSet();
-        var checkpoints = (await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct)).Where(c => round.Contains(c.RequirementId))
-            .Select(c => (site ? c.Site : c.Desktop)?.Value).ToList();
+        var inRound = (await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct)).Where(c => round.Contains(c.RequirementId)).ToList();
+        // 2026-12-16 (ZEDM000041): a site NC round counts only the checkpoints it raised (the others are not asked again).
+        if (site && ncCount > 0)
+        {
+            var asked = new List<CheckpointAnswers.Checkpoint>();
+            foreach (var group in inRound.GroupBy(c => c.RequirementId))
+                asked.AddRange((await CheckpointAnswers.MarkNcRaisedAsync(db, zedId, level, group.Key, group.ToList(), log, ct)).Where(c => !c.Settled));
+            inRound = asked;
+        }
+        var checkpoints = inRound.Select(c => (site ? c.Site : c.Desktop)?.Value).ToList();
         var versions = await AnswerVersions.ReadAsync(db, zedId, level, false, ct);
         return new SubmitSummary(
             counts.Requirements, counts.Conforming, counts.NotConforming, Math.Max(0, counts.Requirements - counts.Conforming - counts.NotConforming),

@@ -56,6 +56,12 @@ public static class CheckpointAnswers
         /// </summary>
         public IReadOnlyList<string>? Review1Done { get; init; }
         public IReadOnlyList<string>? Review2Done { get; init; }
+        /// <summary>
+        /// 2026-12-16 (ZEDM000041 Bronze: "NC 1 · 0 of 2 closed", requirement 2.2 Pending with its only NC checkpoint answered Yes):
+        /// in a site NC round, a checkpoint the round did not raise (the answer before the round was Yes, or none) is not asked
+        /// again and counts as Yes. Set by <see cref="MarkNcRaisedAsync"/> only; false elsewhere.
+        /// </summary>
+        public bool Settled { get; init; }
     }
 
     /// <param name="Version">2026-12-04: the checkpoint's version the web page shows (<see cref="AnswerVersions"/>); null (the apps) = not checked.</param>
@@ -278,7 +284,7 @@ public static class CheckpointAnswers
     /// will not go to the next milestone"): a handholding checkpoint answered Yes at the baseline is not asked at progress review 1,
     /// and one answered Yes at the baseline or at review 1 is not asked at review 2. It stays done and counts as Yes.
     /// </summary>
-    public static bool Carried(Checkpoint c, Stage stage) => stage switch
+    public static bool Carried(Checkpoint c, Stage stage) => c.Settled || stage switch
     {
         Stage.Review1 => c.Baseline?.Value == Yes,
         Stage.Review2 => c.Baseline?.Value == Yes || c.Review1 == Yes,
@@ -365,6 +371,31 @@ public static class CheckpointAnswers
         var (answer, problem) = Check(checkpoint, req, stage, hasPhoto);
         if (answer is null) return (null, null, problem);
 
+        var answers = StoredAnswers(checkpoints, stage, hasPhoto, new AnswerRequest(checkpoint.Id, answer.Value, [.. answer.Actions], answer.Remarks));
+        if (answers.Any(x => x is null)) return (null, (checkpoint, answer), null);
+
+        var (decision, fullProblem) = Decide(checkpoints, new SaveRequest(answers!, requirementRemarks), stage, hasPhoto, summarise: false);
+        return decision is null ? (null, null, fullProblem) : (decision, (checkpoint, answer), null);
+    }
+
+    /// <summary>
+    /// 2026-12-16: the full decision from the answers already stored, once every checkpoint asked is answered (else null): a
+    /// requirement whose last checkpoint was answered before <see cref="Checkpoint.Settled"/> existed is decided at the final submit.
+    /// </summary>
+    public static Decision? DecideStored(IReadOnlyList<Checkpoint> checkpoints, Stage stage, string? requirementRemarks, bool hasPhoto = false)
+    {
+        if (checkpoints.Count == 0 || checkpoints.All(c => Carried(c, stage))) return null;
+        var answers = StoredAnswers(checkpoints, stage, hasPhoto, null);
+        if (answers.Any(x => x is null)) return null;
+        return Decide(checkpoints, new SaveRequest(answers!, requirementRemarks), stage, hasPhoto, summarise: false).Decision;
+    }
+
+    /// <summary>
+    /// The answer of each checkpoint asked at <paramref name="stage"/>: <paramref name="given"/> for its checkpoint, else the stored
+    /// one; null for a checkpoint not answered yet.
+    /// </summary>
+    private static List<AnswerRequest?> StoredAnswers(IReadOnlyList<Checkpoint> checkpoints, Stage stage, bool hasPhoto, AnswerRequest? given)
+    {
         Answer? Stored(Checkpoint c) => stage switch
         {
             Stage.Desktop => c.Desktop, Stage.Site => c.Site, Stage.Baseline => c.Baseline,
@@ -380,13 +411,46 @@ public static class CheckpointAnswers
             var again = new AnswerRequest(c.Id, s.Value, kept, s.Remarks);
             return kept.Count == s.Actions.Count || Check(c, again, stage, hasPhoto).Answer is not null ? again : null;
         }
-        var answers = checkpoints.Where(c => !Carried(c, stage)).Select(c => c.Id == checkpoint.Id
-            ? new AnswerRequest(c.Id, answer.Value, [.. answer.Actions], answer.Remarks)
+        return checkpoints.Where(c => !Carried(c, stage)).Select(c => given is not null && c.Id == given.Id ? given
             : Stored(c) is { } s ? Again(c, s) : null).ToList();
-        if (answers.Any(x => x is null)) return (null, (checkpoint, answer), null);
+    }
 
-        var (decision, fullProblem) = Decide(checkpoints, new SaveRequest(answers!, requirementRemarks), stage, hasPhoto, summarise: false);
-        return decision is null ? (null, null, fullProblem) : (decision, (checkpoint, answer), null);
+    /// <summary>
+    /// The requirement row the NC round of <c>@Id</c> was raised from: the same requirement in the round before (NcCount - 1);
+    /// none for a first-round row.
+    /// </summary>
+    internal const string PreviousRoundRowSql = """
+        SELECT TOP (1) CAST(p.Id AS bigint)
+        FROM dbo.MsmeRequirements r
+        JOIN dbo.MsmeRequirements p ON p.ZedId = r.ZedId AND p.SectionType = r.SectionType
+            AND LTRIM(RTRIM(p.SectionCode)) = LTRIM(RTRIM(r.SectionCode)) AND LTRIM(RTRIM(p.RequirementCode)) = LTRIM(RTRIM(r.RequirementCode))
+            AND ISNULL(p.NcCount, 0) = ISNULL(r.NcCount, 0) - 1
+        WHERE r.Id = @Id AND r.ZedId = @ZedId AND r.SectionType = @Certification AND ISNULL(r.NcCount, 0) >= 1
+        ORDER BY p.Id;
+        """;
+
+    /// <summary>
+    /// 2026-12-16 (ZEDM000041 Bronze): an NC round copies every checkpoint of a non-conforming requirement, but the site NC page asks
+    /// only those the round raised: the answer before the round (NC 1: the site's, else the desktop's; later: the previous round's
+    /// review) was Partial or No. The others are marked <see cref="Checkpoint.Settled"/> (not asked, counted as Yes); where none was
+    /// raised every checkpoint is asked, as on the page. A first-round row is returned as it is.
+    /// </summary>
+    public static async Task<IReadOnlyList<Checkpoint>> MarkNcRaisedAsync(ISqlExecutor db, string zedId, string level, long requirementId,
+        IReadOnlyList<Checkpoint> checkpoints, ILogger log, CancellationToken ct)
+    {
+        if (checkpoints.Count == 0) return checkpoints;
+        var previousId = (await db.QuerySqlAsync<long?>(PreviousRoundRowSql, new { Id = requirementId, ZedId = Ansi(zedId), Certification = Ansi(level) }, ct))
+            .FirstOrDefault();
+        if (previousId is not { } prev) return checkpoints;
+        var round = await db.QuerySqlAsync<int>("SELECT ISNULL(NcCount, 0) FROM dbo.MsmeRequirements WHERE Id = @Id AND ZedId = @ZedId",
+            new { Id = requirementId, ZedId = Ansi(zedId) }, ct);
+        var first = round.FirstOrDefault() <= 1;
+        var before = await LoadAsync(db, zedId, level, prev, "dbo", log, ct);
+        string? Raising(Checkpoint c) => before.FirstOrDefault(b => b.OptionCode == c.OptionCode) is not { } b ? null
+            : first ? (b.Site ?? b.Desktop)?.Value : b.Site?.Value;
+        var raised = checkpoints.Select(c => Raising(c) is Partial or No).ToList();
+        if (!raised.Any(x => x)) return checkpoints;
+        return checkpoints.Select((c, i) => raised[i] ? c : c with { Settled = true }).ToList();
     }
 
     /// <summary>"2. Partial: Set measurable quality objectives. 3. No: Train all employees; Display the policy." for the unit's NC page.</summary>

@@ -566,7 +566,7 @@ public sealed partial class RemoteAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
+        var checkpoints = await RoundCheckpointsAsync(zedId, level!, id, ct);
         // 2026-12-04: an onsite review cannot raise the ZED SA app's Partial / No to Yes (SiteAppAnswers).
         if (checkpoints.FirstOrDefault(c => c.Id == optionId) is { } changed &&
             SiteAppAnswers.CheckpointProblem(changed.OptionCode, (await AppAnswersAsync(zedId, level!, record!, ct)).Checkpoint(changed.Id), req.Answer) is { } appProblem)
@@ -593,6 +593,44 @@ public sealed partial class RemoteAssessmentController(
         log.LogInformation("Site assessor {UserId} answered the last checkpoint of requirement {Id} of {ZedId} {Level}: {Conformance}",
             UserId, id, zedId, level, decision.Conformance);
         return new CheckpointOneResponse("Data Updated", decision.Conformance) { Versions = await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id) };
+    }
+
+    /// <summary>
+    /// The requirement's checkpoints; in an NC round those the round did not raise are not asked again (2026-12-16, ZEDM000041:
+    /// the NC page shows only the Partial / No checkpoints, so the requirement never had every checkpoint answered).
+    /// </summary>
+    private async Task<IReadOnlyList<CheckpointAnswers.Checkpoint>> RoundCheckpointsAsync(string zedId, string level, long id, CancellationToken ct) =>
+        await CheckpointAnswers.MarkNcRaisedAsync(db, zedId, level, id, await CheckpointAnswers.LoadAsync(db, zedId, level, id, "dbo", log, ct), log, ct);
+
+    /// <summary>The round's requirements without a site conformance yet.</summary>
+    internal const string RoundRequirementsOpenSql = """
+        SELECT CAST(Id AS bigint) FROM dbo.MsmeRequirements
+        WHERE ZedId = @ZedId AND SectionType = @Certification AND NcCount = @NcCount AND SaConformance IS NULL;
+        """;
+
+    /// <summary>
+    /// 2026-12-16 (ZEDM000041 Bronze: "You may have missed assessment of one or more parameters" with every NC checkpoint
+    /// answered): before the final submit's checks, a round requirement whose raised checkpoints are all answered gets its site
+    /// conformance from them, as the last checkpoint's save now gives it.
+    /// </summary>
+    private async Task SettleRoundRequirementsAsync(string zedId, string level, int round, CancellationToken ct)
+    {
+        var ids = await db.QuerySqlAsync<long>(RoundRequirementsOpenSql,
+            new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), NcCount = round }, ct);
+        foreach (var id in ids)
+        {
+            var checkpoints = await RoundCheckpointsAsync(zedId, level, id, ct);
+            var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level, site: true, ct);
+            if (CheckpointAnswers.DecideStored(checkpoints, CheckpointAnswers.Stage.Site, remarks) is not { } decision) continue;
+            await CheckpointAnswers.SaveAsync(db, zedId, level, CheckpointAnswers.Stage.Site, decision, UserId, ct,
+                new("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
+                {
+                    ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["ZedId"] = zedId, ["Conformance"] = decision.Conformance,
+                    ["CertificationType"] = level, ["AssessorRemark"] = decision.Remarks,
+                }));
+            log.LogInformation("Site assessor {UserId}: requirement {Id} of {ZedId} {Level} NC {Round} settled from its answered checkpoints: {Conformance}",
+                UserId, id, zedId, level, round, decision.Conformance);
+        }
     }
 
     /// <summary>2026-12-02 (the user: "Make assessor comment in web as mandatory and in bullets"): the site remarks of a requirement.</summary>
@@ -627,7 +665,7 @@ public sealed partial class RemoteAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
+        var checkpoints = await RoundCheckpointsAsync(zedId, level!, id, ct);
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Site);
         if (decision is null) return this.Problem400(problem!);
         // 2026-12-04: an onsite review cannot raise the ZED SA app's Partial / No to Yes (SiteAppAnswers).
@@ -1393,6 +1431,7 @@ public sealed partial class RemoteAssessmentController(
         // products of remote units only, and an unanswered photo set would pass as conforming).
         if (InNcRound(record) && record.NcCount is { } round)
         {
+            if (NcRoundAnswered(record)) await SettleRoundRequirementsAsync(zedId, level, round, ct);
             if (await CountAsync(RoundProductsOpenSql, zedId, level, round, ct) > 0)
                 return new FinalSubmitCheck(false, "You may have missed assessment of one or more products of this NC round. Please review.", false);
             if ((await RoundPhotosAsync(zedId, level, round, ct)).Unanswered > 0)

@@ -246,6 +246,31 @@ public sealed class CheckpointAnswersTests
         var one = DecideOne(stored, new AnswerRequest(2, "Yes", ["Write it"], null), Stage.Review1, null);
         Assert.Equal(Yes, one.Decision!.Conformance);
     }
+    // 2026-12-16 (ZEDM000041 Bronze: requirement 2.2 Pending with its only NC checkpoint answered Yes): in a site NC round, the
+    // checkpoints the round did not raise are not asked and count as Yes; answering the raised ones decides the requirement.
+    [Fact]
+    public void In_a_site_nc_round_the_checkpoints_not_raised_are_settled()
+    {
+        var settled1 = Point(1, "1") with { Settled = true };
+        var raised = Point(2, "2");
+        var settled3 = Point(3, "3") with { Settled = true };
+        var list = new[] { settled1, raised, settled3 };
+        Assert.True(Carried(settled1, Stage.Site));
+        Assert.Contains("confirmed Yes at an earlier stage", DecideOne(list, new AnswerRequest(1, "No", null, null), Stage.Site, null).Problem);
+        var one = DecideOne(list, new AnswerRequest(2, "Yes", null, null), Stage.Site, null);
+        Assert.Equal(Yes, one.Decision!.Conformance);
+        Assert.Equal([2L], one.Decision.Answers.Select(a => a.Checkpoint.Id));
+        Assert.Equal(No, DecideOne(list, new AnswerRequest(2, "Partial", ["Write it"], null), Stage.Site, null).Decision!.Conformance);
+
+        // Answered before the fix (the requirement left Pending): the stored answers decide it at the final submit.
+        Assert.Null(DecideStored(list, Stage.Site, null));
+        var answered = new[] { settled1, raised with { Site = new Answer(Yes, [], "Seen") }, settled3 };
+        var stored = DecideStored(answered, Stage.Site, "Fixed");
+        Assert.Equal((Yes, "Fixed"), (stored!.Conformance, stored.Remarks));
+        // Without the settled mark every checkpoint is still needed.
+        Assert.Null(DecideStored([Point(1, "1"), raised with { Site = new Answer(Yes, [], null) }], Stage.Site, null));
+    }
+
     [Fact]
     public void The_reviews_take_what_the_consultant_app_sends_the_answer_its_points_and_a_photo_for_a_listed_evidence()
     {
