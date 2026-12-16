@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13098,
+  "count": 13099,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -68820,6 +68820,18 @@
       "key": "staff.failedTransactions.update.submitButton",
       "standard": "SUBMIT",
       "kind": "button",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.update.tanError",
+      "standard": "Invalid TAN format (e.g., DELA12345B).",
+      "kind": "message",
       "portal": "staff",
       "page": "failedTransactions",
       "pageName": "Failed transactions",

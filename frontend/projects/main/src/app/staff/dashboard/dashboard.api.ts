@@ -117,6 +117,8 @@ export interface UpdatePaymentRequest {
   paymentReceivedDate: string;
   gstNumber: string;
   paymentRemarks: string;
+  /** 2026-12-16: a corrected TAN (certification portal, a transaction that has one); empty = unchanged. */
+  tanNumber?: string;
 }
 
 /** 2026-12-10 (approved redesign of Payments Received): the filters of api/staff/dashboard/payments-received. */

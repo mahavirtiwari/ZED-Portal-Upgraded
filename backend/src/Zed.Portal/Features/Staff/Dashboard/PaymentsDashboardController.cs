@@ -339,7 +339,8 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
 
     public sealed record UpdatePaymentRequest(
         string? ZedId, string? TransactionId, string? Certification, string? PgType, string? TrackingId,
-        string? BankRefNumber, string? BankCode, string? PaymentReceivedDate, string? GstNumber, string? PaymentRemarks);
+        string? BankRefNumber, string? BankCode, string? PaymentReceivedDate, string? GstNumber, string? PaymentRemarks,
+        string? TanNumber = null);
 
     /// <summary>
     /// "UPDATE PAYMENT STATUS": records a gateway payment that the bank confirmed but the portal never received.
@@ -380,20 +381,34 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
 
         var date = DateOnly.ParseExact(req.PaymentReceivedDate!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var gst = string.IsNullOrWhiteSpace(req.GstNumber) || !string.IsNullOrEmpty(row.Text("Gstin")) ? null : req.GstNumber.Trim().ToUpperInvariant();
+        // 2026-12-16 (the old portal's rule, the user: "Yes" to a TAN corrected only where one already existed; migration 0186): on
+        // the certification portal the TAN of a transaction that has one (TanNo) may be corrected; the procedure keeps the old one in
+        // ManualUpdatePaymentDetails.OldTanNumber. The other portals' procedure has no @TanNumber.
+        var tan = string.IsNullOrWhiteSpace(req.TanNumber) ? null : req.TanNumber.Trim().ToUpperInvariant();
+        if (tan is not null && host.System != PortalSystem.Main) tan = null;
+        if (tan is not null && string.IsNullOrWhiteSpace(row.Text("TanNo")))
+            return this.Problem400("This transaction has no TAN. A TAN can be corrected only where one was given.");
+        if (tan is not null && string.Equals(tan, row.Text("TanNo").Trim(), StringComparison.OrdinalIgnoreCase)) tan = null;
 
-        await db.ExecuteProcAsync("SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO", new
+        var values = new Dictionary<string, object?>
         {
-            ZedId = row.Text("ZedId"), TransactionId = transactionId, PgType = req.PgType, BankRefNumber = req.BankRefNumber!.Trim(),
-            BankCode = string.IsNullOrWhiteSpace(req.BankCode) ? null : req.BankCode.Trim(),
+            ["ZedId"] = row.Text("ZedId"), ["TransactionId"] = transactionId, ["PgType"] = req.PgType, ["BankRefNumber"] = req.BankRefNumber!.Trim(),
+            ["BankCode"] = string.IsNullOrWhiteSpace(req.BankCode) ? null : req.BankCode.Trim(),
             // The procedure adds 5h30 ("incoming UTC date to IST"), as the AngularJS page sent the date picker's
             // local midnight in UTC. Send the same instant so the stored date is the day that was picked.
-            PaymentReceivedDate = date.ToDateTime(TimeOnly.MinValue).AddMinutes(-330),
+            ["PaymentReceivedDate"] = date.ToDateTime(TimeOnly.MinValue).AddMinutes(-330),
             // 2026-12-13 (Admin audit): the procedure records the payment only for @RoleId = 10 (on all three databases); a Master
             // Admin (7) got "Payment status updated." with nothing updated (and, on main, the paid steps ran on an unpaid case). Who
             // may update is decided above (StaffRoles, MayUseFailedTransactions); the procedure gets its own gate value.
-            Userid = UserId, RoleId = ((int)UserRole.SuperAdmin).ToString(CultureInfo.InvariantCulture), Certification = cert, PaymentRemarks = req.PaymentRemarks!.Trim(),
-            TrackingId = req.TrackingId, GstNumber = gst,
-        }, ct);
+            ["Userid"] = UserId, ["RoleId"] = ((int)UserRole.SuperAdmin).ToString(CultureInfo.InvariantCulture), ["Certification"] = cert,
+            ["PaymentRemarks"] = req.PaymentRemarks!.Trim(), ["TrackingId"] = req.TrackingId, ["GstNumber"] = gst,
+        };
+        if (tan is not null) values["TanNumber"] = tan;
+        var args = new Dapper.DynamicParameters();
+        args.AddDynamicParams(values);
+        await db.ExecuteProcAsync("SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO", args, ct);
+        if (tan is not null)
+            log.LogWarning("{UserId} corrected the TAN of payment {TransactionId} of {ZedId}/{Certification}", UserId, transactionId, zedId, cert);
         // Only a payment the procedure really recorded (no longer a failed transaction) gets the paid steps and "updated".
         var still = (await LoadFailed(new ListFilters(null, cert, null, null), ct)).Any(r =>
             string.Equals(r.Text("ZedId"), zedId, StringComparison.OrdinalIgnoreCase) &&
@@ -448,6 +463,8 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         if (date > DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(330)) || date.Year < 2020) return "Invalid Payment Received Date.";
         if (!string.IsNullOrWhiteSpace(r.GstNumber) && !GstinPattern().IsMatch(r.GstNumber.Trim()))
             return "Invalid GSTIN format (e.g., 22AAAAA0000A1Z5).";
+        if (!string.IsNullOrWhiteSpace(r.TanNumber) && !TanPattern().IsMatch(r.TanNumber.Trim()))
+            return "Invalid TAN format (e.g., DELA12345B).";
         if (string.IsNullOrWhiteSpace(r.PaymentRemarks)) return "Remarks are required.";
         if (r.PaymentRemarks.Trim().Length > 2000) return "Remarks must be at most 2000 characters.";
         return null;
@@ -481,4 +498,8 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
 
     [GeneratedRegex("^[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}[1-9A-Za-z]{1}[Zz][0-9A-Za-z]{1}$")]
     private static partial Regex GstinPattern();
+
+    /// <summary>A TAN: four letters, five digits, one letter (e.g. DELA12345B).</summary>
+    [GeneratedRegex("^[A-Za-z]{4}[0-9]{5}[A-Za-z]$")]
+    private static partial Regex TanPattern();
 }

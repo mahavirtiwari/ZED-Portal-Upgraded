@@ -23,6 +23,7 @@ export const PG_TYPES: readonly { readonly value: string; readonly label: string
 ];
 
 const GSTIN = /^[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}[1-9A-Za-z]{1}[Zz][0-9A-Za-z]{1}$/;
+const TAN = /^[A-Za-z]{4}[0-9]{5}[A-Za-z]$/;
 
 function today(): string {
   const d = new Date();
@@ -128,6 +129,7 @@ export class FailedTransactionsPage {
     return {
       zedId: row ? text(row, 'ZedId') : '', transactionId: row ? text(row, 'TransactionId') : '', certification: row ? text(row, 'Certification') : '',
       pgType: '', trackingId: '', bankRefNumber: '', bankCode: '', paymentReceivedDate: '', gstNumber: '', paymentRemarks: '',
+      tanNumber: row && this.tanEditable(row) ? text(row, 'TanNo').trim() : '',
     };
   }
 
@@ -145,9 +147,21 @@ export class FailedTransactionsPage {
     return !this.form.gstNumber || GSTIN.test(this.form.gstNumber);
   }
 
+  /**
+   * 2026-12-16 (the old portal's rule, migration 0186): the TAN of a transaction that already has one may be corrected, on the
+   * certification portal only (the other portals' procedure takes no TAN).
+   */
+  protected tanEditable(row: Row): boolean {
+    return this.portal === 'main' && !!text(row, 'TanNo').trim();
+  }
+
+  protected tanValid(): boolean {
+    return !this.form.tanNumber || TAN.test(this.form.tanNumber.trim());
+  }
+
   protected canSubmit(): boolean {
     const f = this.form;
-    return !!(f.paymentRemarks.trim() && f.pgType && this.trackingIdValid() && f.bankRefNumber.trim() && f.paymentReceivedDate && this.gstValid());
+    return !!(f.paymentRemarks.trim() && f.pgType && this.trackingIdValid() && f.bankRefNumber.trim() && f.paymentReceivedDate && this.gstValid() && this.tanValid());
   }
 
   protected async submit(): Promise<void> {
@@ -156,7 +170,9 @@ export class FailedTransactionsPage {
     this.saving.set(true);
     this.modalError.set('');
     try {
-      await firstValueFrom(this.api.updatePayment({ ...this.form, gstNumber: text(row, 'Gstin') ? '' : this.form.gstNumber }));
+      const tan = (this.form.tanNumber ?? '').trim().toUpperCase();
+      const tanNumber = this.tanEditable(row) && tan !== text(row, 'TanNo').trim().toUpperCase() ? tan : '';
+      await firstValueFrom(this.api.updatePayment({ ...this.form, gstNumber: text(row, 'Gstin') ? '' : this.form.gstNumber, tanNumber }));
       this.updated.update((s) => new Set([...s, this.key(row)]));
       this.current.set(null);
     } catch (err) {

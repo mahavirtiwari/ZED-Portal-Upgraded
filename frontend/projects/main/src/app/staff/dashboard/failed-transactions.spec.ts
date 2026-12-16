@@ -98,6 +98,7 @@ describe('FailedTransactionsPage', () => {
     expect(req.request.body).toEqual({
       zedId: 'ZEDMSME000001', transactionId: 'TX1', certification: 'Silver', pgType: 'Unified Payments', trackingId: '123456789012',
       bankRefNumber: 'BR1', bankCode: '', paymentReceivedDate: '2026-03-04', gstNumber: '22AAAAA0000A1Z5', paymentRemarks: 'Bank confirmed',
+      tanNumber: '',
     });
     req.flush({ message: 'Payment status updated.' });
     await settle();
@@ -120,5 +121,39 @@ describe('FailedTransactionsPage', () => {
       .flush({ title: 'The payment status of this transaction cannot be updated.' }, { status: 400, statusText: 'Bad Request' });
     await settle();
     expect(el.querySelector('.modal')!.textContent).toContain('cannot be updated');
+  });
+
+  it('corrects a TAN only where the transaction has one (2026-12-16, migration 0186)', async () => {
+    (el.querySelector('tbody tr button') as HTMLButtonElement).click();
+    await settle();
+    // The first row has no TAN: no TAN field.
+    expect(el.querySelector('#tanNo')).toBeNull();
+
+    const page = fixture.componentInstance as unknown as { open(row: Record<string, unknown>): void };
+    page.open({ ...base, TransactionId: 'TX2', TanNo: 'DELA12345B' });
+    await settle();
+    const tan = el.querySelector('#tanNo') as HTMLInputElement;
+    expect(tan.readOnly).toBe(false);
+    expect(tan.value).toBe('DELA12345B');
+    type('#pgType', 'Debit Card');
+    type('#trackingId', '123456789012');
+    type('#bankRefNumber', 'BR1');
+    type('#paymentReceivedDate', '2026-03-04');
+    type('#paymentRemarks', 'TAN corrected');
+    type('#tanNo', 'DEL1');
+    await settle();
+    const submit = el.querySelector('.modal button[type="submit"]') as HTMLButtonElement;
+    expect(el.textContent).toContain('Invalid TAN format');
+    expect(submit.disabled).toBe(true);
+
+    type('#tanNo', 'dela12345c');
+    await settle();
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await settle();
+    const req = http.expectOne('/api/staff/dashboard/failed-transactions/update-payment');
+    expect(req.request.body.transactionId).toBe('TX2');
+    expect(req.request.body.tanNumber).toBe('DELA12345C');
+    req.flush({ message: 'Payment status updated.' });
   });
 });

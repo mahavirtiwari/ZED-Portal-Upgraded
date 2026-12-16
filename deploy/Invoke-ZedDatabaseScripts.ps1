@@ -414,6 +414,12 @@ $Migrations = @(
     # 0183 (2026-12-16): a Bronze case with a visit closes its site exterior NC: the app lists the visit's 'No', the unit's reply
     # (MsmePhotos) gets the visit lead's Yes / No and a 'No' keeps the NC open.
     @{ File = '0183_bronze_visit_site_exterior.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_ASSESSMENT_RA_UPDATE_SITE_EXTERIOR:V4 0183 site exterior', 'DEF:dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT:V4 0183 site exterior', 'DEF:dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE:V4 0183 site exterior', 'DEF:dbo.SP_APP_MSME_INSERT_SITE_EXTERIOR:V4 0183 site exterior') }
+    # 0184-0186 (2026-12-16): the old portal's rules missing in V4 main (schema of 15-12-2026): IsEligibleForFinancial (stopped by a
+    # suspension / withdrawal / expiry, benefits kept while handholding runs, back with a new certificate), the PAN and TAN corrections,
+    # the old FA option re-opened only without an open claim, the latest-certification sync and the regenerate list for V4 ZED IDs.
+    @{ File = '0184_live_financial_flag_and_tan.sql'; Dbs = @($Main); Markers = @('COL:dbo.MsmeBasicInformation.IsEligibleForFinancial', 'COL:dbo.ManualUpdatePaymentDetails.OldTanNumber', 'FN:dbo.fn_IsHandholdingInProgress') }
+    @{ File = '0185_live_rules_main.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_MESE_UPDATE_PAN:V4 0185 PAN', 'DEF:dbo.SP_FINANCIAL_ASSISTANCE_FINAL_AUBMIT:V4 0185 open claim', 'DEF:dbo.SP_NEFT_UPDATE_TRANSACTION_STATUS:V4 0185 open claim', 'DEF:dbo.SP_JOB_FOR_UPDATE_LATEST_CERTIFICATION:V4 0185 consultancy copy', 'DEF:dbo.SP_GET_RE_GENERATE_CERTIFICATE_LIST:V4 0185 own rows') }
+    @{ File = '0186_live_merges_main.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_SUSPENSION:V4 0186 handholding', 'DEF:dbo.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_WITHDRAW:V4 0186 handholding', 'DEF:dbo.SP_JOB_TO_UPDATE_3YEARS_COMPLETED_TO_EXPIRED:V4 0186 handholding', 'DEF:dbo.SP_V4_LEVEL_SURVEILLANCE_SCHEDULE:V4 0186 handholding', 'DEF:dbo.SP_MONITORING_RA_FINAL_SUBMIT:V4 0186 financial', 'DEF:dbo.SP_V4_RA_FINAL_SUBMIT:V4 0186 financial', 'DEF:dbo.SP_V4_DA_FINAL_SUBMIT:V4 0186 financial', 'DEF:dbo.SP_MOVING_CERTIFIED_MSME_TO_CONSULTANCY:V4 0186 open claim', 'DEF:dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO:V4 0186 TAN') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

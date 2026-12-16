@@ -294,13 +294,13 @@ public sealed class DashboardTests : IDisposable
         Assert.Equal("Duplicate unit", FakeSql.Arg(call.Args, "DisableRemarks"));
     }
 
-    private static object FailedRow(int allow = 1, int coupon = 0) => new
+    private static object FailedRow(int allow = 1, int coupon = 0, string? tanNo = null) => new
     {
         RowNumber = 1, ZedId = "ZEDMSME000001", Certification = "Silver", TransactionDate = "Mar  4 2026 10:00:00:000AM",
         PUnitName = "Acme", TransactionId = "TX123", EnterpriseTypee = "Micro", Gender = "male", SocialCategoryName = "General",
         IsCouponUsed = coupon, UseCoupon = coupon == 1 ? "Yes" : "No", AllowManualUpdate = allow, PStateName = "ASSAM", PDistrictName = "KAMRUP",
         FinalAmountPaid = 21240, Tds = 2, SubsidyPercentage = 80, GstinNumber = (string?)null, TanNumber = (string?)null,
-        Gstin = (string?)null, PanNo = "ABCDE1234F", TanNo = (string?)null, MobileNo = "9999999999", EmailId = "owner@acme.test",
+        Gstin = (string?)null, PanNo = "ABCDE1234F", TanNo = tanNo, MobileNo = "9999999999", EmailId = "owner@acme.test",
     };
 
     [Fact]
@@ -320,6 +320,46 @@ public sealed class DashboardTests : IDisposable
         zedId = "ZEDMSME000001", transactionId, certification = "Silver", pgType = "Unified Payments", trackingId,
         bankRefNumber = "BR1", bankCode = "", paymentReceivedDate = "2026-03-04", gstNumber = "22AAAAA0000A1Z5", paymentRemarks = "Bank confirmed",
     };
+
+    /// <summary>
+    /// 2026-12-16 (the old portal's rule; the user: a TAN is corrected only where one already existed; migration 0186): the TAN
+    /// goes to the procedure only when the transaction has one and it changed; a wrong format or a transaction without a TAN is refused.
+    /// </summary>
+    [Fact]
+    public async Task Update_payment_corrects_a_tan_only_where_one_was_given()
+    {
+        string? tanNo = "DELA12345B";
+        var recorded = false;
+        _host.Sql.Procs["SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO"] = _ => { recorded = true; return FakeSql.Sets(); };
+        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => recorded ? FakeSql.Sets(Array.Empty<object>()) : FakeSql.Sets([FailedRow(tanNo: tanNo)]);
+        const string url = "/api/staff/dashboard/failed-transactions/update-payment";
+        var super = await _host.SignInAsync("SUPER1");
+        object Body(string tan) => new
+        {
+            zedId = "ZEDMSME000001", transactionId = "TX123", certification = "Silver", pgType = "Unified Payments", trackingId = "123456789012",
+            bankRefNumber = "BR1", bankCode = "", paymentReceivedDate = "2026-03-04", gstNumber = "", paymentRemarks = "TAN corrected", tanNumber = tan,
+        };
+
+        var bad = await super.PostAsJsonAsync(url, Body("DEL1"));
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        Assert.Contains("Invalid TAN format", await bad.Content.ReadAsStringAsync());
+        tanNo = null;
+        var none = await super.PostAsJsonAsync(url, Body("DELA12345C"));
+        Assert.Equal(HttpStatusCode.BadRequest, none.StatusCode);
+        Assert.Contains("no TAN", await none.Content.ReadAsStringAsync());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+
+        tanNo = "DELA12345B";
+        (await super.PostAsJsonAsync(url, Body(" dela12345c "))).EnsureSuccessStatusCode();
+        var call = _host.LastCall("SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
+        Assert.Equal("DELA12345C", FakeSql.Arg(call.Args, "TanNumber"));
+        Assert.Equal("10", FakeSql.Arg(call.Args, "RoleId"));
+
+        // The same TAN again: nothing to correct, so no @TanNumber.
+        recorded = false;
+        (await super.PostAsJsonAsync(url, Body("DELA12345B"))).EnsureSuccessStatusCode();
+        Assert.Null(FakeSql.Arg(_host.LastCall("SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO").Args, "TanNumber"));
+    }
 
     [Fact]
     public async Task Update_payment_is_validated_against_the_failed_list()
