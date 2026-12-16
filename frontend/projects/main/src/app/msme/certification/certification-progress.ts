@@ -117,11 +117,16 @@ function rules(o: ProgressOptions): StepRule[] {
     }
     case 'surveillance':
       return [received, { label: t('msme.certification.step.surveillance', 'Surveillance assessment'), done: ['CompletedOn'], note: ['ScheduledOn'] }, certified, incentives];
+    // 2026-12-16 (the user: "Few more milestones means break this"): the milestone's own steps, each with its date
+    // (MilestoneProgress on the server: MsPaid, MsCoAllocated, ...).
     case 'milestone':
       return [
-        { label: t('msme.certification.step.allocated', 'Consulting organisation allocated'), done: ['AllocationCompleted'] },
-        { label: t('msme.certification.step.milestone', 'Milestone {milestone}', { milestone: o.milestone }), done: ['SubmittedByConsultant'], note: ['BdsScheduledOn'] },
-        { label: t('msme.certification.step.accepted', 'Accepted by you'), done: ['ApplicantAcceptedOn'] },
+        { label: t('msme.certification.step.paid', 'Paid'), done: ['MsPaid'] },
+        { label: t('msme.certification.step.allocated', 'Consulting organisation allocated'), done: ['MsCoAllocated'] },
+        { label: t('msme.certification.step.consultant', 'Consultant assigned'), done: ['MsConsultant'] },
+        { label: t('msme.certification.step.visit', 'Visit scheduled'), done: ['MsVisit'], note: ['BdsScheduledOn'] },
+        { label: t('msme.certification.step.qualityCheck', 'Quality check'), done: ['MsQualityCheck'] },
+        { label: t('msme.certification.step.accepted', 'Accepted by you'), done: ['MsAccepted'] },
       ];
   }
 }
@@ -206,6 +211,12 @@ export function ncBlock(status: Row): NcBlock | null {
   };
 }
 
+/** "16 Dec 2026" as a sortable number (0 when there is no date). */
+function dayValue(date: string): number {
+  const m = /^(\d{1,2}) ([A-Za-z]{3}) (\d{4})$/.exec(date);
+  return m ? Number(m[3]) * 10000 + (SHORT.indexOf(m[2]) + 1) * 100 + Number(m[1]) : 0;
+}
+
 /** The timeline, newest first (the descriptions in the order of the process, reversed). */
 export function timelineItems(status: Row, o: ProgressOptions): TimelineItem[] {
   // [shown, standard]: the Admin's wording of the title, and the standard one (to leave out a note that repeats it).
@@ -232,15 +243,28 @@ export function timelineItems(status: Row, o: ProgressOptions): TimelineItem[] {
     case 'surveillance':
       list = [...received, ...e('ScheduledOn', [t('msme.certification.timeline.surveillance', 'Surveillance assessment'), 'Surveillance assessment']), ...ncPart, ...certified];
       break;
-    case 'milestone':
+    // 2026-12-16 (the user: "dates are missing in the left hand side"): every line dated from the milestone's steps; a visit
+    // keeps its own description (the visit's dates) as the note.
+    case 'milestone': {
+      const dated = (field: string, title: string, noteField: string | null, who: Actor = 'ZED'): TimelineItem[] => {
+        const text = statusText(status, field);
+        if (!text || !done(text)) return [];
+        const note = noteField ? statusText(status, noteField) : '';
+        return [{ kind: 'entry', entry: { date: splitDate(text).date, title, note, who } }];
+      };
       list = [
-        ...e('AllocationCompleted', [t('msme.certification.timeline.allocation', 'Allocation of consulting organisation'), 'Allocation of consulting organisation']),
-        ...e('BdsScheduledOn', milestone),
-        ...(o.milestone === 1 ? e('HapScheduledOn', milestone) : []),
-        ...e('SubmittedByConsultant', [t('msme.certification.timeline.submitted', 'Submitted by the consultant'), 'Submitted by the consultant']),
-        ...e('ApplicantAcceptedOn', [t('msme.certification.timeline.accepted', 'Accepted by you'), 'Accepted by you'], 'YOU'),
+        ...dated('MsPaid', t('msme.certification.timeline.paid', 'Milestone {milestone} paid', { milestone: o.milestone }), null, 'YOU'),
+        ...dated('MsCoAllocated', t('msme.certification.timeline.allocation', 'Allocation of consulting organisation'), null),
+        ...dated('MsConsultant', t('msme.certification.timeline.consultant', 'Consultant assigned'), null),
+        ...dated('MsVisit', t('msme.certification.timeline.visit', 'Visit scheduled'), 'BdsScheduledOn'),
+        ...(o.milestone === 1 ? dated('MsPlanVisit', t('msme.certification.timeline.planVisit', 'Action plan visit scheduled'), 'HapScheduledOn') : []),
+        ...dated('MsRejected', t('msme.certification.timeline.rejected', 'Rejected by you: sent back for quality check'), null, 'YOU'),
+        ...dated('MsQualityCheck', t('msme.certification.timeline.submitted', 'Quality checked and sent to you'), null),
+        ...dated('MsAccepted', t('msme.certification.timeline.accepted', 'Accepted by you'), null, 'YOU'),
       ];
+      list.sort((a, b) => (a.kind === 'entry' && b.kind === 'entry' ? dayValue(a.entry.date) - dayValue(b.entry.date) : 0));
       break;
+    }
   }
   return list.reverse();
 }

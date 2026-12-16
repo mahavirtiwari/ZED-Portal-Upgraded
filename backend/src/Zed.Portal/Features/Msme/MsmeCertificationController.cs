@@ -86,12 +86,14 @@ public sealed class MsmeCertificationController(ISqlExecutor db, ILogger<MsmeCer
         if (sets[0].FirstOrDefault() is not { } msme)
             return Problem(title: "No details are available for this certification yet.", statusCode: StatusCodes.Status404NotFound);
 
+        var status = Pick(sets[3].FirstOrDefault(), StatusFields);
+        await MilestoneProgress.AddAsync(db, status, ZedId, type, log, ct);
         return new CertificationResponse(
             type,
             Pick(msme, MsmeFields),
             Pick(sets[1].FirstOrDefault(), BasicInfoFields),
             Pick(sets[2].FirstOrDefault(), CertStatusFields),
-            Pick(sets[3].FirstOrDefault(), StatusFields),
+            status,
             await ValidityAsync(type, ct),
             await FlowAsync(type, ct));
     }

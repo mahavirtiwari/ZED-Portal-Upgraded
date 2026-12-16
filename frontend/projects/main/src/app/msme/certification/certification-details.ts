@@ -169,7 +169,7 @@ export class CertificationDetailsPage {
   protected readonly statusChip = computed<{ label: string; done: boolean } | null>(() => {
     const inProgress = { label: t('msme.certification.chip.inProgress', 'IN PROGRESS'), done: false };
     if (this.kind() === 'milestone') {
-      return this.has('ApplicantAcceptedOn') ? { label: t('msme.certification.chip.completed', 'COMPLETED'), done: true } : this.anyStatus() ? inProgress : null;
+      return this.has('MsAccepted') || this.has('ApplicantAcceptedOn') ? { label: t('msme.certification.chip.completed', 'COMPLETED'), done: true } : this.anyStatus() ? inProgress : null;
     }
     if (this.has('GetCertified')) {
       return this.kind() === 'surveillance' ? { label: t('msme.certification.chip.surveillanceCertified', 'SURVEILLANCE CERTIFIED'), done: true }
@@ -260,7 +260,7 @@ export class CertificationDetailsPage {
     const site = this.actions().find((a) => a.site && a.enabled);
     return {
       title: step.label,
-      text: step.note && step.note !== NEXT_STEP_NOTE() ? step.note : kind === 'milestone' && current === 2
+      text: step.note && step.note !== NEXT_STEP_NOTE() ? step.note : kind === 'milestone' && current === 5
         ? t('msme.certification.next.acceptText', 'Review the milestone and accept it.') : t('msme.certification.next.withZedText', 'This step is with ZED; nothing is needed from you now.'),
       label: site ? site.label : undefined,
       route: site?.route,

@@ -78,8 +78,9 @@ describe('CertificationDetailsPage', () => {
     // 2026-12-12: the unit (plant) chosen at registration, not the enterprise.
     expect(el.querySelector('.cd-hero h3')!.textContent).toBe('Unit 1');
     expect(text()).toContain('UDYAM-UP-29-0003915');
-    expect(text()).toContain('ZED ID ZEDMSME000001');
-    expect(text()).toContain('Plant: Unit 1');
+    expect(el.querySelector('.cd-title .id-tag')!.textContent).toBe('ZED IDZEDMSME000001');
+    expect([...el.querySelectorAll('.cd-ids dt')].map((d) => d.textContent)).toEqual(['Udyam number', 'Plant']);
+    expect(el.querySelector('.cd-plant dd')!.textContent).toBe('Unit 1');
     expect(text()).not.toContain('Pledge taken on');
     expect(el.querySelector('.chip-size')!.textContent!.trim()).toBe('MICRO');
     // Basic information not submitted yet: the app banner shows (design note: only while a step is pending in the app).
@@ -326,17 +327,23 @@ describe('CertificationDetailsPage', () => {
   it('shows a handholding milestone with the consultancy report', async () => {
     await open('goldmilestone2', details('GoldMilestone2', {
       AllocationCompleted: 'In-progress',
-      BdsScheduledOn: 'BDS on May 1, 2025',
+      BdsScheduledOn: 'PR 1 Date: 2025-05-01',
       HapScheduledOn: 'HAP on May 2, 2025',
       SubmittedByConsultant: 'Submitted',
       CompletedOn: 'Completed',
+      // 2026-12-16: the steps the server reads from the milestone's history and record (MilestoneProgress).
+      MsPaid: 'Paid on 20 Apr 2025', MsCoAllocated: 'Allocated on 21 Apr 2025', MsConsultant: 'Assigned on 22 Apr 2025',
+      MsVisit: 'Scheduled on 25 Apr 2025', MsPlanVisit: 'Scheduled on 26 Apr 2025', MsQualityCheck: 'Sent to you on 3 May 2025',
+      MsRejected: 'Rejected on 2 May 2025',
     }), '/api/msme/certifications/GoldMilestone2');
 
     expect(el.querySelector('zed-page-head .ph-title')!.textContent).toBe('Handholding Support: Milestone 2');
-    expect(trackerSteps()).toEqual(['Consulting organisation allocated', 'Milestone 2', 'Accepted by you']);
+    expect(trackerSteps()).toEqual(['Paid', 'Consulting organisation allocated', 'Consultant assigned', 'Visit scheduled', 'Quality check', 'Accepted by you']);
     expect(currentStep()).toBe('Accepted by you');
-    expect(timelineTitles()).toEqual(['Submitted by the consultant', 'Milestone 2', 'Allocation of consulting organisation']);
-    expect(el.querySelectorAll('.tl-date')[1].textContent).toBe('1 May 2025');
+    expect(timelineTitles()).toEqual(['Quality checked and sent to you', 'Rejected by you: sent back for quality check', 'Visit scheduled',
+      'Consultant assigned', 'Allocation of consulting organisation', 'Milestone 2 paid']);
+    expect([...el.querySelectorAll('.tl-date')].map((d) => d.textContent)).toEqual(['3 May 2025', '2 May 2025', '25 Apr 2025', '22 Apr 2025', '21 Apr 2025', '20 Apr 2025']);
+    expect(text()).toContain('PR 1 Date: 2025-05-01'); // the visit's own description stays as its note
     expect(text()).not.toContain('HAP'); // only milestone 1 lists the HAP date
     expect(link('View milestone 2')!.getAttribute('href')).toBe('/msme/site-assessment/GoldMilestone2');
     expect(link('View report')!.getAttribute('href')).toBe('/msme/report/milestone/Gold?milestone=2');

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13179,
+  "count": 13188,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -6776,15 +6776,13 @@
       ]
     },
     {
-      "key": "msme.certification.plantText",
-      "standard": "Plant: {plant}",
-      "kind": "text",
+      "key": "msme.certification.plantLabel",
+      "standard": "Plant",
+      "kind": "label",
       "portal": "msme",
       "page": "certification",
       "pageName": "Certification",
-      "placeholders": [
-        "plant"
-      ],
+      "placeholders": [],
       "files": [
         "msme/certification/certification-details.html"
       ]
@@ -6850,6 +6848,18 @@
       ]
     },
     {
+      "key": "msme.certification.step.consultant",
+      "standard": "Consultant assigned",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
       "key": "msme.certification.step.desktop",
       "standard": "Desktop verification",
       "kind": "label",
@@ -6886,20 +6896,6 @@
       ]
     },
     {
-      "key": "msme.certification.step.milestone",
-      "standard": "Milestone {milestone}",
-      "kind": "label",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [
-        "milestone"
-      ],
-      "files": [
-        "msme/certification/certification-progress.ts"
-      ]
-    },
-    {
       "key": "msme.certification.step.nextNote",
       "standard": "Your next step",
       "kind": "note",
@@ -6914,6 +6910,30 @@
     {
       "key": "msme.certification.step.onsite",
       "standard": "Onsite assessment",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.step.paid",
+      "standard": "Paid",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.step.qualityCheck",
+      "standard": "Quality check",
       "kind": "label",
       "portal": "msme",
       "page": "certification",
@@ -6962,6 +6982,18 @@
     {
       "key": "msme.certification.step.surveillance",
       "standard": "Surveillance assessment",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.step.visit",
+      "standard": "Visit scheduled",
       "kind": "label",
       "portal": "msme",
       "page": "certification",
@@ -7060,6 +7092,18 @@
     {
       "key": "msme.certification.timeline.completed",
       "standard": "Assessment completed",
+      "kind": "text",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.timeline.consultant",
+      "standard": "Consultant assigned",
       "kind": "text",
       "portal": "msme",
       "page": "certification",
@@ -7214,6 +7258,32 @@
       ]
     },
     {
+      "key": "msme.certification.timeline.paid",
+      "standard": "Milestone {milestone} paid",
+      "kind": "text",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [
+        "milestone"
+      ],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.timeline.planVisit",
+      "standard": "Action plan visit scheduled",
+      "kind": "text",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
       "key": "msme.certification.timeline.raisedText",
       "standard": "Raised by ZED · {date}",
       "kind": "text",
@@ -7230,6 +7300,18 @@
     {
       "key": "msme.certification.timeline.received",
       "standard": "Application received",
+      "kind": "text",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
+      "key": "msme.certification.timeline.rejected",
+      "standard": "Rejected by you: sent back for quality check",
       "kind": "text",
       "portal": "msme",
       "page": "certification",
@@ -7267,7 +7349,7 @@
     },
     {
       "key": "msme.certification.timeline.submitted",
-      "standard": "Submitted by the consultant",
+      "standard": "Quality checked and sent to you",
       "kind": "text",
       "portal": "msme",
       "page": "certification",
@@ -7340,6 +7422,18 @@
       ]
     },
     {
+      "key": "msme.certification.timeline.visit",
+      "standard": "Visit scheduled",
+      "kind": "text",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-progress.ts"
+      ]
+    },
+    {
       "key": "msme.certification.timeline.youChip",
       "standard": "YOU",
       "kind": "text",
@@ -7390,6 +7484,18 @@
       ]
     },
     {
+      "key": "msme.certification.udyamLabel",
+      "standard": "Udyam number",
+      "kind": "label",
+      "portal": "msme",
+      "page": "certification",
+      "pageName": "Certification",
+      "placeholders": [],
+      "files": [
+        "msme/certification/certification-details.html"
+      ]
+    },
+    {
       "key": "msme.certification.unitAria",
       "standard": "Your unit",
       "kind": "tooltip",
@@ -7426,15 +7532,13 @@
       ]
     },
     {
-      "key": "msme.certification.zedIdText",
-      "standard": "ZED ID {zedId}",
-      "kind": "text",
+      "key": "msme.certification.zedIdLabel",
+      "standard": "ZED ID",
+      "kind": "label",
       "portal": "msme",
       "page": "certification",
       "pageName": "Certification",
-      "placeholders": [
-        "zedId"
-      ],
+      "placeholders": [],
       "files": [
         "msme/certification/certification-details.html"
       ]
