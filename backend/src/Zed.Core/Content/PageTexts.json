@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13125,
+  "count": 13097,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -134306,20 +134306,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.meeting.heldOn",
-      "standard": "Held on {date}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.meeting.open.photo.title",
       "standard": "Opening meeting photo",
       "kind": "heading",
@@ -134339,20 +134325,6 @@
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.meeting.participants.count",
-      "standard": "{count} participants",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "count"
-      ],
       "files": [
         "staff/site-review/sa-details.html"
       ]
@@ -134530,263 +134502,6 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html",
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.allClosed",
-      "standard": "Every item is closed; Final Submit closes the NC stage.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.closedLead",
-      "standard": "NC {round} is closed.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.deadline",
-      "standard": "If the NC is not closed by {date}, the case goes to partial rejection.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.lastOpen",
-      "standard": "{open} still Partial or No.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "open"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.lastText",
-      "standard": "This is the last NC round (round {round} of {max}).",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round",
-        "max"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.overdue",
-      "standard": "The unit did not close the NC by {date}, so the case goes to partial rejection.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.overdueLead",
-      "standard": "Reply time is over.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.ready",
-      "standard": "{closed} closed; {open} still Partial or No will be raised again in NC {next}.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "closed",
-        "open",
-        "next"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.readyLead",
-      "standard": "Ready for Final Submit.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.rejectedExpired",
-      "standard": "The unit did not close NC {round} by its date, so the case went to partial rejection.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.rejectedLead",
-      "standard": "Partially rejected.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.rejectedReviewed",
-      "standard": "NC {round} was reviewed with items still Partial or No, so the case went to partial rejection.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.review",
-      "standard": "{answered} of {total} items answered. Answer every item, then Final Submit.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "answered",
-        "total"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.reviewLead",
-      "standard": "To review:",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.reviewed",
-      "standard": "What stayed open was raised again in NC {next}.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "next"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.reviewedLead",
-      "standard": "NC {round} is reviewed.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.toRejection",
-      "standard": "Final Submit sends the case to partial rejection.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.waiting",
-      "standard": "{count} items were raised in NC {round}. The unit answers in the ZED MSME app; the review opens when it submits.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "count",
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.banner.waitingLead",
-      "standard": "Waiting for the unit.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
         "staff/site-review/sa-details.ts"
       ]
     },
@@ -135262,34 +134977,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.ncRound.strip.left",
-      "standard": "{days} days left",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "days"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.strip.overdue",
-      "standard": "{days} days overdue",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "days"
-      ],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
       "key": "staff.saDetails.ncRounds.round",
       "standard": "Round {round}",
       "kind": "button",
@@ -135299,56 +134986,6 @@
       "placeholders": [
         "round"
       ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRounds.strip.due",
-      "standard": "Reply due",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRounds.strip.notYet",
-      "standard": "Not yet",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRounds.strip.raised",
-      "standard": "NC {round} raised",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRounds.strip.replied",
-      "standard": "Unit replied",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html"
       ]
@@ -144119,21 +143756,6 @@
       "page": "siteTourCards",
       "pageName": "Site tour cards",
       "placeholders": [],
-      "files": [
-        "staff/site-tour-cards.ts"
-      ]
-    },
-    {
-      "key": "staff.siteTourCards.count",
-      "standard": "{count} of min {min}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "siteTourCards",
-      "pageName": "Site tour cards",
-      "placeholders": [
-        "count",
-        "min"
-      ],
       "files": [
         "staff/site-tour-cards.ts"
       ]

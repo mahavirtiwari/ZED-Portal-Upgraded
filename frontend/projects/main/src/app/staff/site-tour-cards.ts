@@ -51,10 +51,10 @@ interface Card<P> {
             <em></em><span class="st-nm">{{ 'All sections' | t: 'staff.siteTourCards.bar.all' }}</span><b>{{ photos().length }}</b>
           </button>
           @for (g of cards(); track g.key) {
-            <button type="button" class="st-si" [class.on]="only() === g.key" [class.short]="!!g.number && g.photos.length < g.min" [attr.aria-pressed]="only() === g.key"
+            <button type="button" class="st-si" [class.on]="only() === g.key" [attr.aria-pressed]="only() === g.key"
                     [attr.data-tour-chip]="g.key" (click)="only.set(g.key)">
               <em>{{ g.number ?? '·' }}</em><span class="st-nm">{{ g.title ?? ('Other photos' | t: 'staff.siteTourCards.other.title') }}</span>
-              <b>{{ g.number ? g.photos.length + '/' + g.min : g.photos.length }}</b>
+              <b>{{ g.photos.length }}</b>
             </button>
           }
         </nav>
@@ -65,9 +65,7 @@ interface Card<P> {
             <h6 class="st-head">
               <span class="st-num">{{ g.number ?? '·' }}</span>
               <span class="st-title">{{ g.title ?? ('Other photos' | t: 'staff.siteTourCards.other.title') }}</span>
-              @if (g.number) {
-                <span class="st-count" [class.short]="g.photos.length < g.min">{{ '{count} of min {min}' | t: 'staff.siteTourCards.count' : { count: g.photos.length, min: g.min } }}</span>
-              }
+              <!-- 2026-12-16 (the user: "Remove the highlighted part"): no "N of min M" chip on the section head. -->
             </h6>
             @if (g.photos.length) {
               <div class="st-grid">

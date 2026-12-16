@@ -225,12 +225,7 @@
                (Edit only here, a dark button) and the participants on the left, the photos with when they were taken and the
                meeting's latitude and longitude on the right. The closing meeting is the same, with the recording links. -->
           <div class="tab-pane fade show active zm" role="tabpanel" [attr.data-meeting]="m.id === 3 ? 'open' : 'close'">
-            <div class="zm-bar">
-              @if (m.meeting?.heldOn) {
-                <span class="zm-chip" data-held>{{ 'Held on {date}' | t: 'staff.saDetails.meeting.heldOn' : { date: m.meeting?.heldOn } }}</span>
-              }
-              <span class="zm-chip" data-count>{{ '{count} participants' | t: 'staff.saDetails.meeting.participants.count' : { count: m.meeting?.participants?.length ?? 0 } }}</span>
-            </div>
+            <!-- 2026-12-16 (the user: "Remove the highlighted part"): no "Held on / participants" line; the Assessment Overview has the date. -->
             <div class="zm-body">
               <div class="zm-main">
                 <section class="zm-box">
@@ -554,10 +549,13 @@
                       }
                       @if (pn.exempted(s)) { <span class="zp-tag">{{ 'Exempted' | t: 'staff.saDetails.params.head.exempted.chip' }}</span> }
                     </div>
+                    <!-- 2026-12-16 (the user: "Remove Desktop for this flow ... show the final decision flow only. In desktop + site the
+                         final decision will be on Onsite"): only the site result; an exempted parameter keeps its desktop result (its decision). -->
                     <div class="zp-head-status" data-param-head>
-                      <span class="zp-label">{{ 'Desktop' | t: 'staff.saDetails.params.head.desktop.label' }}</span>
-                      <span class="zp-chip" [attr.data-v]="dn.chip(s)">{{ chipText(dn.chip(s)) }}</span>
-                      @if (!pn.exempted(s)) {
+                      @if (pn.exempted(s)) {
+                        <span class="zp-label">{{ 'Desktop' | t: 'staff.saDetails.params.head.desktop.label' }}</span>
+                        <span class="zp-chip" [attr.data-v]="dn.chip(s)">{{ chipText(dn.chip(s)) }}</span>
+                      } @else {
                         <span class="zp-label">{{ 'Site' | t: 'staff.saDetails.params.head.site.label' }}</span>
                         <span class="zp-chip" [attr.data-v]="sst">{{ chipText(sst) }}</span>
                       }
@@ -795,19 +793,7 @@
                 </button>
               }
             </div>
-            @let strip = ncStrip();
-            @if (strip.raised || strip.replied || strip.due) {
-              <div class="zc-strip" data-nc-strip>
-                @if (strip.raised) { <span>{{ 'NC {round} raised' | t: 'staff.saDetails.ncRounds.strip.raised' : { round: nc } }} <b>{{ strip.raised }}</b></span> }
-                <span>{{ 'Unit replied' | t: 'staff.saDetails.ncRounds.strip.replied' }} <b>{{ strip.replied || ('Not yet' | t: 'staff.saDetails.ncRounds.strip.notYet') }}</b></span>
-                @if (strip.due) { <span data-nc-due>{{ 'Reply due' | t: 'staff.saDetails.ncRounds.strip.due' }} <b>{{ strip.due }}@if (strip.left) { · {{ strip.left }} }</b></span> }
-              </div>
-            }
-            <!-- 2026-12-15 (the user, approved NC design "step by step"): what the round waits for and what Final Submit will do. -->
-            @if (ncBanner(); as bn) {
-              <div class="zc-nc-banner" [attr.data-kind]="bn.kind" data-nc-banner><b>{{ bn.lead }}</b> {{ bn.text }}</div>
-            }
-
+            <!-- 2026-12-16 (the user: "please remove highlighted part"): no dates line and no message under the round chips. -->
             <!-- 2026-12-15 (the user: "follow the original section's design ... If NC raised on site exterior, show the site exterior only"):
                  the round's site exterior photos and products as on the Basic information tab, only the items the round raised. -->
             @let nb = ncBasicRows(nc);

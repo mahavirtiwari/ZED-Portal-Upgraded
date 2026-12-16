@@ -203,18 +203,18 @@ describe('SaDetailsPage', () => {
     const cards = [...el.querySelectorAll('.st-sec')];
     expect(cards.map((c) => c.querySelector('.st-title')!.textContent!.trim())).toEqual(['Unit Entrance & Signage', 'Raw Material Inward & Store', 'Quality Lab', 'Other photos']);
     expect(cards[0].querySelector('.st-r')!.textContent!.trim()).toBe('Gate');
-    expect(cards[1].querySelector('.st-count')!.textContent).toContain('1 of min 2');
-    expect(cards[1].querySelector('.st-count')!.classList).toContain('short');
+    // 2026-12-16 (the user: "Remove the highlighted part"): no "N of min M" chip on the section head.
+    expect(el.querySelector('.st-count')).toBeNull();
     expect(cards[2].querySelector('.st-empty')).not.toBeNull();
     expect(cards[3].querySelector('.st-r')!.textContent!.trim()).toBe('Old photo');
     expect(el.querySelector('.st-sec .st-del')).toBeNull();
     // 2026-12-11 (approved design v3): where and when each photo was taken is on the picture.
     expect(cards[0].querySelector('.st-ph [data-geo]')).not.toBeNull();
 
-    // The section list: each section with its photos against its minimum; choosing one shows that section alone.
+    // The section list: each section with the number of photos taken (2026-12-16: no minimum); choosing one shows that section alone.
     const items = [...el.querySelectorAll<HTMLButtonElement>('.st-si')];
-    expect(items.map((c) => [...c.children].map((x) => x.textContent!.trim()).join(' ').trim())).toEqual(['All sections 3', '1 Unit Entrance & Signage 1/1', '2 Raw Material Inward & Store 1/2', '3 Quality Lab 0/1', '· Other photos 1']);
-    expect(items[2].classList).toContain('short');
+    expect(items.map((c) => [...c.children].map((x) => x.textContent!.trim()).join(' ').trim())).toEqual(['All sections 3', '1 Unit Entrance & Signage 1', '2 Raw Material Inward & Store 1', '3 Quality Lab 0', '· Other photos 1']);
+    expect(items[2].classList).not.toContain('short');
     el.querySelector<HTMLButtonElement>('[data-tour-chip="lab"]')!.click();
     await settle();
     expect([...el.querySelectorAll('.st-sec .st-title')].map((x) => x.textContent!.trim())).toEqual(['Quality Lab']);
@@ -510,8 +510,9 @@ describe('SaDetailsPage', () => {
     await settle();
     const pane = el.querySelector('[data-meeting="open"]')!;
     const text = pane.textContent!.replace(/\s+/g, ' ');
-    expect(pane.querySelector('[data-held]')!.textContent).toContain('December 02, 2026 05:48 PM');
-    expect(pane.querySelector('[data-count]')!.textContent!.trim()).toBe('2 participants');
+    // 2026-12-16 (the user: "Remove the highlighted part"): no "Held on / participants" line.
+    expect(pane.querySelector('[data-held]')).toBeNull();
+    expect(pane.querySelector('[data-count]')).toBeNull();
     // 2026-12-03 (the owner: "Make it in one line", "Captured on"): when and where on one line under the photo.
     expect(pane.querySelector('[data-photo-meta]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Captured on 02 Dec 2026, 05:50 PM · Location 21.17020, 72.83110 · 936 km from the unit');
     expect(pane.querySelector('[data-photo-meta] .pm-loc')).not.toBeNull();
@@ -733,7 +734,7 @@ describe('SaDetailsPage', () => {
     expect(el.querySelectorAll('.zp-nav .zp-nav-item').length).toBe(0);
     el.querySelector<HTMLButtonElement>('[data-param-filter="all"]')!.click();
     await settle();
-    expect([...el.querySelectorAll('[data-param-head] > span')].map((x) => x.textContent!.trim())).toEqual(['Desktop', 'Yes', 'Site', 'Yes']);
+    expect([...el.querySelectorAll('[data-param-head] > span')].map((x) => x.textContent!.trim())).toEqual(['Site', 'Yes']);
     expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['1 of 1 requirements', '1 of 2 requirements', 'Exempted']);
     expect(el.querySelector('.zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters · 2 of 3 complete');
 
@@ -759,7 +760,7 @@ describe('SaDetailsPage', () => {
     el.querySelectorAll<HTMLButtonElement>('.zp-nav .zp-nav-item')[1].click();
     await settle();
     expect(el.querySelector('.zp-head h5')!.textContent).toContain('Safety');
-    expect([...el.querySelectorAll('[data-param-head] > span')].map((x) => x.textContent!.trim())).toEqual(['Desktop', 'Partial', 'Site', 'No']);
+    expect([...el.querySelectorAll('[data-param-head] > span')].map((x) => x.textContent!.trim())).toEqual(['Site', 'No']);
     expect(el.querySelector('[data-req-differs]')).toBeNull();
     expect(Array.from(el.querySelectorAll('.zp-main .zp-req .zp-code')).map((c) => c.textContent!.trim())).toEqual(['2.1', '2.2']);
     expect(el.querySelector('.zp-main')!.textContent).not.toContain('Has a quality policy');
@@ -1077,8 +1078,9 @@ describe('SaDetailsPage', () => {
     }));
     tab('NC rounds');
     await settle();
-    expect(el.querySelector('[data-nc-strip]')!.textContent).toContain('NC 1 raised');
-    expect(el.querySelector('[data-nc-due]')!.textContent).toContain('Reply due');
+    // 2026-12-16 (the user: "please remove highlighted part"): no dates line and no message under the round chips.
+    expect(el.querySelector('[data-nc-strip]')).toBeNull();
+    expect(el.querySelector('[data-nc-banner]')).toBeNull();
     // 2026-12-15 (the user: "in parameter section you have to remove the desktop"): only the round's review side, and only the
     // checkpoint that raised the NC (601 answered No at the site), with its number in the requirement.
     const cards = el.querySelectorAll('.zp-round [data-checkpoint]');
@@ -1101,7 +1103,6 @@ describe('SaDetailsPage', () => {
     const hist = card.querySelector('[data-cp-history]')!.textContent!;
     expect(hist).toContain('Site');
     expect(hist).toContain('NC 1');
-    expect(el.querySelector('[data-nc-banner]')).not.toBeNull();
     // 2026-12-16 (the user: "If check point remark is already there then why summary is there in bottom. Please remove"): a
     // requirement with checkpoints has no foot (raised with, reply, assessor remarks); the checkpoint cards hold them.
     expect(el.querySelector('.zp-round .zp-foot')).toBeNull();
@@ -1131,9 +1132,6 @@ describe('SaDetailsPage', () => {
     await settle();
     // 2026-12-16 (the user: "Rest round should be visible only after they raised"): only the raised rounds have a chip.
     expect([...el.querySelectorAll('.zc-round')].map((c) => c.getAttribute('data-round'))).toEqual(['1', '2']);
-    expect(el.querySelector('[data-nc-due]')!.textContent).toContain('days left');
-    expect(el.querySelector('[data-nc-banner]')!.getAttribute('data-kind')).toBe('wait');
-    expect(el.querySelector('[data-nc-banner]')!.textContent).toContain('Waiting for the unit');
     const card = el.querySelector('.zp-round [data-checkpoint]')!;
     const left = card.querySelector('[data-side="desktop"]')!;
     expect(left.getAttribute('data-tone')).toBe('nc-prev');
@@ -1166,30 +1164,15 @@ describe('SaDetailsPage', () => {
       ncRounds: [round(1, 211), round(2, 311)] as SaDetails['ncRounds'], ...extra });
   };
 
-  it('uses the level\'s NC rounds: two chips, and NC 2 waiting says it is the last round with the partial rejection date (2026-12-15)', async () => {
+  it('uses the level\'s NC rounds: two chips, no message under them (2026-12-15, 2026-12-16)', async () => {
     await open(ncCase({ CertificationStatus: 14, NcCount: 2, NcFinalClosureDt: '2099-01-01' }, { ncRoundLimit: 2 }));
     tab('NC rounds');
     await settle();
     el.querySelector<HTMLButtonElement>('.zc-round[data-round="2"]')!.click();
     await settle();
     expect(el.querySelectorAll('.zc-round').length).toBe(2);
-    const banner = el.querySelector('[data-nc-banner]')!;
-    expect(banner.getAttribute('data-kind')).toBe('last');
-    expect(banner.textContent).toContain('round 2 of 2');
-    expect(banner.textContent).toContain('the case goes to partial rejection');
+    expect(el.querySelector('[data-nc-banner]')).toBeNull();
     expect(el.querySelector('[data-partial-rejection]')).toBeNull();
-  });
-
-  it('says the reply time is over when the unit did not reply by the NC date (2026-12-15)', async () => {
-    await open(ncCase({ CertificationStatus: 14, NcCount: 2, NcFinalClosureDt: '2020-01-01' }));
-    tab('NC rounds');
-    await settle();
-    el.querySelector<HTMLButtonElement>('.zc-round[data-round="2"]')!.click();
-    await settle();
-    const banner = el.querySelector('[data-nc-banner]')!;
-    expect(banner.getAttribute('data-kind')).toBe('rejected');
-    expect(banner.textContent).toContain('Reply time is over.');
-    expect(banner.textContent).toContain('goes to partial rejection');
   });
 
   it('shows a partial rejection with its review window over the review buttons (2026-12-15)', async () => {
@@ -1199,10 +1182,6 @@ describe('SaDetailsPage', () => {
     await settle();
     el.querySelector<HTMLButtonElement>('.zc-round[data-round="2"]')!.click();
     await settle();
-    const banner = el.querySelector('[data-nc-banner]')!;
-    expect(banner.getAttribute('data-kind')).toBe('rejected');
-    expect(banner.textContent).toContain('Partially rejected.');
-    expect(banner.textContent).toContain('did not close NC 2 by its date');
     const note = el.querySelector('[data-partial-rejection]')!.textContent!.replace(/\s+/g, ' ');
     expect(note).toContain('Partially rejected on');
     expect(note).toContain('sends the case back by');

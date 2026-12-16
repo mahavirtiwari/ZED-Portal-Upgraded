@@ -475,9 +475,7 @@ describe('RemoteAssessmentPage', () => {
     await openTab('Site Tour');
     const cards = [...el.querySelectorAll('.st-sec')];
     expect(cards.map((c) => c.querySelector('.st-title')!.textContent!.trim())).toEqual(['Unit Entrance & Signage', 'Raw Material Inward & Store', 'Quality Lab', 'Other photos']);
-    expect(cards[0].querySelector('.st-count')!.classList).not.toContain('short');
-    expect(cards[1].querySelector('.st-count')!.textContent).toContain('2 of min 3');
-    expect(cards[1].querySelector('.st-count')!.classList).toContain('short');
+    expect(el.querySelector('.st-count')).toBeNull();
     expect([...cards[1].querySelectorAll('.st-r')].map((p) => p.textContent!.trim())).toEqual(['3', '1']);
     expect(cards[2].querySelector('.st-empty')!.textContent).toContain('No photo taken for this section');
     expect(cards[3].querySelector('.st-count')).toBeNull();
