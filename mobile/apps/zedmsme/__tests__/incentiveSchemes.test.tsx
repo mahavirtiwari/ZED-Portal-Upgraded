@@ -104,11 +104,11 @@ const SCHEME = {
 
 type App = Record<string, unknown> & { status: string; answers: { sections: Record<string, Array<Record<string, unknown>>> }; checks: Array<{ path: string; remarks: string | null }> };
 
-function portal(start: App | null = null) {
+function portal(start: App | null = null, scheme: object = SCHEME) {
   let app: App | null = start;
   let files = 0;
   const page = () => ({
-    scheme: SCHEME,
+    scheme,
     unit: { EnterpriseName: 'Acme Castings', ZedId: ZED_ID, UdyogAadharNo: 'UDYAM-UP-01-0000001', EnterpriseType: 'Micro', PUnitName: 'Unit 1' },
     window: { level: 'Bronze', certRef: 'B-1', openedOn: '2026-11-01', grade: { sharePercent: 75, maxAmount: 50000 } },
     state: !app || app.status === 'Draft' ? 'open' : 'progress',
@@ -483,6 +483,48 @@ describe('An incentive scheme in the app (2026-11-25)', () => {
     expect(server.last('/GREEN/Correction')!.json).toEqual({});
     expect(current()!.status).toBe('Verifying');
     expect(textOf(r, 'scheme-status')).toBe('Desktop verification');
+  });
+
+  // 2026-12-16 (FA flow review, up to 5 certificates): as on the web, an expenditure chooses its certificate when several are saved.
+  it('an expenditure chooses which saved certificate it is for', async () => {
+    const certs = {
+      ...SCHEME,
+      blocks: { disclaimer: false, instructions: false, unitConfirm: false, bankAccount: false, declaration: false },
+      sections: [
+        { key: 'certificate', title: 'Certificates', repeating: true, minItems: 1, maxItems: 5, pick: null, fields: [
+          { key: 'certificate_name', label: 'Name of Certificate', type: 'text', required: true },
+          { key: 'agency', label: 'Certification Agency', type: 'text', required: true }] },
+        { key: 'expenditure', title: 'Expenditure', repeating: true, minItems: 1, maxItems: 6, pick: null, fields: [
+          { key: 'certificate_name_copy', label: 'Name of Certificate', type: 'copy', copyOf: 'certificate.certificate_name' },
+          { key: 'supplier_copy', label: 'Agency/Supplier', type: 'copy', copyOf: 'certificate.agency' },
+          { key: 'invoice_no', label: 'Invoice No.', type: 'text', required: true }] },
+      ],
+    };
+    const cert = (name: string, agency: string) => ({ values: { certificate_name: name, agency }, saved: true });
+    const { server } = portal({
+      id: 501, status: 'Draft', level: 'Bronze', answers: { sections: { certificate: [cert('ISO 9001', 'BV'), cert('BIS', 'BIS India')] } },
+      checks: [], claimAmount: 0, eligibleAmount: 0, account: null, correctionOpen: false,
+    }, certs);
+    const app = await signedInApp(server);
+    const r = render(app, 'IncentiveScheme', { code: 'GREEN' });
+    await settle();
+    // Step 1 is the unit, step 2 the saved certificates, then the expenditure opens its first entry.
+    while (!has(r, 'scheme-editor')) {
+      await press(r, 'scheme-next');
+      await settle();
+    }
+    // The choice with each certificate's agency; the agency is not a field of its own.
+    expect(texts(r)).toEqual(expect.arrayContaining(['1. ISO 9001\nBV', '2. BIS\nBIS India']));
+    expect(has(r, 'scheme-field-expenditure-0-supplier_copy')).toBe(false);
+    await type(r, 'scheme-field-expenditure-0-invoice_no', 'INV-1');
+    await press(r, 'scheme-save-item');
+    expect(alerts.at(-1)?.[1]).toBe('Please fill in "Name of Certificate".');
+    await press(r, 'scheme-link-certificate_name_copy-1');
+    await press(r, 'scheme-save-item');
+    await settle();
+    expect(server.last('/GREEN/Item')!.json).toEqual({ section: 'expenditure', index: 0, values: { invoice_no: 'INV-1', certificate_name_copy: 'BIS' } });
+    // The saved expenditure is named by its certificate.
+    expect(texts(r)).toContain('1. BIS');
   });
 
   it('the page cannot be loaded: the reason and Retry', async () => {

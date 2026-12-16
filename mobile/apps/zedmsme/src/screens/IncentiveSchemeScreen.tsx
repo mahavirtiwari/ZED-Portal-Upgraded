@@ -265,7 +265,9 @@ export function IncentiveSchemeScreen() {
       fail(t('error.pick', { Label: s.pick.label || t('items.pickFallback') }));
       return false;
     }
-    const missing = s.fields.find(f => f.required && f.type !== 'copy' && !e.values[f.key]);
+    const missing =
+      s.fields.find(f => f.required && f.type !== 'copy' && !e.values[f.key]) ??
+      (page ? s.fields.find(f => linkChoices(page, s, f) && !copyOf(page, s, f, e.values)) : undefined);
     if (missing) {
       fail(t('error.required', { Label: missing.label }));
       return false;
@@ -582,7 +584,7 @@ export function IncentiveSchemeScreen() {
                         key={f.key}
                         field={f}
                         value={e.values[f.key]}
-                        copy={copyOf(page, f, e.values)}
+                        copy={copyOf(page, sec, f, e.values)}
                         minDate={dateBound(f.dateMin, page.window?.openedOn, false)}
                         maxDate={dateBound(f.dateMax, page.window?.openedOn, true)}
                         readonly={!flagged.has(path) || !a.correctionOpen}
@@ -690,7 +692,7 @@ export function IncentiveSchemeScreen() {
               ? items.map((item, i) =>
                   editor?.index === i ? null : (
                     <View key={i} style={styles.item} testID={`scheme-item-${i}`}>
-                      <Text style={styles.bold}>{`${i + 1}. ${item.pickName || item.pick || t('items.item')}`}</Text>
+                      <Text style={styles.bold}>{`${i + 1}. ${item.pickName || item.pick || sec.fields.filter(f => f.type === 'copy').map(f => item.values[f.key]).find(v => v) || t('items.item')}`}</Text>
                       <Text style={styles.note}>
                         {`₹ ${inr(claimOf([sec], { sections: { [sec.key]: [{ ...item, saved: true }] } }))} · ${t('items.docs', {
                           Count: sec.fields.filter(f => f.type === 'document' || f.type === 'photo').reduce((n, f) => n + filesOf(item.values[f.key]).length, 0),
@@ -717,12 +719,32 @@ export function IncentiveSchemeScreen() {
                     onChange={code => setEditor(e => (e ? { ...e, pick: code } : e))}
                   />
                 ) : null}
-                {sec.fields.map(f => (
+                {sec.fields.map(f => {
+                  const choices = linkChoices(p, sec, f);
+                  if (choices)
+                    // 2026-12-16 (FA flow review): several saved certificates: the expenditure chooses its own (as the web).
+                    return (
+                      <View key={f.key} testID={`scheme-link-${f.key}`}>
+                        <FieldLabel label={`${f.label} *`} />
+                        {choices.map((o, n) => (
+                          <RadioButton
+                            key={n}
+                            label={o.sub ? `${o.label}\n${o.sub}` : o.label}
+                            selected={copyOf(p, sec, f, editor.values) === o.value}
+                            onPress={() => setEditor(e => (e ? { ...e, values: { ...e.values, [f.key]: o.value } } : e))}
+                            style={styles.linkOpt}
+                            testID={`scheme-link-${f.key}-${n}`}
+                          />
+                        ))}
+                      </View>
+                    );
+                  if (linkedCopy(p, sec, f)) return null;
+                  return (
                   <SchemeField
                     key={f.key}
                     field={f}
                     value={editor.values[f.key]}
-                    copy={copyOf(p, f, editor.values)}
+                    copy={copyOf(p, sec, f, editor.values)}
                     minDate={dateBound(f.dateMin, p.window?.openedOn, false)}
                     maxDate={dateBound(f.dateMax, p.window?.openedOn, true)}
                     section={sec.key}
@@ -731,7 +753,8 @@ export function IncentiveSchemeScreen() {
                     docs={docs}
                     t={t}
                   />
-                ))}
+                  );
+                })}
                 {sec.repeating ? (
                   <View style={styles.itemActions}>
                     <OutlinedButton title={t('items.cancel')} onPress={() => setEditor(null)} testID="scheme-cancel-item" />
@@ -793,12 +816,62 @@ function flaggedItems(p: SchemePage): string[] {
   return [...new Set(keys)];
 }
 
-/** The value a copy field shows: the field of the same item, or "section.field" of a plain section. */
-function copyOf(p: SchemePage, f: FormField, values: Record<string, string | null>): string | null {
+/** The first copy field of a section that reads section <key>: it holds the item's choice of entry there. */
+function linkField(sec: FormSection, key: string): FormField | undefined {
+  return sec.fields.find(f => f.type === 'copy' && (f.copyOf ?? '').startsWith(`${key}.`));
+}
+
+/** The saved entries of section <key> (a plain section's one item). */
+function sourceItems(p: SchemePage, key: string) {
+  const src = p.scheme?.sections.find(x => x.key === key);
+  const all = p.application?.answers.sections[key] ?? [];
+  return src?.repeating ? all.filter(i => i.saved) : all;
+}
+
+/**
+ * The value a copy field shows: the field of the same item, or "section.field" of another section. 2026-12-16 (FA flow review,
+ * as the web and the server): with several saved entries there (certificates), the one the item chose in its link field.
+ */
+function copyOf(p: SchemePage, sec: FormSection, f: FormField, values: Record<string, string | null>): string | null {
   const source = f.copyOf ?? '';
   const dot = source.indexOf('.');
   if (dot < 0) return values[source] ?? null;
-  return p.application?.answers.sections[source.slice(0, dot)]?.[0]?.values[source.slice(dot + 1)] ?? null;
+  const key = source.slice(0, dot);
+  const items = sourceItems(p, key);
+  if (items.length <= 1) return items[0]?.values[source.slice(dot + 1)] ?? null;
+  const link = linkField(sec, key);
+  const chosen = (link ? values[link.key] ?? '' : '').trim().toLowerCase();
+  const field = link?.copyOf?.slice(key.length + 1) ?? '';
+  const item = chosen ? items.find(i => (i.values[field] ?? '').trim().toLowerCase() === chosen) : undefined;
+  return item?.values[source.slice(dot + 1)] ?? null;
+}
+
+/** The entries a link copy field chooses from (null: one entry or a plain section), each with its other copied values. */
+function linkChoices(p: SchemePage, sec: FormSection, f: FormField): { value: string; label: string; sub: string }[] | null {
+  const source = f.copyOf ?? '';
+  const dot = source.indexOf('.');
+  const key = source.slice(0, dot);
+  if (dot < 0 || linkField(sec, key) !== f || !p.scheme?.sections.find(x => x.key === key)?.repeating) return null;
+  const items = sourceItems(p, key);
+  if (items.length <= 1) return null;
+  const field = source.slice(dot + 1);
+  const others = sec.fields.filter(x => x !== f && x.type === 'copy' && (x.copyOf ?? '').startsWith(`${key}.`));
+  return items
+    .map((i, n) => ({
+      value: i.values[field] ?? '',
+      label: `${n + 1}. ${i.values[field] ?? ''}`,
+      sub: others.map(o => i.values[(o.copyOf ?? '').slice(key.length + 1)] ?? '').filter(v => v).join(' · '),
+    }))
+    .filter(o => o.value);
+}
+
+/** A copied value shown on the chosen entry instead (its section's link field offers a choice). */
+function linkedCopy(p: SchemePage, sec: FormSection, f: FormField): boolean {
+  const source = f.copyOf ?? '';
+  const dot = source.indexOf('.');
+  if (dot < 0) return false;
+  const link = linkField(sec, source.slice(0, dot));
+  return !!link && link !== f && !!linkChoices(p, sec, link);
 }
 
 /** The entries an item may pick: the section's list, without those other items picked (NoRepeat). */
@@ -1187,6 +1260,7 @@ const styles = StyleSheet.create({
   flagged: { backgroundColor: '#FFFAF0' },
   remark: { color: '#8A5A00', fontSize: dimens.textSize14, marginVertical: 2 },
   radios: { flexDirection: 'row', flexWrap: 'wrap' },
+  linkOpt: { marginBottom: dimens.padding2, alignItems: 'flex-start' },
   rupee: { color: colors.labelColor, fontSize: dimens.textSize, paddingHorizontal: dimens.padding2 },
   files: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.progressBarColor, borderRadius: 5, padding: dimens.padding2 },
   fileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', ...shapes.greyRectangle, padding: dimens.padding2, marginBottom: dimens.padding1 },
