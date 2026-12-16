@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13097,
+  "count": 13098,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -134361,6 +134361,20 @@
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.participants.title",
+      "standard": "Participants ({count})",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/site-review/sa-details.html"
       ]

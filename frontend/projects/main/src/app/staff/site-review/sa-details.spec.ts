@@ -515,6 +515,7 @@ describe('SaDetailsPage', () => {
     // 2026-12-16 (the user: "Remove the highlighted part"): no "Held on / participants" line.
     expect(pane.querySelector('[data-held]')).toBeNull();
     expect(pane.querySelector('[data-count]')).toBeNull();
+    expect(pane.querySelector('[data-participants] .zm-box-h')!.textContent!.trim()).toBe('Participants (2)');
     // 2026-12-03 (the owner: "Make it in one line", "Captured on"): when and where on one line under the photo.
     expect(pane.querySelector('[data-photo-meta]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Captured on 02 Dec 2026, 05:50 PM · Location 21.17020, 72.83110 · 936 km from the unit');
     expect(pane.querySelector('[data-photo-meta] .pm-loc')).not.toBeNull();

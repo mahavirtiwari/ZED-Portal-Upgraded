@@ -246,6 +246,9 @@
                     }
                   </div>
                 </section>
+                <!-- 2026-12-16 (the user: "Heading Participants is missing"): the participants in a box with its heading, as the remarks. -->
+                <section class="zm-box zm-people" data-participants>
+                <h4 class="zm-box-h">{{ 'Participants ({count})' | t: 'staff.saDetails.meeting.participants.title' : { count: m.meeting?.participants?.length ?? 0 } }}</h4>
                 <table class="table zm-table">
                   <thead>
                     <tr>
@@ -262,6 +265,7 @@
                     }
                   </tbody>
                 </table>
+                </section>
               </div>
               <section class="zm-box zm-photo">
                 <h4 class="zm-box-h">{{ m.id === 3 ? ('Opening meeting photo' | t: 'staff.saDetails.meeting.open.photo.title') : ('Closing meeting photo' | t: 'staff.saDetails.meeting.close.photo.title') }}</h4>
