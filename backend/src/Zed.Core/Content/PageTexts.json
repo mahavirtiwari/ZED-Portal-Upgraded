@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13099,
+  "count": 13097,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -9604,18 +9604,6 @@
       ]
     },
     {
-      "key": "msme.dashboard.unit.plantLabel",
-      "standard": "PLANT",
-      "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
       "key": "msme.dashboard.unit.pledge",
       "standard": "ZED Pledge taken on {date}",
       "kind": "text",
@@ -9689,18 +9677,6 @@
       "placeholders": [],
       "files": [
         "msme/dashboard/dashboard.ts"
-      ]
-    },
-    {
-      "key": "msme.dashboard.unit.udyamLabel",
-      "standard": "UDYAM",
-      "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
       ]
     },
     {

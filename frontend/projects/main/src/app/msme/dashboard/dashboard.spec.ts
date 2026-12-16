@@ -73,7 +73,7 @@ describe('DashboardPage', () => {
   it('shows the unit, Bronze as the recommended next level and the others not started for a new MSME', async () => {
     await render({});
     expect(el.textContent).toContain('Acme Castings');
-    expect(el.textContent).toContain('UDYAM-UP-29-0003915');
+    expect(el.textContent).toContain('ZEDMSME000001'); // 2026-12-16: the ZED ID beside the name (no Udyam tag)
     for (const level of ['bronze', 'silver', 'gold']) expect(card(level).classList).not.toContain('plant-activity-disabled');
     // The next level is ready to apply; 2026-11-18 (the user): no "Recommended next" tag or outline.
     expect(card('bronze').textContent).toContain('Ready to apply');
@@ -144,7 +144,9 @@ describe('DashboardPage', () => {
     const band = el.querySelector('.unit-card') as HTMLElement;
     expect(band.querySelector('h3')!.textContent).toBe('Acme Castings');
     expect([...band.querySelectorAll('.id-tag')].map((t) => [t.querySelector('i')!.textContent, t.lastChild!.textContent]))
-      .toEqual([['UDYAM', 'UDYAM-UP-29-0003915'], ['ZED ID', 'ZEDMSME000001']]);
+      .toEqual([['ZED ID', 'ZEDMSME000001']]); // 2026-12-16: no Udyam / plant tags; the ZED ID beside the name.
+    expect(band.querySelector('.uc-title .id-tag')).toBeTruthy();
+    expect(band.textContent).not.toContain('UDYAM-UP-29-0003915');
     expect(band.querySelector('.ent')!.classList).toContain('ent-micro');
     expect(band.querySelector('.pledge')!.textContent).toContain('ZED Pledge taken on October 28, 2026');
     expect(band.querySelector('a[href="/msme/pledge-certificate"]')).toBeTruthy();

@@ -17,16 +17,15 @@
             <button type="button" class="btn btn-ph refresh-btn" (click)="load()" [title]="refreshedText()"><zed-dash-icon name="refresh" [size]="15" /><span>{{ 'Refresh' | t: 'msme.dashboard.refreshButton' }}</span></button>
           </zed-page-head>
 
-          <!-- The unit: enterprise type, name, Udyam / ZED ID / plant, the pledge; on the right its current level. -->
+          <!-- The unit: enterprise type, name with its ZED ID, the pledge; on the right its current level. 2026-12-16 (the user: "remove
+               the highlighted part and shift position of ZED ID"): no Udyam and plant tags; the ZED ID beside the name. -->
           <section class="unit-card" [attr.aria-label]="'Your unit' | t: 'msme.dashboard.unit.aria'">
             <div class="uc-main">
               <span class="ent ent-{{ entType().toLowerCase() }}" aria-hidden="true"><b>{{ entType().charAt(0) || '?' }}</b><small>{{ entType().toUpperCase() }}</small></span>
               <div class="uc-name">
-                <h3>{{ msme()['PUnitName'] || msme()['EnterpriseName'] }}</h3>
-                <div class="uc-ids">
-                  @if (basic()['UdyogAadharNo']) { <span class="id-tag"><i>{{ 'UDYAM' | t: 'msme.dashboard.unit.udyamLabel' }}</i>{{ basic()['UdyogAadharNo'] }}</span> }
+                <div class="uc-title">
+                  <h3>{{ msme()['PUnitName'] || msme()['EnterpriseName'] }}</h3>
                   <span class="id-tag"><i>{{ 'ZED ID' | t: 'msme.dashboard.unit.zedIdLabel' }}</i>{{ msme()['ZedId'] }}</span>
-                  @if (msme()['PUnitName']) { <span class="id-tag"><i>{{ 'PLANT' | t: 'msme.dashboard.unit.plantLabel' }}</i>{{ msme()['PUnitName'] }}{{ msme()['PDistrictName'] ? ', ' + msme()['PDistrictName'] : '' }}</span> }
                 </div>
                 @if (msme()['PledgeOn']) {
                   <p class="pledge">

@@ -83,11 +83,15 @@ function chipOf(state: IncentiveState): string {
     /* 2026-12-13 (UI audit): the whole text, wrapped (it was cut after three lines with an ellipsis). */
     .inc-txt.clamp { overflow-wrap: break-word; }
     .inc-note { margin: 0 0 10px; font-size: 12px; color: #6f8487; }
-    .inc-foot { margin: auto -16px 0; border-top: 1px solid #dde7e8; padding: 11px 16px 13px; }
+    .inc-foot { display: flex; align-items: center; margin: auto -16px 0; border-top: 1px solid #dde7e8; padding: 12px 16px 14px; }
     .inc-foot .inc-note { margin: 0; font-size: 12.5px; font-weight: 600; }
-    .inc-foot a, .inc-foot button { display: flex; width: 100%; justify-content: space-between; align-items: center; background: none; border: 0; padding: 0;
-      font-size: 13px; font-weight: 700; color: var(--zt-dark, #24666b); text-decoration: none; cursor: pointer; }
-    .inc-foot a:hover, .inc-foot button:hover { color: var(--zt-ink, #1a4c50); }
+    /* 2026-12-16 (the user: "Please make as button"): Apply / Avail / Browse incentives as a dark filled button, as View incentives. */
+    /* 2026-12-16 (the user: "button shift to right"): the button at the right of the footer; a locked card's note stays left. */
+    .inc-foot a, .inc-foot button { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; max-width: 100%; padding: 8px 16px;
+      border: 0; border-radius: 8px; background: var(--zt-dark, #24666b); color: #fff; font-size: 13.5px; font-weight: 700; line-height: 1.25;
+      text-align: start; text-decoration: none; cursor: pointer; }
+    .inc-foot a:hover, .inc-foot button:hover, .inc-foot a:focus-visible, .inc-foot button:focus-visible {
+      background: var(--zt-deep, #1b4f53); color: #fff; }
     .inc-card.is-locked { opacity: .62; }
   `,
 })

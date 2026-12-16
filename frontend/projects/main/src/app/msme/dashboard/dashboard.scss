@@ -23,8 +23,8 @@
 .ent-small { background: #e6e96e; color: #575a00; }
 .ent-medium { background: #a9dbeb; color: #1d4f5e; }
 .uc-name { min-width: 0; }
-.uc-name h3 { margin: 0 0 10px; font-size: 21px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
-.uc-ids { display: flex; flex-wrap: wrap; gap: 8px; }
+.uc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.uc-name h3 { margin: 0; font-size: 21px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
 .id-tag {
   display: inline-flex; align-items: center; gap: 7px; min-height: 30px; border: 1px solid #dde7e8; border-radius: 8px; padding: 4px 10px 4px 5px;
   font-size: 13px; font-weight: 600; color: #17373b; overflow-wrap: anywhere;
