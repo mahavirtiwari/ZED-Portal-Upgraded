@@ -106,7 +106,7 @@ function ncBasicFallback(key: string): BasicRow {
   selector: 'zed-staff-sa-details',
   imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard, SentBackNoteComponent, PartialRejectionNote],
   templateUrl: './sa-details.html',
-  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES, '.zb-gone { display: block; margin-top: 4px; color: #b3261e; font-size: 12px; font-weight: 600; }'],
+  styles: [DETAILS_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_BANNER_STYLES, `.zb-prods th { word-break: normal; overflow-wrap: normal; hyphens: none; } .zb-prods .zb-col-no { width: 44px; } .zb-prods td { font-size: 14px; } .zb-pno { font-weight: 700; color: #1b6b72; } .zb-prods .zb-shot { width: 180px; } .zb-shot { aspect-ratio: auto; overflow: visible; background: none; } .zb-shot img { aspect-ratio: 4 / 3; height: auto; border-radius: 8px; } .zb-geo { position: static; background: none; color: #50636b; padding: 4px 0 0; } .zb-geo.zb-nogeo { background: none; } .zb-geo .zb-far { color: #a15c00; } .zb-file { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 180px; border: 1px solid #dfe7ea; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-weight: 600; color: #1f2d33; text-decoration: none; } .zb-file .pdf-tag { background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; } .zb-file-gone { border-style: dashed; border-color: #d9b46a; background: #fffaf0; } .zb-gone { display: block; color: #8a5a00; font-size: 12px; font-weight: 600; }`],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
 })
 export class SaDetailsPage {
@@ -351,8 +351,8 @@ export class SaDetailsPage {
   protected readonly siteProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'sa' || p.photos.length > 0));
   /** The two product tables' column widths (the same on both sides, so they line up). */
   protected productColumnWidth(key: string, count: number): string {
-    if (count !== 4) return `${100 / Math.max(1, count)}%`;
-    return key === 'productName' ? '24%' : key === 'exported' ? '16%' : '30%';
+    if (count !== 4) return `${92 / Math.max(1, count)}%`;
+    return key === 'productName' ? '30%' : key === 'exported' ? '14%' : '24%';
   }
   /** 2026-12-11: where a photo was taken (null without a fix) and how far from the unit location (amber above 500 m). */
   protected photoGeo(ph: SaPhoto | null | undefined): { lat: string; lng: string; distance: string; far: boolean } | null {

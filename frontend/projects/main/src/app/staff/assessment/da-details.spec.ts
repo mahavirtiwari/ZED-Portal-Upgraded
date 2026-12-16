@@ -597,14 +597,14 @@ describe('DaDetailsPage', () => {
     }));
     tab('Basic information');
     await settle();
-    const heads = [...el.querySelectorAll('zed-basic-compare [data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim());
+    const heads = [...el.querySelectorAll('zed-basic-compare .zb-side')].slice(0, 2).map((h) => h.textContent!.trim());
     expect(heads).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa')!.textContent).toContain('mahindra');
     // 2026-12-03 (the user): no "Differs" badge and no Differences filter.
     expect(el.querySelector('[data-differs]')).toBeNull();
     expect(el.textContent).not.toContain('Differs');
     expect(el.querySelector('[data-q="energySources"] .zb-sa')!.textContent).toContain('Electricity');
-    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-sa th')].map((h) => h.textContent!.trim())).toEqual(['Name of Raw Material', '% of raw material imported', 'Name of Country']);
+    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-sa th')].map((h) => h.textContent!.trim())).toEqual(['#', 'Name of Raw Material', '% of raw material imported', 'Name of Country']);
     expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Answers from the ZED MSME app · submitted 13 Nov 2026 · Site 18 Dec 2026');
     expect(el.querySelector('[data-filter="differs"]')).toBeNull();
     // 2026-12-14 (the user): no All / Needs attention / Accepted chips and no item count on the tab.

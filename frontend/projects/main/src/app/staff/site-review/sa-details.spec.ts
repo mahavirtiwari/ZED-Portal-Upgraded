@@ -288,7 +288,7 @@ describe('SaDetailsPage', () => {
     tab('Basic Information');
     await settle();
     const card = el.querySelector('zed-basic-compare')!;
-    expect([...card.querySelectorAll('[data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect([...card.querySelectorAll('.zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(card.querySelector('.zb-row .zb-qlabel')!.textContent!.trim()).toBe('Site Exterior Photos (max. 2 photos)');
     expect(el.textContent).not.toContain('Msme Representative Selfie');
     expect(el.querySelector('img[src$="Selfie/s.jpg"]')).toBeNull();
@@ -325,11 +325,14 @@ describe('SaDetailsPage', () => {
     }));
     tab('Basic Information');
     await settle();
-    const q = (k: string) => el.querySelector(`[data-q="${k}"]`)!;
-    expect([...q('productDetailsList').querySelectorAll('.zb-da tbody td:first-child > b')].map((b) => b.textContent!.trim())).toEqual(['Bottle']);
-    expect([...q('productDetailsList').querySelectorAll('.zb-sa tbody td:first-child > b')].map((b) => b.textContent!.trim())).toEqual(['Dggg']);
-    expect([...q('productDetailsList').querySelectorAll('[data-products-caption]')].map((c) => c.textContent!.trim()))
-      .toEqual(['Declared in the desktop assessment', 'Captured during the onsite assessment']);
+    const q = (k: string) => (k === 'productDetailsList' ? el.querySelector('[data-group="products"]') : el.querySelector(`[data-q="${k}"]`))!;
+    expect([...q('productDetailsList').querySelectorAll('.zb-da tbody td:nth-child(2) > b')].map((b) => b.textContent!.trim())).toEqual(['Bottle']);
+    expect([...q('productDetailsList').querySelectorAll('.zb-sa tbody td:nth-child(2) > b')].map((b) => b.textContent!.trim())).toEqual(['Dggg']);
+    // 2026-12-16 (approved Option 2): one block per side, its head naming the side; numbered rows; no caption over the table.
+    expect([...q('productDetailsList').querySelectorAll('[data-side-block] .zb-blk-h')].map((c) => c.textContent!.trim()))
+      .toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect(q('productDetailsList').querySelector('[data-products-caption]')).toBeNull();
+    expect(q('productDetailsList').querySelector('.zb-sa tbody td.zb-pno')!.textContent!.trim()).toBe('1');
     // The site photo: its latitude and longitude on it, and how far from the unit (about 770 m, amber).
     const geo = q('productDetailsList').querySelector('.zb-sa [data-geo]')!;
     expect(geo.textContent!.replace(/\s+/g, ' ')).toContain('21.2200, 72.8506');
@@ -386,7 +389,7 @@ describe('SaDetailsPage', () => {
     }));
     tab('Basic Information');
     await settle();
-    const q = el.querySelector('[data-q="productDetailsList"]')!;
+    const q = el.querySelector('[data-group="products"]')!;
     expect(q.querySelector('.zb-sa [data-products-none]')!.textContent!.trim()).toBe('No product captured during the onsite assessment');
     // The site check of the desktop product stays, under it in the Desktop column.
     expect(q.querySelector('.zb-da [data-site-check]')!.textContent!.replace(/\s+/g, ' ')).toContain('Site verified: Yes');
@@ -1207,8 +1210,9 @@ describe('SaDetailsPage', () => {
     const items = el.querySelector('zed-basic-compare[data-round-items]')!;
     expect(items.querySelector('[data-q="productDetailsList"]')).not.toBeNull();
     expect(items.querySelector('[data-q="siteExteriorPhotos"]')).toBeNull();
-    expect(items.querySelector('.zb-cmp')!.textContent).toContain('Raised at site assessment');
-    expect(items.querySelector('.zb-cmp')!.textContent).toContain('NC 1 reply');
+    // 2026-12-16 (approved Option 2): the products in one block per side, the block's head naming it.
+    expect(items.querySelector('.zb-stack')!.textContent).toContain('Raised at site assessment');
+    expect(items.querySelector('.zb-stack')!.textContent).toContain('NC 1 reply');
     expect(items.querySelector('[data-nc-product-raised]')!.textContent).toContain('Bolt');
     expect(items.querySelector('[data-nc-product]')!.textContent).toContain('Label missing');
     expect(items.querySelector('[data-nc-product]')!.textContent).toContain('Added');

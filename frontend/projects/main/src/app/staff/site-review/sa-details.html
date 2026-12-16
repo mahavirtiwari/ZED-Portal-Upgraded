@@ -382,18 +382,21 @@
                   @if (side === 'sa' && !saCaptured()) {
                     <span class="zb-muted">{{ 'Not captured yet' | t: 'staff.basicCompare.notCaptured' }}</span>
                   } @else if (list.length) {
-                    <p class="zb-cap" data-products-caption>{{ side === 'da' ? ('Declared in the desktop assessment' | t: 'staff.saDetails.basic.products.daCaption') : ('Captured during the onsite assessment' | t: 'staff.saDetails.basic.products.saCaption') }}</p>
-                    <table class="zb-table" [attr.data-products]="side">
-                      <colgroup>@for (c of row.columns; track c.key) { <col [style.width]="productColumnWidth(c.key, row.columns.length)" /> }</colgroup>
-                      <thead><tr>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
+                    <!-- 2026-12-16 (the user, approved Option 2: "keep one picture in one row with its validation"): a full-width table
+                         per side, numbered, Exported as a chip, bigger photos with where they were taken under them, and each
+                         product's check right under its row. The block's head says whose list it is. -->
+                    <table class="zb-table zb-prods" [attr.data-products]="side">
+                      <colgroup><col class="zb-col-no" />@for (c of row.columns; track c.key) { <col [style.width]="productColumnWidth(c.key, row.columns.length)" /> }</colgroup>
+                      <thead><tr><th>#</th>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
                       <tbody>
                         @for (p of list; track $index) {
                           <tr>
+                            <td class="zb-pno">{{ $index + 1 }}</td>
                             @for (c of row.columns; track c.key) {
                               <td [attr.data-label]="c.label">
                                 @switch (c.key) {
                                   @case ('productName') { <b>{{ p.productName || '—' }}</b> }
-                                  @case ('exported') { {{ p.exported || '—' }} }
+                                  @case ('exported') { @if (p.exported) { <span class="zb-chip" [class.ok]="p.exported === 'Yes'">{{ p.exported }}</span> } @else { — } }
                                   @case ('productPhoto') {
                                     @if (side === 'da') {
                                       @if (p.photoUrl) { <button type="button" class="zb-shot" data-shot (click)="openImage(p.photoUrl)"><img [src]="p.photoUrl" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button> }
@@ -405,8 +408,8 @@
                                   @case ('productDescriptionPhoto') {
                                     @if (side === 'da') {
                                       @if (p.descriptionKind === 'pdf') {
-                                        @if (missingFiles().has(p.descriptionUrl ?? "")) { <small class="zb-gone" data-file-missing>{{ 'This file is not on the server. Ask for it to be uploaded again.' | t: 'staff.saDetails.basic.fileMissing' }}</small> }
-                                        <a [href]="p.descriptionUrl" target="_blank" rel="noopener" (click)="openFile($event, p.descriptionUrl)"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</span></a>
+                                        <a class="zb-file" [class.zb-file-gone]="missingFiles().has(p.descriptionUrl ?? '')" [href]="p.descriptionUrl" target="_blank" rel="noopener" (click)="openFile($event, p.descriptionUrl)"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}
+                                          @if (missingFiles().has(p.descriptionUrl ?? '')) { <small class="zb-gone" data-file-missing>{{ 'File not received' | t: 'staff.saDetails.basic.fileNotReceived' }}</small> }</a>
                                       } @else if (p.descriptionKind === 'image') {
                                         <button type="button" class="zb-shot" data-shot (click)="openImage(p.descriptionUrl)"><img [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /><ng-container [ngTemplateOutlet]="geo" [ngTemplateOutletContext]="{ $implicit: null }" /></button>
                                       } @else { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
@@ -422,7 +425,7 @@
                           @let siteHere = side === 'da' && !p.photos.length && (!!p.isSaVerified || canAssess());
                           @if (verdict || siteHere || (side === 'sa' && review().editRemarks && p.source === 'da' && p.photos.length) || (side === 'sa' && canAssess() && p.source === 'da')) {
                             <tr>
-                              <td class="zb-verdict" [attr.colspan]="row.columns.length">
+                              <td class="zb-verdict" [attr.colspan]="row.columns.length + 1">
                                 <div class="zb-line">
                                   @if (verdict) { <span class="uv-chip" [class.good]="verdict === 'Yes'" [class.bad]="verdict === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: verdict } }}</span> }
                                   <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: (side === 'da' ? p.assessorRemarks : p.saAssessorRemarks) || '—' } }}</p>

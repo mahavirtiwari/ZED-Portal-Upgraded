@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13099,
+  "count": 13102,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -42020,15 +42020,54 @@
       ]
     },
     {
-      "key": "staff.basicCompare.nav.count",
-      "standard": "{count} question(s)",
-      "kind": "label",
+      "key": "staff.basicCompare.mark.view",
+      "standard": "View only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.checked",
+      "standard": "{done} of {total} checked",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [
+        "done",
+        "total"
+      ],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.countMany",
+      "standard": "{count} questions",
+      "kind": "note",
       "portal": "staff",
       "page": "basicCompare",
       "pageName": "Basic compare",
       "placeholders": [
         "count"
       ],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.nav.countOne",
+      "standard": "1 question",
+      "kind": "note",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
       "files": [
         "staff/case-overview/basic-compare.ts"
       ]
@@ -42152,6 +42191,18 @@
       "key": "staff.basicCompare.switch.site",
       "standard": "Site",
       "kind": "button",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.table.question",
+      "standard": "Question",
+      "kind": "label",
       "portal": "staff",
       "page": "basicCompare",
       "pageName": "Basic compare",
@@ -133594,6 +133645,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.basic.fileNotReceived",
+      "standard": "File not received",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.basic.formsFailed",
       "standard": "The App Forms could not be loaded.",
       "kind": "text",
@@ -133683,30 +133746,6 @@
       "key": "staff.saDetails.basic.productDescription.link",
       "standard": "Product description",
       "kind": "button",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.products.daCaption",
-      "standard": "Declared in the desktop assessment",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.products.saCaption",
-      "standard": "Captured during the onsite assessment",
-      "kind": "note",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

@@ -302,19 +302,23 @@ export function tidyCountry(v: string): string {
       <div class="st-layout zb-grid" [class.zb-two]="!showSa()" [class.st-one]="groups().length <= 1">
         @if (groups().length > 1) {
           <nav class="st-nav" [attr.aria-label]="'Sections' | t: 'staff.basicCompare.nav.sectionsAria'">
+            <!-- 2026-12-16 (the user, approved Option A with separators): how many of the sections to check are done, with a bar;
+                 every section a status (View only when it has nothing to check); "1 question" / "2 questions". -->
             <div class="st-nav-h zb-nav-h">{{ 'Sections' | t: 'staff.basicCompare.nav.sections' }}
-              @if (raisedCount(); as n) {
-                <b class="zb-chip bad" data-raised>{{ '{count} not accepted' | t: 'staff.basicCompare.nav.raised' : { count: n } }}</b>
-              } @else if (toValidate(); as n) {
-                <b class="zb-chip todo" data-to-validate>{{ '{count} to check' | t: 'staff.basicCompare.nav.toCheck' : { count: n } }}</b>
+              @if (checkable(); as n) {
+                <span class="zb-done" data-checked>{{ '{done} of {total} checked' | t: 'staff.basicCompare.nav.checked' : { done: checkedCount(), total: n } }}</span>
               }
             </div>
+            @if (checkable()) { <div class="zb-meter" aria-hidden="true"><i [style.width.%]="(checkedCount() / checkable()) * 100"></i></div> }
+            @if (raisedCount(); as n) { <span class="zb-chip bad zb-nav-note" data-raised>{{ '{count} not accepted' | t: 'staff.basicCompare.nav.raised' : { count: n } }}</span> }
+            @else if (toValidate(); as n) { <span class="zb-chip todo zb-nav-note" data-to-validate>{{ '{count} to check' | t: 'staff.basicCompare.nav.toCheck' : { count: n } }}</span> }
             @for (g of groups(); track g.id) {
               @let gm = groupMark(g);
               <button type="button" class="st-si zb-si" [class.on]="cur()?.id === g.id" [attr.aria-current]="cur()?.id === g.id ? 'true' : null" [attr.data-nav]="g.id" (click)="pick(g.id)">
                 <em>{{ g.no }}</em>
-                <span class="st-nm">{{ groupTitle(g.id) }}<small>{{ '{count} question(s)' | t: 'staff.basicCompare.nav.count' : { count: g.items.length } }}</small></span>
+                <span class="st-nm">{{ groupTitle(g.id) }}<small>{{ g.items.length === 1 ? ('1 question' | t: 'staff.basicCompare.nav.countOne') : ('{count} questions' | t: 'staff.basicCompare.nav.countMany' : { count: g.items.length }) }}</small></span>
                 @if (gm) { <i class="zb-chip" [class.bad]="gm === 'raised'" [class.todo]="gm === 'todo'" [class.ok]="gm === 'ok'" [attr.data-mark]="gm">{{ markText(gm) }}</i> }
+                @else { <i class="zb-chip" data-mark="view">{{ 'View only' | t: 'staff.basicCompare.mark.view' }}</i> }
               </button>
             }
           </nav>
@@ -335,28 +339,69 @@ export function tidyCountry(v: string): string {
                   </span>
                 }
               </h6>
-              <div class="zb-items" [class.zb-facts]="facts(g)">
-                @for (it of g.items; track it.row.key) {
-                  <div class="zb-row zb-q" [class.zb-raised]="it.row.raised" [attr.data-q]="it.row.key" [attr.data-q-unit]="it.unit?.key ?? null" [attr.aria-label]="it.label">
-                    <span class="zb-qno">{{ it.no }}</span>
-                    <div class="zb-qbody">
-                      <div class="zb-qlabel">{{ it.label }}</div>
+              <!-- 2026-12-16 (the user, approved designs): Photos as a box per question with the two sides; Products and Raw
+                   materials as one full-width block per side (Desktop, then Site); the other sections as one table, Question |
+                   Desktop | Site. The side's heading once (the block's head, the table's column, the strip over the boxes). -->
+              @let lay = layout(g);
+              @if (lay === 'table') {
+                <div class="zb-body">
+                  <table class="zb-qa" [attr.data-qa]="g.id">
+                    <thead><tr>
+                      <th class="zb-qa-no">#</th><th class="zb-qa-q">{{ 'Question' | t: 'staff.basicCompare.table.question' }}</th>
+                      @for (sd of allSides(); track sd) { <th [hidden]="!sides().includes(sd)" [class.zb-th-da]="sd === 'da'" [class.zb-th-sa]="sd === 'sa'" [class.zb-side]="bothSides()">{{ sideTitle(sd) }}</th> }
+                    </tr></thead>
+                    <tbody>
+                      @for (it of g.items; track it.row.key) {
+                        <tr class="zb-row zb-q" [class.zb-raised]="it.row.raised" [attr.data-q]="it.row.key" [attr.data-q-unit]="it.unit?.key ?? null">
+                          <td class="zb-qno">{{ it.no }}</td>
+                          <td class="zb-qlabel">{{ it.label }}</td>
+                          @for (sd of allSides(); track sd) {
+                            <td [hidden]="!sides().includes(sd)" class="zb-a" [class.zb-da]="sd === 'da'" [class.zb-sa]="sd === 'sa'" [attr.data-label]="sideTitle(sd)"><ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: it, side: sd }" /></td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else if (lay === 'stack') {
+                <div class="zb-body zb-stack">
+                  @for (sd of allSides(); track sd) {
+                    <div [hidden]="!sides().includes(sd)" class="zb-blk" [class.zb-blk-da]="sd === 'da'" [class.zb-blk-sa]="sd === 'sa'" [attr.data-side-block]="sd">
+                      <div class="zb-blk-h" [class.zb-side]="bothSides()">{{ sideTitle(sd) }}</div>
+                      <div class="zb-blk-b">
+                        @for (it of g.items; track it.row.key) {
+                          <div class="zb-row zb-q zb-sq" [class.zb-raised]="it.row.raised" [class.zb-sq-list]="isList(it.row)" [attr.data-q]="it.row.key">
+                            <!-- A list's own question is said by the section; kept for screen readers. -->
+                            <span class="zb-sq-q" [class.visually-hidden]="isList(it.row)"><span class="zb-qno">{{ it.no }}</span> <span class="zb-qlabel">{{ it.label }}</span></span>
+                            <div class="zb-a" [class.zb-da]="sd === 'da'" [class.zb-sa]="sd === 'sa'"><ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: it, side: sd }" /></div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="zb-body">
+                  @if (bothSides()) {
+                    <div class="zb-strip" aria-hidden="true"><span class="zb-side zb-th-da">{{ sideTitle('da') }}</span><span class="zb-side zb-th-sa">{{ sideTitle('sa') }}</span></div>
+                  }
+                  @for (it of g.items; track it.row.key) {
+                    <div class="zb-row zb-q zb-box" [class.zb-raised]="it.row.raised" [attr.data-q]="it.row.key" [attr.data-q-unit]="it.unit?.key ?? null" [attr.aria-label]="it.label">
+                      <div class="zb-box-h"><span class="zb-qno">{{ it.no }}</span><span class="zb-qlabel">{{ it.label }}</span></div>
                       <div class="zb-cmp" [class.zb-one]="!bothSides()">
                         <div class="zb-a zb-da" [hidden]="showSa() && view() === 'sa'">
-                          @if (bothSides()) { <span class="zb-side">{{ daTitle() || ('Desktop (DA) · ZED MSME app' | t: 'staff.basicCompare.column.desktop') }}</span> }
                           <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: it, side: 'da' }" />
                         </div>
                         @if (showSa()) {
                           <div class="zb-a zb-sa" [hidden]="view() === 'da'">
-                            @if (bothSides()) { <span class="zb-side">{{ saTitle() || ('Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site') }}</span> }
                             <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: it, side: 'sa' }" />
                           </div>
                         }
                       </div>
                     </div>
-                  </div>
-                }
-              </div>
+                  }
+                </div>
+              }
               @if (groups().length > 1) {
                 <div class="zb-foot">
                   <span>{{ 'Section {n} of {total}' | t: 'staff.basicCompare.foot.section' : { n: i + 1, total: groups().length } }}</span>
@@ -397,9 +442,23 @@ export function tidyCountry(v: string): string {
         </span>
       } @else if (c.rows) {
         @if (c.rows.length) {
-          <table class="zb-table">
-            <thead><tr>@for (col of textColumns(r); track col.key) { <th>{{ col.label }}</th> }</tr></thead>
-            <tbody>@for (row of c.rows; track $index) { <tr>@for (col of textColumns(r); track col.key) { <td [attr.data-label]="col.label">{{ cellText(col.key, row[col.key]) || '—' }}</td> }</tr> }</tbody>
+          <table class="zb-table zb-list">
+            <thead><tr><th class="zb-qa-no">#</th>@for (col of textColumns(r); track col.key) { <th [class.zb-pct-h]="col.key === 'rawMaterialPercentage'">{{ col.label }}</th> }</tr></thead>
+            <tbody>@for (row of c.rows; track $index) { <tr><td class="zb-qno">{{ $index + 1 }}</td>@for (col of textColumns(r); track col.key) {
+              <td [attr.data-label]="col.label">
+                @switch (col.key) {
+                  @case ('rawMaterialPercentage') {
+                    @let pc = pctOf(row[col.key]);
+                    <b>{{ cellText(col.key, row[col.key]) || '—' }}</b>
+                    @if (pc !== null) { <span class="zb-meter zb-meter-s" aria-hidden="true"><i [style.width.%]="pc"></i></span> }
+                  }
+                  @case ('countryName') {
+                    <span class="zb-tags">@for (c of listOf(row[col.key]); track $index) { <span class="zb-tag">{{ tidy(c) }}</span> } @empty { — }</span>
+                  }
+                  @case ('rawMaterialName') { <b>{{ row[col.key] || '—' }}</b> }
+                  @default { {{ cellText(col.key, row[col.key]) || '—' }} }
+                }
+              </td> }</tr> }</tbody>
           </table>
         } @else { <span class="zb-muted">—</span> }
       } @else if (c.entries) {
@@ -438,25 +497,60 @@ export function tidyCountry(v: string): string {
     .zb-seg button { border: 0; background: transparent; color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 12px; }
     .zb-seg button + button { border-left: 1px solid #fff; }
     .zb-seg button.on { background: #fff; color: #1f5c61; }
-    .zb-items.zb-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .zb-q { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 8px; padding: 14px 18px; border-top: 1px solid #e9f0f0; }
-    .zb-q:first-child, .zb-facts .zb-q:nth-child(2) { border-top: 0; }
-    .zb-facts .zb-q:nth-child(odd) { border-right: 1px solid #e9f0f0; }
+    .zb-nav-h .zb-done { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; color: #50636b; }
+    .zb-meter { display: block; height: 6px; border-radius: 6px; background: #e6edef; margin: 0 8px 8px; overflow: hidden; }
+    .zb-meter i { display: block; height: 100%; background: #2b7a78; }
+    .zb-meter-s { width: 120px; max-width: 100%; margin: 5px 0 0; }
+    .zb-nav-note { margin: 0 8px 8px; }
+    .zb-si { border: 1px solid transparent; border-bottom: 0; border-radius: 10px; padding: 11px 10px; position: relative; margin-top: 9px; }
+    .zb-si::before { content: ""; position: absolute; left: 6px; right: 6px; top: -6px; height: 1px; background: #dfe7ea; }
+    .zb-si.on, .zb-si.on:hover { background: #e8f3f3; color: inherit; border-color: #2b7a78; }
+    .zb-si.on em { color: #1b6b72; }
+    .zb-si.on .st-nm small { color: #60737a; }
+    .zb-si.on::before, .zb-si.on + .zb-si::before { display: none; }
+    .zb-si i.zb-chip { background: #eef1f2; color: #5c6b70; }
+    .zb-si i.zb-chip.ok { background: #e3f4ea; color: #1e6b3a; }
+    .zb-si i.zb-chip.todo { background: #fff1cc; color: #7a5300; }
+    .zb-si i.zb-chip.bad { background: #fbe4e2; color: #9b2318; }
+    .zb-body { padding: 16px 18px; }
     .zb-qno { font-weight: 700; color: #1b6b72; }
-    .zb-qlabel { font-weight: 600; color: #173f44; margin-bottom: 6px; overflow-wrap: anywhere; }
-    .zb-cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; }
+    .zb-qlabel { font-weight: 600; color: #173f44; overflow-wrap: anywhere; }
+    .zb-th-da { background: #eaf1fb; color: #1f4f8f; }
+    .zb-th-sa { background: #e7f4ec; color: #1e6b3a; }
+    .zb-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
+    .zb-strip span, .zb-blk-h { border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700; }
+    .zb-box { border: 1px solid #dfe7ea; border-radius: 10px; }
+    .zb-box + .zb-box { margin-top: 14px; }
+    .zb-box-h { display: flex; gap: 10px; padding: 11px 16px; border-bottom: 1px solid #dfe7ea; background: #f7fafb; border-radius: 10px 10px 0 0; }
+    .zb-cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .zb-cmp.zb-one { grid-template-columns: minmax(0, 1fr); }
-    .zb-cmp .zb-a { min-width: 0; }
-    .zb-cmp:not(.zb-one) .zb-sa { border-left: 1px solid #e3ecec; padding-left: 18px; }
-    .zb-cmp .zb-side { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #4d6467; }
+    .zb-cmp .zb-a { min-width: 0; padding: 14px 16px; }
+    .zb-cmp:not(.zb-one) .zb-sa { border-left: 1px solid #dfe7ea; }
+    .zb-stack { display: grid; gap: 16px; }
+    .zb-blk { border: 1px solid #dfe7ea; border-radius: 12px; overflow: hidden; }
+    .zb-blk-da .zb-blk-h { background: #eaf1fb; color: #1f4f8f; border-radius: 0; }
+    .zb-blk-sa .zb-blk-h { background: #e7f4ec; color: #1e6b3a; border-radius: 0; }
+    .zb-blk-b { padding: 14px 16px; display: grid; gap: 12px; }
+    .zb-sq:not(.zb-sq-list) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .zb-sq:not(.zb-sq-list) .zb-qlabel { font-weight: 500; }
+    .zb-sq-q .zb-qno { margin-right: 4px; }
+    .zb-qa { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid #dfe7ea; border-radius: 10px; overflow: hidden; font-size: 14px; }
+    .zb-qa th { padding: 10px 14px; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; text-align: left; word-break: normal; overflow-wrap: normal; }
+    .zb-qa th.zb-qa-no, .zb-qa th.zb-qa-q { background: #2b7a78; color: #fff; }
+    .zb-qa .zb-qa-no { width: 58px; }
+    .zb-qa .zb-qa-q { width: 34%; }
+    .zb-qa td { padding: 12px 14px; border-top: 1px solid #e3eaec; vertical-align: top; overflow-wrap: anywhere; }
+    .zb-qa tr:nth-child(even) td { background: #fafcfc; }
+    .zb-list .zb-qa-no { width: 44px; }
+    .zb-list .zb-pct-h { width: 150px; }
+    .zb-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .zb-tag { background: #eef3f5; border-radius: 6px; padding: 2px 8px; font-size: 13px; }
     .zb-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 18px; border-top: 1px solid #e3ecec; background: #fafcfc; font-size: 13px; color: #5f7375; }
     .zb-move { display: flex; flex-wrap: wrap; gap: 8px; }
     @media (max-width: 767.98px) {
-      .zb-items.zb-facts { grid-template-columns: minmax(0, 1fr); }
-      .zb-facts .zb-q:nth-child(odd) { border-right: 0; }
-      .zb-facts .zb-q:nth-child(2) { border-top: 1px solid #e9f0f0; }
-      .zb-cmp { grid-template-columns: minmax(0, 1fr); }
-      .zb-cmp:not(.zb-one) .zb-sa { border-left: 0; padding-left: 0; border-top: 1px solid #e3ecec; margin-top: 8px; padding-top: 8px; }
+      .zb-cmp, .zb-strip { grid-template-columns: minmax(0, 1fr); }
+      .zb-cmp:not(.zb-one) .zb-sa { border-left: 0; border-top: 1px solid #dfe7ea; }
+      .zb-qa .zb-qa-q { width: auto; }
     }
   `,
 })
@@ -518,10 +612,48 @@ export class BasicCompare {
     }
   }
 
-  /** Short answers side by side, two to a line (one side shown, every answer a plain text). */
-  protected facts(g: BasicGroup): boolean {
-    return !this.bothSides() && g.items.length > 1 && g.items.every((it) => !!it.unit || (!['photo', 'rows'].includes(it.row.type)
-      && !it.row.da.rows && !it.row.da.entries && !it.row.da.photos && !this.custom(it.row.key, 'da') && !this.custom(it.row.key, 'sa')));
+  /** 2026-12-16 (approved designs): how a section is laid out. */
+  protected layout(g: BasicGroup): 'boxes' | 'stack' | 'table' {
+    return g.id === 'photos' ? 'boxes' : g.id === 'products' || g.id === 'raw' ? 'stack' : 'table';
+  }
+
+  /** Every side the page has (the one not chosen stays in the page, hidden). */
+  protected readonly allSides = computed<('da' | 'sa')[]>(() => (this.showSa() ? ['da', 'sa'] : ['da']));
+
+  /** The sides on screen, in order (Desktop, then Site). */
+  protected readonly sides = computed<('da' | 'sa')[]>(() => {
+    if (!this.showSa()) return ['da'];
+    const v = this.view();
+    return v === 'da' ? ['da'] : v === 'sa' ? ['sa'] : ['da', 'sa'];
+  });
+
+  protected sideTitle(side: 'da' | 'sa'): string {
+    return side === 'da' ? this.daTitle() || t('staff.basicCompare.column.desktop', 'Desktop (DA) · ZED MSME app')
+      : this.saTitle() || t('staff.basicCompare.column.site', 'Site (SA) · ZED SA app');
+  }
+
+  /** A list answer (products, raw materials) fills its block without the question's label. */
+  protected isList(r: BasicRow): boolean {
+    return r.key === 'productDetailsList' || r.key === 'rawMaterialsList';
+  }
+
+  /** The sections that have something to check, and how many of them are done (every check accepted). */
+  protected readonly checkable = computed(() => this.groups().filter((g) => this.groupMark(g) !== null).length);
+  protected readonly checkedCount = computed(() => this.groups().filter((g) => this.groupMark(g) === 'ok').length);
+
+  /** "Andorra, Angola" -> each country. */
+  protected listOf(v: string | undefined): string[] {
+    return (v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  }
+
+  protected tidy(v: string): string {
+    return tidyCountry(v);
+  }
+
+  /** "99" -> 99 (the bar's length), null when not a number. */
+  protected pctOf(v: string | undefined): number | null {
+    const n = Number((v ?? '').replace('%', '').trim());
+    return (v ?? '').trim() && Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null;
   }
 
   /** A capacity line: value, unit and (utilisation) the share of the capacity when both are in the same unit. */

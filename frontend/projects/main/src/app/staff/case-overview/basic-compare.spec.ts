@@ -117,9 +117,9 @@ describe('zed-basic-compare', () => {
     expect([...el.querySelectorAll('[data-group]')].filter((q) => !(q as HTMLElement).hidden).length).toBe(1);
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-da .own-cell')!.textContent).toBe('photos here');
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-da .zb-text')!.textContent!.trim()).toBe('Tata');
-    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da th')].map((h) => h.textContent!.trim())).toEqual(['Name of Raw Material', '% of raw material imported', 'Name of Country']);
+    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da th')].map((h) => h.textContent!.trim())).toEqual(['#', 'Name of Raw Material', '% of raw material imported', 'Name of Country']);
     // The imported share with "%", a country typed "AndorrA" as "Andorra".
-    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da td')].map((h) => h.textContent!.trim())).toEqual(['Steel', '20%', 'Andorra']);
+    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da td')].map((h) => h.textContent!.trim())).toEqual(['1', 'Steel', '20%', 'Andorra']);
     // Before the site visit it opens on Desktop, without a side label; Compare shows both sides, each labelled.
     const first = el.querySelector<HTMLElement>('[data-group]')!;
     expect(first.querySelector<HTMLElement>('.zb-sa')!.hidden).toBe(true);
@@ -127,7 +127,7 @@ describe('zed-basic-compare', () => {
     first.querySelector<HTMLButtonElement>('[data-view="compare"]')!.click();
     fixture.detectChanges();
     expect(first.querySelector<HTMLElement>('.zb-sa')!.hidden).toBe(false);
-    expect([...el.querySelectorAll('[data-q] .zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect([...el.querySelectorAll('.zb-side')].slice(0, 2).map((h) => h.textContent!.trim())).toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa [data-pending]')!.textContent!.trim()).toBe('Not captured yet');
     // Next moves to the next section.
     first.querySelector<HTMLButtonElement>('[data-move="next"]')!.click();
