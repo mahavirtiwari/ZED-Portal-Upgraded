@@ -114,14 +114,14 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
     .form-control, .form-select { border-radius: 8px; border-color: #cfdcdd; }
     .isf-radios { display: flex; flex-wrap: wrap; gap: 8px; }
     .isf-opt { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; border: 1px solid #cfdcdd; border-radius: 8px; font-size: 14px; cursor: pointer; }
-    .isf-opt:has(input:checked) { border-color: #24666b; background: #eef5f4; }
-    .isf-opt input { accent-color: #24666b; }
+    .isf-opt:has(input:checked) { border-color: var(--zt-dark); background: #eef5f4; }
+    .isf-opt input { accent-color: var(--zt-dark); }
     .isf-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
     .isf-files li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: #f3f6f6; overflow-wrap: anywhere; }
-    .isf-files a { color: #24666b; font-weight: 600; text-decoration: none; }
+    .isf-files a { color: var(--zt-dark); font-weight: 600; text-decoration: none; }
     .isf-none { color: #6f8487; font-size: 13px; }
     .isf-remove { border: 0; background: none; font-size: 18px; line-height: 1; color: #6f8487; cursor: pointer; }
-    .isf-upload { position: relative; overflow: hidden; align-self: flex-start; padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; background: #24666b; cursor: pointer; }
+    .isf-upload { position: relative; overflow: hidden; align-self: flex-start; padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; background: var(--zt-dark); cursor: pointer; }
     .isf-upload.disabled { opacity: .6; }
     .isf-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   `,

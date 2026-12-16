@@ -155,8 +155,8 @@ interface ApiForm {
     .pv-note { font-size: 13px; color: #6b4d00; background: #fff8e6; border: 1px solid #f0d79a; border-radius: 8px; padding: 8px 12px; }
     .pv-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
     .pv-option { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 16px; border: 1px solid #dfe9ea; border-radius: 12px; background: #fff; cursor: pointer; }
-    .pv-option:hover { border-color: #45a5ad; }
-    .pv-option.is-on { border-color: #45a5ad; background: #eef6f6; box-shadow: inset 0 0 0 1px #45a5ad; }
+    .pv-option:hover { border-color: var(--zt-mid); }
+    .pv-option.is-on { border-color: var(--zt-mid); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-mid); }
     .pv-head { display: flex; align-items: center; gap: 10px; }
     .pv-option .form-check-input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; border: 2px solid #5f7f82; }
     .pv-option .form-check-input:checked { border-color: var(--zt-dark, #23656b); background-color: var(--zt-dark, #23656b); }
@@ -166,8 +166,8 @@ interface ApiForm {
     .pv-methods { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     /* Styled radio cards instead of the browser's native radios. */
     .pv-methods label.pv-rc { min-height: 36px; padding: 6px 16px 6px 12px; border: 1px solid #cbd9da; border-radius: 8px; background: #fff; color: #23474a; font-weight: 600; cursor: pointer; }
-    .pv-methods label.pv-rc:hover { border-color: #45a5ad; }
-    .pv-methods label.pv-rc.on { border-color: var(--zt-dark, #23656b); background: #eef6f6; box-shadow: inset 0 0 0 1px var(--zt-dark, #23656b); }
+    .pv-methods label.pv-rc:hover { border-color: var(--zt-mid); }
+    .pv-methods label.pv-rc.on { border-color: var(--zt-dark, #23656b); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-dark, #23656b); }
     .pv-rc input { width: 16px; height: 16px; margin: 0; accent-color: var(--zt-dark, #23656b); }
     .pv-methods label, .pv-remove { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; margin: 0; }
     .pv-remove { font-size: 13px; margin-top: 4px; }

@@ -67,7 +67,7 @@ export interface LevelCardVm {
       padding: 18px 24px 16px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); display: flex; flex-direction: column; gap: 0; }
     .hh-card.hh-gold { border-color: #c9a23f; }
     .hh-card.hh-zedx { border-color: #3c8f99; }
-    .hh-card.is-active { border: 2px solid #24666b; padding: 17px 23px 15px; }
+    .hh-card.is-active { border: 2px solid var(--zt-dark); padding: 17px 23px 15px; }
     .hh-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .hh-pick { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 0; background: none; border: 0; text-align: left; cursor: pointer; }
     .hh-badge img { width: 48px; height: 48px; object-fit: contain; }
@@ -76,11 +76,11 @@ export interface LevelCardVm {
     .hh-name { font-size: 17px; font-weight: 700; color: #17373b; line-height: 1.25; overflow-wrap: anywhere; }
     .hh-side { display: flex; align-items: center; gap: 6px; flex: none; padding-top: 6px; }
     .hh-apply { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; font-size: 13px; font-weight: 700; border-radius: 9px; background: #fff;
-      color: #24666b; border: 1.5px solid #24666b; text-transform: none; }
-    .hh-apply:hover { background: #e6f2f3; color: #24666b; border-color: #24666b; }
+      color: var(--zt-dark); border: 1.5px solid var(--zt-dark); text-transform: none; }
+    .hh-apply:hover { background: var(--zt-tint); color: var(--zt-dark); border-color: var(--zt-dark); }
     .hh-apply svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .hh-viewing { font-size: 11.5px; font-weight: 600; color: #24666b; }
-    .hh-link { background: none; border: 0; padding: 0; font-size: 11.5px; font-weight: 600; color: #24666b; cursor: pointer; }
+    .hh-viewing { font-size: 11.5px; font-weight: 600; color: var(--zt-dark); }
+    .hh-link { background: none; border: 0; padding: 0; font-size: 11.5px; font-weight: 600; color: var(--zt-dark); cursor: pointer; }
     .hh-info { background: none; border: 0; padding: 0 0 0 2px; cursor: pointer; }
     .hh-info img { width: 16px; }
     .hh-chip { align-self: flex-start; margin: 4px 0 0 64px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 22px;

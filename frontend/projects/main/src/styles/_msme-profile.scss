@@ -13,7 +13,7 @@ zed-staff-msme-profile {
     margin: 0 0 20px; }
   .pf-hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 22px 24px 18px; }
   .pf-medal { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .35);
-    background: linear-gradient(135deg, #8ad6a4, #2f9aa3 50%, #1f6d73); }
+    background: linear-gradient(135deg, #8ad6a4, var(--zt-mid) 50%, #1f6d73); }
   .pf-medal[data-level='bronze'] { background: linear-gradient(135deg, #e9a888, #c9714f 50%, #9c4f2e); }
   .pf-medal[data-level='silver'] { background: linear-gradient(135deg, #dfe2e4, #a5abb0 50%, #7b838a); }
   .pf-medal[data-level='gold'] { background: linear-gradient(135deg, #f0d98a, #c9a23f 50%, #9c7a1d); }
@@ -27,7 +27,7 @@ zed-staff-msme-profile {
   .pf-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
   .pf-tag { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #d3e3e4; border-radius: 8px; padding: 3px 10px 3px 4px;
     font-size: 13px; font-weight: 600; color: #17373b; }
-  .pf-tag small { background: #e6f2f3; color: #24666b; border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 700; letter-spacing: .05em;
+  .pf-tag small { background: var(--zt-tint); color: var(--zt-dark); border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 700; letter-spacing: .05em;
     text-transform: uppercase; }
   .pf-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 12px; padding: 4px 12px; font-size: 11.5px; font-weight: 700;
     letter-spacing: .04em; text-transform: uppercase; }
@@ -36,15 +36,15 @@ zed-staff-msme-profile {
   .pf-chip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   .pf-links { display: flex; flex-direction: column; gap: 10px; }
   .pf-links .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px; font-weight: 700; padding: 9px 18px; }
-  .pf-links .pf-btn-line { background: #fff; color: #24666b; border: 1.5px solid #24666b; }
-  .pf-links .pf-btn-line:hover { background: #eef6f6; }
+  .pf-links .pf-btn-line { background: #fff; color: var(--zt-dark); border: 1.5px solid var(--zt-dark); }
+  .pf-links .pf-btn-line:hover { background: var(--zt-tint-2); }
   .pf-links svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .pf-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0 24px 22px; }
   .pf-tile { background: #fff; border: 1px solid #dbe9e8; border-radius: 12px; padding: 12px 14px; min-width: 0; }
   .pf-tile-wide { grid-column: span 2; }
   .pf-tl { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin-bottom: 6px; }
   .pf-tv { display: block; font-size: 14px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
-  .pf-tv a { color: #24666b; text-decoration: none; }
+  .pf-tv a { color: var(--zt-dark); text-decoration: none; }
   .pf-tv a:hover { text-decoration: underline; }
 
   // The fact cards.
@@ -52,7 +52,7 @@ zed-staff-msme-profile {
   .pf-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, .07); min-width: 0; display: flex;
     flex-direction: column; }
   .pf-card-h { display: flex; align-items: center; gap: 12px; padding: 13px 20px; border-bottom: 1px solid #dde7e8; }
-  .pf-ico { width: 30px; height: 30px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; color: #24666b; flex: none; }
+  .pf-ico { width: 30px; height: 30px; border-radius: 8px; background: var(--zt-tint); display: grid; place-items: center; color: var(--zt-dark); flex: none; }
   .pf-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .pf-card-h .pf-bar { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
   .pf-card-b { padding: 18px 20px 20px; flex: 1; }
@@ -61,8 +61,8 @@ zed-staff-msme-profile {
   .pf-fact.wide { grid-column: 1 / -1; }
   .pf-fact dt { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin: 0 0 5px; }
   .pf-fact dd { margin: 0; font-size: 14px; font-weight: 600; color: #17373b; overflow-wrap: anywhere; line-height: 1.4; }
-  .pf-fact dd.pf-none { color: #8a9a9c; font-weight: 500; font-style: italic; }
-  .pf-sub { display: flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #24666b;
+  .pf-fact dd.pf-none { color: #6f8487; font-weight: 500; font-style: italic; }
+  .pf-sub { display: flex; align-items: center; gap: 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--zt-dark);
     margin: 22px 0 14px; }
   .pf-sub.pf-sub-first { margin-top: 0; }
   .pf-sub::after { content: ''; flex: 1; height: 1px; background: #e4eded; }
@@ -77,8 +77,8 @@ zed-staff-msme-profile {
   .pf-addr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .pf-ab { border-radius: 12px; background: #f6fafa; border: 1px solid #e1ecec; padding: 14px 16px; min-width: 0; }
   .pf-addr .pf-ab h5 { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em;
-    text-transform: uppercase; color: #24666b; }
-  .pf-ab h5 em { font-style: normal; font-size: 11px; letter-spacing: 0; text-transform: none; background: #24666b; color: #fff; border-radius: 6px; padding: 1px 7px; }
+    text-transform: uppercase; color: var(--zt-dark); }
+  .pf-ab h5 em { font-style: normal; font-size: 11px; letter-spacing: 0; text-transform: none; background: var(--zt-dark); color: #fff; border-radius: 6px; padding: 1px 7px; }
   .pf-ab p { margin: 0 0 10px; font-size: 14px; font-weight: 600; line-height: 1.5; color: #17373b; overflow-wrap: anywhere; }
   .pf-loc { display: flex; flex-wrap: wrap; gap: 6px; }
   .pf-loc span { background: #fff; border: 1px solid #d8e6e6; border-radius: 7px; padding: 2px 8px; font-size: 12px; font-weight: 600; color: #3d5559; }
@@ -87,10 +87,10 @@ zed-staff-msme-profile {
   .pf-nic li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 14px; position: relative; padding-bottom: 16px; }
   .pf-nic li:last-child { padding-bottom: 0; }
   .pf-nic li:not(:last-child)::before { content: ''; position: absolute; left: 38px; top: 28px; bottom: 2px; width: 2px; background: #d6e9eb; }
-  .pf-code { justify-self: center; align-self: start; min-width: 62px; display: grid; place-items: center; border-radius: 8px; padding: 5px 8px; background: #e6f2f3;
-    color: #24666b; font-weight: 800; font-size: 13px; position: relative; }
+  .pf-code { justify-self: center; align-self: start; min-width: 62px; display: grid; place-items: center; border-radius: 8px; padding: 5px 8px; background: var(--zt-tint);
+    color: var(--zt-dark); font-weight: 800; font-size: 13px; position: relative; }
   .pf-code svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-  .pf-nic li:last-child .pf-code { background: #24666b; color: #fff; }
+  .pf-nic li:last-child .pf-code { background: var(--zt-dark); color: #fff; }
   .pf-nic small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; margin-bottom: 2px; }
   .pf-nic span { font-size: 14px; font-weight: 600; color: #17373b; line-height: 1.4; overflow-wrap: anywhere; }
 

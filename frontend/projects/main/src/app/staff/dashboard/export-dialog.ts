@@ -52,8 +52,8 @@ import { TextPipe, t } from '../../content/page-text';
     .xd-backdrop { position: fixed; inset: 0; background: rgba(15, 35, 38, .56); }
     .xd { position: relative; width: min(620px, 100%); background: #fff; border-radius: 16px; box-shadow: 0 20px 48px rgba(16, 45, 48, .3); }
     .xd-head { display: flex; align-items: center; gap: 14px; padding: 20px 24px 18px; border-bottom: 1px solid #dde7e8; }
-    .xd-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #e6f2f3; }
-    svg { width: 20px; height: 20px; fill: none; stroke: #24666b; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .xd-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--zt-tint); }
+    svg { width: 20px; height: 20px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .xd-titles { flex: 1; min-width: 0; }
     h2 { margin: 0; font-size: 18px; font-weight: 700; color: #17373b; }
     .xd-titles p { margin: 3px 0 0; font-size: 12.5px; font-weight: 500; color: #6f8487; }
@@ -65,17 +65,17 @@ import { TextPipe, t } from '../../content/page-text';
     .xd-chips li { display: inline-flex; align-items: center; height: 26px; background: #eef3f3; border-radius: 13px; padding: 0 12px; font-size: 12px; font-weight: 600; color: #17373b; }
     .xd-checks { display: grid; gap: 18px; padding-top: 4px; }
     .xd-check { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 13.5px; font-weight: 600; line-height: 20px; color: #17373b; cursor: pointer; }
-    .xd-check input { flex: none; appearance: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid #24666b; border-radius: 5px; background: #fff center / 14px no-repeat; cursor: pointer; }
-    .xd-check input:checked { background-color: #24666b; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7l3 3 5-6' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-    .xd-check input:focus-visible { outline: 2px solid #24666b; outline-offset: 2px; }
+    .xd-check input { flex: none; appearance: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid var(--zt-dark); border-radius: 5px; background: #fff center / 14px no-repeat; cursor: pointer; }
+    .xd-check input:checked { background-color: var(--zt-dark); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7l3 3 5-6' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    .xd-check input:focus-visible { outline: 2px solid var(--zt-dark); outline-offset: 2px; }
     .xd-formats { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 3px; border-radius: 9px; background: #eef3f3; }
     .xd-formats button { min-width: 124px; height: 30px; border: 1.5px solid transparent; border-radius: 7px; background: none; padding: 0 14px; font-size: 13px; font-weight: 500; color: #6f8487; }
-    .xd-formats button.on { background: #fff; border-color: #24666b; color: #24666b; font-weight: 700; }
+    .xd-formats button.on { background: #fff; border-color: var(--zt-dark); color: var(--zt-dark); font-weight: 700; }
     .xd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 28px; border-top: 1px solid #dde7e8; }
     .xd-foot span { flex: 1; min-width: 180px; font-size: 12.5px; font-weight: 500; color: #6f8487; }
     .xd-foot .btn { height: 40px; font-size: 13.5px; font-weight: 700; border-radius: 9px; padding: 0 18px; text-transform: none; }
     .xd-cancel { min-width: 110px; background: #e7eeee; color: #17373b; border: 0; }
-    .xd-go { min-width: 130px; background: #24666b; border-color: #24666b; }
+    .xd-go { min-width: 130px; background: var(--zt-dark); border-color: var(--zt-dark); }
     @media (max-width: 575.98px) { :host { padding-top: 16px; } .xd-formats { display: flex; } .xd-formats button { flex: 1 1 0; min-width: 0; } }`,
 })
 export class DashboardExportDialog {

@@ -86,7 +86,7 @@ const NEW = '';
     .xr-note { margin: 6px 0 0; color: #6f8487; font-size: 12px; }
     .xr-dr-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12.5px; color: #6f8487; }
     .xr-dr-top span { flex: 1 1 200px; }
-    .xr-dh { margin: 16px 0 6px; font-size: 13px; font-weight: 700; color: #23656b; text-transform: uppercase; }
+    .xr-dh { margin: 16px 0 6px; font-size: 13px; font-weight: 700; color: var(--zt-dark); text-transform: uppercase; }
     .xr-ed { padding: 10px 12px; margin-bottom: 8px; border: 1px solid #dde7e8; border-radius: 8px; }
     .xr-ed label, .xr-lbl { display: block; margin: 8px 0 4px; font-size: 12.5px; color: #405a5d; }
     .xr-ed .form-check label { display: inline; margin: 0; }
@@ -95,7 +95,7 @@ const NEW = '';
     /* The chosen choice as the admin skin's chosen toggles: the light-green line under it, plus a tick. */
     .xr-seg .btn-check:checked + .btn { box-shadow: inset 0 -3px 0 #9fe0a8 !important; }
     .xr-seg .btn-check:checked + .btn::before { content: '✓'; margin-right: 5px; }
-    .xr-more summary { margin: 8px 0; font-size: 13px; font-weight: 600; color: #23656b; cursor: pointer; }
+    .xr-more summary { margin: 8px 0; font-size: 13px; font-weight: 600; color: var(--zt-dark); cursor: pointer; }
     @media (max-width: 575.98px) { .xr-two { grid-template-columns: 1fr; } }
   `,
   template: `

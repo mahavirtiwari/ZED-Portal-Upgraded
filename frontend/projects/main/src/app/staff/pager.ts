@@ -250,12 +250,12 @@ export function pageWindow(current: number, last: number): number[] {
     .zp-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .zp-btn { min-width: 70px; height: 30px; padding: 0 12px; border: 1px solid #dde7e8; border-radius: 8px; background: #fff;
       color: #17373b; font-size: 12.5px; font-weight: 600; line-height: 1; }
-    .zp-btn:hover:not(:disabled):not(.on) { background: #e6f2f3; border-color: #c9dadb; }
+    .zp-btn:hover:not(:disabled):not(.on) { background: var(--zt-tint); border-color: #c9dadb; }
     .zp-btn:focus-visible { outline: 2px solid var(--zt-mid2, #2a8a8c); outline-offset: 2px; }
     .zp-btn:disabled { background: #f3f6f6; border-color: #dde7e8; color: #9aadaf; cursor: default; }
     .zp-num { min-width: 32px; padding: 0 8px; }
     .zp-btn.on { background: var(--zt-dark, #24666b); border-color: var(--zt-dark, #24666b); color: #fff; font-weight: 700; }
-    .zp-gap { padding: 0 2px; color: #8a9899; }
+    .zp-gap { padding: 0 2px; color: #6f8487; }
     /* 2026-11-19 (the user, Admin login: dark buttons): Prev and Next solid dark with white text (the page numbers stay boxes). */
     :host-context(.zed-admin) .zp-btn:not(.zp-num), :host-context(.zed-msme) .zp-btn:not(.zp-num) { background: #3d5a5e; border-color: #3d5a5e; color: #fff; }
     :host-context(.zed-admin) .zp-btn:not(.zp-num):hover:not(:disabled), :host-context(.zed-msme) .zp-btn:not(.zp-num):hover:not(:disabled) { background: #2c4346; border-color: #2c4346; }

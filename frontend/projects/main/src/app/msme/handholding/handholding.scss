@@ -21,14 +21,14 @@
 .hh-box-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8;
   h3 { flex: 1 1 auto; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; min-width: 0; }
 }
-.hh-head-icon { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e6f2f3; color: #24666b;
+.hh-head-icon { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark);
   svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 }
 .hh-rupee { font-weight: 700; font-size: 15px; }
 .hh-icon-btn { background: none; border: 0; padding: 0; cursor: pointer; flex: none;
   img { width: 18px; }
 }
-.hh-text-btn { background: none; border: 0; padding: 0; font-size: 13px; font-weight: 600; color: #24666b; cursor: pointer; white-space: nowrap; }
+.hh-text-btn { background: none; border: 0; padding: 0; font-size: 13px; font-weight: 600; color: var(--zt-dark); cursor: pointer; white-space: nowrap; }
 
 // The milestones as a numbered timeline (98px a milestone); the one being worked on is in a pale amber box.
 .ms-list { list-style: none; margin: 0; padding: 16px 24px 14px 32px; }

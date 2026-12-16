@@ -1,5 +1,5 @@
 /* 2026-12-03: a rating card, in the TAT dashboard's sizes and colours. */
-:host { display: block; --ok: #24666b; --bad: #c0392b; --ink: #17373b; --mute: #6f8487; }
+:host { display: block; --ok: var(--zt-dark); --bad: #c0392b; --ink: #17373b; --mute: #6f8487; }
 .rc { display: flex; flex-direction: column; gap: 16px; }
 .rc-box { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); min-width: 0; }
 .rc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 14px 18px; }

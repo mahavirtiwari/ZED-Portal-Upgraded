@@ -9,7 +9,7 @@
 .af-steps { flex: 1 1 520px; display: flex; align-items: center; min-width: 0; }
 .af-step { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; padding: 7px 10px; border: 0; border-radius: 10px; background: none; text-align: left; }
 .af-step:hover { background: #f1f9f9; }
-.af-step.current { background: #e6f2f3; }
+.af-step.current { background: var(--zt-tint); }
 .af-step.current.fix { background: #fdeeed; }
 .af-dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #17373b; color: #17373b; font-size: 12px; font-weight: 700; }
 .af-step.done .af-dot { background: #2f9e58; border-color: #2f9e58; }
@@ -34,7 +34,7 @@
 .af-rail h4 { margin: 0; padding: 16px 20px 14px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; }
 .af-rail ul { list-style: none; margin: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; font-size: 12.5px; font-weight: 500; color: #3d5559; }
 .af-rail li { display: flex; align-items: flex-start; gap: 12px; }
-.af-num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e6f2f3; color: #24666b; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.af-num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--zt-tint); color: var(--zt-dark); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 
 /* The save bar, at the foot of the window while the form scrolls. */
 .save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0 18px; padding: 14px 22px;

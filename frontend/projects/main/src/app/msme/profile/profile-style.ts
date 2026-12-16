@@ -12,13 +12,13 @@ import { Component, ViewEncapsulation } from '@angular/core';
   template: '',
   encapsulation: ViewEncapsulation.None,
   styles: `
-    .pp .pc.hero { border: 0; background: linear-gradient(120deg, #1f5c61, #2a7b7f 60%, #3f9a94); color: #fff; }
+    .pp .pc.hero { border: 0; background: linear-gradient(120deg, var(--zt-dark), #2a7b7f 60%, #3f9a94); color: #fff; }
     .pp .pc.hero .hero-text h3 { color: #fff; font-size: 21px; }
     .pp .pc.hero .hero-ent { color: #d7ecec; }
     .pp .pc.hero .chip { background: rgba(255, 255, 255, .16); color: #fff; }
     .pp .pc.hero .chip-size { background: #fdf1d9; color: #875300; }
     .pp .pc.hero .chip-cert { background: #e3f4e8; color: #1f7a41; }
-    .pp .pc.hero .btn.dl, .pp .pc.hero .btn.dl:hover { background: #fff; border-color: #fff; color: #1f5c61; font-weight: 700; }
+    .pp .pc.hero .btn.dl, .pp .pc.hero .btn.dl:hover { background: #fff; border-color: #fff; color: var(--zt-dark); font-weight: 700; }
     .pp .pc .pc-head { --ph-bg: #e6f4f2; --ph-ink: #17504f; --ph-fill: #1f7a72; --ph-line: #cfe7e3;
       background: var(--ph-bg); border-bottom-color: var(--ph-line); border-radius: 14px 14px 0 0; }
     .pp .pc .pc-head[data-tone='blue'] { --ph-bg: #e8f1fb; --ph-ink: #1d4f6e; --ph-fill: #2f6fb0; --ph-line: #d3e3f4; }

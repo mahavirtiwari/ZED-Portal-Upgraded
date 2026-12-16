@@ -26,7 +26,7 @@ let nextId = 0;
   styles: `
     .collapse-head { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 0;
       border: 0; background: none; text-align: left; cursor: pointer; color: inherit; }
-    .collapse-head:focus-visible { outline: 2px solid #45a5ad; outline-offset: 4px; border-radius: 6px; }
+    .collapse-head:focus-visible { outline: 2px solid var(--zt-mid); outline-offset: 4px; border-radius: 6px; }
     .card-title { display: block; margin: 0; font-size: 16px; font-weight: 700; color: #23474a; }
     .collapse-summary { display: block; margin-top: 2px; color: #6b7f80; font-size: 13px; }
     .chevron { flex: 0 0 auto; width: 10px; height: 10px; margin-right: 6px; border-right: 2px solid var(--zt-mid2, #2f7c83);

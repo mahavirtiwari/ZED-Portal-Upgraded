@@ -77,20 +77,20 @@ function split(t: QoTarget): { code: string; text: string } {
     :host { display: block; }
     .qp-field { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; border: 1px solid #cfdcdd; border-radius: 9px; padding: 8px 12px;
       background: #fff; font-size: 14px; line-height: 1.4; color: #17373b; }
-    .qp-field:focus-visible, .qp-field.open { border-color: #1f5c61; box-shadow: 0 0 0 1px #1f5c61; outline: 0; }
+    .qp-field:focus-visible, .qp-field.open { border-color: var(--zt-dark); box-shadow: 0 0 0 1px var(--zt-dark); outline: 0; }
     .qp-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .qp-chev { flex: none; width: 12px; height: 12px; margin-top: 4px; fill: none; stroke: #1f5c61; stroke-width: 1.8; transition: transform .15s; }
+    .qp-chev { flex: none; width: 12px; height: 12px; margin-top: 4px; fill: none; stroke: var(--zt-dark); stroke-width: 1.8; transition: transform .15s; }
     .open .qp-chev { transform: rotate(180deg); }
-    .qp-code { flex: none; display: inline-block; min-width: 34px; text-align: center; background: #1f5c61; color: #fff; font-weight: 700; font-size: 12px;
+    .qp-code { flex: none; display: inline-block; min-width: 34px; text-align: center; background: var(--zt-dark); color: #fff; font-weight: 700; font-size: 12px;
       line-height: 1.5; border-radius: 6px; padding: 1px 6px; margin-top: 1px; }
     .qp-menu { margin-top: 6px; border: 1px solid #d5e2e3; border-radius: 12px; background: #fff; box-shadow: 0 8px 22px rgba(23, 55, 59, .14); overflow: hidden; }
     .qp-search { display: flex; align-items: center; gap: 8px; margin: 10px; border: 1px solid #cfdcdd; border-radius: 9px; padding: 0 10px; }
-    .qp-search:focus-within { border-color: #1f5c61; }
+    .qp-search:focus-within { border-color: var(--zt-dark); }
     .qp-search svg { flex: none; width: 15px; height: 15px; fill: none; stroke: #5c7072; stroke-width: 1.6; }
     .qp-q { flex: 1; min-width: 0; border: 0; outline: 0; padding: 7px 0; font-size: 14px; color: #17373b; background: none; }
     .qp-list { max-height: 420px; overflow-y: auto; padding: 0 6px 8px; }
     .qp-gh { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: #5c7072; padding: 10px 8px 6px; }
-    .qp-ph { font-size: 12px; font-weight: 700; color: #1f5c61; padding: 8px 10px 2px; overflow-wrap: anywhere; }
+    .qp-ph { font-size: 12px; font-weight: 700; color: var(--zt-dark); padding: 8px 10px 2px; overflow-wrap: anywhere; }
     .qp-it { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; border: 0; background: none; border-radius: 8px; padding: 8px 10px;
       font-size: 13.5px; line-height: 1.4; color: #17373b; }
     .qp-it:hover, .qp-it:focus-visible, .qp-chip:hover, .qp-chip:focus-visible { background: #eef5f5; outline: 0; }
@@ -98,9 +98,9 @@ function split(t: QoTarget): { code: string; text: string } {
     .qp-whole { font-weight: 700; }
     .qp-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 4px; }
     .qp-chip { border: 1px solid #cfdcdd; border-radius: 999px; padding: 5px 12px; font-size: 13px; line-height: 1.35; background: #fff; color: #17373b; text-align: left; }
-    .qp-it.on, .qp-chip.on, .qp-it.on:hover, .qp-chip.on:hover { background: #1f5c61; border-color: #1f5c61; color: #fff; }
+    .qp-it.on, .qp-chip.on, .qp-it.on:hover, .qp-chip.on:hover { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
     .qp-it.on::after, .qp-chip.on::after { content: '\\2713'; flex: none; margin-left: auto; padding-left: 6px; font-weight: 700; }
-    .qp-it.on .qp-code { background: #fff; color: #1f5c61; }
+    .qp-it.on .qp-code { background: #fff; color: var(--zt-dark); }
     .qp-none { margin: 6px 10px; font-size: 13px; color: #5c7072; }
   `,
 })

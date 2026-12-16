@@ -125,7 +125,7 @@ const TODAY: Record<string, string> = {
     .br-card { padding: 16px; }
     .br-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .br-tab { border: 1px solid #d9eef0; background: #d9eef0; color: #174a4e; border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 13.5px; }
-    .br-tab.active { background: #23656b; border-color: #23656b; color: #fff; }
+    .br-tab.active { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
     .br-title { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #2f7c83; margin: 16px 0 8px; }
     .br-logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
     .br-logo { border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
@@ -139,7 +139,7 @@ const TODAY: Record<string, string> = {
     .br-today { font-size: 12px; }
     .br-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
     .br-theme { border: 1px solid #dfe9ea; border-radius: 8px; padding: 8px; background: #fff; font-size: 13px; color: #23474a; text-align: center; }
-    .br-theme.on { border: 2px solid #23656b; padding: 7px; font-weight: 600; }
+    .br-theme.on { border: 2px solid var(--zt-dark); padding: 7px; font-weight: 600; }
     .br-sw { display: flex; height: 26px; border-radius: 4px; overflow: hidden; margin-bottom: 6px; }
     .br-sw i { flex: 1; }
     .br-current { color: #2f7c83; font-weight: 600; white-space: nowrap; }

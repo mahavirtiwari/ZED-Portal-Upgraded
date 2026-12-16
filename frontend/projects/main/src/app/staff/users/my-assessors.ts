@@ -227,7 +227,7 @@ type StatusFilter = 'all' | 'active' | 'blocked';
     .no-data .btn-link { font-weight: 600; }
 
     .ma-empty { text-align: center; padding: 40px 20px; }
-    .ma-empty-icon { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: #eef6f6;
+    .ma-empty-icon { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--zt-tint-2);
       color: var(--zt-mid2, #2a8a8c); margin-bottom: 12px; }
     .ma-empty-title { font-size: 18px; font-weight: 700; color: var(--zt-ink, #173f44); margin: 0 0 6px; }
     .ma-empty-text { max-width: 520px; margin: 0 auto 16px; font-size: 14px; }

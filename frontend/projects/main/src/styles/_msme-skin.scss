@@ -38,7 +38,7 @@
   text-transform: none;
 }
 .btn-outline-primary:hover,
-.btn-outline-primary:active { background-color: #eef6f6; border-color: var(--zt-dark, #24666b); color: var(--zt-ink, #1a4c50); }
+.btn-outline-primary:active { background-color: var(--zt-tint-2); border-color: var(--zt-dark, #24666b); color: var(--zt-ink, #1a4c50); }
 .btn-outline-primary:disabled,
 .btn-outline-primary.disabled { background-color: #fff; border-color: #c9d9da; color: #8fa5a7; opacity: 1; }
 
@@ -184,7 +184,7 @@
   padding: 12px 14px 12px 42px;
   border: 1px solid #cfe3e3;
   border-radius: 10px;
-  background: #eef6f6;
+  background: var(--zt-tint-2);
   color: #1f4e52;
   font-weight: 600;
   font-size: 14px;

@@ -263,7 +263,7 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .inc-sections { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
     .inc-sections .zed-card { margin: 0; }
     .inc-h { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--zt-mid2, #2f7c83); margin-bottom: 4px; }
-    .inc-step { flex: none; width: 24px; height: 24px; border-radius: 12px; display: inline-grid; place-items: center; background: #45a5ad; color: #fff; font-size: 12px; }
+    .inc-step { flex: none; width: 24px; height: 24px; border-radius: 12px; display: inline-grid; place-items: center; background: var(--zt-mid); color: #fff; font-size: 12px; }
     .form-label { display: block; margin: 12px 0 4px; }
     .inc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
     .doc-row { display: flex; align-items: center; gap: 8px; }
@@ -273,7 +273,7 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     /* The look is the shared .seg; here only its place and width (never wider than the card). */
     .act-seg { margin-top: 10px; max-width: 100%; }
     .act-seg button { min-width: 110px; }
-    .level-option { --accent: #45a5ad; display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid #dfe9ea;
+    .level-option { --accent: var(--zt-mid); display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid #dfe9ea;
       border-left-color: var(--accent); box-shadow: inset 0 0 0 0 transparent; border-radius: 10px; background: #fff; cursor: pointer; font-weight: 400; }
     .level-option.lv-bronze { --accent: #d07b5c; }
     .level-option.lv-silver { --accent: #9aa5ab; }
@@ -293,8 +293,8 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .where-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .where-option { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid #dfe9ea; border-radius: 10px;
       background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
-    .where-option:hover { border-color: #45a5ad; }
-    .where-option.is-on { border-color: #45a5ad; background: #eef6f6; box-shadow: inset 0 0 0 1px #45a5ad; }
+    .where-option:hover { border-color: var(--zt-mid); }
+    .where-option.is-on { border-color: var(--zt-mid); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-mid); }
     .where-option .form-check-input { flex: 0 0 auto; margin: 3px 0 0; border: 1.5px solid #6f8f92; }
     .where-body { display: flex; flex-direction: column; gap: 2px; }
     .where-title { font-weight: 700; color: #23474a; }
@@ -309,7 +309,7 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .pv-card-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 16px 0; }
     .pv-card-head img { width: 80px; max-height: 70px; object-fit: contain; }
     .pv-card-head img.pv-wide { width: 130px; }
-    .pv-avail { background: #45a5ad; color: #fff; font-size: 12px; font-weight: 600; border-radius: 4px; padding: 4px 10px; text-transform: uppercase; }
+    .pv-avail { background: var(--zt-mid); color: #fff; font-size: 12px; font-weight: 600; border-radius: 4px; padding: 4px 10px; text-transform: uppercase; }
     .pv-card-body { padding: 10px 16px 16px; }
     .pv-title { font-weight: 700; font-size: 17px; color: #232527; margin-bottom: 6px; overflow-wrap: break-word; }
     .pv-text { margin: 0; font-size: 14px; color: #232527; overflow-wrap: break-word; }

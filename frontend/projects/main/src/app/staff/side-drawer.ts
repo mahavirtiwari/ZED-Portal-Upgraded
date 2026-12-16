@@ -41,12 +41,12 @@ import { TextPipe } from '../content/page-text';
     .sd-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: #eef3f3; color: #17373b; }
     .sd-titles { flex: 1; min-width: 0; }
     .sd-head h3 { overflow-wrap: anywhere; }
-    .sd-head.teal { background: #23656b; border-bottom-color: #23656b; }
+    .sd-head.teal { background: var(--zt-dark); border-bottom-color: var(--zt-dark); }
     .sd-head.teal h3 { color: #fff; }
     .sd-head.teal small { color: #d7ecec; }
     .sd-head.teal .sd-x { background: rgba(255, 255, 255, 0.16); color: #fff; }
-    .sd-badge { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: #fff; color: #23656b; font-size: 14px; font-weight: 700; }
-    .sd-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #23656b; color: #fff;
+    .sd-badge { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: #fff; color: var(--zt-dark); font-size: 14px; font-weight: 700; }
+    .sd-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-dark); color: #fff;
       font-size: 15px; font-weight: 700; letter-spacing: 0.5px; }
     .sd-avatar.square { border-radius: 12px; font-size: 14px; }
     .sd-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

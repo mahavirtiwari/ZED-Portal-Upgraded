@@ -105,7 +105,7 @@ interface EmailSettingItem {
     .addresses { margin-top: 18px; }
     .mb-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #eef3f3; }
     .section-title { font-size: 16px; font-weight: 700; color: #23474a; margin: 0 0 4px; }
-    .mb-count { text-align: right; font-size: 13px; color: #5f6f70; background: #eef6f6; border-radius: 10px; padding: 6px 12px; }
+    .mb-count { text-align: right; font-size: 13px; color: #5f6f70; background: var(--zt-tint-2); border-radius: 10px; padding: 6px 12px; }
     .mb-count strong { font-size: 18px; color: #23474a; }
     .mb-count small { display: block; color: #8a6100; font-weight: 600; }
     .mb-count.warn { background: #fff8e6; }
@@ -117,7 +117,7 @@ interface EmailSettingItem {
     .mb-label label { font-weight: 600; color: #232527; font-size: 14px; margin: 0; }
     .mb-label small { font-size: 12.5px; margin-top: 2px; }
     .mb-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 12.5px; color: #3b4b4c; overflow-wrap: break-word; }
-    .uses-dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #45a5ad; }
+    .uses-dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: var(--zt-mid); }
     .uses-dot.own { background: #2e9e5b; }
     .uses-dot.none { background: #e0a43a; }
     .use-configured { font-size: 12.5px; }

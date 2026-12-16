@@ -7,13 +7,13 @@
   box-shadow: 0 12px 40px rgba(16, 61, 64, 0.25); }
 .xd.wide { width: min(980px, calc(100% - 32px)); }
 .xd-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #dde7e8; }
-.xd-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #e6f2f3; color: #24666b; display: grid; place-items: center;
+.xd-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--zt-tint); color: var(--zt-dark); display: grid; place-items: center;
   font-weight: 800; font-size: 13px; }
 .xd-head > div { min-width: 0; }
 .xd-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: #17373b; overflow-wrap: break-word; }
 .xd-head small { display: block; color: #6f8487; font-size: 12.5px; }
 .xd-x { flex: none; margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #2f7c83; font-size: 22px; line-height: 1; }
-.xd-x:hover, .xd-x:focus-visible { background: #e6f2f3; }
+.xd-x:hover, .xd-x:focus-visible { background: var(--zt-tint); }
 .xd-body { padding: 16px 20px; overflow: auto; min-height: 0; flex: 1 1 auto; }
 .xd .table th, .xd td.nowrap { white-space: nowrap; }
 .xd-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #dde7e8; }

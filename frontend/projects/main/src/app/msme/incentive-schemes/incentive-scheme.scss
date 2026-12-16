@@ -13,13 +13,13 @@
 .is-danger { border-color: #b03a2e; color: #b03a2e; }
 .is-editor-item { padding: 16px; border: 1px dashed #c9d6d7; border-radius: 12px; margin-bottom: 14px; }
 .is-editor-actions { margin-top: 16px; }
-.is-add { width: 100%; padding: 12px; border: 1px dashed #24666b; border-radius: 10px; background: #f1f8f6; font-size: 13.5px; font-weight: 700;
-  color: #24666b; cursor: pointer; }
-.is-add:hover { background: #e6f2f3; }
+.is-add { width: 100%; padding: 12px; border: 1px dashed var(--zt-dark); border-radius: 10px; background: #f1f8f6; font-size: 13.5px; font-weight: 700;
+  color: var(--zt-dark); cursor: pointer; }
+.is-add:hover { background: var(--zt-tint); }
 .req { color: #c0392b; margin-left: 2px; }
 
 .is-claim-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 6px; font-size: 13.5px; color: #3d5559; }
-.is-claim-line b { font-size: 18px; font-weight: 800; color: #24666b; }
+.is-claim-line b { font-size: 18px; font-weight: 800; color: var(--zt-dark); }
 .is-claim-note { display: block; font-size: 12px; color: #6f8487; }
 .is-approved { margin-top: 10px; }
 .is-window { margin-top: 12px; }

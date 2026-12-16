@@ -59,7 +59,7 @@ import { SchemeTick, SchemeVerificationApi } from './scheme-verification.api';
     .stp h4 { font-size: 16px; }
     .stp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
     .stp-table { font-size: 13px; margin-bottom: 8px; }
-    .stp-table input { width: 18px; height: 18px; accent-color: #24666b; }
+    .stp-table input { width: 18px; height: 18px; accent-color: var(--zt-dark); }
   `,
 })
 export class SchemeTicksPanel {

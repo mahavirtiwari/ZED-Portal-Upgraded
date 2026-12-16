@@ -58,3 +58,36 @@
 // 2026-12-04: the note above the open round's help (the NC is closed in the ZED MSME app).
 .ar-help-note { border: 1px solid #cfe5e7; border-radius: 8px; background: #f4fafa;
   color: var(--zt-ink, #174a4e); font-size: 13.5px; font-weight: 600; padding: 8px 12px; overflow-wrap: anywhere; }
+
+// 2026-12-16: the non-conformances page in the parameters' style: plain heading, round pills, photo items as cards with a conversation.
+.ar-nc-head { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+.ar-nc-ico { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--zt-tint, #e6f2f3);
+  > img { width: 38px; height: 38px; max-width: none; } }
+.ar-nc-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--zt-dark, #24666b); }
+.ar-rounds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.ar-round { border: 1px solid #cfdfe1; border-radius: 999px; background: #fff; color: var(--zt-dark, #24666b); font-size: 13.5px; font-weight: 700;
+  padding: 6px 18px; cursor: pointer;
+  &:hover { background: var(--zt-tint-2, #eef6f6); }
+  &.active { background: var(--zt-dark, #24666b); border-color: var(--zt-dark, #24666b); color: #fff; } }
+.ar-sub { margin: 14px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #5b6f72; }
+.ar-item { font-size: 14px; }
+.ar-item .zp-req-text { font-weight: 600; }
+.ar-item .zp-req-body { display: flex; flex-direction: column; gap: 10px; }
+.ar-block { border: 1px solid #e1eaeb; border-radius: 8px; overflow: hidden;
+  > .ar-photos { padding: 10px 12px; } }
+.ar-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.ar-photo { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; padding: 6px 8px; border: 1px solid #dde7e8; border-radius: 10px;
+  background: #fff; font-size: 12.5px; color: #3d5254; }
+.ar-photo-img { flex: none; width: 56px; height: 44px; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: #f1f5f5; line-height: 0; cursor: zoom-in;
+  img { width: 100%; height: 100%; object-fit: cover; } }
+.ar-photo-pdf { display: grid; place-items: center; cursor: default; img { width: 26px; height: 26px; object-fit: contain; } }
+.ar-photo-times { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ar-photo-view { flex: none; margin-left: 4px; }
+.ar-waiting { align-self: flex-end; font-size: 12.5px; font-style: italic; }
+// Phones: the times take the line under the picture and View, so nothing is squeezed into a narrow column.
+@media (max-width: 575.98px) {
+  .ar-photo { flex-wrap: wrap; width: 100%; }
+  .ar-photo-times { order: 3; flex-basis: 100%; }
+  .ar-photo-view { margin-left: auto; }
+}
+

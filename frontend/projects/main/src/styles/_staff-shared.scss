@@ -261,7 +261,7 @@ input[type='file'].form-control::file-selector-button { margin: 0 12px 0 0; marg
 .zed-navbar.zed-navbar .um-line { font-size: 12.5px; color: #3d5559; line-height: 1.35; overflow-wrap: anywhere; white-space: normal; }
 .zed-navbar.zed-navbar .um-line b { color: #17373b; font-weight: 700; letter-spacing: 0.2px; }
 .zed-navbar.zed-navbar .um-label { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #6f8487; }
-.zed-navbar.zed-navbar .um-org { color: #24666b; font-weight: 600; }
+.zed-navbar.zed-navbar .um-org { color: var(--zt-dark); font-weight: 600; }
 .zed-navbar.zed-navbar .um-menu .dropdown-divider { margin: 4px 0; }
 // The phone menu button: a white icon and outline on the teal bar (Bootstrap's default icon is dark, almost invisible there).
 .zed-navbar.zed-navbar .navbar-toggler { padding: 6px 9px; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 8px; }

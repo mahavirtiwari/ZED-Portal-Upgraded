@@ -7,7 +7,7 @@
 .dashbord-list .list-item { width: 32%; }
 .cert-inner-block.sub-inner-block { justify-content: space-around; }
 .cert-inner-block.sub-inner-block p { margin: 2px 0 4px 10px; }
-.cert-inner-block.sub-inner-block .inner1 a { color: #45a5ad; }
+.cert-inner-block.sub-inner-block .inner1 a { color: var(--zt-mid); }
 .cert-inner-block.sub-inner-block .inner1 a:hover { text-decoration: underline; }
 .panel-heading { padding: 10px 15px; border-bottom: 1px solid transparent; border-top-right-radius: 3px; border-top-left-radius: 3px; }
 .panel-cert-block, .panel-cert-block:hover { background: #fff; box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.15); }

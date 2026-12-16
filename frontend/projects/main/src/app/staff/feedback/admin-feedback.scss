@@ -64,11 +64,11 @@
 .fa-row.off > td { background: #f7f9f9; color: #5f6f70; }
 .fa-name { display: block; color: #173f44; }
 .fa-tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 10px; background: #eef1f2; color: #3d5559; font-size: 11px; font-weight: 700; }
-.fa-tag.added { background: #e3f0f1; color: #24666b; }
+.fa-tag.added { background: #e3f0f1; color: var(--zt-dark); }
 .fh-muted { display: block; font-size: 11px; color: #5f6f70; margin-top: 2px; }
 .fh-count { display: block; font-weight: 600; }
 .fh-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.fh-chip { padding: 1px 8px; border-radius: 10px; border: 1px solid #c9dcdd; font-size: 11px; color: #24666b; white-space: nowrap; }
+.fh-chip { padding: 1px 8px; border-radius: 10px; border: 1px solid #c9dcdd; font-size: 11px; color: var(--zt-dark); white-space: nowrap; }
 .fh-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .fh-mail { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
 

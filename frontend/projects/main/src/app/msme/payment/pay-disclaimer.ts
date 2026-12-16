@@ -86,8 +86,8 @@ export interface PayRail {
     .pd-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); }
     .pd-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; }
     .pd-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
-    .pd-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e6f2f3; }
-    .pd-ico svg { width: 16px; height: 16px; fill: none; stroke: #24666b; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .pd-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
+    .pd-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
     .pd-body { padding: 22px 24px 24px; color: #3d5559; font-size: 13px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; }
     .pd-body ::ng-deep {
       p { margin: 0 0 14px; font-size: 13.5px; line-height: 21px; color: #17373b; }
@@ -98,18 +98,18 @@ export interface PayRail {
       ol[start='8'] { counter-reset: pd-c 7; } ol[start='9'] { counter-reset: pd-c 8; }
       ol > li { counter-increment: pd-c; position: relative; margin: 0 0 10px; padding-left: 40px; }
       ol > li::before { content: counter(pd-c); position: absolute; left: 2px; top: -2px; width: 24px; height: 24px; border-radius: 50%;
-        display: grid; place-items: center; font-size: 11.5px; font-weight: 800; color: #24666b; background: #e6f2f3; }
+        display: grid; place-items: center; font-size: 11.5px; font-weight: 800; color: var(--zt-dark); background: var(--zt-tint); }
     }
     .pd-bar { padding: 22px 24px 24px; border-top: 1px solid #dde7e8; background: #fff; border-radius: 0 0 14px 14px; }
     @media (min-width: 992px) { .pd-bar { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 14px rgba(23, 55, 59, .08); } }
     .pd-consent { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 22px; font-size: 13.5px; font-weight: 600; line-height: 20px; color: #17373b; cursor: pointer; }
-    .pd-consent input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: #24666b; }
+    .pd-consent input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--zt-dark); }
     .pd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .pd-soft, .pd-go { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 24px; font-size: 13.5px; font-weight: 700;
       border-radius: 9px; text-transform: none; }
     .pd-soft { min-width: 190px; background: #e7eeee; border: 0; color: #17373b; }
     .pd-soft:hover { background: #dbe5e5; color: #17373b; }
-    .pd-go { min-width: 210px; background: #24666b; border-color: #24666b; color: #fff; }
+    .pd-go { min-width: 210px; background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
     .pd-free { margin-left: auto; font-size: 12.5px; font-weight: 500; color: #6f8487; }
     .pd-rail { display: grid; gap: 20px; }
     .pd-rh { margin: 0; min-height: 56px; padding: 17px 24px 12px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; line-height: 1.6; color: #17373b; }
@@ -124,7 +124,7 @@ export interface PayRail {
     .pd-facts div:first-child dd { font-weight: 700; }
     .pd-keys { list-style: none; margin: 0; padding: 16px 24px 20px; display: grid; gap: 18px; font-size: 12.5px; font-weight: 500; line-height: 18px; color: #17373b; }
     .pd-keys li { display: flex; gap: 14px; align-items: flex-start; }
-    .pd-keys span { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: #e6f2f3; color: #24666b; font-weight: 700; }
+    .pd-keys span { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-weight: 700; }
     .pd-keys .k-warn { background: #fdf2dc; color: #9a5f06; }
   `,
 })

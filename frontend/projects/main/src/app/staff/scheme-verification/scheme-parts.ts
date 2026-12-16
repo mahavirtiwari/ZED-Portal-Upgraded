@@ -146,7 +146,7 @@ export class SchemeSummary {
   styles: `
     .sa { padding: 16px 20px; margin-bottom: 16px; }
     .sa h4 { font-size: 16px; margin-bottom: 10px; }
-    .sa h5 { font-size: 14px; color: #24666b; margin: 6px 0; }
+    .sa h5 { font-size: 14px; color: var(--zt-dark); margin: 6px 0; }
     .sa-item + .sa-item { border-top: 1px dashed #dde7e8; padding-top: 8px; }
     .sa-table { margin: 0; font-size: 13px; }
     .sa-table th { width: 30%; font-weight: 500; color: #5f6f70; }
@@ -281,7 +281,7 @@ const BANK_SECTION = '_bank';
   styles: `
     .so { padding: 16px 20px; margin-bottom: 16px; }
     .so h4 { font-size: 16px; margin-bottom: 10px; }
-    .so h5 { font-size: 14px; color: #24666b; margin: 14px 0 8px; }
+    .so h5 { font-size: 14px; color: var(--zt-dark); margin: 14px 0 8px; }
     .so h5 small { color: #5f6f70; font-weight: 400; margin-left: 6px; }
     .so-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 20px; margin: 0 0 12px; }
     .so-facts dt { font-size: 12px; color: #5f6f70; font-weight: 500; }

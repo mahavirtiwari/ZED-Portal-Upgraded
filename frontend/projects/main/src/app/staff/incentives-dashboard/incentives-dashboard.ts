@@ -159,7 +159,7 @@ export class IncentivesDashboardPage {
     const h = this.data()?.headline;
     if (!h) return [];
     return [
-      { key: 'applications', value: formatCount(h.applications), label: t('staff.incentivesDashboard.kpi.applications', 'Scheme applications'), color: '#24666b', note: '' },
+      { key: 'applications', value: formatCount(h.applications), label: t('staff.incentivesDashboard.kpi.applications', 'Scheme applications'), color: 'var(--zt-dark)', note: '' },
       { key: 'verification', value: formatCount(h.inVerification), label: t('staff.incentivesDashboard.kpi.inVerification', 'In verification'), color: '#b5740c',
         note: h.onHold ? t('staff.incentivesDashboard.kpi.onHoldNote', '{count} on hold', { count: formatCount(h.onHold) }) : '' },
       { key: 'approved', value: formatCount(h.approved + h.paid), label: t('staff.incentivesDashboard.kpi.approved', 'Approved'), color: '#2f8a46',

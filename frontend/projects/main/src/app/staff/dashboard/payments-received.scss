@@ -3,7 +3,7 @@ $ink: #17373b;
 $mid: #3d5559;
 $grey: #6f8487;
 $line: #dde7e8;
-$teal: #24666b;
+$teal: var(--zt-dark);
 
 .pr-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
 .pr-portal { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; background: #e6f0f0; color: #1a4c50; font-size: 12px; font-weight: 600; }
@@ -40,7 +40,7 @@ $teal: #24666b;
 
 .pr-table > tbody > tr > td { font-size: 13px; font-weight: 500; color: $mid; vertical-align: middle; }
 .pr-row { cursor: pointer; }
-.pr-row:hover > td, .pr-row.on > td { background: #eef6f6; }
+.pr-row:hover > td, .pr-row.on > td { background: var(--zt-tint-2); }
 .pr-day { white-space: nowrap; }
 .unit-cell b { color: $ink; }
 .unit-cell small { display: block; font-size: 11.5px; font-weight: 700; color: $teal; letter-spacing: .3px; }
@@ -71,7 +71,7 @@ zed-side-drawer h4 { margin: 18px 0 8px; font-size: 11.5px; font-weight: 700; le
 .pr-lines .l-total td, .pr-lines .l-unitShare td { border-top: 1px solid $line; font-weight: 700; color: $ink; }
 .pr-lines .l-subsidy .num { color: #2f9e58; }
 .pr-lines .l-tds .num { color: #9a5f06; }
-.pr-lines .l-paid td { border-top: 2px solid #2f7c83; padding: 10px 14px; font-size: 15px; font-weight: 800; color: $ink; background: #eef6f6; }
+.pr-lines .l-paid td { border-top: 2px solid #2f7c83; padding: 10px 14px; font-size: 15px; font-weight: 800; color: $ink; background: var(--zt-tint-2); }
 .pr-lines .l-paid td:first-child { border-bottom-left-radius: 10px; }
 .pr-lines .l-paid td:last-child { border-bottom-right-radius: 10px; }
 .pr-dl { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); margin: 0; font-size: 13px; }

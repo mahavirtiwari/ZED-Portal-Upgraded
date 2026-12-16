@@ -60,9 +60,9 @@
 .po-nowrap { white-space: nowrap; }
 .po-rem { white-space: normal; overflow-wrap: anywhere; }
 .po-sub { display: block; font-size: 11.5px; color: #5d7275; overflow-wrap: anywhere; }
-.po-link { border: 0; padding: 0; background: none; font-size: 12.5px; font-weight: 700; color: #1f5c61; cursor: pointer; }
+.po-link { border: 0; padding: 0; background: none; font-size: 12.5px; font-weight: 700; color: var(--zt-dark); cursor: pointer; }
 .po-link:hover { text-decoration: underline; }
-.po-showall { display: block; width: 100%; border: 0; border-top: 1px solid #e2eaea; padding: 9px; background: #fafcfc; font-size: 12.5px; font-weight: 700; color: #1f5c61; }
+.po-showall { display: block; width: 100%; border: 0; border-top: 1px solid #e2eaea; padding: 9px; background: #fafcfc; font-size: 12.5px; font-weight: 700; color: var(--zt-dark); }
 .po-tax { margin-top: 18px; }
 
 .po-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; }

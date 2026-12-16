@@ -58,7 +58,7 @@ let nextId = 0;
     .swal-icon--error__line { position: absolute; top: 37px; display: block; width: 47px; height: 5px; border-radius: 2px; background: #b0362b; }
     .swal-icon--error__line--left { left: 17px; transform: rotate(45deg); }
     .swal-icon--error__line--right { right: 16px; transform: rotate(-45deg); }
-    .swal-icon--success { border-color: #bfdcd8; background: #eef6f6; }
+    .swal-icon--success { border-color: #bfdcd8; background: var(--zt-tint-2); }
     .swal-icon--success__line { position: absolute; display: block; height: 5px; border-radius: 2px; background: #1f7a5c; }
     .swal-icon--success__line--long { top: 38px; right: 8px; width: 47px; transform: rotate(-45deg); }
     .swal-icon--success__line--tip { top: 46px; left: 14px; width: 25px; transform: rotate(45deg); }

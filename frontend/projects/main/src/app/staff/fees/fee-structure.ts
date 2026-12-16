@@ -621,8 +621,8 @@ interface SharePreview {
     .add-note { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: #f4f8f8; font-size: 13px; color: #5f6f70; }
     .lv-card { display: flex; flex-direction: column; gap: 4px; text-align: left; background: #fff; border: 1px solid #dfe9ea; border-radius: 12px;
       padding: 12px 16px; cursor: pointer; min-width: 0; color: #232527; }
-    .lv-card:hover { border-color: #45a5ad; background: var(--zt-pale); }
-    .lv-card.active { border-color: var(--zt-mid2, #2f7c83); background: #eef6f6; box-shadow: 0 2px 10px rgba(16, 61, 64, 0.1); }
+    .lv-card:hover { border-color: var(--zt-mid); background: var(--zt-pale); }
+    .lv-card.active { border-color: var(--zt-mid2, #2f7c83); background: var(--zt-tint-2); box-shadow: 0 2px 10px rgba(16, 61, 64, 0.1); }
     .lv-card.is-unset { background: #fafcfc; }
     .lv-name { font-weight: 700; color: #23474a; font-size: 15px; }
     .lv-fee { font-size: 22px; font-weight: 700; color: #23474a; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -656,7 +656,7 @@ interface SharePreview {
     .fs-table td.col-pay, .fs-table td.col-net { background-color: #eaf6ee; color: #1e7a3c; }
     .fs-table tbody tr:hover td.col-pay, .fs-table tbody tr:hover td.col-net { background-color: #dff0e5; }
     .cat-chip { display: inline-block; min-width: 52px; text-align: center; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 700;
-      background: #eef6f6; color: var(--zt-mid2); white-space: nowrap; }
+      background: var(--zt-tint-2); color: var(--zt-mid2); white-space: nowrap; }
     .cat-chip.cat-1 { background: #f1f0fb; color: #3f3a7a; }
     .cat-chip.cat-2 { background: #fff4d6; color: #8a6100; }
     .cat-chip.cat-region { background: #eaf6ee; color: #1e7a3c; }

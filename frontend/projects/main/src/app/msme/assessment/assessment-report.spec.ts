@@ -106,7 +106,7 @@ describe('Assessment pages (MSME, read-only)', () => {
   }
 
   const tab = (el: HTMLElement, label: string) =>
-    Array.from(el.querySelectorAll<HTMLButtonElement>('.nav-tabs .nav-link')).find((b) => b.textContent!.trim() === label)!;
+    Array.from(el.querySelectorAll<HTMLButtonElement>('.nav-tabs .nav-link, .ar-rounds .ar-round')).find((b) => b.textContent!.trim() === label)!;
 
   /** No assessor/agency control of the old pages: nothing to fill in or submit. */
   function expectReadOnly(el: HTMLElement) {
@@ -297,12 +297,15 @@ describe('Assessment pages (MSME, read-only)', () => {
     };
     const { fixture, el, text } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze');
 
-    expect(Array.from(el.querySelectorAll('.nav-tabs .nav-link')).map((b) => b.textContent!.trim())).toEqual(['NC1', 'NC2']);
+    // 2026-12-16: the rounds are pills, the photo items cards with a conversation.
+    expect(Array.from(el.querySelectorAll('.ar-rounds .ar-round')).map((b) => b.textContent!.trim())).toEqual(['NC1', 'NC2']);
     expect(text()).toContain('Non-Conformance(s)');
     expect(el.querySelector('zed-unit-facts')).toBeTruthy();
 
     // NC1: site exterior photos of the desktop assessment and the MSME's reply.
-    expect(text()).toContain('ASSESSOR RESPONSE');
+    const exterior = el.querySelector<HTMLElement>('.ar-item[data-item="site-exterior"]')!;
+    expect(Array.from(exterior.querySelectorAll('.zp-msg')).map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
+    expect(exterior.querySelector('.zp-msg[data-from="assessor"] .zp-msg-meta')!.textContent).toContain('NC1');
     expect(text()).toContain('Clear photo'); // first photo row of the assessment, as before
     expect(text()).toContain('Board installed');
     const srcs = () => Array.from(el.querySelectorAll('img')).map((i) => i.getAttribute('src'));
@@ -337,7 +340,8 @@ describe('Assessment pages (MSME, read-only)', () => {
     expect(links()).toEqual([
       F('Bronze', 'da', 'Photos/Z/B/Evidences/E1.pdf'), F('Bronze', 'da', 'Photos/Z/B/Evidences/E2.pdf'), F('Bronze', 'nc1', 'Photos/Z/B/Evidences/N1.pdf'),
     ]);
-    expect(el.querySelector('.label-highlight-assesor')).toBeTruthy();
+    expect(el.querySelector('.ar-item[data-item="product"] .zp-msg[data-from="assessor"]')).toBeTruthy();
+    expect(el.querySelector('.label-highlight-assesor, table.table-zed')).toBeNull();
     expectReadOnly(el);
   });
 

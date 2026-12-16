@@ -55,7 +55,7 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
     td small { display: block; color: #6f8487; font-size: 11.5px; }
     .owe { color: #9a5f06; font-weight: 700; }
     .bar { display: inline-block; width: 90px; height: 8px; border-radius: 4px; background: #ecf0f0; overflow: hidden; vertical-align: middle; margin-right: 6px; }
-    .bar i { display: block; height: 100%; background: #3ba3ad; }
+    .bar i { display: block; height: 100%; background: var(--zt-mid); }
     .bar i.low { background: #d98a12; }
     .bar i.stop { background: #c8473c; }
     .mi-acts { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; }
@@ -65,7 +65,7 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
     .mi-muted { color: #6f8487; font-size: 12.5px; }
     .mi-wrap { overflow-wrap: anywhere; }
     .mi-nowrap { white-space: nowrap; }
-    .mi-showall { border: 0; padding: 0; background: none; font-size: 12.5px; font-weight: 700; color: #1f5c61; }
+    .mi-showall { border: 0; padding: 0; background: none; font-size: 12.5px; font-weight: 700; color: var(--zt-dark); }
     .mi-mhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 0; }
     .mi-mhead h2 { padding: 0; margin-right: auto; }
     .mi-fy { display: inline-flex; flex-wrap: wrap; gap: 6px; }

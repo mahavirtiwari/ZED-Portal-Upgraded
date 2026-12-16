@@ -26,9 +26,9 @@ import { PORTAL_SYSTEM } from '../../portal-system';
       box-shadow: 0 2px 10px rgba(23, 55, 59, .06); }
     .ut-tab { padding: 9px 18px; border-radius: 10px; color: #17373b; font-size: 13.5px; font-weight: 600; text-decoration: none; }
     .ut-tab:hover { background: #e3f0f1; color: #17373b; }
-    .ut-tab.active { background: #1f5c61; color: #fff; font-weight: 700; }
+    .ut-tab.active { background: var(--zt-dark); color: #fff; font-weight: 700; }
     .ut { align-items: center; }
-    .ut-n { display: inline-block; min-width: 24px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e3f0f1; color: #1f5c61; font-size: 12px;
+    .ut-n { display: inline-block; min-width: 24px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e3f0f1; color: var(--zt-dark); font-size: 12px;
       font-weight: 800; text-align: center; }
     .ut-tab.active .ut-n { background: rgba(255, 255, 255, .2); color: #fff; }
     .ut-n.warn { background: #fdf1d8; color: #8a5a00; }

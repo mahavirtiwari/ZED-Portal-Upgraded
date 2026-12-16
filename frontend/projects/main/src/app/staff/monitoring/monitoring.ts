@@ -93,8 +93,8 @@ const DELAY_TINT: Record<string, FilterChip['tint']> = { 'on-time': 'green', lt1
     .mo-filters .mo-nc { display: flex; gap: 6px; flex: 0 0 auto; }
     .mo-nc input { width: 160px; }
     .mo-nc .btn { flex: none; }
-    .mo-filters .mo-sort { flex: 0 0 auto; margin-left: auto; font-size: 13px; font-weight: 500; color: #24666b; }
-    .mo-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
+    .mo-filters .mo-sort { flex: 0 0 auto; margin-left: auto; font-size: 13px; font-weight: 500; color: var(--zt-dark); }
+    .mo-id { display: block; font-size: 11.5px; font-weight: 700; color: var(--zt-dark); }
     .mo-dupn { color: #6f8487; }
     .stack > div + div { margin-top: 6px; }
     .stack b { display: block; }

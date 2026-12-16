@@ -284,7 +284,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
       display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 6px; border: 1px solid #cbd9da;
       background: #fff; color: var(--zt-mid2, #2f7c83); font-weight: 600; font-size: 14px; cursor: pointer;
     }
-    .level-tab:hover { background: #eef6f6; border-color: #45a5ad; }
+    .level-tab:hover { background: var(--zt-tint-2); border-color: var(--zt-mid); }
     .level-tab.active { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
     .tab-note { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #fff4d6; color: #8a6100; }
 
@@ -311,7 +311,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
     .param-table tbody tr:hover { background: var(--zt-pale, #f7fbfb); }
     .code-badge {
       display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 8px; border-radius: 18px;
-      background: #eef6f6; color: #23474a; font-weight: 700; font-size: 14px;
+      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 14px;
     }
     .shown-as { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; color: #8a6100; }
     .shown-input { max-width: 160px; }

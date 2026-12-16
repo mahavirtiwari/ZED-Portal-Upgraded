@@ -57,7 +57,7 @@
 .fa-ok { margin: 0; padding: 5px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; line-height: 20px; color: #2f9e58; background: #e5f5ea; }
 .fa-dots li { position: relative; padding-left: 20px; margin-bottom: 10px; }
 .fa-dots li::before { content: ''; position: absolute; left: 3px; top: 7px; width: 6px; height: 6px; border-radius: 50%;
-  background: #24666b; }
+  background: var(--zt-dark); }
 .fa-next { margin: 0; font-size: 12.5px; font-weight: 500; color: #3d5559; line-height: 18px; }
 
 @media (max-width: 767.98px) {

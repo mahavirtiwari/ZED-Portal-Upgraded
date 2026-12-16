@@ -367,21 +367,21 @@ const standardBodySample = (): string =>
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; }
     .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
     .stat-value.is-sent { color: #1e7a3c; }
-    .stat-value.is-off { color: #8a9899; }
+    .stat-value.is-off { color: #6f8487; }
     .stat-label { font-size: 13px; color: #5f6f70; }
 
     .list-card { padding: 16px; }
     .et-tabs { display: flex; gap: 4px; border-bottom: 1px solid #dfe9ea; margin: -4px 0 14px; }
     .et-tab { border: 0; background: none; padding: 8px 16px; font-weight: 600; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; }
     .et-tab:hover { color: var(--zt-mid2, #2f7c83); }
-    .et-tab.active { color: #23474a; border-bottom-color: #45a5ad; }
+    .et-tab.active { color: #23474a; border-bottom-color: var(--zt-mid); }
     .list-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
     .list-toolbar .search { flex: 1 1 260px; max-width: 420px; }
 
     .et-table { min-width: 760px; margin-bottom: 8px; }
     .et-table td { vertical-align: middle; }
     .et-table tbody tr:hover { background: var(--zt-pale, #f7fbfb); }
-    .et-table tr.is-off .mail-text strong { color: #8a9899; }
+    .et-table tr.is-off .mail-text strong { color: #6f8487; }
     .col-sno { width: 64px; }
     .col-status { width: 190px; }
     .col-change { width: 170px; }
@@ -390,21 +390,21 @@ const standardBodySample = (): string =>
     .et-actions { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
     .et-actions > * { flex: none; }
     .mail { display: flex; gap: 12px; align-items: flex-start; }
-    .mail-icon { flex: 0 0 34px; height: 34px; border-radius: 10px; background: #eef6f6; color: var(--zt-mid2, #2f7c83); display: grid; place-items: center; font-size: 16px; font-weight: 700; }
+    .mail-icon { flex: 0 0 34px; height: 34px; border-radius: 10px; background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); display: grid; place-items: center; font-size: 16px; font-weight: 700; }
     .mail-icon.db { background: #f1f0fb; color: #3f3a7a; font-size: 11px; }
     .mail-text { min-width: 0; }
     .mail-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
     .mail-text strong { color: #232527; }
-    .group-chip { display: inline-block; font-size: 11px; font-weight: 600; background: #eef6f6; color: #23474a; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+    .group-chip { display: inline-block; font-size: 11px; font-weight: 600; background: var(--zt-tint-2); color: #23474a; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
     .subject { margin-top: 2px; overflow-wrap: break-word; }
     .status-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 
     /* The on / off switch of a row. */
     /* position: relative keeps the hidden input inside the table's scroll box (it widened the page on phones). */
     .quick-switch { position: relative; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; font-weight: 600; color: #1e7a3c; cursor: pointer; text-transform: none; }
-    .quick-switch.off { color: #8a9899; }
+    .quick-switch.off { color: #6f8487; }
     .quick-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .qs-track { position: relative; width: 30px; height: 16px; border-radius: 9px; background: #45a5ad; transition: background .15s; flex: none; }
+    .qs-track { position: relative; width: 30px; height: 16px; border-radius: 9px; background: var(--zt-mid); transition: background .15s; flex: none; }
     .qs-track::after { content: ''; position: absolute; top: 2px; left: 16px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .15s; }
     .quick-switch.off .qs-track { background: #c3cdce; }
     .quick-switch.off .qs-track::after { left: 2px; }

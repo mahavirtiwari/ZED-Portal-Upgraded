@@ -238,7 +238,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
     .dc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
     .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
-    .stat-value small { font-size: 15px; color: #8a9899; font-weight: 600; }
+    .stat-value small { font-size: 15px; color: #6f8487; font-weight: 600; }
     .stat-label { font-size: 13px; color: #5f6f70; overflow-wrap: break-word; }
     .stat.stat-warn { border-color: #f1dca0; background: #fffcf2; }
     .stat.stat-warn .stat-value { color: #8a6100; }
@@ -246,11 +246,11 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
     .dc-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
     .dc-head-row { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; }
     .dc-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; color: #23474a; }
-    .dc-step { flex: none; width: 24px; height: 24px; border-radius: 12px; display: inline-grid; place-items: center; background: #45a5ad; color: #fff; font-size: 12px; }
+    .dc-step { flex: none; width: 24px; height: 24px; border-radius: 12px; display: inline-grid; place-items: center; background: var(--zt-mid); color: #fff; font-size: 12px; }
     /* The look is the shared .seg; here the count beside each label. */
     .seg { max-width: 100%; }
     .seg button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .seg-count { font-size: 12px; border-radius: 10px; padding: 0 7px; background: #eef6f6; color: #23474a; }
+    .seg-count { font-size: 12px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: #23474a; }
     .seg button.active .seg-count { background: rgba(255,255,255,.25); color: #fff; }
 
     /* Each card as the MSME dashboard draws it, with its controls around it. */
@@ -261,18 +261,18 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
     .dc-card.is-off { background: #f6f6f6; border-style: dashed; }
     .dc-card.is-off .pv-card { opacity: .5; }
     .dc-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .dc-order { font-size: 12px; font-weight: 700; color: #8a9899; }
+    .dc-order { font-size: 12px; font-weight: 700; color: #6f8487; }
     .dc-stake { font-size: 12px; color: #5f6f70; text-align: right; overflow-wrap: break-word; }
     .pv-card { background: #fff; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 6px 14px rgba(0, 0, 0, .08); overflow: hidden; flex: 1 1 auto; }
     .pv-card.is-faded { opacity: .5; }
     /* As the MSME dashboard's incentive cards (msme/dashboard: 90 x 72 picture, 16px padding). */
     .pv-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 0; }
     .pv-head img { width: 90px; height: 72px; object-fit: contain; }
-    .pv-avail { background: #45a5ad; color: #fff; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 3px 9px; text-transform: uppercase; }
+    .pv-avail { background: var(--zt-mid); color: #fff; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 3px 9px; text-transform: uppercase; }
     .pv-body { padding: 12px 16px 16px; }
     .pv-body h6 { margin: 0 0 6px; font-weight: 700; font-size: 16px; color: #232527; overflow-wrap: break-word; }
     .pv-body p { margin: 0; font-size: 13px; color: #232527; overflow-wrap: break-word; }
-    .clr-spot { color: #27aae1; font-weight: 700; }
+    .clr-spot { color: #1673a3; font-weight: 700; }
     .dc-action { font-size: 12px; }
     .dc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
     .dc-levels { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -285,7 +285,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
     .dc-stake-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     .dc-stake-card { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid #dfe9ea; border-radius: 10px; background: #fff;
       color: #232527; text-decoration: none; min-width: 0; }
-    .dc-stake-card:hover { border-color: #45a5ad; background: #f4fafa; color: #232527; }
+    .dc-stake-card:hover { border-color: var(--zt-mid); background: #f4fafa; color: #232527; }
     .dc-stake-card img { flex: none; width: 72px; height: 56px; object-fit: contain; }
 
     /* The pop-up: the fields beside the preview. Wider than the skin's 760px form pop-ups. */

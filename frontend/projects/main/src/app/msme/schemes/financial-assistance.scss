@@ -9,18 +9,18 @@
   .st { min-height: 104px; padding: 19px 12px 10px; border-color: #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); }
   .st-step + .st-step::before { top: 14px; right: calc(50% + 24px); left: calc(-50% + 24px); background: #dde7e8; }
   .st-dot { box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #cfdadb; color: #6f8487; }
-  .st-now .st-dot { border: 3px solid #24666b; color: #24666b; font-weight: 800; box-shadow: 0 0 0 6px #e6f2f3; }
+  .st-now .st-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); font-weight: 800; box-shadow: 0 0 0 6px var(--zt-tint); }
   .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: #17373b; }
   .st-step:not(.st-done):not(.st-now) .st-label { color: #6f8487; }
   .st-note { margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #6f8487; }
-  .st-now .st-note { font-weight: 600; color: #24666b; }
+  .st-now .st-note { font-weight: 600; color: var(--zt-dark); }
 }
 
 // Headline facts: four 96px cards, the value 22px / 800 in dark teal.
 .fa-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
 .fa-fact { display: flex; flex-direction: column; min-height: 96px; padding: 18px 20px 14px; background: #fff; border: 1px solid #dde7e8;
   border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); min-width: 0; }
-.fa-fact b { font-size: 22px; font-weight: 800; line-height: 28px; color: #24666b; overflow-wrap: anywhere; }
+.fa-fact b { font-size: 22px; font-weight: 800; line-height: 28px; color: var(--zt-dark); overflow-wrap: anywhere; }
 .fa-fact span { margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 18px; color: #17373b; }
 .fa-fact small { font-size: 12px; font-weight: 500; line-height: 18px; color: #6f8487; }
 
@@ -32,12 +32,12 @@
   margin-bottom: 20px; }
 .fa-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; }
 .fa-card-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
-.fa-ico, .fa-num { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e6f2f3; }
-.fa-ico svg { width: 16px; height: 16px; fill: none; stroke: #24666b; stroke-width: 2; stroke-linecap: round;
+.fa-ico, .fa-num { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
+.fa-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round;
   stroke-linejoin: round; }
-.fa-num { border-radius: 50%; font-size: 13px; font-weight: 700; color: #24666b; }
+.fa-num { border-radius: 50%; font-size: 13px; font-weight: 700; color: var(--zt-dark); }
 .fa-card-body { padding: 20px 24px; }
-.fa-chip { padding: 3px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; color: #24666b; background: #e6f2f3; }
+.fa-chip { padding: 3px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; color: var(--zt-dark); background: var(--zt-tint); }
 
 // The Admin's disclaimer / instructions: the clauses numbered in 24px grey-teal circles, 13px text on 20px lines, the
 // sub-clauses a, b, c. (The clauses come from Admin → Texts, so the design's group headings are not added here.)
@@ -45,27 +45,27 @@
 .fa-clauses ::ng-deep {
   p { margin: 0 0 14px; }
   p:first-child { font-style: italic; color: #6f8487; }
-  h4, h5 { margin: 22px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .085em; text-transform: uppercase; color: #24666b; }
+  h4, h5 { margin: 22px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .085em; text-transform: uppercase; color: var(--zt-dark); }
   ol { list-style: none; counter-reset: fa-c; margin: 0; padding: 0; }
   ol > li { counter-increment: fa-c; position: relative; margin: 0 0 10px; padding-left: 40px; line-height: 20px; }
   ol > li::before { content: counter(fa-c); position: absolute; left: 2px; top: -2px; width: 24px; height: 24px; border-radius: 50%;
-    display: grid; place-items: center; font-size: 11.5px; font-weight: 800; color: #24666b; background: #e6f2f3; }
+    display: grid; place-items: center; font-size: 11.5px; font-weight: 800; color: var(--zt-dark); background: var(--zt-tint); }
   ol[type='a'] { counter-reset: fa-s; margin-top: 0; }
   ol[type='a'] > li { counter-increment: fa-s; margin-bottom: 0; padding-left: 20px; }
   ol[type='a'] > li::before { content: counter(fa-s, lower-alpha) '.'; left: 0; top: 0; width: auto; height: auto; display: block; font-size: 13px;
-    font-weight: 700; color: #24666b; background: none; }
+    font-weight: 700; color: var(--zt-dark); background: none; }
 }
 
 // Consent / buttons bar under a card (pinned to the bottom of the window on a laptop for the disclaimer).
 .fa-consent { padding: 22px 24px 24px; border-top: 1px solid #dde7e8; background: #fff; border-radius: 0 0 14px 14px; }
 .fa-card.fa-consent { border-radius: 14px; }
 .fa-check { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 20px; font-size: 13.5px; font-weight: 600; line-height: 20px; color: #17373b; cursor: pointer; }
-.fa-check input { flex: none; width: 20px; height: 20px; margin: 0; border-radius: 5px; accent-color: #24666b; }
+.fa-check input { flex: none; width: 20px; height: 20px; margin: 0; border-radius: 5px; accent-color: var(--zt-dark); }
 .fa-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .fa-main > .fa-actions { margin-bottom: 20px; }
 .fa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 24px; border: 0;
   border-radius: 9px; font-size: 13.5px; font-weight: 700; text-decoration: none; text-transform: none; cursor: pointer; }
-.fa-btn-main { color: #fff; background: #24666b; }
+.fa-btn-main { color: #fff; background: var(--zt-dark); }
 .fa-btn-main:hover:not(:disabled) { color: #fff; background: #1b4f53; }
 .fa-btn-main:disabled { opacity: .5; cursor: not-allowed; }
 .fa-btn-soft { color: #17373b; background: #e7eeee; }

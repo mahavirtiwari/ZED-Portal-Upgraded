@@ -44,14 +44,14 @@ import { FormAnswers, FormField, FormItem, FormSection, IncentiveSchemesApi, fil
   `,
   styles: `
     :host { display: block; }
-    .sa-sec { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #24666b; }
+    .sa-sec { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--zt-dark); }
     .sa-item { margin: 0 0 6px; font-weight: 700; color: #17373b; }
     .sa-table { margin-bottom: 18px; font-size: 14px; table-layout: fixed; }
     .sa-table td { overflow-wrap: anywhere; }
     .sa-table td:first-child { width: 45%; color: #5f6f70; }
     .sa-flag td { background: #fffaf0; }
     .sa-files { display: inline-flex; flex-wrap: wrap; gap: 8px; }
-    .sa-files a { padding: 2px 12px; border: 1px solid #24666b; border-radius: 6px; font-size: 12.5px; font-weight: 700; color: #24666b; text-decoration: none; }
+    .sa-files a { padding: 2px 12px; border: 1px solid var(--zt-dark); border-radius: 6px; font-size: 12.5px; font-weight: 700; color: var(--zt-dark); text-decoration: none; }
     .sa-remark { display: block; margin-top: 4px; color: #8a5a00; }
     .sa-none { color: #6f8487; }
   `,

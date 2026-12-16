@@ -32,9 +32,9 @@ export function feedbackModuleLabel(module: string | null | undefined): string {
   `,
   styles: `
     .fm-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .fm-tab { border: 1px solid #b8d3d5; background: #fff; color: #24666b; border-radius: 8px; padding: 7px 16px; font-size: 13px; font-weight: 600; }
-    .fm-tab.active { background: #24666b; border-color: #24666b; color: #fff; }
-    .fm-tab:focus-visible { outline: 2px solid #24666b; outline-offset: 2px; }
+    .fm-tab { border: 1px solid #b8d3d5; background: #fff; color: var(--zt-dark); border-radius: 8px; padding: 7px 16px; font-size: 13px; font-weight: 600; }
+    .fm-tab.active { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
+    .fm-tab:focus-visible { outline: 2px solid var(--zt-dark); outline-offset: 2px; }
   `,
 })
 export class FeedbackModuleTabs {

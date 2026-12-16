@@ -95,7 +95,7 @@ export type RankPanelSort = 'high' | 'low' | 'name';
     .rp-label { font-size: 13px; font-weight: 600; color: #17373b; white-space: normal; overflow-wrap: break-word; }
     .rp-value { padding-left: 8px; font-size: 13px; font-weight: 700; color: #17373b; font-variant-numeric: tabular-nums; }
     .rp-track { grid-column: 2 / 4; display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: #e9efef; }
-    .rp-bar { display: block; height: 100%; border-radius: 3px; background: #3ba3ad; min-width: 2px; }
+    .rp-bar { display: block; height: 100%; border-radius: 3px; background: var(--zt-mid); min-width: 2px; }
     .rp-list li.rp-empty { display: block; text-align: center; color: #6b7f80; padding: 24px 0; }
     .rp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; }
     .rp-error { margin-right: auto; font-size: 12.5px; color: #c8473c; }

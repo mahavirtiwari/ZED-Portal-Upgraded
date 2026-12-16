@@ -13,11 +13,11 @@
 .nc-stats dd { margin: 0; font-size: 12px; color: #6f8487; }
 .nc-views { display: inline-flex; padding: 3px; border-radius: 10px; background: #e7eeee; }
 .nc-views button { height: 30px; padding: 0 20px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 500; color: #17373b; }
-.nc-views button.on { background: #24666b; color: #fff; font-weight: 700; }
+.nc-views button.on { background: var(--zt-dark); color: #fff; font-weight: 700; }
 .nc-all { margin-left: auto; }
 .nc-card { margin-bottom: 16px; background: #fff; border: 1px solid #2f9e58; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, .09); }
 .nc-card[data-v='rejected'] { border-color: #c8473c; } .nc-card[data-v='open'] { border-color: #e0a020; }
-.nc-card.open { border-color: #24666b; box-shadow: 0 0 0 1px #24666b; }
+.nc-card.open { border-color: var(--zt-dark); box-shadow: 0 0 0 1px var(--zt-dark); }
 .nc-card-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-bottom: 1px solid #edf2f2; }
 .nc-no { font-weight: 800; color: #17373b; }
 .nc-card-title { flex: 1; min-width: 0; }

@@ -94,7 +94,7 @@ import type { MilestoneOwnerVideo } from './milestones.api';
     .mov-head h4, .mov-empty h4 { margin: 0; font-size: 18px; font-weight: 700; color: #17373b; }
     .mov-chip { display: inline-flex; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; }
     .mov-chip.ok { background: #e2f4e7; color: #1e6b34; }
-    .mov-chip.info { background: #e3f0f1; color: #1f5c61; }
+    .mov-chip.info { background: #e3f0f1; color: var(--zt-dark); }
     .mov-k { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #5c7072; }
     .mov-g { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 22px; align-items: start; }
     .mov-video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #14302f; }
@@ -115,12 +115,12 @@ import type { MilestoneOwnerVideo } from './milestones.api';
     .mov-wide { grid-column: 1 / -1; }
     .mov-empty { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 22px; align-items: center; border-style: dashed; border-color: #b5c6c7; }
     .mov-ic { width: 110px; height: 110px; border-radius: 24px; background: #e3f0f1; display: grid; place-items: center; }
-    .mov-ic svg { width: 52px; height: 52px; fill: none; stroke: #1f5c61; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .mov-ic svg { width: 52px; height: 52px; fill: none; stroke: var(--zt-dark); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .mov-empty .ms-empty { margin: 6px 0 14px; padding: 0; color: #5c7072; font-size: 13.5px; }
     .mov-steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .mov-st { font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 4px 12px; border: 1px solid #dbe6e7; color: #5c7072; background: #fff; }
     .mov-st.done { border-color: #bfe3c8; color: #1e6b34; background: #f1faf3; }
-    .mov-st.now { border-color: #1f5c61; color: #1f5c61; background: #f4fafa; }
+    .mov-st.now { border-color: var(--zt-dark); color: var(--zt-dark); background: #f4fafa; }
     .mov-st.v { border-color: #c9a64a; color: #7a5c0a; background: #fdf8ea; }
     .mov-arrow { color: #9aaeb0; }
     .mov-will { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }

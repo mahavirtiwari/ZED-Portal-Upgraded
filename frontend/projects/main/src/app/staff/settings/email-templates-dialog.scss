@@ -7,7 +7,7 @@
 .title-block { min-width: 0; }
 .title-block small { display: block; margin-top: 2px; font-size: 12.5px; color: #5f6f70; }
 .head-right { display: flex; align-items: center; gap: 14px; flex: none; }
-.head-switch { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 4px 12px 4px 6px; border-radius: 16px; background: #eef6f6;
+.head-switch { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 4px 12px 4px 6px; border-radius: 16px; background: var(--zt-tint-2);
   color: #1e5b3a; font-size: 13px; font-weight: 600; cursor: pointer; text-transform: none; }
 .head-switch.off { background: #f1f3f3; color: #5f6f70; }
 .head-switch .form-check-input { float: none; width: 2.4em; height: 1.3em; margin: 0; cursor: pointer; }
@@ -17,8 +17,8 @@
 .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 64px; overflow-y: auto; }
 .chip { padding: 2px 8px; border: 1px solid #9cc9cd; border-radius: 4px; background: #fff; color: #23474a; cursor: pointer;
   font: 600 12px/1.5 SFMono-Regular, Consolas, 'Liberation Mono', monospace; }
-.chip:hover { background: #dff0f1; border-color: #45a5ad; }
-.chip:focus-visible { outline: 2px solid #45a5ad; outline-offset: 2px; }
+.chip:hover { background: #dff0f1; border-color: var(--zt-mid); }
+.chip:focus-visible { outline: 2px solid var(--zt-mid); outline-offset: 2px; }
 .modal .ed-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px; overflow: hidden; }
 .editor { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

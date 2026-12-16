@@ -111,7 +111,7 @@ export function releasePhone(http: HttpClient, userId: string, reason: string, c
   styles: `
     :host { display: inline-block; max-width: 100%; vertical-align: middle; }
     .ph-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 9px; border-radius: 11px; font-size: 11px; font-weight: 700;
-      line-height: 16px; white-space: nowrap; background: #e6f2f3; color: #24666b; }
+      line-height: 16px; white-space: nowrap; background: var(--zt-tint); color: var(--zt-dark); }
     .ph-chip.is-none { background: #ecf0f0; color: #6f8487; }
     .ph-chip.is-warn { background: #fdf2dc; color: #9a5f06; }
     .ph-chip svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

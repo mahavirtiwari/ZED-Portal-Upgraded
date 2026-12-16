@@ -10,7 +10,7 @@
 .cd-unit h3 { margin: 0 0 6px; font-size: 20px; font-weight: 700; line-height: 1.3; color: #17373b; overflow-wrap: anywhere; }
 .cd-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .chip { display: inline-block; padding: 0 12px; border-radius: 11px; font-size: 11px; font-weight: 700; line-height: 22px; letter-spacing: .04em; }
-.chip-status { color: #24666b; background: #e6f2f3; }
+.chip-status { color: var(--zt-dark); background: var(--zt-tint); }
 .chip-done { color: #2f9e58; background: #e5f5ea; }
 .chip-size { color: #8a5a00; background: #fdeccd; }
 .cd-ids { display: flex; flex-wrap: wrap; margin: 0; font-size: 12.5px; font-weight: 500; color: #6f8487; }

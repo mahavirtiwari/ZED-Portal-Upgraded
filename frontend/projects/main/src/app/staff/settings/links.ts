@@ -109,15 +109,15 @@ function addressProblem(value: string): string {
     .link-card.is-dirty { border-color: #e9c46a; box-shadow: 0 0 0 1px #e9c46a; }
     .link-head { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px 8px; }
     .link-icon { flex: 0 0 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-      background: #eef6f6; color: #2e858c; transition: background .15s, color .15s; }
+      background: var(--zt-tint-2); color: #2e858c; transition: background .15s, color .15s; }
     .link-title { flex: 1 1 auto; min-width: 0; }
     .link-title h5 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: #23474a; overflow-wrap: break-word; }
     .link-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-    .addr-chip { display: inline-block; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: #eef6f6; color: var(--zt-mid2, #2f7c83); white-space: nowrap; }
+    .addr-chip { display: inline-block; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); white-space: nowrap; }
     .addr-chip.own { background: #f1f0fb; color: #3f3a7a; }
     .link-switch { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding-left: 0; min-height: 0; }
     .link-switch .form-check-input { float: none; margin: 0; width: 2.6em; height: 1.4em; cursor: pointer; }
-    .link-switch .form-check-input:checked { background-color: #45a5ad; border-color: #45a5ad; }
+    .link-switch .form-check-input:checked { background-color: var(--zt-mid); border-color: var(--zt-mid); }
     .link-switch .form-check-label { min-width: 62px; font-weight: 600; color: #3b4b4c; cursor: pointer; }
     .link-where { margin: 0 20px; padding: 0 0 12px 56px; font-size: 13px; color: #5f6f70; border-bottom: 1px solid #e6eeef; overflow-wrap: break-word; }
     .where-label { display: inline-block; margin-right: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--zt-mid2, #2f7c83); }
@@ -234,10 +234,10 @@ export class LinkCard {
     .links-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
     .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
-    .stat-value small { font-size: 15px; color: #8a9899; font-weight: 600; }
+    .stat-value small { font-size: 15px; color: #6f8487; font-weight: 600; }
     .stat-value.is-on { color: #1e7a3c; }
     .stat-value.is-own { color: #3f3a7a; }
-    .stat-value.is-off { color: #8a9899; }
+    .stat-value.is-off { color: #6f8487; }
     .stat-label { font-size: 13px; color: #5f6f70; }
     .links-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 16px; align-items: stretch; }
     @media (max-width: 575.98px) { .links-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

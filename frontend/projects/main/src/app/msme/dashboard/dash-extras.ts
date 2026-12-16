@@ -69,18 +69,18 @@ import { DashIcon } from './dash-icon';
     .cert-steps li { position: relative; display: flex; align-items: flex-start; gap: 12px; min-width: 0; margin: 0; }
     .cert-steps li:not(:last-child)::after { content: '›'; position: absolute; right: -14px; top: 0; color: #b3c4c6; font-size: 20px; }
     /* The numbers go from green to teal (the design's colours over the legacy ones, styles/_legacy-site.scss .cert-steps). */
-    .cert-steps > li > .step-num { flex: none; display: block; width: 32px; height: 32px; line-height: 32px; font-size: 14px; font-weight: 800; background: #9ad45f; }
-    .cert-steps > li:nth-child(2) > .step-num { background: #84cb72; }
-    .cert-steps > li:nth-child(3) > .step-num { background: #6dbf86; }
-    .cert-steps > li:nth-child(4) > .step-num { background: #56ae9b; }
-    .cert-steps > li:nth-child(5) > .step-num { background: #3f9aa0; }
+    .cert-steps > li > .step-num { flex: none; display: block; width: 32px; height: 32px; line-height: 32px; font-size: 14px; font-weight: 800; background: #5e9a2e; }
+    .cert-steps > li:nth-child(2) > .step-num { background: #4c9440; }
+    .cert-steps > li:nth-child(3) > .step-num { background: #3c8a55; }
+    .cert-steps > li:nth-child(4) > .step-num { background: #2e7f69; }
+    .cert-steps > li:nth-child(5) > .step-num { background: #23707a; } /* 2026-12-16: deeper, for the white numbers */
     .cert-steps li .step-details { min-width: 0; margin: 0; font-size: 11.5px; color: #6f8487; }
     .cert-steps li .step-details ::ng-deep h4 { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #17373b; }
     .cert-steps li .step-details ::ng-deep p { margin: 0; font-size: 11.5px; font-weight: 500; color: #6f8487; }
     .help-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
     .hcard { display: flex; gap: 16px; min-height: 124px; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .09);
       padding: 22px 20px 16px; }
-    .h-ic { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: #e6f2f3; color: var(--zt-dark, #24666b); }
+    .h-ic { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark, #24666b); }
     .h-text { min-width: 0; }
     .h-text h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 700; color: #17373b; }
     .h-text p { margin: 0 0 12px; font-size: 12.5px; font-weight: 500; color: #3d5559; }

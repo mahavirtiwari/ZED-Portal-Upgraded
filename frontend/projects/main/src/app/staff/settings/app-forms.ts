@@ -577,16 +577,16 @@ const TYPE_GLYPHS: Record<string, string> = {
       display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 14px 16px; border-radius: 12px;
       border: 1px solid #dfe9ea; background: #fff; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06); cursor: pointer; color: inherit;
     }
-    .form-tile:hover { border-color: #45a5ad; }
-    .form-tile.active { border: 2px solid #45a5ad; padding: 13px 15px; background: #f4fafa; }
+    .form-tile:hover { border-color: var(--zt-mid); }
+    .form-tile.active { border: 2px solid var(--zt-mid); padding: 13px 15px; background: #f4fafa; }
     .tile-name { font-weight: 700; color: #23474a; font-size: 15px; }
     .tile-app { color: #5f6f70; font-size: 13px; }
     .tile-counts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .tile-counts span { font-size: 12px; font-weight: 600; background: #eef6f6; color: #23474a; border-radius: 10px; padding: 1px 8px; }
+    .tile-counts span { font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: #23474a; border-radius: 10px; padding: 1px 8px; }
     .tile-updated { font-size: 12px; color: #5f6f70; margin-top: 4px; }
     .sync-note { display: flex; gap: 8px; align-items: flex-start; color: #5f6f70; font-size: 13px; margin: 0 0 16px; }
     .info-dot {
-      flex: 0 0 18px; height: 18px; border-radius: 9px; background: #45a5ad; color: #fff; font-size: 12px; font-weight: 700;
+      flex: 0 0 18px; height: 18px; border-radius: 9px; background: var(--zt-mid); color: #fff; font-size: 12px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; font-style: italic; font-family: Georgia, serif;
     }
 
@@ -596,18 +596,18 @@ const TYPE_GLYPHS: Record<string, string> = {
     .fields-table td { overflow-wrap: break-word; }
     /* 2026-11-28: a long type name (List (several choices)) wraps between words inside its cell, never under the next column. */
     .fields-table .type-name { white-space: normal; max-width: 100%; }
-    .changed-on { display: block; font-size: 11.5px; color: #8a9899; margin-top: 4px; }
+    .changed-on { display: block; font-size: 11.5px; color: #6f8487; margin-top: 4px; }
         .fields-table td { vertical-align: top; padding-top: 12px; padding-bottom: 12px; }
     .fields-table tbody tr:hover { background: var(--zt-pale, #f7fbfb); }
-    .fields-table tr.is-off td { color: #8a9899; }
+    .fields-table tr.is-off td { color: #6f8487; }
     .order-no {
       display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px;
-      background: #eef6f6; color: #23474a; font-weight: 700; font-size: 13px;
+      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 13px;
     }
     .field-heading { display: block; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; font-weight: 700; color: var(--zt-mid2, #2f7c83); margin-bottom: 2px; }
     .field-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .field-label strong { color: #232527; font-size: 14.5px; }
-    .is-off .field-label strong { color: #8a9899; }
+    .is-off .field-label strong { color: #6f8487; }
     .field-note, .field-help { display: block; font-size: 12.5px; margin-top: 2px; }
     .field-note { color: #5f6f70; }
     .field-help { color: #3b4b4c; }

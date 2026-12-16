@@ -44,7 +44,7 @@ const MAX_ROWS = 20;
     .entry-tabs button.active { border: 2px solid var(--zt-mid2, #2f7c83); padding: 9px 11px; }
     .entry-tabs button.done { background: #eef8f2; border-color: #bfe3cb; }
     .entry-tabs button.done.active { border-color: #1e7a3c; }
-    .entry-tabs .st-num { flex: none; width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; background: #eef6f6;
+    .entry-tabs .st-num { flex: none; width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center; background: var(--zt-tint-2);
       color: var(--zt-mid2, #2f7c83); font-size: 13px; font-weight: 800; }
     .entry-tabs button.done .st-num { background: #1e7a3c; color: #fff; }
     .entry-tabs button.is-nc .st-num { background: #f8d9d5; color: #c0392b; }

@@ -149,7 +149,7 @@ export interface SiteAllotChoice {
     .sa-pop { border: 0; border-radius: 12px; }
     .sa-pop-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--zt-ink, #173f44); }
     .sa-pop-sub { margin: 2px 0 0; font-size: 13px; color: #5f6f70; }
-    .original { background: #eef6f6; border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+    .original { background: var(--zt-tint-2); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
   `,
 })
 export class SaAllotDialog implements OnInit {

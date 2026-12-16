@@ -254,14 +254,14 @@ export function issueKey(e: ServerLogEntry): string {
   styles: `
     .sl-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid #dfe9ea; margin: 4px 0 12px; }
     .sl-tabs button { border: 0; background: none; padding: 9px 14px; font-weight: 700; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; margin-bottom: -2px; }
-    .sl-tabs button.active { color: #23656b; border-bottom-color: #23656b; }
+    .sl-tabs button.active { color: var(--zt-dark); border-bottom-color: var(--zt-dark); }
     .tab-n { font-size: 11px; border-radius: 10px; padding: 1px 7px; background: #e6f1f2; color: #23474a; margin-left: 4px; }
     .tab-n.warn { background: #fff1d6; color: #7a4700; }
     .sl-filters { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; margin-bottom: 12px; }
     .sl-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
     .sl-lab { width: 60px; font-size: 12px; font-weight: 700; color: #5f6f70; }
-    .sl-pill { border: 1px solid #cbd9da; background: #fff; color: #23656b; border-radius: 16px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
-    .sl-pill.on { background: #23656b; border-color: #23656b; color: #fff; }
+    .sl-pill { border: 1px solid #cbd9da; background: #fff; color: var(--zt-dark); border-radius: 16px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+    .sl-pill.on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
     .sl-date { width: 160px; }
     .sl-search { flex: 1 1 280px; width: auto; }
     .sl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -281,7 +281,7 @@ export function issueKey(e: ServerLogEntry): string {
     .sl-day i.e { background: #c8473b; }
     .sl-day small { font-size: 11px; color: #5f6f70; white-space: nowrap; }
     .sl-more { font-size: 13px; }
-    .sl-onlyissue { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: #eef6f6; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; overflow-wrap: anywhere; }
+    .sl-onlyissue { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--zt-tint-2); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 13px; overflow-wrap: anywhere; }
     .chip { display: inline-block; border-radius: 10px; padding: 2px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .chip-error { background: #fde3e1; color: #8f1f15; }
     .chip-warn { background: #fff1d6; color: #7a4700; }

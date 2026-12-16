@@ -254,8 +254,8 @@ body {
     }
 .btn-primary, .btn-primary:hover {
     color: #ffffff;
-    background-color: #45A5AD;
-    border-color: #45A5AD;
+    background-color: var(--zt-mid);
+    border-color: var(--zt-mid);
     white-space: normal;
 	font-size: 12px;
     /* font-weight: 700; */
@@ -269,7 +269,7 @@ body {
     font-weight: 600; 
 }
 .login-bottom-newuser {
-    background: linear-gradient(208.98deg, #B3E079 -9.55%, #45A5AD 89.69%);
+    background: linear-gradient(208.98deg, #B3E079 -9.55%, var(--zt-mid) 89.69%);
     color: #fff;
     border-radius: 8px;
     /*margin: 24px;*/

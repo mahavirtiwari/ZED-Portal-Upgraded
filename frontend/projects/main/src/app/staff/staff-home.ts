@@ -135,16 +135,16 @@ export function iconFor(label: string): string {
     }
     /* Not the old site's .label (capitals, padding): every tile in title case. */
     .tile .label { flex: 1 1 auto; min-width: 0; padding: 0; text-transform: none; overflow-wrap: break-word; }
-    .tile .arrow { color: #45a5ad; font-size: 22px; line-height: 1; }
-    .tile:hover, .tile:focus { border-color: #45a5ad; box-shadow: 0 6px 16px rgba(69, 165, 173, 0.18); transform: translateY(-1px); color: #232527; }
+    .tile .arrow { color: var(--zt-mid); font-size: 22px; line-height: 1; }
+    .tile:hover, .tile:focus { border-color: var(--zt-mid); box-shadow: 0 6px 16px rgba(69, 165, 173, 0.18); transform: translateY(-1px); color: #232527; }
     .group-card { background: #fff; border: 1px solid #dfe9ea; border-radius: 14px; padding: 16px 18px 10px; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06); }
     .group-card h4 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: #23474a; margin-bottom: 8px; }
-    .group-card h5 { font-size: 12px; font-weight: 700; color: #45a5ad; text-transform: uppercase; letter-spacing: 0.4px; margin: 12px 0 2px; }
+    .group-card h5 { font-size: 12px; font-weight: 700; color: var(--zt-mid); text-transform: uppercase; letter-spacing: 0.4px; margin: 12px 0 2px; }
     .group-card li + li { border-top: 1px solid #eef3f3; }
     .group-card li a { display: flex; justify-content: space-between; padding: 8px 2px; color: #232527; font-weight: 500; text-decoration: none; }
     .group-card li a span { color: #9bbfc2; }
     .group-card li a:hover, .group-card li a:focus { color: var(--zt-mid2, #2f7c83); }
-    .group-card li a:hover span { color: #45a5ad; }
+    .group-card li a:hover span { color: var(--zt-mid); }
     .chooser-label { display: block; background: none; padding: 0; font-size: 13px; color: #5f6f70; margin: 4px 0 6px; }
     .group-card .form-select { margin-bottom: 10px; max-width: 420px; }
     /* 2026-11-14 (approved frame A): the hub: each menu a section of tiles, the search on the welcome card. */
@@ -159,7 +159,7 @@ export function iconFor(label: string): string {
     .group-card li + li { border-top: 0; }
     .group-card li a { align-items: center; height: 100%; min-height: 54px; padding: 12px 14px; background: #fff; border: 1px solid #dfe9ea; border-radius: 12px;
       font-weight: 600; transition: border-color .15s, box-shadow .15s; }
-    .group-card li a:hover, .group-card li a:focus { border-color: #45a5ad; box-shadow: 0 4px 12px rgba(69, 165, 173, 0.16); }
+    .group-card li a:hover, .group-card li a:focus { border-color: var(--zt-mid); box-shadow: 0 4px 12px rgba(69, 165, 173, 0.16); }
   `,
 })
 export class StaffHomePage {

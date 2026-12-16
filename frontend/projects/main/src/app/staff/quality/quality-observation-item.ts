@@ -141,16 +141,16 @@ import { TextPipe, t } from '../../content/page-text';
     .qo-pick { width: 18px; height: 18px; margin: 0; cursor: pointer; }
     .qo-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .qo-chip { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px; background: #eef2f2; color: #3f4754; }
-    .qo-chip[data-sev='Minor'] { background: #e6f2f3; color: var(--zt-dark, #1f5c61); }
+    .qo-chip[data-sev='Minor'] { background: var(--zt-tint); color: var(--zt-dark, #1f5c61); }
     .qo-chip[data-sev='Major'] { background: #fdf3e1; color: #8a5a00; }
     .qo-chip[data-sev='Critical'] { background: #fdecec; color: #a8303a; }
     .qo-cat { display: block; margin-top: 8px; font-size: 14.5px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
     .qo-status { margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px;
       background: #fdf3e1; color: #8a5a00; }
-    .qo-status[data-status='Responded'] { background: #e6f2f3; color: var(--zt-dark, #1f5c61); }
+    .qo-status[data-status='Responded'] { background: var(--zt-tint); color: var(--zt-dark, #1f5c61); }
     .qo-status[data-status='Closed'] { background: #e3f4e8; color: #1e7d43; }
     .qo-status[data-status='Open'][data-follow] { background: #fde7d3; color: #8a3b00; }
-    .qo-unit { display: inline-block; font-size: 12px; color: var(--zt-dark, #1f5c61); font-weight: 700; margin-top: 6px; padding: 1px 8px; border-radius: 6px; background: #eef6f6; }
+    .qo-unit { display: inline-block; font-size: 12px; color: var(--zt-dark, #1f5c61); font-weight: 700; margin-top: 6px; padding: 1px 8px; border-radius: 6px; background: var(--zt-tint-2); }
     .qo-ref { font-size: 13px; font-weight: 600; color: #24393b; margin-top: 6px; overflow-wrap: anywhere; }
     .qo-meta { font-size: 12.5px; color: #5f6f70; margin-top: 2px; }
     .qo-text { margin: 10px 0 6px; padding: 8px 12px; border-radius: 8px; background: #f6f9f9; border-left: 3px solid #cfdcdc; font-size: 13.5px; color: #17373b; white-space: pre-line; overflow-wrap: anywhere; }

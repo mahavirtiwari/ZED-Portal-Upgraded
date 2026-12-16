@@ -103,8 +103,8 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
     .ot-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .ot-org { border: 1px solid #d7e3e4; border-radius: 12px; background: #fff; }
     .ot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; }
-    .ot-av { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #e3f0f1; color: #1f5c61; font-weight: 800; }
-    .ot-org.sel { border: 2px solid #1f5c61; background: #f4fafa; }
+    .ot-av { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #e3f0f1; color: var(--zt-dark); font-weight: 800; }
+    .ot-org.sel { border: 2px solid var(--zt-dark); background: #f4fafa; }
     .ot-people { white-space: nowrap; }
     .ot-who { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
     .ot-name { font-size: 14px; }

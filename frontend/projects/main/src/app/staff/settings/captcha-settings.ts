@@ -108,14 +108,14 @@ interface CaptchaSettings {
     .cap-status.off .cap-shield { background: #e0a43a; }
     .cap-status strong { font-size: 15px; }
     .where { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 14px; }
-    .where-chip { font-size: 12px; font-weight: 600; background: #eef6f6; color: #23474a; border-radius: 12px; padding: 2px 10px; }
-    .where-chip.not { background: #f2f4f4; color: #8a9899; font-weight: 400; font-style: italic; }
+    .where-chip { font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: #23474a; border-radius: 12px; padding: 2px 10px; }
+    .where-chip.not { background: #f2f4f4; color: #6f8487; font-weight: 400; font-style: italic; }
 
     .captcha-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
     .captcha-option { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 16px; border: 1px solid #dfe9ea; border-radius: 12px;
       background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
-    .captcha-option:hover { border-color: #45a5ad; }
-    .captcha-option.is-on { border-color: #45a5ad; background: #eef6f6; box-shadow: inset 0 0 0 1px #45a5ad; }
+    .captcha-option:hover { border-color: var(--zt-mid); }
+    .captcha-option.is-on { border-color: var(--zt-mid); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-mid); }
     .captcha-option.is-disabled { cursor: not-allowed; opacity: .7; }
     .opt-head { display: flex; align-items: center; gap: 10px; }
     /* A clearly visible radio circle on every card (the unselected one was almost invisible). */
@@ -138,7 +138,7 @@ interface CaptchaSettings {
     .mock-recaptcha { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #d3d3d3; border-radius: 4px; background: #f9f9f9; font-size: 12px; color: #222; }
     .mock-recaptcha i { width: 16px; height: 16px; border: 2px solid #c1c1c1; border-radius: 2px; background: #fff; }
     .mock-recaptcha b { margin-left: auto; font-size: 11px; color: #555; font-weight: 600; }
-    .mock-button { align-self: flex-start; font-size: 11px; font-weight: 700; color: #fff; background: #45a5ad; border-radius: 5px; padding: 3px 14px; }
+    .mock-button { align-self: flex-start; font-size: 11px; font-weight: 700; color: #fff; background: var(--zt-mid); border-radius: 5px; padding: 3px 14px; }
 
     .save-row { align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef3f3; }
     .save-row.is-dirty { border-top-color: #e9c46a; }

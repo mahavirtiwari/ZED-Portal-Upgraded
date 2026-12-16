@@ -7,10 +7,10 @@
 .pc { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 63, 68, .06); scroll-margin-top: 16px; }
 .pc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 10px 24px 10px 20px; border-bottom: 1px solid #dde7e8; }
 .pc-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
-.pc-ic { flex: none; width: 30px; height: 30px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; }
+.pc-ic { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--zt-tint); display: grid; place-items: center; }
 svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pc-ic svg { width: 16px; height: 16px; stroke-width: 2; color: var(--zt-dark, #24666b); }
-.ro { display: inline-flex; align-items: center; gap: 5px; height: 22px; background: #e6f2f3; color: var(--zt-dark, #24666b); border-radius: 11px; padding: 0 10px 0 9px;
+.ro { display: inline-flex; align-items: center; gap: 5px; height: 22px; background: var(--zt-tint); color: var(--zt-dark, #24666b); border-radius: 11px; padding: 0 10px 0 9px;
   font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
 .ro svg { width: 12px; height: 12px; stroke-width: 2.4; }
 .end { margin-left: auto; display: inline-flex; gap: 18px; }
@@ -34,7 +34,7 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 
 // The header card (100px): size letter, name, chips and Download pledge.
 .hero { display: flex; align-items: center; gap: 18px; min-height: 100px; padding: 16px 24px; }
-.ent { flex: none; width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 24px; background: #eef6f6; color: #23474a; }
+.ent { flex: none; width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 24px; background: var(--zt-tint-2); color: #23474a; }
 .ent-micro { background: #f7c873; color: #7a4b00; }
 .ent-small { background: #e6e96e; color: #575a00; }
 .ent-medium { background: #a9dbeb; color: #1d4f5e; }
@@ -42,7 +42,7 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 .hero-text h3 { margin: 0 0 8px; font-size: 19px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; border-radius: 11px; padding: 0 11px; font-size: 11px; font-weight: 700; letter-spacing: .4px;
-  text-transform: uppercase; white-space: nowrap; background: #e6f2f3; color: var(--zt-dark, #24666b); }
+  text-transform: uppercase; white-space: nowrap; background: var(--zt-tint); color: var(--zt-dark, #24666b); }
 .chip-size { background: #fdeccd; color: #8a5a00; }
 .chip-cert { background: #e5f5ea; color: #2f9e58; }
 .chip-id { text-transform: none; letter-spacing: 0; background: #f1f4f4; color: #4f6061; }
@@ -72,7 +72,7 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 .unit { border: 1.5px solid var(--zt-dark, #24666b); border-radius: 12px; background: #f3fafa; padding: 16px 16px 16px 18px; min-height: 148px; }
 .unit-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .unit-top b { font-size: 15.5px; color: #17373b; overflow-wrap: anywhere; }
-.tag { flex: none; display: inline-flex; align-items: center; height: 22px; background: #e6f2f3; color: var(--zt-dark, #24666b); border-radius: 11px; padding: 0 12px;
+.tag { flex: none; display: inline-flex; align-items: center; height: 22px; background: var(--zt-tint); color: var(--zt-dark, #24666b); border-radius: 11px; padding: 0 12px;
   font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
 .unit p { margin: 6px 0 0; font-size: 12.5px; font-weight: 500; line-height: 1.45; color: #3d5559; overflow-wrap: anywhere; }
 .unit-cert { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 12.5px; font-weight: 600; color: #17373b; }
@@ -83,7 +83,7 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 .nic-head h4 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #6f8487; }
 .tree { list-style: none; margin: 0; padding: 0; }
 .tree li { position: relative; display: flex; gap: 8px; padding: 4px 0 4px 18px; font-size: 12.5px; font-weight: 500; line-height: 18px; color: #3d5559; }
-.tree li::before { content: ''; position: absolute; left: 0; top: 9px; width: 8px; height: 8px; border-radius: 2px; background: #3ba3ad; }
+.tree li::before { content: ''; position: absolute; left: 0; top: 9px; width: 8px; height: 8px; border-radius: 2px; background: var(--zt-mid); }
 .tree .lv1 { margin-left: 16px; }
 .tree .lv2 { margin-left: 32px; }
 .tree .lv3 { margin-left: 48px; }

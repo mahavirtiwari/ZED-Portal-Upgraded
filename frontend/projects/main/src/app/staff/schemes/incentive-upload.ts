@@ -215,19 +215,19 @@ export interface IncentiveApplied {
     .iu-main { display: grid; gap: 16px; min-width: 0; }
     .iu-card { padding: 24px; margin: 0; }
     .iu-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 150px; justify-content: center; padding: 20px 16px; margin: 0;
-      border: 1.5px dashed #3ba3ad; border-radius: 12px; background: #f6fbfb; text-align: center; cursor: pointer; }
+      border: 1.5px dashed var(--zt-mid); border-radius: 12px; background: #f6fbfb; text-align: center; cursor: pointer; }
     .iu-drop.over, .iu-drop:hover { background: #ecf6f6; }
-    .iu-drop:focus-within { outline: 2px solid #3ba3ad; outline-offset: 2px; }
+    .iu-drop:focus-within { outline: 2px solid var(--zt-mid); outline-offset: 2px; }
     .iu-drop b { margin-top: 8px; font-size: 15px; color: #17373b; overflow-wrap: anywhere; }
     .iu-drop small { font-size: 12.5px; font-weight: 500; color: #6f8487; }
-    .iu-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #e6f2f3; }
+    .iu-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint); }
     svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .iu-icon svg { width: 20px; height: 20px; color: #24666b; }
+    .iu-icon svg { width: 20px; height: 20px; color: var(--zt-dark); }
     .iu-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; }
     .iu-foot .btn { min-width: 180px; min-height: 42px; }
     .iu-box { padding: 0; margin: 0; overflow: hidden; }
     .iu-h { display: flex; align-items: center; gap: 12px; margin: 0; padding: 13px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; }
-    .iu-tile { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e6f2f3; color: #24666b; }
+    .iu-tile { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); }
     .iu-tile svg { width: 16px; height: 16px; }
     .iu-body { padding: 16px 24px 20px; }
     .iu-cols { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
@@ -254,13 +254,13 @@ export interface IncentiveApplied {
     .iu-tiles > div { border: 1px solid #dde7e8; border-radius: 12px; padding: 14px 18px; background: #f6fbfb; }
     .iu-tiles .ok { background: #e5f5ea; }
     .iu-tiles .bad { background: #fbe9e7; }
-    .iu-tiles b { display: block; font-size: 22px; font-weight: 800; color: #24666b; line-height: 1.3; }
+    .iu-tiles b { display: block; font-size: 22px; font-weight: 800; color: var(--zt-dark); line-height: 1.3; }
     .iu-tiles .ok b { color: #2f9e58; }
     .iu-tiles .bad b { color: #c8473c; }
     .iu-tiles span { font-size: 12.5px; font-weight: 500; color: #3d5559; }
     .iu-errhead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; margin: 4px 0 8px; font-size: 11px;
       font-weight: 800; letter-spacing: .9px; text-transform: uppercase; color: #6f8487; }
-    .iu-errhead .btn-link { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 0; font-size: 12.5px; font-weight: 700; color: #24666b;
+    .iu-errhead .btn-link { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 0; font-size: 12.5px; font-weight: 700; color: var(--zt-dark);
       text-transform: none; letter-spacing: 0; text-decoration: none; }
     .iu-errhead .btn-link svg { width: 14px; height: 14px; }
     .iu-errs { border-radius: 14px; }

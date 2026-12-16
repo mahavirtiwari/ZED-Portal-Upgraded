@@ -5,7 +5,7 @@
 // the Branding theme's !important soft buttons and the pages' own copies — without a race on file order.
 //
 // Two tiers and a danger colour (the colours are CSS variables set on the layout, styles.scss):
-//   main action   var(--zb-main)   #1f5c61 (or the Branding theme's dark colour)   Save, Add, Requirements, the chosen tab
+//   main action   var(--zb-main)   var(--zt-dark) (or the Branding theme's dark colour)   Save, Add, Requirements, the chosen tab
 //   other buttons var(--zb-2)      #3d5a5e                                          Edit, Cancel, Back, Export, Upload, Refresh
 //   danger        var(--zb-danger) #b0362b                                          Delete, Disable, Remove, Block, Hide
 // White text on each is 6.2:1 or more. Disabled: the same colour greyed (white text still 4.5:1 or more), the not-allowed

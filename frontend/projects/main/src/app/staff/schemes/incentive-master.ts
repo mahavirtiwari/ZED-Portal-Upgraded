@@ -194,7 +194,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     .inc-groups { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .inc-group-tab { display: inline-flex; align-items: center; padding: 7px 18px; border-radius: 6px; border: 1px solid var(--zt-soft, #d9eef0); background: var(--zt-soft, #d9eef0);
       color: var(--zt-ink, #174a4e); font-weight: 600; font-size: 14px; text-decoration: none; }
-    .inc-group-tab:hover { background: var(--zt-soft-2, #c5e5e8); border-color: #45a5ad; color: var(--zt-mid2, #2f7c83); }
+    .inc-group-tab:hover { background: var(--zt-soft-2, #c5e5e8); border-color: var(--zt-mid); color: var(--zt-mid2, #2f7c83); }
     .inc-group-tab.active { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
     .inc-group-cards { margin-left: auto; border-style: dashed; }
 
@@ -216,7 +216,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     /* The look is the shared .seg; here the level dot and the count beside each label. */
     .inc-list-tools .seg { max-width: 100%; }
     .inc-list-tools .seg button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .seg-count { font-size: 12px; border-radius: 10px; padding: 0 7px; background: #eef6f6; color: #23474a; }
+    .seg-count { font-size: 12px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: #23474a; }
     .seg button.active .seg-count { background: rgba(255,255,255,.25); color: #fff; }
     .lv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 5px; }
     .lv-dot.lv-bronze { background: #d07b5c; }
@@ -233,13 +233,13 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     .inc-card.is-off .inc-name, .inc-card.is-off .inc-highlight, .inc-card.is-off .inc-details { opacity: .65; }
     .inc-card-top { display: flex; align-items: flex-start; gap: 12px; }
     .inc-avatar { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 10px; display: inline-grid; place-items: center; font-weight: 800; font-size: 13px;
-      color: #fff; background: linear-gradient(135deg, #45a5ad, #23474a); }
+      color: #fff; background: linear-gradient(135deg, var(--zt-mid), #23474a); }
     .inc-card.is-off .inc-avatar { background: #b7c3c4; }
     .inc-card-name { flex: 1 1 auto; min-width: 0; }
     .inc-name { margin: 0 0 2px; font-size: 15px; font-weight: 700; color: #232527; overflow-wrap: break-word; }
     .inc-card-name small { font-size: 12.5px; overflow-wrap: break-word; }
     .inc-card-top .status-badge { flex: none; white-space: nowrap; overflow-wrap: normal; }
-    .inc-highlight { align-self: flex-start; font-weight: 700; font-size: 14px; color: var(--zt-mid2, #2f7c83); background: #eef6f6; border-radius: 8px; padding: 3px 10px; overflow-wrap: break-word; max-width: 100%; }
+    .inc-highlight { align-self: flex-start; font-weight: 700; font-size: 14px; color: var(--zt-mid2, #2f7c83); background: var(--zt-tint-2); border-radius: 8px; padding: 3px 10px; overflow-wrap: break-word; max-width: 100%; }
     .inc-details { font-size: 13.5px; color: #3b4b4c; white-space: pre-wrap; overflow-wrap: break-word; }
     .inc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
     .lv-chip, .act-chip, .inc-where { white-space: nowrap; }

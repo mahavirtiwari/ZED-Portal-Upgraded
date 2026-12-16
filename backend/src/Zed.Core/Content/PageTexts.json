@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13104,
+  "count": 13101,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -5315,69 +5315,9 @@
       ]
     },
     {
-      "key": "msme.assessment.nc.assessorCommentLabel",
-      "standard": "ASSESSOR COMMENT",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.nc.assessorResponseLabel",
-      "standard": "ASSESSOR RESPONSE",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.nc.column.description",
-      "standard": "Description",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.nc.column.value",
-      "standard": "Value",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
       "key": "msme.assessment.nc.empty",
       "standard": "No non-conformance has been raised.",
       "kind": "note",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.nc.msmeResponseLabel",
-      "standard": "MSME RESPONSE",
-      "kind": "label",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
@@ -5430,6 +5370,18 @@
       ]
     },
     {
+      "key": "msme.assessment.nc.noRemark",
+      "standard": "No remark",
+      "kind": "text",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
       "key": "msme.assessment.nc.noResponseChip",
       "standard": "No response yet",
       "kind": "text",
@@ -5444,6 +5396,18 @@
     {
       "key": "msme.assessment.nc.noResponseText",
       "standard": "No response yet",
+      "kind": "text",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.reviewedPhotos",
+      "standard": "Photos the assessor reviewed",
       "kind": "text",
       "portal": "msme",
       "page": "assessment",

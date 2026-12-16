@@ -17,7 +17,7 @@
 .uv-facts .fact.span-2 { grid-column: span 2; }
 @media (max-width: 479.98px) { .uv-facts .fact.span-2 { grid-column: auto; } }
 .abbr-help { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
-.ms-num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #24666b; color: #fff; display: inline-grid; place-items: center; font-size: 12.5px; font-weight: 700; }
+.ms-num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--zt-dark); color: #fff; display: inline-grid; place-items: center; font-size: 12.5px; font-weight: 700; }
 .ms-empty { padding: 14px 4px; margin: 0; color: #6f8487; }
 
 /* Locations: even boxes, title and map link on one line, latitude and longitude aligned. */
@@ -39,7 +39,7 @@
 .info-table .col-label { width: 40%; text-align: left; }
 .info-table tbody th.col-label { font-weight: 600; color: #3d5559; background: #fafcfc; }
 .info-table td, .info-table thead th:not(.col-label) { text-align: center; }
-.info-table .info-heading td { text-align: left; font-weight: 700; color: #17373b; background: #eef6f6; }
+.info-table .info-heading td { text-align: left; font-weight: 700; color: #17373b; background: var(--zt-tint-2); }
 /* Phone: the plan and attendance rows as label / value lines (no table wider than the card). */
 @media (max-width: 639.98px) {
   .ms-stack thead { display: none; }

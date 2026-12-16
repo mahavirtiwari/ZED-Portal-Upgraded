@@ -45,7 +45,7 @@ interface Block<T> {
     .section-toggle { cursor: pointer; }
     .block + .block { margin-top: 18px; }
     .recording-link {
-      display: inline-block; background-color: #45a5ad; color: #fff; text-decoration: none; padding: 6px 12px;
+      display: inline-block; background-color: var(--zt-mid); color: #fff; text-decoration: none; padding: 6px 12px;
       border-radius: 6px; font-weight: 600; font-size: 13px; transition: 0.3s;
     }
     .recording-link:hover { background-color: #3b939a; }

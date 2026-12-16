@@ -241,7 +241,7 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
     .ab-sum .ab-bad b { color: #b3261e; }
     .ab-card { background: #fff; border: 1px solid #dfe7ea; border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
     .ab-head { display: flex; align-items: center; gap: 12px; padding: 14px 20px; flex-wrap: wrap; }
-    .ab-av { width: 40px; height: 40px; border-radius: 50%; background: #e6f2f3; color: #24666b; display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none; border: 0; padding: 0; overflow: hidden; }
+    .ab-av { width: 40px; height: 40px; border-radius: 50%; background: var(--zt-tint); color: var(--zt-dark); display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none; border: 0; padding: 0; overflow: hidden; }
     .ab-av img { width: 100%; height: 100%; object-fit: cover; }
     .ab-who h3 { margin: 0; font-size: 15px; font-weight: 600; }
     .ab-who small { color: #5c6f74; font-size: 12.5px; }
@@ -275,7 +275,7 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
     .ab-ll { font-size: 12.5px; color: #5c6f74; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .ab-ll a { color: #1b6b72; font-weight: 600; margin-left: 6px; }
     .ab-far { color: #875300; font-weight: 600; }
-    .ab-dur { display: inline-block; background: #e6f2f3; color: #1b5e63; font-weight: 600; font-size: 13px; padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
+    .ab-dur { display: inline-block; background: var(--zt-tint); color: #1b5e63; font-weight: 600; font-size: 13px; padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
     .ab-foot td { background: #f4f8f9; text-align: right; font-size: 13.5px; font-weight: 600; }
     .ab-foot b { color: #1b5e63; font-size: 15px; margin-left: 8px; }
     .ab-empty { color: #4d6467; padding: 12px 18px; margin: 0; }

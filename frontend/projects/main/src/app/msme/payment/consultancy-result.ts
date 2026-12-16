@@ -109,7 +109,7 @@ import { ConsultancyConfirmation, ConsultancyPaymentApi, milestoneTitle } from '
       .st-step.st-done + .st-step::before { background: #2f9e58; }
       .st-dot { box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #cfdadb; color: #6f8487; }
       .st-done .st-dot { background: #2f9e58; border-color: #2f9e58; }
-      .st-now .st-dot { border: 3px solid #24666b; color: #24666b; font-weight: 800; box-shadow: 0 0 0 6px #e6f2f3; }
+      .st-now .st-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); font-weight: 800; box-shadow: 0 0 0 6px var(--zt-tint); }
       .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: #17373b; }
       .st-step:not(.st-done):not(.st-now) .st-label { color: #6f8487; }
       .st-note { margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #6f8487; }
@@ -131,12 +131,12 @@ import { ConsultancyConfirmation, ConsultancyPaymentApi, milestoneTitle } from '
     .pr-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .pr-solid, .pr-line { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 22px; font-size: 13.5px; font-weight: 700;
       border-radius: 9px; text-transform: none; }
-    .pr-solid { min-width: 200px; background: #24666b; border: 1.5px solid #24666b; color: #fff; }
-    .pr-solid:hover { background: #1b4f53; border-color: #1b4f53; color: #fff; }
-    .pr-line { min-width: 220px; border: 1.5px solid #24666b; color: #24666b; background: #fff; }
-    .pr-line:hover:not(:disabled) { background: #e6f2f3; color: #24666b; }
-    .pr-line:disabled { border-color: #c9d6d7; color: #8a9899; }
-    .pr-mail { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 13px; font-weight: 700; color: #24666b; text-decoration: none; text-transform: none; }
+    .pr-solid { min-width: 200px; background: var(--zt-dark); border: 1.5px solid var(--zt-dark); color: #fff; }
+    .pr-solid:hover { background: var(--zt-deep); border-color: var(--zt-deep); color: #fff; }
+    .pr-line { min-width: 220px; border: 1.5px solid var(--zt-dark); color: var(--zt-dark); background: #fff; }
+    .pr-line:hover:not(:disabled) { background: var(--zt-tint); color: var(--zt-dark); }
+    .pr-line:disabled { border-color: #c9d6d7; color: #6f8487; }
+    .pr-mail { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 13px; font-weight: 700; color: var(--zt-dark); text-decoration: none; text-transform: none; }
     .pr-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 500; color: #6f8487; }
     .pr-sent { color: #2f9e58; font-weight: 600; }
     .pr-err { color: #c0392b; }

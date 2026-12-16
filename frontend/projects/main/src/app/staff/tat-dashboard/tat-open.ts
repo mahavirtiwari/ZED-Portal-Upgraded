@@ -23,7 +23,9 @@ function legendOf(stages: TatStageDays[]): (TatStageDays & { colour: string })[]
 export interface TatDrill { title: string; pick: TatPick; count: number }
 
 /** The stage scale of the stacked bars (one teal scale; the unit's stage sand). */
-const SCALE = ['#cfe3e5', '#9cc8cc', '#5fa3aa', '#2f7f88', '#1f5c61', '#174448'];
+// 2026-12-16: the stage shades from the Admin's colour theme (ZED Teal gives today's teal shades).
+const SCALE = ['color-mix(in srgb, var(--zt-mid) 25%, #fff)', 'color-mix(in srgb, var(--zt-mid) 50%, #fff)', 'var(--zt-mid)',
+  'color-mix(in srgb, var(--zt-dark) 65%, var(--zt-mid))', 'var(--zt-dark)', 'color-mix(in srgb, var(--zt-dark) 70%, #000)'];
 const UNIT = '#d9b26a';
 
 /**

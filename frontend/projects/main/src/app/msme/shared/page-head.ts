@@ -42,7 +42,7 @@ export interface Crumb {
     .ph-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #5f6f70; margin-bottom: 6px; }
     .ph-crumb a { color: #5f6f70; text-decoration: none; }
     .ph-crumb a:hover { color: var(--zt-mid2, #2f7c83); }
-    .ph-sep { color: #8a9899; }
+    .ph-sep { color: #6f8487; }
     .ph-crumb [aria-current] { color: var(--zt-dark, #1f5c61); font-weight: 700; }
     .ph-title { margin: 0; font-size: 25px; font-weight: 700; color: var(--zt-ink, #173f44); overflow-wrap: anywhere; line-height: 1.25; }
     .ph-sub { margin: 4px 0 0; font-size: 13.5px; color: #5f6f70; }

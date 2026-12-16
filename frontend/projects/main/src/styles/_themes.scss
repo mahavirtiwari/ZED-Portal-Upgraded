@@ -3,7 +3,11 @@
 // buttons, table headings, pop-up title bars, active tabs and links take the theme's colours. Without the attribute nothing
 // here applies, so ZED Teal stays exactly as it is. !important: these must win over the pages' own colours.
 // ZED Teal's shades, for the styles that use these without a fallback (fee-structure.ts: its 8 kB style budget).
-:root { --zt-ink: #174a4e; --zt-mid2: #2f7c83; --zt-soft: #d9eef0; --zt-soft-2: #c5e5e8; --zt-pale: #f7fbfb; }
+// 2026-12-16 (the user: "I have changed the theme... many texts are also hidden behind the color"): the pages' own teal
+// (#24666b / #23656b / #1f5c61, #45a5ad, the tints #e6f2f3 / #eef6f6) became these variables, so a theme recolours every page;
+// with ZED Teal they are today's colours.
+:root { --zt-ink: #174a4e; --zt-mid2: #2f7c83; --zt-soft: #d9eef0; --zt-soft-2: #c5e5e8; --zt-pale: #f7fbfb;
+  --zt-dark: #24666b; --zt-mid: #45a5ad; --zt-tint: #e6f2f3; --zt-tint-2: #eef6f6; --zt-deep: #1b4f53; }
 
 html[data-zed-theme] {
   // 2026-11-16: the shades the pages' own styles use (as var(--zt-…, today's teal)), made from the theme's colours: a deeper
@@ -13,6 +17,9 @@ html[data-zed-theme] {
   --zt-soft: color-mix(in srgb, var(--zt-mid) 16%, #fff);
   --zt-soft-2: color-mix(in srgb, var(--zt-mid) 26%, #fff);
   --zt-pale: color-mix(in srgb, var(--zt-mid) 5%, #fff);
+  --zt-tint: color-mix(in srgb, var(--zt-mid) 13%, #fff);
+  --zt-tint-2: color-mix(in srgb, var(--zt-mid) 8%, #fff);
+  --zt-deep: color-mix(in srgb, var(--zt-dark) 82%, #000);
 
   // Menu bars (staff and MSME) and their accents.
   .zed-navbar, .topnav { background: var(--zt-dark) !important; }
@@ -44,7 +51,9 @@ html[data-zed-theme] {
   .pg-item.active, .choice-card.active { border-color: var(--zt-mid) !important; box-shadow: inset 0 0 0 1px var(--zt-mid) !important; }
 
   // Links in the pages (not the menus or buttons).
-  .zed-legacy main a:not(.btn):not(.nav-link):not(.dropdown-item), .page-head a { color: var(--zt-dark); }
+  // 2026-12-16: :where() (no weight), so a link with its own colour keeps it; the chosen "Assessment Agencies" tab (white on
+  // the theme's dark) showed navy on dark.
+  :where(.zed-legacy main) a:where(:not(.btn):not(.nav-link):not(.dropdown-item)), :where(.page-head) a { color: var(--zt-dark); }
   .registration-title { color: var(--zt-dark); }
 }
 

@@ -61,7 +61,7 @@ const ICONS: Record<RowMenuIcon, string> = {
        while open), and the menu: 36px rows, teal icons, the chosen row on pale teal, the red actions under a line. */
     :host { display: inline-block; vertical-align: middle; }
     .rm-btn { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 1.5px solid #e7eeee; border-radius: 8px; background: #e7eeee; color: #17373b; }
-    .rm-btn:hover, .rm-btn[aria-expanded='true'] { border-color: var(--zt-dark, #24666b); background: #e6f2f3; color: var(--zt-dark, #24666b); }
+    .rm-btn:hover, .rm-btn[aria-expanded='true'] { border-color: var(--zt-dark, #24666b); background: var(--zt-tint); color: var(--zt-dark, #24666b); }
     .rm-btn:focus-visible { outline: 2px solid var(--zt-mid2, #2a8a8c); outline-offset: 2px; }
     .rm-btn svg { width: 18px; height: 18px; fill: currentColor; }
     /* 2026-11-19 (the user, Admin login: dark buttons): the "⋯" button solid dark with white dots. */
@@ -71,7 +71,7 @@ const ICONS: Record<RowMenuIcon, string> = {
       border: 1px solid #dde7e8; border-radius: 12px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09), 0 12px 32px rgba(16, 61, 64, 0.12); text-align: left; }
     .rm-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 8px 12px; border: 0; border-radius: 8px; background: none;
       color: #17373b; font-size: 13px; font-weight: 500; text-align: left; }
-    .rm-item:hover:not(:disabled), .rm-item:focus-visible { background: #e6f2f3; font-weight: 600; outline: none; }
+    .rm-item:hover:not(:disabled), .rm-item:focus-visible { background: var(--zt-tint); font-weight: 600; outline: none; }
     .rm-item:disabled { color: #9aa8a9; }
     .rm-item svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--zt-dark, #24666b); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .rm-item:disabled svg { stroke: currentColor; }

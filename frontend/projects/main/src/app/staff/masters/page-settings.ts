@@ -117,9 +117,9 @@ export const BANNER_MAX_BYTES = 3 * 1024 * 1024;
     .img-frame { border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; background: #f4f8f8; aspect-ratio: 16 / 6; display: grid; place-items: center; }
     .img-frame a { display: block; width: 100%; height: 100%; }
     .img-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
-    .img-frame.picked { border: 2px solid #45a5ad; }
+    .img-frame.picked { border: 2px solid var(--zt-mid); }
     .img-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #5f6f70; font-size: 14px; text-align: center; padding: 16px; }
-    .img-empty svg { color: #8a9899; }
+    .img-empty svg { color: #6f8487; }
     .img-missing { color: #8a5a00; font-weight: 600; }
     .img-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; font-size: 14px; }
     .img-meta dt { font-weight: 600; color: #5f6f70; }
@@ -131,11 +131,11 @@ export const BANNER_MAX_BYTES = 3 * 1024 * 1024;
     .drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; padding: 30px 16px; text-align: center;
       border: 2px dashed #b9d3d5; border-radius: 12px; background: #f8fbfb; color: var(--zt-mid2, #2f7c83); cursor: pointer; }
     .drop.compact { flex-direction: row; justify-content: center; padding: 12px 16px; }
-    .drop:hover, .drop:focus-within { border-color: #45a5ad; background: #f1f8f8; }
+    .drop:hover, .drop:focus-within { border-color: var(--zt-mid); background: #f1f8f8; }
     .drop-title { font-weight: 600; color: #23474a; }
     .drop input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
     .hints { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; padding: 0; font-size: 13px; }
-    .hint-chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 10px; background: #eef6f6; color: var(--zt-mid2, #2f7c83); }
+    .hint-chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 10px; background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); }
     .form-actions { margin-top: auto; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
     @media (max-width: 991.98px) { .ps-grid { grid-template-columns: minmax(0, 1fr); } }

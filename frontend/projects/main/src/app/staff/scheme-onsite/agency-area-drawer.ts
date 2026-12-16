@@ -42,14 +42,14 @@ import { OnsiteAgencyRow, SchemeOnsiteApi } from './scheme-onsite.api';
     </zed-side-drawer>
   `,
   styles: `
-    .ad-sum { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: #24666b; }
+    .ad-sum { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--zt-dark); }
     .ad-q { height: 38px; margin-bottom: 12px; font-size: 13px; }
     .ad-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
     .ad-list li { padding: 10px 12px; border: 1px solid #dde7e8; border-radius: 10px; }
     .ad-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .ad-top b { font-size: 13.5px; color: #17373b; overflow-wrap: anywhere; }
     .ad-tag { flex: none; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 8px; background: #fdf1de; color: #8a5a00; }
-    .ad-tag.ad-whole { background: #e6f2f3; color: #24666b; }
+    .ad-tag.ad-whole { background: var(--zt-tint); color: var(--zt-dark); }
     .ad-districts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; }
     .ad-districts span { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #f3f7f7; color: #3d5559; }
     .ad-none { color: #6f8487; font-size: 12.5px; text-align: center; }

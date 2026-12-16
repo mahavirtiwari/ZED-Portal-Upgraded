@@ -281,7 +281,7 @@ export const BULK_LIMIT = 100;
     .ad-top { padding: 14px 16px 12px; background: linear-gradient(180deg, #f3f9f8, #fff); }
     .ad-uname { display: block; font-size: 15.5px; color: #17373b; overflow-wrap: anywhere; }
     .ad-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-    .ad-tag { padding: 2px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; background: #e8f1f1; color: #24666b; overflow-wrap: anywhere; }
+    .ad-tag { padding: 2px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; background: #e8f1f1; color: var(--zt-dark); overflow-wrap: anywhere; }
     .ad-tid { background: var(--zt-dark, #1f5c61); color: #fff; }
     .ad-mode { background: #e8eefb; color: #2f4f9a; }
     .ad-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); border-top: 1px solid #dfe9ea; }
@@ -298,7 +298,7 @@ export const BULK_LIMIT = 100;
     .ad-units { border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; }
     .ad-uh { padding: 9px 14px; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
     .ad-ur { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid #eef3f3; font-size: 13px; }
-    .ad-ur b { flex: none; color: #24666b; }
+    .ad-ur b { flex: none; color: var(--zt-dark); }
     .ad-ur span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .ad-ur small { flex: none; font-size: 12px; color: #5f6f70; }
     .ad-step { display: flex; align-items: center; gap: 10px; margin: 20px 0 8px; }

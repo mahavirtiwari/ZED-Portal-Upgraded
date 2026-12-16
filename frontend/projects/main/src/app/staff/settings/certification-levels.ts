@@ -708,7 +708,7 @@ const API = '/api/staff/settings/levels';
 
     /* A card per level, with the level's colour on top. */
     .lv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-    .lv-box { --accent: #45a5ad; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px 16px 14px; background: #fff;
+    .lv-box { --accent: var(--zt-mid); position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px 16px 14px; background: #fff;
       border: 1px solid #dfe9ea; border-radius: 14px; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06); overflow: hidden; transition: box-shadow .15s; }
     .lv-box:hover { box-shadow: 0 6px 18px rgba(16, 61, 64, 0.12); }
     .lv-band { position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--accent); }
@@ -723,7 +723,7 @@ const API = '/api/staff/settings/levels';
     .lv-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
     .lv-title { min-height: 44px; align-content: flex-start; }
     .lv-box h5 { margin: 0; font-size: 15px; font-weight: 800; color: #23474a; letter-spacing: .3px; }
-    .lv-code { font-size: 11.5px; color: #23474a; background: #eef6f6; border-radius: 10px; padding: 1px 8px; }
+    .lv-code { font-size: 11.5px; color: #23474a; background: var(--zt-tint-2); border-radius: 10px; padding: 1px 8px; }
     .lv-desc { margin: 0; font-size: 13px; line-height: 1.45; color: #3b4b4c; min-height: 4.35em; overflow-wrap: break-word; }
     .lv-facts { margin: 0; font-size: 13px; border-top: 1px solid #eef3f3; }
     .lv-facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-bottom: 1px solid #eef3f3; }
@@ -733,7 +733,7 @@ const API = '/api/staff/settings/levels';
     .lv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; }
     .lv-actions .btn { white-space: nowrap; }
     .lv-note { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #5f6f70; background: none; }
-    .info-dot { flex: 0 0 18px; height: 18px; border-radius: 9px; background: #45a5ad; color: #fff; font-size: 12px; font-weight: 700;
+    .info-dot { flex: 0 0 18px; height: 18px; border-radius: 9px; background: var(--zt-mid); color: #fff; font-size: 12px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; font-style: italic; font-family: Georgia, serif; }
 
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }

@@ -19,7 +19,7 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: #5f6f70; margin-bottom: 4px; }
 .zc-crumb a { color: #5f6f70; text-decoration: none; }
 .zc-crumb a:hover { color: var(--zt-mid2, #2f7c83); }
-.zc-crumb .zc-sep { color: #8a9899; }
+.zc-crumb .zc-sep { color: #6f8487; }
 .zc-crumb [aria-current] { color: var(--zt-dark, #1f5c61); font-weight: 700; }
 .zc-head .zc-title { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--zt-ink, #173f44); overflow-wrap: break-word; }
 .zc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -35,7 +35,7 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-chip.good { background: #e5f5ea; color: #2a8a4d; }
 .zc-chip.warn { background: #fdf2dc; color: #8a5505; }
 .zc-chip.bad { background: #fbe9e7; color: #b8392f; }
-.zc-chip.info { background: #e6f2f3; color: #24666b; }
+.zc-chip.info { background: var(--zt-tint); color: var(--zt-dark); }
 .zc-chip.good::before { content: '\2713'; }
 
 // The status line: one slim row, centred, wrapping on narrow screens.
@@ -83,7 +83,7 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); overflow: hidden; min-width: 0; }
 .zc-card-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid $zc-line; }
 .zc-card .zc-card-title { margin: 0; font-size: 15px; font-weight: 700; color: $zc-ink; }
-.zc-ico { flex: none; width: 28px; height: 28px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; color: #24666b; }
+.zc-ico { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--zt-tint); display: grid; place-items: center; color: var(--zt-dark); }
 .zc-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 // 2026-12-14 (the user chose Option A for all the modules): each card heading in a soft colour band with a filled icon box.
 .zc-card-head { --zh-bg: #e6f4f2; --zh-ink: #17504f; --zh-fill: #1f7a72; --zh-line: #cfe7e3; background: var(--zh-bg); border-bottom-color: var(--zh-line); }
@@ -125,7 +125,7 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-ba-list li { padding: 7px 12px; font-size: 12.5px; color: #3d5559; overflow-wrap: break-word; }
 .zc-ba-list li + li { border-top: 1px solid #edf2f2; }
 .zc-ba-list b { color: $zc-ink; }
-.zc-ba-link { flex: none; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: #24666b; cursor: pointer; white-space: nowrap; }
+.zc-ba-link { flex: none; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--zt-dark); cursor: pointer; white-space: nowrap; }
 .zc-ba-link:hover { text-decoration: underline; }
 @media (max-width: 575.98px) {
   .zc-ba-row { flex-wrap: wrap; }
@@ -180,7 +180,7 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-bar .bi-chip, .nc-bar .bi-chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff;
   font-size: 13px; font-weight: 500; color: $zc-ink; }
 .zb-bar .bi-chip span, .nc-bar .bi-chip span { min-width: 22px; padding: 0 7px; border-radius: 10px; background: #ecf0f0; font-size: 11px; font-weight: 700; color: $zc-muted; line-height: 20px; text-align: center; }
-.zb-bar .bi-chip.on, .nc-bar .bi-chip.on { background: #24666b; border-color: #24666b; color: #fff; font-weight: 700; }
+.zb-bar .bi-chip.on, .nc-bar .bi-chip.on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; font-weight: 700; }
 .zb-bar .bi-chip.on span, .nc-bar .bi-chip.on span { background: #3f8a90; color: #fff; }
 
 // On a phone the small tables (products, raw materials, the Admin's entries) are one block per entry: each value with its
@@ -200,7 +200,7 @@ $zc-teal: var(--zt-dark, #24666b);
 .ze-chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff;
   font-size: 13px; font-weight: 500; color: $zc-ink; }
 .ze-chip span { min-width: 22px; padding: 0 7px; border-radius: 10px; background: #ecf0f0; font-size: 11px; font-weight: 700; color: $zc-muted; line-height: 20px; text-align: center; }
-.ze-chip.on { background: #24666b; border-color: #24666b; color: #fff; font-weight: 700; }
+.ze-chip.on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; font-weight: 700; }
 .ze-chip.on span { background: #3f8a90; color: #fff; }
 .ze-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); overflow: hidden; margin: 0 0 16px; }
 .ze-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid $zc-line; }
@@ -233,13 +233,13 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-gate-title { display: block; margin-bottom: 4px; }
 .zc-gate-list { margin: 0; padding-left: 18px; }
 .zc-gate-list li { margin: 2px 0; overflow-wrap: break-word; }
-.zc-gate-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #24666b; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.zc-gate-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--zt-dark); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .zc-left { font-size: 12.5px; color: $zc-muted; }
 
 // 2026-12-06 (the approved details-page design, docs/design/details-redesign-2026-12-06.html): the title with its level badge
 // and result, the facts strip under the header, and the overview as the old record table with the location map and the timeline.
 .zc-head .zc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 24px; }
-.zc-lvl { font-size: 12px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; border-radius: 6px; padding: 3px 10px; line-height: 16px; background: #e6f2f3; color: #24666b; border: 1px solid #c7e0e2; }
+.zc-lvl { font-size: 12px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; border-radius: 6px; padding: 3px 10px; line-height: 16px; background: var(--zt-tint); color: var(--zt-dark); border: 1px solid #c7e0e2; }
 .zc-lvl[data-level='gold'] { background: #fbf1d6; color: #7a5800; border-color: #ecd48e; }
 .zc-lvl[data-level='silver'] { background: #eef1f4; color: #46525e; border-color: #cdd5dd; }
 .zc-lvl[data-level='bronze'] { background: #f8eadf; color: #7b4518; border-color: #e3c2a6; }
@@ -250,7 +250,7 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-res.good { background: #e3f4e8; color: #1f7a41; }
 .zc-res.warn { background: #fdf1d9; color: #875300; }
 .zc-res.bad { background: #fbe8e5; color: #a8352b; }
-.zc-res.info { background: #e6f2f3; color: #24666b; }
+.zc-res.info { background: var(--zt-tint); color: var(--zt-dark); }
 .zc-facts { display: grid; grid-template-columns: repeat(var(--zc-n, 4), minmax(0, 1fr)); margin: 0; border-top: 1px solid #e3ecec; background: #f7fbfb; border-radius: 0 0 14px 14px; }
 .zc-fact { min-width: 0; padding: 12px 22px; }
 .zc-fact + .zc-fact { border-left: 1px solid #e3ecec; }
@@ -280,7 +280,7 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .zc-kv th.zc-kv-empty { background: #fbfdfd; }
 .zc-kv .zc-strong { font-weight: 700; }
 .zc-kv .zc-sub { display: block; margin-top: 2px; font-size: 12px; color: $zc-muted; }
-.zc-id { display: inline-block; font-size: 12px; font-weight: 600; color: #24666b; background: #e9f4f5; border-radius: 5px; padding: 1px 6px; margin-right: 6px; }
+.zc-id { display: inline-block; font-size: 12px; font-weight: 600; color: var(--zt-dark); background: #e9f4f5; border-radius: 5px; padding: 1px 6px; margin-right: 6px; }
 @media (max-width: 767.98px) {
   .zc-kv, .zc-kv tbody, .zc-kv tr, .zc-kv th, .zc-kv td { display: block; width: auto; }
   .zc-kv th { border-bottom: 0; padding-bottom: 2px; }
@@ -331,7 +331,7 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 // 2026-12-06 (approved design): the NC rounds tab, its round switch and the round's four numbers.
 .zc-rounds { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .zc-round { border: 1px solid #dde7e8; border-radius: 16px; background: #fff; padding: 5px 14px; font-size: 13px; font-weight: 600; color: #23474a; }
-.zc-round.on { background: #24666b; border-color: #24666b; color: #fff; }
+.zc-round.on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
 // 2026-12-14: the Consultancy Plan's milestone switch and its counts on one line.
 .ms-plan-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
 .ms-plan-bar .zc-rounds { margin: 0; }
@@ -356,7 +356,7 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .zc-pfilters { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #e3ecec; }
 .zc-pfilter { border: 1px solid #dde7e8; border-radius: 14px; background: #fff; padding: 2px 10px; font-size: 12px; color: #23474a; }
 .zc-pfilter b { margin-left: 3px; }
-.zc-pfilter.on { background: #24666b; border-color: #24666b; color: #fff; }
+.zc-pfilter.on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
 .zc-pnone { padding: 10px 12px; margin: 0; }
 .zc-ds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .zp-chip.zc-mini { font-size: 11px; padding: 0 7px; }
@@ -388,7 +388,7 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .st-si.on b { background: rgba(255, 255, 255, 0.2); color: #fff; }
 .st-sec { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
 .st-head { display: flex; align-items: center; gap: 10px; margin: 0; padding: 11px 18px; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 15px; font-weight: 700; }
-.st-num { flex: none; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 7px; background: #fff; color: #1f5c61; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.st-num { flex: none; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 7px; background: #fff; color: var(--zt-dark); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
 .st-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .st-count { flex: none; margin-left: auto; font-size: 12.5px; font-weight: 700; border-radius: 12px; padding: 3px 10px; background: #e3f4e8; color: #1f7a41; }
 .st-count.short { background: #fdf1d9; color: #875300; }
@@ -411,7 +411,7 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 // 2026-12-14 (the user chose option B): handholding attendance by milestone (zed-attendance-board with [milestones]).
 .abm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0 0 14px; }
 .abm-card { display: flex; flex-direction: column; gap: 4px; text-align: left; background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; color: #23474a; font-size: 13px; }
-.abm-card.on { border: 2px solid #24666b; padding: 11px 15px; }
+.abm-card.on { border: 2px solid var(--zt-dark); padding: 11px 15px; }
 .abm-ct { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 14px; }
 .abm-ct span { color: #1b5e63; font-weight: 700; }
 .abm-pr { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px; }
@@ -444,12 +444,12 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .bi-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border: 0; border-top: 1px solid #e8efef; background: #fff; text-align: left; font-size: 13.5px; color: #23474a; }
 .bi-li:first-child { border-top: 0; }
 .bi-li:hover { background: #f4f9f9; }
-.bi-li.on { background: #e6f2f3; box-shadow: inset 0 0 0 1px #24666b; font-weight: 700; color: #17373b; }
+.bi-li.on { background: var(--zt-tint); box-shadow: inset 0 0 0 1px var(--zt-dark); font-weight: 700; color: #17373b; }
 .bi-counts { display: inline-flex; gap: 4px; flex: none; }
 .bi-counts .uv-chip { font-size: 11px; padding: 1px 7px; }
 .bi-dots { display: inline-flex; gap: 4px; flex: none; }
 .bi-dots i { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 1px solid #b5c6c7; }
-.bi-dots i.on { background: #24666b; border-color: #24666b; }
+.bi-dots i.on { background: var(--zt-dark); border-color: var(--zt-dark); }
 .bi-right { margin: 0; overflow: hidden; }
 .bi-rh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border-bottom: 1px solid #e8efef; }
 .bi-rh h4 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }

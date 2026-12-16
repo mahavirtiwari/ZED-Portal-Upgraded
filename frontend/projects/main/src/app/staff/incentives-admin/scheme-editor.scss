@@ -12,7 +12,7 @@
 .se-step.active { border-color: var(--zt-dark, #1f5c61); box-shadow: 0 0 0 1px var(--zt-dark, #1f5c61); }
 .se-step.has-issue:not(.active) { border-color: #e7b3b3; background: #fdf5f5; }
 .se-step-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px;
-  background: #e6f2f3; color: var(--zt-dark, #1f5c61); }
+  background: var(--zt-tint); color: var(--zt-dark, #1f5c61); }
 .se-step.active .se-step-no { background: var(--zt-dark, #1f5c61); color: #fff; }
 .se-step-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .se-step-text b { font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -36,7 +36,7 @@
   box-shadow: 0 4px 14px rgba(16, 61, 64, .08); }
 .se-pcard.off { opacity: .55; }
 .se-pcard-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.se-pcard-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #e6f2f3; color: #1f5c61; }
+.se-pcard-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); }
 .se-pcard-avail { font-size: 11px; font-weight: 700; color: #fff; background: #3d9aa1; border-radius: 6px; padding: 3px 8px; }
 .se-pcard-title { font-size: 15px; color: #17373b; }
 .se-pcard-hl { font-size: 13px; font-weight: 700; color: #1f7a8c; }
@@ -44,7 +44,7 @@
 .se-preview-note { font-size: 12.5px; color: #4d6366; margin: 10px 0 0; }
 .se-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .se-chip { border: 1px solid #cbd9da; background: #fff; color: #23474a; border-radius: 16px; padding: 5px 14px; font-size: 13px; font-weight: 600; }
-.se-chip:hover { border-color: #45a5ad; background: #eef6f6; }
+.se-chip:hover { border-color: var(--zt-mid); background: var(--zt-tint-2); }
 .se-chip.on { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
 .se-or { font-size: 12.5px; color: #5f6f70; margin: 0 4px; }
 .se-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

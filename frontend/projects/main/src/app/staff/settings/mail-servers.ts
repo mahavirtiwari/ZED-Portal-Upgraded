@@ -296,13 +296,13 @@ interface ServerForm {
   styles: `
     .intro { color: #5f6f70; margin: 0 0 6px; }
     .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; list-style: none; padding: 0; margin: 0 0 14px; font-size: 13px; }
-    .chain li { background: #eef6f6; color: #23474a; border-radius: 14px; padding: 3px 12px; }
-    .chain li + li::before { content: '→'; color: #8a9899; margin: 0 8px 0 -2px; }
+    .chain li { background: var(--zt-tint-2); color: #23474a; border-radius: 14px; padding: 3px 12px; }
+    .chain li + li::before { content: '→'; color: #6f8487; margin: 0 8px 0 -2px; }
 
     /* Default: every module falls back on it. */
     .default-panel { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: 14px 16px; margin-bottom: 16px;
       border: 1px solid #b9d8da; border-radius: 12px; background: #f6fbfb; }
-    .dp-icon { width: 44px; height: 44px; border-radius: 12px; background: #45a5ad; color: #fff; display: grid; place-items: center; font-size: 20px; }
+    .dp-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--zt-mid); color: #fff; display: grid; place-items: center; font-size: 20px; }
     .dp-title { font-weight: 700; color: #23474a; font-size: 15px; }
     .dp-server { margin-top: 8px; }
     .dp-server .hp { font-size: 15px; font-weight: 600; color: #232527; }

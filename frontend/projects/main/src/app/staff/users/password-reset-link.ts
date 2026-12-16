@@ -128,7 +128,7 @@ const API = '/api/staff/password-reset/';
     .prl-alert { margin: 16px 0 0; }
     .prl-who { display: flex; align-items: flex-start; gap: 14px; margin-top: 18px; padding: 18px 20px; border: 1px solid #cfe3e5; border-radius: 12px; background: #f6fbfb; }
     .prl-who.is-blocked { border-color: #f1d9a6; background: #fffaf0; }
-    .prl-av { flex: none; width: 44px; height: 44px; margin-top: 4px; border-radius: 50%; display: grid; place-items: center; background: #e6f2f3; color: #24666b; font-size: 13px; font-weight: 800; }
+    .prl-av { flex: none; width: 44px; height: 44px; margin-top: 4px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-size: 13px; font-weight: 800; }
     .prl-who-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-weight: 500; color: #17373b; overflow-wrap: anywhere; }
     .prl-who-text strong { font-size: 15px; font-weight: 700; color: #17373b; }
     .prl-who-text small { font-size: 12.5px; color: #6f8487; }
@@ -144,11 +144,11 @@ const API = '/api/staff/password-reset/';
     .prl-side { display: flex; flex-direction: column; gap: 20px; }
     .prl-side .zed-card { margin: 0; padding: 0; overflow: hidden; }
     .prl-title { margin: 0; padding: 13px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; display: flex; align-items: center; gap: 12px; }
-    .prl-tile { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e6f2f3; color: #24666b; }
+    .prl-tile { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); }
     .prl-tile svg { width: 16px; height: 16px; }
-    .prl-count { margin-left: auto; min-width: 26px; padding: 2px 9px; border-radius: 10px; background: #e6f2f3; color: #24666b; font-size: 11px; text-align: center; }
+    .prl-count { margin-left: auto; min-width: 26px; padding: 2px 9px; border-radius: 10px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11px; text-align: center; }
     .prl-points { margin: 0; padding: 18px 24px 18px 42px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; font-weight: 500; color: #17373b; }
-    .prl-points li::marker { color: #24666b; }
+    .prl-points li::marker { color: var(--zt-dark); }
     .prl-points li.is-amber::marker { color: #d98a12; }
     .prl-card-body { padding: 14px 24px 16px; }
     .prl-sent-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }

@@ -125,10 +125,10 @@ type TourState = 'met' | 'short' | 'none';
 
   `,
   styles: `
-    .mst-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #23656b; border-radius: 8px; overflow: hidden; }
-    .mst-seg button { border: 0; background: #fff; color: #23656b; font-size: 12px; font-weight: 600; padding: 5px 12px; }
-    .mst-seg button + button { border-left: 1px solid #23656b; }
-    .mst-seg button.on { background: #23656b; color: #fff; }
+    .mst-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--zt-dark); border-radius: 8px; overflow: hidden; }
+    .mst-seg button { border: 0; background: #fff; color: var(--zt-dark); font-size: 12px; font-weight: 600; padding: 5px 12px; }
+    .mst-seg button + button { border-left: 1px solid var(--zt-dark); }
+    .mst-seg button.on { background: var(--zt-dark); color: #fff; }
     .met { background: #dff3e4; color: #1e6b34; }
     .short { background: #fdf0d5; color: #8a5a00; }
     .none { background: #fde4e1; color: #a3271b; }
@@ -137,7 +137,7 @@ type TourState = 'met' | 'short' | 'none';
     .mst-seg { border-color: #fff; }
     .mst-seg button + button { border-left-color: #fff; }
     .mst-seg button { background: transparent; color: #fff; }
-    .mst-seg button.on { background: #fff; color: #1f5c61; }
+    .mst-seg button.on { background: #fff; color: var(--zt-dark); }
     .mst-missing { display: grid; place-items: center; font-size: 11px; color: #5c7072; text-align: center; }
     .st-si.mst-si { grid-template-columns: 26px minmax(0, 1fr) auto; }
     .mst-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: #d99a00; }

@@ -352,7 +352,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
   `,
   styles: `
     .help-block { color: #a94442; font-size: 13px; }
-    .muted { color: #8a9899; font-size: 13px; }
+    .muted { color: #6f8487; font-size: 13px; }
     .back-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
     .crumbs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: #5f6f70; }
     .crumbs [aria-current] { color: var(--zt-dark, #1f5c61); font-weight: 700; }
@@ -372,9 +372,9 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
       border: 1px solid #e3ecec; border-radius: 10px; padding: 9px 11px; cursor: pointer; transition: background-color .12s, border-color .12s;
     }
     .rq-item:hover { background: #f5fafa; border-color: #b9dfe2; }
-    .rq-item.on { background: #e4f3f4; border-color: #45a5ad; }
-    .rq-item.editing { border-style: dashed; border-color: #45a5ad; }
-    .rq-code { font-weight: 700; color: #fff; background: #45a5ad; border-radius: 12px; padding: 1px 9px; font-size: 12px; }
+    .rq-item.on { background: #e4f3f4; border-color: var(--zt-mid); }
+    .rq-item.editing { border-style: dashed; border-color: var(--zt-mid); }
+    .rq-code { font-weight: 700; color: #fff; background: var(--zt-mid); border-radius: 12px; padding: 1px 9px; font-size: 12px; }
     .rq-name { font-size: 13.5px; color: #23474a; line-height: 1.35; overflow-wrap: break-word; max-width: 100%; }
     .rq-missing { font-size: 11.5px; color: #8a5a00; }
     .rq-ok { font-size: 11.5px; color: #1e7a3c; font-weight: 600; }
@@ -392,7 +392,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
     .det-head h4 { margin: 0; font-size: 18px; font-weight: 700; color: #23474a; display: flex; align-items: flex-start; gap: 8px; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; line-height: 1.35; }
     .det-head h4 .req-code { flex: none; margin-top: 1px; }
     .det-actions { display: flex; flex: none; gap: 8px; }
-    .req-code { font-weight: 700; color: #fff; background: #45a5ad; border-radius: 14px; padding: 2px 12px; font-size: 14px; }
+    .req-code { font-weight: 700; color: #fff; background: var(--zt-mid); border-radius: 14px; padding: 2px 12px; font-size: 14px; }
     .req-meta { color: #5f6f70; font-size: 13px; margin: 0 0 10px; }
     .video-row { margin-bottom: 12px; }
     .video-link {
@@ -432,8 +432,8 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
     .video-field { margin-top: 12px; }
     .count { font-weight: 600; color: #5f6f70; font-size: 11.5px; white-space: nowrap; }
     .cp { border: 1px solid #dfe9ea; border-radius: 12px; margin-top: 14px; overflow: hidden; }
-    .cp-head { display: flex; gap: 10px; align-items: flex-start; background: #eef6f6; padding: 10px 12px; }
-    .no { flex: none; width: 24px; height: 24px; border-radius: 12px; background: #45a5ad; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+    .cp-head { display: flex; gap: 10px; align-items: flex-start; background: var(--zt-tint-2); padding: 10px 12px; }
+    .no { flex: none; width: 24px; height: 24px; border-radius: 12px; background: var(--zt-mid); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px; }
     .cp-head .no { margin-top: 6px; }
     .cp-text { flex: 1 1 auto; min-width: 0; }
     .cp-text textarea { min-height: 38px; resize: vertical; }
@@ -451,11 +451,11 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
     .item .form-control { flex: 1 1 auto; min-width: 0; }
     .tick { font-size: 12px; color: #5f6f70; display: flex; gap: 4px; align-items: center; white-space: nowrap; margin: 0; font-weight: 600; }
     .tick .form-check-input { margin: 0; }
-    .x { color: #8a9899; font-weight: 700; text-decoration: none; padding: 0 4px; }
+    .x { color: #6f8487; font-weight: 700; text-decoration: none; padding: 0 4px; }
     .sample { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: #5f6f70; padding-left: 2px; }
-    .file { background: #eef6f6; color: var(--zt-mid2, #2f7c83); border-radius: 6px; padding: 2px 8px; font-weight: 700; overflow-wrap: break-word; max-width: 100%; }
-    .up { border: 1px dashed #45a5ad; color: var(--zt-mid2, #2f7c83); border-radius: 6px; padding: 2px 8px; font-weight: 700; cursor: pointer; margin: 0; }
-    .hint { color: #8a9899; font-size: 12px; }
+    .file { background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); border-radius: 6px; padding: 2px 8px; font-weight: 700; overflow-wrap: break-word; max-width: 100%; }
+    .up { border: 1px dashed var(--zt-mid); color: var(--zt-mid2, #2f7c83); border-radius: 6px; padding: 2px 8px; font-weight: 700; cursor: pointer; margin: 0; }
+    .hint { color: #6f8487; font-size: 12px; }
     /* The add buttons: the standard skin (2026-11-19 admin audit: no green / red add buttons). */
     .bullets { margin: 6px 0 0; padding-left: 18px; color: #3b4b4c; list-style: disc; font-size: 13px; }
     .general .side { background: #fcfefe; }

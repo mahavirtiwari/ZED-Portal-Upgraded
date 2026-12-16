@@ -11,7 +11,7 @@
   display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 24px; border-bottom: 1px solid #dde7e8;
   h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
 }
-.reg-ico, .reg-n { flex: none; display: grid; place-items: center; background: #e6f2f3; color: var(--zt-dark, #24666b); font-weight: 800; }
+.reg-ico, .reg-n { flex: none; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark, #24666b); font-weight: 800; }
 .reg-ico { width: 30px; height: 30px; border-radius: 8px; font-size: 13px; }
 .reg-n { width: 24px; height: 24px; border-radius: 50%; font-size: 11.5px; }
 .reg-cb { padding: 22px 24px; }
@@ -43,7 +43,7 @@
   a { color: var(--zt-dark, #24666b); font-weight: 700; }
   p { margin: 0; }
 }
-.reg-note-teal { background: #e6f2f3; border-color: #d3e6e7; }
+.reg-note-teal { background: var(--zt-tint); border-color: #d3e6e7; }
 .reg-rail > .reg-note { margin-top: 10px; }
 
 // The tracker card: 30px dots joined by a line; done = green tick, current = teal ring with a halo.
@@ -74,7 +74,7 @@
     &:last-child { border-bottom: 0; }
     &::before {
       content: counter(reg-w); position: absolute; left: 0; top: 12px; width: 24px; height: 24px; border-radius: 50%;
-      background: #e6f2f3; color: var(--zt-dark, #24666b); font-size: 11.5px; font-weight: 800; display: grid; place-items: center;
+      background: var(--zt-tint); color: var(--zt-dark, #24666b); font-size: 11.5px; font-weight: 800; display: grid; place-items: center;
     }
     strong { font-size: 14px; }
   }

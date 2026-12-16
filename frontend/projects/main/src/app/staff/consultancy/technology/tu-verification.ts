@@ -139,9 +139,9 @@ interface DecisionForm {
     /* Collapsible sections: a tinted bar with + / - (the old page's black panel); the body follows it. */
     .section-toggle {
       display: flex; width: 100%; justify-content: space-between; align-items: center; margin-top: 12px; padding: 10px 14px;
-      background: #eef6f6; border: 1px solid #dfe9ea; border-radius: 10px; color: #23474a; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
+      background: var(--zt-tint-2); border: 1px solid #dfe9ea; border-radius: 10px; color: #23474a; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
     }
-    .section-toggle:hover { border-color: #45a5ad; }
+    .section-toggle:hover { border-color: var(--zt-mid); }
     .section-toggle::after { content: '+'; font-size: 20px; line-height: 1; color: var(--zt-mid2, #2f7c83); }
     .section-toggle.open { border-radius: 10px 10px 0 0; }
     .section-toggle.open::after { content: '−'; }

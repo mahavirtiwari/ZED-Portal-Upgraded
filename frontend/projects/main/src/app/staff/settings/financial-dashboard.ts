@@ -141,7 +141,7 @@ interface Row { key: string; kind: string; defaultLabel: string; label: string; 
     .fs-table td, .fs-table th { vertical-align: middle; overflow-wrap: anywhere; }
     .fs-table tr.off td { color: #6f8487; }
     .fs-order { white-space: nowrap; }
-    .fs-move { border: 1px solid #b9cdcf; background: #fff; border-radius: 6px; width: 28px; height: 28px; margin-right: 4px; font-size: 11px; color: #24666b; }
+    .fs-move { border: 1px solid #b9cdcf; background: #fff; border-radius: 6px; width: 28px; height: 28px; margin-right: 4px; font-size: 11px; color: var(--zt-dark); }
     .fs-move:disabled { color: #b9c6c7; }
     .fs-label { min-width: 350px; }
     .fs-label input { width: 100%; }

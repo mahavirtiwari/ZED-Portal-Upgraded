@@ -117,7 +117,7 @@ import { TextPipe } from '../../content/page-text';
       font-size: 12.5px; font-weight: 800; }
     .topnav .dropdown-menu { border-radius: 8px; border: 1px solid #dfe9ea; box-shadow: 0 8px 24px rgb(16 61 64 / 14%); padding: 6px; }
     .topnav .dropdown-item { border-radius: 6px; font-size: 14px; font-weight: 600; padding: 7px 12px; }
-    .topnav .dropdown-item:hover { background: #eef6f6; color: var(--zt-ink, #173f44); }
+    .topnav .dropdown-item:hover { background: var(--zt-tint-2); color: var(--zt-ink, #173f44); }
     .topnav-portal { color: #fff; font-weight: 700; font-size: 14px; padding: 12px 0; }
     .topnav .navbar-toggler { border-color: rgb(255 255 255 / 40%); margin: 6px 0; }
     .topnav .navbar-toggler-icon { filter: invert(1); }

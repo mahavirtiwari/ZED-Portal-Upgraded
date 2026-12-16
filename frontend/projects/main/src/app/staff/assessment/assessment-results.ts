@@ -405,10 +405,10 @@ const EXPORT_LIMIT = 10_000;
     .rs-filters .filter.rs-range { flex: 2 1 330px; }
     .rs-dates { display: flex; align-items: center; gap: 6px; }
     .rs-dates input { flex: 1 1 130px; min-width: 0; }
-    .rs-clear { flex: none; padding: 0 4px; font-weight: 700; color: #24666b; text-transform: none; }
+    .rs-clear { flex: none; padding: 0 4px; font-weight: 700; color: var(--zt-dark); text-transform: none; }
     .rs-q .btn { flex: none; min-width: 110px; }
     .rs-hb { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-    .rs-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
+    .rs-id { display: block; font-size: 11.5px; font-weight: 700; color: var(--zt-dark); }
     .rs-name b { font-size: 13.5px; font-weight: 700; color: #17373b; }
     .rs-role { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
     .unit-cell { min-width: 200px; }

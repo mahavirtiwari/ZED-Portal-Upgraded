@@ -1,20 +1,20 @@
 /* Desktop assessment details: summary card, light section bars and tables, parameters layout (list + requirement cards). */
 .muted { color: #6f8487; }
-.table > thead > tr > th { --bs-table-bg: #f3f8f8; --bs-table-color: #1b4f53; background-color: #f3f8f8 !important; color: #1b4f53 !important; border-color: #dde7e8 !important; }
+.table > thead > tr > th { --bs-table-bg: #f3f8f8; --bs-table-color: var(--zt-deep); background-color: #f3f8f8 !important; color: var(--zt-deep) !important; border-color: #dde7e8 !important; }
 .table > :not(caption) > * > * { padding: 9px 11px; }
 .panel.panel-black { background: #e8f2f3; color: #1b3b3e; border: 1px solid #cfe3e4; border-radius: 6px; box-shadow: none; overflow: visible; }
 .panel-black .panel-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #1b3b3e; }
 .info-i { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #2f8a92; color: #fff; font: italic 700 12px/1 Georgia, serif; cursor: help; }
 .z-tooltip:focus-within .tooltiptext { visibility: visible; }
 .z-tooltip .tooltiptext { font-weight: 400; z-index: 30; }
-.nc-tag { font-weight: 700; color: #23656b; margin-right: 6px; }
+.nc-tag { font-weight: 700; color: var(--zt-dark); margin-right: 6px; }
 
 /* 2026-11-18 (the user: staff pages 'not aligned with SVG files', the new staff-14 series 14a-14d). */
 .uv-hb { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
-.uv-link { font-size: 13px; font-weight: 700; color: #24666b; background: none; border: 0; padding: 0; text-decoration: none; }
+.uv-link { font-size: 13px; font-weight: 700; color: var(--zt-dark); background: none; border: 0; padding: 0; text-decoration: none; }
 /* Overview: the NC tracker (2026-12-02: the four link cards are gone, their counts are on the tabs). */
 .ov-track { width: 100%; font-size: 13.5px; }
-.ov-track th { padding: 10px 14px; background: #f3f8f8; font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: #1b4f53; border-bottom: 1px solid #dde7e8; }
+.ov-track th { padding: 10px 14px; background: #f3f8f8; font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--zt-deep); border-bottom: 1px solid #dde7e8; }
 .ov-track th small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #6f8487; }
 .ov-track td { padding: 10px 14px; border-bottom: 1px solid #edf2f2; }
 .ov-track td b, .bi-raw b { display: block; font-weight: 700; color: #17373b; }

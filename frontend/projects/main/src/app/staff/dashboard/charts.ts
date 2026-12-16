@@ -196,7 +196,7 @@ export class StackedBar {
     .rk { height: 100%; border-radius: 14px; border: 1px solid #dde7e8; background: #fff; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); }
     .rk-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 24px; border-bottom: 1px solid #dde7e8; }
     .rk-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: #17373b; }
-    .rk-more { border: 0; background: none; padding: 0; color: #24666b; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .rk-more { border: 0; background: none; padding: 0; color: var(--zt-dark); font-size: 13px; font-weight: 700; white-space: nowrap; }
     .rk-more:hover { text-decoration: underline; }
     .rk-list { list-style: none; margin: 0; padding: 4px 24px 16px; }
     .rk-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; padding: 10px 0 0; line-height: 16px; }
@@ -204,7 +204,7 @@ export class StackedBar {
     .rk-label { font-size: 13px; font-weight: 600; color: #17373b; white-space: normal; overflow-wrap: break-word; }
     .rk-value { padding-left: 8px; font-size: 13px; font-weight: 700; color: #17373b; font-variant-numeric: tabular-nums; }
     .rk-track { grid-column: 2 / 4; display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: #e9efef; }
-    .rk-bar { display: block; height: 100%; border-radius: 3px; background: #3ba3ad; min-width: 2px; }
+    .rk-bar { display: block; height: 100%; border-radius: 3px; background: var(--zt-mid); min-width: 2px; }
     .rk-empty { display: block !important; text-align: center; color: #6b7f80; padding: 18px; }`,
 })
 export class RankList {

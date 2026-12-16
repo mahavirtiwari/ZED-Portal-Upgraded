@@ -179,11 +179,11 @@ let nextId = 0;
       border: 1.2px solid #b9cdcf; border-radius: 9px; background: #fff; color: #17373b; font-size: 12.5px; font-weight: 600; line-height: 1.25;
       text-align: center; text-transform: none; cursor: pointer; overflow-wrap: anywhere; }
     .bd-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-    .bd-opt:hover { border-color: #24666b; }
-    .bd-opt:focus-within { outline: 2px solid #24666b; outline-offset: 2px; }
+    .bd-opt:hover { border-color: var(--zt-dark); }
+    .bd-opt:focus-within { outline: 2px solid var(--zt-dark); outline-offset: 2px; }
     /* The text colour on the span: the modals' global label colour (.zed-legacy .modal-popup label) outranks .bd-opt. */
     .bd-opt span { color: #17373b; }
-    .bd-opt.is-on { border-color: #24666b; background: #24666b; }
+    .bd-opt.is-on { border-color: var(--zt-dark); background: var(--zt-dark); }
     .bd-opt.is-on span { color: #fff; }
     .bd-opt.is-life.is-on { border-color: #b23a30; background: #b23a30; }
     .bd-date-label { display: block; margin: 12px 0 6px; font-size: 12.5px; font-weight: 600; color: #17373b; text-transform: none; }

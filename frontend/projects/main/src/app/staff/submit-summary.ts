@@ -150,7 +150,7 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
     .ss-outcome[data-outcome='NC'] .ss-outcome-ic, .ss-outcome[data-outcome='Rejected'] .ss-outcome-ic { background: #f6d4d0; color: #8a1f15; }
     .ss-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: #5f5130; }
     .ss-step { background: #fff; border: 1px solid #ecd9ad; border-radius: 10px; padding: 1px 9px; }
-    .ss-step.now { background: #1f5c61; border-color: #1f5c61; color: #fff; font-weight: 600; }
+    .ss-step.now { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; font-weight: 600; }
     .ss-outcome-head { font-weight: 600; color: #5d4300; }
     .ss-outcome[data-outcome='NC'] .ss-outcome-head, .ss-outcome[data-outcome='Rejected'] .ss-outcome-head { color: #8a1f15; }
     .ss-outcome-text { margin-top: .2rem; overflow-wrap: anywhere; }

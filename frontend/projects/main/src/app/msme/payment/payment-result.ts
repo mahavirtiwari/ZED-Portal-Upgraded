@@ -154,7 +154,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
       .st-step.st-done + .st-step::before { background: #2f9e58; }
       .st-dot { box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #cfdadb; color: #6f8487; }
       .st-done .st-dot { background: #2f9e58; border-color: #2f9e58; }
-      .st-now .st-dot { border: 3px solid #24666b; color: #24666b; font-weight: 800; box-shadow: 0 0 0 6px #e6f2f3; }
+      .st-now .st-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); font-weight: 800; box-shadow: 0 0 0 6px var(--zt-tint); }
       .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: #17373b; }
       .st-step:not(.st-done):not(.st-now) .st-label { color: #6f8487; }
       .st-note { margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #6f8487; }
@@ -175,20 +175,20 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
     .pr-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .pr-solid, .pr-line { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 22px; font-size: 13.5px; font-weight: 700;
       border-radius: 9px; text-transform: none; }
-    .pr-solid { min-width: 200px; background: #24666b; border: 1.5px solid #24666b; color: #fff; }
-    .pr-solid:hover { background: #1b4f53; border-color: #1b4f53; color: #fff; }
-    .pr-line { min-width: 220px; border: 1.5px solid #24666b; color: #24666b; background: #fff; }
-    .pr-line:hover:not(:disabled) { background: #e6f2f3; color: #24666b; }
-    .pr-line:disabled { border-color: #c9d6d7; color: #8a9899; }
-    .pr-mail { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 13px; font-weight: 700; color: #24666b; text-decoration: none; text-transform: none; }
+    .pr-solid { min-width: 200px; background: var(--zt-dark); border: 1.5px solid var(--zt-dark); color: #fff; }
+    .pr-solid:hover { background: var(--zt-deep); border-color: var(--zt-deep); color: #fff; }
+    .pr-line { min-width: 220px; border: 1.5px solid var(--zt-dark); color: var(--zt-dark); background: #fff; }
+    .pr-line:hover:not(:disabled) { background: var(--zt-tint); color: var(--zt-dark); }
+    .pr-line:disabled { border-color: #c9d6d7; color: #6f8487; }
+    .pr-mail { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 13px; font-weight: 700; color: var(--zt-dark); text-decoration: none; text-transform: none; }
     .pr-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 500; color: #6f8487; }
     .pr-sent { color: #2f9e58; font-weight: 600; }
     .pr-err { color: #c0392b; }
     .pr-h { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: -24px -24px 14px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; }
     .pr-h h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
     .pr-rh { padding: 12px 24px; margin-bottom: 18px; }
-    .pr-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e6f2f3; }
-    .pr-ico svg { width: 16px; height: 16px; fill: none; stroke: #24666b; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pr-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
+    .pr-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     /* The steps: 24px numbered circles on a grey line, the current one in a pale teal box (80px a step). */
     .pr-next { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: s; }
     .pr-next li { counter-increment: s; position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
@@ -196,13 +196,13 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
     .pr-next li::before { content: counter(s); box-sizing: border-box; position: absolute; left: -38px; top: 16px; z-index: 1; width: 24px; height: 24px; border-radius: 50%;
       display: grid; place-items: center; border: 2px solid #c3d0d2; font-size: 11.5px; font-weight: 800; color: #6f8487; background: #fff; }
     .pr-next li:not(:last-child)::after { content: ''; position: absolute; left: -27px; top: 40px; bottom: -20px; width: 2px; background: #dde7e8; }
-    .pr-next li.now { background: #e6f2f3; }
-    .pr-next li.now::before { border: 3px solid #24666b; color: #24666b; }
+    .pr-next li.now { background: var(--zt-tint); }
+    .pr-next li.now::before { border: 3px solid var(--zt-dark); color: var(--zt-dark); }
     .pr-next b { font-size: 15px; font-weight: 700; color: #17373b; }
     .pr-next p { margin: 4px 0 0; font-size: 12.5px; font-weight: 500; line-height: 18px; color: #3d5559; }
     .pr-next i { display: inline-block; margin-left: 10px; padding: 0 10px; border-radius: 11px; font-style: normal; font-size: 11px; font-weight: 700; line-height: 22px;
       letter-spacing: .04em; background: #e5f5ea; color: #2f9e58; vertical-align: 1px; }
-    .pr-next i.you { background: #e6f2f3; color: #24666b; }
+    .pr-next i.you { background: var(--zt-tint); color: var(--zt-dark); }
     .pr-next li.now i.you { background: #fff; }
     .pr-apps { display: flex; align-items: center; gap: 8px; }
     .pr-dark { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 16px; background: #16292b; color: #fff; font-size: 12.5px; font-weight: 700;

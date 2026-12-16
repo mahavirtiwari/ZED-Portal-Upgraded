@@ -105,7 +105,7 @@ const weakPassword = () => t('common.changePassword.weakError', 'Password must b
     .submit-btn { min-height: 40px; font-weight: 700; }
     .cp-strength { height: 5px; border-radius: 3px; background: #e3e6e8; overflow: hidden; margin: 4px 0 8px; }
     .cp-strength span { display: block; height: 100%; background: #f0ad4e; transition: width 0.2s; }
-    .cp-strength span.ok { background: #45a5ad; }
+    .cp-strength span.ok { background: var(--zt-mid); }
     .cp-rules { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; color: #8d8f90; }
     .cp-rules li.met { color: #2d6f75; font-weight: 600; }
     /* The eye icon inside the field on its right, with a 32px tap area. */

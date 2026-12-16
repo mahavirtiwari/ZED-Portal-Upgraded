@@ -182,7 +182,7 @@ form.submitted .ng-invalid {
     top: 0px;
     width: 100%;
     height: 100%;
-    background: linear-gradient(208.98deg, #B3E079 -9.55%, #45A5AD 89.69%);
+    background: linear-gradient(208.98deg, #B3E079 -9.55%, var(--zt-mid) 89.69%);
     z-index: 30001;
     opacity: .9;
     filter: alpha(opacity=70);
@@ -456,7 +456,7 @@ a {
 }
 table.table thead ,
 table.table thead tr th{
-    background: #45a5ad;
+    background: var(--zt-mid);
     color: #fff;
 }
 .panel.with-nav-tabs {
@@ -1509,7 +1509,7 @@ p {
             flex: 0 0 auto;
         }
 .panel-incen-block .panel-body p .clr-spot {
-            color: #27AAE1;
+            color: #1673A3;
         }
 .panel-incen-block .panel-body p .strike {
                 text-decoration:line-through
@@ -1866,7 +1866,7 @@ p {
         height: 64px;
     }
 .payment-reward-block {
-    border: 1px dashed #45A5AD;
+    border: 1px dashed var(--zt-mid);
     height: auto;
 }
 .payment-reward-block h4 {
@@ -1971,7 +1971,7 @@ table.table.table-zed thead tr th{
         margin: 0
     }
 .label-top {
-    background: #45A5AD;
+    background: var(--zt-mid);
     display: inline-block;
     color: #fff;
     padding: 2px 6px;
@@ -1991,7 +1991,7 @@ table.table.table-zed thead tr th{
     color: #232527;
 }
 .pdf-section table.table.table-zed thead {
-    background: #45A5AD;
+    background: var(--zt-mid);
     color: #ffffff;
 }
 .pdf-section .table-bordered > thead > tr > th, .pdf-section .table-bordered > thead > tr > td {
@@ -2005,7 +2005,7 @@ table.table.table-zed thead tr th{
     letter-spacing: 2px;
 }
 .pdf-section .v-table tr td:first-child {
-    background: #45a5ad;
+    background: var(--zt-mid);
     color: #fff;
 }
 .pdf-section .table-zed tr:first-child td {
@@ -2050,7 +2050,7 @@ table.table.table-zed thead tr th{
     background-color: #B3E079!important;
 }
 .milestone-3 {
-    background-color: #45A5AD!important;
+    background-color: var(--zt-mid)!important;
 }
 [data-title]:hover:after {
     opacity: 1;
@@ -2140,7 +2140,7 @@ table.table.table-zed thead tr th{
     border-color: transparent !important;
 }
 .dash-text-clr {
-    color: #45A5AD !important;
+    color: var(--zt-mid) !important;
 }
 .dash-text-success { 
     color: #79C689 !important;
@@ -2244,7 +2244,7 @@ table.table.table-zed thead tr th{
     }
 .badge.bg-primary{
 	    background-color: #ffffff !important;
-    color: #45a5ad;
+    color: var(--zt-mid);
 }
 .card-info .card-header{
 background-color:#d9edf7;	
@@ -3280,7 +3280,7 @@ footer:not(main footer, aside footer, dialog footer, .modal footer, [role='dialo
                 left: 12px;
             }
 .zed-navbar .nav-bar-sec { 
-    background: linear-gradient(137deg, #B3E079 5%, #45A5AD 86%);
+    background: linear-gradient(137deg, #B3E079 5%, var(--zt-mid) 86%);
     min-height: 80px;
     border-radius: 16px;
     box-shadow: 0px 10px 24px 0px #00000033;
@@ -3336,7 +3336,7 @@ footer:not(main footer, aside footer, dialog footer, .modal footer, [role='dialo
     box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
   }
 .zed-navbar .dropdown-menu::-webkit-scrollbar-thumb {
-    background-color: #45a5ad;
+    background-color: var(--zt-mid);
     outline: 1px solid slategrey;
   }
 .zed-navbar .dropdown-menu > li:first-child > a:hover, .zed-navbar .dropdown-menu > li:first-child > a:focus {
@@ -4678,7 +4678,7 @@ hr {
         
     }
 .zed-tabs .nav.nav-tabs {
-            background-color: #45A5AD;
+            background-color: var(--zt-mid);
             border: 1px solid transparent;
             border-top-left-radius: 8px;
             border-top-right-radius: 8px;
@@ -5124,8 +5124,8 @@ input[type="radio"], input[type="checkbox"] {
     }
 .btn-primary, .btn-primary:hover {
     color: #ffffff;
-    background-color: #45A5AD;
-    border-color: #45A5AD;
+    background-color: var(--zt-mid);
+    border-color: var(--zt-mid);
     white-space: normal;
     
 }
@@ -5231,7 +5231,7 @@ body {
     }
 .option-input.yes:checked {
         background: transparent;
-        border: 1px solid #45A5AD;
+        border: 1px solid var(--zt-mid);
     }
 .option-input1 {
     -webkit-appearance: none;
@@ -5261,7 +5261,7 @@ body {
     }
 .option-input1.yes:checked {
         background: transparent;
-        border: 1px solid #45A5AD;
+        border: 1px solid var(--zt-mid);
     }
 .option-input1.no:checked {
         background: #ff0000;
@@ -5426,7 +5426,7 @@ input.input-100, select.input-100, textarea.input-100 {
     }
 .certDetail-block.unitDetail-sec1 .registered {
         top: 27%;
-        background: #45A5AD;
+        background: var(--zt-mid);
         left: 19%;
         height: 180px;
         width: 180px;

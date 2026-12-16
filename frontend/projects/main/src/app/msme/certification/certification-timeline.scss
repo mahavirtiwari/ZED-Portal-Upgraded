@@ -3,22 +3,22 @@
 .tl-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 2px 8px rgba(16, 61, 64, .05); }
 .tl-head { display: flex; align-items: center; gap: 12px; padding: 13px 28px 12px 20px; border-bottom: 1px solid #dde7e8; }
 .tl-head h3 { flex: 1; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
-.tl-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e6f2f3; }
-.tl-ico svg { width: 16px; height: 16px; fill: none; stroke: #24666b; stroke-width: 2; stroke-linecap: round; }
-.tl-order { font-size: 13px; font-weight: 700; color: #24666b; }
+.tl-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
+.tl-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round; }
+.tl-order { font-size: 13px; font-weight: 700; color: var(--zt-dark); }
 .tl { list-style: none; margin: 0; padding: 28px 24px 4px; }
 .tl-item { position: relative; display: grid; grid-template-columns: 118px 36px minmax(0, 1fr); padding-bottom: 28px; }
 // The line joining the dots.
 .tl-item:not(:last-child)::before { content: ''; position: absolute; left: 125px; top: 10px; bottom: -10px; width: 2px; background: #dde7e8; }
 .tl-date { font-size: 12.5px; font-weight: 500; line-height: 20px; color: #6f8487; }
 .tl-dot { position: relative; width: 12px; height: 12px; margin-top: 2px; border: 2px solid #fff; border-radius: 50%; background: #2f9e58; box-sizing: content-box; }
-.tl-you .tl-dot { background: #3ba3ad; }
+.tl-you .tl-dot { background: var(--zt-mid); }
 .tl-nc .tl-dot { background: #d98a12; }
 .tl-body { min-width: 0; }
 .tl-title { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; line-height: 20px; color: #17373b; overflow-wrap: anywhere; }
 .tl-who { display: inline-block; padding: 0 12px; border-radius: 11px; font-size: 11px; font-weight: 700; line-height: 22px; letter-spacing: .04em;
   color: #2f9e58; background: #e5f5ea; }
-.tl-you .tl-who { color: #24666b; background: #e6f2f3; }
+.tl-you .tl-who { color: var(--zt-dark); background: var(--zt-tint); }
 .tl-note { margin-left: 8px; font-size: 12.5px; color: #6f8487; }
 // The NC block starts a little above its dot and to the left of the titles, as drawn.
 .tl-nc { padding-bottom: 38px; }
@@ -35,7 +35,7 @@
 .nc-ok { flex: none; width: 18px; height: 18px; }
 .nc-ok circle { fill: #2f9e58; }
 .nc-ok path { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.nc-view { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #24666b; text-decoration: none; }
+.nc-view { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--zt-dark); text-decoration: none; }
 .nc-view svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tl-empty { margin: 0; padding: 20px 24px; color: #6f8487; font-size: 14px; }
 

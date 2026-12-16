@@ -260,6 +260,9 @@ public sealed class IncentivesAdminTests : IDisposable
         Assert.False(IncentivesAdmins.Allows("POST", "/api/staff/sub-users", subUser: true, PortalSystem.Main));
         Assert.True(IncentivesAdmins.Allows("GET", "/api/staff/msme-profile/ZEDM1", subUser: true, PortalSystem.Main));
         Assert.False(IncentivesAdmins.Allows("GET", "/api/staff/dashboard", subUser: false, PortalSystem.Main));
+        // 2026-12-16: the menu's "My profile" (the login's own details), for it and its Operation Admins.
+        Assert.True(IncentivesAdmins.Allows("GET", "/api/staff/profile/me", subUser: false, PortalSystem.Main));
+        Assert.True(IncentivesAdmins.Allows("GET", "/api/staff/profile/me", subUser: true, PortalSystem.Main));
         Assert.False(IncentivesAdmins.Allows("GET", "/api/staff/history", subUser: false, PortalSystem.Main));
         // What it creates stays with the Master Admins' Expenditure (it has none).
         Assert.Contains("ScreenAccess, '') <> 'incentives'", ExpenditureParties.MastersSql);

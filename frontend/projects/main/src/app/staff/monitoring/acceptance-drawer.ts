@@ -113,7 +113,7 @@ export interface AcceptanceList { enabled: boolean; autoReallot: boolean; rows: 
   `,
   styles: `
     .aw-btn { display: inline-flex; align-items: center; gap: 8px; }
-    .aw-n { min-width: 22px; padding: 1px 7px; border-radius: 11px; background: #fff; color: #23656b; font-size: 12px; font-weight: 700; text-align: center; }
+    .aw-n { min-width: 22px; padding: 1px 7px; border-radius: 11px; background: #fff; color: var(--zt-dark); font-size: 12px; font-weight: 700; text-align: center; }
     .aw-n.is-bad { background: #fde8e8; color: #b42318; }
     .aw-wrap { margin-top: 12px; }
     .aw-table { margin-bottom: 0; font-size: 13px; }

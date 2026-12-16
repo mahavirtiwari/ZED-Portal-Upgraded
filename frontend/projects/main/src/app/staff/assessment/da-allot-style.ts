@@ -12,7 +12,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
   template: '',
   encapsulation: ViewEncapsulation.None,
   styles: `
-    .da-tiles .lc-item[data-tone] { --dc: #24666b; --dbg: #e6f2f3; min-height: 80px; padding-left: 80px; }
+    .da-tiles .lc-item[data-tone] { --dc: var(--zt-dark); --dbg: var(--zt-tint); min-height: 80px; padding-left: 80px; }
     .da-tiles .lc-item[data-tone='warn'] { --dc: #b7791f; --dbg: #fdf3e1; --di: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); }
     .da-tiles .lc-item[data-tone='good'] { --dc: #2a8a4d; --dbg: #e3f4e8; --di: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0M16 4l2 2 3-3'/%3E%3C/svg%3E"); }
     .da-tiles .lc-item[data-tone='bad'] { --dc: #b8392f; --dbg: #fbe7e5; --di: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M15 9l-6 6M9 9l6 6'/%3E%3C/svg%3E"); }
@@ -39,10 +39,10 @@ import { Component, ViewEncapsulation } from '@angular/core';
     .da-acts .da-act { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 6px 10px; font-size: 13px;
       font-weight: 700; white-space: nowrap; }
     .da-acts .da-main { grid-column: 1 / -1; }
-    .da-acts .btn.da-view:not(#zed-y) { background: #fff !important; border: 1px solid #b9d3d4 !important; color: #1f5c61 !important; }
-    .da-acts .btn.da-view:not(#zed-y):hover { background: #eef6f6 !important; border-color: #1f5c61 !important; }
-    .da-acts .rm-btn:not(#zed-y) { width: 38px; height: 38px; border: 1px solid #b9d3d4; border-radius: 9px; background: #fff; color: #1f5c61; }
-    .da-acts .rm-btn:not(#zed-y):hover, .da-acts .rm-btn[aria-expanded='true']:not(#zed-y) { border-color: #1f5c61; background: #eef6f6; color: #1f5c61; }
+    .da-acts .btn.da-view:not(#zed-y) { background: #fff !important; border: 1px solid #b9d3d4 !important; color: var(--zt-dark) !important; }
+    .da-acts .btn.da-view:not(#zed-y):hover { background: var(--zt-tint-2) !important; border-color: var(--zt-dark) !important; }
+    .da-acts .rm-btn:not(#zed-y) { width: 38px; height: 38px; border: 1px solid #b9d3d4; border-radius: 9px; background: #fff; color: var(--zt-dark); }
+    .da-acts .rm-btn:not(#zed-y):hover, .da-acts .rm-btn[aria-expanded='true']:not(#zed-y) { border-color: var(--zt-dark); background: var(--zt-tint-2); color: var(--zt-dark); }
   `,
 })
 export class DaAllotStyle {}

@@ -159,7 +159,7 @@ export function submittedValues(data: string | null): string[] {
     .timeline.is-empty { border-left: 0; margin-left: 0; padding-left: 0; }
     .eh-day { color: #7a7d80; font-weight: 600; margin: 14px 0 6px -20px; padding-left: 0; background: #fff; position: relative; left: -10px; }
     .eh-item { position: relative; border: 1px solid #e3e6e8; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; background: #fff; }
-    .eh-dot { position: absolute; left: -28px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: #45a5ad; border: 3px solid #fff; box-shadow: 0 0 0 1px #45a5ad; }
+    .eh-dot { position: absolute; left: -28px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: var(--zt-mid); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--zt-mid); }
     .eh-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
     .eh-title { font-weight: 700; color: #232527; }
     .eh-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -169,14 +169,14 @@ export function submittedValues(data: string | null): string[] {
     .values { max-width: 520px; word-break: break-word; background: #f7f8f9; border-radius: 6px; padding: 6px 10px; }
     .eh-round { margin: 0; padding: 14px 20px; border-bottom: 1px solid #edf2f2; }
     .eh-round .eh-chip { height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff; font-size: 13px; color: #17373b; }
-    .eh-round .eh-chip.active { background: #24666b; border-color: #24666b; color: #fff; font-weight: 700; }
+    .eh-round .eh-chip.active { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; font-weight: 700; }
     .eh-pill { display: inline-block; padding: 3px 16px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
-    .eh-pill[data-type='Profile'] { background: #e6f2f3; color: #24666b; }
+    .eh-pill[data-type='Profile'] { background: var(--zt-tint); color: var(--zt-dark); }
     .eh-pill[data-type='Certification'] { background: #e5f5ea; color: #2f9e58; }
     .eh-pill[data-type='Payments'] { background: #fdf2dc; color: #9a5f06; }
     .eh-sum { font-size: 13.5px; font-weight: 500; color: #17373b; min-width: 0; overflow-wrap: anywhere; }
     .eh-sum small { display: block; font-size: 12px; color: #6f8487; }
-    .eh-more { border: 0; background: none; padding: 0; font-size: 13px; font-weight: 700; color: #24666b; white-space: nowrap; }
+    .eh-more { border: 0; background: none; padding: 0; font-size: 13px; font-weight: 700; color: var(--zt-dark); white-space: nowrap; }
   `,
 })
 export class EditHistoryTable {

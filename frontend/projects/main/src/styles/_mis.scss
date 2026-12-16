@@ -4,7 +4,7 @@
 // component style budget; everything under .mis-ui (the MIS components' host class).
 
 .mis-ui {
-  --mx-ok: #24666b; --mx-dk: #1f5f62; --mx-ink: #17373b; --mx-mute: #5f7578; --mx-line: #dde7e8;
+  --mx-ok: var(--zt-dark); --mx-dk: #1f5f62; --mx-ink: #17373b; --mx-mute: #5f7578; --mx-line: #dde7e8;
   --mx-g: #2e7d4f; --mx-gbg: #e3f3e9; --mx-a: #9a5f0b; --mx-abg: #fcf1dc; --mx-r: #b3261e; --mx-rbg: #fbe6e4;
   display: block;
   color: var(--mx-ink);
@@ -13,7 +13,7 @@
   .btn.mx-sm { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 7px; font-size: 12px; font-weight: 700; text-transform: none; white-space: nowrap; }
   .btn.mx-xs { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 6px; font-size: 11.5px; font-weight: 700; text-transform: none; white-space: nowrap; line-height: 1; }
   .btn.mx-ghost { background: #fff; color: var(--mx-dk); border: 1px solid #9fbcbf; }
-  .btn.mx-ghost:hover { background: #eef6f6; color: var(--mx-dk); }
+  .btn.mx-ghost:hover { background: var(--zt-tint-2); color: var(--mx-dk); }
   .btn.mx-red { background: #9b2c2c; border-color: #9b2c2c; color: #fff; }
   .btn.mx-red:hover { background: #7f2222; border-color: #7f2222; color: #fff; }
   .mx-ico { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -109,7 +109,7 @@
   .mx-tag.head { background: #e3eff0; color: var(--mx-dk); }
   .mx-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
   .mx-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700; background: #e3eff0; color: var(--mx-dk); }
-  .mx-notset { color: #8a9a9c; font-style: italic; }
+  .mx-notset { color: #6f8487; font-style: italic; }
   .mx-warn { color: var(--mx-a); font-weight: 600; }
   .mx-late { color: var(--mx-r); font-weight: 700; }
   .sub, .mx-sub { display: block; font-size: 11.5px; font-weight: 400; color: var(--mx-mute); }
@@ -121,7 +121,7 @@
   .mx-table { margin: 0; width: 100%; font-size: 13px; }
   .mx-table td, .mx-table th { padding: 9px 10px; vertical-align: middle; overflow-wrap: anywhere; }
   .mx-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .mx-table tr.mx-grp > td { padding: 8px 10px; background: #eef6f6; }
+  .mx-table tr.mx-grp > td { padding: 8px 10px; background: var(--zt-tint-2); }
   .mx-grp .gn { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--mx-ok); }
   .mx-grp .gs { margin-left: 10px; font-size: 11.5px; font-weight: 600; color: var(--mx-mute); }
   .mx-grp .gr { float: right; }
@@ -170,7 +170,7 @@
   .mx-it:hover { background: #f6fafa; }
   .mx-it .n { flex: 1; min-width: 0; }
   .mx-it b { font-variant-numeric: tabular-nums; }
-  .mx-it.on { background: #eef6f6; font-weight: 700; box-shadow: inset 3px 0 0 var(--mx-ok); }
+  .mx-it.on { background: var(--zt-tint-2); font-weight: 700; box-shadow: inset 3px 0 0 var(--mx-ok); }
   .mx-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
   .mx-pc-f { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 16px; border-top: 1px solid var(--mx-line); font-size: 11.5px; color: var(--mx-mute); }
 
@@ -221,14 +221,14 @@
   .mx-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .mx-opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .mx-opt { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 9px 12px; border: 1px solid #c9d8d9; border-radius: 9px; font-size: 13px; cursor: pointer; }
-  .mx-opt:has(input:checked) { border-color: var(--mx-ok); background: #eef6f6; box-shadow: inset 0 0 0 1px var(--mx-ok); }
+  .mx-opt:has(input:checked) { border-color: var(--mx-ok); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--mx-ok); }
   .mx-opt input { margin-top: 3px; accent-color: var(--mx-ok); }
   .mx-opt b { display: block; }
   .mx-check { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 13px; color: var(--mx-ink); }
   .mx-check .form-check-input { margin: 0; }
   .mx-chks { display: flex; flex-wrap: wrap; gap: 8px; }
   .mx-chk { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 10px; border: 1px solid #c9d8d9; border-radius: 18px; font-size: 12.5px; cursor: pointer; }
-  .mx-chk:has(input:checked) { background: #eef6f6; border-color: var(--mx-ok); }
+  .mx-chk:has(input:checked) { background: var(--zt-tint-2); border-color: var(--mx-ok); }
   .mx-chk input { accent-color: var(--mx-ok); }
   .mx-chk .sub { display: inline; margin-left: 4px; }
   .mx-ragscale { display: flex; justify-content: space-between; margin-top: 3px; font-size: 11px; color: var(--mx-mute); }

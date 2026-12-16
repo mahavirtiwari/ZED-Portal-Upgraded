@@ -181,14 +181,14 @@ interface Editing {
     .sev-critical { background: #fdecec; color: #a32d2d; border-color: #f2c4c4; }
     .reasons-table { table-layout: fixed; width: 100%; min-width: 760px; margin-bottom: 0; }
     .reasons-table td { overflow-wrap: break-word; vertical-align: middle; }
-    .reasons-table tr.is-off td { color: #8a9899; }
+    .reasons-table tr.is-off td { color: #6f8487; }
     .reason-text { font-size: 14px; color: #232527; }
-    .is-off .reason-text { color: #8a9899; }
+    .is-off .reason-text { color: #6f8487; }
     .order-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px;
-      background: #eef6f6; color: #23474a; font-weight: 700; font-size: 13px; }
+      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 13px; }
     .sync-note { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: flex-start; color: #5f6f70; font-size: 13px; margin: 10px 0 0; }
     .standard-note { font-weight: 600; color: #23474a; }
-    .info-dot { flex: 0 0 18px; height: 18px; border-radius: 9px; background: #45a5ad; color: #fff; font-size: 12px; font-weight: 700;
+    .info-dot { flex: 0 0 18px; height: 18px; border-radius: 9px; background: var(--zt-mid); color: #fff; font-size: 12px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; font-style: italic; font-family: Georgia, serif; }
     /* 2026-11-19 (admin audit: "Edi/t" and "O/n" at 1536px): the action column is wide enough and its buttons never wrap. */
     .st-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: nowrap; white-space: nowrap; overflow-wrap: normal; }
@@ -196,9 +196,9 @@ interface Editing {
     .st-actions .st-move { width: 32px; padding-left: 0; padding-right: 0; font-weight: 700; }
     /* position: relative keeps the hidden input inside the table's scroll box (it widened the page on phones). */
     .st-switch { position: relative; display: inline-flex; align-items: center; gap: 5px; margin: 0 4px; font-size: 12.5px; font-weight: 600; color: #1e7a3c; cursor: pointer; text-transform: none; }
-    .st-switch.off { color: #8a9899; }
+    .st-switch.off { color: #6f8487; }
     .st-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .st-track { position: relative; width: 30px; height: 16px; border-radius: 9px; background: #45a5ad; flex: none; }
+    .st-track { position: relative; width: 30px; height: 16px; border-radius: 9px; background: var(--zt-mid); flex: none; }
     .st-track::after { content: ''; position: absolute; top: 2px; left: 16px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
     .st-switch.off .st-track { background: #c3cdce; }
     .st-switch.off .st-track::after { left: 2px; }

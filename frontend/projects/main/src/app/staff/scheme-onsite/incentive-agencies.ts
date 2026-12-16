@@ -114,7 +114,7 @@ export function agencyTypeLabel(type: IncentiveAgencyType): string {
       .oa-filters > .oa-q, .oa-filters > .oa-type { flex: 1 1 100%; max-width: none; width: auto; }
     }
     .oa-area { min-width: 170px; }
-    .oa-area-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #24666b; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+    .oa-area-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--zt-dark); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
     .oa-area-few { display: block; margin-top: 2px; font-size: 11.5px; color: #5f6f70; }
     .oa-act { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }

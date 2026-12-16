@@ -37,7 +37,7 @@
   height: 56px;
   margin: 0 auto 12px;
   border-radius: 50%;
-  background: #eef6f6;
+  background: var(--zt-tint-2);
   color: var(--zt-mid2, #2f7c83);
   display: flex;
   align-items: center;
@@ -73,7 +73,7 @@
     repeating-linear-gradient(90deg, transparent 0 2px, #fff 2px 46px, transparent 46px 50px) 0 2px / 300px 48px no-repeat,
     repeating-linear-gradient(90deg, var(--otp-line) 0 48px, transparent 48px 50px) 0 0 / 300px 52px no-repeat;
   &::placeholder { color: #b8c6c7; }
-  &:focus { outline: none; --otp-line: #45a5ad; }
+  &:focus { outline: none; --otp-line: var(--zt-mid); }
 }
 .reg-otp-timer { font-size: 13px; color: #5f6f70; margin: 12px 0 0; }
 .reg-otp-resend { display: inline-block; margin: 8px 0 0; padding: 0; color: var(--zt-mid2, #2f7c83); font-weight: 600; text-decoration: none; }

@@ -307,15 +307,15 @@ const ICONS: Record<HistoryKind, string> = {
     .hp-chip.on span { color: #dbe7e8; }
     .hp-list { list-style: none; margin: 0 0 0 15px; padding: 0 0 0 21px; border-left: 2px solid #dde7e8; }
     .hp-list li { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 0 0 22px; font-size: 12.5px; font-weight: 500; color: #3d5559; overflow-wrap: anywhere; }
-    .hp-list li::before { content: ''; position: absolute; left: -29px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: #3ba3ad; box-shadow: 0 0 0 2px #fff; }
+    .hp-list li::before { content: ''; position: absolute; left: -29px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--zt-mid); box-shadow: 0 0 0 2px #fff; }
     .hp-list li.is-good::before { background: #2f9e58; }
     .hp-list li.is-bad::before { background: #c8473c; }
     .hp-list li[data-kind='edited']::before { background: #3b6fd8; }
     .hp-list li[data-kind='passwordLink']::before { background: #7a5ad6; }
-    .hp-list li[data-kind='mobileReset']::before { background: #3ba3ad; }
+    .hp-list li[data-kind='mobileReset']::before { background: var(--zt-mid); }
     .hp-list li[data-kind='allotment']::before { background: #c98a1b; }
     .hp-list strong { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #17373b; }
-    .hp-ic { flex: none; width: 15px; height: 15px; color: #3ba3ad; }
+    .hp-ic { flex: none; width: 15px; height: 15px; color: var(--zt-mid); }
     li.is-good .hp-ic { color: #2f9e58; }
     li.is-bad .hp-ic { color: #c8473c; }
     li[data-kind='edited'] .hp-ic { color: #3b6fd8; }

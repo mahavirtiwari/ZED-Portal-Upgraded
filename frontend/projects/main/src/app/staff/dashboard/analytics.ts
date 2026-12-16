@@ -114,10 +114,11 @@ export function analyticsWords(system: PortalSystem): AnalyticsWords {
 
 /** "Who is registering": the parts of each bar in a fixed order of shades (the API sorts by count); beyond four: grey. */
 // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-00's shades for the splits and the trend.
-const SPLIT_COLORS = ['#24666b', '#3ba3ad', '#a9d6da', '#d9eaeb'];
-const GENDER_COLORS: Record<string, string> = { male: '#24666b', female: '#e39a78', others: '#c9d5d6' };
+// 2026-12-16: chart colours from the Admin's colour theme (CSS variables; ZED Teal gives today's teal).
+const SPLIT_COLORS = ['var(--zt-dark)', 'var(--zt-mid)', 'color-mix(in srgb, var(--zt-mid) 45%, #fff)', 'color-mix(in srgb, var(--zt-mid) 20%, #fff)'];
+const GENDER_COLORS: Record<string, string> = { male: 'var(--zt-dark)', female: '#e39a78', others: '#c9d5d6' };
 /** The trend's series: registrations (teal) and completions (green), as the approved design. */
-const TREND_COLORS = ['#3ba3ad', '#2f9e58'];
+const TREND_COLORS = ['var(--zt-mid)', '#2f9e58'];
 
 /**
  * Staff dashboard figures (all three portals, worded by analyticsWords()): the ministry's Power BI "ZED Dashboard" and "ZED
@@ -325,12 +326,12 @@ const TREND_COLORS = ['#3ba3ad', '#2f9e58'];
     .dash-reset { font-size: 12.5px; font-weight: 700; color: #6f8487; white-space: nowrap; padding: 4px; text-decoration: none; text-transform: none; }
     .dash-reset:disabled { color: #6f8487; opacity: .6; }
     .an-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .an-chip { display: inline-flex; align-items: center; gap: 4px; background: #eef6f6; color: #23474a; border: 1px solid #d3e6e7; border-radius: 999px;
+    .an-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--zt-tint-2); color: #23474a; border: 1px solid #d3e6e7; border-radius: 999px;
       padding: 2px 4px 2px 10px; font-size: 12px; font-weight: 600; }
     .an-chip button { border: 0; background: none; color: var(--zt-mid2, #2a8a8c); font-size: 15px; line-height: 1; padding: 0 4px; }
     .an-kpis { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
-    .an-kpi { --accent: #24666b; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 80px; padding: 8px 16px 8px 18px; min-width: 0; }
-    .an-kpi-value { font-size: 24px; font-weight: 800; color: var(--accent); line-height: 28px; font-variant-numeric: tabular-nums; }
+    .an-kpi { --accent: var(--zt-dark); display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 80px; padding: 8px 16px 8px 18px; min-width: 0; }
+    .an-kpi-value { font-size: 24px; font-weight: 800; color: color-mix(in srgb, var(--accent) 78%, #000); line-height: 28px; font-variant-numeric: tabular-nums; }
     /* 2026-11-19 (admin audit): the label wraps under the "+n this month" note instead of being cut ("Registered …"). */
     .an-kpi-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; line-height: 17px; }
     .an-kpi-label { min-width: 0; font-size: 12.5px; font-weight: 500; color: #3d5559; overflow-wrap: break-word; }
@@ -341,7 +342,7 @@ const TREND_COLORS = ['#3ba3ad', '#2f9e58'];
     .an-mid { display: grid; grid-template-columns: minmax(0, 2.04fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
     .an-card { min-width: 0; padding: 0 24px 18px 20px; --h: 170px; }
     .an-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; margin: 0 -24px 16px -20px; padding: 8px 24px 8px 20px; border-bottom: 1px solid #dde7e8; }
-    .an-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #e6f2f3; color: #24666b; }
+    .an-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--zt-tint); color: var(--zt-dark); }
     .an-period { display: inline-flex; padding: 2px; border-radius: 7px; background: #f1f5f5; }
     .an-period button { border: 0; background: none; border-radius: 5px; min-height: 26px; padding: 2px 10px; font-size: 12px; font-weight: 600; color: #4f6366; }
     .an-period button.on { background: #fff; color: #17373b; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
@@ -457,7 +458,7 @@ export class StaffAnalytics {
       };
     };
     return [
-      tile(k[0], tot.registered, '#24666b', m?.registered),
+      tile(k[0], tot.registered, 'var(--zt-dark)', m?.registered),
       tile(k[1], tot.certified, '#2f9e58', m?.certified),
       tile(k[2], tot.bronze, this.words.certifications.includes('Bronze') ? LEVEL_COLORS['Bronze'] : '#6250d6'),
       tile(k[3], tot.silver, LEVEL_COLORS['Silver']),

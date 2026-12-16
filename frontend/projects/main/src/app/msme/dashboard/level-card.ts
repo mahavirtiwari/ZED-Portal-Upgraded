@@ -110,9 +110,10 @@ export interface LevelCardVm {
       box-shadow: 0 3px 10px rgba(16, 61, 64, .09); }
     .lv-card > .lv-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 16px; border: 0;
       border-radius: 13px 13px 0 0; background: var(--zt-mid2, #2a8a8c); color: #fff; }
-    .lv-card.panel-bronze > .lv-head { background: #c9714f; }
-    .lv-card.panel-silver > .lv-head { background: #a5abb0; }
-    .lv-card.panel-gold > .lv-head { background: #c9a23f; }
+    /* 2026-12-16: deeper level colours, so the white heading reads (Silver and Gold were white on pale). */
+    .lv-card.panel-bronze > .lv-head { background: #b0603e; }
+    .lv-card.panel-silver > .lv-head { background: #737b82; }
+    .lv-card.panel-gold > .lv-head { background: #9c7a1d; }
     .lv-card.panel-zedx > .lv-head { background: #3c8f99; }
     .lv-head h5 { margin: 0; min-width: 0; font-size: 12px; font-weight: 700; letter-spacing: .5px; color: #fff; white-space: normal; overflow-wrap: break-word; }
     .lv-info { background: none; border: 0; padding: 0; color: #fff; cursor: pointer; }
@@ -129,7 +130,7 @@ export interface LevelCardVm {
     .lv-status { margin: auto 0 0; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; line-height: 14px;
       letter-spacing: .4px; text-transform: uppercase; border-radius: 11px; padding: 4px 12px; color: #9a5f06; background: #fdf2dc; }
     .lv-status.is-done { color: #2f9e58; background: #e5f5ea; }
-    .lv-status.is-ready { color: var(--zt-dark, #24666b); background: #e6f2f3; }
+    .lv-status.is-ready { color: var(--zt-dark, #24666b); background: var(--zt-tint); }
     .lv-status.is-new, .lv-status.is-locked { color: #6f8487; background: #ecf0f0; }
     .lv-lock-note { margin: -6px 0 0; font-size: 12px; color: #6f8487; }
     /* A locked level stays readable (the legacy rule fades it to 0.3); its colour bar keeps the level's colour. */

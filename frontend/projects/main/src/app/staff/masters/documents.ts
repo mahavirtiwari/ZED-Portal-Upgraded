@@ -351,7 +351,7 @@ interface DocumentIcon {
     .doc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
     .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
-    .stat-value small { font-size: 15px; color: #8a9899; font-weight: 600; }
+    .stat-value small { font-size: 15px; color: #6f8487; font-weight: 600; }
     .stat-label { font-size: 13px; color: #5f6f70; }
 
     /* Search, file / video and the role chips. */
@@ -363,10 +363,10 @@ interface DocumentIcon {
     .role-filter-label { font-size: 13px; font-weight: 600; color: #5f6f70; margin-right: 4px; }
     .role-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--zt-soft, #d9eef0); background: var(--zt-soft, #d9eef0);
       color: var(--zt-ink, #174a4e); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .role-pill:hover { background: var(--zt-soft-2, #c5e5e8); border-color: #45a5ad; }
+    .role-pill:hover { background: var(--zt-soft-2, #c5e5e8); border-color: var(--zt-mid); }
     .role-pill.none:not(.active) { color: #4f6365; background: #eef3f3; border-color: #dfe9ea; }
     .role-pill.active { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
-    .pill-count { font-size: 11px; border-radius: 10px; padding: 0 7px; background: #eef6f6; color: #23474a; }
+    .pill-count { font-size: 11px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: #23474a; }
     .role-pill.active .pill-count { background: rgba(255,255,255,.25); color: #fff; }
 
     /* A row per document. */
@@ -376,17 +376,17 @@ interface DocumentIcon {
     .tone-doc { background: #f1f0fb; color: #3f3a7a; }
     .tone-sheet { background: #e7f5ec; color: #1e7a3c; }
     .tone-slides { background: #fff4d6; color: #8a6100; }
-    .tone-image, .tone-other { background: #eef6f6; color: var(--zt-mid2, #2f7c83); }
+    .tone-image, .tone-other { background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); }
     .tone-video { background: #23474a; color: #fff; }
     .doc-item-main { flex: 1 1 auto; min-width: 0; }
     .doc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .doc-title strong { color: #232527; font-size: 15px; overflow-wrap: break-word; min-width: 0; }
     .kind-badge, .doc-chip, .doc-added, .portal-tick { white-space: nowrap; }
-    .kind-badge { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; background: #eef6f6; color: var(--zt-mid2, #2f7c83); }
+    .kind-badge { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); }
     .kind-badge.video { background: #f1f0fb; color: #3f3a7a; }
     .doc-desc { color: #5f6f70; font-size: 13.5px; margin: 3px 0 6px; overflow-wrap: break-word; }
     .doc-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
-    .doc-chip { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #eef6f6; color: var(--zt-mid2, #2f7c83); }
+    .doc-chip { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); }
     .doc-chip.legacy { background: #fff4d6; color: #8a6100; }
     .doc-added { font-size: 12px; color: #5f6f70; margin-left: 4px; }
     .shown-on { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 2px; }
@@ -396,7 +396,7 @@ interface DocumentIcon {
     .portal-tick::before { content: '+'; font-weight: 800; }
     .portal-tick.on { background: #e6f6ec; border: 1px solid #9fd3b1; color: #1e6b37; }
     .portal-tick.on::before { content: '✓'; }
-    .portal-tick:hover { border-color: #45a5ad; }
+    .portal-tick:hover { border-color: var(--zt-mid); }
     .portal-tick:has(input:focus-visible) { outline: 2px solid var(--zt-mid2, #2f7c83); outline-offset: 2px; }
     .portal-tick input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
     .doc-item .row-actions { flex: none; flex-wrap: nowrap; }

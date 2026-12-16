@@ -61,7 +61,7 @@ body {
 }
 // 2026-11-20 (the user, signed in as an applicant: 'fix the UI for all the sections, pop-ups, buttons (make it in dark
 // color)'): the applicant pages (the MSME layout and the public layout of registration and Contact) get the Admin's dark
-// buttons, the same skin and colours (styles/_admin-skin.scss): main action #1f5c61, other buttons #3d5a5e, danger #b0362b.
+// buttons, the same skin and colours (styles/_admin-skin.scss): main action var(--zt-dark), other buttons #3d5a5e, danger #b0362b.
 .zed-legacy.zed-msme {
   --zb-main: var(--zt-dark, #1f5c61);
   --zb-main-hover: color-mix(in srgb, var(--zb-main) 78%, #000);
@@ -91,7 +91,7 @@ body {
   @include meta.load-css('styles/legacy-login');
 }
 
-// Sign-in pages, 2026-11-08 (option A): one teal for buttons and links (#23656b, contrast 6.4:1 with white text), the light
+// Sign-in pages, 2026-11-08 (option A): one teal for buttons and links (var(--zt-dark), contrast 6.4:1 with white text), the light
 // teal only as an accent, soft fields, and no browser autofill blue.
 .zed-login {
   .btn-primary, .btn-primary:focus, .btn-primary:disabled { background-color: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
@@ -129,7 +129,7 @@ body {
 .pdf-chip .pdf-tag { flex: none; align-self: flex-start; margin-top: 1px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; border-radius: 4px; padding: 1px 4px; }
 // The link around a chip must not be wider than its box either.
 a.pdf-link { max-width: 100%; }
-.pdf-chip.opened { background: #e6f2f3; }
+.pdf-chip.opened { background: var(--zt-tint); }
 a:hover > .pdf-chip, a:focus-visible > .pdf-chip { border-color: var(--zt-dark, #23656b); }
 
 // ZED teal primary buttons. 2026-11-13 (option B, approved): every button filled — the main action solid teal, the others

@@ -105,7 +105,7 @@ const VIDEO_URL = /youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|\.(mp4|web
     .sd-item { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; min-height: 78px; padding: 12px 24px; }
     .sd-item + .sd-item { border-top: 1px solid #dde7e8; }
     .sd-kind { flex: none; width: 58px; height: 38px; display: grid; place-items: center; border-radius: 8px; font-size: 11px; font-weight: 800;
-      text-transform: uppercase; background: #e6f2f3; color: #24666b; }
+      text-transform: uppercase; background: var(--zt-tint); color: var(--zt-dark); }
     .sd-kind.is-video { background: #fdf2dc; color: #9a5f06; }
     .sd-kind.is-link { background: #ecf0f0; color: #6f8487; }
     .sd-main { flex: 1 1 260px; min-width: 0; }

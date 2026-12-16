@@ -9,7 +9,7 @@
 $teal: var(--zt-mid, #45a5ad);
 $teal-dark: var(--zt-dark, var(--zt-mid2, #2f7c83));
 $teal-ink: #23474a;
-$teal-tint: #eef6f6;
+$teal-tint: var(--zt-tint-2);
 $line: #dfe9ea;
 $input-line: #cbd9da;
 $text: #232527;
@@ -75,9 +75,9 @@ $head-bg: color-mix(in srgb, var(--zt-mid, #45a5ad) 14%, #fff);
 .table > thead > tr.btn-default > th,
 table.table.table-zed thead tr th {
   --bs-table-bg: #{$head-bg};
-  --bs-table-color: #1b4f53;
+  --bs-table-color: var(--zt-deep);
   background-color: $head-bg !important;
-  color: #1b4f53 !important;
+  color: var(--zt-deep) !important;
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
@@ -343,12 +343,12 @@ $card-shadow: 0 3px 10px rgba(0, 0, 0, 0.09);
   .ph-crumb a { color: #6f8487; }
   .ph-crumb a:hover { color: var(--zt-dark, #24666b); }
   .ph-crumb [aria-current] { color: var(--zt-dark, #24666b); font-weight: 700; }
-  .ph-title { font-size: 24px; line-height: 1.25; color: #1b4f53; }
+  .ph-title { font-size: 24px; line-height: 1.25; color: var(--zt-deep); }
   .ph-sub { margin-top: 3px; font-size: 13.5px; font-weight: 500; color: #6f8487; }
   .ph-actions { padding-top: 21px; }
   .ph-actions .btn { font-weight: 700; }
   // The pages that keep their own title row.
-  .page-head .registration-title { font-size: 24px; line-height: 1.25; color: #1b4f53; }
+  .page-head .registration-title { font-size: 24px; line-height: 1.25; color: var(--zt-deep); }
   .page-head .page-sub { font-size: 13.5px; font-weight: 500; color: #6f8487; }
 
   // White cards: 14px corners, the designs' soft shadow.
@@ -360,8 +360,8 @@ $card-shadow: 0 3px 10px rgba(0, 0, 0, 0.09);
   table.table.table-zed, .list-card table.table { font-size: 13.5px; color: #17373b; border-color: $card-line; }
   table.table.table-zed > thead > tr, .list-card table.table > thead > tr { background: $head-bg !important; }
   table.table.table-zed > thead > tr > th, table.table.table-zed > thead > tr > td, .list-card table.table > thead > tr > th {
-    --bs-table-bg: #{$head-bg}; --bs-table-color: #1b4f53; padding: 13px 14px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; line-height: 16px;
-    background: $head-bg !important; color: #1b4f53 !important; border: 0 solid $card-line; border-bottom-width: 1px;
+    --bs-table-bg: #{$head-bg}; --bs-table-color: var(--zt-deep); padding: 13px 14px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; line-height: 16px;
+    background: $head-bg !important; color: var(--zt-deep) !important; border: 0 solid $card-line; border-bottom-width: 1px;
   }
   table.table.table-zed > tbody > tr > td, .list-card table.table > tbody > tr > td { padding: 16px 14px; border: 0 solid $card-line; border-top-width: 1px; }
   table.table.table-zed > tbody > tr:first-child > td, .list-card table.table > tbody > tr:first-child > td { border-top-width: 0; }
@@ -388,9 +388,9 @@ $card-shadow: 0 3px 10px rgba(0, 0, 0, 0.09);
   .status-badge.is-inactive, .list-card .chip:not(.is-good, .is-warn, .is-bad, .is-info) { background: #ecf0f0; color: #6f8487; }
   .status-badge.is-pending, .list-card .chip.is-warn { background: #fdf2dc; color: #9a5f06; }
   .status-badge:is(.is-rejected, .is-danger), .list-card .chip.is-bad { background: #fbe9e7; color: #c8473c; }
-  .status-badge.is-info, .list-card .chip.is-info { background: #e6f2f3; color: var(--zt-dark, #24666b); }
+  .status-badge.is-info, .list-card .chip.is-info { background: var(--zt-tint); color: var(--zt-dark, #24666b); }
   // Tags in the cells (screens, categories): teal tint pills, in their own case.
-  .zed-chip { min-height: 22px; padding: 4px 10px; border-radius: 11px; background: #e6f2f3; color: var(--zt-dark, #24666b); font-size: 11px; font-weight: 700;
+  .zed-chip { min-height: 22px; padding: 4px 10px; border-radius: 11px; background: var(--zt-tint); color: var(--zt-dark, #24666b); font-size: 11px; font-weight: 700;
     letter-spacing: 0.4px; line-height: 14px; }
 
   // Row buttons side by side (Edit, "Assessors", the row menu), 32px, in their own colours: the 112px solid teal row buttons of

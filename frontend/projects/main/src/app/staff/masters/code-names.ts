@@ -307,7 +307,7 @@ interface OtherList {
     .name-cell strong { color: #232527; font-weight: 600; }
     .code-badge {
       display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 30px; padding: 0 10px; border-radius: 15px;
-      background: #eef6f6; color: #23474a; font-weight: 700; font-size: 14px;
+      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 14px;
     }
     .activity-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; background: #e3f1f2; color: #23474a; }
     .activity-badge.services { background: #f1f0fb; color: #3f3a7a; }
@@ -315,7 +315,7 @@ interface OtherList {
 
     .activity-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .choice-card { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; margin: 0; cursor: pointer; }
-    .choice-card.active { border-color: #45a5ad; background: #f4fafa; }
+    .choice-card.active { border-color: var(--zt-mid); background: #f4fafa; }
     /* The skin makes pop-up labels bold; on these cards only the option's name is. */
     .modal .modal-popup label.choice-card { font-weight: 400; color: #232527; }
     .choice-card .form-check-input { flex: none; margin: 3px 0 0; float: none; border: 1.5px solid #6f8f92; }

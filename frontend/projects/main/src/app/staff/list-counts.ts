@@ -84,11 +84,11 @@ export interface ListCount {
     .lc-part { white-space: nowrap; }
     /* 2026-11-26: with subRows the line's parts as small chips on one row (they wrap only when the tile is narrow). */
     .lc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .lc-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 9px; border-radius: 999px; background: #e6f2f3; font-size: 11.5px; line-height: 18px; }
+    .lc-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 9px; border-radius: 999px; background: var(--zt-tint); font-size: 11.5px; line-height: 18px; }
     .lc-chip-k { font-weight: 600; color: #3d5559; }
     .lc-item .lc-chip b { display: inline; font-size: 12.5px; font-weight: 800; line-height: 18px; color: var(--zt-dark, #24666b); }
     .lc-chip.zero { background: #f1f4f4; }
-    .lc-item .lc-chip.zero b, .lc-chip.zero .lc-chip-k { color: #8a9a9c; }
+    .lc-item .lc-chip.zero b, .lc-chip.zero .lc-chip-k { color: #6f8487; }
     .lc-delta { position: absolute; right: 16px; bottom: 14px; font-size: 12px; font-weight: 700; color: #2f9e58; }
     .lc-delta.down { color: #c8473c; }
     /* 2026-12-11 (the user, approved design): compact filled tiles: about a third of the height, one soft colour per tile,

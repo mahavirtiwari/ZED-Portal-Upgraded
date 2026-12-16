@@ -125,19 +125,19 @@ export interface ApplyLevelVm {
       .st { min-height: 104px; padding: 19px 12px 10px; border-color: #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); }
       .st-step + .st-step::before { top: 14px; right: calc(50% + 24px); left: calc(-50% + 24px); }
       .st-dot { box-sizing: border-box; width: 30px; height: 30px; border-color: #cfdadb; color: #6f8487; }
-      .st-now .st-dot { border: 3px solid #24666b; color: #24666b; font-weight: 800; box-shadow: 0 0 0 6px #e6f2f3; }
+      .st-now .st-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); font-weight: 800; box-shadow: 0 0 0 6px var(--zt-tint); }
       .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: #17373b; }
       .st-step:not(.st-done):not(.st-now) .st-label { color: #6f8487; }
       .st-note { margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #6f8487; }
-      .st-now .st-note { font-weight: 600; color: #24666b; }
+      .st-now .st-note { font-weight: 600; color: var(--zt-dark); }
     }
     .af-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 20px; align-items: start; }
     @media (max-width: 991.98px) { .af-cols { grid-template-columns: minmax(0, 1fr); } }
     .af-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); }
     .af-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; }
     .af-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
-    .af-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: #e6f2f3; }
-    .af-ico svg { width: 16px; height: 16px; fill: none; stroke: #24666b; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .af-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
+    .af-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
     .af-body { padding: 22px 24px 24px; color: #3d5559; font-size: 13px; font-weight: 500; line-height: 20px; overflow-wrap: anywhere; }
     .af-body ::ng-deep {
       p { margin: 0 0 14px; font-size: 13.5px; line-height: 21px; color: #17373b; }
@@ -148,18 +148,18 @@ export interface ApplyLevelVm {
       ol[start='8'] { counter-reset: af-c 7; } ol[start='9'] { counter-reset: af-c 8; }
       ol > li { counter-increment: af-c; position: relative; margin: 0 0 10px; padding-left: 40px; }
       ol > li::before { content: counter(af-c); position: absolute; left: 2px; top: -2px; width: 24px; height: 24px; border-radius: 50%;
-        display: grid; place-items: center; font-size: 11.5px; font-weight: 800; color: #24666b; background: #e6f2f3; }
+        display: grid; place-items: center; font-size: 11.5px; font-weight: 800; color: var(--zt-dark); background: var(--zt-tint); }
     }
     .af-bar { padding: 22px 24px 24px; border-top: 1px solid #dde7e8; background: #fff; border-radius: 0 0 14px 14px; }
     @media (min-width: 992px) { .af-bar { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -6px 14px rgba(23, 55, 59, .08); } }
     .af-consent { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 22px; font-size: 13.5px; font-weight: 600; line-height: 20px; color: #17373b; cursor: pointer; }
-    .af-consent input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: #24666b; }
+    .af-consent input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--zt-dark); }
     .af-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .af-soft, .af-go { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 24px; font-size: 13.5px; font-weight: 700;
       border-radius: 9px; text-transform: none; }
     .af-soft { min-width: 190px; background: #e7eeee; border: 0; color: #17373b; }
     .af-soft:hover { background: #dbe5e5; color: #17373b; }
-    .af-go { min-width: 210px; background: #24666b; border-color: #24666b; color: #fff; }
+    .af-go { min-width: 210px; background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
     .af-free { margin-left: auto; font-size: 12.5px; font-weight: 500; color: #6f8487; }
     .af-rail { display: grid; gap: 20px; }
     .af-rh { margin: 0; min-height: 56px; padding: 17px 24px 12px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; line-height: 1.6; color: #17373b; }
@@ -175,7 +175,7 @@ export interface ApplyLevelVm {
     .af-facts small { font-weight: 400; color: #6f8487; }
     .af-keys { list-style: none; margin: 0; padding: 16px 24px 20px; display: grid; gap: 18px; font-size: 12.5px; font-weight: 500; line-height: 18px; color: #17373b; }
     .af-keys li { display: flex; gap: 14px; align-items: flex-start; }
-    .af-keys span { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: #e6f2f3; color: #24666b; font-weight: 700; }
+    .af-keys span { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-weight: 700; }
     .af-keys .k-warn { background: #fdf2dc; color: #9a5f06; }
   `,
 })

@@ -83,7 +83,7 @@ interface TextChallenge {
   `,
   styles: `
     .zed-captcha-image { border: 1px solid #ccc; border-radius: 4px; height: 50px; width: auto; }
-    .zed-captcha-refresh { color: #45a5ad; line-height: 1; }
+    .zed-captcha-refresh { color: var(--zt-mid); line-height: 1; }
     .zed-captcha-input { flex: 1 1 140px; min-width: 140px; max-width: 220px; height: 50px; letter-spacing: 3px; text-transform: uppercase; }
     .zed-captcha-input::placeholder { letter-spacing: normal; text-transform: none; }
   `,

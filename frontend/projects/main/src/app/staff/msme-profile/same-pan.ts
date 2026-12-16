@@ -123,9 +123,9 @@ export class SamePanStore {
     .spd-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .spd-top b { font-size: 14px; color: #17373b; }
     .spd-tag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 7px; }
-    .spd-tag-this { background: #e2eff0; color: #24666b; }
+    .spd-tag-this { background: #e2eff0; color: var(--zt-dark); }
     .spd-tag-dup { background: #b0362b; color: #fff; }
-    .spd-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 600; color: #24666b; }
+    .spd-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 600; color: var(--zt-dark); }
     .spd-meta .spd-muted { color: #6f8487; font-weight: 500; }
     .spd-addr { overflow-wrap: break-word; }
     .spd-note { margin: 12px 0 0; font-size: 12px; color: #6f8487; border: 0; padding: 0; }
@@ -201,7 +201,7 @@ export class SamePanDrawer {
     .sp-list li + li { margin-top: 6px; }
     .sp-list b { color: #17373b; }
     .sp-list span, .sp-addr { overflow-wrap: break-word; word-break: normal; }
-    .sp-view { font-weight: 700; color: #24666b; white-space: nowrap; }
+    .sp-view { font-weight: 700; color: var(--zt-dark); white-space: nowrap; }
     .sp-intro { margin: 0 0 10px; font-size: 13px; color: #6f8487; background: none; }
   `,
 })
@@ -266,10 +266,10 @@ export class SamePanUnits {
   `,
   styles: `
     :host { display: inline-flex; }
-    .spc { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #24666b; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .spc { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--zt-dark); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
     .spc.spc-many { color: #b0362b; }
     .spc-zero { color: #6f8487; font-weight: 700; }
-    .spc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c9dfe1; background: #eef6f6; color: #24666b; border-radius: 12px;
+    .spc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c9dfe1; background: var(--zt-tint-2); color: var(--zt-dark); border-radius: 12px;
       padding: 2px 10px; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 20px; cursor: pointer; }
     .spc-chip:hover { background: #e0eff0; }
     .spc-chip.spc-none { cursor: default; background: #f3f6f6; border-color: #e3eaea; color: #6f8487; }

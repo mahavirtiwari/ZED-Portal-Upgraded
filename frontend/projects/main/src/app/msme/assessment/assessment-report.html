@@ -318,107 +318,75 @@
               }
 
               @if (nc(); as report) {
-                <div class="row">
-                  <div class="alert alert-document alert-document-danger m-0 ar-transparent">
-                    <div>
-                      <img class="icon-bg" src="/Images/svgicons/non-conformance.svg" alt="" />
-                      <h3 class="registration-title m-0">&nbsp;{{ 'Non-Conformance(s)' | t: 'msme.assessment.nc.title' }}</h3>
-                    </div>
-                  </div>
+                <!-- 2026-12-16 (the user: "improve the design of this page"): a plain heading, round pills and the photo items as cards
+                     with the assessor's remark and the unit's reply as a conversation, as the parameters below. -->
+                <div class="ar-nc-head">
+                  <span class="ar-nc-ico" aria-hidden="true"><img src="/Images/svgicons/non-conformance.svg" alt="" /></span>
+                  <h3 class="ar-nc-title">{{ 'Non-Conformance(s)' | t: 'msme.assessment.nc.title' }}</h3>
                 </div>
                 <div class="row">
-                  <div class="col-sm-12 zed-tabs">
+                  <div class="col-sm-12 ar-nc">
                     @if (rounds().length === 0) {
                       <p class="mt-3">{{ 'No non-conformance has been raised.' | t: 'msme.assessment.nc.empty' }}</p>
                     }
-                    <ul class="nav nav-tabs" role="tablist">
+                    <div class="ar-rounds" role="tablist">
                       @for (r of rounds(); track r.number) {
-                        <li class="nav-item" role="presentation">
-                          <button class="nav-link" [class.active]="ncTab() === r.number" type="button" role="tab" [attr.aria-selected]="ncTab() === r.number" (click)="ncTab.set(r.number)">{{ 'NC{round}' | t: 'msme.assessment.nc.tab' : { round: r.number } }}</button>
-                        </li>
+                        <button class="ar-round" [class.active]="ncTab() === r.number" type="button" role="tab" [attr.aria-selected]="ncTab() === r.number" (click)="ncTab.set(r.number)">{{ 'NC{round}' | t: 'msme.assessment.nc.tab' : { round: r.number } }}</button>
                       }
-                    </ul>
+                    </div>
                     <div class="tab-content">
                       @if (round(); as r) {
                         <div class="tab-pane fade show active p-0" role="tabpanel" [attr.aria-label]="'NC' + r.number">
                           <div class="row">
                             @if (r.siteExterior; as se) {
-                              <div>
-                                <table class="table table-default table-zed">
-                                  <thead><tr><th>{{ 'Description' | t: 'msme.assessment.nc.column.description' }}</th><th>{{ 'Value' | t: 'msme.assessment.nc.column.value' }}</th></tr></thead>
-                                  <tbody>
-                                    <tr>
-                                      <td class="w-50">{{ 'Site Exterior Photos' | t: 'msme.assessment.basic.exteriorLabel' }}</td>
-                                      <td>
-                                        @for (p of se.previous; track $index) {
-                                          <ng-container *ngTemplateOutlet="photoRow; context: { $implicit: p }" />
-                                        }
-                                      </td>
-                                    </tr>
-                                    <tr>
-                                      <td colspan="2">
-                                        <div class="d-flex flex-column">
-                                          <div class="label-highlight label-highlight-assesor ar-w80">
-                                            <div><strong>{{ 'ASSESSOR RESPONSE' | t: 'msme.assessment.nc.assessorResponseLabel' }}</strong><span class="pull-right">{{ se.assessor['UpdatedDate'] }}</span></div>
-                                            <span>{{ se.assessor['AssessorRemarks'] }}</span>
-                                          </div>
-                                          <div class="label-highlight label-highlight-msme ms-auto ar-w80">
-                                            <div>
-                                              <strong>{{ 'MSME RESPONSE' | t: 'msme.assessment.nc.msmeResponseLabel' }}</strong>
-                                              <span class="pull-right">{{ se.msme['CreatedDate'] }}</span>
-                                              <span>{{ se.msme['MsmeRemarks'] }}</span>
-                                            </div>
-                                            @if (!se.hasResponse) { <div>{{ 'No response yet' | t: 'msme.assessment.nc.noResponseText' }}</div> }
-                                            @for (p of se.current; track $index) {
-                                              <ng-container *ngTemplateOutlet="photoRow; context: { $implicit: p }" />
-                                            }
-                                          </div>
-                                        </div>
-                                      </td>
-                                    </tr>
-                                  </tbody>
-                                </table>
+                              <div class="col-sm-12">
+                                <article class="zp-req ar-item" data-item="site-exterior">
+                                  <div class="zp-req-title">
+                                    <span class="zp-req-text">{{ 'Site Exterior Photos' | t: 'msme.assessment.basic.exteriorLabel' }}</span>
+                                    @if (se.hasResponse) { <span class="zp-chip zp-req-status" data-v="Yes">{{ 'Answered' | t: 'msme.assessment.nc.answeredChip' }}</span> } @else { <span class="zp-chip zp-req-status">{{ 'No response yet' | t: 'msme.assessment.nc.noResponseChip' }}</span> }
+                                  </div>
+                                  <div class="zp-req-body">
+                                    <div class="ar-block">
+                                      <div class="zp-block-head">{{ 'Photos the assessor reviewed' | t: 'msme.assessment.nc.reviewedPhotos' }}</div>
+                                      <div class="ar-photos">
+                                        @for (p of se.previous; track $index) { <ng-container *ngTemplateOutlet="photoCard; context: { $implicit: p }" /> }
+                                      </div>
+                                    </div>
+                                    <div class="zp-chat">
+                                      <div class="zp-block-head">{{ 'Non-conformance conversation' | t: 'msme.assessment.thread.heading' }}</div>
+                                      <div class="zp-chat-list">
+                                        <ng-container *ngTemplateOutlet="ncTalk; context: { round: r.number, aText: se.assessor['AssessorRemarks'], aDate: se.assessor['UpdatedDate'], mText: se.msme['MsmeRemarks'], mDate: se.msme['CreatedDate'], answered: se.hasResponse, photos: se.current }" />
+                                      </div>
+                                    </div>
+                                  </div>
+                                </article>
                               </div>
                             }
 
                             @if (r.products.length > 0) {
-                              <div class="col-sm-12 ar-pt20">
-                                <div class="panel panel-default panel-black m-b-2">
-                                  <div class="panel-body"><div class="info-block">{{ 'Product manufactured' | t: 'msme.assessment.basic.productLabel' }}</div></div>
-                                </div>
+                              <div class="col-sm-12">
+                                <h4 class="ar-sub">{{ 'Product manufactured' | t: 'msme.assessment.basic.productLabel' }}</h4>
                                 @for (prod of r.products; track $index) {
-                                  <div>
-                                    <table class="table table-default table-zed">
-                                      <tbody>
-                                        <tr>
-                                          <td class="w-50">{{ prod.product['ProductName'] }}</td>
-                                          <td>
-                                            @for (p of prod.previous; track $index) {
-                                              <ng-container *ngTemplateOutlet="photoRow; context: { $implicit: p }" />
-                                            }
-                                          </td>
-                                        </tr>
-                                        <tr>
-                                          <td colspan="2">
-                                            <div class="d-flex flex-column">
-                                              <div class="label-highlight label-highlight-assesor ar-w80">
-                                                <div><strong>{{ 'ASSESSOR COMMENT' | t: 'msme.assessment.nc.assessorCommentLabel' }}</strong><span class="pull-right">{{ prod.product['PreviousAssessorUpdatedDate'] }}</span></div>
-                                                <span>{{ prod.product['PreviousAssessorRemarks'] }}</span>
-                                              </div>
-                                              <div class="label-highlight label-highlight-msme ms-auto ar-w80">
-                                                <div><strong>{{ 'MSME RESPONSE' | t: 'msme.assessment.nc.msmeResponseLabel' }}</strong><span class="pull-right">{{ prod.product['MsmeUpdatedDate'] }}</span></div>
-                                                <span>{{ prod.product['MsmeRemarks'] }}</span>
-                                                @if (!prod.hasResponse) { <div>{{ 'No response yet' | t: 'msme.assessment.nc.noResponseText' }}</div> }
-                                                @for (p of prod.current; track $index) {
-                                                  <ng-container *ngTemplateOutlet="photoRow; context: { $implicit: p }" />
-                                                }
-                                              </div>
-                                            </div>
-                                          </td>
-                                        </tr>
-                                      </tbody>
-                                    </table>
-                                  </div>
+                                  <article class="zp-req ar-item" data-item="product">
+                                    <div class="zp-req-title">
+                                      <span class="zp-req-text">{{ prod.product['ProductName'] }}</span>
+                                      @if (prod.hasResponse) { <span class="zp-chip zp-req-status" data-v="Yes">{{ 'Answered' | t: 'msme.assessment.nc.answeredChip' }}</span> } @else { <span class="zp-chip zp-req-status">{{ 'No response yet' | t: 'msme.assessment.nc.noResponseChip' }}</span> }
+                                    </div>
+                                    <div class="zp-req-body">
+                                      <div class="ar-block">
+                                        <div class="zp-block-head">{{ 'Photos the assessor reviewed' | t: 'msme.assessment.nc.reviewedPhotos' }}</div>
+                                        <div class="ar-photos">
+                                          @for (p of prod.previous; track $index) { <ng-container *ngTemplateOutlet="photoCard; context: { $implicit: p }" /> }
+                                        </div>
+                                      </div>
+                                      <div class="zp-chat">
+                                        <div class="zp-block-head">{{ 'Non-conformance conversation' | t: 'msme.assessment.thread.heading' }}</div>
+                                        <div class="zp-chat-list">
+                                          <ng-container *ngTemplateOutlet="ncTalk; context: { round: r.number, aText: prod.product['PreviousAssessorRemarks'], aDate: prod.product['PreviousAssessorUpdatedDate'], mText: prod.product['MsmeRemarks'], mDate: prod.product['MsmeUpdatedDate'], answered: prod.hasResponse, photos: prod.current }" />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </article>
                                 }
                               </div>
                             }
@@ -551,21 +519,51 @@
   </div>
 </div>
 
-<!-- A photo with its capture/upload times and a VIEW button (images preview, PDFs open in a new tab). -->
-<ng-template #photoRow let-p>
-  <div class="row-data">
-    <div>
-      @if (p.isPdf || !p.url) {
-        <img src="/Images/svgicons/pdf-icon.svg" alt="" />
-      } @else {
-        <img [src]="p.url" alt="" />
-      }
-      <span>{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: p.timeStamp } }}<br />{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: p.createdDate } }}</span>
-    </div>
+<!-- A photo card: the picture (opens the preview; PDFs open in a new tab), when it was captured and uploaded, and View. -->
+<ng-template #photoCard let-p>
+  <div class="ar-photo">
+    @if (p.isPdf || !p.url) {
+      <span class="ar-photo-img ar-photo-pdf" aria-hidden="true"><img src="/Images/svgicons/pdf-icon.svg" alt="" /></span>
+    } @else {
+      <button type="button" class="ar-photo-img" [attr.aria-label]="'View' | t: 'msme.assessment.viewButton'" (click)="view(p)"><img [src]="p.url" alt="" /></button>
+    }
+    <span class="ar-photo-times">
+      <span>{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: p.timeStamp } }}</span>
+      <span>{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: p.createdDate } }}</span>
+    </span>
     @if (p.url) {
-      <button type="button" class="btn btn-primary pull-right" (click)="view(p)">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
+      <button type="button" class="btn btn-primary btn-sm ar-photo-view" (click)="view(p)">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
     }
   </div>
+</ng-template>
+
+<!-- The assessor's remark on a photo item and the unit's reply (with its new photos), as the parameters' conversation. -->
+<ng-template #ncTalk let-round="round" let-aText="aText" let-aDate="aDate" let-mText="mText" let-mDate="mDate" let-answered="answered" let-photos="photos">
+  <div class="zp-msg" data-from="assessor">
+    <span class="zp-av" aria-hidden="true">AS</span>
+    <div class="zp-msg-body">
+      <div class="zp-msg-meta">{{ 'Assessor' | t: 'msme.assessment.thread.assessorLabel' }} · {{ 'NC{round}' | t: 'msme.assessment.nc.tab' : { round: round } }}@if (aDate) { · {{ aDate }} }</div>
+      <div class="zp-bubble"><div class="zp-msg-text">{{ aText || ('No remark' | t: 'msme.assessment.nc.noRemark') }}</div></div>
+    </div>
+  </div>
+  @if (answered) {
+    <div class="zp-msg from-msme" data-from="msme">
+      <span class="zp-av" aria-hidden="true">MS</span>
+      <div class="zp-msg-body">
+        <div class="zp-msg-meta">{{ 'Applicant' | t: 'msme.assessment.thread.applicantLabel' }} · {{ 'NC{round}' | t: 'msme.assessment.nc.tab' : { round: round } }}@if (mDate) { · {{ mDate }} }</div>
+        <div class="zp-bubble">
+          @if (mText) { <div class="zp-msg-text">{{ mText }}</div> }
+          @if (photos.length) {
+            <div class="ar-photos">
+              @for (p of photos; track $index) { <ng-container *ngTemplateOutlet="photoCard; context: { $implicit: p }" /> }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="zp-muted ar-waiting">{{ 'No response yet' | t: 'msme.assessment.nc.noResponseText' }}</div>
+  }
 </ng-template>
 
 <!-- 2026-12-14 (design v2): a photo tile (picture, View, its capture/upload times). -->

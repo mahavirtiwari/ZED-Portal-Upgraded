@@ -5,7 +5,7 @@
 .su-head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 24px 18px; border-bottom: 1px solid #dde7e8; background: #fff; flex: none; }
 .su-head > div { flex: 1; min-width: 0; }
 .su-head h3 { font-size: 18px; font-weight: 700; color: #17373b; }
-.su-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #e6f2f3; color: #24666b; }
+.su-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); }
 .su-icon svg, .su-x svg, .su-note svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .su-icon svg { width: 20px; height: 20px; }
 .su-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: #eef3f3; color: #17373b; }
@@ -26,12 +26,12 @@
 .su-screens-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
 .su-screens-head h4 { margin: 0; font-size: 12.5px; font-weight: 600; color: #17373b; }
 .su-given { font-weight: 500; color: #6f8487; font-size: 12px; margin-left: 10px; }
-.su-bulk { font-size: 12px; color: #24666b; }
-.su-bulk .btn-link { min-height: 0; font-size: 12px; font-weight: 600; color: #24666b; text-decoration: none; }
+.su-bulk { font-size: 12px; color: var(--zt-dark); }
+.su-bulk .btn-link { min-height: 0; font-size: 12px; font-weight: 600; color: var(--zt-dark); text-decoration: none; }
 .su-perms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
 .toggle-card { display: flex; gap: 10px; align-items: center; min-height: 42px; border: 1px solid #dde7e8; border-radius: 9px; padding: 0 12px; margin: 0; cursor: pointer; }
-.toggle-card:hover { border-color: #24666b; }
-.toggle-card.active { border: 1.5px solid #24666b; background: #f6fbfb; }
+.toggle-card:hover { border-color: var(--zt-dark); }
+.toggle-card.active { border: 1.5px solid var(--zt-dark); background: #f6fbfb; }
 /* The skin makes pop-up labels bold; on these cards only the names that are meant to be are. */
 .modal .modal-popup label.toggle-card { font-size: 12.5px; font-weight: 500; color: #17373b; }
 .modal .modal-popup label.toggle-card.active { font-weight: 600; }
@@ -41,8 +41,8 @@
 .toggle-card.form-switch .form-check-input { flex: none; float: none; margin: 0; width: 40px; height: 22px; }
 .toggle-card.form-switch .form-check-input:checked { background-color: #2f9e58; border-color: #2f9e58; }
 .toggle-card strong { color: #17373b; }
-.su-note { display: flex; gap: 12px; margin: 24px 0 0; padding: 14px 16px; border-radius: 10px; background: #e6f2f3; color: #17373b; font-size: 12px; font-weight: 500; }
-.su-note svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: #24666b; }
+.su-note { display: flex; gap: 12px; margin: 24px 0 0; padding: 14px 16px; border-radius: 10px; background: var(--zt-tint); color: #17373b; font-size: 12px; font-weight: 500; }
+.su-note svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--zt-dark); }
 .modal .su-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid #dde7e8; padding: 14px 28px; flex: none; }
 .su-foot-actions { display: inline-flex; gap: 10px; }
 /* 2026-11-21 (UI audit F2): the save error between the body and the footer. */

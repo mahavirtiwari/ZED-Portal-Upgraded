@@ -6,7 +6,7 @@
 
 .po-draft { margin-bottom: 10px; padding: 12px 14px; border: 1px solid #e2eaea; border-radius: 12px; background: #fff; scroll-margin-top: 12px; }
 .po-draft-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13.5px; }
-.po-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #e4f0f0; color: #1f5c61; font-size: 12px; font-weight: 800; }
+.po-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #e4f0f0; color: var(--zt-dark); font-size: 12px; font-weight: 800; }
 .po-rm { margin-left: auto; border: 0; background: none; font-size: 12.5px; font-weight: 700; color: #b3362b; }
 
 // Level, PO number, PO date, Cases in a row: wide enough for "ZED-X (Export)" and "QCI/ZED/PO/2026/118".
@@ -31,7 +31,7 @@
 .po-file input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .po-pdf { border-radius: 6px; padding: 3px 6px; background: #fbe8e5; color: #b3362b; font-size: 11px; font-weight: 800; }
 
-.po-more { width: 100%; padding: 11px; border: 1.5px dashed #9cc8cc; border-radius: 12px; background: #fff; font-size: 13.5px; font-weight: 800; color: #1f5c61; }
+.po-more { width: 100%; padding: 11px; border: 1.5px dashed #9cc8cc; border-radius: 12px; background: #fff; font-size: 13.5px; font-weight: 800; color: var(--zt-dark); }
 // The total stays in view while the cards scroll.
 .po-total { position: sticky; bottom: -20px; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
   margin: 12px -14px -14px; padding: 10px 14px; border-top: 1px solid #cfe0e1; border-radius: 0 0 14px 14px; background: #f7fbfb; font-size: 13px; color: #5d7275; }

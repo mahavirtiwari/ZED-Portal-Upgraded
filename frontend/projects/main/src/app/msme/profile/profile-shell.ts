@@ -78,7 +78,7 @@ interface MenuItem {
       border: 0; border-left: 4px solid transparent; border-radius: 8px; background: none; color: #17373b; font-size: 13.5px;
       font-weight: 500; text-align: left; text-decoration: none; }
     .ps-nav a:hover, .ps-nav button:hover { background: #f1f7f6; }
-    .ps-nav .on { background: #e6f2f3; border-left-color: var(--zt-dark, #24666b); color: var(--zt-dark, #24666b); font-weight: 700; }
+    .ps-nav .on { background: var(--zt-tint); border-left-color: var(--zt-dark, #24666b); color: var(--zt-dark, #24666b); font-weight: 700; }
     .ps-nav small { color: #6f8487; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
     .ps-nav a, .ps-nav button { height: 48px; }
     .ps-l { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }

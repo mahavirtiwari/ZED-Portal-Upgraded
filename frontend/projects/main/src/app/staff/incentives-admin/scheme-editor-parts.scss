@@ -14,7 +14,7 @@
 .sg-x { width: 32px; height: 32px; padding: 0; }
 .sg-total { font-weight: 700; color: #23474a; }
 .sg-total.up { color: #1d6b43; }
-.se-example { font-size: 12.5px; color: #4d6366; background: #e6f2f3; border-radius: 8px; padding: 8px 12px; display: inline-block; margin: 14px 0 0; }
+.se-example { font-size: 12.5px; color: #4d6366; background: var(--zt-tint); border-radius: 8px; padding: 8px 12px; display: inline-block; margin: 14px 0 0; }
 .sg-try { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
   background: #f3f8f8; border: 1px dashed #b9d4d6; }
 .sg-try > b { align-self: center; color: #23474a; }
@@ -29,14 +29,14 @@
 .sv-flow input { position: absolute; opacity: 0; pointer-events: none; }
 .sv-flow:hover { border-color: #9cc9cd; }
 .sv-flow.on { border-color: var(--zt-dark, #1f5c61); box-shadow: 0 0 0 1px var(--zt-dark, #1f5c61); background: #f3f9f9; }
-.sv-flow:has(input:focus-visible) { outline: 2px solid #45a5ad; outline-offset: 2px; }
+.sv-flow:has(input:focus-visible) { outline: 2px solid var(--zt-mid); outline-offset: 2px; }
 .sv-flow span { display: flex; flex-direction: column; gap: 2px; }
 .sv-flow small { font-size: 12px; color: #6f8487; font-weight: 400; }
 .sv-nums { display: flex; flex-wrap: wrap; gap: 16px 28px; }
 .sv-num { display: flex; flex-direction: column; gap: 5px; }
 .sv-num > label { font-size: 13px; font-weight: 600; color: #3c5558; margin: 0; }
 .sv-step { display: inline-flex; align-items: stretch; border: 1px solid #cbd9da; border-radius: 8px; overflow: hidden; width: max-content; }
-.sv-step button { width: 36px; border: 0; background: #eef5f5; color: #1f5c61; font-size: 18px; font-weight: 700; }
+.sv-step button { width: 36px; border: 0; background: #eef5f5; color: var(--zt-dark); font-size: 18px; font-weight: 700; }
 .sv-step button:hover { background: #dcecee; }
 .sv-step input { width: 70px; border: 0; border-radius: 0; text-align: center; }
 @media (max-width: 991.98px) { .sg-grid { grid-template-columns: minmax(0, 1fr); } }

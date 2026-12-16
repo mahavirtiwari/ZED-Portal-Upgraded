@@ -39,7 +39,7 @@
 // Cards: 180px, a 6px top edge in the level's colour, the action in a footer row.
 .dgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; }
 .dcard {
-  --lv: #2f9aa3;
+  --lv: var(--zt-mid);
   position: relative; display: flex; flex-direction: column; min-height: 180px; background: #fff; border: 1px solid var(--lv);
   border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 63, 68, .06);
   &.t-bronze { --lv: #c9714f; }
@@ -87,7 +87,7 @@
 .dlist .dtext { flex: 1 1 260px; }
 .dlist h4 { font-size: 15px; }
 .dlist .dtext p { font-size: 13px; }
-.dtag { flex: none; display: grid; place-items: center; width: 58px; height: 36px; border-radius: 8px; background: #e6f2f3; color: var(--dk); font-size: 11px; font-weight: 800; }
+.dtag { flex: none; display: grid; place-items: center; width: 58px; height: 36px; border-radius: 8px; background: var(--zt-tint); color: var(--dk); font-size: 11px; font-weight: 800; }
 .dtag-video { background: #fdf2dc; color: #9a5f06; }
 
 .not-available { display: inline-block; margin-left: auto; font-size: 12px; font-weight: 600; color: #9a6a12; background: #fdf1dc; border-radius: 4px; padding: 3px 9px; }

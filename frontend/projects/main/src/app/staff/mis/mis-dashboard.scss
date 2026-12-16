@@ -2,7 +2,7 @@
 :host { padding: 4px 2px 10px; }
 .md-table td:first-child b { font-weight: 700; }
 .spark { display: flex; align-items: flex-end; gap: 2px; width: 108px; height: 28px; border-bottom: 1px solid #c9d8d9; }
-.spark .bar { flex: 1 1 0; min-width: 3px; background: #24666b; border-radius: 2px 2px 0 0; }
+.spark .bar { flex: 1 1 0; min-width: 3px; background: var(--zt-dark); border-radius: 2px 2px 0 0; }
 .spark .bar.frozen { background: #7d9a9d; }
 .spark .bar.empty { height: 2px !important; background: #dfe8e8; }
 .proj { display: block; font-weight: 700; color: #17373b; }

@@ -63,7 +63,7 @@ export interface AppTokenRow {
     .tok-card dt { color: #5f6f70; font-weight: 500; }
     .tok-card dd { margin: 0; font-weight: 700; color: #23474a; text-align: right; }
     .tok-how { margin-top: 12px; font-size: 13px; color: #5f6f70; }
-    .tok-how summary { cursor: pointer; font-weight: 600; color: #23656b; }
+    .tok-how summary { cursor: pointer; font-weight: 600; color: var(--zt-dark); }
     .tok-how p { margin: 6px 0 0; overflow-wrap: anywhere; }
   `,
 })

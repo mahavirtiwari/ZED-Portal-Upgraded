@@ -210,7 +210,7 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-chips { display: flex; gap: 8px; padding: 10px 18px 0; }
     .qo-chips button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff; font-size: 13px; color: #17373b; }
     .qo-chips span { min-width: 26px; border-radius: 10px; background: #ecf0f0; font-size: 11px; font-weight: 700; line-height: 20px; color: #6f8487; }
-    .qo-chips .on { background: #24666b; border-color: #24666b; color: #fff; font-weight: 700; }
+    .qo-chips .on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; font-weight: 700; }
     .qo-chips .on span { background: #3f8a90; color: #fff; }
     .qo-rail { margin: 0 0 16px; }
     .qo-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #edf2f2; }
@@ -251,7 +251,7 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-dlg-foot .btn { min-height: 40px; border-radius: 9px; padding: 0 22px; font-weight: 700; }
     .qo-dlg-foot .btn-default { min-width: 110px; background: #e7eeee; border-color: #e7eeee; color: #17373b; }
     .qo-drawer-list .qo-bar { padding: 0 0 4px; }
-    .qo-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #eef6f6; font-size: 12.5px; color: #24393b; }
+    .qo-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--zt-tint-2); font-size: 12.5px; color: #24393b; }
     .qo-sel span { flex: 1 1 200px; }
     .qo-sel .form-control { order: 2; flex: 1 1 220px; height: 32px; font-size: 13px; }
     .qo-sel [data-qo-close-selected] { order: 3; }

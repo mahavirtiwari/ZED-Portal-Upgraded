@@ -33,14 +33,14 @@
 .timeline-wrap { padding: 8px 20px 16px; }
 .tl-group + .tl-group { margin-top: 18px; }
 .tl-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #dbe6e3; }
-.cert-badge { font-size: 12px; font-weight: 700; color: var(--zt-dark, #1f5c61); background: #e6f2f3; border-radius: 10px; padding: 2px 10px; }
+.cert-badge { font-size: 12px; font-weight: 700; color: var(--zt-dark, #1f5c61); background: var(--zt-tint); border-radius: 10px; padding: 2px 10px; }
 .tl-group-range { color: #5f6f70; font-size: 13px; }
 .tl-group-count { margin-left: auto; font-size: 12px; color: #5f6f70; }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .tl-item { position: relative; display: grid; grid-template-columns: 104px 22px minmax(0, 1fr); align-items: start; padding: 6px 0; }
 .tl-item::before { content: ''; position: absolute; left: 114px; top: 0; bottom: 0; width: 2px; background: #e1eaea; }
 .tl-time { font-size: 13px; color: #5f6f70; padding-top: 1px; }
-.tl-time small { display: block; font-size: 11.5px; color: #8a9899; }
+.tl-time small { display: block; font-size: 11.5px; color: #6f8487; }
 .tl-dot { position: relative; z-index: 1; width: 10px; height: 10px; margin: 5px 0 0 6px; border-radius: 50%; background: #9aa7a8; }
 .tl-item[data-actor='Agency'] .tl-dot { background: var(--zt-mid2, #2a8a8c); }
 .tl-item[data-actor='Assessor'] .tl-dot, .tl-alert .tl-dot { background: #d4891c; }
@@ -48,7 +48,7 @@
 .tl-label { margin: 0; font-size: 13.5px; font-weight: 500; color: #17373b; }
 .tl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 3px; }
 .tl-actor { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px; background: #eef2f2; color: #4c5a5c; }
-.tl-actor[data-actor='Agency'] { background: #e6f2f3; color: var(--zt-dark, #1f5c61); }
+.tl-actor[data-actor='Agency'] { background: var(--zt-tint); color: var(--zt-dark, #1f5c61); }
 .tl-actor[data-actor='Assessor'] { background: #fdf0d8; color: #8a5a00; }
 .tl-actor[data-actor='ZED'] { background: #e3f4e8; color: #1e7d43; }
 .tl-source { font-size: 11.5px; color: #7a8a8b; text-transform: capitalize; }

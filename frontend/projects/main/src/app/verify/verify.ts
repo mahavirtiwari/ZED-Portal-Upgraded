@@ -68,7 +68,7 @@ interface Line {
   `,
   styles: `
     .verify-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; border-bottom: 1px solid #ddd; }
-    thead th { background: #45a5ad; color: #fff; }
+    thead th { background: var(--zt-mid); color: #fff; }
   `,
 })
 export class VerifyPage {

@@ -496,7 +496,7 @@ export function tidyCountry(v: string): string {
     .zb-seg { display: inline-flex; flex: none; margin-left: auto; border: 1px solid #fff; border-radius: 8px; overflow: hidden; }
     .zb-seg button { border: 0; background: transparent; color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 12px; }
     .zb-seg button + button { border-left: 1px solid #fff; }
-    .zb-seg button.on { background: #fff; color: #1f5c61; }
+    .zb-seg button.on { background: #fff; color: var(--zt-dark); }
     .zb-nav-h .zb-done { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; color: #50636b; }
     .zb-meter { display: block; height: 6px; border-radius: 6px; background: #e6edef; margin: 0 8px 8px; overflow: hidden; }
     .zb-meter i { display: block; height: 100%; background: #2b7a78; }

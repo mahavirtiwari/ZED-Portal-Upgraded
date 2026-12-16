@@ -128,14 +128,14 @@ interface NewScheme { name: string; code: string; codeTouched: boolean; template
     .sl-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
     .sl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px; border-bottom: 1px solid #edf2f2; }
     .sl-row:last-child { border-bottom: 0; }
-    .sl-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #e6f2f3; color: #1f5c61; }
+    .sl-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); }
     .sl-main { flex: 1 1 260px; min-width: 0; }
     .sl-name strong { font-size: 15px; color: #17373b; }
     .sl-code { font-family: monospace; font-size: 12px; color: #6f8487; margin-left: 6px; }
     .sl-meta { font-size: 12.5px; color: #5f7a7d; margin-top: 2px; overflow-wrap: anywhere; }
     .sl-grading { flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .sl-mode { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6f8487; margin-right: 2px; }
-    .sl-chip { font-size: 12px; font-weight: 600; color: #1f5c61; background: #e6f2f3; border-radius: 6px; padding: 3px 8px; }
+    .sl-chip { font-size: 12px; font-weight: 600; color: var(--zt-dark); background: var(--zt-tint); border-radius: 6px; padding: 3px 8px; }
     .sl-bad { color: #a12f2f; background: #fdeaea; }
     .sl-state { flex: none; display: flex; align-items: center; gap: 12px; margin-left: auto; }
     .sl-pill { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }

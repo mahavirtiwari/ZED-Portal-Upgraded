@@ -276,17 +276,17 @@ export function cardText(label: string): string {
     .dash-basis { display: inline-flex; padding: 3px; border-radius: 9px; background: #e3ecec; }
     .an-basis-tab { min-width: 168px; height: 30px; border: 0; background: none; border-radius: 7px; padding: 0 14px; font-size: 12.5px; font-weight: 500; color: #17373b;
       text-transform: capitalize; }
-    .an-basis-tab.active { background: #24666b; color: #fff; font-weight: 700; }
+    .an-basis-tab.active { background: var(--zt-dark); color: #fff; font-weight: 700; }
     .btn.dash-refresh, .btn.btn-primary.dash-export-btn { justify-content: center; gap: 8px; min-width: 112px; height: 36px; padding: 0 16px; border-radius: 9px;
       font-size: 13.5px; font-weight: 700; text-transform: none; }
-    .btn.btn-primary.dash-export-btn { background: #24666b; border-color: #24666b; color: #fff; }
+    .btn.btn-primary.dash-export-btn { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
     svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     /* Level cards: the level's colour as the band; one bar of the statuses and a legend under it. Status colours: pending
        amber, NC raised orange, certified green, rejected grey (always named). */
     .app-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
     .app-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); }
     .app-band { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 50px; padding: 5px 18px; color: #fff;
-      background: linear-gradient(120deg, var(--a1, var(--accent2, var(--accent))), var(--accent), var(--a3, var(--accent))); }
+      background: linear-gradient(120deg, var(--a1, var(--accent2, var(--accent))), var(--accent), var(--a3, var(--accent))); text-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
     .app-level { font-size: 14px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
     .app-total { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
     .app-total-value { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -318,10 +318,11 @@ export function cardText(label: string): string {
     .dash-export { padding: 4px 2px 10px; }
     /* Consultancy Master Admin's organisation and consultant counts, as the headline tiles. */
     /* The bands: staff-00's level gradients (light, level colour, dark). */
-    .panel-bronze { --a1: #e9a888; --accent: #c9714f; --a3: #9c4f2e; }
-    .panel-silver { --a1: #dfe2e4; --accent: #a5abb0; --a3: #7b838a; }
-    .panel-gold { --a1: #f0d98a; --accent: #c9a23f; --a3: #9c7a1d; }
-    .panel-zedx { --a1: #7fcbd2; --accent: #3c8f99; --a3: #256b74; }
+    /* 2026-12-16: the light ends darker, so the white level name and total read (Silver and Gold were white on pale). */
+    .panel-bronze { --a1: #c97752; --accent: #b0603e; --a3: #8a4426; }
+    .panel-silver { --a1: #8b9298; --accent: #737b82; --a3: #5a6269; }
+    .panel-gold { --a1: #b89229; --accent: #9c7a1d; --a3: #7d6114; }
+    .panel-zedx { --a1: #3f9aa3; --accent: #2f7f88; --a3: #23636b; }
     .panel-finance { --accent: #5b8a2c; --accent2: #7fae49; }
     @media (max-width: 575.98px) { .dash-basis { display: flex; width: 100%; } .an-basis-tab { flex: 1 1 0; min-width: 0; padding: 0 8px; } }`,
 })

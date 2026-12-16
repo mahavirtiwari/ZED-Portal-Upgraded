@@ -339,7 +339,7 @@ const API = '/api/staff/sub-users';
     .su-user { display: flex; align-items: center; gap: 10px; min-width: 180px; }
     .su-who { min-width: 0; }
     .su-avatar { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-      color: #24666b; background: #e6f2f3; font-weight: 800; font-size: 11.5px; }
+      color: var(--zt-dark); background: var(--zt-tint); font-weight: 800; font-size: 11.5px; }
     tr.is-blocked .su-avatar { background: #fbe9e7; color: #c8473c; }
     .su-name { display: block; font-size: 13.5px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
     .su-id { display: block; font-size: 11.5px; font-weight: 600; color: #6f8487; }

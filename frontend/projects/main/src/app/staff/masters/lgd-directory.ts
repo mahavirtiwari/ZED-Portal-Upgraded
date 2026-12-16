@@ -170,18 +170,18 @@ const KIND_TONES: Record<ChangeKind, string> = {
     .lgd-step > div { min-width: 0; font-size: 13.5px; color: #3b4b4c; overflow-wrap: break-word; }
     .lgd-step > div > strong { display: block; color: #23474a; font-size: 14.5px; margin-bottom: 2px; }
     .lgd-no { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 15px; display: inline-grid; place-items: center; font-weight: 800; font-size: 14px;
-      background: #eef6f6; color: var(--zt-mid2, #2f7c83); }
-    .lgd-step.is-now { border-color: #45a5ad; box-shadow: 0 0 0 1px #45a5ad inset; background: var(--zt-pale, #f7fbfb); }
-    .lgd-step.is-now .lgd-no { background: #45a5ad; color: #fff; }
+      background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); }
+    .lgd-step.is-now { border-color: var(--zt-mid); box-shadow: 0 0 0 1px var(--zt-mid) inset; background: var(--zt-pale, #f7fbfb); }
+    .lgd-step.is-now .lgd-no { background: var(--zt-mid); color: #fff; }
     .lgd-step.is-done .lgd-no { background: #e6f6ec; color: #1e7a3c; }
 
     /* The upload box is the label of the (hidden) file input and shows the chosen file. */
     .lgd-upload { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
     .lgd-upload input[type=file] { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; }
-    .lgd-drop:has(+ input:focus-visible) { outline: 2px solid #45a5ad; outline-offset: 2px; }
+    .lgd-drop:has(+ input:focus-visible) { outline: 2px solid var(--zt-mid); outline-offset: 2px; }
     .lgd-drop { display: flex; align-items: center; gap: 14px; margin: 0; padding: 16px 18px; border: 2px dashed #cbd9da; border-radius: 12px;
-      background: var(--zt-pale, #f7fbfb); color: #45a5ad; cursor: pointer; font-weight: 400; }
-    .lgd-drop:hover { border-color: #45a5ad; background: #eef6f6; }
+      background: var(--zt-pale, #f7fbfb); color: var(--zt-mid); cursor: pointer; font-weight: 400; }
+    .lgd-drop:hover { border-color: var(--zt-mid); background: var(--zt-tint-2); }
     .lgd-drop.has-file { border-style: solid; border-color: #b9dfc8; background: #f3faf5; color: #2e9e5b; }
     .lgd-drop svg { flex: none; }
     .lgd-drop-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
@@ -200,21 +200,21 @@ const KIND_TONES: Record<ChangeKind, string> = {
       background: #fff; cursor: pointer; font-weight: 400; color: #232527; }
     .lgd-kind.is-on { background: var(--zt-pale, #f7fbfb); }
     .lgd-kind.is-new { border-color: #2e9e5b; }
-    .lgd-kind.is-rename { border-color: #45a5ad; }
+    .lgd-kind.is-rename { border-color: var(--zt-mid); }
     .lgd-kind.is-drop { border-color: #a8303a; }
     .lgd-kind-name { flex: 1 1 auto; font-size: 13.5px; font-weight: 600; }
-    .lgd-kind-count { flex: none; min-width: 26px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef6f6; color: #23474a; }
+    .lgd-kind-count { flex: none; min-width: 26px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: var(--zt-tint-2); color: #23474a; }
     .lgd-kind .form-check-input, .lgd-list .form-check-input { float: none; margin: 0; flex: none; }
     .lgd-hint { font-size: 13px; margin-bottom: 8px; }
 
     .lgd-badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 2px 9px; white-space: nowrap; }
     .lgd-badge.is-new { background: #e6f6ec; color: #1e7a3c; }
-    .lgd-badge.is-rename { background: #eef6f6; color: var(--zt-mid2, #2f7c83); }
+    .lgd-badge.is-rename { background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); }
     .lgd-badge.is-drop { background: #fdeef0; color: #a8303a; }
     .lgd-list table { min-width: 680px; }
     .lgd-list td { vertical-align: middle; overflow-wrap: break-word; }
     .lgd-list tr.is-ticked { background: var(--zt-pale, #f7fbfb); }
-    .lgd-list s { color: #8a9899; text-decoration: line-through; }
+    .lgd-list s { color: #6f8487; text-decoration: line-through; }
 
     .form-actions { align-items: center; }
     .lgd-bar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid #dfe9ea; padding: 12px 0 4px; z-index: 2; }
