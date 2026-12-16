@@ -87,9 +87,11 @@
           </tbody>
         </table>
       </div>
-      <div class="form-check">
-        <input id="recConfirm" class="form-check-input" type="checkbox" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)" />
-        <label class="form-check-label" for="recConfirm"><zed-text key="staff.consultancy.technologyRecommendation.fairConfirm.checkbox" [inline]="true" /></label>
+      <div class="zed-ticks">
+        <label class="zed-tick" for="recConfirm">
+          <input id="recConfirm" class="form-check-input" type="checkbox" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)" />
+          <zed-text key="staff.consultancy.technologyRecommendation.fairConfirm.checkbox" [inline]="true" />
+        </label>
       </div>
       <div class="form-actions">
         <button type="button" class="btn btn-default" (click)="summary.set(false)">{{ 'Back' | t: 'staff.techRecommendation.backButton' }}</button>

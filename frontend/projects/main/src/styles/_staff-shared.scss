@@ -299,3 +299,13 @@ zed-staff-fee-structure:has(.jr-switch.is-off) .lv-reward { background: #eef1f1;
 // 2026-12-08 (approved Admin menu regroup): a menu drop-down that is the bar's first entry (the Admin's Dashboards) opens
 // rightwards from its tab; the old layout's right-aligned drop-down went past the left edge of the page.
 .zed-navbar .nav > li.dropdown:first-child > .dropdown-menu { left: 0; right: auto; }
+
+// 2026-12-16 (the user: "please fix the UI issue", Confirm Final Submit): a tick box and its sentence on one row, the box at
+// the top left of the text. The Admin's wording (Texts) arrives as paragraphs, which put the sentence under the box; Bootstrap's
+// form-check pulled the box out of line with the checklist below. Used by the declaration and the submission checklist rows.
+.zed-tick { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 9px 0; border-top: 1px solid #e6eded; font-size: 14px; line-height: 1.45;
+  color: #24373a; text-align: start; cursor: pointer; }
+.zed-tick > input[type='checkbox'] { flex: none; float: none; position: static; width: 18px; height: 18px; margin: 1px 0 0; }
+.zed-tick > :not(input) { min-width: 0; overflow-wrap: anywhere; }
+.zed-tick p, .zed-tick div { display: inline; margin: 0; }
+.zed-ticks { margin-top: 12px; border-bottom: 1px solid #e6eded; }

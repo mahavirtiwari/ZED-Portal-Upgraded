@@ -1163,9 +1163,9 @@
               <input type="checkbox" class="option-input1 yes checkbox" [(ngModel)]="e.confirmed" />
               <zed-text key="staff.assessment.desktop.fairConfirm.checkbox" [inline]="true" />
             </label>
-            <!-- 2026-11-17 (approved): the Admin's assessor final submit checklist (Desktop). -->
+            <!-- 2026-11-17 (approved): the Admin's assessor final submit checklist (Desktop); 2026-12-16 its rows aligned. -->
             @if (e.check.checklist?.length) {
-              <div class="mt-3"><zed-submit-checklist [items]="e.check.checklist ?? []" [(ticked)]="e.ticked" /></div>
+              <div class="zed-ticks"><zed-submit-checklist [items]="e.check.checklist ?? []" [(ticked)]="e.ticked" /></div>
             }
           </div>
           @if (modalError()) { <div class="alert alert-danger mt-2" role="alert">{{ modalError() }}</div> }

@@ -152,11 +152,14 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
               }
               <label class="form-label" for="saFinalComments">{{ 'Comments' | t: 'staff.remote.finalSubmit.comments.label' }}<span class="req">*</span></label>
               <textarea id="saFinalComments" name="finalComments" class="form-control" maxlength="2000" rows="4" [(ngModel)]="f.comments"></textarea>
-              <div class="form-check mt-2">
-                <input type="checkbox" class="form-check-input" id="saFinalConfirm" name="finalConfirm" [(ngModel)]="f.confirmed" />
-                <label class="form-check-label" for="saFinalConfirm"><zed-text key="staff.assessment.remote.fairConfirm.checkbox" [inline]="true" /></label>
+              <!-- 2026-12-16: the declaration and the Admin's checklist as one list of aligned tick rows. -->
+              <div class="zed-ticks">
+                <label class="zed-tick" for="saFinalConfirm">
+                  <input type="checkbox" class="form-check-input" id="saFinalConfirm" name="finalConfirm" [(ngModel)]="f.confirmed" />
+                  <zed-text key="staff.assessment.remote.fairConfirm.checkbox" [inline]="true" />
+                </label>
+                @if (f.check.checklist?.length) { <zed-submit-checklist [items]="f.check.checklist ?? []" [(ticked)]="f.ticked" /> }
               </div>
-              @if (f.check.checklist?.length) { <div class="mt-3"><zed-submit-checklist [items]="f.check.checklist ?? []" [(ticked)]="f.ticked" /></div> }
               @if (modalError()) { <div class="alert alert-danger mt-2" role="alert">{{ modalError() }}</div> }
             </div>
             <div class="modal-footer">
