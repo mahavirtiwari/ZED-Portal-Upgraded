@@ -422,6 +422,8 @@ $Migrations = @(
     @{ File = '0186_live_merges_main.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_SUSPENSION:V4 0186 handholding', 'DEF:dbo.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_WITHDRAW:V4 0186 handholding', 'DEF:dbo.SP_JOB_TO_UPDATE_3YEARS_COMPLETED_TO_EXPIRED:V4 0186 handholding', 'DEF:dbo.SP_V4_LEVEL_SURVEILLANCE_SCHEDULE:V4 0186 handholding', 'DEF:dbo.SP_MONITORING_RA_FINAL_SUBMIT:V4 0186 financial', 'DEF:dbo.SP_V4_RA_FINAL_SUBMIT:V4 0186 financial', 'DEF:dbo.SP_V4_DA_FINAL_SUBMIT:V4 0186 financial', 'DEF:dbo.SP_MOVING_CERTIFIED_MSME_TO_CONSULTANCY:V4 0186 open claim', 'DEF:dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO:V4 0186 TAN') }
     # 2026-12-16: the old portal's consultancy validations that still apply (C4 TAN correction, C8 user IDs past 9999).
     @{ File = '0187_live_rules_consultancy.sql'; Dbs = @($Cons); Markers = @('COL:dbo.ManualUpdatePaymentDetails.OldTanNumber', 'DEF:dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO:V4 0187 TAN', 'DEF:dbo.SP_INSERT_USER:V4 0187 IDs') }
+    # 2026-12-16: new agency / assessor IDs keep every digit past 9999 on main and surveillance (as 0187 on consultancy).
+    @{ File = '0188_user_ids_past_9999.sql'; Dbs = @($Main, $Surv); Markers = @('DEF:dbo.SP_INSERT_USER:V4 0188 IDs') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{
