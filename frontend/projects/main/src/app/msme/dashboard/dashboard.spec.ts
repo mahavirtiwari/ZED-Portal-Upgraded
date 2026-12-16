@@ -66,8 +66,7 @@ describe('DashboardPage', () => {
   });
 
   afterEach(() => {
-    // 2026-12-03 (Feedback module): the feedback band's own request (its spec: dash-feedback.spec.ts).
-    for (const r of http.match('/api/msme/feedback/pending')) r.flush([]);
+    // 2026-12-16 (the user: "remove the bottom feedback section"): no feedback request; any would fail verify().
     http.verify();
   });
 
@@ -354,6 +353,13 @@ describe('DashboardPage', () => {
     expect(el.querySelector('.uc-facts')!.textContent).toContain('Silver');
     expect([...el.querySelectorAll('.ns-card h3')].map((h) => h.textContent)).toEqual(['Avail your Silver incentives', 'Apply for Gold certification']);
     expect(card('gold').classList).not.toContain('is-rec');
+  });
+
+  it('has no feedback section for a certified unit; feedback is on the Feedback page only (2026-12-16)', async () => {
+    await render({ SilverStatus: 16 }, { IsSilverPaymentDone: 1, LatestCertification: 'Silver', StateId: 9 });
+    expect(el.querySelector('zed-dash-feedback, .fb-band')).toBeNull();
+    expect(el.textContent).not.toContain('Your feedback');
+    expect(http.match('/api/msme/feedback/pending').length).toBe(0);
   });
 
   it('shows when the current level was certified, its validity end and the next surveillance (2026-11-18)', async () => {
