@@ -35,6 +35,16 @@ public static class HandholdingEligibility
 
     public const int Milestones = 3;
 
+    /// <summary>2026-12-16: the milestones' one name for every level (as the applicant pages' handholdingMilestoneName).</summary>
+    public static readonly IReadOnlyList<string> MilestoneNames =
+        ["Baseline Diagnostic Study and Handholding Action Plan", "Implementation & Progress Review 1", "Implementation & Progress Review 2"];
+
+    /// <summary>Milestone n's name ("" outside 1-3).</summary>
+    public static string MilestoneName(int milestone) => milestone is >= 1 and <= Milestones ? MilestoneNames[milestone - 1] : "";
+
+    /// <summary>CertificationStatus of a milestone in the Consultant Organisation's quality check (a unit's rejection sends it back there).</summary>
+    public const int CoQualityCheck = 15;
+
     /// <summary>MsmeCertifications.CertificationStatus of a milestone waiting for the MSME's acceptance.</summary>
     public const int AwaitingAcceptance = 16;
 

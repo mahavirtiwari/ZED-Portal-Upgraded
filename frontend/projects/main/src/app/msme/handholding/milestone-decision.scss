@@ -1,0 +1,20 @@
+.md-page { padding-bottom: 32px; }
+.md-card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 20px 24px; max-width: 860px; }
+.md-section { margin-bottom: 18px; border: 0; padding: 0; min-width: 0; }
+.md-label { display: block; font-weight: 600; font-size: 14px; color: #23474a; margin-bottom: 6px; float: none; width: auto; }
+.md-hint, .md-note, .md-sent { font-size: 13px; color: #5f6f70; margin: 0 0 8px; overflow-wrap: anywhere; }
+.md-note { background: var(--zt-tint, #eef7f8); border: 1px solid #cfe3e5; border-radius: 8px; padding: 8px 12px; }
+.md-sent { color: #1e7a3c; margin-top: 8px; }
+.md-reasons { display: grid; gap: 8px; }
+.md-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: #232527; cursor: pointer; font-weight: 400; }
+.md-check .form-check-input { margin: 2px 0 0; flex: none; float: none; }
+.md-remarks.form-control { display: block; width: 100%; max-width: none; min-height: 110px; height: auto; resize: vertical; font-size: 14px; }
+.md-count { display: block; text-align: right; font-size: 12px; color: #5f6f70; margin-top: 2px; }
+.md-otp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.md-otp-input { width: 160px; letter-spacing: 4px; font-size: 16px; }
+.md-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.md-done { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.md-done-text { font-size: 15px; color: #1e7a3c; margin: 0; }
+.req { color: #a8303a; margin-left: 2px; }
+.loadingdiv { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
+@media (max-width: 575.98px) { .md-card { padding: 16px; } .md-actions { justify-content: stretch; } .md-actions .btn { flex: 1 1 auto; } }

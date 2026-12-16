@@ -881,6 +881,22 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal("Add the HAP bullets", sentBack.GetProperty("remarks").GetString());
     }
 
+    /// <summary>2026-12-16 (the user): the unit's rejection (reasons and remark, migration 0192) reaches the CO's quality check.</summary>
+    [Fact]
+    public async Task The_page_shows_the_units_rejection_reasons_and_remark()
+    {
+        _status = 15;
+        var co = await As(Co, UserRole.Agency);
+        Assert.Equal(JsonValueKind.Null, (await co.GetFromJsonAsync<JsonElement>(Base)).GetProperty("applicantRejection").ValueKind);
+
+        _host.Sql.Queries[MilestoneApplicantRejection.Sql] = _ =>
+            [new { Reasons = "Activities in the plan were not carried out; Other ", Remarks = " 5S training not held ", RejectedOn = new DateTime(2026, 12, 16) }];
+        var rejection = (await co.GetFromJsonAsync<JsonElement>(Base)).GetProperty("applicantRejection");
+        Assert.Equal("Activities in the plan were not carried out; Other", rejection.GetProperty("reasons").GetString());
+        Assert.Equal("5S training not held", rejection.GetProperty("remarks").GetString());
+        Assert.StartsWith("2026-12-16", rejection.GetProperty("rejectedOn").GetString());
+    }
+
     /// <summary>2026-12-01 (migration 0123): milestone 3's owner video byte on the Owner video bytes tab, whatever the current milestone.</summary>
     [Fact]
     public async Task The_page_carries_milestone_3s_owner_video_byte()

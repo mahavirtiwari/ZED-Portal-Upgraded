@@ -67,7 +67,9 @@
                       @if (m.canAccept || m.applied || m.canApply) {
                         <div class="ms-act">
                           @if (m.canAccept) {
-                            <button type="button" class="btn btn-primary" (click)="openAccept(m)">{{ 'Accept milestone {number}' | t: 'msme.handholding.milestones.acceptButton' : { number: m.number } }}</button>
+                            <!-- 2026-12-16 (the user): Accept and Reject each open the OTP screen (milestone-decision). -->
+                            <a class="btn btn-primary" [routerLink]="decisionRoute(m, 'accept')">{{ 'Accept milestone {number}' | t: 'msme.handholding.milestones.acceptButton' : { number: m.number } }}</a>
+                            <a class="btn btn-danger" [routerLink]="decisionRoute(m, 'reject')">{{ 'Reject milestone {number}' | t: 'msme.handholding.milestones.rejectButton' : { number: m.number } }}</a>
                           }
                           @if (m.applied) {
                             <a [class]="m.canAccept ? 'btn btn-outline-primary' : 'btn btn-primary'" [routerLink]="milestoneRoute(m)">{{ m.number === 1 ? ('View action plan' | t: 'msme.handholding.milestones.planButton') : m.accepted ? ('View report' | t: 'msme.handholding.milestones.reportButton') : ('View milestone' | t: 'msme.handholding.milestones.viewButton') }}</a>
@@ -176,33 +178,6 @@
           @if (card?.canApply) {
             <button type="button" class="btn btn-primary" (click)="detailsOf.set(null); applyLevel(card!)">{{ 'Apply' | t: 'msme.handholding.details.apply' }}</button>
           }
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal-backdrop show"></div>
-}
-
-<!-- #ConfirmFinalSubmitAgency -->
-@if (accepting(); as a) {
-  <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="acceptTitle">
-    <div class="modal-dialog modal-md modal-popup modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3 class="registration-title modal-title" id="acceptTitle">{{ 'Accept Milestone {number}' | t: 'msme.handholding.accept.title' : { number: a.milestone } }}</h3>
-          <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Close' | t: 'msme.handholding.closeAria'" (click)="accepting.set(null)"><img src="/Images/svgicons/close.svg" alt="" /></button>
-        </div>
-        <div class="modal-body">
-          <div class="checkbox-text">
-            <label class="checkbox-inline">
-              <input type="checkbox" name="isAccepted" class="option-input yes checkbox" [(ngModel)]="accepted" />
-              <zed-text key="msme.handholding.acceptMilestone.checkbox" [values]="{ Milestone: a.milestone }" [inline]="true" />
-            </label>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-default" (click)="accepting.set(null)">{{ 'Cancel' | t: 'msme.handholding.accept.cancelButton' }}</button>
-          <button type="button" class="btn btn-primary" [disabled]="!accepted || busy()" (click)="submitAccept()">{{ 'Submit' | t: 'msme.handholding.accept.submitButton' }}</button>
         </div>
       </div>
     </div>

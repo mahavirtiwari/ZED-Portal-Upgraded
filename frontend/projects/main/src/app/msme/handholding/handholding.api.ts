@@ -81,7 +81,44 @@ export class HandholdingApi {
     return this.http.get<HandholdingSummary>(this.base);
   }
 
-  acceptMilestone(certification: HandholdingLevel, milestone: number): Observable<AcceptResponse> {
-    return this.http.post<AcceptResponse>(`${this.base}/accept-milestone`, { certification, milestone });
+  /** 2026-12-16: the accept / reject screen of a milestone (waiting or not, where the OTP goes, the reasons to tick). */
+  milestone(certification: HandholdingLevel, milestone: number): Observable<MilestoneView> {
+    return this.http.get<MilestoneView>(`${this.base}/milestone/${certification}/${milestone}`);
   }
+
+  /** 2026-12-16: mails the OTP for accepting or rejecting the milestone to the unit's contact e-mail. */
+  sendOtp(certification: HandholdingLevel, milestone: number, action: MilestoneAction): Observable<{ message: string; sentTo: string }> {
+    return this.http.post<{ message: string; sentTo: string }>(`${this.base}/milestone-otp`, { certification, milestone, action });
+  }
+
+  acceptMilestone(certification: HandholdingLevel, milestone: number, otp: string): Observable<AcceptResponse> {
+    return this.http.post<AcceptResponse>(`${this.base}/accept-milestone`, { certification, milestone, otp });
+  }
+
+  rejectMilestone(certification: HandholdingLevel, milestone: number, reasonIds: string[], remarks: string, otp: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.base}/reject-milestone`, { certification, milestone, reasonIds, remarks, otp });
+  }
+}
+
+/** 2026-12-16: what the unit does with a milestone waiting for it. */
+export type MilestoneAction = 'accept' | 'reject';
+
+/** A reason a unit ticks when it rejects a milestone (Admin → Masters → Milestone rejection reasons). */
+export interface MilestoneRejectionReason {
+  id: string;
+  text: string;
+  active: boolean;
+}
+
+export interface MilestoneView {
+  certification: HandholdingLevel;
+  levelName: string;
+  milestone: number;
+  milestoneName: string;
+  /** The milestone waits for the unit's acceptance (status 16). */
+  waiting: boolean;
+  /** Where the OTP goes (the contact person's e-mail); null when none is registered. */
+  otpEmail: string | null;
+  reasons: MilestoneRejectionReason[];
+  maxRemarks: number;
 }

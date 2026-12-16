@@ -433,6 +433,8 @@ $Migrations = @(
     # 2026-12-16: Silver and Gold handholding as one flow (stepper, Gold's single-row reads, the level accepted, TU at milestone 3
     # for every level, ZED-X milestone pages).
     @{ File = '0191_handholding_levels_aligned_main.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_CONSULTANCY_APP_MSME_STATUS:V4 0191 handholding', 'DEF:dbo.SP_MONITORING_RA_APPLICANT_ACCEPTANCE:V4 0191 accept', 'DEF:dbo.SP_MSME_GET_DETAILS:V4 0191 ZED-X milestones') }
+    # 2026-12-16: the unit may reject a handholding milestone (OTP, the Admin's reasons, a remark); the last rejection on the milestone's row.
+    @{ File = '0192_milestone_applicant_rejection.sql'; Dbs = @($Cons); Markers = @('COL:dbo.MsmeCertifications.ApplicantRejectedOn', 'COL:dbo.MsmeCertifications.ApplicantRejectReasonIds', 'COL:dbo.MsmeCertifications.ApplicantRejectReasons', 'COL:dbo.MsmeCertifications.ApplicantRejectRemarks') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

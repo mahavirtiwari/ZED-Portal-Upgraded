@@ -424,32 +424,58 @@ public sealed class HandholdingCoAllotmentTests : IDisposable
         Assert.Equal(["zedId"], bound!.UserFields);
     }
 
-    /// <summary>2026-11-21: the app's "Accept Milestone n" (HandholdingAcceptance, as the web page's).</summary>
+    /// <summary>2026-11-21: the app's "Accept Milestone n" (HandholdingAcceptance, as the web page's); 2026-12-16: only with the OTP mailed for it.</summary>
     [Fact]
-    public async Task The_app_accepts_a_milestone_and_is_told_to_pay_the_next_one()
+    public async Task The_app_accepts_a_milestone_with_the_otp_and_is_told_to_pay_the_next_one()
     {
+        _host.Sql.Queries[Zed.Portal.Features.Msme.RegistrationContactPerson.ReadSqlIn("dbo")] = _ =>
+            [new Zed.Portal.Features.Msme.RegistrationContactPerson.Row("R Sharma", "Director", "9876543210", "contact@acme.test")];
         var app = await AppClientAsync();
-        Task<JsonElement> Accept(int milestone) => app.PostAsync("/ConsultancyPay/AcceptMilestone", new FormUrlEncodedContent(new Dictionary<string, string>
+        Dictionary<string, string> Form(int milestone, string? otp = null)
         {
-            ["zedId"] = Me, ["certification"] = "Silver", ["milestone"] = milestone.ToString(System.Globalization.CultureInfo.InvariantCulture), ["deviceInfo.deviceId"] = "device-1",
-        })).ContinueWith(t => Json(t.Result)).Unwrap();
+            var form = new Dictionary<string, string>
+            {
+                ["zedId"] = Me, ["certification"] = "Silver", ["milestone"] = milestone.ToString(System.Globalization.CultureInfo.InvariantCulture), ["deviceInfo.deviceId"] = "device-1",
+            };
+            if (otp is not null) form["otp"] = otp;
+            return form;
+        }
+        Task<JsonElement> Accept(int milestone, string? otp) => app.PostAsync("/ConsultancyPay/AcceptMilestone", new FormUrlEncodedContent(Form(milestone, otp)))
+            .ContinueWith(t => Json(t.Result)).Unwrap();
+        Task<JsonElement> Otp(int milestone) => app.PostAsync("/ConsultancyPay/MilestoneOtp", new FormUrlEncodedContent(Form(milestone)))
+            .ContinueWith(t => Json(t.Result)).Unwrap();
 
-        var early = await Accept(1);
-        Assert.Equal("0", early.GetProperty("status").GetString());
+        var noOtp = await Accept(1, null);
+        Assert.Equal("0", noOtp.GetProperty("status").GetString());
+        Assert.Contains("An OTP is now needed", noOtp.GetProperty("errorMessage").GetString());
+        var early = await Otp(1);
         Assert.Equal("Milestone 1 is not waiting for your acceptance.", early.GetProperty("errorMessage").GetString());
 
         var status = HandholdingTests.Status(silverStarted: 1, silverCompletion: [16, 0, 0]);
         _host.Sql.Procs["SP_CONSULTANCY_APP_MSME_STATUS"] = _ => FakeSql.Sets([status]);
         _host.Sql.Procs["SP_MONITORING_RA_APPLICANT_ACCEPTANCE"] = _ => { status = HandholdingTests.Status(silverStarted: 1, silverCompletion: [100, 0, 0]); return FakeSql.Sets(); };
-        var ok = await Accept(1);
+        var sent = await Otp(1);
+        Assert.Equal("1", sent.GetProperty("status").GetString());
+        Assert.Equal("contact@acme.test", sent.GetProperty("sentTo").GetString());
+        var mail = _host.Email.Sent.Last();
+        Assert.Equal("contact@acme.test", mail.To);
+        var otp = HandholdingTests.OtpOf(mail.HtmlBody);
+        Assert.Equal("Invalid OTP.", (await Accept(1, otp == "000000" ? "111111" : "000000")).GetProperty("errorMessage").GetString());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MONITORING_RA_APPLICANT_ACCEPTANCE");
+
+        var ok = await Accept(1, otp);
         Assert.Equal("1", ok.GetProperty("status").GetString());
         Assert.Equal("Pay", ok.GetProperty("next").GetString());
         Assert.Equal(2, ok.GetProperty("nextMilestone").GetInt32());
         Assert.Contains("Please pay for Milestone 2", ok.GetProperty("message").GetString());
+        // Used once.
+        Assert.Equal("Please request an OTP first.", (await Accept(1, otp)).GetProperty("errorMessage").GetString());
 
-        var bound = typeof(ConsultancyMobilePaymentController).GetMethod(nameof(ConsultancyMobilePaymentController.AcceptMilestone))!
-            .GetCustomAttribute<DeviceBoundAttribute>();
-        Assert.Equal(["zedId"], bound!.UserFields);
+        foreach (var name in new[] { nameof(ConsultancyMobilePaymentController.AcceptMilestone), nameof(ConsultancyMobilePaymentController.MilestoneOtpForApp) })
+        {
+            var bound = typeof(ConsultancyMobilePaymentController).GetMethod(name)!.GetCustomAttribute<DeviceBoundAttribute>();
+            Assert.Equal(["zedId"], bound!.UserFields);
+        }
     }
 
     private sealed class MobileGateway : ICcAvenueMobileClient

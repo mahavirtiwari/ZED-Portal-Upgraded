@@ -118,6 +118,13 @@ export const SETTINGS_ROUTES: Routes = [
     canActivate: [admin],
     loadComponent: () => import('./rejection-reasons').then((m) => m.RejectionReasonsPage),
   },
+  // 2026-12-16 (the user: "The rejection region can be configured in admin login."): the unit's reasons to reject a handholding milestone.
+  {
+    path: 'milestone-rejection-reasons',
+    title: 'ZED | Milestone Rejection Reasons',
+    canActivate: [admin],
+    loadComponent: () => import('./milestone-rejection-reasons').then((m) => m.MilestoneRejectionReasonsPage),
+  },
   // 2026-12-05 (after the Master Admin audit): the records that need attention, and the test record tick (main portal; the API refuses the others).
   { path: 'data-health', title: 'ZED | Data health', canActivate: [admin], loadComponent: () => import('./data-health').then((m) => m.DataHealthPage) },
   // 2026-11-18: turnaround times per status and between statuses (per portal, through the portal switch).

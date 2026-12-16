@@ -219,20 +219,40 @@ public sealed partial class ConsultancyMobilePaymentController(
     /// <summary>
     /// 2026-11-21, new for the ZED MSME app: "Accept Milestone n" as the web page's (<see cref="HandholdingAcceptance"/>). Next "Started":
     /// one payment for all milestones, the next milestone has started; "Pay": the app opens the next milestone's payment
-    /// (NextMilestone); "Completed": the level's three milestones are done.
+    /// (NextMilestone); "Completed": the level's three milestones are done. 2026-12-16 (the user: "After entering the OTP, only
+    /// acceptance will be considered"): only with the OTP mailed by <see cref="MilestoneOtp"/> (the app asks for it first).
     /// </summary>
     [HttpPost("/ConsultancyPay/AcceptMilestone")]
     [DeviceBound(MobileApps.Msme, "zedId", TokenRequired = true)]
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
-    public async Task<IActionResult> AcceptMilestone(string? certification, int? milestone, string? zedId, CancellationToken ct)
+    public async Task<IActionResult> AcceptMilestone(string? certification, int? milestone, string? zedId, string? otp, CancellationToken ct)
     {
         zedId = zedId?.Trim();
         if (string.IsNullOrEmpty(zedId) || zedId.Length > 50 || HandholdingEligibility.Canonical(certification) is not { } level ||
             milestone is not (>= 1 and <= HandholdingEligibility.Milestones))
             return Refuse("Invalid milestone.");
+        if (string.IsNullOrWhiteSpace(otp))
+            return Refuse("An OTP is now needed to accept a milestone. Please update the ZED MSME app, or accept it on the ZED portal.");
+        var otps = HttpContext.RequestServices.GetRequiredService<MilestoneOtp>();
+        if (await otps.VerifyAsync(zedId, level, milestone.Value, MilestoneOtp.Accept, otp, ct) is { } wrong) return Refuse(wrong);
         var r = await HandholdingAcceptance.AcceptAsync(db, HttpContext.RequestServices, zedId, level, milestone.Value, log, ct);
         if (r.Error is not null) return Refuse(r.Error);
         return LegacyJson(new { status = "1", errorMessage = (string?)null, message = r.Message, next = r.Next.ToString(), nextMilestone = r.NextMilestone });
+    }
+
+    /// <summary>2026-12-16, for the ZED MSME app: mails the OTP to accept a milestone to the unit's contact e-mail (as the web page).</summary>
+    [HttpPost("/ConsultancyPay/MilestoneOtp")]
+    [DeviceBound(MobileApps.Msme, "zedId", TokenRequired = true)]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public async Task<IActionResult> MilestoneOtpForApp(string? certification, int? milestone, string? zedId, CancellationToken ct)
+    {
+        zedId = zedId?.Trim();
+        if (string.IsNullOrEmpty(zedId) || zedId.Length > 50 || HandholdingEligibility.Canonical(certification) is not { } level ||
+            milestone is not (>= 1 and <= HandholdingEligibility.Milestones))
+            return Refuse("Invalid milestone.");
+        var r = await HttpContext.RequestServices.GetRequiredService<MilestoneOtp>().SendAsync(zedId, level, milestone.Value, MilestoneOtp.Accept, ct);
+        if (r.Error is not null) return Refuse(r.Error);
+        return LegacyJson(new { status = "1", errorMessage = (string?)null, message = $"OTP sent to {r.SentTo}.", sentTo = r.SentTo });
     }
 
     // ----- Consultant Organisation (milestone 1) -----

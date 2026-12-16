@@ -49,7 +49,7 @@ public sealed class HtmlTemplateRenderer(IServiceProvider services, ILoggerFacto
     }
 
     /// <summary>Fields a mail cannot go without when it carries them (the recipient could not sign in).</summary>
-    private static readonly string[] Essential = ["SetPasswordUrl", "Password", "ResetUrl"];
+    private static readonly string[] Essential = ["SetPasswordUrl", "Password", "ResetUrl", "Otp"];
 
     /// <summary>The Admin's body neither keeps the standard text nor uses a non-empty essential field (2026-11-08).</summary>
     private static bool DropsEssential(string body, IReadOnlyDictionary<string, object?> fields)

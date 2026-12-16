@@ -443,6 +443,19 @@ describe('MilestoneDetailsPage', () => {
     expect(el.querySelector('[data-sent-back]')!.textContent).toContain('16 Nov 2026');
   });
 
+  it('shows the CO the reasons and remark the unit rejected the milestone with (2026-12-16)', async () => {
+    await open(details({ status: 15, applicantRejection: { reasons: 'Activities in the plan were not carried out; Other', remarks: 'The 5S training was not held', rejectedOn: '2026-12-16T09:30:00' } }));
+    const box = el.querySelector('[data-applicant-rejection]')!.textContent!;
+    expect(box).toContain('Rejected by the unit on 16 Dec 2026');
+    expect(box).toContain('Activities in the plan were not carried out; Other');
+    expect(box).toContain('The 5S training was not held');
+  });
+
+  it('shows no rejection box when the unit has not rejected the milestone', async () => {
+    await open(details({ status: 15 }));
+    expect(el.querySelector('[data-applicant-rejection]')).toBeNull();
+  });
+
   it('lets the CO edit the consultant final comments in its review (status 15)', async () => {
     const closing = { id: 8, ncCount: 1, comments: 'Closed', photos: [], participants: [], editable: false };
     const co = details({

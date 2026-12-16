@@ -51,6 +51,14 @@
       <span class="d-block" style="white-space: pre-line">{{ sb.remarks }}</span>
     </div>
   }
+  <!-- 2026-12-16 (the user): the unit rejected the milestone; its reasons and remark reach the quality check. -->
+  @if (d.applicantRejection; as ar) {
+    <div class="alert alert-danger" role="status" data-applicant-rejection>
+      <strong>{{ ar.rejectedOn ? ('Rejected by the unit on {date}' | t: 'staff.milestoneDetails.applicantRejection.onTitle' : { date: (ar.rejectedOn | date: 'd MMM yyyy') }) : ('Rejected by the unit' | t: 'staff.milestoneDetails.applicantRejection.title') }}</strong>
+      <span class="d-block"><b>{{ 'Reasons:' | t: 'staff.milestoneDetails.applicantRejection.reasons' }}</b> {{ ar.reasons }}</span>
+      <span class="d-block" style="white-space: pre-line"><b>{{ 'Remark:' | t: 'staff.milestoneDetails.applicantRejection.remark' }}</b> {{ ar.remarks }}</span>
+    </div>
+  }
   <div class="zed-tabs">
     <ul class="nav nav-tabs uv-tabs ms-tabs" role="tablist">
       @for (id of tabIds(); track id) {

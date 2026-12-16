@@ -179,6 +179,9 @@ public sealed class MilestoneReviewController(
         /// <summary>2026-11-16: the CO's remark while the milestone is back with the consultants (<see cref="MilestoneSendBack"/>).</summary>
         public MilestoneSendBack.Info? SentBack { get; init; }
 
+        /// <summary>2026-12-16: the unit's rejection (reasons, remark) while the milestone is reworked (<see cref="MilestoneApplicantRejection"/>).</summary>
+        public MilestoneApplicantRejection.Info? ApplicantRejection { get; init; }
+
         /// <summary>2026-12-01: the unit's site tour sections with their photos (the Site tour tab; milestones 1 and 3 have the tour).</summary>
         public IReadOnlyList<TourSection> SiteTourSections { get; init; } = [];
 
@@ -357,6 +360,7 @@ public sealed class MilestoneReviewController(
             Checkpoints = checkpoints,
             CheckpointStage = answerStage?.ToString(),
             SentBack = await MilestoneSendBack.ReadAsync(db, ctx.Record.Id, log, ct),
+            ApplicantRejection = await MilestoneApplicantRejection.ReadAsync(db, ctx.Record.Id, log, ct),
             SiteTourSections = tourSections.Zip(tourGroups, (s, g) =>
                 new TourSection(s.Id, g.Number, s.Title, s.Hint, s.Min, s.Max, s.Levels, s.NicSectors, g.PhotoIds)).ToList(),
             OwnerVideo = co ? null : await MilestoneOwnerVideo.ReadAsync(db, z, level, log, ct),

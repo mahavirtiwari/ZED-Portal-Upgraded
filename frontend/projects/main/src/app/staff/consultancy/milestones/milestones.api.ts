@@ -143,6 +143,8 @@ export interface MilestoneDetails {
   checkpointStage?: Extract<CheckpointStage, 'Baseline' | 'Review1' | 'Review2'> | null;
   /** 2026-11-16: the CO's remark while the milestone is back with the consultants. */
   sentBack?: { remarks: string; sentOn: string | null } | null;
+  /** 2026-12-16: the unit rejected the milestone (its reasons and remark) while it is reworked (quality check or back with the consultants). */
+  applicantRejection?: { reasons: string; remarks: string; rejectedOn: string | null } | null;
   /** 2026-12-01: the unit's site tour sections with their photos (milestones 1 and 3 have the tour). */
   siteTourSections?: MilestoneTourSection[];
   /** 2026-12-01: milestone 3's owner video byte (the Owner video bytes tab), null while nothing has been sent. */

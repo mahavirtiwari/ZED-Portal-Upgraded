@@ -64,6 +64,7 @@ public static class PortalSetup
         services.AddScoped<Features.Msme.MsmePasswordResets>();
         services.AddScoped<Features.Msme.MsmeAccountFinder>();
         services.AddScoped<Features.Msme.MsmeProfileService>();
+        services.AddScoped<Features.Msme.Handholding.MilestoneOtp>();
 
         // Sub-users (operation admins of MasterAdmins, sub-users of agencies): checked on every request.
         services.AddMemoryCache();

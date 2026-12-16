@@ -6,7 +6,7 @@ using Zed.Portal.Features.Msme.Handholding;
 namespace Zed.Main.Api.Tests;
 
 /// <summary>Handholding Support page of the MSME (api/msme/handholding).</summary>
-public sealed class HandholdingTests : IDisposable
+public sealed partial class HandholdingTests : IDisposable
 {
     private const string Me = "ZEDMSME000001";
     private const string Other = "ZEDMSME000002";
@@ -33,6 +33,25 @@ public sealed class HandholdingTests : IDisposable
             }],
             [new { UdyogAadharNo = "UDYAM-UP-29-0003915", PanNo = "ABCDE1234F", MobileNo = "9999999999" }]);
         _host.Sql.Procs["SP_CONSULTANCY_APP_MSME_STATUS"] = _ => FakeSql.Sets([_status]);
+        // 2026-12-16: the OTP goes to the contact person's e-mail (the pledge e-mail).
+        _host.Sql.Queries[Zed.Portal.Features.Msme.RegistrationContactPerson.ReadSqlIn("dbo")] = _ =>
+            [new Zed.Portal.Features.Msme.RegistrationContactPerson.Row("R Sharma", "Director", "9876543210", "contact@acme.test")];
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"<b>\s*([0-9]{6})\s*</b>")] private static partial System.Text.RegularExpressions.Regex OtpIn();
+
+    /// <summary>The OTP in a milestone OTP mail.</summary>
+    internal static string OtpOf(string html) => OtpIn().Match(html).Groups[1].Value is { Length: 6 } otp ? otp : throw new InvalidOperationException("No OTP in the mail.");
+
+    /// <summary>Asks for the milestone OTP and reads it from the mail (to the contact e-mail).</summary>
+    private async Task<string> OtpAsync(HttpClient client, string level, int milestone, string action)
+    {
+        var sent = await client.PostAsJsonAsync($"{Api}/milestone-otp", new { certification = level, milestone, action });
+        Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
+        var mail = _host.Email.Sent.Last();
+        Assert.Equal("contact@acme.test", mail.To);
+        Assert.DoesNotContain(OtpOf(mail.HtmlBody), mail.Subject);
+        return OtpOf(mail.HtmlBody);
     }
 
     public void Dispose() => _host.Dispose();
@@ -218,17 +237,17 @@ public sealed class HandholdingTests : IDisposable
         _status = Status(silverStarted: 1, silverCompletion: [9, 0, 0]);
         var client = await SignedInAsync();
 
-        var early = await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 1 });
+        var early = await client.PostAsJsonAsync($"{Api}/milestone-otp", new { certification = "Silver", milestone = 1, action = "accept" });
         Assert.Equal("Milestone 1 is not waiting for your acceptance.", await early.ProblemTitle());
         var invalid = await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Bronze", milestone = 1 });
         Assert.Equal("Invalid milestone.", await invalid.ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MONITORING_RA_APPLICANT_ACCEPTANCE");
 
         _status = Status(silverStarted: 1, silverCompletion: [16, 0, 0]);
-        var other = await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 2 });
+        var other = await client.PostAsJsonAsync($"{Api}/milestone-otp", new { certification = "Silver", milestone = 2, action = "accept" });
         Assert.Equal(HttpStatusCode.BadRequest, other.StatusCode);
 
-        var ok = await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "silver", milestone = 1, zedId = Other });
+        var ok = await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "silver", milestone = 1, zedId = Other, otp = await OtpAsync(client, "Silver", 1, "accept") });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         var call = Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MONITORING_RA_APPLICANT_ACCEPTANCE");
         Assert.Equal(Me, FakeSql.Arg(call.Args, "UserId"));
@@ -242,7 +261,7 @@ public sealed class HandholdingTests : IDisposable
         _status = Status(silverStarted: 1, silverCompletion: [16, 0, 0]);
         _host.Sql.Procs["SP_MONITORING_RA_APPLICANT_ACCEPTANCE"] = _ => throw new ProcedureError();
         var client = await SignedInAsync();
-        var r = await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 1 });
+        var r = await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 1, otp = await OtpAsync(client, "Silver", 1, "accept") });
         Assert.Equal("The milestone could not be accepted. Please try again.", await r.ProblemTitle());
     }
 
@@ -271,7 +290,7 @@ public sealed class HandholdingTests : IDisposable
         Fee(2, payAll: true, due: 0);
         var client = await SignedInAsync();
 
-        var started = await (await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 1 })).Content.ReadFromJsonAsync<JsonElement>();
+        var started = await (await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 1, otp = await OtpAsync(client, "Silver", 1, "accept") })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Started", started.GetProperty("next").GetString());
         Assert.Equal(2, started.GetProperty("nextMilestone").GetInt32());
         Assert.Contains("Milestone 2 has started", started.GetProperty("message").GetString());
@@ -282,16 +301,114 @@ public sealed class HandholdingTests : IDisposable
         var zeroCalls = _host.Sql.Calls.Count(c => c.Name == "SP_CONSULTANCY_MSME_ZERO_PAYMENT_DETAILS");
         _status = Status(silverStarted: 1, silverCompletion: [16, 0, 0]);
         Fee(2, payAll: false, due: 23600);
-        var pay = await (await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 1 })).Content.ReadFromJsonAsync<JsonElement>();
+        var pay = await (await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 1, otp = await OtpAsync(client, "Silver", 1, "accept") })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Pay", pay.GetProperty("next").GetString());
         Assert.Equal(2, pay.GetProperty("nextMilestone").GetInt32());
         Assert.Equal(zeroCalls, _host.Sql.Calls.Count(c => c.Name == "SP_CONSULTANCY_MSME_ZERO_PAYMENT_DETAILS"));
 
         // Milestone 3: complete.
         _status = Status(silverStarted: 3, silverCompletion: [100, 100, 16]);
-        var done = await (await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 3 })).Content.ReadFromJsonAsync<JsonElement>();
+        var done = await (await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 3, otp = await OtpAsync(client, "Silver", 3, "accept") })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Completed", done.GetProperty("next").GetString());
         Assert.Equal(JsonValueKind.Null, done.GetProperty("nextMilestone").ValueKind);
+    }
+
+    /// <summary>
+    /// 2026-12-16 (the user: "After entering the OTP, only acceptance will be considered and rejection also"): the OTP of the last mail,
+    /// for that level, milestone and action, used once; wrong five times needs a new one.
+    /// </summary>
+    [Fact]
+    public async Task Accepting_needs_the_otp_mailed_for_that_milestone_and_action()
+    {
+        _status = Status(silverStarted: 1, silverCompletion: [16, 0, 0]);
+        var client = await SignedInAsync();
+        async Task<string?> Accept(string? otp) =>
+            await (await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 1, otp })).ProblemTitle();
+
+        Assert.Equal("Please request an OTP first.", await Accept("123456"));
+        var rejectOtp = await OtpAsync(client, "Silver", 1, "reject");
+        Assert.Equal("Please request an OTP first.", await Accept(rejectOtp));
+        var otp = await OtpAsync(client, "Silver", 1, "accept");
+        var wrong = otp == "000000" ? "111111" : "000000";
+        for (var i = 1; i < MilestoneOtp.MaxFailures; i++) Assert.Equal("Invalid OTP.", await Accept(wrong));
+        Assert.Equal("Too many wrong attempts. Please request a new OTP.", await Accept(wrong));
+        Assert.Equal("Too many wrong attempts. Please request a new OTP.", await Accept(otp));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MONITORING_RA_APPLICANT_ACCEPTANCE");
+
+        // Five mails in 30 minutes at most (three sent above).
+        for (var i = 3; i <= MilestoneOtp.MaxSends; i++) await OtpAsync(client, "Silver", 1, "accept");
+        var more = await client.PostAsJsonAsync($"{Api}/milestone-otp", new { certification = "Silver", milestone = 1, action = "accept" });
+        Assert.Equal("Too many OTP requests. Please try again after 30 minutes.", await more.ProblemTitle());
+        Assert.Equal("Invalid milestone.", await (await client.PostAsJsonAsync($"{Api}/milestone-otp", new { certification = "Silver", milestone = 1, action = "delete" })).ProblemTitle());
+    }
+
+    /// <summary>
+    /// 2026-12-16 (the user: "Applicant reject the case, it will go to consultant organization in quality check with his remark. Please
+    /// provide multiple checkbox for the rejection regions."): the reasons ticked (Admin's list, those switched on), a remark and the
+    /// OTP; the milestone goes back to the quality check (15) with them, a history line, and the organisation is mailed.
+    /// </summary>
+    [Fact]
+    public async Task Rejecting_sends_the_milestone_back_to_the_quality_check_with_the_reasons_and_remark()
+    {
+        _status = Status(enableGold: 1, goldStarted: 2, goldCompletion: [100, 16, 0]);
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+        [
+            new
+            {
+                SettingKey = MilestoneRejectionReasons.Key,
+                SettingValue = """[{"id":"plan","text":"Plan not followed","active":true},{"id":"old","text":"Old reason","active":false},{"id":"other","text":"Other","active":true}]""",
+            },
+        ];
+        _host.Sql.Queries[HandholdingRejection.OrganisationSql] = _ => [new { Email = "co@org.test", OrganisationName = "Best Consultants", EnterpriseName = "Acme" }];
+        var client = await SignedInAsync();
+
+        var view = await client.GetFromJsonAsync<JsonElement>($"{Api}/milestone/gold/2");
+        Assert.True(view.GetProperty("waiting").GetBoolean());
+        Assert.Equal("contact@acme.test", view.GetProperty("otpEmail").GetString());
+        Assert.Equal("Implementation & Progress Review 1", view.GetProperty("milestoneName").GetString());
+        Assert.Equal(["plan", "other"], view.GetProperty("reasons").EnumerateArray().Select(r => r.GetProperty("id").GetString()));
+
+        async Task<string?> Reject(string[] ids, string? remarks, string? otp) =>
+            await (await client.PostAsJsonAsync($"{Api}/reject-milestone", new { certification = "Gold", milestone = 2, reasonIds = ids, remarks, otp })).ProblemTitle();
+        Assert.Equal("Please tick at least one reason from the list.", await Reject([], "x", "123456"));
+        Assert.Equal("Please tick at least one reason from the list.", await Reject(["old"], "x", "123456"));
+        Assert.Equal("Please enter your remark.", await Reject(["plan"], "  ", "123456"));
+        Assert.Equal("Please request an OTP first.", await Reject(["plan"], "Work not done", "123456"));
+
+        var otp = await OtpAsync(client, "Gold", 2, "reject");
+        var ok = await client.PostAsJsonAsync($"{Api}/reject-milestone", new { certification = "gold", milestone = 2, reasonIds = new[] { "other", "plan" }, remarks = " Work not done ", otp, zedId = Other });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var update = Assert.Single(_host.Sql.Calls, c => c.Name == HandholdingRejection.RejectSql);
+        Assert.Equal(Me, FakeSql.Arg(update.Args, "ZedId"));
+        Assert.Equal("Gold", FakeSql.Arg(update.Args, "Level"));
+        Assert.Equal("2", FakeSql.Arg(update.Args, "Milestone"));
+        Assert.Equal("plan,other", FakeSql.Arg(update.Args, "ReasonIds"));
+        Assert.Equal("Plan not followed; Other", FakeSql.Arg(update.Args, "Reasons"));
+        Assert.Equal("Work not done", FakeSql.Arg(update.Args, "Remarks"));
+        Assert.Contains("SET CertificationStatus = 15", HandholdingRejection.RejectSql);
+        var history = Assert.Single(_host.Sql.Calls, c => c.Name == HandholdingRejection.HistorySql);
+        Assert.Equal("Rejected by the applicant: Plan not followed; Other – Work not done", FakeSql.Arg(history.Args, "Descrip"));
+        Assert.Contains(_host.Sql.Transactions, t => t.Committed && t.Calls.Contains(HandholdingRejection.RejectSql) && t.Calls.Contains(HandholdingRejection.HistorySql));
+        var mail = _host.Email.Sent.Last();
+        Assert.Equal("co@org.test", mail.To);
+        Assert.Contains("Plan not followed; Other", mail.HtmlBody);
+        Assert.Contains("Work not done", mail.HtmlBody);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MONITORING_RA_APPLICANT_ACCEPTANCE");
+        var audit = _host.Sql.Calls.Last(c => c.Name.Contains("V4MsmeEditHistory") && c.Name.StartsWith("INSERT"));
+        Assert.Equal("Handholding: milestone rejected", FakeSql.Arg(audit.Args, "Action"));
+        Assert.DoesNotContain(otp, FakeSql.Arg(audit.Args, "Data"));
+    }
+
+    [Fact]
+    public async Task A_milestone_not_waiting_cannot_be_rejected()
+    {
+        _status = Status(silverStarted: 1, silverCompletion: [16, 0, 0]);
+        _host.Sql.Executes[HandholdingRejection.RejectSql] = (_, _) => 0; // accepted meanwhile (another window)
+        var client = await SignedInAsync();
+        var otp = await OtpAsync(client, "Silver", 1, "reject");
+        var r = await client.PostAsJsonAsync($"{Api}/reject-milestone", new { certification = "Silver", milestone = 1, reasonIds = new[] { "other" }, remarks = "No", otp });
+        Assert.Equal("Milestone 1 is not waiting for your acceptance.", await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == HandholdingRejection.HistorySql);
     }
 
     private sealed class ProcedureError() : System.Data.Common.DbException("Invalid column name 'internal'.");

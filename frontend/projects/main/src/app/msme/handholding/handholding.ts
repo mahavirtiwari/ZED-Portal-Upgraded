@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -55,7 +54,7 @@ interface MilestoneRow {
  */
 @Component({
   selector: 'zed-msme-handholding',
-  imports: [RouterLink, FormsModule, DatePipe, ContentTextComponent, PageHead, HandholdingLevelCard, TextPipe],
+  imports: [RouterLink, DatePipe, ContentTextComponent, PageHead, HandholdingLevelCard, TextPipe],
   templateUrl: './handholding.html',
   styleUrls: ['../shared/msme-page.scss', './handholding.scss'],
 })
@@ -121,8 +120,6 @@ export class HandholdingPage {
   ]);
   protected readonly info = signal<InfoTopic | null>(null);
   protected readonly detailsOf = signal<HandholdingLevel | null>(null);
-  protected readonly accepting = signal<{ level: HandholdingLevel; milestone: number } | null>(null);
-  protected accepted = false;
   private preselected = false;
 
   protected readonly msme = computed<Row>(() => this.data()?.msme ?? {});
@@ -313,25 +310,9 @@ export class HandholdingPage {
     return `/msme/certification/${this.selected()}Milestone${m.number}`;
   }
 
-  protected openAccept(m: MilestoneRow): void {
-    this.accepted = false;
-    this.accepting.set({ level: this.selected()!, milestone: m.number });
-  }
-
-  protected async submitAccept(): Promise<void> {
-    const a = this.accepting();
-    if (!a || !this.accepted) return;
-    const ok = await this.call(this.api.acceptMilestone(a.level, a.milestone));
-    this.accepting.set(null);
-    if (!ok) return;
-    // 2026-11-21 (the user): each milestone paid: Accept leads to the next milestone's payment; one payment for all milestones:
-    // the server has started the next milestone (allotted as before), so the page stays with the message.
-    if (ok.next === 'Pay' && ok.nextMilestone) {
-      void this.router.navigate(['/msme/handholding', a.level, 'payment']);
-      return;
-    }
-    this.notice.set(ok.message);
-    await this.load();
+  /** 2026-12-16: the OTP screen to accept or reject the milestone waiting for the unit. */
+  protected decisionRoute(m: MilestoneRow, action: 'accept' | 'reject'): string {
+    return `/msme/handholding/${this.selected()}/milestone/${m.number}/${action}`;
   }
 
   private async call<T>(req: Observable<T>): Promise<T | null> {

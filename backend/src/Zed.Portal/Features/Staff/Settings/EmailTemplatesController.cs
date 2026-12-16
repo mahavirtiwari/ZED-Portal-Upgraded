@@ -113,6 +113,9 @@ public sealed partial class EmailTemplatesController(
         ["ConsultancyTuAgencyRejectedEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyTuRejectedEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyPaymentConfirmationEmail"] = MainOnly,
+        // 2026-12-16: the unit accepts or rejects a handholding milestone with an OTP (main sends both mails).
+        ["ConsultancyMilestoneOtpEmail"] = MainOnly,
+        ["ConsultancyMilestoneRejectedEmail"] = MainOnly,
         ["ConsultancyAllocationEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
         // 2026-11-21: handholding milestone 1 with no eligible organisation (sent by main after the payment; by Consultancy after the
         // staff "update payment status").
@@ -184,6 +187,8 @@ public sealed partial class EmailTemplatesController(
         ["StaffBronzeAssessmentEmail"] = "Agency level allocation (a level enabled or disabled)",
         ["StaffMonitoringRejectionEmail"] = "Rejection confirmed by the agency (to the unit)",
         ["ConsultancyNoEligibleCoEmail"] = "Handholding milestone 1: no eligible Consultant Organisation (to the ZED team)",
+        ["ConsultancyMilestoneOtpEmail"] = "Handholding milestone: OTP to accept or reject (to the unit's contact e-mail)",
+        ["ConsultancyMilestoneRejectedEmail"] = "Handholding milestone rejected by the unit (to the Consultant Organisation)",
         ["MsmeSchemeSubmittedEmail"] = "Scheme: application submitted (to the unit)",
         ["MsmeSchemeCorrectionEmail"] = "Scheme: correction needed (to the unit)",
         ["MsmeSchemeRejectedEmail"] = "Scheme: application rejected (to the unit)",
@@ -256,7 +261,7 @@ public sealed partial class EmailTemplatesController(
     }
 
     /// <summary>Fields never offered in a subject: a password or a one-time link must not be in a subject line.</summary>
-    private static readonly HashSet<string> NotInSubject = new(StringComparer.OrdinalIgnoreCase) { "Password", "SetPasswordUrl", "ResetUrl" };
+    private static readonly HashSet<string> NotInSubject = new(StringComparer.OrdinalIgnoreCase) { "Password", "SetPasswordUrl", "ResetUrl", "Otp" };
 
     /// <summary>Razor components that are parts of other e-mails, not e-mails.</summary>
     private static readonly HashSet<string> NotEmails = ["EmailLayout", "StaffSchemeDetailTable", "ConsultancyCoAllotmentDates", "StaffSetPasswordNote", "FeedbackButton", "TatOverdueTable", "_Imports"];

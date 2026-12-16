@@ -1,0 +1,23 @@
+@* New in V4 (2026-12-16): a unit rejected a handholding milestone; it is back in the Consultant Organisation's quality check. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @OrganisationName, <br>Greetings of the day!</p>
+    <p style="font-size: 14px; margin-bottom: 0;">@EnterpriseName (ZED ID @ZedId) has rejected @Level Handholding Support milestone @Milestone (@MilestoneName) on @RejectedOn. The milestone is back in your quality check.</p>
+    <p style="font-size: 13px; margin-bottom: 0;"><b>Reasons:</b> @Reasons</p>
+    <p style="font-size: 13px; margin-bottom: 0;"><b>Remark:</b> @Remarks</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Please review the milestone, send it back to the consultant if needed, and submit it again for the unit's acceptance.</p>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string OrganisationName { get; set; } = "";
+    [Parameter, EditorRequired] public string EnterpriseName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    [Parameter, EditorRequired] public string Milestone { get; set; } = "";
+    [Parameter, EditorRequired] public string MilestoneName { get; set; } = "";
+    [Parameter, EditorRequired] public string RejectedOn { get; set; } = "";
+    [Parameter, EditorRequired] public string Reasons { get; set; } = "";
+    [Parameter, EditorRequired] public string Remarks { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

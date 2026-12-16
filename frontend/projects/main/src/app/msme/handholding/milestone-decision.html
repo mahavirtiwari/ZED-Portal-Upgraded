@@ -1,0 +1,84 @@
+<div class="container-xl md-page">
+  <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
+    <a class="btn btn-ph" routerLink="/msme/handholding">{{ '← Back' | t: 'msme.milestoneDecision.backButton' }}</a>
+  </zed-page-head>
+
+  <!-- Before the milestone loads; once it shows, the server's answers sit next to the buttons (below). -->
+  @if (error() && !view()) { <div class="alert alert-danger" role="alert" data-error>{{ error() }}</div> }
+
+  @if (done()) {
+    <div class="md-card md-done" role="status" data-done>
+      <p class="md-done-text">{{ done() }}</p>
+      <a class="btn btn-primary" routerLink="/msme/handholding">{{ 'Back to Handholding support' | t: 'msme.milestoneDecision.doneButton' }}</a>
+    </div>
+  } @else if (view(); as v) {
+    @if (!v.waiting) {
+      <div class="alert alert-info" role="status" data-not-waiting>{{ 'Milestone {number} is not waiting for your acceptance.' | t: 'msme.milestoneDecision.notWaiting' : { number: v.milestone } }}</div>
+    } @else {
+      <div class="md-card">
+        @if (isReject()) {
+          <fieldset class="md-section">
+            <legend class="md-label">{{ 'Reasons for rejection' | t: 'msme.milestoneDecision.reasonsLabel' }}<span class="req">*</span></legend>
+            <p class="md-hint">{{ 'Tick every reason that applies.' | t: 'msme.milestoneDecision.reasonsHint' }}</p>
+            <div class="md-reasons">
+              @for (r of v.reasons; track r.id) {
+                <label class="md-check" [attr.data-reason]="r.id">
+                  <input type="checkbox" class="form-check-input" [checked]="isTicked(r.id)" (change)="tick(r.id, $any($event.target).checked)" />
+                  <span>{{ r.text }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+          <div class="md-section">
+            <label class="md-label" for="mdRemarks">{{ 'Remark' | t: 'msme.milestoneDecision.remarkLabel' }}<span class="req">*</span></label>
+            <textarea id="mdRemarks" class="form-control md-remarks" rows="4" [maxlength]="v.maxRemarks" [(ngModel)]="remarks"
+              [placeholder]="'Tell your Consultant Organisation what needs to be done again' | t: 'msme.milestoneDecision.remarkPlaceholder'"></textarea>
+            <small class="md-count">{{ '{count} of {max} characters' | t: 'msme.milestoneDecision.remarkCount' : { count: remarks.length, max: v.maxRemarks } }}</small>
+          </div>
+          <p class="md-note">{{ 'The milestone goes back to your Consultant Organisation for quality check with your reasons and remark. Your handholding is not cancelled.' | t: 'msme.milestoneDecision.rejectNote' }}</p>
+        } @else {
+          <div class="md-section">
+            <label class="md-check md-declaration">
+              <input type="checkbox" class="form-check-input" name="isAccepted" [(ngModel)]="confirmed" />
+              <zed-text key="msme.handholding.acceptMilestone.checkbox" [values]="{ Milestone: v.milestone }" [inline]="true" />
+            </label>
+          </div>
+        }
+
+        <div class="md-section md-otp">
+          <div class="md-label">{{ 'Confirm with OTP' | t: 'msme.milestoneDecision.otpLabel' }}</div>
+          @if (v.otpEmail) {
+            <p class="md-hint" data-otp-email>{{ 'The OTP is sent to your contact person\'s e-mail: {email}' | t: 'msme.milestoneDecision.otpTo' : { email: v.otpEmail } }}</p>
+            <div class="md-otp-row">
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="sendOtp()" data-send-otp>
+                {{ sentTo() ? ('Resend OTP' | t: 'msme.milestoneDecision.resendButton') : ('Send OTP' | t: 'msme.milestoneDecision.sendButton') }}
+              </button>
+              @if (sentTo()) {
+                <input id="mdOtp" class="form-control md-otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                  [attr.aria-label]="'OTP' | t: 'msme.milestoneDecision.otpAria'" [placeholder]="'6-digit OTP' | t: 'msme.milestoneDecision.otpPlaceholder'" [(ngModel)]="otp" />
+              }
+            </div>
+            @if (sentTo()) {
+              <p class="md-sent" role="status">{{ 'OTP sent to {email}. It is valid for 10 minutes.' | t: 'msme.milestoneDecision.otpSent' : { email: sentTo() } }}</p>
+            }
+          } @else {
+            <div class="alert alert-warning mb-0">{{ 'No contact e-mail is registered for your unit. Please contact zed.support@qcin.org.' | t: 'msme.milestoneDecision.noEmail' }}</div>
+          }
+        </div>
+
+        @if (tried() && problem(); as p) { <div class="alert alert-danger" role="alert" data-problem>{{ p }}</div> }
+        @else if (error()) { <div class="alert alert-danger" role="alert" data-error>{{ error() }}</div> }
+        <div class="md-actions">
+          <a class="btn btn-default" routerLink="/msme/handholding">{{ 'Cancel' | t: 'msme.milestoneDecision.cancelButton' }}</a>
+          <button type="button" [class]="isReject() ? 'btn btn-danger' : 'btn btn-primary'" [disabled]="busy() || !v.otpEmail" (click)="submit()" data-submit>
+            {{ isReject() ? ('Reject milestone {number}' | t: 'msme.milestoneDecision.rejectButton' : { number: v.milestone }) : ('Accept milestone {number}' | t: 'msme.milestoneDecision.acceptButton' : { number: v.milestone }) }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+
+  @if (busy()) {
+    <div class="loadingdiv" role="status" aria-live="polite"><div class="spinner-border text-light"></div><span class="visually-hidden">{{ 'Please wait…' | t: 'msme.milestoneDecision.loading' }}</span></div>
+  }
+</div>

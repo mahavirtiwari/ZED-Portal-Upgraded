@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13093,
+  "count": 13165,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -13278,44 +13278,6 @@
       ]
     },
     {
-      "key": "msme.handholding.accept.cancelButton",
-      "standard": "Cancel",
-      "kind": "button",
-      "portal": "msme",
-      "page": "handholding",
-      "pageName": "Handholding",
-      "placeholders": [],
-      "files": [
-        "msme/handholding/handholding.html"
-      ]
-    },
-    {
-      "key": "msme.handholding.accept.submitButton",
-      "standard": "Submit",
-      "kind": "button",
-      "portal": "msme",
-      "page": "handholding",
-      "pageName": "Handholding",
-      "placeholders": [],
-      "files": [
-        "msme/handholding/handholding.html"
-      ]
-    },
-    {
-      "key": "msme.handholding.accept.title",
-      "standard": "Accept Milestone {number}",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "handholding",
-      "pageName": "Handholding",
-      "placeholders": [
-        "number"
-      ],
-      "files": [
-        "msme/handholding/handholding.html"
-      ]
-    },
-    {
       "key": "msme.handholding.backButton",
       "standard": "Back",
       "kind": "button",
@@ -14019,6 +13981,20 @@
       "page": "handholding",
       "pageName": "Handholding",
       "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.milestones.rejectButton",
+      "standard": "Reject milestone {number}",
+      "kind": "button",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "number"
+      ],
       "files": [
         "msme/handholding/handholding.html"
       ]
@@ -16513,6 +16489,435 @@
       "placeholders": [],
       "files": [
         "msme/layout/msme-layout.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.acceptButton",
+      "standard": "Accept milestone {number}",
+      "kind": "button",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.acceptTitle",
+      "standard": "Accept milestone {number}",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.backButton",
+      "standard": "← Back",
+      "kind": "button",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.crumb.accept",
+      "standard": "Accept milestone",
+      "kind": "label",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.crumb.handholding",
+      "standard": "Handholding support",
+      "kind": "label",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.crumb.home",
+      "standard": "Home",
+      "kind": "label",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.crumb.reject",
+      "standard": "Reject milestone",
+      "kind": "label",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.doneButton",
+      "standard": "Back to Handholding support",
+      "kind": "button",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.error.noOtpSent",
+      "standard": "Please send the OTP to your e-mail first.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.error.noReason",
+      "standard": "Please tick at least one reason.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.error.noRemark",
+      "standard": "Please enter your remark.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.error.notConfirmed",
+      "standard": "Please tick the declaration to accept the milestone.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.error.otp",
+      "standard": "Please enter the 6-digit OTP from the e-mail.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.invalid",
+      "standard": "This milestone cannot be opened.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.loading",
+      "standard": "Please wait…",
+      "kind": "text",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.noEmail",
+      "standard": "No contact e-mail is registered for your unit. Please contact zed.support@qcin.org.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.notWaiting",
+      "standard": "Milestone {number} is not waiting for your acceptance.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.otpAria",
+      "standard": "OTP",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.otpLabel",
+      "standard": "Confirm with OTP",
+      "kind": "label",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.otpPlaceholder",
+      "standard": "6-digit OTP",
+      "kind": "placeholder",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.otpSent",
+      "standard": "OTP sent to {email}. It is valid for 10 minutes.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "email"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.otpTo",
+      "standard": "The OTP is sent to your contact person's e-mail: {email}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "email"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.reasonsHint",
+      "standard": "Tick every reason that applies.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.reasonsLabel",
+      "standard": "Reasons for rejection",
+      "kind": "label",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.rejectButton",
+      "standard": "Reject milestone {number}",
+      "kind": "button",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.rejectNote",
+      "standard": "The milestone goes back to your Consultant Organisation for quality check with your reasons and remark. Your handholding is not cancelled.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.rejectTitle",
+      "standard": "Reject milestone {number}",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.remarkCount",
+      "standard": "{count} of {max} characters",
+      "kind": "note",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "count",
+        "max"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.remarkLabel",
+      "standard": "Remark",
+      "kind": "label",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.remarkPlaceholder",
+      "standard": "Tell your Consultant Organisation what needs to be done again",
+      "kind": "placeholder",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.resendButton",
+      "standard": "Resend OTP",
+      "kind": "button",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.sendButton",
+      "standard": "Send OTP",
+      "kind": "button",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/milestone-decision.html"
+      ]
+    },
+    {
+      "key": "msme.milestoneDecision.sub",
+      "standard": "{level} Handholding Support · Milestone {number}: {name}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "milestoneDecision",
+      "pageName": "Milestone decision",
+      "placeholders": [
+        "level",
+        "number",
+        "name"
+      ],
+      "files": [
+        "msme/handholding/milestone-decision.ts"
       ]
     },
     {
@@ -94778,6 +95183,56 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.applicantRejection.onTitle",
+      "standard": "Rejected by the unit on {date}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.applicantRejection.reasons",
+      "standard": "Reasons:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.applicantRejection.remark",
+      "standard": "Remark:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.applicantRejection.title",
+      "standard": "Rejected by the unit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.backButton",
       "standard": "Back",
       "kind": "button",
@@ -97706,6 +98161,446 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-owner-video.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.addButton",
+      "standard": "Add reason",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.column.action",
+      "standard": "Action",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.column.reason",
+      "standard": "Reason",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.active.label",
+      "standard": "In use",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.addTitle",
+      "standard": "Add reason",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.closeAria",
+      "standard": "Close",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.editTitle",
+      "standard": "Edit reason",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.error.duplicate",
+      "standard": "Another reason has this wording.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.error.empty",
+      "standard": "Enter the reason.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.error.long",
+      "standard": "At most {count} characters.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.error.semicolon",
+      "standard": "The wording cannot contain a semicolon.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.reason.label",
+      "standard": "Reason",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.reason.placeholder",
+      "standard": "e.g. Activities in the plan were not carried out",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.dialog.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.loadError",
+      "standard": "The rejection reasons could not be loaded",
+      "kind": "message",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.note",
+      "standard": "Only the reasons switched on are offered to the units. A milestone already rejected keeps the reasons it was rejected with.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.offDialog.confirmButton",
+      "standard": "Switch Off",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.offDialog.message",
+      "standard": "\"{reason}\" is no longer offered to the units.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [
+        "reason"
+      ],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.offDialog.title",
+      "standard": "Switch the Reason Off?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.resetButton",
+      "standard": "Reset to standard reasons",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.resetDialog.confirmButton",
+      "standard": "Reset",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.resetDialog.message",
+      "standard": "The reasons added or changed here are removed.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.resetDialog.title",
+      "standard": "Reset to the Standard Reasons?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.editButton",
+      "standard": "Edit",
+      "kind": "button",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.moveDownTooltip",
+      "standard": "Move down",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.moveUpTooltip",
+      "standard": "Move up",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.off",
+      "standard": "Off",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.offAria",
+      "standard": "Switch off {reason}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [
+        "reason"
+      ],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.offTooltip",
+      "standard": "Switch this reason off",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.on",
+      "standard": "On",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.onAria",
+      "standard": "Switch on {reason}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [
+        "reason"
+      ],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.row.onTooltip",
+      "standard": "Switch this reason on",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.standardNote",
+      "standard": "Standard reasons (not changed yet).",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.sub",
+      "standard": "The reasons a unit ticks (one or more, with a remark) when it rejects a handholding milestone of Silver, Gold or ZED-X. The milestone then goes back to the Consultant Organisation for quality check.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneRejectionReasons.title",
+      "standard": "Milestone rejection reasons",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneRejectionReasons",
+      "pageName": "Milestone rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/milestone-rejection-reasons.ts"
       ]
     },
     {

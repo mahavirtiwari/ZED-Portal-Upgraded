@@ -382,6 +382,12 @@ const MAIN_ROUTES: Routes = [
         loadComponent: () => import('./msme/site-assessment/site-assessment').then((m) => m.SiteAssessmentPage),
       },
       { path: 'handholding', title: 'ZED | Handholding Support', loadComponent: () => import('./msme/handholding/handholding').then((m) => m.HandholdingPage) },
+      // 2026-12-16 (the user): accept or reject a handholding milestone with the OTP mailed to the contact e-mail.
+      {
+        path: 'handholding/:certification/milestone/:milestone/:action',
+        title: 'ZED | Handholding Milestone',
+        loadComponent: () => import('./msme/handholding/milestone-decision').then((m) => m.MilestoneDecisionPage),
+      },
       {
         path: 'handholding/:certification/payment',
         title: 'ZED | Handholding Payment',

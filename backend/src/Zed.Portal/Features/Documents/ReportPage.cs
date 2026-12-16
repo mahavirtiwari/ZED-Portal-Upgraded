@@ -117,10 +117,6 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
     /// <summary>2026-12-01: the Basic Information questions as Admin → App Forms words them (null in tests: the standard wording).</summary>
     private AppForms? _forms => appForms;
 
-    /// <summary>2026-12-16: the milestones' one name for every level, as the applicant pages (handholdingMilestoneName).</summary>
-    private static readonly string[] MilestoneNames =
-        ["Baseline Diagnostic Study and Handholding Action Plan", "Implementation & Progress Review 1", "Implementation & Progress Review 2"];
-
     // ------------------------------------------------------------------ assessment and surveillance
 
     /// <param name="draft">Staff preview before the final submit: no certificate, marked DRAFT.</param>
@@ -312,7 +308,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
                 : DocumentLevels.IsMilestoneCompleted(status) ? ("Done", "y")
                 : status == 15 ? ("Under review", "p")
                 : ("In progress", "p");
-            return new ReportPageStep(n, $"Milestone {n}: {MilestoneNames[n - 1]}", label, tone, n == milestone ? dates : "");
+            return new ReportPageStep(n, $"Milestone {n}: {Msme.Handholding.HandholdingEligibility.MilestoneName(n)}", label, tone, n == milestone ? dates : "");
         }).ToList();
 
         // ----- milestone 1: gaps and plan; 2 and 3: progress against the plan
