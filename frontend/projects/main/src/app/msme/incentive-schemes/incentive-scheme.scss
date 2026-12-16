@@ -1,31 +1,91 @@
-// 2026-11-20 (incentive schemes): what the scheme page adds to the Financial Assistance look (cards, fields, buttons and the
-// tracker come from ../schemes/financial-assistance*.scss): the "Add more" item cards and editor, the claim box, the notes.
-.is-help { margin: 0 0 14px; font-size: 13px; color: #6f8487; }
-.is-items { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
-.is-items:empty { display: none; }
-.is-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px;
-  border: 1px solid #dde7e8; border-radius: 10px; background: #f8fbfb; }
-.is-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.is-item-main b { font-size: 14px; color: #17373b; }
-.is-item-main small { font-size: 12.5px; color: #6f8487; }
-.is-item-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.is-item-actions button { background: #fff; cursor: pointer; }
-.is-danger { border-color: #b03a2e; color: #b03a2e; }
-.is-editor-item { padding: 16px; border: 1px dashed #c9d6d7; border-radius: 12px; margin-bottom: 14px; }
-.is-editor-actions { margin-top: 16px; }
-.is-add { width: 100%; padding: 12px; border: 1px dashed var(--zt-dark); border-radius: 10px; background: #f1f8f6; font-size: 13.5px; font-weight: 700;
-  color: var(--zt-dark); cursor: pointer; }
-.is-add:hover { background: var(--zt-tint); }
-.req { color: #c0392b; margin-left: 2px; }
+// 2026-12-16 (FA flow review): the scheme page in the look of today's applicant pages: white 14px cards with a thin border.
+// The form is one screen: the sections in a side pane on the left, the open section in a panel the height of the screen on the
+// right (its body scrolls, its buttons stay). Fields, tables and messages: incentive-scheme-form.scss (8 kB style budget).
+:host { display: block; }
+.isp-page { padding-top: 14px; padding-bottom: 20px; }
+.refresh-link { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none; }
 
-.is-claim-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 6px; font-size: 13.5px; color: #3d5559; }
-.is-claim-line b { font-size: 18px; font-weight: 800; color: var(--zt-dark); }
-.is-claim-note { display: block; font-size: 12px; color: #6f8487; }
-.is-approved { margin-top: 10px; }
-.is-window { margin-top: 12px; }
+// After submission: the application on the left, the claim on the right.
+.fa-grid { display: grid; grid-template-columns: minmax(0, 2.04fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.fa-main, .fa-rail { min-width: 0; }
+.fa-rail { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 16px; }
+.fa-track { display: block; margin-bottom: 20px; }
 
-.fa-message.is-warn { border-color: #f0c36d; background: #fffaf0; color: #6b4a00; }
-.fa-actions.is-gap { margin-bottom: 20px; }
-.is-fix { border-color: #f0c36d; }
-// 2026-11-20: a scheme's own disclaimer / instructions / declaration (plain text): its line breaks are kept.
-.is-scheme-text { white-space: pre-line; overflow-wrap: anywhere; }
+.fa-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); margin-bottom: 20px; }
+.fa-rail .fa-card { margin-bottom: 0; }
+.fa-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; }
+.fa-card-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+.fa-num { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800;
+  color: var(--zt-dark); background: var(--zt-tint); }
+.fa-num.is-rupee { font-size: 15px; }
+.fa-card-body { padding: 20px 24px; }
+.fa-chip { padding: 3px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--zt-dark); background: var(--zt-tint); }
+.fa-chip.is-grey { color: #3d5559; background: #eef2f2; }
+
+// The workspace: side pane | panel, both the height of the screen.
+.isw { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 20px; height: max(480px, calc(100vh - 252px)); }
+.isw > .fa-card { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+.isw-nav { overflow-y: auto; }
+.isw-nav-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px 16px;
+  border: 0; border-bottom: 1px solid #dde7e8; background: none; text-align: left; font-size: 15px; color: #17373b; cursor: default; }
+.isw-list { list-style: none; margin: 0; padding: 10px; }
+.isw-list > li + li { margin-top: 2px; }
+.isw-sec { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 9px; background: none;
+  text-align: left; cursor: pointer; }
+.isw-sec:hover:not(:disabled) { background: #f3f9f8; }
+.isw-sec:disabled { cursor: not-allowed; opacity: .55; }
+.is-now > .isw-sec { background: var(--zt-tint); }
+.isw-name { display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; font-weight: 600; color: #3b4b4c; overflow-wrap: anywhere; }
+.isw-name small { font-size: 11.5px; font-weight: 600; color: #6f8487; }
+.is-now .isw-name { font-weight: 800; color: var(--zt-dark); }
+.isp-dot { flex: none; box-sizing: border-box; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800;
+  border: 2px solid #c9d6d7; color: #6f8487; background: #fff; }
+.is-done .isp-dot { border-color: #2e9e5b; color: #fff; background: #2e9e5b; }
+.is-now:not(.is-done) .isp-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); }
+.isw-items { list-style: none; margin: 2px 0 6px 44px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.isw-item, .isw-add { width: 100%; padding: 5px 8px; border: 0; border-radius: 7px; background: none; text-align: left; font-size: 12.5px;
+  font-weight: 600; color: #3b4b4c; overflow-wrap: anywhere; cursor: pointer; }
+.isw-item span { color: #6f8487; }
+.isw-item:hover, .isw-item.is-on { background: #f3f9f8; color: var(--zt-dark); }
+.isw-add { color: var(--zt-dark); font-weight: 800; }
+.isw-add:hover { background: var(--zt-tint); }
+.isw-claim { margin: auto 10px 10px; padding: 12px 14px; border: 1px solid #dde7e8; border-radius: 12px; background: #f8fbfb; }
+.isw-claim .fa-card-head { min-height: 0; padding: 0 0 8px; border: 0; }
+.isw-claim .fa-card-head h3 { font-size: 14px; }
+.isw-claim .fa-card-body { padding: 0; }
+
+.isw-sub { font-weight: 600; color: #5f6f70; }
+.isw-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px; }
+.isw-foot { flex: none; padding: 14px 24px; border-top: 1px solid #dde7e8; }
+.isw-foot .fa-check { margin-bottom: 10px; }
+
+// Ticks and buttons: the tick in a tinted box, the way back on the left, the way on at the right.
+.fa-check { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid #d4e6e3; border-radius: 10px;
+  background: #f3f9f8; font-size: 13.5px; font-weight: 600; line-height: 20px; color: #17373b; cursor: pointer; }
+.fa-check:has(input:checked) { border-color: var(--zt-dark); background: var(--zt-tint); }
+.fa-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--zt-dark); }
+.fa-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.fa-actions .fa-btn-main:only-child { margin-left: auto; }
+.fa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 22px; border: 0;
+  border-radius: 9px; font-size: 13.5px; font-weight: 700; text-decoration: none; text-transform: none; cursor: pointer; }
+.fa-btn-main { color: #fff; background: var(--zt-dark); }
+.fa-btn-main:hover:not(:disabled) { color: #fff; background: #1b4f53; }
+.fa-btn-soft { color: #fff; background: #3d5a5e; }
+.fa-btn-soft:hover:not(:disabled) { color: #fff; background: #334c50; }
+.fa-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+@media (max-width: 991.98px) {
+  .fa-grid, .isw { grid-template-columns: minmax(0, 1fr); }
+  .isw { height: auto; gap: 14px; }
+  .fa-rail { position: static; }
+  .isw-nav-head { cursor: pointer; border-bottom: 0; }
+  .isw-nav-head::after { content: '\25BE'; color: var(--zt-dark); }
+  .isw-nav.is-open .isw-nav-head { border-bottom: 1px solid #dde7e8; }
+  .isw-nav:not(.is-open) :is(.isw-list, .isw-claim) { display: none; }
+  .isw-body { overflow: visible; }
+}
+@media (max-width: 575.98px) {
+  .fa-card-head, .fa-card-body, .isw-body, .isw-foot { padding-left: 16px; padding-right: 16px; }
+  .fa-actions { flex-direction: column-reverse; }
+  .fa-actions .fa-btn { width: 100%; }
+}

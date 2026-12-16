@@ -274,8 +274,10 @@ public sealed class SchemeApplicantService(
             var (item, problem) = ApplicantForm.Item(c.Def.Form, s, input, answers, index, ContextOf(c, app), picks);
             if (problem is not null) return Fail(problem);
             var list = new List<FormItem>(items);
+            var before = index < list.Count ? list[index] : null;
             if (index == list.Count) list.Add(item!); else list[index] = item!;
             answers.Sections[s.Key] = list;
+            ApplicantForm.Relink(c.Def.Form, answers, s.Key, before, item!);
             if (UniqueProblem(UniqueValues(c.Def.Form, answers, s.Key, index), Taken(c, app)) is { } used) return Fail(used);
             await SaveAnswersAsync(c, app, answers, ct);
             (c, error) = await LoadAsync(zedId, code, ct);

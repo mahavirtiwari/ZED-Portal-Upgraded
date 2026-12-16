@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13165,
+  "count": 13179,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -14755,7 +14755,7 @@
     },
     {
       "key": "msme.incentiveScheme.acceptButton",
-      "standard": "Accept & proceed",
+      "standard": "Accept & continue",
       "kind": "button",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -14763,6 +14763,31 @@
       "placeholders": [],
       "files": [
         "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.answers.documents",
+      "standard": "Documents",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.answers.editButton",
+      "standard": "Edit",
+      "kind": "button",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html",
+        "msme/incentive-schemes/scheme-answers.ts"
       ]
     },
     {
@@ -14786,6 +14811,7 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
+        "msme/incentive-schemes/incentive-scheme.html",
         "msme/incentive-schemes/scheme-answers.ts"
       ]
     },
@@ -14798,6 +14824,7 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
+        "msme/incentive-schemes/incentive-scheme.html",
         "msme/incentive-schemes/scheme-answers.ts"
       ]
     },
@@ -14902,7 +14929,7 @@
     {
       "key": "msme.incentiveScheme.bank.bankBranch",
       "standard": "Bank / branch",
-      "kind": "text",
+      "kind": "label",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -14932,7 +14959,20 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
+        "msme/incentive-schemes/incentive-scheme.html",
         "msme/incentive-schemes/incentive-scheme.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.bank.help",
+      "standard": "The amount is paid into this account. Upload a cancelled cheque of the same account.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
       ]
     },
     {
@@ -14986,38 +15026,13 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.claim.claimed",
-      "standard": "Claimed",
-      "kind": "text",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.claim.eligible",
-      "standard": "eligible",
-      "kind": "text",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.claim.grade",
-      "standard": "{share}% of the claim, up to ₹ {cap}",
+      "key": "msme.incentiveScheme.claim.capped",
+      "standard": "Limited to the maximum of ₹ {cap}.",
       "kind": "note",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
       "placeholders": [
-        "share",
         "cap"
       ],
       "files": [
@@ -15025,9 +15040,21 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.claim.eligibleAmount",
+      "standard": "Eligible amount",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.claim.level",
       "standard": "Claim for: {level}",
-      "kind": "note",
+      "kind": "text",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -15041,7 +15068,7 @@
     {
       "key": "msme.incentiveScheme.claim.openedOn",
       "standard": "Open since {date}",
-      "kind": "note",
+      "kind": "text",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -15053,9 +15080,76 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.claim.paid",
+      "standard": "Amount paid",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.claim.rule",
+      "standard": "{share}% of the amount you paid, up to ₹ {cap}.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "share",
+        "cap"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.claim.share",
+      "standard": "{share}% of it",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "share"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.claim.title",
       "standard": "Your claim",
       "kind": "heading",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.claim.upTo",
+      "standard": "Up to ₹ {cap}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "cap"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.claim.youGet",
+      "standard": "You can get",
+      "kind": "label",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -15273,6 +15367,20 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.error.missing",
+      "standard": "Please complete \"{section}\" first.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "section"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.ts"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.error.pick",
       "standard": "Please choose {label}.",
       "kind": "message",
@@ -15303,18 +15411,6 @@
     {
       "key": "msme.incentiveScheme.error.unit",
       "standard": "Please confirm the unit details.",
-      "kind": "message",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.ts"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.error.unsaved",
-      "standard": "Please save or cancel the item you are editing.",
       "kind": "message",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -15601,15 +15697,25 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.items.actions",
+      "standard": "Actions",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.items.addButton",
-      "standard": "+ Add more {section}",
+      "standard": "+ Add another",
       "kind": "button",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
-      "placeholders": [
-        "section"
-      ],
+      "placeholders": [],
       "files": [
         "msme/incentive-schemes/incentive-scheme.html"
       ]
@@ -15642,20 +15748,6 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.items.docs",
-      "standard": "{n} document(s)",
-      "kind": "note",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
       "key": "msme.incentiveScheme.items.editButton",
       "standard": "Edit",
       "kind": "button",
@@ -15668,9 +15760,23 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.items.entry",
+      "standard": "Entry {n}",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.items.item",
       "standard": "Item",
-      "kind": "text",
+      "kind": "button",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -15705,7 +15811,7 @@
     },
     {
       "key": "msme.incentiveScheme.items.saveButton",
-      "standard": "Save item",
+      "standard": "Save entry",
       "kind": "button",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -15840,6 +15946,30 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.nav.add",
+      "standard": "+ Add",
+      "kind": "button",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.nextButton",
+      "standard": "Next",
+      "kind": "button",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.onHold",
       "standard": "The application is on hold.",
       "kind": "text",
@@ -15864,8 +15994,8 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.proceedButton",
-      "standard": "Proceed",
+      "key": "msme.incentiveScheme.previousButton",
+      "standard": "Previous",
       "kind": "button",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -15914,8 +16044,8 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.saveProceedButton",
-      "standard": "Save & proceed",
+      "key": "msme.incentiveScheme.saveNextButton",
+      "standard": "Save & next",
       "kind": "button",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -16095,7 +16225,7 @@
     },
     {
       "key": "msme.incentiveScheme.step.unit",
-      "standard": "Confirm unit",
+      "standard": "Your unit",
       "kind": "label",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -16106,9 +16236,60 @@
       ]
     },
     {
+      "key": "msme.incentiveScheme.steps.done",
+      "standard": "{n} of {total} done",
+      "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "n",
+        "total"
+      ],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.steps.title",
+      "standard": "Your application",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
       "key": "msme.incentiveScheme.submitButton",
       "standard": "Submit application",
       "kind": "button",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.summary.intro",
+      "standard": "Check your answers. They cannot be changed after you submit, unless the ZED team asks for a correction.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.summary.missing",
+      "standard": "Still to complete:",
+      "kind": "text",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -16143,20 +16324,8 @@
     },
     {
       "key": "msme.incentiveScheme.trackerAria",
-      "standard": "Application steps",
+      "standard": "Application sections",
       "kind": "tooltip",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.unit.activity",
-      "standard": "Activity",
-      "kind": "label",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -16168,18 +16337,18 @@
     {
       "key": "msme.incentiveScheme.unit.address",
       "standard": "Address",
-      "kind": "label",
+      "kind": "text",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
+        "msme/incentive-schemes/incentive-scheme.ts"
       ]
     },
     {
       "key": "msme.incentiveScheme.unit.confirm",
-      "standard": "I confirm that the unit details above are correct and the claim is for this unit.",
+      "standard": "I confirm that the unit details are correct and the claim is for this unit.",
       "kind": "message",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -16190,9 +16359,33 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.unit.enterprise",
-      "standard": "Enterprise",
-      "kind": "label",
+      "key": "msme.incentiveScheme.unit.contact",
+      "standard": "Contact person",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.unit.contactWays",
+      "standard": "Mobile / e-mail",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.unit.help",
+      "standard": "The claim is made for this unit. These details are from your ZED registration.",
+      "kind": "note",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -16202,9 +16395,22 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.unit.size",
-      "standard": "Enterprise size",
+      "key": "msme.incentiveScheme.unit.level",
+      "standard": "Certification level",
       "kind": "label",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
+        "msme/incentive-schemes/incentive-scheme.html",
+        "msme/incentive-schemes/incentive-scheme.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.unit.notGiven",
+      "standard": "Not given",
+      "kind": "text",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -16215,20 +16421,8 @@
     },
     {
       "key": "msme.incentiveScheme.unit.title",
-      "standard": "Confirm your unit",
+      "standard": "Your unit",
       "kind": "heading",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.unit.udyam",
-      "standard": "Udyam number",
-      "kind": "label",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
@@ -16246,19 +16440,8 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.unit.zedId",
-      "standard": "ZED ID",
-      "kind": "label",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
+        "msme/incentive-schemes/incentive-scheme.html",
+        "msme/incentive-schemes/incentive-scheme.ts"
       ]
     },
     {

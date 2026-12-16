@@ -1,8 +1,9 @@
-<!-- 2026-11-20 (incentive schemes, approved design): one scheme's page, in the look of the Financial Assistance page. -->
-<div class="container fa-page is-page" id="zed_user_form">
+<!-- 2026-11-20 (incentive schemes, approved design): one scheme's page. 2026-12-16 (FA flow review): the look of today's applicant
+     pages (handholding, dashboard): the step in a white card on the left, the steps and the claim on the right. -->
+<div class="container isp-page" id="zed_user_form">
   @if (page(); as p) {
     @let s = p.scheme;
-    <zed-page-head [crumbs]="crumbs" [title]="title()" [subtitle]="s.card.highlight ?? ''" [level]="1">
+    <zed-page-head [crumbs]="crumbs" [title]="title()" [subtitle]="subtitle()" [level]="1">
       <a class="btn btn-ph" routerLink="/msme/dashboard"><span aria-hidden="true">&larr;</span> {{ 'Back' | t: 'msme.incentiveScheme.backButton' }}</a>
       <button type="button" class="btn btn-ph refresh-link" (click)="load()"><img src="/Images/svgicons/refresh.svg" alt="" /> {{ 'Refresh' | t: 'msme.incentiveScheme.refreshButton' }}</button>
     </zed-page-head>
@@ -21,178 +22,194 @@
       }
 
       @case ('form') {
-        <zed-step-tracker class="fa-track" [steps]="trackerSteps()" [current]="stepIndex()" [label]="'Application steps' | t: 'msme.incentiveScheme.trackerAria'" />
-        <div class="fa-grid">
-          <div class="fa-main">
-            @if (step(); as st) {
-              @switch (st.kind) {
-                @case ('disclaimer') {
-                  <section class="fa-card" aria-labelledby="isDisclaimerTitle">
-                    <header class="fa-card-head"><h3 id="isDisclaimerTitle">{{ 'Disclaimer' | t: 'msme.incentiveScheme.disclaimer.title' }}</h3></header>
+        <!-- 2026-12-16 (FA flow review: "too much scrolling … sections on the left as a side pane"): one screen: the sections on the
+             left (saved entries under their section, "+ Add"), the open section on the right in a panel the height of the screen. -->
+        <div class="isw">
+          <nav class="fa-card isw-nav" [class.is-open]="navOpen()" [attr.aria-label]="'Application sections' | t: 'msme.incentiveScheme.trackerAria'">
+            <button type="button" class="isw-nav-head" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()">
+              <b>{{ 'Your application' | t: 'msme.incentiveScheme.steps.title' }}</b>
+              <span class="fa-chip">{{ '{n} of {total} done' | t: 'msme.incentiveScheme.steps.done' : { n: steps().length - 1 - missing().length, total: steps().length - 1 } }}</span>
+            </button>
+            <ol class="isw-list">
+              @for (x of steps(); track $index; let i = $index) {
+                <li [class.is-done]="done(i)" [class.is-now]="i === stepIndex()">
+                  <button type="button" class="isw-sec" [disabled]="locked(i) || busy()" [attr.aria-current]="i === stepIndex() ? 'step' : null" (click)="go(i)">
+                    <span class="isp-dot" aria-hidden="true">@if (done(i)) { &#10003; } @else { {{ i + 1 }} }</span>
+                    <span class="isw-name">{{ x.label }}
+                      @if (x.section?.repeating) { <small>{{ '{n} of up to {max}' | t: 'msme.incentiveScheme.items.count' : { n: items(x.section!).length, max: x.section!.maxItems } }}</small> }
+                    </span>
+                  </button>
+                  @if (x.section?.repeating && !locked(i)) {
+                    @let xs = x.section!;
+                    <ul class="isw-items">
+                      @for (item of items(xs); track $index; let n = $index) {
+                        <li><button type="button" class="isw-item" [class.is-on]="i === stepIndex() && editor()?.index === n" [disabled]="busy()" (click)="editItem(i, xs, n)">
+                          <span>{{ n + 1 }}.</span> {{ heading(xs, item).title || ('Item' | t: 'msme.incentiveScheme.items.item') }}</button></li>
+                      }
+                      @if (items(xs).length < xs.maxItems) {
+                        <li><button type="button" class="isw-add" [disabled]="busy()" (click)="addItem(i, xs)">{{ '+ Add' | t: 'msme.incentiveScheme.nav.add' }}</button></li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ol>
+            <ng-container [ngTemplateOutlet]="claimTpl" />
+          </nav>
+
+          @if (step(); as st) {
+            <section class="fa-card isw-main" aria-labelledby="isPanelTitle">
+              <header class="fa-card-head">
+                <span class="fa-num" aria-hidden="true">{{ stepIndex() + 1 }}</span>
+                <h3 id="isPanelTitle">
+                  @switch (st.kind) {
+                    @case ('disclaimer') { {{ 'Disclaimer' | t: 'msme.incentiveScheme.disclaimer.title' }} }
+                    @case ('instructions') { {{ 'Instructions' | t: 'msme.incentiveScheme.instructions.title' }} }
+                    @case ('unit') { {{ 'Your unit' | t: 'msme.incentiveScheme.unit.title' }} }
+                    @case ('bank') { {{ 'Account details of reimbursement' | t: 'msme.incentiveScheme.bank.title' }} }
+                    @case ('summary') { {{ 'Review & submit' | t: 'msme.incentiveScheme.summary.title' }} }
+                    @default { {{ st.label }}@if (editor() && st.section?.repeating) { <span class="isw-sub"> · {{ 'Entry {n}' | t: 'msme.incentiveScheme.items.entry' : { n: editor()!.index + 1 } }}</span> } }
+                  }
+                </h3>
+                @if (st.section?.repeating) { <span class="fa-chip">{{ '{n} of up to {max}' | t: 'msme.incentiveScheme.items.count' : { n: items(st.section!).length, max: st.section!.maxItems } }}</span> }
+              </header>
+
+              <div class="isw-body">
+                @switch (st.kind) {
+                  @case ('disclaimer') {
                     <!-- 2026-11-20: the scheme's own disclaimer (plain text, the scheme editor), else the global Texts. -->
                     @if (s.disclaimer) {
-                      <div class="fa-card-body fa-clauses is-scheme-text" id="isDisclaimerText">{{ s.disclaimer }}</div>
-                    } @else {
-                      <div class="fa-card-body fa-clauses"><zed-text key="msme.scheme.disclaimer"><zed-text key="msme.schemes.disclaimer" /></zed-text></div>
-                    }
-                    <div class="fa-consent">
-                      <label class="fa-check">
-                        <input type="checkbox" id="isConsent" [checked]="consent()" (change)="consent.set(!consent())" />
-                        <span>{{ 'I have read and understood the disclaimer and accept it.' | t: 'msme.incentiveScheme.disclaimer.consent' }}</span>
-                      </label>
-                      <div class="fa-actions">
-                        <a routerLink="/msme/dashboard" class="fa-btn fa-btn-soft"><span aria-hidden="true">&larr;</span> {{ 'Back to dashboard' | t: 'msme.incentiveScheme.dashboardButton' }}</a>
-                        <button type="button" class="fa-btn fa-btn-main" id="isNext" [disabled]="!consent()" (click)="next()">{{ 'Accept & proceed' | t: 'msme.incentiveScheme.acceptButton' }} <span aria-hidden="true">&rarr;</span></button>
+                      <div class="fa-clauses" id="isDisclaimerText" [class.is-scheme-text]="!disclaimerClauses()">
+                        @if (disclaimerClauses(); as c) { <ng-container [ngTemplateOutlet]="clausesTpl" [ngTemplateOutletContext]="{ $implicit: c }" /> } @else {<ng-container>{{ s.disclaimer }}</ng-container>}
                       </div>
-                    </div>
-                  </section>
-                }
-                @case ('instructions') {
-                  <section class="fa-card" aria-labelledby="isInstructionsTitle">
-                    <header class="fa-card-head"><h3 id="isInstructionsTitle">{{ 'Instructions' | t: 'msme.incentiveScheme.instructions.title' }}</h3></header>
+                    } @else {
+                      <div class="fa-clauses"><zed-text key="msme.scheme.disclaimer"><zed-text key="msme.schemes.disclaimer" /></zed-text></div>
+                    }
+                  }
+                  @case ('instructions') {
                     @if (s.instructions) {
-                      <div class="fa-card-body fa-clauses is-scheme-text" id="isInstructionsText">{{ s.instructions }}</div>
+                      <div class="fa-clauses" id="isInstructionsText" [class.is-scheme-text]="!instructionsClauses()">
+                        @if (instructionsClauses(); as c) { <ng-container [ngTemplateOutlet]="clausesTpl" [ngTemplateOutletContext]="{ $implicit: c }" /> } @else {<ng-container>{{ s.instructions }}</ng-container>}
+                      </div>
                     } @else {
-                      <div class="fa-card-body fa-clauses"><zed-text key="msme.scheme.instructions"><zed-text key="msme.schemes.instructions" /></zed-text></div>
+                      <div class="fa-clauses"><zed-text key="msme.scheme.instructions"><zed-text key="msme.schemes.instructions" /></zed-text></div>
                     }
-                    <ng-container [ngTemplateOutlet]="stepActions" [ngTemplateOutletContext]="{ $implicit: 'Accept & proceed' }" />
-                  </section>
-                }
-                @case ('unit') {
-                  <section class="fa-card" aria-labelledby="isUnitTitle">
-                    <header class="fa-card-head"><h3 id="isUnitTitle">{{ 'Confirm your unit' | t: 'msme.incentiveScheme.unit.title' }}</h3></header>
-                    <div class="fa-card-body">
-                      <dl class="fa-dl">
-                        <div><dt>{{ 'Enterprise' | t: 'msme.incentiveScheme.unit.enterprise' }}</dt><dd>{{ unit()['EnterpriseName'] }}</dd></div>
-                        <div><dt>{{ 'ZED ID' | t: 'msme.incentiveScheme.unit.zedId' }}</dt><dd>{{ unit()['ZedId'] }}</dd></div>
-                        <div><dt>{{ 'Udyam number' | t: 'msme.incentiveScheme.unit.udyam' }}</dt><dd>{{ unit()['UdyogAadharNo'] }}</dd></div>
-                        <div><dt>{{ 'Enterprise size' | t: 'msme.incentiveScheme.unit.size' }}</dt><dd>{{ unit()['EnterpriseType'] }}</dd></div>
-                        <div><dt>{{ 'Unit' | t: 'msme.incentiveScheme.unit.unit' }}</dt><dd>{{ unit()['PUnitName'] }}</dd></div>
-                        <div><dt>{{ 'Activity' | t: 'msme.incentiveScheme.unit.activity' }}</dt><dd>{{ unit()['Activity'] }} {{ unit()['TwoDigitActivity'] }}</dd></div>
-                        <div class="fa-wide"><dt>{{ 'Address' | t: 'msme.incentiveScheme.unit.address' }}</dt><dd>{{ unit()['PAddress'] }} {{ unit()['PDistrictName'] }} {{ unit()['PStateName'] }} {{ unit()['PPin'] }}</dd></div>
-                      </dl>
-                    </div>
-                    <div class="fa-consent">
-                      @if (s.blocks.unitConfirm) {
-                        <label class="fa-check">
-                          <input type="checkbox" id="isUnitConfirm" [checked]="unitConfirmed()" (change)="unitConfirmed.set(!unitConfirmed())" />
-                          <span>{{ 'I confirm that the unit details above are correct and the claim is for this unit.' | t: 'msme.incentiveScheme.unit.confirm' }}</span>
-                        </label>
+                  }
+                  @case ('unit') {
+                    <p class="is-help">{{ 'The claim is made for this unit. These details are from your ZED registration.' | t: 'msme.incentiveScheme.unit.help' }}</p>
+                    <dl class="fa-dl">
+                      @for (r of unitRows(); track r.key) {
+                        <div [class.fa-wide]="r.wide"><dt>{{ r.label }}</dt><dd [class.is-none]="!r.value">{{ r.value || ('Not given' | t: 'msme.incentiveScheme.unit.notGiven') }}</dd></div>
                       }
-                      <div class="fa-actions">
-                        <button type="button" class="fa-btn fa-btn-soft" [disabled]="stepIndex() === 0" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Back' | t: 'msme.incentiveScheme.backButton' }}</button>
-                        <button type="button" class="fa-btn fa-btn-main" id="isNext" [disabled]="s.blocks.unitConfirm && !unitConfirmed()" (click)="next()">{{ 'Proceed' | t: 'msme.incentiveScheme.proceedButton' }} <span aria-hidden="true">&rarr;</span></button>
-                      </div>
-                    </div>
-                  </section>
-                }
-                @case ('section') {
-                  @let sec = st.section!;
-                  <section class="fa-card" [attr.aria-labelledby]="'isSec-' + sec.key">
-                    <header class="fa-card-head">
-                      <h3 [id]="'isSec-' + sec.key">{{ sec.title }}</h3>
-                      @if (sec.repeating) { <span class="fa-chip">{{ '{n} of up to {max}' | t: 'msme.incentiveScheme.items.count' : { n: items(sec).length, max: sec.maxItems } }}</span> }
-                    </header>
-                    <div class="fa-card-body">
-                      @if (sec.help) { <p class="is-help">{{ sec.help }}</p> }
-                      @if (sec.repeating) {
-                        <div class="is-items">
-                          @for (item of items(sec); track $index; let i = $index) {
-                            @if (editor()?.index !== i) {
-                              <article class="is-item">
-                                <div class="is-item-main">
-                                  <b>{{ i + 1 }}. {{ item.pickName || item.pick || ('Item' | t: 'msme.incentiveScheme.items.item') }}</b>
-                                  <small>₹ {{ inr(itemClaim(sec, item)) }} · {{ '{n} document(s)' | t: 'msme.incentiveScheme.items.docs' : { n: itemDocs(sec, item) } }}</small>
-                                </div>
-                                @if (!editor()) {
-                                  <div class="is-item-actions">
-                                    <button type="button" class="fa-view" (click)="openItem(sec, i)">{{ 'Edit' | t: 'msme.incentiveScheme.items.editButton' }}</button>
-                                    <button type="button" class="fa-view is-danger" (click)="removeItem(sec, i)">{{ 'Remove' | t: 'msme.incentiveScheme.items.removeButton' }}</button>
-                                  </div>
-                                }
-                              </article>
-                            }
-                          }
-                        </div>
-                      }
-                      @if (editor(); as e) {
-                        <div class="is-editor" [class.is-editor-item]="sec.repeating" id="isEditor">
-                          @if (sec.repeating) { <h4 class="fa-sec">{{ sec.title }} {{ e.index + 1 }}</h4> }
-                          <div class="fa-fields">
-                            @if (sec.pick; as pk) {
-                              <div class="fa-field fa-wide">
-                                <label for="isPick">{{ pk.label || ('Choose' | t: 'msme.incentiveScheme.items.pickLabel') }}<span class="req" aria-hidden="true">*</span></label>
-                                <select id="isPick" class="form-select" (change)="setPick($any($event.target).value)">
-                                  <option value="" [selected]="!e.pick">{{ '-Select-' | t: 'msme.incentiveScheme.field.select' }}</option>
-                                  @for (o of picks(sec, e.index); track o.code) { <option [value]="o.code" [selected]="e.pick === o.code">{{ o.name }}</option> }
-                                </select>
-                              </div>
-                            }
-                            @for (f of sec.fields; track f.key) {
-                              <zed-scheme-field [field]="f" [code]="code" [section]="sec.key" [item]="e.index" [value]="e.values[f.key]" [copy]="copyOf(f, e.values)"
-                                [minDate]="min(f)" [maxDate]="max(f)" (valueChange)="setValue(f.key, $event)" (failed)="fail($event)" />
-                            }
+                    </dl>
+                  }
+                  @case ('section') {
+                    @let sec = st.section!;
+                    @if (sec.help && !editor()) { <p class="is-help">{{ sec.help }}</p> }
+                    @if (editor(); as e) {
+                      @for (m of ruleNotes(sec); track m) { <p class="fa-note is-rule">{{ m }}</p> }
+                      <div class="fa-fields" id="isEditor">
+                        @if (sec.pick; as pk) {
+                          <div class="fa-field is-half">
+                            <label for="isPick">{{ pk.label || ('Choose' | t: 'msme.incentiveScheme.items.pickLabel') }}<span class="req" aria-hidden="true">*</span></label>
+                            <select id="isPick" class="form-select" (change)="setPick($any($event.target).value)">
+                              <option value="" [selected]="!e.pick">{{ '-Select-' | t: 'msme.incentiveScheme.field.select' }}</option>
+                              @for (o of picks(sec, e.index); track o.code) { <option [value]="o.code" [selected]="e.pick === o.code">{{ o.name }}</option> }
+                            </select>
                           </div>
-                          @if (sec.repeating) {
-                            <div class="fa-actions is-editor-actions">
-                              <button type="button" class="fa-btn fa-btn-soft" (click)="cancelItem()">{{ 'Cancel' | t: 'msme.incentiveScheme.items.cancelButton' }}</button>
-                              <button type="button" class="fa-btn fa-btn-main" id="isSaveItem" [disabled]="busy()" (click)="saveEditor()">{{ 'Save item' | t: 'msme.incentiveScheme.items.saveButton' }}</button>
+                        }
+                        @for (f of sec.fields; track f.key) {
+                          @if (linkChoices(sec, f); as ch) {
+                            <!-- 2026-12-16: several saved entries to copy from (certificates): the applicant picks one; its copied values show on it. -->
+                            <div class="fa-field fa-wide" role="radiogroup" [attr.aria-label]="f.label">
+                              <span class="isl-label">{{ f.label }}<span class="req" aria-hidden="true">*</span></span>
+                              <div class="isl-opts">
+                                @for (o of ch; track $index) {
+                                  <label class="isl-opt"><input type="radio" [name]="'isLink-' + f.key" [checked]="copyOf(sec, f, e.values) === o.value" (change)="setValue(f.key, o.value)" />
+                                    <span><b>{{ o.label }}</b>@if (o.sub) { <small>{{ o.sub }}</small> }</span></label>
+                                }
+                              </div>
                             </div>
+                          } @else if (!linkedCopy(sec, f)) {
+                            <zed-scheme-field [field]="f" [code]="code" [section]="sec.key" [item]="e.index" [value]="e.values[f.key]" [copy]="copyOf(sec, f, e.values)"
+                              [minDate]="min(f)" [maxDate]="max(f)" (valueChange)="setValue(f.key, $event)" (failed)="fail($event)" />
                           }
-                        </div>
-                      }
-                      @if (sec.repeating && !editor() && items(sec).length < sec.maxItems) {
-                        <button type="button" class="is-add" id="isAddMore" (click)="openItem(sec, items(sec).length)">{{ '+ Add more {section}' | t: 'msme.incentiveScheme.items.addButton' : { section: sec.title } }}</button>
-                      }
-                    </div>
-                    <ng-container [ngTemplateOutlet]="stepActions" [ngTemplateOutletContext]="{ $implicit: sec.repeating ? 'Proceed' : 'Save & proceed' }" />
-                  </section>
-                }
-                @case ('bank') {
-                  <section class="fa-card" aria-labelledby="isBankTitle">
-                    <header class="fa-card-head"><h3 id="isBankTitle">{{ 'Account details of reimbursement' | t: 'msme.incentiveScheme.bank.title' }}</h3></header>
-                    <div class="fa-card-body"><ng-container [ngTemplateOutlet]="bankFields" /></div>
-                    <ng-container [ngTemplateOutlet]="stepActions" [ngTemplateOutletContext]="{ $implicit: 'Proceed' }" />
-                  </section>
-                }
-                @case ('summary') {
-                  <section class="fa-card" aria-labelledby="isSummaryTitle">
-                    <header class="fa-card-head"><h3 id="isSummaryTitle">{{ 'Review & submit' | t: 'msme.incentiveScheme.summary.title' }}</h3></header>
-                    <div class="fa-card-body">
-                      @if (app(); as a) { <zed-scheme-answers [code]="code" [sections]="s.sections" [answers]="a.answers" /> }
-                      @if (s.blocks.bankAccount) {
-                        <h4 class="fa-sec">{{ 'Account details of reimbursement' | t: 'msme.incentiveScheme.bank.title' }}</h4>
-                        <table class="table table-bordered detail-table">
-                          <tbody>
-                            <tr><td>{{ 'Account No.' | t: 'msme.incentiveScheme.bank.accountNo' }}</td><td><b>{{ account.accountNo }}</b></td></tr>
-                            <tr><td>{{ 'IFSC Code' | t: 'msme.incentiveScheme.bank.ifsc' }}</td><td><b>{{ account.ifscCode.toUpperCase() }}</b></td></tr>
-                            <tr><td>{{ 'Bank / branch' | t: 'msme.incentiveScheme.bank.bankBranch' }}</td><td><b>{{ account.bankName }}, {{ account.branchAddress }}</b></td></tr>
-                          </tbody>
-                        </table>
-                      }
-                    </div>
-                    <div class="fa-consent">
-                      @if (s.blocks.declaration) {
-                        <label class="fa-check">
-                          <input type="checkbox" id="isDeclaration" [checked]="declaration()" (change)="declaration.set(!declaration())" />
-                          @if (s.declaration) {
-                            <span class="is-scheme-text" id="isDeclarationText">{{ s.declaration }}</span>
-                          } @else {
-                            <zed-text key="msme.scheme.declaration" [inline]="true"><zed-text key="msme.schemes.declaration.checkbox" [inline]="true" /></zed-text>
-                          }
-                        </label>
-                      }
-                      <div class="fa-actions">
-                        <button type="button" class="fa-btn fa-btn-soft" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Back' | t: 'msme.incentiveScheme.backButton' }}</button>
-                        <button type="button" class="fa-btn fa-btn-main" id="isSubmit" [disabled]="busy() || (s.blocks.declaration && !declaration())" (click)="submit()">{{ 'Submit application' | t: 'msme.incentiveScheme.submitButton' }}</button>
+                        }
                       </div>
+                    } @else {
+                      <ng-container [ngTemplateOutlet]="reviewTable" [ngTemplateOutletContext]="{ $implicit: sec, edit: true }" />
+                      @if (items(sec).length < sec.maxItems) {
+                        <button type="button" class="is-add" id="isAddMore" (click)="openItem(sec, items(sec).length)">{{ '+ Add another' | t: 'msme.incentiveScheme.items.addButton' : { section: sec.title } }}</button>
+                      }
+                    }
+                  }
+                  @case ('bank') {
+                    <p class="is-help">{{ 'The amount is paid into this account. Upload a cancelled cheque of the same account.' | t: 'msme.incentiveScheme.bank.help' }}</p>
+                    <ng-container [ngTemplateOutlet]="bankFields" />
+                  }
+                  @case ('summary') {
+                    <ng-container [ngTemplateOutlet]="reviewTpl" />
+                    <div class="isr-confirm">
+                    @if (s.blocks.unitConfirm) {
+                      <label class="fa-check">
+                        <input type="checkbox" id="isUnitConfirm" [checked]="unitConfirmed()" (change)="unitConfirmed.set(!unitConfirmed())" />
+                        <span>{{ 'I confirm that the unit details are correct and the claim is for this unit.' | t: 'msme.incentiveScheme.unit.confirm' }}</span>
+                      </label>
+                    }
+                    @if (s.blocks.declaration) {
+                      <label class="fa-check">
+                        <input type="checkbox" id="isDeclaration" [checked]="declaration()" (change)="declaration.set(!declaration())" />
+                        @if (s.declaration) {
+                          <span class="is-scheme-text" id="isDeclarationText">{{ s.declaration }}</span>
+                        } @else {
+                          <zed-text key="msme.scheme.declaration" [inline]="true"><zed-text key="msme.schemes.declaration.checkbox" [inline]="true" /></zed-text>
+                        }
+                      </label>
+                    }
                     </div>
-                  </section>
+                  }
                 }
-              }
-            }
-          </div>
-          <aside class="fa-rail"><ng-container [ngTemplateOutlet]="claimTpl" /></aside>
+              </div>
+
+              <div class="isw-foot">
+                @switch (st.kind) {
+                  @case ('disclaimer') {
+                    <label class="fa-check">
+                      <input type="checkbox" id="isConsent" [checked]="consent()" (change)="consent.set(!consent())" />
+                      <span>{{ 'I have read and understood the disclaimer and accept it.' | t: 'msme.incentiveScheme.disclaimer.consent' }}</span>
+                    </label>
+                    <div class="fa-actions">
+                      <a routerLink="/msme/dashboard" class="fa-btn fa-btn-soft"><span aria-hidden="true">&larr;</span> {{ 'Back to dashboard' | t: 'msme.incentiveScheme.dashboardButton' }}</a>
+                      <button type="button" class="fa-btn fa-btn-main" id="isNext" [disabled]="!consent() || busy()" (click)="next()">{{ 'Accept & continue' | t: 'msme.incentiveScheme.acceptButton' }} <span aria-hidden="true">&rarr;</span></button>
+                    </div>
+                  }
+                  @case ('summary') {
+                    <div class="fa-actions">
+                      <button type="button" class="fa-btn fa-btn-soft" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Previous' | t: 'msme.incentiveScheme.previousButton' }}</button>
+                      <button type="button" class="fa-btn fa-btn-main" id="isSubmit"
+                        [disabled]="busy() || missing().length > 0 || (s.blocks.unitConfirm && !unitConfirmed()) || (s.blocks.declaration && !declaration())"
+                        (click)="submit()">{{ 'Submit application' | t: 'msme.incentiveScheme.submitButton' }}</button>
+                    </div>
+                  }
+                  @default {
+                    <div class="fa-actions">
+                      @if (editor() && st.section?.repeating) {
+                        @if (items(st.section!).length) { <button type="button" class="fa-btn fa-btn-soft" (click)="cancelItem()">{{ 'Cancel' | t: 'msme.incentiveScheme.items.cancelButton' }}</button> } @else { <span></span> }
+                        <button type="button" class="fa-btn fa-btn-main" id="isSaveItem" [disabled]="busy()" (click)="saveEditor()">{{ 'Save entry' | t: 'msme.incentiveScheme.items.saveButton' }}</button>
+                      } @else {
+                        <button type="button" class="fa-btn fa-btn-soft" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Previous' | t: 'msme.incentiveScheme.previousButton' }}</button>
+                        <button type="button" class="fa-btn fa-btn-main" id="isNext" [disabled]="busy()" (click)="next()">
+                          @if (st.kind === 'bank' || (st.kind === 'section' && !st.section!.repeating)) { {{ 'Save & next' | t: 'msme.incentiveScheme.saveNextButton' }} }
+                          @else { {{ 'Next' | t: 'msme.incentiveScheme.nextButton' }} }
+                          <span aria-hidden="true">&rarr;</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            </section>
+          }
         </div>
       }
 
@@ -251,7 +268,7 @@
                   <div class="fa-fields">
                     @for (f of sec.fields; track f.key) {
                       @let path = sec.key + '/' + e.index + '/' + f.key;
-                      <zed-scheme-field [field]="f" [code]="code" [section]="sec.key" [item]="e.index" [value]="e.values[f.key]" [copy]="copyOf(f, e.values)"
+                      <zed-scheme-field [field]="f" [code]="code" [section]="sec.key" [item]="e.index" [value]="e.values[f.key]" [copy]="copyOf(sec, f, e.values)"
                         [minDate]="min(f)" [maxDate]="max(f)" [readonly]="!flagged().has(path) || !a.correctionOpen" [remark]="remark(path)"
                         (valueChange)="setFix(key, f.key, $event)" (failed)="fail($event)" />
                     }
@@ -280,21 +297,19 @@
       }
     }
 
-    <!-- Back / proceed under a step. -->
-    <ng-template #stepActions let-label>
-      <div class="fa-consent">
-        <div class="fa-actions">
-          <button type="button" class="fa-btn fa-btn-soft" [disabled]="stepIndex() === 0" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Back' | t: 'msme.incentiveScheme.backButton' }}</button>
-          <button type="button" class="fa-btn fa-btn-main" id="isNext" [disabled]="busy()" (click)="next()">
-            @switch (label) {
-              @case ('Accept & proceed') { {{ 'Accept & proceed' | t: 'msme.incentiveScheme.acceptButton' }} }
-              @case ('Save & proceed') { {{ 'Save & proceed' | t: 'msme.incentiveScheme.saveProceedButton' }} }
-              @default { {{ 'Proceed' | t: 'msme.incentiveScheme.proceedButton' }} }
+    <!-- A scheme's plain-text clauses as a numbered list (the text before the first clause as the lead line). -->
+    <ng-template #clausesTpl let-c>
+      @for (line of c.intro; track $index) { <p class="is-lead">{{ line }}</p> }
+      <ol>
+        @for (cl of c.clauses; track $index) {
+          <li [attr.data-n]="cl.num">{{ cl.text }}
+            @if (cl.subs.length) {
+              <ol type="a">@for (sb of cl.subs; track $index) { <li [attr.data-n]="sb.letter">{{ sb.text }}</li> }</ol>
             }
-            <span aria-hidden="true">&rarr;</span>
-          </button>
-        </div>
-      </div>
+          </li>
+        }
+      </ol>
+      @for (line of c.outro; track $index) { <p>{{ line }}</p> }
     </ng-template>
 
     <!-- The bank block: the account twice, IFSC, branch, bank and the cancelled cheque. -->
@@ -314,11 +329,11 @@
           <label for="isIfsc">{{ 'IFSC Code' | t: 'msme.incentiveScheme.bank.ifsc' }}<span class="req">*</span></label>
           <input id="isIfsc" class="form-control text-uppercase" maxlength="11" [disabled]="!editable" [value]="account.ifscCode" (input)="setAccount('ifscCode', $any($event.target).value)" />
         </div>
-        <div class="fa-field">
+        <div class="fa-field is-half">
           <label for="isBank">{{ 'Name of the Bank' | t: 'msme.incentiveScheme.bank.bank' }}<span class="req">*</span></label>
           <input id="isBank" class="form-control" maxlength="200" [disabled]="!editable" [value]="account.bankName" (input)="setAccount('bankName', $any($event.target).value)" />
         </div>
-        <div class="fa-field fa-wide">
+        <div class="fa-field is-half">
           <label for="isBranch">{{ 'Branch Address' | t: 'msme.incentiveScheme.bank.branch' }}<span class="req">*</span></label>
           <input id="isBranch" class="form-control" maxlength="500" [disabled]="!editable" [value]="account.branchAddress" (input)="setAccount('branchAddress', $any($event.target).value)" />
         </div>
@@ -328,27 +343,132 @@
       </div>
     </ng-template>
 
-    <!-- The claim and the eligible amount (live while the form is filled). -->
+    <!-- 2026-12-16 (FA flow review: "redesign the final submission"): the review on one screen: what is missing, the unit and the
+         claim, then a table per section and the bank account, each with Edit. -->
+    <ng-template #reviewTpl>
+      @if (missing().length) {
+        <div class="fa-message is-warn" role="status" id="isMissing">
+          <b>{{ 'Still to complete:' | t: 'msme.incentiveScheme.summary.missing' }}</b>
+          @for (m of missing(); track m.i) { <button type="button" class="is-link-inline" (click)="go(m.i)">{{ m.st.label }}</button> }
+        </div>
+      } @else {
+        <p class="is-help">{{ 'Check your answers. They cannot be changed after you submit, unless the ZED team asks for a correction.' | t: 'msme.incentiveScheme.summary.intro' }}</p>
+      }
+      <dl class="isr-tiles">
+        <div><dt>{{ 'Unit' | t: 'msme.incentiveScheme.unit.unit' }}</dt><dd>{{ unitRows()[0].value }}</dd></div>
+        <div><dt>{{ 'Certification level' | t: 'msme.incentiveScheme.unit.level' }}</dt><dd>{{ unitRows()[1].value || '—' }}</dd></div>
+        <div><dt>{{ 'Amount paid' | t: 'msme.incentiveScheme.claim.paid' }}</dt><dd>₹ {{ inr(claimView().claimed) }}</dd></div>
+        <div class="is-get"><dt>{{ 'You can get' | t: 'msme.incentiveScheme.claim.youGet' }}</dt><dd>₹ {{ inr(claimView().eligible) }}</dd></div>
+      </dl>
+      @for (sec of s.sections; track sec.key) {
+        <div class="sa-head">
+          <h4 class="fa-sec">{{ sec.title }}</h4>
+          <button type="button" class="is-link" (click)="editSection(sec.key)">{{ 'Edit' | t: 'msme.incentiveScheme.answers.editButton' }}</button>
+        </div>
+        <ng-container [ngTemplateOutlet]="reviewTable" [ngTemplateOutletContext]="{ $implicit: sec, edit: false }" />
+      }
+      @if (s.blocks.bankAccount) {
+        <div class="sa-head">
+          <h4 class="fa-sec">{{ 'Account details of reimbursement' | t: 'msme.incentiveScheme.bank.title' }}</h4>
+          <button type="button" class="is-link" (click)="editSection(bankSection)">{{ 'Edit' | t: 'msme.incentiveScheme.answers.editButton' }}</button>
+        </div>
+        <table class="isr-table">
+          <thead><tr>
+            <th>{{ 'Account No.' | t: 'msme.incentiveScheme.bank.accountNo' }}</th><th>{{ 'IFSC Code' | t: 'msme.incentiveScheme.bank.ifsc' }}</th>
+            <th>{{ 'Bank / branch' | t: 'msme.incentiveScheme.bank.bankBranch' }}</th><th>{{ 'Cancelled cheque copy' | t: 'msme.incentiveScheme.bank.chequeLabel' }}</th>
+          </tr></thead>
+          <tbody><tr>
+            <td [attr.data-label]="'Account No.' | t: 'msme.incentiveScheme.bank.accountNo'">{{ account.accountNo || '—' }}</td>
+            <td [attr.data-label]="'IFSC Code' | t: 'msme.incentiveScheme.bank.ifsc'">{{ account.ifscCode.toUpperCase() || '—' }}</td>
+            <td [attr.data-label]="'Bank / branch' | t: 'msme.incentiveScheme.bank.bankBranch'">{{ account.bankName }}@if (account.branchAddress) {, {{ account.branchAddress }} }</td>
+            <td [attr.data-label]="'Cancelled cheque copy' | t: 'msme.incentiveScheme.bank.chequeLabel'">
+              <span class="isr-files">@for (n of cheque(); track n) { <a [href]="fileUrl(n)" target="_blank" rel="noopener">{{ 'View' | t: 'msme.incentiveScheme.answers.view' }} {{ $index + 1 }}</a> } @empty { — }</span>
+            </td>
+          </tr></tbody>
+        </table>
+      }
+    </ng-template>
+
+    <!-- A section's saved entries as a table (teal head): its answers, its documents, and Edit / Remove on the section's own page. -->
+    <ng-template #reviewTable let-sec let-edit="edit">
+      @if (items(sec).length) {
+        <table class="isr-table">
+          <thead><tr>
+            @if (sec.repeating) { <th class="isr-n">#</th> }
+            @if (sec.pick) { <th>{{ sec.pick.label || ('Choose' | t: 'msme.incentiveScheme.items.pickLabel') }}</th> }
+            @for (f of reviewCols(sec); track f.key) { <th>{{ f.label }}</th> }
+            @if (docFields(sec).length) { <th>{{ 'Documents' | t: 'msme.incentiveScheme.answers.documents' }}</th> }
+            @if (edit) { <th class="isr-act"><span class="visually-hidden">{{ 'Actions' | t: 'msme.incentiveScheme.items.actions' }}</span></th> }
+          </tr></thead>
+          <tbody>
+            @for (item of items(sec); track $index; let i = $index) {
+              <tr>
+                @if (sec.repeating) { <td class="isr-n" data-label="#">{{ i + 1 }}</td> }
+                @if (sec.pick) { <td [attr.data-label]="sec.pick.label">{{ item.pickName || item.pick }}</td> }
+                @for (f of reviewCols(sec); track f.key) { <td [attr.data-label]="f.label" [class.isr-nw]="f.type === 'date' || f.type === 'amount'">{{ cell(item, f) }}</td> }
+                @if (docFields(sec).length) {
+                  <td [attr.data-label]="'Documents' | t: 'msme.incentiveScheme.answers.documents'">
+                    @for (f of docFields(sec); track f.key) {
+                      <div class="isr-doc"><small>{{ f.label }}</small>
+                        <span class="isr-files">@for (n of files(item, f); track n) { <a [href]="fileUrl(n)" target="_blank" rel="noopener">{{ 'View' | t: 'msme.incentiveScheme.answers.view' }} {{ $index + 1 }}</a> } @empty { — }</span>
+                      </div>
+                    }
+                  </td>
+                }
+                @if (edit) {
+                  <td class="isr-act">
+                    <button type="button" class="is-sm" (click)="openItem(sec, i)">{{ 'Edit' | t: 'msme.incentiveScheme.items.editButton' }}</button>
+                    @if (sec.repeating) { <button type="button" class="is-sm is-danger" (click)="removeItem(sec, i)">{{ 'Remove' | t: 'msme.incentiveScheme.items.removeButton' }}</button> }
+                  </td>
+                }
+              </tr>
+              @for (f of longFields(sec, item); track f.key) {
+                <tr class="isr-long"><td [attr.colspan]="reviewCols(sec).length + (sec.repeating ? 1 : 0) + (sec.pick ? 1 : 0) + (docFields(sec).length ? 1 : 0) + (edit ? 1 : 0)">
+                  <small>{{ f.label }}</small> {{ cell(item, f) }}</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="sa-none">{{ 'Nothing added.' | t: 'msme.incentiveScheme.answers.none' }}</p>
+      }
+    </ng-template>
+
+    <!-- The claim: what can be claimed until an amount is entered, then the amount paid, the share and what the unit gets. -->
     <ng-template #claimTpl>
-      <section class="fa-card is-claim" aria-labelledby="isClaimTitle" id="isClaim">
-        <header class="fa-card-head"><h3 id="isClaimTitle">{{ 'Your claim' | t: 'msme.incentiveScheme.claim.title' }}</h3></header>
+      @let c = claimView();
+      <section class="is-claim" [class.fa-card]="mode() !== 'form'" [class.isw-claim]="mode() === 'form'" aria-labelledby="isClaimTitle" id="isClaim">
+        <header class="fa-card-head">
+          <span class="fa-num is-rupee" aria-hidden="true">₹</span>
+          <h3 id="isClaimTitle">{{ 'Your claim' | t: 'msme.incentiveScheme.claim.title' }}</h3>
+        </header>
         <div class="fa-card-body">
-          <p class="is-claim-line">
-            <span>{{ 'Claimed' | t: 'msme.incentiveScheme.claim.claimed' }} <b>₹ {{ inr(mode() === 'form' ? claim() : (app()?.claimAmount ?? 0)) }}</b></span>
-            <span aria-hidden="true">&rarr;</span>
-            <span>{{ 'eligible' | t: 'msme.incentiveScheme.claim.eligible' }} <b>₹ {{ inr(mode() === 'form' ? eligible() : (app()?.eligibleAmount ?? 0)) }}</b></span>
-          </p>
-          @if (grade(); as g) {
-            <small class="is-claim-note">{{ '{share}% of the claim, up to ₹ {cap}' | t: 'msme.incentiveScheme.claim.grade' : { share: g.sharePercent, cap: inr(g.maxAmount) } }}</small>
+          @if (c.claimed > 0) {
+            <dl class="is-sum">
+              <div><dt>{{ 'Amount paid' | t: 'msme.incentiveScheme.claim.paid' }}</dt><dd>₹ {{ inr(c.claimed) }}</dd></div>
+              @if (c.grade) {
+                <div><dt>{{ '{share}% of it' | t: 'msme.incentiveScheme.claim.share' : { share: c.grade.sharePercent } }}</dt><dd>₹ {{ inr(c.share) }}</dd></div>
+              }
+              <div class="is-get">
+                <dt>@if (mode() === 'form') { {{ 'You can get' | t: 'msme.incentiveScheme.claim.youGet' }} } @else { {{ 'Eligible amount' | t: 'msme.incentiveScheme.claim.eligibleAmount' }} }</dt>
+                <dd>₹ {{ inr(c.eligible) }}</dd>
+              </div>
+            </dl>
+            @if (c.capped && c.grade) {
+              <p class="is-claim-note">{{ 'Limited to the maximum of ₹ {cap}.' | t: 'msme.incentiveScheme.claim.capped' : { cap: inr(c.grade.maxAmount) } }}</p>
+            }
+          } @else if (c.grade) {
+            <p class="is-upto">{{ 'Up to ₹ {cap}' | t: 'msme.incentiveScheme.claim.upTo' : { cap: inr0(c.grade.maxAmount) } }}</p>
+            <p class="is-claim-note">{{ '{share}% of the amount you paid, up to ₹ {cap}.' | t: 'msme.incentiveScheme.claim.rule' : { share: c.grade.sharePercent, cap: inr0(c.grade.maxAmount) } }}</p>
           }
           @if (app()?.approvedAmount; as approved) {
             <p class="fa-ok is-approved">{{ 'Approved: ₹ {amount}' | t: 'msme.incentiveScheme.claim.approved' : { amount: inr(approved) } }}</p>
           }
           @if (p.window; as w) {
-            <ul class="fa-dots is-window">
-              <li>{{ 'Claim for: {level}' | t: 'msme.incentiveScheme.claim.level' : { level: w.level } }}</li>
-              @if (w.openedOn) { <li>{{ 'Open since {date}' | t: 'msme.incentiveScheme.claim.openedOn' : { date: date(w.openedOn) } }}</li> }
-            </ul>
+            <div class="is-chips">
+              <span class="fa-chip">{{ 'Claim for: {level}' | t: 'msme.incentiveScheme.claim.level' : { level: w.level } }}</span>
+              @if (w.openedOn && mode() === 'form') { <span class="fa-chip is-grey">{{ 'Open since {date}' | t: 'msme.incentiveScheme.claim.openedOn' : { date: date(w.openedOn) } }}</span> }
+            </div>
           }
         </div>
       </section>

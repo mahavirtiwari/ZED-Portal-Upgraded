@@ -106,11 +106,13 @@ describe('IncentiveSchemePage', () => {
     expect(dateBound('date:2020-01-31', null, true)).toBe('2020-01-31');
   });
 
-  it('walks the steps: disclaimer, instructions, unit, the items, the bank account and the summary, then submits', async () => {
+  it('walks the sections: disclaimer, instructions, unit, the items, the bank account and the review, then submits', async () => {
     await open(page());
     // The scheme's disclaimer from the Texts (the schemes' common one inside, until the Admin writes one).
     expect(el.querySelector('[data-key="msme.scheme.disclaimer"] [data-key="msme.schemes.disclaimer"]')).not.toBeNull();
     expect(button('isNext').disabled).toBe(true);
+    // 2026-12-16: every other section stays shut until the disclaimer is accepted.
+    expect([...el.querySelectorAll<HTMLButtonElement>('.isw-sec')].slice(1).every((b) => b.disabled)).toBe(true);
     p().consent.set(true);
     await settle();
     button('isNext').click();
@@ -118,9 +120,10 @@ describe('IncentiveSchemePage', () => {
     expect(el.querySelector('[data-key="msme.scheme.instructions"]')).not.toBeNull();
     button('isNext').click();
     await settle();
+    // The unit: its name, level and contact; no tick here (it is on the review).
     expect(el.textContent).toContain('Acme Castings');
-    p().unitConfirmed.set(true);
-    await settle();
+    expect(el.textContent).toContain('Bronze');
+    expect(el.querySelector('#isUnitConfirm')).toBeNull();
     button('isNext').click();
     await settle();
     // The first section starts the application (the draft) and opens the first item.
@@ -148,14 +151,15 @@ describe('IncentiveSchemePage', () => {
     expect(save.request.body.values.amount_paid).toBe('240000');
     save.flush(page({ answers: { sections: { technologies: [item('T1', '240000')] } } }));
     await settle();
-    // Saved: a card with the pick, the amount and the documents; "+ Add more" without the technology already added.
-    expect(el.querySelector('.is-item')!.textContent).toContain('Solar rooftop');
-    expect(el.querySelector('.is-item')!.textContent).toContain('2,40,000.00');
-    expect(el.querySelector('.is-item')!.textContent).toContain('1 document(s)');
+    // Saved: a row of the entries' table, and the entry under its section in the side pane.
+    const row = el.querySelector('.isw-body .isr-table tbody tr')!.textContent!;
+    expect(row).toContain('Solar rooftop');
+    expect(row).toContain('2,40,000.00');
+    expect(el.querySelector('.isw-items')!.textContent).toContain('Solar rooftop');
     button('isAddMore').click();
     await settle();
     expect([...(el.querySelector('#isPick') as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['-Select-', 'LED lighting']);
-    (el.querySelector('#isEditor .fa-btn-soft') as HTMLButtonElement).click();
+    (el.querySelector('.isw-foot .fa-btn-soft') as HTMLButtonElement).click();
     await settle();
 
     button('isNext').click();
@@ -171,10 +175,15 @@ describe('IncentiveSchemePage', () => {
     button('isNext').click();
     await settle();
 
-    expect(el.querySelector('zed-scheme-answers')!.textContent).toContain('Solar rooftop');
+    // The review: the tables, both ticks, Submit only when both are ticked.
+    expect(el.querySelector('#isMissing')).toBeNull();
+    expect(el.querySelector('.isw-body .isr-table')!.textContent).toContain('Solar rooftop');
     expect(el.querySelector('[data-key="msme.scheme.declaration"]')).not.toBeNull();
     expect(button('isSubmit').disabled).toBe(true);
     p().declaration.set(true);
+    await settle();
+    expect(button('isSubmit').disabled).toBe(true);
+    p().unitConfirmed.set(true);
     await settle();
     button('isSubmit').click();
     await settle();
@@ -287,6 +296,75 @@ describe('IncentiveSchemePage', () => {
     await p().next();
     await settle();
     expect(el.querySelector('#isInstructionsText')!.textContent).toBe('Keep the invoice ready.');
+  });
+
+  // 2026-12-16 (FA flow review): a numbered disclaimer reads as a list; the claim card says what can be claimed before an amount.
+  it('shows a numbered disclaimer as a list and the claim card before any amount', async () => {
+    const base = page({});
+    await open({ ...base, scheme: { ...base.scheme, disclaimer: 'Read this.\n1. First clause.\n2. Second clause:\n   a. sub one\n   b. sub two' } });
+    const d = el.querySelector('#isDisclaimerText') as HTMLElement;
+    expect(d.classList).not.toContain('is-scheme-text');
+    expect(d.querySelector('.is-lead')!.textContent).toBe('Read this.');
+    expect([...d.querySelectorAll(':scope > ol > li')].map((li) => li.getAttribute('data-n'))).toEqual(['1', '2']);
+    expect([...d.querySelectorAll('ol[type="a"] > li')].map((li) => li.textContent)).toEqual(['sub one', 'sub two']);
+    const claim = el.querySelector('#isClaim')!.textContent!;
+    expect(claim).toContain('Up to ₹ 3,00,000');
+    expect(claim).not.toContain('0.00');
+    expect(el.querySelector('.isw-nav .is-now')!.textContent).toContain('Disclaimer');
+  });
+
+  // 2026-12-16 (one screen with a side pane): opening another section saves the open item's changes first; the review lists
+  // the sections still to complete and keeps Submit off.
+  it('saves the open item when another section opens and lists what is missing on the review', async () => {
+    await open(page({}));
+    await p().go(3);
+    await settle();
+    p().setPick('T1');
+    p().setValue('manufacturer', 'Acme');
+    p().setValue('purchased_on', '2026-11-05');
+    p().setValue('amount_paid', '1000');
+    p().setValue('invoice_copy', '["20261105101010000abcdef01.pdf"]');
+    await settle();
+    void p().go(4);
+    await settle();
+    http.expectOne({ method: 'PUT', url: `${URL}/sections/technologies/items/0` }).flush(page({ answers: { sections: { technologies: [item('T1', '1000')] } } }));
+    await settle();
+    expect(el.querySelector('#isAccount')).not.toBeNull();
+    await p().go(5);
+    await settle();
+    expect(el.querySelector('#isMissing')!.textContent).toContain('Bank account');
+    expect(button('isSubmit').disabled).toBe(true);
+    expect(el.querySelector('.isw-body .isr-table')!.textContent).toContain('Acme');
+  });
+
+  // 2026-12-16 (FA: up to 5 certificates): an expenditure picks which saved certificate it copies from.
+  it('lets an item choose the saved entry its copies come from', async () => {
+    const base = page({});
+    const cert = (name: string, agency: string) => ({ saved: true, values: { name, agency } });
+    const scheme = { ...base.scheme, sections: [
+      { key: 'certificate', title: 'Certificates', repeating: true, minItems: 1, maxItems: 5, pick: null, fields: [
+        { key: 'name', label: 'Name', type: 'text' as const, required: true }, { key: 'agency', label: 'Agency', type: 'text' as const, required: true }] },
+      { key: 'expenditure', title: 'Expenditure', repeating: true, minItems: 1, maxItems: 6, pick: null, fields: [
+        { key: 'name_copy', label: 'Name of Certificate', type: 'copy' as const, required: false, copyOf: 'certificate.name' },
+        { key: 'agency_copy', label: 'Agency', type: 'copy' as const, required: false, copyOf: 'certificate.agency' },
+        { key: 'invoice', label: 'Invoice', type: 'text' as const, required: true }] },
+    ] };
+    await open({ ...base, scheme, application: { ...base.application!, answers: { sections: { certificate: [cert('ISO 9001', 'BV'), cert('BIS', 'BIS India')] } } } });
+    await p().go(4);
+    await settle();
+    const opts = [...el.querySelectorAll('.isl-opt')].map((o) => `${o.querySelector('b')!.textContent} | ${o.querySelector('small')!.textContent}`);
+    expect(opts).toEqual(['1. ISO 9001 | BV', '2. BIS | BIS India']);
+    // The agency is shown on the choice, not as a field of its own.
+    expect(el.querySelector('#isf-expenditure-0-agency_copy')).toBeNull();
+    p().setValue('invoice', 'INV-1');
+    (el.querySelectorAll('.isl-opt input')[1] as HTMLInputElement).dispatchEvent(new Event('change'));
+    await settle();
+    button('isSaveItem').click();
+    await settle();
+    const save = http.expectOne({ method: 'PUT', url: `${URL}/sections/expenditure/items/0` });
+    expect(save.request.body.values.name_copy).toBe('BIS');
+    save.flush(page({}));
+    await settle();
   });
 
   it('words a hold for the applicant, never the staff reason', async () => {

@@ -15,10 +15,14 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
 @Component({
   selector: 'zed-scheme-field',
   imports: [NgTemplateOutlet, TextPipe],
-  host: { class: 'isf', '[class.isf-flag]': '!!remark()', '[class.isf-wide]': 'wide()' },
+  host: { class: 'isf', '[class.isf-flag]': '!!remark()', '[class.isf-wide]': 'wide()', '[class.isf-half]': 'half()' },
   template: `
     @let f = field();
-    <label class="isf-label" [attr.for]="id()">{{ f.label }}@if (f.required && f.type !== 'copy') { <span class="req" aria-hidden="true">*</span> }</label>
+    <!-- 2026-12-16 (FA flow review: the counter floated under the box): the label, and the counter at its right. -->
+    <div class="isf-top">
+      <label class="isf-label" [attr.for]="id()">{{ f.label }}@if (f.required && f.type !== 'copy') { <span class="req" aria-hidden="true">*</span> }</label>
+      @if (counted() && !readonly()) { <small class="isf-count">{{ (value() ?? '').length }} / {{ maxLength() }}</small> }
+    </div>
     @if (f.help) { <small class="isf-help">{{ f.help }}</small> }
     @if (remark() !== null) {
       <p class="isf-remark" role="note"><b>{{ 'Not valid' | t: 'msme.incentiveScheme.field.notValid' }}</b>@if (remark()) { : {{ remark() }} }</p>
@@ -26,7 +30,6 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
     @switch (f.type) {
       @case ('longtext') {
         <textarea class="form-control" rows="3" [id]="id()" [attr.maxlength]="maxLength()" [disabled]="readonly()" [value]="value() ?? ''" (input)="set($any($event.target).value)"></textarea>
-        <small class="isf-count">{{ (value() ?? '').length }} / {{ maxLength() }}</small>
       }
       @case ('number') {
         <input type="number" class="form-control" [attr.step]="f.wholeNumber ? 1 : null" [attr.inputmode]="f.wholeNumber ? 'numeric' : 'decimal'" [id]="id()" [attr.min]="f.min" [attr.max]="f.max" [disabled]="readonly()" [value]="value() ?? ''" (input)="set($any($event.target).value)" />
@@ -68,64 +71,78 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
         </div>
       }
       @case ('copy') {
-        <input class="form-control" [id]="id()" readonly [value]="copy() ?? ''" />
+        <!-- 2026-12-16 (FA flow review: a long certificate name was cut in the read-only box): the copied value as wrapping text. -->
+        <div class="isf-copy" [id]="id()">{{ copy() || '—' }}</div>
       }
       @case ('document') { <ng-container [ngTemplateOutlet]="docs" /> }
       @case ('photo') { <ng-container [ngTemplateOutlet]="docs" /> }
       @default {
         <input class="form-control" [id]="id()" [attr.maxlength]="maxLength()" [disabled]="readonly()" [value]="value() ?? ''" (input)="set($any($event.target).value)" />
-        <small class="isf-count">{{ (value() ?? '').length }} / {{ maxLength() }}</small>
       }
     }
     <ng-template #docs>
-      <ul class="isf-files">
-        @for (name of files(); track name) {
-          <li>
-            <a [href]="fileUrl(name)" target="_blank" rel="noopener">{{ name.endsWith('.pdf') ? ('PDF document' | t: 'msme.incentiveScheme.field.pdf') : ('Image' | t: 'msme.incentiveScheme.field.image') }} {{ $index + 1 }}</a>
-            @if (!readonly()) {
-              <button type="button" class="isf-remove" [attr.aria-label]="'Remove {label}' | t: 'msme.incentiveScheme.field.removeAria' : { label: f.label }" (click)="remove(name)">&times;</button>
-            }
-          </li>
-        } @empty {
-          <li class="isf-none">{{ 'No file uploaded' | t: 'msme.incentiveScheme.field.noFile' }}</li>
-        }
-      </ul>
-      @if (!readonly() && files().length < maxFiles()) {
-        <label class="isf-upload" [class.disabled]="uploading()">
-          {{ '+ Upload' | t: 'msme.incentiveScheme.field.uploadButton' }}
-          <input type="file" [id]="id()" [attr.accept]="f.type === 'photo' ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf'" [disabled]="uploading()" (change)="pick($event)" />
-        </label>
-      }
-      <small class="isf-hint">
-        @if (f.type === 'photo') { {{ 'JPG / PNG ≤ {mb} MB, up to {n} file(s)' | t: 'msme.incentiveScheme.field.photoHintMb' : { n: maxFiles(), mb: maxMb() } }} }
-        @else { {{ 'PDF / JPG / PNG ≤ {mb} MB, up to {n} file(s)' | t: 'msme.incentiveScheme.field.documentHintMb' : { n: maxFiles(), mb: maxMb() } }} }
-      </small>
+      <!-- 2026-12-16 (FA flow review): the files as chips and the upload button with its limits, in one thin-bordered box. -->
+      <div class="isf-docs">
+        <ul class="isf-files">
+          @for (name of files(); track name) {
+            <li>
+              <a [href]="fileUrl(name)" target="_blank" rel="noopener">{{ name.endsWith('.pdf') ? ('PDF document' | t: 'msme.incentiveScheme.field.pdf') : ('Image' | t: 'msme.incentiveScheme.field.image') }} {{ $index + 1 }}</a>
+              @if (!readonly()) {
+                <button type="button" class="isf-remove" [attr.aria-label]="'Remove {label}' | t: 'msme.incentiveScheme.field.removeAria' : { label: f.label }" (click)="remove(name)">&times;</button>
+              }
+            </li>
+          } @empty {
+            <li class="isf-none">{{ 'No file uploaded' | t: 'msme.incentiveScheme.field.noFile' }}</li>
+          }
+        </ul>
+        <div class="isf-up-row">
+          @if (!readonly() && files().length < maxFiles()) {
+            <label class="isf-upload" [class.disabled]="uploading()">
+              {{ '+ Upload' | t: 'msme.incentiveScheme.field.uploadButton' }}
+              <input type="file" [id]="id()" [attr.accept]="f.type === 'photo' ? 'image/jpeg,image/png' : 'image/jpeg,image/png,application/pdf'" [disabled]="uploading()" (change)="pick($event)" />
+            </label>
+          }
+          <small class="isf-hint">
+            @if (f.type === 'photo') { {{ 'JPG / PNG ≤ {mb} MB, up to {n} file(s)' | t: 'msme.incentiveScheme.field.photoHintMb' : { n: maxFiles(), mb: maxMb() } }} }
+            @else { {{ 'PDF / JPG / PNG ≤ {mb} MB, up to {n} file(s)' | t: 'msme.incentiveScheme.field.documentHintMb' : { n: maxFiles(), mb: maxMb() } }} }
+          </small>
+        </div>
+      </div>
     </ng-template>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     :host(.isf-wide) { grid-column: 1 / -1; }
     :host(.isf-flag) { padding: 10px 12px; border: 1px solid #f0c36d; border-radius: 10px; background: #fffaf0; }
+    .isf-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
     .isf-label { margin: 0; font-size: 13px; font-weight: 700; color: #3b4b4c; }
     .req { color: #c0392b; margin-left: 2px; }
     .isf-help, .isf-count, .isf-hint { font-size: 12px; color: #6f8487; }
-    .isf-count { align-self: flex-end; }
+    .isf-count { flex: none; }
     .isf-remark { margin: 0; font-size: 12.5px; color: #8a5a00; }
-    .form-control, .form-select { border-radius: 8px; border-color: #cfdcdd; }
+    .form-control, .form-select { width: 100%; max-width: none; } /* the legacy skin caps inputs at 280px */
+    .isf-copy { min-height: 42px; padding: 9px 12px; border: 1px solid #e3ecec; border-radius: 8px; background: #f3f7f7; font-size: 14px; color: #3b4b4c; overflow-wrap: anywhere; }
+    .form-control, .form-select, .input-group-text { min-height: 42px; border-radius: 8px; border-color: #cfdcdd; }
+    .input-group { flex-wrap: nowrap; }
+    .input-group > .form-control { width: 1%; flex: 1 1 auto; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+    .input-group-text { border-top-right-radius: 0; border-bottom-right-radius: 0; background: #f3f7f7; font-weight: 700; color: #3b4b4c; }
+    .form-control:focus, .form-select:focus { border-color: #2a8a8c; box-shadow: 0 0 0 3px rgba(42, 138, 140, .15); }
+    .form-control:disabled, .form-control[readonly] { background: #f3f7f7; color: #3b4b4c; }
     .isf-radios { display: flex; flex-wrap: wrap; gap: 8px; }
-    .isf-opt { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; border: 1px solid #cfdcdd; border-radius: 8px; font-size: 14px; cursor: pointer; }
-    .isf-opt:has(input:checked) { border-color: var(--zt-dark); background: #eef5f4; }
+    .isf-opt { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; margin: 0; padding: 0 14px; border: 1px solid #cfdcdd; border-radius: 8px; font-size: 14px; cursor: pointer; background: #fff; }
+    .isf-opt:has(input:checked) { border-color: var(--zt-dark); background: var(--zt-tint); font-weight: 600; }
     .isf-opt input { accent-color: var(--zt-dark); }
-    .isf-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-    .isf-files li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: #f3f6f6; overflow-wrap: anywhere; }
-    .isf-files a { color: var(--zt-dark); font-weight: 600; text-decoration: none; }
-    .isf-none { color: #6f8487; font-size: 13px; }
-    .isf-remove { border: 0; background: none; font-size: 18px; line-height: 1; color: #6f8487; cursor: pointer; }
-    .isf-upload { position: relative; overflow: hidden; align-self: flex-start; padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; background: var(--zt-dark); cursor: pointer; }
+    .isf-docs { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #cfdcdd; border-radius: 10px; background: #fff; }
+    .isf-files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .isf-files li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 16px; background: var(--zt-tint); overflow-wrap: anywhere; }
+    .isf-files a { font-size: 13px; color: var(--zt-dark); font-weight: 700; text-decoration: none; }
+    .isf-files .isf-none { padding: 4px 0; background: none; font-size: 13px; color: #6f8487; }
+    .isf-remove { border: 0; background: none; padding: 0 4px; font-size: 18px; line-height: 1; color: #3d5a5e; cursor: pointer; }
+    .isf-up-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .isf-upload { position: relative; overflow: hidden; margin: 0; padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; background: var(--zt-dark); cursor: pointer; }
     .isf-upload.disabled { opacity: .6; }
     .isf-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  `,
-})
+  `,})
 export class SchemeFieldComponent {
   private readonly api = inject(IncentiveSchemesApi);
 
@@ -152,7 +169,11 @@ export class SchemeFieldComponent {
   protected readonly maxMb = computed(() => Math.min(Math.max(this.field().maxFileMb ?? 5, 1), 5));
   protected readonly files = computed(() => filesOf(this.value()));
   protected readonly picked = computed(() => filesOf(this.value()));
-  protected readonly wide = computed(() => ['longtext', 'document', 'photo', 'multichoice'].includes(this.field().type));
+  /** Text and long text show their characters used. */
+  protected readonly counted = computed(() => ['text', 'longtext'].includes(this.field().type));
+  protected readonly wide = computed(() => ['longtext', 'multichoice'].includes(this.field().type));
+  /** 2026-12-16 (one screen): copied values take half a row (two side by side), other fields (uploads too) a third. */
+  protected readonly half = computed(() => this.field().type === 'copy');
 
   protected set(v: string): void {
     this.valueChange.emit(v === '' ? null : v);

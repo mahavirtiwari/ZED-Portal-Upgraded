@@ -16,6 +16,8 @@ import {
 } from './incentive-schemes.api';
 import { SchemeAnswersComponent } from './scheme-answers';
 import { SchemeFieldComponent } from './scheme-field';
+import { levelName } from '../shared/levels';
+import { clausesOf, itemHeading, showValue } from './scheme-text';
 
 type StepKind = 'disclaimer' | 'instructions' | 'unit' | 'section' | 'bank' | 'summary';
 
@@ -43,6 +45,11 @@ const STATUS_STEPS: { key: string; label: () => string }[] = [
   { key: 'Paid', label: () => t('msme.incentiveScheme.status.paid', 'Paid') },
 ];
 
+/** The first copy field of a section reading another section (its value names the entry copied). */
+function linkField(sec: FormSection, key: string): FormField | undefined {
+  return sec.fields.find((f) => f.type === 'copy' && (f.copyOf ?? '').startsWith(`${key}.`));
+}
+
 /** The current step of the tracker for a status (past the last once paid). */
 const STATUS_INDEX: Record<string, number> = {
   Submitted: 1, WithAgency: 1, WithAssessor: 1, Verifying: 1, OnHold: 1, Correction: 2, Qc: 3, Approved: 5, Paid: 6,
@@ -60,7 +67,8 @@ const STATUS_INDEX: Record<string, number> = {
   selector: 'zed-msme-incentive-scheme',
   imports: [NgTemplateOutlet, RouterLink, PageHead, StepTracker, AlertDialog, ContentTextComponent, TextPipe, SchemeFieldComponent, SchemeAnswersComponent],
   templateUrl: './incentive-scheme.html',
-  styleUrls: ['../shared/msme-page.scss', '../schemes/scheme-page.scss', '../schemes/financial-assistance.scss', '../schemes/financial-assistance-form.scss', './incentive-scheme.scss'],
+  // 2026-12-16 (FA flow review): own styles (the old FA page's files no longer shared).
+  styleUrls: ['./incentive-scheme.scss', './incentive-scheme-form.scss', './incentive-scheme-review.scss'],
 })
 export class IncentiveSchemePage {
   private readonly api = inject(IncentiveSchemesApi);
@@ -75,6 +83,14 @@ export class IncentiveSchemePage {
   protected readonly unitConfirmed = signal(false);
   protected readonly declaration = signal(false);
   protected readonly editor = signal<Editor | null>(null);
+  /** 2026-12-16 (one screen with a side pane): the sections opened once (instructions / unit count as done then). */
+  protected readonly seen = signal<ReadonlySet<number>>(new Set([0]));
+  /** The bank block passed its checks (it is sent with the submission). */
+  protected readonly bankDone = signal(false);
+  /** Phones: the side pane's list shown. */
+  protected readonly navOpen = signal(false);
+  /** The editor's values when opened (unsaved changes are saved before another section opens). */
+  private editorStart = '';
   protected readonly cheque = signal<string[]>([]);
   /** Correction round: the items being corrected ("section/index" → values). */
   protected readonly fixes = signal<Record<string, Editor>>({});
@@ -91,6 +107,12 @@ export class IncentiveSchemePage {
   protected readonly app = computed(() => this.page()?.application ?? null);
   protected readonly unit = computed(() => this.page()?.unit ?? {});
   protected readonly title = computed(() => this.scheme()?.card.title || this.scheme()?.name || t('msme.incentiveScheme.title', 'Incentive scheme'));
+  /** 2026-12-16 (FA flow review: "75% of the cost" said little): the card's details line, else its highlight. */
+  protected readonly subtitle = computed(() => this.scheme()?.card.details || this.scheme()?.card.highlight || '');
+  /** 2026-12-16 (FA flow review): the scheme's own disclaimer / instructions as numbered clauses (null: shown as written). */
+  protected readonly disclaimerClauses = computed(() => clausesOf(this.scheme()?.disclaimer));
+  protected readonly instructionsClauses = computed(() => clausesOf(this.scheme()?.instructions));
+  protected readonly heading = itemHeading;
 
   /** What the page shows: the form, the submitted application, a correction round, a rejection, or why it cannot be applied for. */
   protected readonly mode = computed<'form' | 'status' | 'correction' | 'rejected' | 'closed'>(() => {
@@ -115,7 +137,7 @@ export class IncentiveSchemePage {
     const out: Step[] = [];
     if (s.blocks.disclaimer) out.push({ kind: 'disclaimer', label: t('msme.incentiveScheme.step.disclaimer', 'Disclaimer') });
     if (s.blocks.instructions) out.push({ kind: 'instructions', label: t('msme.incentiveScheme.step.instructions', 'Instructions') });
-    out.push({ kind: 'unit', label: t('msme.incentiveScheme.step.unit', 'Confirm unit') });
+    out.push({ kind: 'unit', label: t('msme.incentiveScheme.step.unit', 'Your unit') });
     for (const section of s.sections) out.push({ kind: 'section', label: section.title, section });
     if (s.blocks.bankAccount) out.push({ kind: 'bank', label: t('msme.incentiveScheme.step.bank', 'Bank account') });
     out.push({ kind: 'summary', label: t('msme.incentiveScheme.step.summary', 'Review & submit') });
@@ -145,6 +167,41 @@ export class IncentiveSchemePage {
   protected readonly claim = computed(() => claimOf(this.scheme()?.sections ?? [], this.liveAnswers()));
   protected readonly eligible = computed(() => eligibleOf(this.claim(), this.grade()));
 
+  /**
+   * 2026-12-16 (FA flow review: "Claimed ₹ 0.00 → eligible ₹ 0.00" before anything was entered): the claim card's figures: the
+   * amount paid, the share of it, what the unit gets and whether the maximum limits it (the form: live; after submission: stored).
+   */
+  protected readonly claimView = computed(() => {
+    const live = this.mode() === 'form';
+    const claimed = live ? this.claim() : (this.app()?.claimAmount ?? 0);
+    const eligible = live ? this.eligible() : (this.app()?.eligibleAmount ?? 0);
+    const grade = this.grade();
+    const share = grade ? Math.round(Math.trunc(claimed) * grade.sharePercent) / 100 : 0;
+    return { claimed, eligible, grade, share, capped: !!grade && share > grade.maxAmount };
+  });
+
+  /**
+   * 2026-12-16 (FA flow review: "only the unit name, its address, the certification level and the contact person"): the unit
+   * step's details (an empty one shows "Not given").
+   */
+  protected readonly unitRows = computed(() => {
+    const u = this.unit();
+    const v = (...keys: string[]) => keys.map((k) => String(u[k] ?? '').trim()).filter((x) => x).join(', ');
+    const level = this.page()?.window?.level;
+    return [
+      { key: 'unit', label: t('msme.incentiveScheme.unit.unit', 'Unit'), value: v('PUnitName') || v('EnterpriseName'), wide: false },
+      { key: 'level', label: t('msme.incentiveScheme.unit.level', 'Certification level'), value: level ? levelName(level) : '', wide: false },
+      { key: 'address', label: t('msme.incentiveScheme.unit.address', 'Address'), value: v('PAddress', 'PDistrictName', 'PStateName', 'PPin'), wide: true },
+      { key: 'contact', label: t('msme.incentiveScheme.unit.contact', 'Contact person'), value: v('ContactPersonName', 'ContactPersonDesignation'), wide: false },
+      { key: 'contactWays', label: t('msme.incentiveScheme.unit.contactWays', 'Mobile / e-mail'), value: v('ContactPersonMobile', 'PledgeEmailId'), wide: false },
+    ];
+  });
+
+  /** An amount without the paise when it has none ("50,000"). */
+  protected inr0(v: number): string {
+    return inr(v).replace(/\.00$/, '');
+  }
+
   constructor() {
     // 2026-11-27 (UI review): the tab names the scheme ("ZED | Technology Upgradation"), not "Incentive Scheme".
     const tab = inject(Title);
@@ -167,6 +224,8 @@ export class IncentiveSchemePage {
   private apply(p: SchemePage): void {
     this.page.set(p);
     const a = p.application;
+    // A draft is made only after the disclaimer was accepted.
+    if (a?.status === 'Draft') this.consent.set(true);
     const bank = a?.answers.sections[BANK_SECTION]?.[0];
     if (bank) this.cheque.set(filesOf(bank.values[CHEQUE_FIELD]));
     if (a?.account && !this.account.accountNo) {
@@ -205,9 +264,33 @@ export class IncentiveSchemePage {
 
   // ----- steps -----
 
+  /** 2026-12-16: whether a section is filled (the side pane's tick; the review lists the others). */
+  protected done(i: number): boolean {
+    const st = this.steps()[i];
+    if (!st) return false;
+    switch (st.kind) {
+      case 'disclaimer': return this.consent();
+      case 'instructions': case 'unit': return this.seen().has(i);
+      case 'bank': return this.bankDone();
+      case 'section': return this.items(st.section!).length >= Math.max(st.section!.repeating ? st.section!.minItems : 1, 1);
+      default: return false;
+    }
+  }
+
+  /** The sections not filled yet (all but the review). */
+  protected readonly missing = computed(() =>
+    this.steps().map((st, i) => ({ st, i })).filter((x) => x.st.kind !== 'summary' && !this.done(x.i)));
+
+  /** Every section stays shut until the disclaimer is accepted. */
+  protected locked(i: number): boolean {
+    return i > 0 && !!this.scheme()?.blocks.disclaimer && !this.consent();
+  }
+
   protected async go(index: number): Promise<void> {
     const target = this.steps()[index];
-    if (!target) return;
+    if (!target || this.locked(index)) return;
+    // Changes not saved yet are saved first (a new item nothing was typed in is let go).
+    if (this.editor() && this.dirty() && !(await this.saveEditor())) return;
     if ((target.kind === 'section' || target.kind === 'bank') && !this.app()) {
       const p = await this.run(() => firstValueFrom(this.api.draft(this.code)));
       if (!p) return;
@@ -217,31 +300,54 @@ export class IncentiveSchemePage {
     if (target.kind === 'section' && target.section && !target.section.repeating) this.openPlain(target.section);
     if (target.kind === 'section' && target.section?.repeating && !this.items(target.section).length) this.openItem(target.section, 0);
     this.stepIndex.set(index);
-    window.scrollTo?.(0, 0);
+    this.seen.update((x) => new Set([...x, index]));
+    this.navOpen.set(false);
+  }
+
+  /** The side pane's "+ Add": the section, with a new item open. */
+  protected async addItem(i: number, s: FormSection): Promise<void> {
+    await this.go(i);
+    if (this.stepIndex() === i && !this.editor() && this.items(s).length < s.maxItems) this.openItem(s, this.items(s).length);
+  }
+
+  /** The side pane's saved item: the section with that item open. */
+  protected async editItem(i: number, s: FormSection, index: number): Promise<void> {
+    await this.go(i);
+    if (this.stepIndex() === i) this.openItem(s, index);
   }
 
   protected back(): void {
     void this.go(this.stepIndex() - 1);
   }
 
-  /** "Proceed" of the current step: its own check (or save), then the next step. */
+  /** "Next" of the open section: its own check (or save), then the next section. */
   protected async next(): Promise<void> {
     const s = this.step();
     if (!s) return;
     if (s.kind === 'disclaimer' && !this.consent()) return this.fail(t('msme.incentiveScheme.error.consent', 'Please accept the disclaimer.'));
-    if (s.kind === 'unit' && this.scheme()!.blocks.unitConfirm && !this.unitConfirmed())
-      return this.fail(t('msme.incentiveScheme.error.unit', 'Please confirm the unit details.'));
     if (s.kind === 'section' && s.section) {
       if (!s.section.repeating) {
         if (!(await this.saveEditor())) return;
       } else {
-        if (this.editor()) return this.fail(t('msme.incentiveScheme.error.unsaved', 'Please save or cancel the item you are editing.'));
+        if (this.editor() && !(await this.saveEditor())) return;
         if (this.items(s.section).length < s.section.minItems)
           return this.fail(t('msme.incentiveScheme.error.minItems', 'Please add at least {n}.', { n: s.section.minItems }));
       }
     }
-    if (s.kind === 'bank' && !this.bankValid()) return;
+    if (s.kind === 'bank') {
+      if (!this.bankValid()) return;
+      this.bankDone.set(true);
+    }
     await this.go(this.stepIndex() + 1);
+  }
+
+  private dirty(): boolean {
+    const e = this.editor();
+    if (!e) return false;
+    const now = JSON.stringify({ p: e.pick, v: e.values });
+    if (now === this.editorStart) return false;
+    // A new item with nothing typed in.
+    return Object.values(e.values).some((v) => v) || !!e.pick;
   }
 
   // ----- sections and items -----
@@ -253,11 +359,13 @@ export class IncentiveSchemePage {
   private openPlain(s: FormSection): void {
     const item = this.app()?.answers.sections[s.key]?.[0];
     this.editor.set({ section: s.key, index: 0, pick: null, values: { ...(item?.values ?? {}) } });
+    this.editorStart = JSON.stringify({ p: null, v: item?.values ?? {} });
   }
 
   protected openItem(s: FormSection, index: number): void {
     const item = this.app()?.answers.sections[s.key]?.[index];
     this.editor.set({ section: s.key, index, pick: item?.pick ?? null, values: { ...(item?.values ?? {}) } });
+    this.editorStart = JSON.stringify({ p: item?.pick ?? null, v: item?.values ?? {} });
   }
 
   protected cancelItem(): void {
@@ -280,12 +388,49 @@ export class IncentiveSchemePage {
     return all.filter((p) => !taken.has(p.code));
   }
 
-  /** The value a copy field shows: the field of the same item, or "section.field" of a plain section. */
-  protected copyOf(f: FormField, values: Record<string, string | null>): string | null {
+  /**
+   * The value a copy field shows: the field of the same item, or "section.field" of another section's entry. 2026-12-16 (FA flow
+   * review): with several saved entries in the source (certificates), the item's first copy field chooses one (linkChoices).
+   */
+  protected copyOf(sec: FormSection, f: FormField, values: Record<string, string | null>): string | null {
     const source = f.copyOf ?? '';
     const dot = source.indexOf('.');
     if (dot < 0) return values[source] ?? null;
-    return this.app()?.answers.sections[source.slice(0, dot)]?.[0]?.values[source.slice(dot + 1)] ?? null;
+    return this.sourceItem(sec, source.slice(0, dot), values)?.values[source.slice(dot + 1)] ?? null;
+  }
+
+  private sourceItem(sec: FormSection, key: string, values: Record<string, string | null>): FormItem | null {
+    const src = this.scheme()?.sections.find((x) => x.key === key);
+    const items = src ? this.items(src) : (this.app()?.answers.sections[key] ?? []);
+    if (items.length <= 1) return items[0] ?? null;
+    const link = linkField(sec, key);
+    const chosen = (link ? values[link.key] ?? '' : '').trim().toLowerCase();
+    const field = link?.copyOf?.slice(key.length + 1) ?? '';
+    return items.find((i) => (i.values[field] ?? '').trim().toLowerCase() === chosen && chosen) ?? null;
+  }
+
+  /** The entries a link copy field chooses from (null: not a choice: one entry or a plain section), each with its other copied values. */
+  protected linkChoices(sec: FormSection, f: FormField): { value: string; label: string; sub: string }[] | null {
+    const source = f.copyOf ?? '';
+    const dot = source.indexOf('.');
+    const key = source.slice(0, dot);
+    if (dot < 0 || this.mode() !== 'form' || linkField(sec, key) !== f) return null;
+    const src = this.scheme()?.sections.find((x) => x.key === key);
+    const items = src?.repeating ? this.items(src) : [];
+    if (items.length <= 1) return null;
+    const field = source.slice(dot + 1);
+    const others = sec.fields.filter((x) => x !== f && x.type === 'copy' && (x.copyOf ?? '').startsWith(`${key}.`));
+    return items.map((i, n) => ({ value: i.values[field] ?? '', label: `${n + 1}. ${i.values[field] ?? ''}`,
+      sub: others.map((o) => i.values[(o.copyOf ?? '').slice(key.length + 1)] ?? '').filter((v) => v).join(' · ') })).filter((o) => o.value);
+  }
+
+  /** A copied value shown on the chosen entry instead (its section's link field offers a choice). */
+  protected linkedCopy(sec: FormSection, f: FormField): boolean {
+    const source = f.copyOf ?? '';
+    const dot = source.indexOf('.');
+    if (dot < 0) return false;
+    const link = linkField(sec, source.slice(0, dot));
+    return !!link && link !== f && !!this.linkChoices(sec, link);
   }
 
   protected min(f: FormField): string {
@@ -301,7 +446,8 @@ export class IncentiveSchemePage {
     const e = this.editor();
     const s = this.scheme()?.sections.find((x) => x.key === e?.section);
     if (!e || !s) return false;
-    const missing = s.fields.find((f) => f.required && f.type !== 'copy' && !e.values[f.key]);
+    const missing = s.fields.find((f) => f.required && f.type !== 'copy' && !e.values[f.key])
+      ?? s.fields.find((f) => this.linkChoices(s, f) && !this.copyOf(s, f, e.values));
     if (s.pick && !e.pick) {
       this.fail(t('msme.incentiveScheme.error.pick', 'Please choose {label}.', { label: s.pick.label || t('msme.incentiveScheme.pickFallback', 'an entry') }));
       return false;
@@ -327,6 +473,23 @@ export class IncentiveSchemePage {
     }
   }
 
+  /** Whether a section has a claim field (its item cards show the amount). */
+  protected hasClaim(s: FormSection): boolean {
+    return s.fields.some((f) => f.isClaim);
+  }
+
+  /** 2026-12-16 (FA flow review: the rule was only told on saving): the document rules of a section, shown above its fields. */
+  protected ruleNotes(s: FormSection): string[] {
+    const keys = new Set(s.fields.map((f) => f.key));
+    return (this.scheme()?.rules ?? []).filter((r) => r.message && r.fields.length && keys.has(r.fields[0])).map((r) => r.message!);
+  }
+
+  /** "Edit" on the review: back to the step of a section (or of the bank account). */
+  protected editSection(key: string): void {
+    const i = this.steps().findIndex((x) => (key === BANK_SECTION ? x.kind === 'bank' : x.section?.key === key));
+    if (i >= 0) void this.go(i);
+  }
+
   /** An item card's claim (its claim fields) and number of documents. */
   protected itemClaim(s: FormSection, item: FormItem): number {
     return claimOf([s], { sections: { [s.key]: [{ ...item, saved: true }] } });
@@ -334,6 +497,38 @@ export class IncentiveSchemePage {
 
   protected itemDocs(s: FormSection, item: FormItem): number {
     return s.fields.filter((f) => f.type === 'document' || f.type === 'photo').reduce((n, f) => n + filesOf(item.values[f.key]).length, 0);
+  }
+
+  // ----- the review -----
+
+  /** 2026-12-16 (review as tables): a section's columns: its answers (documents in one column of their own). */
+  protected reviewCols(s: FormSection): FormField[] {
+    return s.fields.filter((f) => !['document', 'photo', 'longtext'].includes(f.type));
+  }
+
+  /** Long answers: a line of their own under the entry's row. */
+  protected longFields(s: FormSection, item: FormItem): FormField[] {
+    return s.fields.filter((f) => f.type === 'longtext' && item.values[f.key]);
+  }
+
+  protected docFields(s: FormSection): FormField[] {
+    return s.fields.filter((f) => f.type === 'document' || f.type === 'photo');
+  }
+
+  protected cell(item: FormItem, f: FormField): string {
+    const v = item.values[f.key];
+    if (!v) return '—';
+    if (f.type === 'amount') return `₹ ${inr(v)}`;
+    if (f.type === 'multichoice') return filesOf(v).join(', ');
+    return showValue(f, v);
+  }
+
+  protected files(item: FormItem, f: FormField): string[] {
+    return filesOf(item.values[f.key]);
+  }
+
+  protected fileUrl(name: string): string {
+    return this.api.fileUrl(this.code, name);
   }
 
   // ----- bank and submission -----
@@ -377,6 +572,9 @@ export class IncentiveSchemePage {
 
   protected async submit(): Promise<void> {
     const blocks = this.scheme()!.blocks;
+    const gap = this.missing()[0];
+    if (gap) return this.fail(t('msme.incentiveScheme.error.missing', 'Please complete "{section}" first.', { section: gap.st.label }));
+    if (blocks.unitConfirm && !this.unitConfirmed()) return this.fail(t('msme.incentiveScheme.error.unit', 'Please confirm the unit details.'));
     if (blocks.declaration && !this.declaration()) return this.fail(t('msme.incentiveScheme.error.declaration', 'Please accept the declaration.'));
     const p = await this.run(() => firstValueFrom(this.api.submit(this.code, {
       account: blocks.bankAccount ? { ...this.account, ifscCode: this.account.ifscCode.trim().toUpperCase() } : null,
@@ -398,6 +596,8 @@ export class IncentiveSchemePage {
     this.consent.set(false);
     this.unitConfirmed.set(false);
     this.declaration.set(false);
+    this.bankDone.set(false);
+    this.seen.set(new Set([0]));
     this.stepIndex.set(0);
   }
 

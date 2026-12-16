@@ -15,6 +15,8 @@ public sealed class SchemeUnit(IDictionary<string, object?> msme, IDictionary<st
         "ZedId", "EnterpriseName", "EnterpriseType", "EnterpriseTypee", "RegistrationType", "PledgeEmailId",
         "PUnitName", "PAddress", "PDistrictName", "PStateName", "PPin",
         "Activity", "TwoDigitActivity", "FourDigitActivity", "FiveDigitActivity", "PledgeOn",
+        // 2026-12-16 (FA flow review): the unit step shows the registration contact person (migration 0131; null before).
+        "ContactPersonName", "ContactPersonDesignation", "ContactPersonMobile",
     ];
 
     public Dictionary<string, object?> Panel()

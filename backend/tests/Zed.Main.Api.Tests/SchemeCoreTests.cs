@@ -409,6 +409,30 @@ public sealed class SchemeCoreTests
     }
 
     [Fact]
+    public void An_expenditure_copies_the_certificate_it_chose_and_follows_its_rename()
+    {
+        // 2026-12-16 (FA flow review, up to 5 certificates): the expenditure picks its certificate; the app (no choice) keeps the first.
+        var fa = SchemeTemplates.FinancialAssistance();
+        var exp = fa.Form.Sections.Single(s => s.Key == "expenditure");
+        FormItem Cert(string name, string agency) => new() { Saved = true, Values = new() { ["certificate_name"] = name, ["agency"] = agency } };
+        var answers = new FormAnswers { Sections = new() { ["certificate"] = [Cert("ISO 9001", "BV"), Cert("BIS", "BIS India")] } };
+        FormItem Exp(string? link) => new() { Values = new() { ["certificate_name_copy"] = link } };
+        var A = Zed.Portal.Features.Incentives.Applicant.ApplicantForm.SourceItem;
+        Assert.Equal("BIS India", A(fa.Form, exp, "certificate", Exp("bis"), answers)!.Values["agency"]);
+        Assert.Equal("BV", A(fa.Form, exp, "certificate", Exp(null), answers)!.Values["agency"]);
+        Assert.Null(A(fa.Form, exp, "certificate", Exp("Removed one"), answers));
+
+        // Renaming the chosen certificate carries the new name and agency to its expenditures, not to the others.
+        answers.Sections["expenditure"] = [
+            new() { Saved = true, Values = new() { ["certificate_name_copy"] = "BIS", ["supplier_copy"] = "BIS India" } },
+            new() { Saved = true, Values = new() { ["certificate_name_copy"] = "ISO 9001", ["supplier_copy"] = "BV" } }];
+        var renamed = Cert("BIS IS 2062", "Bureau of Indian Standards");
+        Zed.Portal.Features.Incentives.Applicant.ApplicantForm.Relink(fa.Form, answers, "certificate", answers.Sections["certificate"][1], renamed);
+        Assert.Equal(["BIS IS 2062", "ISO 9001"], answers.Sections["expenditure"].Select(i => i.Values["certificate_name_copy"]));
+        Assert.Equal("Bureau of Indian Standards", answers.Sections["expenditure"][0].Values["supplier_copy"]);
+    }
+
+    [Fact]
     public void Scheme_rows_respect_the_incentives_table_rules()
     {
         // 2026-11-21 (production: no scheme could be added): migration 0026's CK_Incentives_DisplayOn allows only NULL, 'Dashboard'

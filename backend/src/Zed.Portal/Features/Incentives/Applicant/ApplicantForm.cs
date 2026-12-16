@@ -160,16 +160,40 @@ public static class ApplicantForm
 
     public static string Money(decimal v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
-    /// <summary>The value a copy field shows: the field of the same item, or "section.field" of a plain section.</summary>
-    public static string? CopyValue(FormField f, FormItem item, FormAnswers answers)
+    /// <summary>
+    /// The value a copy field shows: the field of the same item, or "section.field" of another section's entry. 2026-12-16 (FA
+    /// flow review: up to 5 certificates and 6 expenditures, every expenditure copied the first certificate): an "Add more" source
+    /// with several saved entries is chosen on the item by its first copy field (<see cref="LinkField"/>, the web's drop-down).
+    /// </summary>
+    public static string? CopyValue(SchemeForm form, FormSection s, FormField f, FormItem item, FormItem input, FormAnswers answers)
     {
         var source = f.CopyOf?.Trim();
         if (string.IsNullOrEmpty(source)) return null;
         var dot = source.IndexOf('.');
         if (dot < 0) return item.Values.GetValueOrDefault(source);
-        var section = source[..dot];
-        var field = source[(dot + 1)..];
-        return answers.Sections.TryGetValue(section, out var items) && items.Count > 0 ? items[0].Values.GetValueOrDefault(field) : null;
+        return SourceItem(form, s, source[..dot], input, answers)?.Values.GetValueOrDefault(source[(dot + 1)..]);
+    }
+
+    /// <summary>The first copy field of a section reading <paramref name="sourceKey"/>: its value names the source entry chosen.</summary>
+    public static FormField? LinkField(FormSection s, string sourceKey) =>
+        s.Fields.FirstOrDefault(f => f.Type == "copy" && (f.CopyOf?.Trim().StartsWith(sourceKey + ".", StringComparison.Ordinal) ?? false));
+
+    /// <summary>
+    /// The entry of section <paramref name="sourceKey"/> an item copies from: the only one, else the one whose value matches the
+    /// item's link field. No choice (the ZED MSME app) keeps the first entry, as before; a choice matching none (the entry was
+    /// removed or renamed) gives null, and the item is asked to choose again.
+    /// </summary>
+    public static FormItem? SourceItem(SchemeForm form, FormSection s, string sourceKey, FormItem input, FormAnswers answers)
+    {
+        var src = form.Sections.FirstOrDefault(x => x.Key == sourceKey);
+        if (!answers.Sections.TryGetValue(sourceKey, out var all)) return null;
+        var items = all.Where(i => i.Saved || src is not { Repeating: true }).ToList();
+        if (items.Count <= 1) return items.FirstOrDefault();
+        var link = LinkField(s, sourceKey);
+        var chosen = link is null ? null : input.Values.GetValueOrDefault(link.Key)?.Trim();
+        if (string.IsNullOrEmpty(chosen)) return items[0];
+        var field = link!.CopyOf!.Trim()[(sourceKey.Length + 1)..];
+        return items.FirstOrDefault(i => string.Equals(i.Values.GetValueOrDefault(field)?.Trim(), chosen, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -211,7 +235,14 @@ public static class ApplicantForm
         }
         var item = new FormItem { Pick = pick, PickName = pickName, Values = values, Saved = true };
         foreach (var f in s.Fields.Where(f => f.Type == "copy"))
-            values[f.Key] = CopyValue(f, item, answers);
+        {
+            values[f.Key] = CopyValue(form, s, f, item, input, answers);
+            var source = f.CopyOf?.Trim() ?? "";
+            var dot = source.IndexOf('.');
+            if (dot > 0 && values[f.Key] is null && ReferenceEquals(LinkField(s, source[..dot]), f)
+                && !string.IsNullOrWhiteSpace(input.Values.GetValueOrDefault(f.Key)))
+                return (null, $"\"{f.Label}\": please choose it again from your saved entries.");
+        }
 
         foreach (var r in form.Rules.Where(r => SectionOf(form, r)?.Key == s.Key))
         {
@@ -219,6 +250,25 @@ public static class ApplicantForm
             if (count < r.Count) return (null, string.IsNullOrWhiteSpace(r.Message) ? $"Please upload at least {r.Count} of the documents." : r.Message);
         }
         return (item, null);
+    }
+
+    /// <summary>
+    /// 2026-12-16: an entry of <paramref name="sectionKey"/> was saved again: the items that chose it (their link field held its
+    /// old value) copy its new values, so renaming a certificate does not leave its expenditures pointing nowhere.
+    /// </summary>
+    public static void Relink(SchemeForm form, FormAnswers answers, string sectionKey, FormItem? before, FormItem after)
+    {
+        if (before is null) return;
+        foreach (var d in form.Sections)
+        {
+            if (LinkField(d, sectionKey) is not { } link || !answers.Sections.TryGetValue(d.Key, out var items)) continue;
+            var field = link.CopyOf!.Trim()[(sectionKey.Length + 1)..];
+            var old = before.Values.GetValueOrDefault(field)?.Trim();
+            if (string.IsNullOrEmpty(old) || string.Equals(old, after.Values.GetValueOrDefault(field)?.Trim(), StringComparison.Ordinal)) continue;
+            foreach (var item in items.Where(i => string.Equals(i.Values.GetValueOrDefault(link.Key)?.Trim(), old, StringComparison.OrdinalIgnoreCase)))
+                foreach (var f in d.Fields.Where(f => f.Type == "copy" && (f.CopyOf?.Trim().StartsWith(sectionKey + ".", StringComparison.Ordinal) ?? false)))
+                    item.Values[f.Key] = after.Values.GetValueOrDefault(f.CopyOf!.Trim()[(sectionKey.Length + 1)..]);
+        }
     }
 
     /// <summary>The section a document rule belongs to (the section of its first field).</summary>
