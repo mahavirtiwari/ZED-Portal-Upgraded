@@ -134,6 +134,8 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
         <p class="ab-empty" data-attendance-empty>{{ 'No attendance recorded for this milestone yet.' | t: 'staff.attendance.milestoneEmpty' }}</p>
       }
     } @else {
+    <!-- 2026-12-16 (the user, approved Attendance redesign, option A; "check the fonts"): one summary card with the figures;
+         each person's logins in one table (Login | Punch-in | Punch-out | Time) with a row per day; weight 600, not 700/800. -->
     @if (b.people.length) {
         <div class="ab-sum" data-attendance-summary>
           <div class="ab-big"><b data-attendance-sum-total>{{ hours(b.minutes) }}</b><small>{{ totalLabel(b.people.length) }}</small></div>
@@ -153,49 +155,62 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
             } @else { <span class="ab-av">{{ p.initials }}</span> }
             <div class="ab-who"><h3>{{ p.name }}</h3><small>{{ p.id }}@if (p.type) { · {{ p.type }} }</small></div>
             <div class="ab-tot">
-              <div><b data-attendance-person-total>{{ hours(p.minutes) }}</b><small>{{ 'Total hours' | t: 'staff.attendance.sum.total' }}</small></div>
-              @if (p.days.length) { <div><b>{{ p.days.length }}</b><small>{{ dayWord(p.days.length) }}</small></div> }
-              @if (p.mismatches) { <div class="ab-mm"><b>{{ p.mismatches }}</b><small>{{ 'Mismatch' | t: 'staff.attendance.personMismatch' }}</small></div> }
+              <span class="ab-chip">{{ 'Total hours' | t: 'staff.attendance.sum.total' }} <b data-attendance-person-total>{{ hours(p.minutes) }}</b></span>
+              @if (p.days.length) { <span class="ab-chip">{{ dayWord(p.days.length) }} <b>{{ p.days.length }}</b></span> }
+              @if (p.mismatches) { <span class="ab-chip ab-mm">{{ 'Mismatch' | t: 'staff.attendance.personMismatch' }} <b>{{ p.mismatches }}</b></span> }
             </div>
           </div>
-          @for (d of p.days; track d.key) {
-            <div class="ab-day" data-attendance-day>{{ d.label }}<span>{{ hours(d.minutes) }}</span></div>
-            @for (r of d.pairs; track r.no) {
-              <div class="ab-pair" [class.ab-flag]="r.in.mismatch || r.out.mismatch" data-attendance-row>
-                <span class="ab-no">{{ 'Pair {n}' | t: 'staff.attendance.pair' : { n: r.no } }}</span>
-                @for (side of [{ k: 'in', x: r.in }, { k: 'out', x: r.out }]; track side.k) {
-                  @if (side.k === 'out') { <span class="ab-arr" aria-hidden="true">→</span> }
-                  <div class="ab-punch" [class.ab-mis]="side.x.mismatch" [attr.data-punch]="side.k">
-                    <span class="ab-pics">
-                      @if (side.x.mismatch && p.reference) {
-                        <button type="button" (click)="image.emit(p.reference)"><img [src]="p.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /><em>{{ 'Registered' | t: 'staff.attendance.referenceTag' }}</em></button>
-                      }
-                      @if (side.x.photo) {
-                        <button type="button" (click)="image.emit(side.x.photo)"><img [src]="side.x.photo" [alt]="side.k === 'in' ? ('Punch-in selfie' | t: 'staff.attendance.inSelfieAlt') : ('Punch-out selfie' | t: 'staff.attendance.outSelfieAlt')" />@if (side.x.mismatch) { <em>{{ 'Selfie' | t: 'staff.attendance.selfieTag' }}</em> }</button>
-                      }
-                    </span>
-                    <div class="ab-info">
-                      <div class="ab-k">{{ side.k === 'in' ? ('Punch-in' | t: 'staff.attendance.punchIn') : ('Punch-out' | t: 'staff.attendance.punchOut') }}</div>
-                      <div class="ab-tm">
-                        @if (side.x.time) { {{ side.x.time }} } @else { <span class="ab-none">{{ side.k === 'in' ? ('Not punched in' | t: 'staff.attendance.notIn') : ('Not punched out' | t: 'staff.attendance.notOut') }}</span> }
-                        <zed-punch-face [status]="side.x.face" [score]="side.x.score" [attempts]="side.x.attempts" [selfieUrl]="side.x.photo" [referenceUrl]="p.reference"
-                                        [subtitle]="p.name + ' · ' + d.label + ' · ' + side.x.time" />
-                        @if (side.x.mismatch && side.x.retakes) { <span class="ab-retakes">{{ '{count} retakes' | t: 'staff.attendance.retakes' : { count: side.x.retakes } }}</span> }
-                      </div>
-                      @if (side.x.place; as pl) {
-                        <div class="ab-ll" data-latlng>{{ pl.lat }}, {{ pl.lng }}@if (side.x.distance) { · <span [class.ab-far]="side.x.far">{{ '{distance} from the unit' | t: 'staff.attendance.fromUnit' : { distance: side.x.distance } }}</span> }<a [href]="pl.url" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.attendance.map' }}</a></div>
-                      }
-                    </div>
-                  </div>
-                }
-                <span class="ab-dur" data-attendance-pair-time>{{ r.timed ? hours(r.minutes) : '-' }}</span>
-              </div>
-            }
-          } @empty {
-            <p class="ab-empty" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.attendance.empty' }}</p>
-          }
           @if (p.days.length) {
-            <div class="ab-foot" data-attendance-total>{{ 'Total hours, {name}' | t: 'staff.attendance.personTotal' : { name: p.name } }}<b>{{ hours(p.minutes) }}</b></div>
+            <div class="table-responsive">
+              <table class="ab-table">
+                <colgroup><col class="ab-c-no" /><col /><col /><col class="ab-c-t" /></colgroup>
+                <thead><tr>
+                  <th>{{ 'Login' | t: 'staff.attendance.col.login' }}</th>
+                  <th>{{ 'Punch-in' | t: 'staff.attendance.punchIn' }}</th>
+                  <th>{{ 'Punch-out' | t: 'staff.attendance.punchOut' }}</th>
+                  <th class="ab-r">{{ 'Time' | t: 'staff.attendance.col.time' }}</th>
+                </tr></thead>
+                <tbody>
+                  @for (d of p.days; track d.key) {
+                    <tr class="ab-day" data-attendance-day><td colspan="4">{{ d.label }}<span>{{ hours(d.minutes) }}</span></td></tr>
+                    @for (r of d.pairs; track r.no) {
+                      <tr [class.ab-flag]="r.in.mismatch || r.out.mismatch" data-attendance-row>
+                        <td class="ab-no">{{ 'Pair {n}' | t: 'staff.attendance.pair' : { n: r.no } }}</td>
+                        @for (side of [{ k: 'in', x: r.in }, { k: 'out', x: r.out }]; track side.k) {
+                          <td [attr.data-label]="side.k === 'in' ? ('Punch-in' | t: 'staff.attendance.punchIn') : ('Punch-out' | t: 'staff.attendance.punchOut')">
+                            <div class="ab-punch" [class.ab-mis]="side.x.mismatch" [attr.data-punch]="side.k">
+                              <span class="ab-pics">
+                                @if (side.x.mismatch && p.reference) {
+                                  <button type="button" (click)="image.emit(p.reference)"><img [src]="p.reference" [alt]="'Registered photo' | t: 'staff.attendance.referenceAlt'" /><em>{{ 'Registered' | t: 'staff.attendance.referenceTag' }}</em></button>
+                                }
+                                @if (side.x.photo) {
+                                  <button type="button" (click)="image.emit(side.x.photo)"><img [src]="side.x.photo" [alt]="side.k === 'in' ? ('Punch-in selfie' | t: 'staff.attendance.inSelfieAlt') : ('Punch-out selfie' | t: 'staff.attendance.outSelfieAlt')" />@if (side.x.mismatch) { <em>{{ 'Selfie' | t: 'staff.attendance.selfieTag' }}</em> }</button>
+                                }
+                              </span>
+                              <div class="ab-info">
+                                <div class="ab-tm">
+                                  @if (side.x.time) { {{ side.x.time }} } @else { <span class="ab-none">{{ side.k === 'in' ? ('Not punched in' | t: 'staff.attendance.notIn') : ('Not punched out' | t: 'staff.attendance.notOut') }}</span> }
+                                  <zed-punch-face [status]="side.x.face" [score]="side.x.score" [attempts]="side.x.attempts" [selfieUrl]="side.x.photo" [referenceUrl]="p.reference"
+                                                  [subtitle]="p.name + ' · ' + d.label + ' · ' + side.x.time" />
+                                  @if (side.x.mismatch && side.x.retakes) { <span class="ab-retakes">{{ '{count} retakes' | t: 'staff.attendance.retakes' : { count: side.x.retakes } }}</span> }
+                                </div>
+                                @if (side.x.place; as pl) {
+                                  <div class="ab-ll" data-latlng>{{ pl.lat }}, {{ pl.lng }}@if (side.x.distance) { · <span [class.ab-far]="side.x.far">{{ '{distance} from the unit' | t: 'staff.attendance.fromUnit' : { distance: side.x.distance } }}</span> }<a [href]="pl.url" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.attendance.map' }}</a></div>
+                                }
+                              </div>
+                            </div>
+                          </td>
+                        }
+                        <td class="ab-r"><span class="ab-dur" data-attendance-pair-time>{{ r.timed ? hours(r.minutes) : '-' }}</span></td>
+                      </tr>
+                    }
+                  }
+                  <tr class="ab-foot" data-attendance-total><td colspan="4">{{ 'Total hours, {name}' | t: 'staff.attendance.personTotal' : { name: p.name } }}<b>{{ hours(p.minutes) }}</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="ab-empty" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.attendance.empty' }}</p>
           }
         </section>
       } @empty {
@@ -216,53 +231,64 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
     .ab-banner svg { width: 20px; height: 20px; flex: none; fill: none; stroke: #b8392f; stroke-width: 2; }
     .ab-banner b { display: block; color: #b8392f; }
     .ab-banner-line { display: block; }
-    .ab-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
-    .ab-sum > div { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; }
-    .ab-sum b { display: block; font-size: 22px; color: #1b5e63; }
-    .ab-sum small { font-size: 12.5px; color: #4d6467; }
-    .ab-sum .ab-big { background: #1b5e63; border-color: #1b5e63; }
-    .ab-sum .ab-big b, .ab-sum .ab-big small { color: #fff; }
-    .ab-sum .ab-bad { background: #fbe9e7; border-color: #f0b7ae; }
-    .ab-sum .ab-bad b { color: #b8392f; }
-    .ab-card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
-    .ab-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #e6eeee; flex-wrap: wrap; }
-    .ab-av { width: 44px; height: 44px; border-radius: 50%; background: #e6f2f3; color: #24666b; display: grid; place-items: center; font-weight: 700; flex: none; border: 0; padding: 0; overflow: hidden; }
+    .ab-sum { display: flex; flex-wrap: wrap; background: #fff; border: 1px solid #dfe7ea; border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+    .ab-sum > div { flex: 1 1 150px; padding: 14px 20px; }
+    .ab-sum > div + div { border-left: 1px solid #e6edef; }
+    .ab-sum b { display: block; font-size: 20px; font-weight: 600; line-height: 1.25; color: #1b5e63; }
+    .ab-sum small { font-size: 12.5px; color: #5c6f74; }
+    .ab-sum .ab-big { background: #eaf4f4; }
+    .ab-sum .ab-bad { background: #fbe9e7; }
+    .ab-sum .ab-bad b { color: #b3261e; }
+    .ab-card { background: #fff; border: 1px solid #dfe7ea; border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+    .ab-head { display: flex; align-items: center; gap: 12px; padding: 14px 20px; flex-wrap: wrap; }
+    .ab-av { width: 40px; height: 40px; border-radius: 50%; background: #e6f2f3; color: #24666b; display: grid; place-items: center; font-weight: 600; font-size: 14px; flex: none; border: 0; padding: 0; overflow: hidden; }
     .ab-av img { width: 100%; height: 100%; object-fit: cover; }
-    .ab-who h3 { margin: 0; font-size: 16px; font-weight: 700; }
-    .ab-who small, .ab-tot small { color: #4d6467; font-size: 12.5px; }
-    .ab-tot { margin-left: auto; display: flex; gap: 18px; text-align: right; }
-    .ab-tot b { display: block; font-size: 18px; color: #1b5e63; }
-    .ab-tot .ab-mm b { color: #b8392f; }
-    .ab-day { display: flex; gap: 10px; padding: 9px 18px; background: #f4f9f9; border-bottom: 1px solid #e8efef; font-size: 13.5px; font-weight: 700; color: #2f5357; }
-    .ab-day span { margin-left: auto; color: #1b6b72; }
-    .ab-pair { display: grid; grid-template-columns: 60px minmax(0, 1fr) 24px minmax(0, 1fr) 96px; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #eef3f3; }
-    .ab-flag { background: #fff7f6; box-shadow: inset 4px 0 0 #d0473b; }
-    .ab-no { font-size: 12.5px; font-weight: 700; color: #4d6467; }
-    .ab-punch { display: flex; align-items: center; gap: 12px; min-width: 0; border-radius: 10px; padding: 4px; }
-    .ab-mis { background: #fbe9e7; outline: 1.5px solid #e08a80; }
+    .ab-who h3 { margin: 0; font-size: 15px; font-weight: 600; }
+    .ab-who small { color: #5c6f74; font-size: 12.5px; }
+    .ab-tot { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+    .ab-chip { border-radius: 14px; padding: 4px 12px; font-size: 12.5px; background: #eef3f5; color: #33494b; white-space: nowrap; }
+    .ab-chip b { font-weight: 600; color: #1b5e63; margin-left: 2px; }
+    .ab-chip.ab-mm { background: #fbe9e7; }
+    .ab-chip.ab-mm b { color: #b3261e; }
+    .ab-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; }
+    .ab-c-no { width: 96px; }
+    .ab-c-t { width: 110px; }
+    .ab-table th { font-size: 12px; font-weight: 600; letter-spacing: .3px; text-transform: uppercase; padding: 9px 14px; text-align: left; word-break: normal; }
+    .ab-table td { padding: 12px 14px; border-top: 1px solid #e6edef; vertical-align: middle; font-size: 14px; }
+    .ab-table .ab-r { text-align: right; }
+    .ab-day td { background: #f4f8f9; font-size: 13px; font-weight: 600; color: #2f5357; padding: 8px 14px; }
+    .ab-day span { float: right; color: #1b5e63; }
+    .ab-flag td { background: #fff7f6; }
+    .ab-no { font-size: 13px; color: #5c6f74; }
+    .ab-punch { display: flex; align-items: center; gap: 12px; min-width: 0; border-radius: 10px; padding: 4px; border: 1px solid transparent; }
+    .ab-mis { background: #fbe9e7; border-color: #e08a80; }
     .ab-pics { display: flex; gap: 4px; flex: none; }
     .ab-pics button { position: relative; border: 0; padding: 0; background: none; }
-    .ab-pics img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; display: block; }
+    .ab-pics img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; display: block; }
     .abm-pic { display: flex; flex-direction: column; align-items: center; gap: 2px; }
     .abm-pic em { font-style: normal; font-size: 11px; font-weight: 700; color: #2f5357; }
     .ab-pics em { position: absolute; left: 2px; bottom: 2px; font-style: normal; font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, .92); border-radius: 4px; padding: 0 3px; color: #2f5357; }
     .ab-info { min-width: 0; }
-    .ab-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #4d6467; }
-    .ab-tm { font-size: 16px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .ab-none { color: #875300; font-size: 14px; }
-    .ab-retakes { font-size: 12px; font-weight: 700; color: #b8392f; }
-    .ab-ll { font-size: 12.5px; color: #4d6467; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-    .ab-ll a { color: #1b6b72; font-weight: 700; margin-left: 6px; }
-    .ab-far { color: #875300; font-weight: 700; }
-    .ab-arr { text-align: center; color: #9bb3b5; font-size: 20px; }
-    .ab-dur { justify-self: end; background: #e6f2f3; color: #24666b; font-weight: 700; font-size: 14px; padding: 5px 12px; border-radius: 14px; }
-    .ab-foot { display: flex; justify-content: flex-end; gap: 10px; align-items: baseline; padding: 10px 18px; background: #f4f9f9; border-top: 1px solid #e8efef; font-size: 14px; font-weight: 700; }
-    .ab-foot b { color: #1b5e63; font-size: 16px; }
+    .ab-tm { font-size: 15px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .ab-none { color: #875300; font-size: 13.5px; font-weight: 600; }
+    .ab-retakes { font-size: 12px; font-weight: 600; color: #b3261e; }
+    .ab-ll { font-size: 12.5px; color: #5c6f74; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .ab-ll a { color: #1b6b72; font-weight: 600; margin-left: 6px; }
+    .ab-far { color: #875300; font-weight: 600; }
+    .ab-dur { display: inline-block; background: #e6f2f3; color: #1b5e63; font-weight: 600; font-size: 13px; padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
+    .ab-foot td { background: #f4f8f9; text-align: right; font-size: 13.5px; font-weight: 600; }
+    .ab-foot b { color: #1b5e63; font-size: 15px; margin-left: 8px; }
     .ab-empty { color: #4d6467; padding: 12px 18px; margin: 0; }
-    .ab-grand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; background: #1b5e63; color: #fff; border-radius: 12px; padding: 14px 18px; }
-    .ab-grand b { font-size: 22px; }
-    .ab-grand small { margin-left: auto; font-size: 13px; }
-    @media (max-width: 900px) { .ab-pair { grid-template-columns: 1fr; } .ab-arr { display: none; } .ab-dur { justify-self: start; } }
+    .ab-grand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; background: #eaf4f4; border: 1px solid #cfe3e4; color: #1f2d33; border-radius: 12px; padding: 14px 20px; font-weight: 600; }
+    .ab-grand b { font-size: 20px; font-weight: 600; color: #1b5e63; }
+    .ab-grand small { margin-left: auto; font-size: 13px; font-weight: 400; color: #33494b; }
+    @media (max-width: 900px) {
+      .ab-table colgroup, .ab-table thead { display: none; }
+      .ab-table, .ab-table tbody, .ab-table tr, .ab-table td { display: block; width: 100%; }
+      .ab-table td { border-top: 0; padding: 6px 14px; }
+      .ab-table tr[data-attendance-row] { border-top: 1px solid #e6edef; padding: 6px 0; }
+      .ab-table .ab-r { text-align: left; }
+    }
   `,
 })
 export class AttendanceBoard {
