@@ -206,10 +206,10 @@ type RegionFilter = 'all' | 'enabled' | 'disabled';
 
     /* A card per region list; the picked one is filled. */
     .sr-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 16px; }
-    .sr-cat { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; border: 1px solid #dfe9ea; border-top: 4px solid #cbd9da;
+    .sr-cat { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; border: 1px solid #dfe9ea;
       background: #fff; border-radius: 12px; padding: 12px 14px; color: #23474a; cursor: pointer; min-width: 0; }
     .sr-cat:hover { border-color: #45a5ad; background: var(--zt-pale, #f7fbfb); }
-    .sr-cat.is-on { border-color: #45a5ad; border-top-color: var(--zt-mid2, #2f7c83); background: #eef6f6; box-shadow: 0 0 0 1px #45a5ad inset; }
+    .sr-cat.is-on { border-color: #45a5ad; background: #eef6f6; box-shadow: 0 0 0 1px #45a5ad inset; }
     .sr-cat-name { font-weight: 700; font-size: 15px; overflow-wrap: break-word; }
     .sr-cat-count { font-size: 13px; color: #5f6f70; }
     .sr-cat-count strong { color: #1e7a3c; font-size: 15px; }

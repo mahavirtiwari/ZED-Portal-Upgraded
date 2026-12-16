@@ -630,6 +630,23 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('zed-case-summary')).not.toBeNull();
   });
 
+  it('calls a decided photo remark "Assessor\'s remark" for anyone but the assessor (2026-12-16, Master Admin audit)', async () => {
+    const decided = (role: string) => details({ role, permissions: { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW },
+      photos: [{ ...details().photos[0], IsVerified: 'Yes', AssessorRemarks: 'Board seen' }] });
+    await open(decided('MasterAdmin'));
+    tab('Basic information');
+    await settle();
+    const remark = () => el.querySelector('[data-q="siteExteriorPhotos"] [data-decide] p')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(remark()).toBe("Assessor's remark: Board seen");
+  });
+
+  it('keeps "Your remark" on a decided photo for the desktop assessor (2026-12-16)', async () => {
+    await open(details({ photos: [{ ...details().photos[0], IsVerified: 'Yes', AssessorRemarks: 'Board seen' }] }));
+    tab('Basic information');
+    await settle();
+    expect(el.querySelector('[data-q="siteExteriorPhotos"] [data-decide] p')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Your remark: Board seen');
+  });
+
   it('heads the same checks "Checks on this unit" for the Master Admin and its operation admins, who never accept (2026-12-05)', async () => {
     await open(details({ role: 'MasterAdmin', permissions: { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW } }));
     http.expectOne((r) => r.url.endsWith('/same-pan')).flush({ pan: 'ABCDE1234F', this: null, others: [{ unitName: 'Pump Two', address: 'Plot 2, Guntur' }] });

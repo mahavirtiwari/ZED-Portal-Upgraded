@@ -370,8 +370,8 @@ type Section = 'partners' | 'apis' | 'services';
     .ai-switch { display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; white-space: nowrap; }
     .ai-switch .form-check-input { float: none; margin: 0; width: 2.2em; height: 1.2em; }
     .ai-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-rows: 1fr; gap: 12px; }
-    .ai-group { display: flex; flex-direction: column; border: 1px solid #dfe9ea; border-top: 4px solid #45a5ad; border-radius: 12px; padding: 14px; background: #fff; }
-    .ai-group.ai-off { border-top-color: #cbd5d6; border-style: dashed; border-top-style: solid; }
+    .ai-group { display: flex; flex-direction: column; border: 1px solid #dfe9ea; border-radius: 12px; padding: 14px; background: #fff; }
+    .ai-group.ai-off { border-style: dashed; }
     .ai-group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
     .ai-group-head strong { color: #23474a; font-size: 15px; }
     .group-desc { font-size: 13.5px; color: #3b4b4c; }

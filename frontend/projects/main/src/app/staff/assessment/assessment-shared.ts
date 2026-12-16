@@ -62,7 +62,7 @@ export const DETAILS_STYLES = `
   .photo-row img { border-radius: 6px; }
   .photo-grid.tour .evidence-img img { height: 220px; }
   .photo-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-  .req-results { border-left: 4px solid #45a5ad; border-radius: 0 0 8px 8px; margin-bottom: 12px; }
+  .req-results { border: 1px solid #cfe3e4; border-radius: 0 0 8px 8px; margin-bottom: 12px; }
   .req-results > .table { margin-bottom: 4px; }
   .photo-review { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; margin: 4px 0 12px; }
   .section + .section { margin-top: 18px; }

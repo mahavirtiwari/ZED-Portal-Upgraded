@@ -418,8 +418,8 @@ const EXPORT_LIMIT = 10_000;
     .stack > div { white-space: nowrap; }
     .stack b { display: block; }
     td .chip { margin-top: 4px; }
-    tr.rs-rej > td:first-child, tr.rs-nc > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
-    tr.rs-nc > td:first-child { box-shadow: inset 3px 0 0 #e0a100; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.rs-rej > td { background: #fdf3f1; }
+    tr.rs-nc > td { background: #fff8e6; }
     .rs-dupn { color: #6f8487; }
     .rs-dupn.rs-dup { color: #c8473c; }
     .rs-reason { min-width: 200px; max-width: 360px; white-space: pre-wrap; }

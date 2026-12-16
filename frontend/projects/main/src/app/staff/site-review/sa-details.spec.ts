@@ -538,7 +538,7 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('[data-meeting="open"] [data-photo-far]')!.textContent!.trim()).toBe('44 m from the unit');
   });
 
-  it('lets the agency edit OFI comments and certify after the quality check confirmation', async () => {
+  it('lets the agency certify after the quality check confirmation; no OFI box under a parameter (2026-12-16)', async () => {
     await open(details());
     tab('Parameters');
     await settle();
@@ -547,26 +547,13 @@ describe('SaDetailsPage', () => {
     // 2026-11-30: the final remarks box says whose remarks they are.
     expect(el.querySelector('.sa-final-remarks-head')!.textContent).toContain("Site assessor's final remarks");
     expect(el.querySelector('.sa-final-remarks-text')!.textContent).toContain('All good');
+    // 2026-12-16 (the user): no OFI comments and no checkpoint-wise action items under the parameter.
+    expect(el.querySelector('.zp-ofi, [data-ofi-points]')).toBeNull();
+    expect(el.textContent).not.toContain('OFI comments');
 
-    // Edit Remarks buttons: requirement, OFI comments, summary.
+    // Edit Remarks buttons: requirement, summary.
     const edits = Array.from(el.querySelectorAll<HTMLInputElement>('input[type=button]')).filter((b) => b.value === 'Edit Remarks');
-    expect(edits.length).toBe(3);
-    edits[1].click();
-    await settle();
-    expect(el.querySelector('#reviewRemarksTitle')!.textContent).toContain('OFI Comments');
-    const text = el.querySelector<HTMLTextAreaElement>('#reviewRemarksText')!;
-    expect(text.value).toBe('Improve docs');
-    text.value = 'Improve records';
-    text.dispatchEvent(new Event('input'));
-    await settle();
-    button('Update')!.click();
-    await settle();
-    const ofi = http.expectOne(REVIEW + '/ofi-comments');
-    expect(ofi.request.body).toEqual({ sectionId: 41, comments: 'Improve records' });
-    ofi.flush({ message: 'OFI comments updated.' });
-    await settle();
-    http.expectOne(API).flush(details());
-    await settle();
+    expect(edits.length).toBe(2);
 
     button('Final Submit')!.click();
     await settle();
@@ -904,11 +891,8 @@ describe('SaDetailsPage', () => {
     expect(site(rows[1]).querySelector('.cpk-opt.on')!.getAttribute('data-answer')).toBe('No');
     // No "Differs" anywhere (the user: "do not show differ").
     expect(card.textContent).not.toContain('Differs');
-    // The OFI block lists the checkpoint not answered Yes with its action items.
-    const ofi = card.closest('.zp-section')!.querySelector('[data-ofi-points]')!;
-    expect(Array.from(ofi.querySelectorAll('[data-ofi]')).map((o) => o.getAttribute('data-ofi'))).toEqual(['1.2.2']);
-    expect(ofi.textContent).toContain('Put it on the notice board');
-    expect(el.querySelector('.sa-edit-ofi')!.classList).toContain('btn-dark');
+    // 2026-12-16 (the user): no OFI block under the parameter.
+    expect(card.closest('.zp-section')!.querySelector('[data-ofi-points], .sa-edit-ofi')).toBeNull();
 
     // A Yes on the first checkpoint goes to the site assessment API; the page reloads.
     rows[0].querySelector<HTMLButtonElement>('[data-answer="Yes"]')!.click();

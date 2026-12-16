@@ -85,9 +85,9 @@ export class ToastService {
     /* 2026-12-07 (the user: "Black color is not looking good"): a light card with the tone's colour on its left edge and icon
        (green success, red error) instead of the dark panel. */
     .tt { display: flex; align-items: flex-start; gap: 12px; min-height: 60px; padding: 14px 14px 14px 16px; border-radius: 12px;
-      background: #f2faf5; color: #17373b; border: 1px solid #bfe3cc; border-left: 5px solid #2f9e58;
+      background: #f2faf5; color: #17373b; border: 1px solid #bfe3cc;
       box-shadow: 0 10px 28px rgba(16, 40, 42, 0.18); pointer-events: auto; animation: tt-in 0.18s ease-out; }
-    .tt-error { background: #fdf3f2; border-color: #f2c9c4; border-left-color: #c8473c; }
+    .tt-error { background: #fdf3f2; border-color: #f2c9c4; }
     .tt-icon { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2f9e58; }
     .tt-error .tt-icon { background: #c8473c; }
     .tt-icon svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

@@ -31,7 +31,7 @@
 .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
 
 /* 2026-11-14 (approved frame A): the meeting card, pill tabs, the tab's content on white. */
-.meet-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #fff; border: 1px solid #dfe9ea; border-left: 4px solid #23656b;
+.meet-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #fff; border: 1px solid #dfe9ea;
   border-radius: 0 10px 10px 0; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; color: #23474a; }
 .meet-card > span { flex: 1 1 260px; }
 .meet-card .join-meeting { font-weight: 700; }

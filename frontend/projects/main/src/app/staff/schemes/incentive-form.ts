@@ -274,7 +274,7 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .act-seg { margin-top: 10px; max-width: 100%; }
     .act-seg button { min-width: 110px; }
     .level-option { --accent: #45a5ad; display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid #dfe9ea;
-      border-left: 4px solid var(--accent); border-radius: 10px; background: #fff; cursor: pointer; font-weight: 400; }
+      border-left-color: var(--accent); box-shadow: inset 0 0 0 0 transparent; border-radius: 10px; background: #fff; cursor: pointer; font-weight: 400; }
     .level-option.lv-bronze { --accent: #d07b5c; }
     .level-option.lv-silver { --accent: #9aa5ab; }
     .level-option.lv-gold { --accent: #c9a227; }

@@ -301,7 +301,7 @@ interface ServerForm {
 
     /* Default: every module falls back on it. */
     .default-panel { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; padding: 14px 16px; margin-bottom: 16px;
-      border: 1px solid #b9d8da; border-left: 4px solid #45a5ad; border-radius: 12px; background: #f6fbfb; }
+      border: 1px solid #b9d8da; border-radius: 12px; background: #f6fbfb; }
     .dp-icon { width: 44px; height: 44px; border-radius: 12px; background: #45a5ad; color: #fff; display: grid; place-items: center; font-size: 20px; }
     .dp-title { font-weight: 700; color: #23474a; font-size: 15px; }
     .dp-server { margin-top: 8px; }
@@ -319,7 +319,7 @@ interface ServerForm {
     .mail-servers td small { display: block; }
     .mods td .fw-semibold { color: #232527; }
     .mods td small.muted { font-size: 12.5px; }
-    .mods tr.own td:first-child { box-shadow: inset 3px 0 0 #2e9e5b; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ .mods tr.own td { background: #eef8f1; }
     .mods .server .hp { font-weight: 600; color: #232527; }
     .mods .inherit { font-style: italic; }
     .mail-servers .uses .status-badge { white-space: nowrap; }

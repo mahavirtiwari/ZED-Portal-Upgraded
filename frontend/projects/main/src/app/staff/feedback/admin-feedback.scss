@@ -53,7 +53,7 @@
 // 2026-12-09 (Feedback forms redesign): the summary strip, one list grouped by module, the e-mail settings card.
 .fh-head { display: grid; grid-template-columns: 1fr auto; gap: 14px 16px; align-items: start; }
 .fh-kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.fh-kpis > div { padding: 12px 14px; border-radius: 10px; background: #f2f7f7; border-left: 4px solid var(--zt-dark, #24666b); }
+.fh-kpis > div { padding: 12px 14px; border-radius: 10px; background: #f2f7f7; border: 1px solid #dde7e8; }
 .fh-kpis dt { font-size: 12px; font-weight: 600; color: #3d5559; }
 .fh-kpis dd { margin: 4px 0 0; font-size: 24px; font-weight: 700; color: var(--zt-dark, #24666b); line-height: 1.1; }
 .fh-kpis small { font-size: 12px; font-weight: 600; color: #5f6f70; }

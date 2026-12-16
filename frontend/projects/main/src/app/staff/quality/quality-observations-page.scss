@@ -25,7 +25,7 @@ $green: #1e8a4c;
 // Tiles: an icon, a coloured top edge and a note.
 .qo-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .qo-tile { --tone: #{$teal}; --soft: #e6f0f0; display: flex; gap: 10px; align-items: flex-start; min-width: 0; padding: 14px; background: #fff;
-  border: 1px solid $line; border-top: 3px solid var(--tone); border-radius: 12px; }
+  border: 1px solid $line; border-radius: 12px; }
 .qo-tile[data-tone='amber'] { --tone: #d4891c; --soft: #fdf3e1; }
 .qo-tile[data-tone='green'] { --tone: #2e9e57; --soft: #e3f4e8; }
 .qo-tile[data-tone='blue'] { --tone: #2a8a8c; --soft: #e3f2f3; }
@@ -106,7 +106,8 @@ $green: #1e8a4c;
 .qo-list td { vertical-align: top; font-size: 13px; }
 .qo-list tbody tr:hover td { background: #f4f9f9; }
 .qo-list tbody tr.on td { background: #e8f3f3; }
-.qo-list tbody tr[data-turn='yours'] td:first-child { box-shadow: inset 4px 0 0 #d97706; }
+/* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ 
+.qo-list tbody tr[data-turn='yours'] td { background: #fff4e8; }
 .qo-list small { display: block; color: $grey; font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
 .qo-nowrap { white-space: nowrap; }
 .qo-sevchip, .qo-state { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px; white-space: nowrap; }

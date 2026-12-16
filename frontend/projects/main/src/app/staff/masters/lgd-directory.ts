@@ -196,12 +196,12 @@ const KIND_TONES: Record<ChangeKind, string> = {
 
     .lgd-h { font-weight: 700; color: #23474a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .lgd-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-bottom: 8px; }
-    .lgd-kind { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid #dfe9ea; border-left: 4px solid #cbd9da; border-radius: 10px;
+    .lgd-kind { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid #dfe9ea; border-radius: 10px;
       background: #fff; cursor: pointer; font-weight: 400; color: #232527; }
     .lgd-kind.is-on { background: var(--zt-pale, #f7fbfb); }
-    .lgd-kind.is-new { border-left-color: #2e9e5b; }
-    .lgd-kind.is-rename { border-left-color: #45a5ad; }
-    .lgd-kind.is-drop { border-left-color: #a8303a; }
+    .lgd-kind.is-new { border-color: #2e9e5b; }
+    .lgd-kind.is-rename { border-color: #45a5ad; }
+    .lgd-kind.is-drop { border-color: #a8303a; }
     .lgd-kind-name { flex: 1 1 auto; font-size: 13.5px; font-weight: 600; }
     .lgd-kind-count { flex: none; min-width: 26px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #eef6f6; color: #23474a; }
     .lgd-kind .form-check-input, .lgd-list .form-check-input { float: none; margin: 0; flex: none; }

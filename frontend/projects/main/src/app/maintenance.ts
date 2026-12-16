@@ -77,7 +77,7 @@ export const maintenanceInterceptor: HttpInterceptorFn = (req, next) => {
   styles: `
     .mt-page { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px;
       background: linear-gradient(160deg, #eef6f6, var(--zt-soft, #d9eef0)); }
-    .mt-card { max-width: 520px; width: 100%; background: #fff; border-radius: 12px; border-top: 6px solid var(--zt-dark, #23656b); box-shadow: 0 8px 30px rgba(16,61,64,.12);
+    .mt-card { max-width: 520px; width: 100%; background: #fff; border-radius: 12px; border: 1px solid #dfe9ea; box-shadow: 0 8px 30px rgba(16,61,64,.12);
       padding: 28px 24px; text-align: center; }
     .mt-logo { height: 72px; margin-bottom: 12px; }
     h1 { font-size: 24px; font-weight: 700; color: #23474a; margin: 0 0 10px; }

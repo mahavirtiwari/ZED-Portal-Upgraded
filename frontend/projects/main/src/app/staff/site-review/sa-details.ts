@@ -48,8 +48,6 @@ import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
 import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence } from '../assessment/cp-card';
 import { openFileChecked } from '../assessment/open-file';
 
-/** 2026-12-03: an OFI point of a parameter: a checkpoint not answered Yes, with its action items (or the remark when none). */
-export interface OfiPoint { code: string; text: string; answer: string; items: string[] }
 
 /** The onsite mode of a case (MsmeCertifications.ModeOfAssessment). */
 const ONSITE_MODE = 'Onsite Assessment';
@@ -848,23 +846,6 @@ export class SaDetailsPage {
   protected remarksRequired(r: Row): boolean {
     // 2026-12-11 (the user: "Drop the remarks check"): a requirement with checkpoints is complete with its checkpoints' answers.
     return this.canAssess() && !!text(r, 'SaConformance') && !this.checkpointsOf(r).length && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
-  }
-
-  /**
-   * 2026-12-03 (the owner: "Action item is missing. This will be part of OFIs and show checkpoint wise"): a parameter's OFI
-   * points, checkpoint by checkpoint: every checkpoint answered Partial or No (the site answer, else the desktop one) with its
-   * action items.
-   */
-  protected ofiPoints(s: Row): OfiPoint[] {
-    const out: OfiPoint[] = [];
-    for (const r of this.requirementsOf(s, this.data()?.requirements)) {
-      this.checkpointsOf(r).forEach((c, i) => {
-        const a = c.site ?? c.desktop;
-        if (!a || a.value === 'Yes') return;
-        out.push({ code: `${paramNo(s)}.${text(r, 'RequirementCode')}.${i + 1}`, text: c.text || text(r, 'RequirementName'), answer: a.value, items: this.actionItems(a) });
-      });
-    }
-    return out;
   }
 
   /** The Basic information field of an App Forms key the lead assessor can change. */

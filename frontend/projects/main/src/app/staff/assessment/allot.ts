@@ -802,7 +802,7 @@ type StageKey = (typeof STAGE_ORDER)[number];
     .al-ck { width: 40px; }
     .al-ck .form-check-input { width: 18px; height: 18px; margin: 0; }
     tr.al-on > td { background: #f2f9f8; }
-    tr.al-flag > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.al-flag > td { background: #fdf3f1; }
     .unit-cell { min-width: 200px; }
     .al-spoc { min-width: 150px; max-width: 200px; font-size: 13px; line-height: 1.45; }
     .al-spoc b, .al-spoc span { display: block; overflow-wrap: anywhere; } .al-spoc b { font-weight: 600; color: #17373b; } .al-spoc .al-mail { color: #4d6467; }

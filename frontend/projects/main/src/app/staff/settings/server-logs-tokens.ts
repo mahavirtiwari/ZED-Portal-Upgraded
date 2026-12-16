@@ -54,8 +54,8 @@ export interface AppTokenRow {
     .sl-tokens { padding: 16px; }
     .sl-tokens h4 { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
     .tok-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
-    .tok-card { border: 1px solid #dfe9ea; border-left: 4px solid #e0a43a; border-radius: 10px; padding: 12px 14px; background: #fff; }
-    .tok-card.ready { border-left-color: #2e9a57; }
+    .tok-card { border: 1px solid #e0a43a; border-radius: 10px; padding: 12px 14px; background: #fff; }
+    .tok-card.ready { border-color: #2e9a57; }
     .tok-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .tok-card strong { color: #17373b; font-size: 14px; overflow-wrap: anywhere; }
     .tok-card dl { margin: 10px 0; display: grid; gap: 6px; }

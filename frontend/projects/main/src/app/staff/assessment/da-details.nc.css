@@ -15,9 +15,9 @@
 .nc-views button { height: 30px; padding: 0 20px; border: 0; border-radius: 8px; background: none; font-size: 13px; font-weight: 500; color: #17373b; }
 .nc-views button.on { background: #24666b; color: #fff; font-weight: 700; }
 .nc-all { margin-left: auto; }
-.nc-card { margin-bottom: 16px; background: #fff; border: 1px solid #dde7e8; border-left: 4px solid #2f9e58; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, .09); }
-.nc-card[data-v='rejected'] { border-left-color: #c8473c; } .nc-card[data-v='open'] { border-left-color: #e0a020; }
-.nc-card.open { border-color: #24666b; border-left-width: 4px; }
+.nc-card { margin-bottom: 16px; background: #fff; border: 1px solid #2f9e58; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, .09); }
+.nc-card[data-v='rejected'] { border-color: #c8473c; } .nc-card[data-v='open'] { border-color: #e0a020; }
+.nc-card.open { border-color: #24666b; box-shadow: 0 0 0 1px #24666b; }
 .nc-card-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-bottom: 1px solid #edf2f2; }
 .nc-no { font-weight: 800; color: #17373b; }
 .nc-card-title { flex: 1; min-width: 0; }

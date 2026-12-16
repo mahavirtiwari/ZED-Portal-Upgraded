@@ -267,9 +267,9 @@ export function issueKey(e: ServerLogEntry): string {
     .sl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .sl-health { color: #2e7d4f; overflow-wrap: anywhere; font-size: 12px; }
     .sl-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .sl-stat { background: #fff; border: 1px solid #dfe9ea; border-left: 4px solid #45a5ad; border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
-    .sl-stat.err { border-left-color: #b0362b; }
-    .sl-stat.warn { border-left-color: #e0a43a; }
+    .sl-stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
+    .sl-stat.err { border-color: #b0362b; }
+    .sl-stat.warn { border-color: #e0a43a; }
     .sl-stat b { font-size: 22px; color: #17373b; }
     .sl-stat b.sm { font-size: 15px; padding: 5px 0; }
     .sl-stat span { font-size: 12px; color: #5f6f70; }
@@ -291,7 +291,7 @@ export function issueKey(e: ServerLogEntry): string {
     .sl-text { white-space: pre-wrap; overflow-wrap: anywhere; }
     .sl-ex { overflow-wrap: anywhere; color: #8f1f15; }
     .sl-path { overflow-wrap: anywhere; min-width: 120px; font-size: 13px; }
-    tr.is-error td:first-child { box-shadow: inset 3px 0 0 #b0362b; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.is-error td { background: #fdf3f1; }
     .sl-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0 0 14px; }
     .sl-dl .full { grid-column: 1 / -1; }
     .sl-dl dt { font-size: 12px; color: #5f6f70; }

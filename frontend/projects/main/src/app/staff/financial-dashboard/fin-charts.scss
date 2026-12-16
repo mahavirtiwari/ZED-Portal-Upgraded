@@ -50,7 +50,7 @@
 
 /* Pending by age: a strip of three, darker is older. */
 .fd-ages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.fd-age { display: grid; gap: 4px; padding: 12px 14px; text-align: left; border: 1px solid #ecdcc4; border-left: 6px solid var(--a); border-radius: 10px; background: #fffaf2; color: var(--ink); }
+.fd-age { display: grid; gap: 4px; padding: 12px 14px; text-align: left; border: 1px solid var(--a); border-radius: 10px; background: #fffaf2; color: var(--ink); }
 .fd-age.a0 { --a: #e6a23c; }
 .fd-age.a1 { --a: #c47a10; }
 .fd-age.a2 { --a: #8a4b00; }

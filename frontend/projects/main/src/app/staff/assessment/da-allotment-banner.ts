@@ -64,7 +64,7 @@ export const SA_ALLOTMENT_URL = '/staff/sa-allotment';
   styles: `
     :host { display: block; }
     .ab { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; margin: 0 0 14px; padding: 14px 16px; border: 1px solid #f3d38b;
-          border-left: 4px solid #e0a800; border-radius: 12px; background: #fff8e6; }
+          border-radius: 12px; background: #fff8e6; }
     .ab-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #ffeec2; }
     .ab-ico svg { width: 20px; height: 20px; fill: none; stroke: #8a5a00; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .ab-body { flex: 1 1 320px; min-width: 0; }

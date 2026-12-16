@@ -188,7 +188,7 @@
                   <div class="zb-decide" [attr.data-v]="!siteExterior().length ? 'No' : (t(se, 'IsVerified') || 'todo')" data-decide>
                     @if (t(se, 'IsVerified')) {
                       <span class="zb-dchip">{{ seRaised ? ('Not accepted' | t: 'staff.daDetails.basic.decide.notAccepted') : ('Accepted' | t: 'staff.daDetails.basic.decide.accepted') }}</span>
-                      <p><b>{{ 'Your remark:' | t: 'staff.daDetails.basic.decide.yourRemark' }}</b> {{ t(se, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
+                      <p><b>@if (isAssessorRole()) { {{ 'Your remark:' | t: 'staff.daDetails.basic.decide.yourRemark' }} } @else { {{ 'Assessor\'s remark:' | t: 'staff.daDetails.basic.decide.assessorRemark' }} }</b> {{ t(se, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
                       @if (seRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
                       @if (review().editRemarks) {
                         <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('photo', se)" />
@@ -236,7 +236,7 @@
                         <div class="zb-decide" [attr.data-v]="t(p, 'IsVerified') || 'todo'" data-decide>
                           @if (t(p, 'IsVerified')) {
                             <span class="zb-dchip">{{ pRaised ? ('Not accepted' | t: 'staff.daDetails.basic.decide.notAccepted') : ('Accepted' | t: 'staff.daDetails.basic.decide.accepted') }}</span>
-                            <p><b>{{ 'Your remark:' | t: 'staff.daDetails.basic.decide.yourRemark' }}</b> {{ t(p, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
+                            <p><b>@if (isAssessorRole()) { {{ 'Your remark:' | t: 'staff.daDetails.basic.decide.yourRemark' }} } @else { {{ 'Assessor\'s remark:' | t: 'staff.daDetails.basic.decide.assessorRemark' }} }</b> {{ t(p, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
                             @if (pRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
                             @if (review().editRemarks) {
                               <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p)" />

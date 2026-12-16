@@ -40,7 +40,7 @@
 .dgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; }
 .dcard {
   --lv: #2f9aa3;
-  position: relative; display: flex; flex-direction: column; min-height: 180px; background: #fff; border: 1px solid var(--ln); border-top: 6px solid var(--lv);
+  position: relative; display: flex; flex-direction: column; min-height: 180px; background: #fff; border: 1px solid var(--lv);
   border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 63, 68, .06);
   &.t-bronze { --lv: #c9714f; }
   &.t-silver { --lv: #8e9aa3; }

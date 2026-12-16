@@ -726,36 +726,8 @@
                     <p class="zp-muted">{{ 'No requirements in this parameter.' | t: 'staff.saDetails.params.req.empty' }}</p>
                   }
 
-                  @if (!pn.exempted(s)) {
-                    <div class="zp-block zp-ofi">
-                      <div class="zp-block-head">{{ 'OFI comments' | t: 'staff.saDetails.params.ofi.heading' }}</div>
-                      <div class="zp-block-body zp-row">
-                        <span>{{ t(s, 'OfiComments') || '—' }}</span>
-                        @if (canAssess()) {
-                          <button type="button" class="btn btn-dark btn-sm zp-btn sa-edit-ofi" [disabled]="sa()?.busy()" (click)="sa()?.openOfi(s['Id'], t(s, 'OfiComments'))">{{ t(s, 'OfiComments') ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Capture' | t: 'staff.saDetails.assessor.captureButton') }}</button>
-                        } @else if (review().editRemarks) {
-                          <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('ofi', s['Id'], t(s, 'OfiComments'))" />
-                        }
-                      </div>
-                      <!-- 2026-12-03 (the owner: "Action item is missing. This will be part of OFIs and show checkpoint wise"): the
-                           checkpoints not answered Yes, each with its action items, as the parameter's OFI points. -->
-                      @let ofis = ofiPoints(s);
-                      <div class="zm-ofi" data-ofi-points>
-                        <div class="zm-ofi-h">{{ 'Action items (checkpoint-wise)' | t: 'staff.saDetails.params.ofi.actionItems.heading' }}</div>
-                        @for (o of ofis; track o.code) {
-                          <div class="zm-ofi-row" [attr.data-ofi]="o.code">
-                            <span class="zm-ofi-code">{{ o.code }}</span>
-                            <div class="zm-ofi-body">
-                              <div class="zm-ofi-text">{{ o.text }} <span class="cpa-chip" [class]="'cpa-chip cpa-' + o.answer.toLowerCase()">{{ answerLabel($any(o.answer)) }}</span></div>
-                              @if (o.items.length) { <ul class="zm-items">@for (it of o.items; track $index) { <li>{{ it }}</li> }</ul> } @else { <span class="zm-muted">—</span> }
-                            </div>
-                          </div>
-                        } @empty {
-                          <div class="zm-muted">{{ 'No action items: every checkpoint answered conforms.' | t: 'staff.saDetails.params.ofi.actionItems.empty' }}</div>
-                        }
-                      </div>
-                    </div>
-                  }
+                  <!-- 2026-12-16 (the user: "remove the highlighted part"): no OFI comments box and no checkpoint-wise action items under
+                       a parameter; each checkpoint shows its own action items above. -->
                 </div>
               } @else {
                 <p class="zp-muted">{{ 'No parameters.' | t: 'staff.saDetails.params.empty' }}</p>

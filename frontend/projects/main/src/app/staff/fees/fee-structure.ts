@@ -620,9 +620,9 @@ interface SharePreview {
     .add-fees .toggle-card small { display: block; color: #5f6f70; font-size: 12px; font-weight: 400; }
     .add-note { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: #f4f8f8; font-size: 13px; color: #5f6f70; }
     .lv-card { display: flex; flex-direction: column; gap: 4px; text-align: left; background: #fff; border: 1px solid #dfe9ea; border-radius: 12px;
-      padding: 12px 16px; cursor: pointer; min-width: 0; color: #232527; border-top: 4px solid #cbd9da; }
+      padding: 12px 16px; cursor: pointer; min-width: 0; color: #232527; }
     .lv-card:hover { border-color: #45a5ad; background: var(--zt-pale); }
-    .lv-card.active { border-color: #45a5ad; border-top-color: var(--zt-mid2); background: #eef6f6; box-shadow: 0 2px 10px rgba(16, 61, 64, 0.1); }
+    .lv-card.active { border-color: var(--zt-mid2, #2f7c83); background: #eef6f6; box-shadow: 0 2px 10px rgba(16, 61, 64, 0.1); }
     .lv-card.is-unset { background: #fafcfc; }
     .lv-name { font-weight: 700; color: #23474a; font-size: 15px; }
     .lv-fee { font-size: 22px; font-weight: 700; color: #23474a; line-height: 1.2; font-variant-numeric: tabular-nums; }

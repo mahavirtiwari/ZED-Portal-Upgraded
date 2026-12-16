@@ -118,7 +118,7 @@ import { TextPipe, t } from '../../content/page-text';
     .tf-count { font-size: 12px; }
 
     .tf-side { position: sticky; top: 16px; }
-    .tf-preview { margin-bottom: 12px; border-top: 4px solid #45a5ad; }
+    .tf-preview { margin-bottom: 12px; }
     .tf-preview-h { display: block; font-size: 12px; font-weight: 700; color: #5f6f70; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; }
     .tf-row { margin-bottom: 8px; }
     .code-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 10px; border-radius: 14px; background: #eef6f6; color: #23474a;

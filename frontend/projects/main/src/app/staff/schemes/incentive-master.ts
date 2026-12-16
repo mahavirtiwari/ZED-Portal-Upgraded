@@ -203,10 +203,10 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     .state-pick .form-select { flex: 1 1 auto; min-width: 0; }
 
     .inc-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .inc-tile { background: #fff; border: 1px solid #dfe9ea; border-left: 4px solid #45a5ad; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
-    .inc-tile.tone-green { border-left-color: #2e9e5b; }
-    .inc-tile.tone-grey { border-left-color: #b7c3c4; }
-    .inc-tile.tone-violet { border-left-color: #3f3a7a; }
+    .inc-tile { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
+    .inc-tile.tone-green { border-color: #2e9e5b; }
+    .inc-tile.tone-grey { border-color: #b7c3c4; }
+    .inc-tile.tone-violet { border-color: #3f3a7a; }
     .inc-tile strong { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
     .inc-tile-label { font-size: 13px; color: #5f6f70; overflow-wrap: break-word; }
 
@@ -226,10 +226,10 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
 
     .inc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; margin-bottom: 8px; }
     .inc-grid > .no-data { grid-column: 1 / -1; }
-    .inc-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #fff; border: 1px solid #dfe9ea; border-top: 4px solid #45a5ad;
+    .inc-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #fff; border: 1px solid #dfe9ea;
       border-radius: 12px; min-width: 0; transition: box-shadow .15s; }
     .inc-card:hover { box-shadow: 0 6px 18px rgba(16, 61, 64, 0.1); }
-    .inc-card.is-off { background: #f8fafa; border-top-color: #cbd5d6; }
+    .inc-card.is-off { background: #f8fafa; border-style: dashed; }
     .inc-card.is-off .inc-name, .inc-card.is-off .inc-highlight, .inc-card.is-off .inc-details { opacity: .65; }
     .inc-card-top { display: flex; align-items: flex-start; gap: 12px; }
     .inc-avatar { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 10px; display: inline-grid; place-items: center; font-weight: 800; font-size: 13px;

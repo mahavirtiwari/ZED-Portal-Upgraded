@@ -134,10 +134,10 @@ import { TextPipe, t } from '../../content/page-text';
     </article>
   `,
   styles: `
-    .qo { border: 1px solid #dde7e8; border-left: 4px solid #d97706; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #fff; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.05); }
-    .qo[data-status='Responded'] { border-left-color: var(--zt-mid2, #2a8a8c); }
-    .qo[data-status='Closed'] { border-left-color: #2e9e57; }
-    .qo[data-status='Open'][data-follow] { border-left-color: #b45309; }
+    .qo { border: 1px solid #dde7e8; border-color: #d97706; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #fff; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.05); }
+    .qo[data-status='Responded'] { border-color: var(--zt-mid2, #2a8a8c); }
+    .qo[data-status='Closed'] { border-color: #2e9e57; }
+    .qo[data-status='Open'][data-follow] { border-color: #b45309; }
     .qo-pick { width: 18px; height: 18px; margin: 0; cursor: pointer; }
     .qo-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .qo-chip { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px; background: #eef2f2; color: #3f4754; }

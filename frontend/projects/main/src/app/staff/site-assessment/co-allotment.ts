@@ -225,7 +225,7 @@ interface CoForm {
     .co-pop-pan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; font-size: 12px; color: #5f6f70; }
     .consultants > div + div { margin-top: 6px; }
     .consultants .muted { font-size: 12px; color: #7a8a8b; }
-    tr.co-flag > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.co-flag > td { background: #fdf3f1; }
     .co-act { min-width: 82px; margin-right: 6px; font-weight: 600; }
     .co-act.re-allot { background: #fff1d6; border-color: #fff1d6; color: #7a4700; }
     .co-act.re-allot:hover { background: #ffe6b5; }

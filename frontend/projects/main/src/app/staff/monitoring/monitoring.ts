@@ -100,7 +100,7 @@ const DELAY_TINT: Record<string, FilterChip['tint']> = { 'on-time': 'green', lt1
     .stack b { display: block; }
     .mo-role { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #6f8487; }
     .mo-dates abbr, th abbr { text-decoration: underline dotted; cursor: help; }
-    tr.mo-nc-open > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.mo-nc-open > td { background: #fdf3f1; }
     .mo-dupn.mo-dup { color: #c8473c; }
     .mo-due-h { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
     .mo-due-h:focus-visible { outline: 2px solid var(--zt-mid2, #2a8a8c); outline-offset: 2px; }
@@ -118,14 +118,13 @@ const DELAY_TINT: Record<string, FilterChip['tint']> = { 'on-time': 'green', lt1
     .mo-pend { display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #c8473c; }
     .mo-rule { display: block; font-size: 11px; color: #6f8487; margin-top: 2px; }
     .mo-resp { display: table; margin-top: 4px; white-space: normal; }
-    tr.mo-d1 > td:first-child { box-shadow: inset 3px 0 0 #e0b02b; }
-    tr.mo-d2 > td:first-child { box-shadow: inset 3px 0 0 #e0782b; }
-    tr.mo-d3 > td:first-child, tr.mo-d4 > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
-    tr.mo-d4 > td { background: #fdf3f1; }
+    /* 2026-12-16 (Master Admin audit): no coloured stripe on the left of a late row (rule: tint, not accent lines). The due chip
+       says how late; the row gets a light tint from 5 days late. */
+    tr.mo-d3 > td, tr.mo-d4 > td { background: #fdf3f1; }
     /* 2026-11-21 (UI audit L3): the actions (⋮) stay on the right while the table scrolls sideways (tablets and phones). */
     .mo-act { position: sticky; right: 0; z-index: 2; }
     td.mo-act { background: #fff; }
-    tr.mo-d4 > td.mo-act { background: #fdf3f1; }
+    tr.mo-d3 > td.mo-act, tr.mo-d4 > td.mo-act { background: #fdf3f1; }
     @media (max-width: 991.98px) { .mo-act { box-shadow: -8px 0 8px -8px rgba(16, 61, 64, 0.35); } }
   `,
 })

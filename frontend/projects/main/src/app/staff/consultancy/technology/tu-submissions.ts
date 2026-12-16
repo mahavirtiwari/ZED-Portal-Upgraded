@@ -51,7 +51,7 @@ const NO_COUNTS: TuCounts = { New: 0, InProgress: 0, Qc: 0, Approved: 0, Rejecte
     .tu-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     /* The old page's red rows (a reason for rejection) as a light tint and a mark; the action cell of an overdue answer (TimeDuration). */
     tr.rejected > td { background: #fff6f5 !important; }
-    tr.rejected > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.rejected > td { background: #fdf3f1; }
     td.late { background-color: #fdeef0 !important; }
     .badges { display: flex; flex-wrap: wrap; gap: 4px; }
     .reason { white-space: pre-wrap; min-width: 200px; max-width: 340px; }

@@ -103,9 +103,9 @@ function addressProblem(value: string): string {
   `,
   styles: `
     :host { display: block; min-width: 0; }
-    .link-card { display: flex; flex-direction: column; height: 100%; padding: 0; overflow: hidden; margin: 0; border-top: 4px solid #45a5ad;
+    .link-card { display: flex; flex-direction: column; height: 100%; padding: 0; overflow: hidden; margin: 0;
       transition: border-color .15s, box-shadow .15s; }
-    .link-card.is-off { border-top-color: #cbd5d6; }
+    .link-card.is-off { border-style: dashed; }
     .link-card.is-dirty { border-color: #e9c46a; box-shadow: 0 0 0 1px #e9c46a; }
     .link-head { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px 8px; }
     .link-icon { flex: 0 0 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;

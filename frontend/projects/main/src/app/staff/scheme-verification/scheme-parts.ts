@@ -152,7 +152,7 @@ export class SchemeSummary {
     .sa-table th { width: 30%; font-weight: 500; color: #5f6f70; }
     .sa-check { width: 36%; }
     .sa-val { white-space: pre-wrap; }
-    tr.sa-no > th { box-shadow: inset 3px 0 0 #d64532; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.sa-no > th, tr.sa-no > td { background: #fdf3f1; }
     .sa-file { margin-right: 10px; }
     .sa-radios { display: flex; gap: 14px; }
     .sa-radios label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
@@ -298,7 +298,7 @@ const BANK_SECTION = '_bank';
     .so-photos small { color: #5f6f70; }
     .so-table { margin: 0; font-size: 13px; }
     .so-table th { width: 34%; font-weight: 500; color: #5f6f70; }
-    tr.so-no > th { box-shadow: inset 3px 0 0 #d64532; }
+    tr.so-no > th, tr.so-no > td { background: #fdf3f1; }
   `,
 })
 export class SchemeOnsiteReportView {

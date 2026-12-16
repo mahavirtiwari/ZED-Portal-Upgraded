@@ -215,7 +215,7 @@ export class ExemptionPanel {
     }
   `,
   styles: `
-    .xp { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #cfe3e4; border-left: 4px solid #23656b; border-radius: 8px; background: #f5fafa; font-size: 13px; color: #17373b; }
+    .xp { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #cfe3e4; border-radius: 8px; background: #f5fafa; font-size: 13px; color: #17373b; }
     .xp-withdrawn { border-left-color: #9aa9ab; background: #f6f7f7; color: #46595c; }
     .xp-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 6px; }
     .xp-k { flex: none; min-width: 92px; font-weight: 600; color: #46595c; }

@@ -93,15 +93,17 @@ export interface ListCount {
     .lc-delta.down { color: #c8473c; }
     /* 2026-12-11 (the user, approved design): compact filled tiles: about a third of the height, one soft colour per tile,
        the chosen one a deeper fill with a dark border. */
-    .lc-compact { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-    .lc-compact .lc-item, .lc-compact .lc-btn.on { min-height: 68px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px;
-      padding: 12px 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(23, 55, 59, 0.08); border: 2px solid var(--lc-bg); background: var(--lc-bg); color: var(--lc-fg); }
+    /* 2026-12-16 (Master Admin audit): "Non-conformance" split as "Non-conformanc / e": a tile is at least 240px (its name about 100px),
+       a word never breaks inside, and phones drop the icon and arrow. */
+    .lc-compact { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .lc-compact .lc-item, .lc-compact .lc-btn.on { min-height: 68px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px;
+      padding: 12px 14px; border-radius: 14px; box-shadow: 0 2px 8px rgba(23, 55, 59, 0.08); border: 2px solid var(--lc-bg); background: var(--lc-bg); color: var(--lc-fg); }
     .lc-compact .lc-btn:hover { border-color: var(--lc-fg); }
     .lc-compact .lc-btn.on { background: var(--lc-fg); border-color: var(--lc-fg); color: #fff; box-shadow: 0 6px 16px rgba(23, 55, 59, 0.22); }
     .lc-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--lc-fg); color: #fff; }
     .lc-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .lc-btn.on .lc-ic { background: rgba(255, 255, 255, 0.2); }
-    .lc-cname { flex: 1; font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: break-word; min-width: 0; text-align: left; }
+    .lc-cname { flex: 1; font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: normal; word-break: normal; hyphens: manual; min-width: 0; text-align: left; }
     .lc-cn { flex: none; min-width: 38px; padding: 3px 11px; border-radius: 999px; background: var(--lc-fg); color: #fff; font-size: 15px; font-weight: 800; text-align: center; }
     .lc-btn.on .lc-cn { background: #fff; color: var(--lc-fg); }
     .lc-chev { flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
@@ -114,6 +116,9 @@ export interface ListCount {
       .lc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .lc-item { min-height: 68px; }
       .lc-item b { font-size: 20px; }
+      .lc-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lc-compact .lc-ic, .lc-compact .lc-chev { display: none; }
+      .lc-compact .lc-cname { font-size: 13px; }
     }
   `,
 })

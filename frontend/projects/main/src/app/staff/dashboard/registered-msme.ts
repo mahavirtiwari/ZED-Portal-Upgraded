@@ -48,7 +48,7 @@ import { EMAIL_SEARCH_BY, canSearchByEmail, emailSearchOption } from '../unit-em
     .rm-date-actions { display: flex; gap: 6px; justify-content: center; }
     .rm-date-link { padding: 0; font-size: 12px; }
     tr.rm-dup > td { background: #fff4f2; }
-    tr.rm-dup > td:first-child { box-shadow: inset 4px 0 0 #c0392b; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.rm-dup > td { background: #fdf3f1; }
     .rm-dup-tag { display: inline-block; margin-top: 6px; border-radius: 10px; padding: 2px 9px; font-size: 11px; font-weight: 700; background: #fde3e1; color: #8f1f15; white-space: normal; }
     .rm-pan-tag { display: block; margin-top: 4px; font-size: 12px; color: #7a4700; }
   `,

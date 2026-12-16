@@ -282,7 +282,7 @@ input[type='file'].form-control::file-selector-button { margin: 0 12px 0 0; marg
 // 2026-12-03: Master → Payments, the joining reward switch of the portal (staff/fees/joining-reward-switch.ts): the title with an
 // On / Off chip, the note and who changed it, the dark Switch Off / Switch On button beside them (below them on phones).
 .jr-switch { padding-top: 12px; padding-bottom: 12px; }
-.jr-switch.is-off { border-left: 4px solid #b0362b; }
+.jr-switch.is-off { border-color: #b0362b; }
 .jr-switch .jr-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .jr-switch .jr-text { flex: 1 1 320px; min-width: 0; }
 .jr-switch .jr-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; }

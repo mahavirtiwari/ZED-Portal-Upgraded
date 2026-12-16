@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13106,
+  "count": 13104,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -46605,6 +46605,18 @@
     {
       "key": "staff.daDetails.basic.decide.accepted",
       "standard": "Accepted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.decide.assessorRemark",
+      "standard": "Assessor's remark:",
       "kind": "text",
       "portal": "staff",
       "page": "daDetails",
@@ -135489,42 +135501,6 @@
       "key": "staff.saDetails.params.observation.button",
       "standard": "Observation",
       "kind": "button",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.ofi.actionItems.empty",
-      "standard": "No action items: every checkpoint answered conforms.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.ofi.actionItems.heading",
-      "standard": "Action items (checkpoint-wise)",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.ofi.heading",
-      "standard": "OFI comments",
-      "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

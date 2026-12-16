@@ -63,13 +63,11 @@ export interface LevelCardVm {
   // 2026-11-18 (the user's applicant designs): sizes and colours of zed-msme-04 (416 × 176 card, 14px corners, the 6px
   // level colour bar, the active card outlined in dark teal, dots centred over their labels).
   styles: `
-    .hh-card { position: relative; height: 100%; min-height: 176px; background: #fff; border: 1px solid #dde7e8; border-top: 6px solid #a5abb0; border-radius: 14px;
+    .hh-card { position: relative; height: 100%; min-height: 176px; background: #fff; border: 1px solid #a5abb0; border-radius: 14px;
       padding: 18px 24px 16px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); display: flex; flex-direction: column; gap: 0; }
-    .hh-card.hh-gold { border-top-color: #c9a23f; }
-    .hh-card.hh-zedx { border-top-color: #3c8f99; }
-    .hh-card.is-active { border: 2px solid #24666b; border-top: 6px solid #a5abb0; padding: 17px 23px 15px; }
-    .hh-card.is-active.hh-gold { border-top-color: #c9a23f; }
-    .hh-card.is-active.hh-zedx { border-top-color: #3c8f99; }
+    .hh-card.hh-gold { border-color: #c9a23f; }
+    .hh-card.hh-zedx { border-color: #3c8f99; }
+    .hh-card.is-active { border: 2px solid #24666b; padding: 17px 23px 15px; }
     .hh-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .hh-pick { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 0; background: none; border: 0; text-align: left; cursor: pointer; }
     .hh-badge img { width: 48px; height: 48px; object-fit: contain; }

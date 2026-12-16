@@ -131,7 +131,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
     .nc-act { min-width: 82px; margin-right: 6px; font-weight: 600; }
     /* The MSME answered the round: a light tint and an amber mark in place of Bootstrap's red row. */
     tr.is-answered > td { background: #fffaf0 !important; }
-    tr.is-answered > td:first-child { box-shadow: inset 3px 0 0 #e0a100; }
+    /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.is-answered > td { background: #fff8e6; }
     @media (max-width: 991.98px) { .nc-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nc-q { grid-column: 1 / -1; } }
   `,
 })
