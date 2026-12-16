@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13101,
+  "count": 13099,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -96211,18 +96211,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.meeting.held",
-      "standard": "Held",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.meeting.heldState",
       "standard": "held",
       "kind": "note",
@@ -96319,9 +96307,9 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.meeting.participantCount",
-      "standard": "{count} participants",
-      "kind": "text",
+      "key": "staff.milestoneDetails.meeting.participantsTitle",
+      "standard": "Participants ({count})",
+      "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -97807,21 +97795,6 @@
       "page": "milestoneSiteTour",
       "pageName": "Milestone site tour",
       "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneSiteTour.count",
-      "standard": "{count} of min {min}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [
-        "count",
-        "min"
-      ],
       "files": [
         "staff/consultancy/milestones/milestone-site-tour.ts"
       ]

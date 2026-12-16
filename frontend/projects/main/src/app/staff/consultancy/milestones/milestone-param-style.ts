@@ -13,7 +13,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
   styles: `
     zed-ms-param-style { display: none; }
     .mp-trail { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
-    .mp-trail i { font-style: normal; color: #9aaeb0; font-size: 12px; }
+    .mp-trail i { font-style: normal; color: #6f8487; font-size: 12px; }
     .mp-trail .zp-chip { white-space: nowrap; }
     .mp-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; }
     .mp-body .mp-panel { display: block; grid-row: auto; border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; background: #fff; }

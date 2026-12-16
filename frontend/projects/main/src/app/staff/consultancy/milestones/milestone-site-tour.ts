@@ -41,11 +41,8 @@ type TourState = 'met' | 'short' | 'none';
             <button type="button" class="st-si mst-si" [class.on]="cur()?.key === c.key" [attr.aria-current]="cur()?.key === c.key ? 'true' : null"
                     [attr.data-tour-chip]="c.key" (click)="only.set(c.key)">
               <em>{{ c.section?.number ?? '·' }}</em><span class="st-nm">{{ c.section?.title ?? ('Other photos' | t: 'staff.milestoneSiteTour.other.title') }}</span>
-              @if (c.section; as sc) {
-                @let n = navMilestone();
-                <i class="mst-dot" [class.met]="state(c, n) === 'met'" [attr.data-tour-dot]="state(c, n) === 'met' ? 'met' : 'short'"
-                   [title]="'{count} of min {min}' | t: 'staff.milestoneSiteTour.count' : { count: c.photos[n].length, min: sc.min }"></i>
-              } @else { <i></i> }
+              <!-- 2026-12-16 (as the assessment's site tour today): the number of photos taken at the milestone shown, no minimum. -->
+              <b data-tour-taken>{{ c.photos[navMilestone()].length }}</b>
             </button>
           }
         </nav>
@@ -53,7 +50,6 @@ type TourState = 'met' | 'short' | 'none';
       <div class="st-main">
         @if (cur(); as c) {
           @let v = viewOf(c);
-          @let st = v === 'compare' ? 'met' : state(c, v);
           <section class="st-sec" [attr.data-section]="c.key">
             <h6 class="st-head">
               <span class="st-num">{{ c.section?.number ?? '·' }}</span>
@@ -71,9 +67,7 @@ type TourState = 'met' | 'short' | 'none';
                   <button type="button" [class.on]="v === 'compare'" [attr.aria-pressed]="v === 'compare'" data-tour-view="compare" (click)="picked.set('compare')">{{ 'Compare' | t: 'staff.milestoneSiteTour.compare' }}</button>
                 }
               </span>
-              @if (c.section && v !== 'compare') {
-                <span class="st-count" [class.short]="st !== 'met'">{{ '{count} of min {min}' | t: 'staff.milestoneSiteTour.count' : { count: c.photos[v].length, min: c.section.min } }}</span>
-              }
+              <!-- 2026-12-16: no "N of min M" chip on the section head (as the assessment's site tour). -->
             </h6>
             @if (v === 'compare') {
               <div class="mst-cmp" data-tour-compare>
@@ -140,9 +134,6 @@ type TourState = 'met' | 'short' | 'none';
     .mst-seg button.on { background: #fff; color: var(--zt-dark); }
     .mst-missing { display: grid; place-items: center; font-size: 11px; color: #5c7072; text-align: center; }
     .st-si.mst-si { grid-template-columns: 26px minmax(0, 1fr) auto; }
-    .mst-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; background: #d99a00; }
-    .mst-dot.met { background: #2e8b57; }
-    .st-si.on .mst-dot.met { background: #8fe0b0; }
     .mst-cmp { display: grid; grid-template-columns: 70px repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 16px 18px; align-items: start; }
     .mst-ch { font-size: 12px; font-weight: 700; color: #4d6467; }
     .mst-miss { aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 8px; border: 1px dashed #b5c6c7; border-radius: 10px; color: #5c7072; font-size: 12px; text-align: center; }

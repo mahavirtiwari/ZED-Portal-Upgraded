@@ -679,21 +679,23 @@
       }
     </div>
     @if (m) {
-      <div class="zm-bar">
-        <span class="uv-chip good" data-held>{{ 'Held' | t: 'staff.milestoneDetails.meeting.held' }}</span>
-        @if (m.heldOn) { <span class="zm-chip">{{ m.heldOn }}</span> }
-        <span class="zm-chip" data-count>{{ '{count} participants' | t: 'staff.milestoneDetails.meeting.participantCount' : { count: m.participants.length } }}</span>
-        @if (m.editable) {
-          <button type="button" class="btn btn-dark btn-sm zm-edit ms-auto" (click)="openMeetingRemarks(m)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>{{ 'Edit Remarks' | t: 'staff.milestoneDetails.editRemarksButton' }}</button>
-        }
-      </div>
+      <!-- 2026-12-16 (as the assessment's meeting tabs today): no "Held / date / N participants" line (the milestone switch says held);
+           Edit Remarks in the remarks box and the participants in a box headed "Participants (N)". -->
       <div class="zm-body">
         <div class="zm-main">
           <section class="zm-box">
             <h4 class="zm-box-h">{{ 'Consultant remarks' | t: 'staff.milestoneDetails.meeting.remarksTitle' }}</h4>
-            <div class="zm-box-b"><p class="zm-remarks">{{ m.comments || '—' }}</p></div>
+            <div class="zm-box-b"><p class="zm-remarks">{{ m.comments || '—' }}</p>
+              @if (m.editable) {
+                <div class="zm-edit-row">
+                  <button type="button" class="btn btn-dark btn-sm zm-edit" (click)="openMeetingRemarks(m)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>{{ 'Edit Remarks' | t: 'staff.milestoneDetails.editRemarksButton' }}</button>
+                </div>
+              }
+            </div>
           </section>
+          <section class="zm-box zm-people">
+          <h4 class="zm-box-h">{{ 'Participants ({count})' | t: 'staff.milestoneDetails.meeting.participantsTitle' : { count: m.participants.length } }}</h4>
           <table class="table zm-table" data-participants>
             <thead><tr>
               <th class="zm-no">#</th>
@@ -717,6 +719,7 @@
               }
             </tbody>
           </table>
+          </section>
           @if (row) {
             @if (n(row, 'CertificationStatus') > 13 && t(row, 'SaAssessorRemarks')) {
               <section class="zm-box">

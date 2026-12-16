@@ -8,7 +8,7 @@
 .il-fig { border: 1px solid #e2eaea; border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; min-width: 0; }
 .il-fig b { display: block; font-size: 20px; color: #16353a; white-space: nowrap; }
 .il-fig span { color: #5d7275; font-size: 12.5px; }
-.il-fi { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: #fff; }
+.il-fig .il-fi { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; color: #fff; } /* 2026-12-16: above .il-fig span (white sign, not grey) */
 .il-fi.warn { background: #a8650a; }
 .il-fi.bad { background: #b3362b; }
 .il-fi.good { background: #1b7a57; }

@@ -122,7 +122,7 @@ import type { MilestoneOwnerVideo } from './milestones.api';
     .mov-st.done { border-color: #bfe3c8; color: #1e6b34; background: #f1faf3; }
     .mov-st.now { border-color: var(--zt-dark); color: var(--zt-dark); background: #f4fafa; }
     .mov-st.v { border-color: #c9a64a; color: #7a5c0a; background: #fdf8ea; }
-    .mov-arrow { color: #9aaeb0; }
+    .mov-arrow { color: #6f8487; }
     .mov-will { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .mov-will span { font-size: 12.5px; padding: 4px 10px; border-radius: 8px; background: #f5f9f9; color: #3d5559; }
     @media (max-width: 900px) { .mov-g, .mov-empty { grid-template-columns: minmax(0, 1fr); } }

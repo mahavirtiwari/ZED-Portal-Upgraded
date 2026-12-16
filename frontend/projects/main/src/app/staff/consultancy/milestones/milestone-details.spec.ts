@@ -742,7 +742,9 @@ describe('MilestoneDetailsPage', () => {
     expect(button('Edit Remarks')).toBeUndefined();
     await tab('Opening Meeting');
     expect(el.querySelector('[data-participants] tbody')!.textContent).toContain('Owner');
-    expect(el.querySelector('[data-meeting="open"] [data-held]')).not.toBeNull();
+    // 2026-12-16: no Held / date / count line; the participants under a "Participants (N)" heading.
+    expect(el.querySelector('[data-meeting="open"] [data-held], [data-meeting="open"] .zm-bar')).toBeNull();
+    expect(el.querySelector('[data-meeting="open"] .zm-people .zm-box-h')!.textContent).toContain('Participants (1)');
     button('Edit Remarks')!.click();
     await settle();
     expect(el.querySelector<HTMLTextAreaElement>('#milestoneDialogText')!.value).toBe('Opening held');
