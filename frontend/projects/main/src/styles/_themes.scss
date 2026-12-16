@@ -47,3 +47,10 @@ html[data-zed-theme] {
   .zed-legacy main a:not(.btn):not(.nav-link):not(.dropdown-item), .page-head a { color: var(--zt-dark); }
   .registration-title { color: var(--zt-dark); }
 }
+
+// 2026-12-16 (the user, "ZED Navy & Green", the LEAN portal's colours): green for what is done or confirmed (the success
+// buttons), on top of the navy theme colours above.
+html[data-zed-theme="navy-green"] {
+  .btn-success { background-color: #1e7a3c !important; border-color: #1e7a3c !important; color: #fff !important; }
+  .btn-success:hover, .btn-success:focus-visible { filter: brightness(1.1); }
+}

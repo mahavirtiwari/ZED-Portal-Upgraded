@@ -46,7 +46,7 @@ public sealed class BrandingTests : IDisposable
         Assert.Equal(6, page.GetProperty("targets").GetArrayLength());
         Assert.Equal(7, page.GetProperty("targets")[0].GetProperty("logos").GetArrayLength());
         Assert.Single(page.GetProperty("targets")[3].GetProperty("logos").EnumerateArray());
-        Assert.Equal(5, page.GetProperty("themes").GetArrayLength());
+        Assert.Equal(6, page.GetProperty("themes").GetArrayLength());
 
         Assert.Equal("The file content does not match its type. Please upload a valid .png file.",
             await (await admin.PostAsync("/api/staff/settings/branding/main/logos/header-right", File("<svg/>"u8.ToArray(), "x.png", "image/png"))).ProblemTitle());

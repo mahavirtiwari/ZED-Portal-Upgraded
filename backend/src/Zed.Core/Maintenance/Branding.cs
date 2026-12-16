@@ -47,6 +47,9 @@ public static partial class Branding
         new("forest", "Forest", "#1e5e3a", "#3f9a63", "#e8d48a"),
         new("maroon", "Maroon", "#6b1f2a", "#a8424f", "#f0c9a0"),
         new("slate", "Slate", "#3a3f47", "#6c7684", "#ffb347"),
+        // 2026-12-16 (the user: the LEAN portal's colours, "please add in admin branding"): navy for the bars, buttons, tabs,
+        // table heads and links; a light green for the menu's active line and badges; green for the approve / submit buttons.
+        new("navy-green", "ZED Navy & Green", "#1f4e8c", "#3f73bf", "#8fd19e"),
     ];
 
     public static Theme ThemeOf(string? key) => Themes.FirstOrDefault(t => t.Key == key) ?? Themes[0];
