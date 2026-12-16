@@ -223,6 +223,8 @@ public sealed class RatingsController(ISqlExecutor db, PortalHost host, IService
     {
         if (!RatingMath.TryRange(month, from, to, ThisMonth, out var first, out var last)) return this.Problem400(RangeProblem);
         if (!RatingCatalog.IsType(type) || !RatingCatalog.IsSystem(system) || string.IsNullOrWhiteSpace(id) || id.Length > 50) return NotFound();
+        // 2026-12-16 (Dashboard Admin audit): a login set to hide agency and assessor names opens no one's card.
+        if (DashboardScreens.HidesNames(CurrentUser, host.System)) return NotFound();
         var target = new RatedEntity(type!, system!, id.Trim(), id.Trim(), null, null);
         // 2026-12-09: and whoever has the "Ratings" view tick (Feedback/FeedbackViewAccess). 2026-12-11 (approved mock-up): within the
         // login's module and people, on every portal (RatingsViewScope).

@@ -223,6 +223,34 @@ public sealed class FeedbackScopeTests : IDisposable
         Assert.Equal(("Incentives", "IncentiveAgency"), (board.GetProperty("module").GetString(), board.GetProperty("type").GetString()));
     }
 
+    /// <summary>2026-12-16 (Dashboard Admin audit): "Hide agency and assessor names" also covers the Feedback and Ratings pages.</summary>
+    [Fact]
+    public async Task A_dashboard_admin_set_to_hide_names_sees_no_agency_or_assessor_on_feedback_and_ratings()
+    {
+        _host.Sql.Queries[DashboardAdmins.ScreensSql] = args => FakeSql.Arg(args, "UserId") == "SUPER1"
+            ? [new DashboardAdmins.ScreensRow("main:feedback,main:ratings,main:hide-names")]
+            : [];
+        var dash = await UsersMastersLogin.SignInAsync(_host, "SUPER1");
+        var body = await dash.GetFromJsonAsync<JsonElement>("/api/staff/feedback/responses");
+        var row = Assert.Single(body.GetProperty("rows").EnumerateArray());
+        Assert.Equal("ZEDMSME000001", row.GetProperty("zedId").GetString());
+        Assert.Equal("AssessmentAgency|Main||\nAssessor|Main||", row.GetProperty("subjects").GetString());
+        var options = await dash.GetFromJsonAsync<JsonElement>("/api/staff/feedback/responses/options");
+        Assert.Equal(0, options.GetProperty("entities").GetArrayLength());
+
+        var board = await dash.GetFromJsonAsync<JsonElement>("/api/staff/ratings/admin/leaderboard?type=AssessmentAgency");
+        Assert.True(board.GetProperty("hideNames").GetBoolean());
+        Assert.Equal([("#1", ""), ("#2", "")], board.GetProperty("rows").EnumerateArray().Select(r => (r.GetProperty("id").GetString(), r.GetProperty("name").GetString())));
+        Assert.Equal(HttpStatusCode.NotFound, (await dash.GetAsync("/api/staff/ratings/card?type=AssessmentAgency&system=Main&id=AGENCY1")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await dash.GetAsync("/api/staff/ratings/admin/comments?type=AssessmentAgency&system=Main&id=AGENCY1")).StatusCode);
+
+        // Without the tick the names are there.
+        _host.Sql.Queries[DashboardAdmins.ScreensSql] = _ => [new DashboardAdmins.ScreensRow("main:feedback,main:ratings")];
+        var named = await (await UsersMastersLogin.SignInAsync(_host, "SUPER1")).GetFromJsonAsync<JsonElement>("/api/staff/ratings/admin/leaderboard?type=AssessmentAgency");
+        Assert.False(named.GetProperty("hideNames").GetBoolean());
+        Assert.Equal("AGENCY1", named.GetProperty("rows")[0].GetProperty("id").GetString());
+    }
+
     [Fact]
     public async Task The_admin_has_every_tab_and_each_tab_reads_its_own_forms()
     {

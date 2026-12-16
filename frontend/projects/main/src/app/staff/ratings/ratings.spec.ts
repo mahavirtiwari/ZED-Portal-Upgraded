@@ -319,6 +319,21 @@ describe('Ratings', () => {
       expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('Recalculate'))).toBe(false);
     });
 
+    it('shows "Name hidden" and no card to a login set to hide agency and assessor names (2026-12-16)', async () => {
+      roleId = 10;   // a Dashboard Admin
+      const { fixture, el } = create(AdminRatingsPage);
+      fixture.detectChanges();
+      const hidden = board(['Certification']);
+      hidden.hideNames = true;
+      hidden.rows = hidden.rows.map((r, i) => ({ ...r, id: `#${i + 1}`, name: '' }));
+      http.expectOne((r) => r.url === `${RATINGS_ADMIN_API}/leaderboard`).flush(hidden);
+      await settle(fixture);
+      expect(el.querySelectorAll('[data-name-hidden]').length).toBe(2);
+      expect(el.querySelector('[data-row="#1"]')!.textContent).toContain('Name hidden');
+      expect(el.querySelector('[data-row="#1"]')!.textContent).not.toContain('#1');
+      expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('View card'))).toBe(false);
+    });
+
     it('opens another module tab with its own types (2026-12-11)', async () => {
       const { fixture, el } = await page();
       expect([...el.querySelectorAll('zed-feedback-module-tabs button')].map((b) => b.textContent!.trim())).toEqual(ALL);

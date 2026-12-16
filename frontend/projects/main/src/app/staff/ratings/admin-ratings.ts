@@ -187,7 +187,7 @@ export class AdminRatingsPage {
       t('staff.ratings.col.cases', 'Cases'), t('staff.ratings.col.status', 'Status'),
     ];
     const rows = b.rows.map((r) => [
-      r.rank || '', r.name, r.id, ratingSystemName(r.system), r.stateName ?? '', r.overall, r.feedback, r.feedbackCount, r.performance, r.supervisor,
+      r.rank || '', b.hideNames ? t('staff.ratings.admin.nameHidden', 'Name hidden') : r.name, b.hideNames ? '' : r.id, ratingSystemName(r.system), r.stateName ?? '', r.overall, r.feedback, r.feedbackCount, r.performance, r.supervisor,
       r.caseCount ?? '', r.frozen ? t('staff.ratings.card.final', 'Final') : t('staff.ratings.admin.provisional', 'Provisional'),
     ]);
     try {

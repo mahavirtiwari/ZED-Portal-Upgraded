@@ -150,7 +150,9 @@ public static class DashboardScreens
         "/api/staff/login-scope",
         // 2026-12-13: the header's bell asks on every page (a Dashboard Admin's is always empty); since the Dashboards panel a
         // Dashboard Admin with every screen is limited too, and the bell answered 403 on each page.
-        "/api/staff/attention"];
+        "/api/staff/attention",
+        // 2026-12-16 (Dashboard Admin audit): the menu's "My profile" (the login's own details) answered 403.
+        "/api/staff/profile/me"];
 
     public static string KeyOf(PortalSystem system) => system.ToString().ToLowerInvariant();
 

@@ -91,6 +91,9 @@ public sealed class DashboardAdminTests : IDisposable
         Assert.True(DashboardScreens.Allows(user, PortalSystem.Main, "/api/staff/dashboard"));
         Assert.False(DashboardScreens.Allows(user, PortalSystem.Surveillance, "/api/staff/reports"));
         Assert.True(DashboardScreens.Allows(user, PortalSystem.Surveillance, "/api/staff/auth/logout"));
+        // 2026-12-16: its own profile (the menu's My profile) on every portal.
+        Assert.True(DashboardScreens.Allows(user, PortalSystem.Surveillance, "/api/staff/profile/me"));
+        Assert.False(DashboardScreens.Allows(user, PortalSystem.Main, "/api/staff/profile/other"));
         Assert.True(DashboardScreens.HidesNames(user, PortalSystem.Surveillance));
         Assert.False(DashboardScreens.HidesNames(user, PortalSystem.Main));
         Assert.False(DashboardScreens.HasAny(user, PortalSystem.Surveillance));

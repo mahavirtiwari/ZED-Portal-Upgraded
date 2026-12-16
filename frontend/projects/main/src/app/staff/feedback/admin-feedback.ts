@@ -453,7 +453,8 @@ export class AdminFeedbackPage implements OnInit {
   protected subjectsOf(r: ResponseRow): { kind: string; name: string }[] {
     return (r.subjects ?? '').split('\n').filter((x) => x).map((line) => {
       const [kind, , id, name] = line.split('|');
-      return { kind: this.kindLabel(kind), name: name || id };
+      // 2026-12-16: blank for a login set to hide agency and assessor names.
+      return { kind: this.kindLabel(kind), name: name || id || t('staff.feedback.nameHidden', 'Name hidden') };
     });
   }
 

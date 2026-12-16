@@ -145,15 +145,20 @@ public sealed class FeedbackViewController(ISqlExecutor db, PortalHost host, ISe
         }
         sql.Append(ResponsesTail);
         var rows = await main.QuerySqlAsync<ResponseRow>(sql.ToString(), p, ct);
-        var shown = rows.Select(r => Shown(r, ms)).ToList();
+        var hide = DashboardScreens.HidesNames(CurrentUser, host.System);
+        var shown = rows.Select(r => Shown(r, ms, hide)).ToList();
         log.LogInformation("Feedback answers of {Module} read by {UserId}: {Count}", ms.Module, ActorId, shown.Count);
         return new ResponsesResponse(shown, rows.Count >= MaxRows, ms.Module, ms.Anonymous);
     }
 
     /// <summary>A row as the login may see it: anonymous (no unit, ZED ID or state) for agencies and their people; only its own people named.</summary>
-    public static ResponseRow Shown(ResponseRow r, FeedbackViewAccess.ModuleScope ms)
+    /// <param name="hideNames">2026-12-16 (Dashboard Admin audit): a Dashboard Admin set to hide agency and assessor names sees only
+    /// whom the answer is about (Agency, Assessor), not the name or user ID.</param>
+    public static ResponseRow Shown(ResponseRow r, FeedbackViewAccess.ModuleScope ms, bool hideNames = false)
     {
         var subjects = r.Subjects;
+        if (hideNames && subjects is not null)
+            subjects = string.Join('\n', subjects.Split('\n').Select(line => line.Split('|') is { Length: >= 2 } parts ? parts[0] + "|" + parts[1] + "||" : ""));
         if (ms.People is not null && subjects is not null)
             subjects = string.Join('\n', subjects.Split('\n').Where(line =>
             {
@@ -217,7 +222,8 @@ public sealed class FeedbackViewController(ISqlExecutor db, PortalHost host, ISe
             }
             states = await main.QuerySqlAsync<string>(statesSql + StatesTail, p, ct);
         }
-        var entities = (await main.QuerySqlAsync<EntityRow>(EntitiesSql,
+        // 2026-12-16 (Dashboard Admin audit): no agency / person list for a login set to hide their names.
+        var entities = DashboardScreens.HidesNames(CurrentUser, host.System) ? [] : (await main.QuerySqlAsync<EntityRow>(EntitiesSql,
                 new { Kinds = FeedbackViewAccess.SubjectKindsOf(ms.Module).ToArray(), System = ms.System }, ct))
             .Where(e => ms.AllowsPerson(e.SubjectSystem, e.UserId)).ToList();
         return new OptionsResponse(states, await main.QuerySqlAsync<string>(LevelsSql, new { Steps = keys }, ct), entities, forms, modules, ms.Module, ms.Anonymous);

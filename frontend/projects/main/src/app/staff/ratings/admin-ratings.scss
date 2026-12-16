@@ -16,6 +16,7 @@
 .ra-overall { font-weight: 800; color: var(--ok); }
 .ra-overall small, .ra-sub { font-size: 11.5px; font-weight: 500; color: var(--mute); }
 .ra-sub { display: block; white-space: normal; }
+.ra-hidden { color: var(--mute); font-style: italic; }
 .ra-link { padding: 0; font-weight: 700; color: var(--ok); text-transform: none; }
 .ra-none { padding: 18px; text-align: center; color: #6b7f80; }
 .ra-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }

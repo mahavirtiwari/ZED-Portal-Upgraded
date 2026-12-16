@@ -62,14 +62,14 @@
               @for (r of b.rows; track r.system + r.id) {
                 <tr [attr.data-row]="r.id">
                   <td class="num">{{ r.rank || '–' }}</td>
-                  <td><b>{{ r.name }}</b><span class="ra-sub">{{ rowName(r) }}</span></td>
+                  <td>@if (b.hideNames) { <span class="ra-hidden" data-name-hidden>{{ 'Name hidden' | t: 'staff.ratings.admin.nameHidden' }}</span> } @else { <b>{{ r.name }}</b><span class="ra-sub">{{ rowName(r) }}</span> }</td>
                   <td>{{ r.stateName || '–' }}</td>
                   <td class="num ra-overall">@if (r.overall !== null) { {{ score(r.overall) }} } @else { <small>{{ 'Not enough data' | t: 'staff.ratings.card.sourceNoData' }}</small> }
                     @if (r.caseCount !== null && r.caseCount !== undefined) { <span class="ra-sub">{{ '{count} cases' | t: 'staff.ratings.admin.cases' : { count: r.caseCount } }}</span> }</td>
                   <td class="num">{{ score(r.feedback) }}@if (r.feedbackCount) { <span class="ra-sub">{{ '{count} answers' | t: 'staff.ratings.card.answers' : { count: r.feedbackCount } }}</span> }</td>
                   <td class="num">{{ score(r.performance) }}</td>
                   <td class="num">{{ score(r.supervisor) }}</td>
-                  <td><button type="button" class="btn btn-link ra-link" (click)="open(r)">{{ 'View card' | t: 'staff.ratings.rate.viewCard' }}</button></td>
+                  <td>@if (b.hideNames) { – } @else { <button type="button" class="btn btn-link ra-link" (click)="open(r)">{{ 'View card' | t: 'staff.ratings.rate.viewCard' }}</button> }</td>
                 </tr>
               } @empty {
                 <tr><td colspan="8" class="ra-none">@if (isRange()) { {{ 'No rating in these months.' | t: 'staff.ratings.admin.emptyRange' }} }

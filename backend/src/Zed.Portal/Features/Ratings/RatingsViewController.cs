@@ -100,7 +100,7 @@ public static class RatingsViewScope
 [Route("api/staff/ratings/admin")]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 [StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin, UserRole.Agency, UserRole.DesktopAssessor)]
-public sealed class RatingsViewController(ISqlExecutor db, IServiceProvider services, ILogger<RatingsViewController> log) : StaffApiController
+public sealed class RatingsViewController(ISqlExecutor db, PortalHost host, IServiceProvider services, ILogger<RatingsViewController> log) : StaffApiController
 {
     private static DateTime ThisMonth => RatingMath.MonthOf(DateTime.Now);
 
@@ -111,8 +111,10 @@ public sealed class RatingsViewController(ISqlExecutor db, IServiceProvider serv
     /// <param name="Modules">2026-12-11: the login's tabs, in order.</param>
     /// <param name="Types">2026-12-11: the tab's types the login sees (agencies and their people: no operation admins).</param>
     /// <param name="From">2026-12-15: the first month of the range shown (= Month for one month).</param>
+    /// <param name="HideNames">2026-12-16 (Dashboard Admin audit): the login is set to hide agency and assessor names: rows carry no name
+    /// or user ID (the page says "Name hidden") and their cards and comments are not opened.</param>
     public sealed record LeaderboardResponse(string Type, string Month, bool Frozen, IReadOnlyList<string> States, IReadOnlyList<LeaderRow> Rows,
-        string? Module = null, IReadOnlyList<string>? Modules = null, IReadOnlyList<string>? Types = null, string? From = null);
+        string? Module = null, IReadOnlyList<string>? Modules = null, IReadOnlyList<string>? Types = null, string? From = null, bool HideNames = false);
 
     /// <summary>GET api/staff/ratings/admin/leaderboard?module=&amp;type=&amp;month=yyyy-MM&amp;state= — the tab's type's month, best first ("not enough data" last).</summary>
     [HttpGet("leaderboard")]
@@ -150,8 +152,10 @@ public sealed class RatingsViewController(ISqlExecutor db, IServiceProvider serv
             result.Add(new LeaderRow(r.Overall is null ? 0 : rank, r.EntityType, r.EntitySystem, r.EntityId.Trim(), r.EntityName ?? r.EntityId.Trim(), r.StateName,
                 r.Overall, r.FeedbackScore, r.FeedbackCount, r.PerformanceScore, r.SupervisorScore, r.Frozen, RatingStore.ParseMeasures(r.Measures), r.CaseCount));
         }
+        var hide = DashboardScreens.HidesNames(CurrentUser, host.System);
+        if (hide) result = result.Select((r, i) => r with { Id = "#" + (i + 1), Name = "" }).ToList();
         return new LeaderboardResponse(type, RatingMath.MonthKey(last), rows.Count > 0 && rows.All(r => r.Frozen), states, result,
-            ms.Module, scope.Modules.Select(x => x.Module).ToList(), types, RatingMath.MonthKey(first));
+            ms.Module, scope.Modules.Select(x => x.Module).ToList(), types, RatingMath.MonthKey(first), hide);
     }
 
     public sealed record FeedbackComment(int? Stars, string Comment, DateTime AnsweredOn);
@@ -165,6 +169,7 @@ public sealed class RatingsViewController(ISqlExecutor db, IServiceProvider serv
     public async Task<ActionResult<CommentsResponse>> Comments([FromQuery] string? type, [FromQuery] string? system, [FromQuery] string? id, CancellationToken ct)
     {
         if (!(await FeedbackViewAccess.ScopeAsync(HttpContext, CurrentUser, FeedbackViewAccess.KindRatings, ct)).Any) return FeedbackViewAccess.Refused();
+        if (DashboardScreens.HidesNames(CurrentUser, host.System)) return NotFound();
         if (!RatingCatalog.IsType(type) || !RatingCatalog.IsSystem(system) || string.IsNullOrWhiteSpace(id) || id.Length > 50) return NotFound();
         if (await RatingsViewScope.FindAsync(HttpContext, CurrentUser, type!, system!, id, ct) is null) return NotFound();
         var from = ThisMonth.AddMonths(-11);

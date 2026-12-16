@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13104,
+  "count": 13106,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -73407,6 +73407,18 @@
       ]
     },
     {
+      "key": "staff.feedback.nameHidden",
+      "standard": "Name hidden",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
       "key": "staff.feedback.preview.close",
       "standard": "Close",
       "kind": "button",
@@ -122285,6 +122297,19 @@
       ],
       "files": [
         "staff/ratings/admin-ratings.html"
+      ]
+    },
+    {
+      "key": "staff.ratings.admin.nameHidden",
+      "standard": "Name hidden",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.html",
+        "staff/ratings/admin-ratings.ts"
       ]
     },
     {

@@ -71,6 +71,8 @@ export interface LeaderboardResponse {
   type: string; month: string; frozen: boolean; states: string[]; rows: LeaderRow[]; module?: string | null; modules?: string[]; types?: string[];
   /** 2026-12-15: the first month of the range shown. */
   from?: string | null;
+  /** 2026-12-16: the login is set to hide agency and assessor names: rows carry no name (their "id" is a row number) and open no card. */
+  hideNames?: boolean;
 }
 
 export interface MeasureSetting { key: string; enabled: boolean; weight: number }
