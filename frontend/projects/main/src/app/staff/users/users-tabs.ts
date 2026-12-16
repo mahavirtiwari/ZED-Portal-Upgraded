@@ -24,11 +24,11 @@ import { PORTAL_SYSTEM } from '../../portal-system';
     /* 2026-12-15 (the user: "Put some dark color in the section"): a white bar, the open tab dark teal (the milestone page's tabs). */
     .ut { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 18px; padding: 6px; border-radius: 14px; background: #fff;
       box-shadow: 0 2px 10px rgba(23, 55, 59, .06); }
-    .ut-tab { padding: 9px 18px; border-radius: 10px; color: #17373b; font-size: 13.5px; font-weight: 600; text-decoration: none; }
-    .ut-tab:hover { background: #e3f0f1; color: #17373b; }
+    .ut-tab { padding: 9px 18px; border-radius: 10px; color: var(--zt-ink); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+    .ut-tab:hover { background: var(--zt-tint); color: var(--zt-ink); }
     .ut-tab.active { background: var(--zt-dark); color: #fff; font-weight: 700; }
     .ut { align-items: center; }
-    .ut-n { display: inline-block; min-width: 24px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e3f0f1; color: var(--zt-dark); font-size: 12px;
+    .ut-n { display: inline-block; min-width: 24px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--zt-tint); color: var(--zt-dark); font-size: 12px;
       font-weight: 800; text-align: center; }
     .ut-tab.active .ut-n { background: rgba(255, 255, 255, .2); color: #fff; }
     .ut-n.warn { background: #fdf1d8; color: #8a5a00; }

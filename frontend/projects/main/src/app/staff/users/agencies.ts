@@ -89,13 +89,13 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
     tr.is-off .initials { background: #eef1f2; color: #6f8487; }
     .ag-text, .spoc { min-width: 0; display: flex; flex-direction: column; font-size: 11.5px; font-weight: 500; line-height: 16px; color: #6f8487; }
     .ag-text > *, .spoc > * { white-space: normal; overflow-wrap: break-word; }
-    .ag-name, .spoc strong { font-size: 13.5px; font-weight: 700; line-height: 18px; color: #17373b; }
+    .ag-name, .spoc strong { font-size: 13.5px; font-weight: 700; line-height: 18px; color: var(--zt-ink); }
     .ag-id { font-weight: 600; }
     .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
     .chips span { padding: 4px 11px; border-radius: 11px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11px; font-weight: 700; letter-spacing: 0.4px; line-height: 14px; white-space: nowrap; }
     .chips .is-sector { background: #ecf0f0; color: #6f8487; }
     .chips .is-unset { background: #fdf2dc; color: #9a5f06; }
-    .count { font-size: 16px; font-weight: 800; color: #17373b; }
+    .count { font-size: 16px; font-weight: 800; color: var(--zt-ink); }
     .acts { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; justify-content: flex-end; }
     .acts .btn { white-space: nowrap; }
     .lv-cell { text-align: center; }

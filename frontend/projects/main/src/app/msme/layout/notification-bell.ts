@@ -67,7 +67,7 @@ export const NOTIFICATIONS_API = '/api/msme/notifications';
     .nb-list { list-style: none; margin: 0; padding: 0; }
     .nb-list li { padding: 10px 14px; border-bottom: 1px solid #f0f4f4; display: flex; flex-direction: column; gap: 2px; }
     .nb-list li:last-child { border-bottom: 0; }
-    .nb-new { background: #f1f8f7; border-left: 3px solid var(--zt-mid2, #2a8a8c); }
+    .nb-new { background: var(--zt-tint-2); border-left: 3px solid var(--zt-mid2, #2a8a8c); }
     .nb-text { font-size: 13.5px; line-height: 1.4; }
     .nb-meta { font-size: 12px; color: #6b7c7d; }
   `,

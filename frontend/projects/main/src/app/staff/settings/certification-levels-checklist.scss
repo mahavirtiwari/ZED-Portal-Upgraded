@@ -1,8 +1,8 @@
 /* The readiness checklist of a level the Admin added (2026-11-08). */
-.lv-ready { border: 1px solid #eef3f3; border-radius: 10px; padding: 8px 10px; background: #fbfdfd; }
+.lv-ready { border: 1px solid #eef3f3; border-radius: 10px; padding: 8px 10px; background: var(--zt-pale); }
 .lv-ready-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #5f6f70; text-transform: uppercase;
   letter-spacing: .04em; margin-bottom: 4px; }
-.lv-ready-count { color: #23474a; }
+.lv-ready-count { color: var(--zt-ink); }
 .lv-ready ul { list-style: none; margin: 0; padding: 0; }
 .lv-ready li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 0; border-top: 1px solid #eef3f3; font-size: 13px; }
 .lv-ready li:first-child { border-top: 0; }

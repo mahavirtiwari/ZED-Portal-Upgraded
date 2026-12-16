@@ -75,7 +75,7 @@ export function facePhotoProblem(file: File): string | null {
   `,
   styles: `
     .fp-card { padding: 16px; }
-    .fp-head { font-size: 15px; font-weight: 700; color: #23474a; margin: 0 0 10px; }
+    .fp-head { font-size: 15px; font-weight: 700; color: var(--zt-ink); margin: 0 0 10px; }
     .fp-body { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
     .fp-frame { flex: 0 0 150px; height: 190px; border: 1px solid #dfe9ea; border-radius: 10px; background: #f6f9f9; display: grid; place-items: center; overflow: hidden; }
     .fp-open { display: block; width: 100%; height: 100%; }

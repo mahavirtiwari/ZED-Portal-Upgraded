@@ -8,15 +8,15 @@
 .af-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 18px; margin: 0 0 20px; }
 .af-steps { flex: 1 1 520px; display: flex; align-items: center; min-width: 0; }
 .af-step { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; padding: 7px 10px; border: 0; border-radius: 10px; background: none; text-align: left; }
-.af-step:hover { background: #f1f9f9; }
+.af-step:hover { background: var(--zt-tint-2); }
 .af-step.current { background: var(--zt-tint); }
 .af-step.current.fix { background: #fdeeed; }
-.af-dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #17373b; color: #17373b; font-size: 12px; font-weight: 700; }
+.af-dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--zt-ink); color: var(--zt-ink); font-size: 12px; font-weight: 700; }
 .af-step.done .af-dot { background: #2f9e58; border-color: #2f9e58; }
 .af-step.fix .af-dot { background: #c8473c; border-color: #c8473c; color: #fff; }
 .af-dot svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 3; }
 .af-step-text { display: flex; flex-direction: column; min-width: 0; }
-.af-step-text strong { font-size: 13.5px; color: #17373b; }
+.af-step-text strong { font-size: 13.5px; color: var(--zt-ink); }
 .af-step-text small { font-size: 11.5px; font-weight: 500; color: #6f8487; }
 .af-step.done .af-step-text small { color: #2b7a46; }
 .af-step.fix .af-step-text strong, .af-step.fix .af-step-text small { color: #b03a30; }
@@ -31,7 +31,7 @@
 
 /* "On submit" / "On update": a numbered list. */
 .af-rail { padding: 0; margin: 0; overflow: hidden; }
-.af-rail h4 { margin: 0; padding: 16px 20px 14px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; }
+.af-rail h4 { margin: 0; padding: 16px 20px 14px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
 .af-rail ul { list-style: none; margin: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; font-size: 12.5px; font-weight: 500; color: #3d5559; }
 .af-rail li { display: flex; align-items: flex-start; gap: 12px; }
 .af-num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--zt-tint); color: var(--zt-dark); display: grid; place-items: center; font-size: 12px; font-weight: 700; }

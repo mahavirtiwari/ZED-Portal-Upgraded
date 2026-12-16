@@ -409,7 +409,7 @@ const EXPORT_LIMIT = 10_000;
     .rs-q .btn { flex: none; min-width: 110px; }
     .rs-hb { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     .rs-id { display: block; font-size: 11.5px; font-weight: 700; color: var(--zt-dark); }
-    .rs-name b { font-size: 13.5px; font-weight: 700; color: #17373b; }
+    .rs-name b { font-size: 13.5px; font-weight: 700; color: var(--zt-ink); }
     .rs-role { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
     .unit-cell { min-width: 200px; }
     .stack > div + div { margin-top: 6px; }

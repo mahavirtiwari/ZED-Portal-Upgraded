@@ -106,7 +106,7 @@ interface GridLine { row: MisGridRow; cells: string[]; start: string }
     .tg-table.months .tg-name { width: 19%; }
     .tg-table.months td, .tg-table.months th { padding: 6px 3px; }
     .tg-table.months .tg-in { padding: 3px 4px; font-size: 12px; }
-    .tg-year { font-weight: 700; color: #17373b; }
+    .tg-year { font-weight: 700; color: var(--zt-ink); }
   `,
 })
 export class MisTargetsGrid {

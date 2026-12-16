@@ -120,17 +120,17 @@ const API = '/api/staff/password-reset/';
     .prl-main { margin: 0; padding: 0; overflow: hidden; }
     .prl-steps ::ng-deep .st { border: 0; border-bottom: 1px solid #dde7e8; border-radius: 0; box-shadow: none; }
     .prl-form { padding: 20px 24px 24px; }
-    .prl-form .form-label { font-size: 12.5px; font-weight: 600; color: #17373b; }
+    .prl-form .form-label { font-size: 12.5px; font-weight: 600; color: var(--zt-ink); }
     .prl-id { display: flex; align-items: center; gap: 16px; }
     .prl-id input { flex: 0 1 360px; height: 40px; border-radius: 9px; font-size: 13px; }
-    .prl-change { min-height: 0; padding: 0; font-size: 13px; font-weight: 700; color: #17373b; text-decoration: none; }
+    .prl-change { min-height: 0; padding: 0; font-size: 13px; font-weight: 700; color: var(--zt-ink); text-decoration: none; }
     .prl-help { display: block; margin-top: 8px; font-size: 12px; font-weight: 500; color: #6f8487; }
     .prl-alert { margin: 16px 0 0; }
-    .prl-who { display: flex; align-items: flex-start; gap: 14px; margin-top: 18px; padding: 18px 20px; border: 1px solid #cfe3e5; border-radius: 12px; background: #f6fbfb; }
+    .prl-who { display: flex; align-items: flex-start; gap: 14px; margin-top: 18px; padding: 18px 20px; border: 1px solid #cfe3e5; border-radius: 12px; background: var(--zt-tint-2); }
     .prl-who.is-blocked { border-color: #f1d9a6; background: #fffaf0; }
     .prl-av { flex: none; width: 44px; height: 44px; margin-top: 4px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-size: 13px; font-weight: 800; }
-    .prl-who-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-weight: 500; color: #17373b; overflow-wrap: anywhere; }
-    .prl-who-text strong { font-size: 15px; font-weight: 700; color: #17373b; }
+    .prl-who-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-weight: 500; color: var(--zt-ink); overflow-wrap: anywhere; }
+    .prl-who-text strong { font-size: 15px; font-weight: 700; color: var(--zt-ink); }
     .prl-who-text small { font-size: 12.5px; color: #6f8487; }
     .prl-who-text b { font-weight: 600; }
     .prl-who-text .prl-to { white-space: normal; overflow-wrap: break-word; }
@@ -143,11 +143,11 @@ const API = '/api/staff/password-reset/';
     .prl-ic { width: 16px; height: 16px; }
     .prl-side { display: flex; flex-direction: column; gap: 20px; }
     .prl-side .zed-card { margin: 0; padding: 0; overflow: hidden; }
-    .prl-title { margin: 0; padding: 13px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; display: flex; align-items: center; gap: 12px; }
+    .prl-title { margin: 0; padding: 13px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: var(--zt-ink); display: flex; align-items: center; gap: 12px; }
     .prl-tile { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); }
     .prl-tile svg { width: 16px; height: 16px; }
     .prl-count { margin-left: auto; min-width: 26px; padding: 2px 9px; border-radius: 10px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11px; text-align: center; }
-    .prl-points { margin: 0; padding: 18px 24px 18px 42px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; font-weight: 500; color: #17373b; }
+    .prl-points { margin: 0; padding: 18px 24px 18px 42px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--zt-ink); }
     .prl-points li::marker { color: var(--zt-dark); }
     .prl-points li.is-amber::marker { color: #d98a12; }
     .prl-card-body { padding: 14px 24px 16px; }
@@ -155,7 +155,7 @@ const API = '/api/staff/password-reset/';
     .prl-tick { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #2f9e58; }
     .prl-tick svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .prl-sent-who { min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; overflow-wrap: anywhere; }
-    .prl-sent-who strong { font-weight: 600; color: #17373b; }
+    .prl-sent-who strong { font-weight: 600; color: var(--zt-ink); }
     .prl-sent-who small { font-size: 11.5px; color: #6f8487; }
     .prl-none { margin: 6px 0 0; font-size: 11.5px; font-weight: 500; color: #6f8487; }
     @media (max-width: 991.98px) { .prl-grid { grid-template-columns: minmax(0, 1fr); } }

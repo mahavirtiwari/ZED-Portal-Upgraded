@@ -16,7 +16,7 @@ export interface ChartItem {
  * with the dataviz palette checks (CVD and normal-vision separation pass); amber is below 3:1 on white, so every chart
  * shows its values as text (legend / labels).
  */
-export const CHART_COLORS = ['#00909a', '#eb6834', '#6250d6', '#eda100'];
+export const CHART_COLORS = ['var(--zt-mid2)', '#eb6834', '#6250d6', '#eda100'];
 
 /** Bronze, Silver and Gold keep their own colours (identity of the level), always with their name beside them. */
 // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the dashboard design's level colours.
@@ -57,14 +57,14 @@ const percent = (value: number, total: number) => (total ? `${((value / total) *
     .cc-plot { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; align-items: end; height: var(--h, 220px);
       border-bottom: 1px solid #cbd9da; padding-top: 22px; }
     .cc-col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; outline: none; cursor: default; }
-    .cc-col:focus-visible .cc-bar { outline: 2px solid #23474a; outline-offset: 2px; }
-    .cc-value { font-size: 12px; font-weight: 600; color: #23474a; margin-bottom: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cc-col:focus-visible .cc-bar { outline: 2px solid var(--zt-ink); outline-offset: 2px; }
+    .cc-value { font-size: 12px; font-weight: 600; color: var(--zt-ink); margin-bottom: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .cc-bar { width: min(100%, 56px); min-height: 2px; border-radius: 4px 4px 0 0; transition: opacity .15s; }
     .cc-bar.is-dim { opacity: .45; }
     .cc-axis { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
     .cc-label { font-size: 12px; color: #5f6f70; text-align: center; white-space: normal; overflow-wrap: break-word; }
     .cc-tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 3; white-space: nowrap;
-      background: #23474a; color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.18); pointer-events: none; }
+      background: var(--zt-ink); color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.18); pointer-events: none; }
     .cc-tip strong { display: block; font-weight: 700; }`,
 })
 export class ColumnChart {
@@ -131,7 +131,7 @@ export function wholePercent(value: number, total: number): string {
     </div>
   `,
   styles: `
-    .sb-head { font-size: 12.5px; font-weight: 700; color: #17373b; margin-bottom: 7px; }
+    .sb-head { font-size: 12.5px; font-weight: 700; color: var(--zt-ink); margin-bottom: 7px; }
     .sb-bar { display: flex; gap: 2px; height: 12px; }
     .sb-bar span { display: block; height: 100%; min-width: 2px; border-radius: 3px; }
     .sb-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 10px 0 0; padding: 0; font-size: 11px; font-weight: 500; color: #6f8487; }
@@ -195,14 +195,14 @@ export class StackedBar {
   styles: `
     .rk { height: 100%; border-radius: 14px; border: 1px solid #dde7e8; background: #fff; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); }
     .rk-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 24px; border-bottom: 1px solid #dde7e8; }
-    .rk-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+    .rk-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
     .rk-more { border: 0; background: none; padding: 0; color: var(--zt-dark); font-size: 13px; font-weight: 700; white-space: nowrap; }
     .rk-more:hover { text-decoration: underline; }
     .rk-list { list-style: none; margin: 0; padding: 4px 24px 16px; }
     .rk-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; padding: 10px 0 0; line-height: 16px; }
     .rk-rank { font-size: 12px; font-weight: 700; color: #6f8487; font-variant-numeric: tabular-nums; }
-    .rk-label { font-size: 13px; font-weight: 600; color: #17373b; white-space: normal; overflow-wrap: break-word; }
-    .rk-value { padding-left: 8px; font-size: 13px; font-weight: 700; color: #17373b; font-variant-numeric: tabular-nums; }
+    .rk-label { font-size: 13px; font-weight: 600; color: var(--zt-ink); white-space: normal; overflow-wrap: break-word; }
+    .rk-value { padding-left: 8px; font-size: 13px; font-weight: 700; color: var(--zt-ink); font-variant-numeric: tabular-nums; }
     .rk-track { grid-column: 2 / 4; display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: #e9efef; }
     .rk-bar { display: block; height: 100%; border-radius: 3px; background: var(--zt-mid); min-width: 2px; }
     .rk-empty { display: block !important; text-align: center; color: #6b7f80; padding: 18px; }`,
@@ -324,13 +324,13 @@ export function axisTicks(max: number): number[] {
     .gc-grid:first-child { border-color: #cbd9da; }
     .gc-plot { position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 10px; align-items: end; height: var(--h, 200px); }
     .gc-group { position: relative; height: 100%; display: flex; justify-content: center; align-items: flex-end; gap: 4px; outline: none; }
-    .gc-group:focus-visible { outline: 2px solid #23474a; outline-offset: 2px; border-radius: 4px; }
+    .gc-group:focus-visible { outline: 2px solid var(--zt-ink); outline-offset: 2px; border-radius: 4px; }
     .gc-bar { flex: 1 1 0; max-width: 18px; min-height: 2px; border-radius: 3px 3px 0 0; transition: opacity .15s; }
     .gc-bar.is-dim { opacity: .45; }
     .gc-axis { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
     .gc-label { font-size: 11px; font-weight: 500; color: #6f8487; text-align: center; white-space: normal; overflow-wrap: break-word; }
     .gc-tip { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 3; white-space: nowrap;
-      display: flex; flex-direction: column; gap: 2px; background: #23474a; color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 6px;
+      display: flex; flex-direction: column; gap: 2px; background: var(--zt-ink); color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 6px;
       box-shadow: 0 4px 12px rgba(0,0,0,.18); pointer-events: none; }`,
 })
 export class GroupedColumnChart {

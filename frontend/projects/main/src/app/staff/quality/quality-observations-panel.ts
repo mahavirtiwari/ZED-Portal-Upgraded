@@ -208,14 +208,14 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     :host { display: block; }
     .qo-panel { border: 1px solid #dde7e8; background: #fff; border-radius: 14px; margin: 12px 0; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); }
     .qo-chips { display: flex; gap: 8px; padding: 10px 18px 0; }
-    .qo-chips button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff; font-size: 13px; color: #17373b; }
+    .qo-chips button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff; font-size: 13px; color: var(--zt-ink); }
     .qo-chips span { min-width: 26px; border-radius: 10px; background: #ecf0f0; font-size: 11px; font-weight: 700; line-height: 20px; color: #6f8487; }
     .qo-chips .on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; font-weight: 700; }
-    .qo-chips .on span { background: #3f8a90; color: #fff; }
+    .qo-chips .on span { background: var(--zt-mid2); color: #fff; }
     .qo-rail { margin: 0 0 16px; }
     .qo-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #edf2f2; }
     .qo-head h4 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink, #173f44); }
-    .qo-ico { flex: none; width: 32px; height: 32px; border-radius: 8px; background: #eef6f5; display: grid; place-items: center; color: var(--zt-dark, #1f5c61); }
+    .qo-ico { flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--zt-tint); display: grid; place-items: center; color: var(--zt-dark, #1f5c61); }
     .qo-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
     .qo-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 18px 4px; }
     .qo-bar small { font-size: 13px; color: #5f6f70; }
@@ -242,14 +242,14 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-sev-card small { font-size: 12px; }
     .qo-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #c9d6d7; }
     .qo-sev-card.on { border: 2px solid #c58a1b; background: #fdf6e7; color: #8a5a00; padding: 8px 11px; }
-    .qo-sev-card.on[data-sev='Minor'] { border-color: var(--zt-mid2, #2a8a8c); background: #eef7f6; color: var(--zt-ink, #173f44); }
+    .qo-sev-card.on[data-sev='Minor'] { border-color: var(--zt-mid2, #2a8a8c); background: var(--zt-tint); color: var(--zt-ink, #173f44); }
     .qo-sev-card.on[data-sev='Critical'] { border-color: #c0392b; background: #fdeeee; color: #a32d2d; }
     .qo-sev-card.on .qo-dot { border-color: currentColor; box-shadow: inset 0 0 0 3px #fff; background: currentColor; }
     .qo-sev-note { color: #5f6f70; margin-top: 5px; font-size: 12px; }
     .qo-warn { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #fdf3e1; color: #8a5a00; font-size: 13px; }
     .qo-dlg-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 28px; border-top: 1px solid #edf2f2; }
     .qo-dlg-foot .btn { min-height: 40px; border-radius: 9px; padding: 0 22px; font-weight: 700; }
-    .qo-dlg-foot .btn-default { min-width: 110px; background: #e7eeee; border-color: #e7eeee; color: #17373b; }
+    .qo-dlg-foot .btn-default { min-width: 110px; background: #e7eeee; border-color: #e7eeee; color: var(--zt-ink); }
     .qo-drawer-list .qo-bar { padding: 0 0 4px; }
     .qo-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--zt-tint-2); font-size: 12.5px; color: #24393b; }
     .qo-sel span { flex: 1 1 200px; }
@@ -273,7 +273,7 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-drawer-form textarea { min-height: 90px; resize: vertical; }
     .qo-drawer-foot { display: contents; }
     .qo-drawer-foot .btn { min-height: 40px; border-radius: 9px; padding: 0 22px; font-weight: 700; }
-    .qo-drawer-foot .btn-default { min-width: 100px; background: #e7eeee; border-color: #e7eeee; color: #17373b; }
+    .qo-drawer-foot .btn-default { min-width: 100px; background: #e7eeee; border-color: #e7eeee; color: var(--zt-ink); }
     @media (max-width: 575.98px) { .qo-sevs { grid-template-columns: minmax(0, 1fr); } .qo-dlg-head, .qo-dlg-body, .qo-dlg-foot { padding-left: 16px; padding-right: 16px; } }
   `,
 })

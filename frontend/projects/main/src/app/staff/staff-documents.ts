@@ -109,12 +109,12 @@ const VIDEO_URL = /youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|\.(mp4|web
     .sd-kind.is-video { background: #fdf2dc; color: #9a5f06; }
     .sd-kind.is-link { background: #ecf0f0; color: #6f8487; }
     .sd-main { flex: 1 1 260px; min-width: 0; }
-    .sd-main strong { display: block; color: #17373b; font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
+    .sd-main strong { display: block; color: var(--zt-ink); font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
     .sd-main p { margin-top: 2px; font-size: 12.5px; font-weight: 500; color: #3d5559; }
     .sd-meta { font-size: 12px; font-weight: 500; color: #6f8487; white-space: nowrap; }
-    .sd-btn { width: 130px; min-height: 36px; gap: 6px; background: #e7eeee; border: 1px solid #e7eeee; color: #17373b; font-size: 13px; font-weight: 700; border-radius: 9px; }
+    .sd-btn { width: 130px; min-height: 36px; gap: 6px; background: #e7eeee; border: 1px solid #e7eeee; color: var(--zt-ink); font-size: 13px; font-weight: 700; border-radius: 9px; }
     .sd-btn svg { width: 16px; height: 16px; }
-    .sd-btn:hover { background: #d9e3e3; border-color: #d9e3e3; color: #10292c; }
+    .sd-btn:hover { background: #d9e3e3; border-color: #d9e3e3; color: var(--zt-ink); }
     .sd-list .no-data { margin: 0; border: 0; }
     @media (max-width: 575.98px) {
       .sd-item { padding: 12px 16px; }

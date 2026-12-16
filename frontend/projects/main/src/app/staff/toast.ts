@@ -85,7 +85,7 @@ export class ToastService {
     /* 2026-12-07 (the user: "Black color is not looking good"): a light card with the tone's colour on its left edge and icon
        (green success, red error) instead of the dark panel. */
     .tt { display: flex; align-items: flex-start; gap: 12px; min-height: 60px; padding: 14px 14px 14px 16px; border-radius: 12px;
-      background: #f2faf5; color: #17373b; border: 1px solid #bfe3cc;
+      background: #f2faf5; color: var(--zt-ink); border: 1px solid #bfe3cc;
       box-shadow: 0 10px 28px rgba(16, 40, 42, 0.18); pointer-events: auto; animation: tt-in 0.18s ease-out; }
     .tt-error { background: #fdf3f2; border-color: #f2c9c4; }
     .tt-icon { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2f9e58; }
@@ -97,7 +97,7 @@ export class ToastService {
     .tt-text small { font-size: 12.5px; font-weight: 500; color: #3d5558; }
     .tt-error .tt-text small { color: #5b3b37; }
     .tt-x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: #6f8487; font-size: 20px; line-height: 1; display: grid; place-items: center; }
-    .tt-x:hover, .tt-x:focus-visible { background: rgba(0, 0, 0, 0.06); color: #17373b; }
+    .tt-x:hover, .tt-x:focus-visible { background: rgba(0, 0, 0, 0.06); color: var(--zt-ink); }
     @keyframes tt-in { from { opacity: 0; transform: scale(.96); } }
     @media (prefers-reduced-motion: reduce) { .tt { animation: none; } }
   `,

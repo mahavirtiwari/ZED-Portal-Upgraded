@@ -96,7 +96,7 @@ export interface MisTargetsView { indicatorId: number; fyStart: number; targetSc
     .mt-table { margin-bottom: 16px; }
     .mt-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 10px; }
     .mt-values.one { grid-template-columns: minmax(0, 220px); }
-    .mt-hint { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; color: #17373b; }
+    .mt-hint { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; color: var(--zt-ink); }
   `,
 })
 export class MisTargetsDrawer {

@@ -2,7 +2,7 @@
 // 2026-11-18 (design, zed-msme-01): 56px head; dates in a 118px column, dots on a line at 150px, titles 14.5px/600; 76px a row.
 .tl-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 2px 8px rgba(16, 61, 64, .05); }
 .tl-head { display: flex; align-items: center; gap: 12px; padding: 13px 28px 12px 20px; border-bottom: 1px solid #dde7e8; }
-.tl-head h3 { flex: 1; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+.tl-head h3 { flex: 1; margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
 .tl-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
 .tl-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round; }
 .tl-order { font-size: 13px; font-weight: 700; color: var(--zt-dark); }
@@ -15,7 +15,7 @@
 .tl-you .tl-dot { background: var(--zt-mid); }
 .tl-nc .tl-dot { background: #d98a12; }
 .tl-body { min-width: 0; }
-.tl-title { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; line-height: 20px; color: #17373b; overflow-wrap: anywhere; }
+.tl-title { margin: 0 0 6px; font-size: 14.5px; font-weight: 600; line-height: 20px; color: var(--zt-ink); overflow-wrap: anywhere; }
 .tl-who { display: inline-block; padding: 0 12px; border-radius: 11px; font-size: 11px; font-weight: 700; line-height: 22px; letter-spacing: .04em;
   color: #2f9e58; background: #e5f5ea; }
 .tl-you .tl-who { color: var(--zt-dark); background: var(--zt-tint); }
@@ -29,7 +29,7 @@
 .nc-final { margin-left: auto; font-size: 11.5px; font-weight: 500; color: #6f8487; }
 .nc-row { display: flex; align-items: center; gap: 16px; min-height: 46px; padding: 8px 16px; margin-top: 10px; background: #fff;
   border: 1px solid #dde7e8; border-radius: 9px; font-size: 12.5px; }
-.nc-row b { flex: none; font-size: 13.5px; color: #17373b; }
+.nc-row b { flex: none; font-size: 13.5px; color: var(--zt-ink); }
 .nc-trail { flex: 1; min-width: 0; font-weight: 500; color: #3d5559; }
 .nc-trail em { font-style: normal; color: #b4650c; font-weight: 600; }
 .nc-ok { flex: none; width: 18px; height: 18px; }

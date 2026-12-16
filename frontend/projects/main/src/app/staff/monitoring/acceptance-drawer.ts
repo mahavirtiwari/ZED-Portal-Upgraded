@@ -120,7 +120,7 @@ export interface AcceptanceList { enabled: boolean; autoReallot: boolean; rows: 
     .aw-table td { vertical-align: middle; overflow-wrap: anywhere; }
     .aw-table tr.is-over td { background: #fff8f7; }
     .aw-sub { display: block; color: #6f8487; font-size: 11.5px; }
-    .aw-ask { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #17373b; }
+    .aw-ask { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--zt-ink); }
     .aw-table .btn-sm { margin-left: 4px; margin-top: 2px; }
   `,
 })

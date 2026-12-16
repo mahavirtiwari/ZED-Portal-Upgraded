@@ -277,7 +277,7 @@ export function sectionId(title: string, taken: readonly string[]): string {
   `,
   styles: `
     .sync-note { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: flex-start; color: #5f6f70; font-size: 13px; margin: 0 0 12px; }
-    .standard-note { font-weight: 600; color: #23474a; }
+    .standard-note { font-weight: 600; color: var(--zt-ink); }
     .info-dot {
       flex: 0 0 18px; height: 18px; border-radius: 9px; background: var(--zt-mid); color: #fff; font-size: 12px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; font-style: italic; font-family: Georgia, serif;
@@ -290,17 +290,17 @@ export function sectionId(title: string, taken: readonly string[]): string {
     .row-actions .btn { text-transform: none; }
     .order-no {
       display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px;
-      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 13px;
+      background: var(--zt-tint-2); color: var(--zt-ink); font-weight: 700; font-size: 13px;
     }
     .section-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .section-title strong { color: #232527; font-size: 14.5px; }
     .is-off .section-title strong { color: #6f8487; }
     .section-hint { display: block; font-size: 12.5px; margin-top: 2px; color: #3b4b4c; }
-    .photos-pill { display: inline-block; font-size: 12.5px; color: #23474a; background: var(--zt-tint-2); border-radius: 12px; padding: 2px 10px; white-space: nowrap; }
+    .photos-pill { display: inline-block; font-size: 12.5px; color: var(--zt-ink); background: var(--zt-tint-2); border-radius: 12px; padding: 2px 10px; white-space: nowrap; }
     .num { font-weight: 700; }
     .st-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
     .st-tile { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
-    .st-tile b { font-size: 20px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .st-tile b { font-size: 20px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .st-tile small { font-size: 12.5px; color: #5f6f70; }
     .st-tile b.st-word { font-size: 16px; line-height: 1.5; }
     /* Phone: one card per section, no sideways scroll. */

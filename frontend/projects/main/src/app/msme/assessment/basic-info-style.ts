@@ -15,13 +15,13 @@ import { Component, ViewEncapsulation } from '@angular/core';
     /* 2026-12-14 (the user approved option A): segmented tabs on a light strip, every tab at full strength, the chosen one dark
        teal. The legacy ".zed-tabs" strip (teal bar, tabs faded to 40%) is outweighed by an id. */
     .nav.nav-tabs.bi-seg:not(#zed-y) { display: flex; flex-wrap: wrap; gap: 6px; width: fit-content; max-width: 100%; margin: 0 0 16px; padding: 6px;
-      background: #eef5f5; border: 1px solid #d6e6e7; border-radius: 14px; }
+      background: var(--zt-tint-2); border: 1px solid #d6e6e7; border-radius: 14px; }
     .bi-seg .nav-item { margin: 0; }
     .bi-seg .nav-link:not(#zed-y) { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 10px 18px; border: 0; border-radius: 10px;
       background: transparent; color: var(--zt-dark); font-size: 14px; font-weight: 700; opacity: 1; box-shadow: none; text-transform: none; }
     .bi-seg .nav-link:not(#zed-y):hover { background: #fff; color: var(--zt-dark); }
     .bi-seg .nav-link.active:not(#zed-y) { background: var(--zt-dark); color: #fff; box-shadow: 0 2px 6px rgba(31, 92, 97, .25); }
-    .bi-seg .nav-link:not(#zed-y):focus-visible { outline: 2px solid #2a8a8c; outline-offset: 2px; }
+    .bi-seg .nav-link:not(#zed-y):focus-visible { outline: 2px solid var(--zt-mid2); outline-offset: 2px; }
     .bi-seg .nav-link .bi-svg { width: 17px; height: 17px; }
     .bi-seg .nav-link:not(#zed-y)::after, .bi-seg .nav-link:not(#zed-y)::before { content: none; display: none; }
     .bi-svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -33,13 +33,13 @@ import { Component, ViewEncapsulation } from '@angular/core';
     .bi-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .bi-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .bi-card { border: 1px solid #dbe6e7; border-radius: 14px; background: #fff; overflow: hidden; min-width: 0; }
-    .bi-head { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; background: #f2f8f8; border-bottom: 1px solid #e2eced;
-      font-size: 14px; font-weight: 600; line-height: 20px; color: #1f4f53; overflow-wrap: anywhere; }
+    .bi-head { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; background: var(--zt-tint-2); border-bottom: 1px solid #e2eced;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .bi-ic { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 6px; border-radius: 8px; color: #fff; }
-    .bi-teal { background: #1f7a72; } .bi-blue { background: #2f6fb0; } .bi-amber { background: #c08a2b; }
+    .bi-teal { background: var(--zt-dark); } .bi-blue { background: #2f6fb0; } .bi-amber { background: #c08a2b; }
     .bi-purple { background: #7a56b8; } .bi-green { background: #2f8a4f; }
     .bi-body { padding: 12px 14px; }
-    .bi-val { font-size: 15px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+    .bi-val { font-size: 15px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
     .bi-dash { color: #6f8487; font-weight: 700; }
     .bi-empty { border: 1px dashed #cfdcdd; border-radius: 10px; padding: 22px; text-align: center; color: #6f8487; font-weight: 700; }
     .bi-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 12px; font-size: 12.5px; font-weight: 700;
@@ -76,7 +76,7 @@ export class BasicInfoStyle {}
   encapsulation: ViewEncapsulation.None,
   styles: `
     .bi-modal { border: 0; border-radius: 16px; overflow: hidden; }
-    .bi-mh { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: linear-gradient(90deg, var(--zt-dark), #2a7b7f); color: #fff; }
+    .bi-mh { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: linear-gradient(90deg, var(--zt-dark), var(--zt-mid2)); color: #fff; }
     .bi-mh-amber { background: linear-gradient(90deg, #8a6216, #c08a2b); }
     .bi-mh-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 7px; border-radius: 9px; background: rgba(255, 255, 255, .16); }
     .bi-mh-title { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
@@ -93,7 +93,7 @@ export class BasicInfoStyle {}
     .bi-viewer { position: relative; display: grid; place-items: center; min-height: 320px; padding: 16px 64px; background: #101c1d; }
     .bi-viewer > img { max-width: 100%; max-height: 62vh; border-radius: 6px; }
     .bi-nav { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px;
-      padding: 10px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #17373b; }
+      padding: 10px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--zt-ink); }
     .bi-prev { left: 12px; } .bi-next { right: 12px; }
     .bi-count { position: absolute; top: 10px; right: 14px; padding: 2px 10px; border-radius: 99px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; }
     .bi-mf { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 10px 16px; border-top: 1px solid #e6eeee; font-size: 13px; color: #3d5559; }
@@ -116,8 +116,8 @@ export class BasicInfoPopupStyle {}
     .bi-esg-head { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--zt-dark); }
     .bi-q { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; border: 1px solid #e2eaeb;
       border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 13.5px; }
-    .bi-qn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #eef5f5; color: var(--zt-dark); font-weight: 700; font-size: 12.5px; }
-    .bi-dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #1f7a72; }
+    .bi-qn { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--zt-tint-2); color: var(--zt-dark); font-weight: 700; font-size: 12.5px; }
+    .bi-dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--zt-dark); }
     .bi-qt { padding-top: 5px; overflow-wrap: anywhere; }
     .bi-fu { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; padding: 7px 10px;
       border-left: 3px solid #9cc9c3; border-radius: 0 8px 8px 0; background: #f5f9f9; color: #3d5559; }
@@ -125,7 +125,7 @@ export class BasicInfoPopupStyle {}
     .bi-docs { display: flex; flex-direction: column; gap: 8px; }
     .bi-doc { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #e2eaeb; border-radius: 10px; background: #fff; }
     .bi-doc-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 8px; border-radius: 9px; background: #fdecea; color: #b8392f; }
-    .bi-doc-ok .bi-doc-ic { background: #e3f3f1; color: #1f7a72; }
+    .bi-doc-ok .bi-doc-ic { background: var(--zt-tint); color: var(--zt-dark); }
     .bi-doc-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .bi-doc-text b { font-weight: 600; } .bi-doc-text small { display: block; font-size: 12px; color: #6b8184; }
     @media (max-width: 575.98px) { .bi-q { grid-template-columns: minmax(0, 1fr) auto; } .bi-qn { display: none; } }

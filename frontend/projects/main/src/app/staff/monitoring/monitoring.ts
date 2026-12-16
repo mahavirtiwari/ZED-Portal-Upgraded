@@ -29,6 +29,7 @@ import { SamePanCount } from '../msme-profile/same-pan';
 import { NewTab } from '../new-tab';
 import { SideDrawer } from '../side-drawer';
 import { LoginScopeService } from '../login-scope';
+import { loadStylesheet } from '../lazy-stylesheet';
 
 type Action = { kind: 'extend'; unit: Row; days: number } | { kind: 'stepBack'; unit: Row } | { kind: 'sendBack'; unit: Row };
 
@@ -129,6 +130,8 @@ const DELAY_TINT: Record<string, FilterChip['tint']> = { 'on-time': 'green', lt1
   `,
 })
 export class MonitoringPage {
+  /** 2026-12-16: styles/_monitoring.scss, its own stylesheet (monitoring.css). */
+  private readonly styles = loadStylesheet('monitoring');
   private readonly api = inject(MonitoringApi);
   private readonly router = inject(Router);
   private readonly newTab = inject(NewTab);

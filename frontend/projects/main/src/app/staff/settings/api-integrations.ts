@@ -330,7 +330,7 @@ type Section = 'partners' | 'apis' | 'services';
     .page-head { align-items: center; }
     .ai-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .stat-value small { font-size: 15px; color: #6f8487; font-weight: 600; }
     .stat-value.stat-text { font-size: 16px; padding: 4px 0 3px; }
     .stat-label { font-size: 13px; color: #5f6f70; overflow-wrap: break-word; }
@@ -341,17 +341,17 @@ type Section = 'partners' | 'apis' | 'services';
     .ai-tab:hover { background: var(--zt-soft-2, #c5e5e8); border-color: var(--zt-mid); }
     .ai-tab.active { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
     .tab-count { font-size: 12px; background: rgba(255,255,255,.25); border-radius: 10px; padding: 0 8px; }
-    .ai-tab:not(.active) .tab-count { background: var(--zt-tint-2); color: #23474a; }
+    .ai-tab:not(.active) .tab-count { background: var(--zt-tint-2); color: var(--zt-ink); }
 
     .zed-card { margin-bottom: 16px; }
-    .ai-h { font-weight: 700; color: #23474a; display: flex; align-items: center; gap: 8px; }
+    .ai-h { font-weight: 700; color: var(--zt-ink); display: flex; align-items: center; gap: 8px; }
     .ai-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .ai-search { flex: 0 1 340px; }
     .ai-table td { vertical-align: middle; }
     .ai-table tbody tr:hover { background: var(--zt-pale, #f7fbfb); }
     .partner { display: flex; gap: 12px; align-items: flex-start; min-width: 220px; }
     .avatar { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 19px; display: inline-grid; place-items: center; font-weight: 800; font-size: 13px;
-      color: #fff; background: linear-gradient(135deg, var(--zt-mid), #23474a); letter-spacing: .03em; }
+      color: #fff; background: linear-gradient(135deg, var(--zt-mid), var(--zt-ink)); letter-spacing: .03em; }
     .partner-text { min-width: 0; }
     .partner-text strong { color: #232527; }
     .partner-meta { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
@@ -373,11 +373,11 @@ type Section = 'partners' | 'apis' | 'services';
     .ai-group { display: flex; flex-direction: column; border: 1px solid #dfe9ea; border-radius: 12px; padding: 14px; background: #fff; }
     .ai-group.ai-off { border-style: dashed; }
     .ai-group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-    .ai-group-head strong { color: #23474a; font-size: 15px; }
+    .ai-group-head strong { color: var(--zt-ink); font-size: 15px; }
     .group-desc { font-size: 13.5px; color: #3b4b4c; }
     .used-by { font-size: 12.5px; color: #3b4b4c; margin-bottom: 8px; }
     .endpoints { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; }
-    .ep { font-size: 11.5px; background: #f4f8f8; color: #23474a; border: 1px solid #e3ecec; border-radius: 6px; padding: 1px 6px; }
+    .ep { font-size: 11.5px; background: #f4f8f8; color: var(--zt-ink); border: 1px solid #e3ecec; border-radius: 6px; padding: 1px 6px; }
 
     .ai-services { display: flex; flex-direction: column; gap: 8px; }
     .service { display: flex; align-items: center; gap: 12px; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 14px; }
@@ -389,7 +389,7 @@ type Section = 'partners' | 'apis' | 'services';
 
     .ai-kinds { display: flex; flex-direction: column; gap: 8px; }
     .choice-card, .toggle-card { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; margin: 0; cursor: pointer; font-weight: 400; }
-    .choice-card.active { border-color: var(--zt-mid); background: #f4fafa; }
+    .choice-card.active { border-color: var(--zt-mid); background: var(--zt-tint-2); }
     /* The skin makes pop-up labels bold; on these cards only the option's name is. */
     .modal .modal-popup label.choice-card, .modal .modal-popup label.toggle-card { font-weight: 400; color: #232527; }
     .choice-card .form-check-input, .toggle-card .form-check-input { flex: none; margin: 3px 0 0; float: none; border: 2px solid #5f7f82; }

@@ -19,7 +19,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
     .mp-body .mp-panel { display: block; grid-row: auto; border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; background: #fff; }
     .mp-panel .cpk-st-h { background: #e8f5ec; color: #1f6a3b; border-bottom: 2px solid #2f8a4f; }
     .mp-panel .cpk-st-h small { margin-left: auto; font-weight: 400; font-size: 12px; color: #4d6467; }
-    .mp-plan .cpk-st-h { background: #e9f2f8; color: #1d4f6e; border-bottom-color: #2f7aa8; }
+    .mp-plan .cpk-st-h { background: var(--zt-tint); color: var(--zt-dark); border-bottom-color: var(--zt-mid); }
     .mp-tech .cpk-st-h { background: #fbf4e6; color: #6b4a10; border-bottom-color: #c08a2b; }
     .mp-review .cpk-st-h { background: #f3eefa; color: #4b2f7a; border-bottom-color: #7a56b8; }
     .mp-panel .cpk-kvr { grid-template-columns: 170px minmax(0, 1fr); }

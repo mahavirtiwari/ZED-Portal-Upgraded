@@ -70,9 +70,9 @@ export interface ListCount {
       min-height: 80px; text-align: left; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; padding: 14px 18px;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); color: inherit; }
     .lc-btn { font: inherit; cursor: pointer; }
-    .lc-btn:hover { border-color: var(--zt-soft, #c5dfe0); background: #fbfdfd; }
+    .lc-btn:hover { border-color: var(--zt-soft, #c5dfe0); background: var(--zt-pale); }
     .lc-btn:focus-visible { outline: 2px solid var(--zt-mid2, #2a8a8c); outline-offset: 2px; }
-    .lc-btn.on { border: 2px solid var(--zt-dark, #24666b); padding: 13px 17px; background: #f1f9f9; }
+    .lc-btn.on { border: 2px solid var(--zt-dark, #24666b); padding: 13px 17px; background: var(--zt-tint-2); }
     .lc-item b { display: block; font-size: 24px; font-weight: 800; color: var(--zt-dark, #24666b); line-height: 1.15; }
     .lc-item b.is-warn { color: #9a5f06; }
     .lc-item b.is-bad { color: #c8473c; }
@@ -108,7 +108,7 @@ export interface ListCount {
     .lc-btn.on .lc-cn { background: #fff; color: var(--lc-fg); }
     .lc-chev { flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
     .lc-compact [data-fill='blue'] { --lc-bg: #d6e7fb; --lc-fg: #1f5fa6; }
-    .lc-compact [data-fill='teal'] { --lc-bg: #d3f0e4; --lc-fg: #137a5a; }
+    .lc-compact [data-fill='teal'] { --lc-bg: #d3f0e4; --lc-fg: var(--zt-dark); }
     .lc-compact [data-fill='purple'] { --lc-bg: #e3e0fb; --lc-fg: #4b3ca8; }
     .lc-compact [data-fill='amber'] { --lc-bg: #fbe6c2; --lc-fg: #9a5b00; }
     .lc-compact [data-fill='red'] { --lc-bg: #f9dcdc; --lc-fg: #a83232; }

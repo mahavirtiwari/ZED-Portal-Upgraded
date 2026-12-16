@@ -15,7 +15,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
     .al-list > tbody > tr > td + td { border-left: 1px solid #e3ecec; }
     .al-list > tbody > tr > td { vertical-align: top; font-size: 13.5px; }
     .al-list .al-svg { flex: none; width: 13px; height: 13px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .al-list .al-id { display: inline-block; margin-top: 5px; padding: 1px 8px; border-radius: 6px; background: #e3f3f1; color: #1f6b66; font-size: 11.5px; font-weight: 700; }
+    .al-list .al-id { display: inline-block; margin-top: 5px; padding: 1px 8px; border-radius: 6px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11.5px; font-weight: 700; }
     .al-list .al-addr { display: flex; gap: 5px; max-width: 260px; margin-top: 6px; color: #5f6f70; font-size: 12px; line-height: 1.4; white-space: normal; overflow-wrap: break-word; }
     .al-list .al-addr .al-svg { color: #7d9294; margin-top: 2px; }
     .al-list .al-spoc .al-line { display: flex; gap: 6px; font-size: 12.5px; color: #4d6467; }

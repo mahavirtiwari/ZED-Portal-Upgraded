@@ -101,7 +101,7 @@ interface DecisionForm {
   templateUrl: './fa-verification.html',
   styles: `
     .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .section-head h4 { font-size: 16px; font-weight: 700; color: #23474a; margin: 0; }
+    .section-head h4 { font-size: 16px; font-weight: 700; color: var(--zt-ink); margin: 0; }
     .table-responsive { margin-bottom: 0; }
     .details { margin-bottom: 0; }
     .details td { font-size: 14px; }

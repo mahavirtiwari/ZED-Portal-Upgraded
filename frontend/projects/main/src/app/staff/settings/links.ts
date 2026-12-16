@@ -109,9 +109,9 @@ function addressProblem(value: string): string {
     .link-card.is-dirty { border-color: #e9c46a; box-shadow: 0 0 0 1px #e9c46a; }
     .link-head { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px 8px; }
     .link-icon { flex: 0 0 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-      background: var(--zt-tint-2); color: #2e858c; transition: background .15s, color .15s; }
+      background: var(--zt-tint-2); color: var(--zt-mid2); transition: background .15s, color .15s; }
     .link-title { flex: 1 1 auto; min-width: 0; }
-    .link-title h5 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: #23474a; overflow-wrap: break-word; }
+    .link-title h5 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--zt-ink); overflow-wrap: break-word; }
     .link-badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .addr-chip { display: inline-block; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); white-space: nowrap; }
     .addr-chip.own { background: #f1f0fb; color: #3f3a7a; }
@@ -233,7 +233,7 @@ export class LinkCard {
   styles: `
     .links-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .stat-value small { font-size: 15px; color: #6f8487; font-weight: 600; }
     .stat-value.is-on { color: #1e7a3c; }
     .stat-value.is-own { color: #3f3a7a; }

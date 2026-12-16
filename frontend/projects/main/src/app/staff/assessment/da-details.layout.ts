@@ -156,7 +156,7 @@ export function idName(m: Row, id: string, name: string): string {
  * The layout of the redesigned review pages: the tabs as one white bar of pills, the main column and the right rail (the
  * quality observations, the submission checklists) from 1200 px, the cards, the fact grid and the NC lines.
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files', the new staff-14 series): the tab bar is a white card (radius
- * 14, 52px) whose tabs are 36px pills (13.5/500 #17373b; the active one #24666b, white 700) with grey count pills, beating the
+ * 14, 52px) whose tabs are 36px pills (13.5/500 var(--zt-ink); the active one var(--zt-dark), white 700) with grey count pills, beating the
  * old teal .zed-tabs band; the tab content is no longer an outer white card; main and rail 16px apart, the rail 328px and as
  * tall as its content (no scrollbar of its own); the facts four to a row.
  */
@@ -164,12 +164,12 @@ export const UNIT_VIEW_STYLES = `
   .zed-tabs .uv-tabs.nav.nav-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; background: #fff; border: 1px solid #dde7e8;
     border-radius: 14px; padding: 7px; margin: 0 0 16px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); }
   .zed-tabs .uv-tabs.nav.nav-tabs > li > .nav-link { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; opacity: 1; border: 0 !important;
-    border-radius: 9px !important; padding: 0 14px; margin: 0; color: #17373b; font-size: 13.5px !important; font-weight: 500; background: none; white-space: nowrap; }
-  .zed-tabs .uv-tabs.nav.nav-tabs > li > .nav-link:hover { background: #f2f8f7; color: #17373b; }
+    border-radius: 9px !important; padding: 0 14px; margin: 0; color: var(--zt-ink); font-size: 13.5px !important; font-weight: 500; background: none; white-space: nowrap; }
+  .zed-tabs .uv-tabs.nav.nav-tabs > li > .nav-link:hover { background: var(--zt-tint-2); color: var(--zt-ink); }
   .zed-tabs .uv-tabs.nav.nav-tabs > li > .nav-link.active { background: var(--zt-dark) !important; color: #fff !important; font-weight: 700; }
   .zed-tabs .uv-tabs .nav-link::after { display: none !important; }
   .uv-tab-n { display: inline-block; padding: 2px 9px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700; line-height: 18px; }
-  .nav-link.active .uv-tab-n { background: #3f8a90; color: #fff; }
+  .nav-link.active .uv-tab-n { background: var(--zt-mid2); color: #fff; }
   .uv-tabs .uv-meta { margin-left: auto; padding: 0 8px; font-size: 12.5px; font-weight: 500; color: #6f8487; }
   /* 2026-11-22 (the product owner): the observations button at the end of the tab bar (opens the History-style side panel). */
   .uv-tabs .uv-qo { margin-left: auto; }
@@ -183,7 +183,7 @@ export const UNIT_VIEW_STYLES = `
   }
   .uv-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); margin: 0 0 16px; overflow: hidden; }
   .uv-card-head { display: flex; align-items: center; gap: 12px; padding: 13px 20px; border-bottom: 1px solid #edf2f2; }
-  .uv-card-head h4 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+  .uv-card-head h4 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
   .uv-card-head .uv-link { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--zt-dark); text-decoration: none; background: none; border: 0; padding: 0; }
   .uv-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--zt-tint); display: grid; place-items: center; color: var(--zt-dark); }
   .uv-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -191,7 +191,7 @@ export const UNIT_VIEW_STYLES = `
   .uv-facts .fact { min-width: 0; }
   .uv-facts .fact.wide { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 28px; border-top: 1px solid #edf2f2; padding-top: 14px; }
   .uv-facts dt { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #6f8487; margin: 0 0 6px; }
-  .uv-facts dd { margin: 0; font-size: 14px; font-weight: 500; color: #17373b; overflow-wrap: anywhere; }
+  .uv-facts dd { margin: 0; font-size: 14px; font-weight: 500; color: var(--zt-ink); overflow-wrap: anywhere; }
   .uv-facts dd small { margin-left: 14px; font-size: 12px; color: #6f8487; }
   .uv-facts .loc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
   @media (max-width: 991.98px) { .uv-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -199,7 +199,7 @@ export const UNIT_VIEW_STYLES = `
   .uv-ncs { list-style: none; margin: 0; padding: 8px 20px 12px; }
   .uv-ncs li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 6px 0; }
   .uv-ncs li + li { border-top: 1px solid #f1f5f5; }
-  .uv-ncs b { min-width: 44px; color: #17373b; }
+  .uv-ncs b { min-width: 44px; color: var(--zt-ink); }
   .uv-ncs .d { flex: 1; min-width: 0; font-size: 12.5px; color: #3d5559; }
   .uv-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; border-radius: 11px;
     padding: 3px 10px; background: #ecf0f0; color: #6f8487; white-space: nowrap; }

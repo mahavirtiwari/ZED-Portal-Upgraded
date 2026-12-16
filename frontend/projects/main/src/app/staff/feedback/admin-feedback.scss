@@ -14,7 +14,7 @@
 .fa-kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 10px; background: #f2f7f7; }
 .fa-kpi-value { font-size: 30px; font-weight: 700; color: var(--zt-dark, #24666b); line-height: 1; }
 .fa-kpi-label { font-size: 12px; color: #3d5559; }
-.fa-trend h4 { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: #173f44; }
+.fa-trend h4 { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: var(--zt-ink); }
 .fa-bar-row { display: grid; grid-template-columns: minmax(90px, 160px) 1fr auto; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 6px; }
 .fa-bar { height: 10px; border-radius: 5px; background: #e6eeee; overflow: hidden; }
 .fa-bar > span { display: block; height: 100%; background: var(--zt-dark, #24666b); }
@@ -29,7 +29,7 @@
 .fa-answer { font-size: 13px; margin-bottom: 4px; white-space: pre-wrap; }
 .fa-answer-q { display: block; font-size: 11px; font-weight: 600; color: #5f6f70; }
 
-.fa-h { font-size: 15px; font-weight: 700; margin: 0 0 6px; color: #173f44; }
+.fa-h { font-size: 15px; font-weight: 700; margin: 0 0 6px; color: var(--zt-ink); }
 .fb-field { border: 1px solid #dde7e8; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
 .fb-field.off { background: #f7f9f9; }
 .fb-field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -59,12 +59,12 @@
 .fh-kpis small { font-size: 12px; font-weight: 600; color: #5f6f70; }
 .fh-star { color: #d99a00; }
 .fh-table td { vertical-align: middle; overflow-wrap: anywhere; font-size: 13px; }
-.fh-group > th { background: #e3f0f1 !important; color: #173f44 !important; font-size: 13px; font-weight: 700; padding: 8px 12px; }
+.fh-group > th { background: var(--zt-tint) !important; color: var(--zt-ink) !important; font-size: 13px; font-weight: 700; padding: 8px 12px; }
 .fh-group small { margin-left: 6px; font-weight: 600; color: #5f6f70; }
 .fa-row.off > td { background: #f7f9f9; color: #5f6f70; }
-.fa-name { display: block; color: #173f44; }
+.fa-name { display: block; color: var(--zt-ink); }
 .fa-tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 10px; background: #eef1f2; color: #3d5559; font-size: 11px; font-weight: 700; }
-.fa-tag.added { background: #e3f0f1; color: var(--zt-dark); }
+.fa-tag.added { background: var(--zt-tint); color: var(--zt-dark); }
 .fh-muted { display: block; font-size: 11px; color: #5f6f70; margin-top: 2px; }
 .fh-count { display: block; font-weight: 600; }
 .fh-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }

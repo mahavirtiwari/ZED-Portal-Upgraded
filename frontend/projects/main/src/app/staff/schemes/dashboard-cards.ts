@@ -237,7 +237,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
 
     .dc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .stat-value small { font-size: 15px; color: #6f8487; font-weight: 600; }
     .stat-label { font-size: 13px; color: #5f6f70; overflow-wrap: break-word; }
     .stat.stat-warn { border-color: #f1dca0; background: #fffcf2; }
@@ -245,12 +245,12 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
 
     .dc-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
     .dc-head-row { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; }
-    .dc-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; color: #23474a; }
+    .dc-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; color: var(--zt-ink); }
     .dc-step { flex: none; width: 24px; height: 24px; border-radius: 12px; display: inline-grid; place-items: center; background: var(--zt-mid); color: #fff; font-size: 12px; }
     /* The look is the shared .seg; here the count beside each label. */
     .seg { max-width: 100%; }
     .seg button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .seg-count { font-size: 12px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: #23474a; }
+    .seg-count { font-size: 12px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: var(--zt-ink); }
     .seg button.active .seg-count { background: rgba(255,255,255,.25); color: #fff; }
 
     /* Each card as the MSME dashboard draws it, with its controls around it. */
@@ -272,7 +272,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
     .pv-body { padding: 12px 16px 16px; }
     .pv-body h6 { margin: 0 0 6px; font-weight: 700; font-size: 16px; color: #232527; overflow-wrap: break-word; }
     .pv-body p { margin: 0; font-size: 13px; color: #232527; overflow-wrap: break-word; }
-    .clr-spot { color: #1673a3; font-weight: 700; }
+    .clr-spot { color: var(--zt-mid2); font-weight: 700; }
     .dc-action { font-size: 12px; }
     .dc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
     .dc-levels { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -280,12 +280,12 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
     .lv-chip.lv-bronze { background: #fbeee8; color: #8a4a33; }
     .lv-chip.lv-silver { background: #eef1f2; color: #4f5b60; }
     .lv-chip.lv-gold { background: #fbf3d9; color: #7a6110; }
-    .lv-chip.lv-zedx { background: #e3f1f2; color: #1f5f64; }
+    .lv-chip.lv-zedx { background: var(--zt-tint); color: var(--zt-dark); }
 
     .dc-stake-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     .dc-stake-card { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid #dfe9ea; border-radius: 10px; background: #fff;
       color: #232527; text-decoration: none; min-width: 0; }
-    .dc-stake-card:hover { border-color: var(--zt-mid); background: #f4fafa; color: #232527; }
+    .dc-stake-card:hover { border-color: var(--zt-mid); background: var(--zt-tint-2); color: #232527; }
     .dc-stake-card img { flex: none; width: 72px; height: 56px; object-fit: contain; }
 
     /* The pop-up: the fields beside the preview. Wider than the skin's 760px form pop-ups. */
@@ -293,7 +293,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, 'applicableForBronze' | '
     .modal .dc-dialog textarea.form-control { min-height: 0; height: auto; }
     .dc-edit { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
     .dc-preview { background: #f4f8f8; border-radius: 12px; padding: 14px; }
-    .dc-preview h4 { font-size: 13px; font-weight: 700; color: #23474a; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
+    .dc-preview h4 { font-size: 13px; font-weight: 700; color: var(--zt-ink); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; }
     .label-like { font-weight: 600; color: #3b4b4c; font-size: 14px; }
     .dc-switch { display: flex; align-items: center; gap: 10px; padding-left: 0; margin: 0; }
     .dc-switch .form-check-input { float: none; margin: 0; }

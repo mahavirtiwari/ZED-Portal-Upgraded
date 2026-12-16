@@ -702,7 +702,7 @@ const API = '/api/staff/settings/levels';
     .lv-builtin { margin-top: 4px; font-size: 12px; color: #8a6100; background: #fff4d6; border-radius: 6px; padding: 4px 8px; }
     .page-head { align-items: center; }
     .lv-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #5f6f70; font-size: 14px; margin: -4px 0 14px; }
-    .lv-summary strong { color: #23474a; }
+    .lv-summary strong { color: var(--zt-ink); }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: #b7c3c4; }
     .dot.on { background: #2e9e5b; }
 
@@ -719,17 +719,17 @@ const API = '/api/staff/settings/levels';
     .lv-top .status-badge { text-transform: none; letter-spacing: 0; white-space: nowrap; flex: none; }
     .lv-logo { height: 72px; max-width: 150px; object-fit: contain; }
     .lv-logo-none { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; padding: 0 10px; border-radius: 50%;
-      background: linear-gradient(135deg, #2e858c, #23474a); color: #fff; font-weight: 800; letter-spacing: .5px; }
+      background: linear-gradient(135deg, var(--zt-mid2), var(--zt-ink)); color: #fff; font-weight: 800; letter-spacing: .5px; }
     .lv-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
     .lv-title { min-height: 44px; align-content: flex-start; }
-    .lv-box h5 { margin: 0; font-size: 15px; font-weight: 800; color: #23474a; letter-spacing: .3px; }
-    .lv-code { font-size: 11.5px; color: #23474a; background: var(--zt-tint-2); border-radius: 10px; padding: 1px 8px; }
+    .lv-box h5 { margin: 0; font-size: 15px; font-weight: 800; color: var(--zt-ink); letter-spacing: .3px; }
+    .lv-code { font-size: 11.5px; color: var(--zt-ink); background: var(--zt-tint-2); border-radius: 10px; padding: 1px 8px; }
     .lv-desc { margin: 0; font-size: 13px; line-height: 1.45; color: #3b4b4c; min-height: 4.35em; overflow-wrap: break-word; }
     .lv-facts { margin: 0; font-size: 13px; border-top: 1px solid #eef3f3; }
     .lv-facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; padding: 6px 0; border-bottom: 1px solid #eef3f3; }
     .lv-facts dt { font-weight: 600; color: #5f6f70; }
     .lv-facts dd { margin: 0; overflow-wrap: break-word; color: #232527; }
-    .lv-sample { font-size: 12px; color: #23474a; background: #f4f8f8; border-radius: 4px; padding: 1px 6px; }
+    .lv-sample { font-size: 12px; color: var(--zt-ink); background: #f4f8f8; border-radius: 4px; padding: 1px 6px; }
     .lv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; }
     .lv-actions .btn { white-space: nowrap; }
     .lv-note { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #5f6f70; background: none; }
@@ -933,7 +933,7 @@ export class CertificationLevelsPage {
   }
 
   protected accent(code: string): string {
-    return ACCENTS[(code || '').toUpperCase()] ?? '#45a5ad';
+    return ACCENTS[(code || '').toUpperCase()] ?? 'var(--zt-mid)';
   }
 
   /** The surveillance due dates along the validity, for the preview; null when there is nothing to draw. */

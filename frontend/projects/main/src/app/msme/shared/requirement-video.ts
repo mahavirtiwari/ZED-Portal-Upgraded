@@ -21,9 +21,9 @@ import { TextPipe } from '../../content/page-text';
   styles: [
     `
       .req-video { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; line-height: 1;
-        padding: 4px 10px; border-radius: 999px; background: #e3f2f3; color: #1d6a70; text-decoration: none; white-space: nowrap;
+        padding: 4px 10px; border-radius: 999px; background: var(--zt-tint); color: var(--zt-dark); text-decoration: none; white-space: nowrap;
         vertical-align: middle; margin-left: 6px; }
-      .req-video:hover, .req-video:focus-visible { background: #c9e7e9; color: #134b50; }
+      .req-video:hover, .req-video:focus-visible { background: var(--zt-soft-2); color: var(--zt-ink); }
       .req-video.compact { padding: 4px 6px; margin: 4px 0 0; }
       .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     `,

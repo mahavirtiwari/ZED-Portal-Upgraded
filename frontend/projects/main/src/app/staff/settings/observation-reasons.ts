@@ -185,9 +185,9 @@ interface Editing {
     .reason-text { font-size: 14px; color: #232527; }
     .is-off .reason-text { color: #6f8487; }
     .order-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px;
-      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 13px; }
+      background: var(--zt-tint-2); color: var(--zt-ink); font-weight: 700; font-size: 13px; }
     .sync-note { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: flex-start; color: #5f6f70; font-size: 13px; margin: 10px 0 0; }
-    .standard-note { font-weight: 600; color: #23474a; }
+    .standard-note { font-weight: 600; color: var(--zt-ink); }
     .info-dot { flex: 0 0 18px; height: 18px; border-radius: 9px; background: var(--zt-mid); color: #fff; font-size: 12px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; font-style: italic; font-family: Georgia, serif; }
     /* 2026-11-19 (admin audit: "Edi/t" and "O/n" at 1536px): the action column is wide enough and its buttons never wrap. */

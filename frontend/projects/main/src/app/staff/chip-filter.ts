@@ -33,8 +33,8 @@ export interface FilterChip {
     .cf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .cf-label { margin-right: 4px; font-size: 12.5px; font-weight: 600; color: #6f8487; }
     .cf-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px;
-      background: #fff; color: #17373b; font-size: 12.5px; font-weight: 500; line-height: 1; white-space: nowrap; }
-    .cf-chip:hover:not(.on) { background: #f2f8f7; border-color: #c9dadb; }
+      background: #fff; color: var(--zt-ink); font-size: 12.5px; font-weight: 500; line-height: 1; white-space: nowrap; }
+    .cf-chip:hover:not(.on) { background: var(--zt-tint-2); border-color: #c9dadb; }
     .cf-chip:focus-visible { outline: 2px solid var(--zt-mid2, #2a8a8c); outline-offset: 2px; }
     .cf-chip.on { background: var(--zt-dark, #24666b); border-color: var(--zt-dark, #24666b); color: #fff; font-weight: 700; }
     .cf-n { min-width: 26px; height: 20px; margin-right: -6px; padding: 0 7px; border-radius: 10px; background: #ecf0f0; color: #6f8487; font-size: 11px;

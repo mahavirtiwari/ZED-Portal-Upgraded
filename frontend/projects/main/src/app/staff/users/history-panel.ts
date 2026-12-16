@@ -294,16 +294,16 @@ const ICONS: Record<HistoryKind, string> = {
     .hp { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1066; width: min(520px, 100vw); display: flex; flex-direction: column; background: #fff;
       box-shadow: -12px 0 32px rgba(16, 61, 64, 0.2); }
     .hp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 24px 28px 20px; border-bottom: 1px solid #dde7e8; }
-    .hp-head h3 { margin: 0; font-size: 19px; font-weight: 700; color: #17373b; }
+    .hp-head h3 { margin: 0; font-size: 19px; font-weight: 700; color: var(--zt-ink); }
     .hp-head small { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 500; color: #6f8487; overflow-wrap: anywhere; }
-    .hp-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: #eef3f3; color: #17373b; }
+    .hp-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: #eef3f3; color: var(--zt-ink); }
     .hp-x svg, .hp-csv svg, .hp-ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .hp-x svg { width: 16px; height: 16px; }
     .hp-body { flex: 1; overflow: auto; padding: 24px 28px; }
     .hp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
     .hp-chip { border: 1px solid #cfdcdd; border-radius: 999px; padding: 4px 10px; background: #fff; color: #3d5559; font-size: 12px; font-weight: 600; line-height: 1.4; }
     .hp-chip span { margin-left: 2px; color: #6f8487; font-weight: 500; }
-    .hp-chip.on { border-color: #17373b; background: #17373b; color: #fff; }
+    .hp-chip.on { border-color: var(--zt-ink); background: var(--zt-ink); color: #fff; }
     .hp-chip.on span { color: #dbe7e8; }
     .hp-list { list-style: none; margin: 0 0 0 15px; padding: 0 0 0 21px; border-left: 2px solid #dde7e8; }
     .hp-list li { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 0 0 22px; font-size: 12.5px; font-weight: 500; color: #3d5559; overflow-wrap: anywhere; }
@@ -314,7 +314,7 @@ const ICONS: Record<HistoryKind, string> = {
     .hp-list li[data-kind='passwordLink']::before { background: #7a5ad6; }
     .hp-list li[data-kind='mobileReset']::before { background: var(--zt-mid); }
     .hp-list li[data-kind='allotment']::before { background: #c98a1b; }
-    .hp-list strong { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #17373b; }
+    .hp-list strong { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--zt-ink); }
     .hp-ic { flex: none; width: 15px; height: 15px; color: var(--zt-mid); }
     li.is-good .hp-ic { color: #2f9e58; }
     li.is-bad .hp-ic { color: #c8473c; }
@@ -324,7 +324,7 @@ const ICONS: Record<HistoryKind, string> = {
     .hp-list small { font-size: 11.5px; color: #6f8487; }
     .hp-list li.hp-none::before { display: none; }
     .hp-changes { margin: 2px 0; }
-    .hp-changes summary { cursor: pointer; color: #1f6f78; font-weight: 600; }
+    .hp-changes summary { cursor: pointer; color: var(--zt-dark); font-weight: 600; }
     .hp-change { margin: 4px 0 0 2px; padding-left: 10px; border-left: 2px solid #e6eeef; white-space: pre-line; }
     .hp-none { color: #6f8487; }
     .hp-note { margin: 4px 0 0; font-size: 12px; font-weight: 500; color: #6f8487; }

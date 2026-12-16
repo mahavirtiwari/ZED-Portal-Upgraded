@@ -74,7 +74,7 @@ export interface LevelCardVm {
     .hh-card { position: relative; height: 100%; min-height: 176px; background: #fff; border: 1px solid #a5abb0; border-radius: 14px;
       padding: 18px 24px 16px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); display: flex; flex-direction: column; gap: 0; }
     .hh-card.hh-gold { border-color: #c9a23f; }
-    .hh-card.hh-zedx { border-color: #3c8f99; }
+    .hh-card.hh-zedx { border-color: var(--zt-mid2); }
     .hh-card.is-active { border: 2px solid var(--zt-dark); padding: 17px 23px 15px; }
     /* 2026-12-16: the whole card (tracker, chip, empty space) shows the level's milestones, not only the badge. */
     .hh-card:not(.is-locked) { cursor: pointer; }
@@ -84,7 +84,7 @@ export interface LevelCardVm {
     .hh-badge img { width: 48px; height: 48px; object-fit: contain; }
     .hh-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-top: 6px; }
     .hh-id small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6f8487; line-height: 1.2; }
-    .hh-name { font-size: 17px; font-weight: 700; color: #17373b; line-height: 1.25; overflow-wrap: anywhere; }
+    .hh-name { font-size: 17px; font-weight: 700; color: var(--zt-ink); line-height: 1.25; overflow-wrap: anywhere; }
     .hh-side { display: flex; align-items: center; gap: 6px; flex: none; padding-top: 6px; }
     .hh-apply { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; font-size: 13px; font-weight: 700; border-radius: 9px; background: #fff;
       color: var(--zt-dark); border: 1.5px solid var(--zt-dark); text-transform: none; }

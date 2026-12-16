@@ -83,10 +83,10 @@ input[type='file']::file-selector-button:hover { background: var(--zb-2-hover); 
 // white head as every other pop-up, with the grey square close button.
 .modal :is(.acc-head, .ed-head) {
   background: #fff !important;
-  color: #17373b;
+  color: var(--zt-ink);
   border-bottom: 1px solid #dde7e8 !important;
 }
-.modal .acc-head .registration-title, .modal .ed-head .modal-title { color: #17373b !important; font-size: 18px; font-weight: 700; }
+.modal .acc-head .registration-title, .modal .ed-head .modal-title { color: var(--zt-ink) !important; font-size: 18px; font-weight: 700; }
 .modal :is(.acc-head-sub, .ed-head .title-block small) { color: #6f8487 !important; }
 .modal :is(.acc-head, .ed-head) .btn-close {
   flex: none;

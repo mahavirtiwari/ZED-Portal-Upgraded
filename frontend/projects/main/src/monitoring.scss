@@ -1,0 +1,3 @@
+// 2026-12-16: the Monitoring pages' stylesheet, built on its own (angular.json "monitoring", inject false) and added by
+// the Monitoring page (loadStylesheet), so the portal's first download stays inside its budget.
+@use 'styles/monitoring';

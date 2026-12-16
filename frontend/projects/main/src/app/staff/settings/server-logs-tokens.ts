@@ -57,11 +57,11 @@ export interface AppTokenRow {
     .tok-card { border: 1px solid #e0a43a; border-radius: 10px; padding: 12px 14px; background: #fff; }
     .tok-card.ready { border-color: #2e9a57; }
     .tok-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .tok-card strong { color: #17373b; font-size: 14px; overflow-wrap: anywhere; }
+    .tok-card strong { color: var(--zt-ink); font-size: 14px; overflow-wrap: anywhere; }
     .tok-card dl { margin: 10px 0; display: grid; gap: 6px; }
     .tok-card dl div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
     .tok-card dt { color: #5f6f70; font-weight: 500; }
-    .tok-card dd { margin: 0; font-weight: 700; color: #23474a; text-align: right; }
+    .tok-card dd { margin: 0; font-weight: 700; color: var(--zt-ink); text-align: right; }
     .tok-how { margin-top: 12px; font-size: 13px; color: #5f6f70; }
     .tok-how summary { cursor: pointer; font-weight: 600; color: var(--zt-dark); }
     .tok-how p { margin: 6px 0 0; overflow-wrap: anywhere; }

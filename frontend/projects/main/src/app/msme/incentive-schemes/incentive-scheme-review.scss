@@ -6,7 +6,7 @@
 .is-link-inline { margin-left: 8px; padding: 0; border: 0; background: none; font-weight: 700; color: var(--zt-dark); text-decoration: underline; cursor: pointer; }
 .isr-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #dde7e8; border-radius: 10px; overflow: hidden; font-size: 13px; }
 .isr-table th { padding: 8px 10px; background: var(--zt-dark); color: #fff; font-size: 12px; font-weight: 700; text-align: left; vertical-align: bottom; }
-.isr-table td { padding: 8px 10px; border-top: 1px solid #edf2f2; color: #17373b; font-weight: 600; vertical-align: top; overflow-wrap: break-word; }
+.isr-table td { padding: 8px 10px; border-top: 1px solid #edf2f2; color: var(--zt-ink); font-weight: 600; vertical-align: top; overflow-wrap: break-word; }
 .isr-table td.isr-nw { white-space: nowrap; }
 .isr-long td { border-top: 0; padding-top: 0; font-weight: 500; }
 .isr-long small { margin-right: 6px; font-weight: 700; color: #5f6f70; }
@@ -20,7 +20,7 @@
 .isr-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 4px; }
 .isr-tiles > div { padding: 10px 12px; border: 1px solid #e3ecec; border-radius: 10px; background: #f8fbfb; min-width: 0; }
 .isr-tiles dt { font-size: 11.5px; font-weight: 700; color: #5f6f70; }
-.isr-tiles dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+.isr-tiles dd { margin: 2px 0 0; font-size: 14px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
 .isr-tiles .is-get { border-color: transparent; background: var(--zt-tint); }
 .isr-tiles .is-get dd { color: var(--zt-dark); font-size: 16px; font-weight: 800; }
 .sa-none { margin: 0; color: #6f8487; font-size: 13px; }
@@ -32,7 +32,7 @@
 .is-sum > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; font-size: 13px; }
 .is-sum > div + div { border-top: 1px dashed #dde7e8; }
 .is-sum dt { font-weight: 600; color: #5f6f70; }
-.is-sum dd { margin: 0; font-weight: 700; color: #17373b; text-align: right; overflow-wrap: anywhere; }
+.is-sum dd { margin: 0; font-weight: 700; color: var(--zt-ink); text-align: right; overflow-wrap: anywhere; }
 .is-sum .is-get { margin-top: 6px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--zt-tint); }
 .is-sum .is-get dt { color: var(--zt-deep, #173f44); font-weight: 700; }
 .is-sum .is-get dd { font-size: 17px; font-weight: 800; color: var(--zt-dark); }

@@ -76,11 +76,11 @@ export const maintenanceInterceptor: HttpInterceptorFn = (req, next) => {
   `,
   styles: `
     .mt-page { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px;
-      background: linear-gradient(160deg, #eef6f6, var(--zt-soft, #d9eef0)); }
+      background: linear-gradient(160deg, var(--zt-tint), var(--zt-soft, #d9eef0)); }
     .mt-card { max-width: 520px; width: 100%; background: #fff; border-radius: 12px; border: 1px solid #dfe9ea; box-shadow: 0 8px 30px rgba(16,61,64,.12);
       padding: 28px 24px; text-align: center; }
     .mt-logo { height: 72px; margin-bottom: 12px; }
-    h1 { font-size: 24px; font-weight: 700; color: #23474a; margin: 0 0 10px; }
+    h1 { font-size: 24px; font-weight: 700; color: var(--zt-ink); margin: 0 0 10px; }
     .mt-msg { font-size: 16px; color: #3b4b4c; margin: 0 0 8px; white-space: pre-line; }
     .mt-until { font-size: 14px; color: var(--zt-mid2, #2f7c83); font-weight: 600; margin: 0 0 16px; }
     .mt-staff { margin: 14px 0 0; font-size: 13px; }

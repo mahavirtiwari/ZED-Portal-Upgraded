@@ -237,7 +237,7 @@ function valueCount(v: CheckpointValue, count: number): string {
     .cp { border-bottom: 1px solid #eef3f3; padding: 12px 0; }
     .cp:first-child { padding-top: 0; }
     .cp-top { display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
-    .cp-q { color: #23474a; font-weight: 600; flex: 1 1 320px; }
+    .cp-q { color: var(--zt-ink); font-weight: 600; flex: 1 1 320px; }
     .cp-seg { display: inline-flex; border: 1.5px solid var(--zt-mid); border-radius: 9px; overflow: hidden; flex: none; }
     .cp-opt { margin: 0; padding: 5px 13px; font-weight: 700; font-size: 13px; color: var(--zt-mid2, #2f7c83); background: #fff; cursor: pointer; border-right: 1.5px solid var(--zt-mid); }
     .cp-opt:last-child { border-right: 0; }

@@ -121,7 +121,7 @@ import { TextPipe, t } from '../../content/page-text';
     .tf-preview { margin-bottom: 12px; }
     .tf-preview-h { display: block; font-size: 12px; font-weight: 700; color: #5f6f70; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; }
     .tf-row { margin-bottom: 8px; }
-    .code-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 10px; border-radius: 14px; background: var(--zt-tint-2); color: #23474a;
+    .code-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 10px; border-radius: 14px; background: var(--zt-tint-2); color: var(--zt-ink);
       font-weight: 700; font-size: 13px; overflow-wrap: break-word; max-width: 100%; }
     .tf-name { font-weight: 700; color: #232527; font-size: 15px; overflow-wrap: break-word; }
     .tf-desc { white-space: pre-wrap; color: #5f6f70; font-size: 13px; line-height: 1.5; margin-top: 4px; overflow-wrap: break-word; }

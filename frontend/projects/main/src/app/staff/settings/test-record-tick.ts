@@ -40,7 +40,7 @@ export type TestRecordKind = 'user' | 'po';
     .trt.on { border-color: #e2a23b; background: #fff8ec; }
     .trt.compact { padding: 4px 8px; border-radius: 8px; }
     .trt input { margin-top: 2px; flex: none; }
-    .trt-text b { display: block; font-size: 13px; font-weight: 600; color: #17373b; }
+    .trt-text b { display: block; font-size: 13px; font-weight: 600; color: var(--zt-ink); }
     .trt-text small { display: block; font-size: 12px; color: #5f6f70; overflow-wrap: anywhere; }
   `,
 })

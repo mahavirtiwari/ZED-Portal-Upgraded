@@ -98,7 +98,7 @@ const weakPassword = () => t('common.changePassword.weakError', 'Password must b
     .cp-page .cp-card { max-width: 680px; }
     .cp-card { background: #fff; border: 1px solid #e3e6e8; border-radius: 14px; padding: 24px 28px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05); }
     .cp-head { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
-    .cp-icon { width: 44px; height: 44px; border-radius: 50%; background: rgba(69, 165, 173, 0.14); color: #2d6f75; display: flex; align-items: center; justify-content: center; }
+    .cp-icon { width: 44px; height: 44px; border-radius: 50%; background: rgba(69, 165, 173, 0.14); color: var(--zt-mid2); display: flex; align-items: center; justify-content: center; }
     .cp-title { font-size: 1.3rem; font-weight: 700; margin: 0; }
     .cp-sub { color: #7a7d80; font-size: 0.9rem; }
     label { font-weight: 600; }
@@ -107,7 +107,7 @@ const weakPassword = () => t('common.changePassword.weakError', 'Password must b
     .cp-strength span { display: block; height: 100%; background: #f0ad4e; transition: width 0.2s; }
     .cp-strength span.ok { background: var(--zt-mid); }
     .cp-rules { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; color: #8d8f90; }
-    .cp-rules li.met { color: #2d6f75; font-weight: 600; }
+    .cp-rules li.met { color: var(--zt-mid2); font-weight: 600; }
     /* The eye icon inside the field on its right, with a 32px tap area. */
     .pwd-field { position: relative; }
     .pwd-field .form-control { padding-right: 44px; height: 44px; width: 100%; max-width: none; }

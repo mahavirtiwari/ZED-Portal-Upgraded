@@ -2,13 +2,13 @@
 .find-by-option {
   flex: 1; padding: 8px 0; border: 1px solid #d6d6d6; border-radius: 0; background: #fff; color: #3a3c3e; font-weight: 500;
 }
-.find-by-option.active { border: 2px solid #2f8a92; background: rgba(47, 138, 146, 0.1); color: var(--zt-dark, #23656b); font-weight: 700; }
+.find-by-option.active { border: 2px solid var(--zt-mid2); background: rgba(47, 138, 146, 0.1); color: var(--zt-dark, #23656b); font-weight: 700; }
 .found-unit {
   display: flex; gap: 10px; align-items: flex-start; border: 1px solid #d6d6d6; border-radius: 0; padding: 10px 12px;
   margin-bottom: 8px; cursor: pointer;
 }
 .found-unit input { margin-top: 4px; }
-.found-unit-selected { border: 2px solid #2f8a92; background: rgba(47, 138, 146, 0.08); }
+.found-unit-selected { border: 2px solid var(--zt-mid2); background: rgba(47, 138, 146, 0.08); }
 .found-unit .zed-id { color: var(--zt-dark, #23656b); letter-spacing: 1px; }
 .forgot-sent { text-align: center; }
 .masked-email { font-size: 1.15rem; font-weight: 700; color: var(--zt-dark, #23656b); }
@@ -34,14 +34,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   right: 2px; height: 46px; border: 0; border-left: 2px solid var(--ml-line, #cfe0dc); background: none; color: var(--zt-dark, #1f5c61);
   font-size: 13px; font-weight: 600; padding: 0 16px;
 }
-.in-toggle:hover { background: #eef6f4; }
+.in-toggle:hover { background: var(--zt-tint); }
 .ml-two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 6px; }
 .ml-two .btn { height: 54px; border-radius: 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; white-space: nowrap; padding: 0 18px; }
 .ml-btn-login { justify-content: space-between; background: var(--zt-mid2, #2a8a8c); border: 2px solid var(--zt-mid2, #2a8a8c); color: #fff; }
 .ml-btn-login svg { width: 20px; height: 20px; }
 .ml-btn-login:hover, .ml-btn-login:focus-visible { background: var(--zt-dark, #1f5c61); border-color: var(--zt-dark, #1f5c61); color: #fff; }
 .ml-btn-forgot { justify-content: center; background: #fff; border: 2px solid var(--zt-dark, #1f5c61); color: var(--zt-dark, #1f5c61); font-size: 15px !important; }
-.ml-btn-forgot:hover, .ml-btn-forgot:focus-visible { background: #eef6f4; color: var(--zt-dark, #1f5c61); border-color: var(--zt-dark, #1f5c61); }
+.ml-btn-forgot:hover, .ml-btn-forgot:focus-visible { background: var(--zt-tint); color: var(--zt-dark, #1f5c61); border-color: var(--zt-dark, #1f5c61); }
 @media (max-width: 359.98px) { .ml-two { grid-template-columns: 1fr; } }
 .register-btn { display: flex; gap: 12px; flex-wrap: wrap; }
 .login-login .register-btn .btn { flex: 1 1 140px; height: 50px; border-radius: 0; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }

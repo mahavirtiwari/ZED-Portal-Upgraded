@@ -135,7 +135,7 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
     }
   `,
   styles: `
-    .submit-summary { border: 1px solid #b7d7d4; border-radius: 6px; padding: .75rem 1rem; margin: 0 0 1rem; font-size: 14px; background: #f4fbfa; }
+    .submit-summary { border: 1px solid #b7d7d4; border-radius: 6px; padding: .75rem 1rem; margin: 0 0 1rem; font-size: 14px; background: var(--zt-tint-2); }
     .submit-summary.nc { border-color: #e7a6a6; background: #fdf3f3; }
     .summary-title { font-weight: 600; margin-bottom: .5rem; }
     dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0 0 .5rem; }
@@ -155,11 +155,11 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
     .ss-outcome[data-outcome='NC'] .ss-outcome-head, .ss-outcome[data-outcome='Rejected'] .ss-outcome-head { color: #8a1f15; }
     .ss-outcome-text { margin-top: .2rem; overflow-wrap: anywhere; }
     .ss-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin-bottom: .25rem; }
-    .ss-tile { background: #fbfdfd; border: 1px solid #e1eaea; border-radius: 12px; padding: .6rem .75rem; }
+    .ss-tile { background: var(--zt-pale); border: 1px solid #e1eaea; border-radius: 12px; padding: .6rem .75rem; }
     .ss-tile.ok { background: #f1faf4; border-color: #cfe9d8; }
     .ss-tile.ok .ss-tile-value { color: #1e6b3a; }
     .ss-tile-label { font-size: 12px; font-weight: 600; color: #5f7375; }
-    .ss-tile-value { font-size: 22px; font-weight: 700; line-height: 1.25; color: #173f44; }
+    .ss-tile-value { font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--zt-ink); }
     .ss-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }
     .ss-chip { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #e9ecef; color: #333; }
     .ss-chip.good { background: #e3f4ea; color: #1e6b3a; }

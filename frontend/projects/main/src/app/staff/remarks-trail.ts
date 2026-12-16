@@ -44,10 +44,10 @@ export interface RemarksTrailEntry {
     .rt-ent { padding: 10px 12px; border: 1px solid #e3eaea; border-radius: 8px; background: #f7fafa; }
     .rt-ent + .rt-ent { margin-top: 8px; }
     .rt-ent.rt-back { background: #fdecec; border-color: #f3b9b9; }
-    .rt-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: #17373b; }
+    .rt-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--zt-ink); }
     .rt-back .rt-head { color: #7a1f1f; }
     .rt-when { margin-left: auto; font-size: 12px; color: #4a5a5b; white-space: nowrap; }
-    .rt-text { margin-top: 4px; font-size: 14px; line-height: 1.6; color: #17373b; white-space: pre-line; overflow-wrap: anywhere; }
+    .rt-text { margin-top: 4px; font-size: 14px; line-height: 1.6; color: var(--zt-ink); white-space: pre-line; overflow-wrap: anywhere; }
   `,
 })
 export class RemarksTrail {

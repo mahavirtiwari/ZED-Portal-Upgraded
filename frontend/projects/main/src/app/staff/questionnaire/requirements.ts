@@ -371,11 +371,11 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
       display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; text-align: left; background: #fff;
       border: 1px solid #e3ecec; border-radius: 10px; padding: 9px 11px; cursor: pointer; transition: background-color .12s, border-color .12s;
     }
-    .rq-item:hover { background: #f5fafa; border-color: #b9dfe2; }
-    .rq-item.on { background: #e4f3f4; border-color: var(--zt-mid); }
+    .rq-item:hover { background: var(--zt-tint-2); border-color: var(--zt-soft-2); }
+    .rq-item.on { background: var(--zt-tint); border-color: var(--zt-mid); }
     .rq-item.editing { border-style: dashed; border-color: var(--zt-mid); }
     .rq-code { font-weight: 700; color: #fff; background: var(--zt-mid); border-radius: 12px; padding: 1px 9px; font-size: 12px; }
-    .rq-name { font-size: 13.5px; color: #23474a; line-height: 1.35; overflow-wrap: break-word; max-width: 100%; }
+    .rq-name { font-size: 13.5px; color: var(--zt-ink); line-height: 1.35; overflow-wrap: break-word; max-width: 100%; }
     .rq-missing { font-size: 11.5px; color: #8a5a00; }
     .rq-ok { font-size: 11.5px; color: #1e7a3c; font-weight: 600; }
     /* 2026-12-09: a disabled requirement, greyed in the list. */
@@ -389,7 +389,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
     .rq-detail { background: #fff; border: 1px solid #dfe9ea; border-radius: 14px; padding: 16px 18px; min-width: 0; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06); }
     /* 2026-12-09 (the user: Edit "shifting with text"): the title takes the free width and wraps; the buttons stay at the top right. */
     .det-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
-    .det-head h4 { margin: 0; font-size: 18px; font-weight: 700; color: #23474a; display: flex; align-items: flex-start; gap: 8px; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; line-height: 1.35; }
+    .det-head h4 { margin: 0; font-size: 18px; font-weight: 700; color: var(--zt-ink); display: flex; align-items: flex-start; gap: 8px; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; line-height: 1.35; }
     .det-head h4 .req-code { flex: none; margin-top: 1px; }
     .det-actions { display: flex; flex: none; gap: 8px; }
     .req-code { font-weight: 700; color: #fff; background: var(--zt-mid); border-radius: 14px; padding: 2px 12px; font-size: 14px; }
@@ -409,14 +409,14 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
 
     /* A checkpoint (view). */
     .cpv { border: 1px solid #e3ecec; border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
-    .cpv-head { display: flex; gap: 10px; align-items: flex-start; background: #f4fafa; padding: 9px 12px; font-size: 14px; font-weight: 600; color: #23474a; }
+    .cpv-head { display: flex; gap: 10px; align-items: flex-start; background: var(--zt-tint-2); padding: 9px 12px; font-size: 14px; font-weight: 600; color: var(--zt-ink); }
     .point-text { white-space: pre-wrap; overflow-wrap: break-word; min-width: 0; }
     .cpv .bullets { margin: 8px 12px 0 34px; }
     .cpv .option-image { margin: 8px 12px 0; }
     .cpv-body { display: grid; grid-template-columns: 1fr 1fr; }
     .cpv-col { padding: 10px 12px; min-width: 0; }
     .cpv-col + .cpv-col { border-left: 1px dashed #e3ecec; }
-    .cpv-title { font-size: 12px; font-weight: 700; margin: 0 0 6px; color: #23474a; }
+    .cpv-title { font-size: 12px; font-weight: 700; margin: 0 0 6px; color: var(--zt-ink); }
     .cpv-title.t-yes { color: #1e7a3c; } .cpv-title.t-no { color: #a8303a; }
     .general-row { padding: 10px 12px; background: #fcfefe; }
     .tag { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; border-radius: 14px; padding: 3px 10px; font-size: 12.5px; margin: 0 6px 6px 0; overflow-wrap: break-word; max-width: 100%; }
@@ -428,7 +428,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
 
     /* The editor. */
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
-    .field label { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-bottom: 5px; color: #23474a; }
+    .field label { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; margin-bottom: 5px; color: var(--zt-ink); }
     .video-field { margin-top: 12px; }
     .count { font-weight: 600; color: #5f6f70; font-size: 11.5px; white-space: nowrap; }
     .cp { border: 1px solid #dfe9ea; border-radius: 12px; margin-top: 14px; overflow: hidden; }
@@ -443,7 +443,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
     .side { padding: 12px; min-width: 0; }
     .side-yes { background: #fbfefc; } .side-no { background: #fffbfb; }
     .cp-body .side + .side { border-left: 1px dashed #dfe9ea; }
-    .side h5 { margin: 0 0 8px; font-size: 13px; font-weight: 700; display: flex; gap: 6px; align-items: center; color: #23474a; }
+    .side h5 { margin: 0 0 8px; font-size: 13px; font-weight: 700; display: flex; gap: 6px; align-items: center; color: var(--zt-ink); }
     .ev { margin-bottom: 9px; }
     .ev .item { flex-wrap: wrap; }
     .ev .item .form-control { min-width: 220px; }

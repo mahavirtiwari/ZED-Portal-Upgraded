@@ -5,7 +5,7 @@
 // is prefixed "zp-".
 
 $zp-teal: var(--zt-dark, #23656b);
-$zp-accent: #2f8a92;
+$zp-accent: var(--zt-mid2);
 $zp-line: #dce7e8;
 $zp-soft-line: #e3ecee;
 $zp-row-line: #eef3f3;
@@ -25,7 +25,7 @@ $zp-muted: #5f6f70;
 .zp-nav-list { padding: 6px; overflow-y: auto; }
 .zp-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-radius: 7px; padding: 9px 10px; margin-bottom: 2px; color: $zp-text; }
 .zp-nav-item:hover { background: #f3f8f8; }
-.zp-nav-item.active { background: #e8f2f3; box-shadow: inset 3px 0 0 $zp-teal; }
+.zp-nav-item.active { background: var(--zt-tint); box-shadow: inset 3px 0 0 $zp-teal; }
 .zp-num { flex-shrink: 0; min-width: 26px; text-align: center; background: $zp-teal; color: #fff; font-size: 11px; font-weight: 700; border-radius: 5px; padding: 3px 6px; }
 .zp-nav-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .zp-nav-name { font-size: 13px; font-weight: 600; line-height: 1.3; }
@@ -41,7 +41,7 @@ $zp-muted: #5f6f70;
 
 // ---- Selected parameter's header card -------------------------------------------------------------------------------
 .zp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; margin-bottom: 12px; border-radius: 10px; color: #fff;
-  background: linear-gradient(135deg, #1d5a5f 0%, $zp-teal 45%, $zp-accent 100%); box-shadow: 0 4px 12px rgba(35, 101, 107, 0.18); }
+  background: linear-gradient(135deg, var(--zt-dark) 0%, $zp-teal 45%, $zp-accent 100%); box-shadow: 0 4px 12px rgba(35, 101, 107, 0.18); }
 .zp-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .zp-head-title h5 { margin: 0; font-size: 15px; font-weight: 700; color: #fff; }
 .zp-head .zp-num { background: #fff; color: $zp-teal; font-size: 13px; padding: 4px 9px; }
@@ -143,7 +143,7 @@ body .btn.zp-btn:hover, body .btn.zp-btn:focus-visible { background: var(--zt-so
 @media (max-width: 767px) { .zp-stage-foot { grid-template-columns: minmax(0, 1fr); } }
 
 // ---- NC rounds: the requirement's non-conformance conversation (assessor left, unit right, oldest first) ------------------
-.zp-chat { background: #fbfdfd; border: 1px solid $zp-soft-line; border-radius: 8px; overflow: hidden; }
+.zp-chat { background: var(--zt-pale); border: 1px solid $zp-soft-line; border-radius: 8px; overflow: hidden; }
 .zp-chat-list { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
 .zp-msg { display: flex; align-items: flex-start; gap: 8px; max-width: 86%; }
 .zp-msg.from-msme { flex-direction: row-reverse; align-self: flex-end; }
@@ -153,7 +153,7 @@ body .btn.zp-btn:hover, body .btn.zp-btn:focus-visible { background: var(--zt-so
 .zp-msg.from-msme .zp-msg-body { align-items: flex-end; }
 .zp-msg-meta { font-size: 11px; color: $zp-muted; }
 .zp-bubble { background: #fff; border: 1px solid $zp-line; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
-.zp-msg.from-msme .zp-bubble { background: #e8f2f3; border-color: #cfe4e6; }
+.zp-msg.from-msme .zp-bubble { background: var(--zt-tint); border-color: var(--zt-soft-2); }
 .zp-msg-text { white-space: pre-line; }
 .zp-pics, .zp-files { display: flex; flex-wrap: wrap; gap: 6px; }
 .zp-pic { padding: 0; border: 0; background: none; line-height: 0; }
@@ -167,15 +167,15 @@ body .btn.zp-btn:hover, body .btn.zp-btn:focus-visible { background: var(--zt-so
 // too wider. Put the color in background of the card", "conformance section is already there"): one look on every page.
 // ======================================================================================================================
 $zp2-tint: #e1f5ee;
-$zp2-tint-line: #9fe1cb;
-$zp2-ink: #0f4f45;
-$zp2-teal: #1d7a68;
+$zp2-tint-line: var(--zt-soft-2);
+$zp2-ink: var(--zt-ink);
+$zp2-teal: var(--zt-dark);
 $zp2-sep: #e3ecee;
 
 .zp-layout { grid-template-columns: 250px minmax(0, 1fr); gap: 16px; }
 // Left list: the header with its green count and thin progress bar; a line between the items; the selected one flat.
 .zp-nav { border: 1px solid #dde7e8; border-radius: 12px; box-shadow: none; }
-.zp-nav-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 14px 16px 6px; background: #fff; color: #17373b; font-size: 14px; font-weight: 700; }
+.zp-nav-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 14px 16px 6px; background: #fff; color: var(--zt-ink); font-size: 14px; font-weight: 700; }
 .zp-nav-done { font-size: 12px; font-weight: 600; color: #2a8a4d; white-space: nowrap; }
 .zp-nav-sum { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; border-bottom: 1px solid $zp2-sep; }
 .zp-nav-sum .zp-bar { width: 100%; height: 4px; margin: 0 0 2px; }
@@ -184,13 +184,13 @@ $zp2-sep: #e3ecee;
 .zp-nav-list { padding: 0; }
 .zp-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 10px 14px; border-radius: 0; border: 0; border-bottom: 1px solid $zp2-sep; box-shadow: none; outline: 0; background: #fff; }
 .zp-nav-item:last-child { border-bottom: 0; }
-.zp-nav-item:hover { background: #f5faf9; }
+.zp-nav-item:hover { background: var(--zt-tint-2); }
 .zp-nav-item.active { background: $zp2-tint; box-shadow: inset 3px 0 0 $zp2-teal; outline: 0; border-radius: 0; }
 .zp-nav-item .zp-num { display: inline-grid; place-items: center; flex: none; min-width: 22px; width: 22px; height: 22px; padding: 0; border-radius: 6px; background: #edf1f1; color: #3d5559; font-size: 11px; font-weight: 700; border: 0; }
 .zp-nav-item.active .zp-num { background: $zp2-teal; color: #fff; }
 .zp-nav-item[data-v='No'] .zp-num { background: #fdecea; color: #a3261b; }
 .zp-nav-item .zp-bar { display: none; }
-.zp-nav-name { font-size: 13px; font-weight: 500; color: #17373b; overflow-wrap: break-word; }
+.zp-nav-name { font-size: 13px; font-weight: 500; color: var(--zt-ink); overflow-wrap: break-word; }
 .zp-nav-meta { font-size: 11.5px; color: $zp-muted; }
 .zp-nav-item > .zp-chip { align-self: center; margin-left: auto; }
 // Tablet and phone: one column again, the list as a row of cards that scrolls sideways (the rules above come after the
@@ -231,7 +231,7 @@ $zp2-sep: #e3ecee;
 .zp-req .zp-code { min-width: 40px; height: 24px; display: inline-grid; place-items: center; border-radius: 6px; background: $zp2-ink; color: #fff; padding: 0 6px; }
 .zp-req-text { font-weight: 500; }
 .zp-fold { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: #eef3f3; }
-.zp-fold svg { width: 16px; fill: none; stroke: #17373b; stroke-width: 2; stroke-linecap: round; }
+.zp-fold svg { width: 16px; fill: none; stroke: var(--zt-ink); stroke-width: 2; stroke-linecap: round; }
 .zp-closed .zp-req-body, .zp-closed .zp-foot { display: none; }
 .zp-closed .zp-fold svg { transform: rotate(180deg); }
 // 2026-12-07 (the user: a closed requirement's name ran one word to a line): the title row wraps, so the "N checkpoints · N
@@ -253,7 +253,7 @@ $zp2-sep: #e3ecee;
 .zp-doc-name { font-size: 13px; color: $zp-text; }
 .pdf-chip .pdf-tag { background: #b8392f; }
 // The bottom: CONFORMANCE | ASSESSOR REMARKS with a line between.
-.zp-req .zp-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0; padding: 0; background: #fbfdfd; border-top: 1px solid $zp2-sep; }
+.zp-req .zp-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0; padding: 0; background: var(--zt-pale); border-top: 1px solid $zp2-sep; }
 .zp-req .zp-foot > * { padding: 10px 12px; min-width: 0; }
 .zp-req .zp-foot > * + * { border-left: 1px solid $zp2-sep; }
 .zp-auto-count { margin-top: 4px; font-size: 12px; color: $zp-muted; }
@@ -309,5 +309,5 @@ zed-cp-answer { display: contents; }
 // 2026-12-03 (assessor UI check): read-only action items as a list; the desktop assessor's final remarks as a card (were plain text).
 .cpa-read-acts { margin: 0; padding-left: 18px; color: #3d2420; }
 .cpa-read-acts li + li { margin-top: 2px; }
-.final-remarks { margin-top: 16px; padding: 12px 14px; background: #fff; border: 1px solid #dde7e8; border-radius: 10px; color: #17373b; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.final-remarks { margin-top: 16px; padding: 12px 14px; background: #fff; border: 1px solid #dde7e8; border-radius: 10px; color: var(--zt-ink); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .final-remarks strong { display: block; margin-bottom: 2px; color: #6f8487; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }

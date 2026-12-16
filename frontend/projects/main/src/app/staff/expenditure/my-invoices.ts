@@ -50,7 +50,7 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
     .mi-bar .zed-chip-filter { flex-basis: 100%; }
     .mi-clear { margin-left: auto; border: 0; background: none; font-weight: 700; font-size: 12.5px; color: #6f8487; }
     .mi-card { padding: 0; overflow: hidden; margin-bottom: 16px; }
-    .mi-card h2 { margin: 0; padding: 14px 16px; font-size: 16px; font-weight: 700; color: #17373b; }
+    .mi-card h2 { margin: 0; padding: 14px 16px; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
     .mi-table { min-width: 960px; margin: 0; }
     td small { display: block; color: #6f8487; font-size: 11.5px; }
     .owe { color: #9a5f06; font-weight: 700; }
@@ -69,11 +69,11 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
     .mi-mhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 0; }
     .mi-mhead h2 { padding: 0; margin-right: auto; }
     .mi-fy { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-    .mi-fy button, .mi-chip { border: 1px solid #c9d6d7; background: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 13px; color: #16353a; }
-    .mi-fy button.on, .mi-chip.on { background: #1f3f43; color: #fff; border-color: #1f3f43; }
+    .mi-fy button, .mi-chip { border: 1px solid #c9d6d7; background: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 13px; color: var(--zt-ink); }
+    .mi-fy button.on, .mi-chip.on { background: var(--zt-ink); color: #fff; border-color: var(--zt-ink); }
     .mi-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
     .mi-chip { border-radius: 999px; display: inline-flex; gap: 6px; align-items: center; }
-    .mi-chip b { background: #eef2f2; color: #16353a; border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+    .mi-chip b { background: #eef2f2; color: var(--zt-ink); border-radius: 999px; padding: 1px 8px; font-size: 12px; }
     .mi-chip.on b { background: rgba(255, 255, 255, .2); color: #fff; }
     .mi-gate { margin: 0; padding: 10px 16px; font-size: 13px; color: #9a5f06; background: #fdf6e9; border-bottom: 1px solid #f1e2c4; }
   `,

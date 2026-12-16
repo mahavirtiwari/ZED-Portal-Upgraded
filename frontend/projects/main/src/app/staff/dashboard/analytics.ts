@@ -310,7 +310,7 @@ const TREND_COLORS = ['var(--zt-mid)', '#2f9e58'];
     .an-filters > .filter:nth-child(3) { flex-basis: 190px; }
     .an-filters > .an-range { flex: 0 1 336px; }
     .an .form-label { display: block; margin-bottom: 5px; font-size: 11.5px; font-weight: 600; line-height: 14px; color: #6f8487; }
-    .an .form-select, .an .form-control { min-height: 38px; height: 38px; padding: 0 28px 0 12px; font-size: 13px; font-weight: 500; color: #17373b; border-color: #b9cdcf; }
+    .an .form-select, .an .form-control { min-height: 38px; height: 38px; padding: 0 28px 0 12px; font-size: 13px; font-weight: 500; color: var(--zt-ink); border-color: #b9cdcf; }
     .an .form-select:disabled { background-color: #f3f6f6; border-color: #dde7e8; color: #6f8487; }
     /* 2026-11-21 (UI audit L6): the More Filters panel's fields start under the first row's (its tint reaches out instead). */
     .an-more { margin: 12px -12px 0; padding: 12px; background: #f7fafa; border-radius: 10px; }
@@ -319,14 +319,14 @@ const TREND_COLORS = ['var(--zt-mid)', '#2f9e58'];
     .an-range-inputs .form-control { flex: 1 1 150px; min-width: 0; padding-right: 8px; }
     .an-range-to { font-size: 12.5px; font-weight: 500; color: #6f8487; }
     .an-more-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 150px; height: 38px; padding: 0 14px; white-space: nowrap;
-      background: #e7eeee; color: #17373b; font-size: 13.5px; font-weight: 700; border: 0; border-radius: 9px; text-transform: none; }
+      background: #e7eeee; color: var(--zt-ink); font-size: 13.5px; font-weight: 700; border: 0; border-radius: 9px; text-transform: none; }
     .an-more-toggle:hover { background: #dbe7e8; }
     svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .an-clear { margin-left: auto; align-self: flex-end; display: flex; align-items: center; height: 38px; }
     .dash-reset { font-size: 12.5px; font-weight: 700; color: #6f8487; white-space: nowrap; padding: 4px; text-decoration: none; text-transform: none; }
     .dash-reset:disabled { color: #6f8487; opacity: .6; }
     .an-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .an-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--zt-tint-2); color: #23474a; border: 1px solid #d3e6e7; border-radius: 999px;
+    .an-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--zt-tint-2); color: var(--zt-ink); border: 1px solid #d3e6e7; border-radius: 999px;
       padding: 2px 4px 2px 10px; font-size: 12px; font-weight: 600; }
     .an-chip button { border: 0; background: none; color: var(--zt-mid2, #2a8a8c); font-size: 15px; line-height: 1; padding: 0 4px; }
     .an-kpis { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
@@ -337,7 +337,7 @@ const TREND_COLORS = ['var(--zt-mid)', '#2f9e58'];
     .an-kpi-label { min-width: 0; font-size: 12.5px; font-weight: 500; color: #3d5559; overflow-wrap: break-word; }
     .an-kpi-note { margin-left: auto; flex: none; font-size: 11px; font-weight: 600; color: #2f9e58; white-space: nowrap; }
     .an-h { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #6f8487; margin: 0 0 10px; }
-    .an-card h5 { flex: 1; min-width: 160px; font-size: 16px; font-weight: 700; color: #17373b; margin: 0; }
+    .an-card h5 { flex: 1; min-width: 160px; font-size: 16px; font-weight: 700; color: var(--zt-ink); margin: 0; }
     .an-status { margin-bottom: 20px; }
     .an-mid { display: grid; grid-template-columns: minmax(0, 2.04fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
     .an-card { min-width: 0; padding: 0 24px 18px 20px; --h: 170px; }
@@ -345,7 +345,7 @@ const TREND_COLORS = ['var(--zt-mid)', '#2f9e58'];
     .an-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--zt-tint); color: var(--zt-dark); }
     .an-period { display: inline-flex; padding: 2px; border-radius: 7px; background: #f1f5f5; }
     .an-period button { border: 0; background: none; border-radius: 5px; min-height: 26px; padding: 2px 10px; font-size: 12px; font-weight: 600; color: #4f6366; }
-    .an-period button.on { background: #fff; color: #17373b; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .an-period button.on { background: #fff; color: var(--zt-ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
     .an-legend { display: flex; gap: 22px; list-style: none; margin: 0 4px 0 0; padding: 0; font-size: 12px; font-weight: 600; color: #3d5559; }
     .an-legend li { display: flex; align-items: center; gap: 7px; }
     .an-legend span { width: 10px; height: 10px; border-radius: 50%; }
@@ -463,7 +463,7 @@ export class StaffAnalytics {
       tile(k[2], tot.bronze, this.words.certifications.includes('Bronze') ? LEVEL_COLORS['Bronze'] : '#6250d6'),
       tile(k[3], tot.silver, LEVEL_COLORS['Silver']),
       tile(k[4], tot.gold, LEVEL_COLORS['Gold']),
-      ...(k[5] ? [tile(k[5], tot.zedx ?? 0, '#3c8f99')] : []),
+      ...(k[5] ? [tile(k[5], tot.zedx ?? 0, 'var(--zt-mid2)')] : []),
     ];
   });
 

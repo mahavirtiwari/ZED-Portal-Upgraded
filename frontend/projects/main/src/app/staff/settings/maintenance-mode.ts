@@ -92,7 +92,7 @@ export interface MaintenanceRow {
     .mm-switch { position: relative; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 600; color: #1e7a3c; cursor: pointer; text-transform: none; }
     .mm-switch.down { color: #b03a2e; }
     .mm-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .mm-track { position: relative; width: 34px; height: 18px; border-radius: 10px; background: #45a5ad; flex: none; transition: background .15s; }
+    .mm-track { position: relative; width: 34px; height: 18px; border-radius: 10px; background: var(--zt-mid); flex: none; transition: background .15s; }
     .mm-track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
     .mm-switch.down .mm-track { background: #d9776b; }
     .mm-switch.down .mm-track::after { left: 18px; }

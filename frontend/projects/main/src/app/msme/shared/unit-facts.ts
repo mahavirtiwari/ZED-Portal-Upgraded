@@ -35,7 +35,7 @@ export interface Fact {
     .uf { display: grid; grid-template-columns: minmax(0, 2fr) repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .uf > div { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; min-width: 0; }
     .uf-label { display: block; font-size: 11.5px; font-weight: 600; color: #7a8a8b; letter-spacing: .03em; }
-    .uf b { display: block; font-size: 14px; color: #23474a; overflow-wrap: anywhere; }
+    .uf b { display: block; font-size: 14px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .uf small { display: block; font-size: 12px; color: #5f6f70; overflow-wrap: anywhere; }
     @media (max-width: 767.98px) { .uf { grid-template-columns: repeat(2, minmax(0, 1fr)); } .uf-unit { grid-column: 1 / -1; } }
   `,

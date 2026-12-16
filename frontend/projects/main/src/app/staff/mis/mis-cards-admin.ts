@@ -119,7 +119,7 @@ interface CardForm { id: number | null; goalId: number | null; code: string; nam
     .ca-check { display: flex; flex: 1; align-items: flex-start; gap: 10px; min-width: 0; margin: 0; overflow-wrap: anywhere; }
     .ca-check input { margin-top: 3px; accent-color: var(--zt-dark); }
     .ca-head { display: inline-flex; flex: none; align-items: center; gap: 6px; margin: 0; padding: 2px 10px; border: 1px solid #c9d8d9; border-radius: 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .ca-head:has(input:checked) { border-color: var(--zt-dark); background: var(--zt-tint-2); color: #1f5f62; }
+    .ca-head:has(input:checked) { border-color: var(--zt-dark); background: var(--zt-tint-2); color: var(--zt-dark); }
     .ca-head input { accent-color: var(--zt-dark); }
   `,
 })

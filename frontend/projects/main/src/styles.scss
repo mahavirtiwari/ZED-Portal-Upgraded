@@ -11,8 +11,8 @@
 @use 'styles/meeting-card';
 // 2026-12-03: the surveillance fee per round on Admin → Master → Payments (migration 0125).
 @use 'styles/fee-rounds';
-// 2026-12-08: Assessment / Surveillance Monitoring (option A): tabs, chips, the compact rows and the case panel.
-@use 'styles/monitoring';
+// 2026-12-08: Assessment / Surveillance Monitoring (option A): tabs, chips, the compact rows and the case panel. 2026-12-16: built
+// on its own (monitoring.scss, angular.json inject false) and added by the Monitoring page, to keep the first download in budget.
 // 2026-12-12: the staff MSME profile (selected unit header, fact tiles, fact cards, Edit profile panel).
 @use 'styles/msme-profile';
 
@@ -45,9 +45,9 @@ body {
   --zb-main: var(--zt-dark, #1f5c61);
   --zb-main-hover: color-mix(in srgb, var(--zb-main) 78%, #000);
   --zb-main-off: color-mix(in srgb, var(--zb-main) 65%, #a9b5b6);
-  --zb-2: #3d5a5e;
-  --zb-2-hover: #2c4346;
-  --zb-2-off: color-mix(in srgb, #3d5a5e 65%, #a9b5b6);
+  --zb-2: var(--zt-btn2);
+  --zb-2-hover: var(--zt-btn2-hover);
+  --zb-2-off: color-mix(in srgb, var(--zt-btn2) 65%, #a9b5b6);
   --zb-danger: #b0362b;
   --zb-danger-hover: #8f2a21;
   --zb-danger-off: color-mix(in srgb, #b0362b 65%, #b5a3a1);
@@ -66,9 +66,9 @@ body {
   --zb-main: var(--zt-dark, #1f5c61);
   --zb-main-hover: color-mix(in srgb, var(--zb-main) 78%, #000);
   --zb-main-off: color-mix(in srgb, var(--zb-main) 65%, #a9b5b6);
-  --zb-2: #3d5a5e;
-  --zb-2-hover: #2c4346;
-  --zb-2-off: color-mix(in srgb, #3d5a5e 65%, #a9b5b6);
+  --zb-2: var(--zt-btn2);
+  --zb-2-hover: var(--zt-btn2-hover);
+  --zb-2-off: color-mix(in srgb, var(--zt-btn2) 65%, #a9b5b6);
   --zb-danger: #b0362b;
   --zb-danger-hover: #8f2a21;
   --zb-danger-off: color-mix(in srgb, #b0362b 65%, #b5a3a1);

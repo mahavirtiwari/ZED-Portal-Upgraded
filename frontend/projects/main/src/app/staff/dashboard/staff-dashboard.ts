@@ -274,7 +274,7 @@ export function cardText(label: string): string {
   styles: `
     /* Head: the date basis as a two-way switch, then Refresh (grey) and Export (staff-00 sizes). */
     .dash-basis { display: inline-flex; padding: 3px; border-radius: 9px; background: #e3ecec; }
-    .an-basis-tab { min-width: 168px; height: 30px; border: 0; background: none; border-radius: 7px; padding: 0 14px; font-size: 12.5px; font-weight: 500; color: #17373b;
+    .an-basis-tab { min-width: 168px; height: 30px; border: 0; background: none; border-radius: 7px; padding: 0 14px; font-size: 12.5px; font-weight: 500; color: var(--zt-ink);
       text-transform: capitalize; }
     .an-basis-tab.active { background: var(--zt-dark); color: #fff; font-weight: 700; }
     .btn.dash-refresh, .btn.btn-primary.dash-export-btn { justify-content: center; gap: 8px; min-width: 112px; height: 36px; padding: 0 16px; border-radius: 9px;
@@ -300,7 +300,7 @@ export function cardText(label: string): string {
     .app-label { font-size: 11px; font-weight: 500; line-height: 14px; color: #6f8487; white-space: normal; overflow-wrap: break-word; }
     .app-figure { grid-column: 2; line-height: 18px; }
     .app-figure, .ms-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
-    .app-value { font-size: 14.5px; font-weight: 800; color: #17373b; font-variant-numeric: tabular-nums; }
+    .app-value { font-size: 14.5px; font-weight: 800; color: var(--zt-ink); font-variant-numeric: tabular-nums; }
     .app-share { font-size: 11.5px; font-weight: 500; color: #6f8487; font-variant-numeric: tabular-nums; }
     .is-pending .app-dot, .app-seg.is-pending { background: #d98a12; }
     .is-nc .app-dot, .app-seg.is-nc { background: #e5654b; }
@@ -310,7 +310,7 @@ export function cardText(label: string): string {
     .ms-head, .ms-list li { display: grid; grid-template-columns: 88px 1fr 1fr; gap: 10px; align-items: center; }
     .ms-head { font-size: 11.5px; font-weight: 600; color: #6f8487; padding-bottom: 6px; }
     .ms-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-    .ms-no { font-size: 12.5px; font-weight: 700; color: #17373b; }
+    .ms-no { font-size: 12.5px; font-weight: 700; color: var(--zt-ink); }
     .ms-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .ms-bar { display: block; height: 6px; border-radius: 3px; background: #e6eeee; overflow: hidden; }
     .ms-bar > span { display: block; height: 100%; background: #d98a12; }
@@ -322,7 +322,7 @@ export function cardText(label: string): string {
     .panel-bronze { --a1: #c97752; --accent: #b0603e; --a3: #8a4426; }
     .panel-silver { --a1: #8b9298; --accent: #737b82; --a3: #5a6269; }
     .panel-gold { --a1: #b89229; --accent: #9c7a1d; --a3: #7d6114; }
-    .panel-zedx { --a1: #3f9aa3; --accent: #2f7f88; --a3: #23636b; }
+    .panel-zedx { --a1: var(--zt-mid); --accent: var(--zt-mid2); --a3: var(--zt-dark); }
     .panel-finance { --accent: #5b8a2c; --accent2: #7fae49; }
     @media (max-width: 575.98px) { .dash-basis { display: flex; width: 100%; } .an-basis-tab { flex: 1 1 0; min-width: 0; padding: 0 8px; } }`,
 })

@@ -52,7 +52,7 @@
   h2 {
     margin: 12px 0 0;
     font-size: 22px;
-    color: #23474a;
+    color: var(--zt-ink);
   }
 }
 
@@ -74,7 +74,7 @@
 .tech-name {
   margin-bottom: 14px;
   font-size: 15px;
-  color: #23474a;
+  color: var(--zt-ink);
 }
 
 // Totals under the technology summary.

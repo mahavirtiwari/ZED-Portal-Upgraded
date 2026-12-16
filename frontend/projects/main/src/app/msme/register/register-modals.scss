@@ -29,7 +29,7 @@
   font-size: 20px;
   line-height: 1;
   padding: 4px;
-  &:hover { color: #23474a; }
+  &:hover { color: var(--zt-ink); }
   img { width: 16px; height: 16px; }
 }
 .reg-modal-icon {
@@ -66,7 +66,7 @@
   font: 700 24px/52px SFMono-Regular, Consolas, monospace;
   letter-spacing: 35.5px;
   text-align: left;
-  color: #23474a;
+  color: var(--zt-ink);
   border-radius: 8px;
   --otp-line: #cbd9da;
   background:

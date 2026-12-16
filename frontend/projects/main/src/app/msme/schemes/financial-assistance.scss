@@ -10,7 +10,7 @@
   .st-step + .st-step::before { top: 14px; right: calc(50% + 24px); left: calc(-50% + 24px); background: #dde7e8; }
   .st-dot { box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #cfdadb; color: #6f8487; }
   .st-now .st-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); font-weight: 800; box-shadow: 0 0 0 6px var(--zt-tint); }
-  .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: #17373b; }
+  .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: var(--zt-ink); }
   .st-step:not(.st-done):not(.st-now) .st-label { color: #6f8487; }
   .st-note { margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #6f8487; }
   .st-now .st-note { font-weight: 600; color: var(--zt-dark); }
@@ -21,7 +21,7 @@
 .fa-fact { display: flex; flex-direction: column; min-height: 96px; padding: 18px 20px 14px; background: #fff; border: 1px solid #dde7e8;
   border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); min-width: 0; }
 .fa-fact b { font-size: 22px; font-weight: 800; line-height: 28px; color: var(--zt-dark); overflow-wrap: anywhere; }
-.fa-fact span { margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 18px; color: #17373b; }
+.fa-fact span { margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--zt-ink); }
 .fa-fact small { font-size: 12px; font-weight: 500; line-height: 18px; color: #6f8487; }
 
 // Main column (856px) and rail (420px).
@@ -31,7 +31,7 @@
 .fa-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08);
   margin-bottom: 20px; }
 .fa-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; }
-.fa-card-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+.fa-card-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
 .fa-ico, .fa-num { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
 .fa-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round;
   stroke-linejoin: round; }
@@ -59,17 +59,17 @@
 // Consent / buttons bar under a card (pinned to the bottom of the window on a laptop for the disclaimer).
 .fa-consent { padding: 22px 24px 24px; border-top: 1px solid #dde7e8; background: #fff; border-radius: 0 0 14px 14px; }
 .fa-card.fa-consent { border-radius: 14px; }
-.fa-check { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 20px; font-size: 13.5px; font-weight: 600; line-height: 20px; color: #17373b; cursor: pointer; }
+.fa-check { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 20px; font-size: 13.5px; font-weight: 600; line-height: 20px; color: var(--zt-ink); cursor: pointer; }
 .fa-check input { flex: none; width: 20px; height: 20px; margin: 0; border-radius: 5px; accent-color: var(--zt-dark); }
 .fa-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .fa-main > .fa-actions { margin-bottom: 20px; }
 .fa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 24px; border: 0;
   border-radius: 9px; font-size: 13.5px; font-weight: 700; text-decoration: none; text-transform: none; cursor: pointer; }
 .fa-btn-main { color: #fff; background: var(--zt-dark); }
-.fa-btn-main:hover:not(:disabled) { color: #fff; background: #1b4f53; }
+.fa-btn-main:hover:not(:disabled) { color: #fff; background: var(--zt-ink); }
 .fa-btn-main:disabled { opacity: .5; cursor: not-allowed; }
-.fa-btn-soft { color: #17373b; background: #e7eeee; }
-.fa-btn-soft:hover { color: #17373b; background: #dbe5e5; }
+.fa-btn-soft { color: var(--zt-ink); background: #e7eeee; }
+.fa-btn-soft:hover { color: var(--zt-ink); background: #dbe5e5; }
 // On a laptop the consent bar (checkbox and buttons) stays at the bottom of the window while the clauses scroll.
 @media (min-width: 992px) {
   .fa-sticky { position: sticky; bottom: 0; z-index: 2; background: #fff; border-top: 1px solid #dde7e8; box-shadow: 0 -6px 14px rgba(23, 55, 59, .08); }

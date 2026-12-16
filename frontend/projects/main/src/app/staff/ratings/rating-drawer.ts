@@ -47,7 +47,7 @@ import { RATINGS_ADMIN_API, RATINGS_API, RatingCardData, RatingComments, RatingE
     </zed-side-drawer>
   `,
   styles: `
-    .rd-h { margin: 20px 0 8px; font-size: 15px; font-weight: 700; color: #17373b; }
+    .rd-h { margin: 20px 0 8px; font-size: 15px; font-weight: 700; color: var(--zt-ink); }
     .rd-item { padding: 8px 10px; margin-bottom: 8px; border-left: 3px solid var(--zt-dark); background: #f8fbfb; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .rd-head { margin-bottom: 4px; font-size: 11.5px; color: #5f6f70; white-space: normal; }
     .rd-none { font-size: 13px; }

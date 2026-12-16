@@ -39,8 +39,8 @@ const MAX_ROWS = 20;
     /* 2026-11-14 (approved): the step tracker, a card per step. */
     .entry-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .entry-tabs button { display: flex; align-items: center; gap: 10px; text-align: left; background: #fff; border: 1px solid #dfe9ea;
-      border-radius: 10px; padding: 10px 12px; font-weight: 700; font-size: 14px; color: #23474a; }
-    .entry-tabs button:hover { border-color: #9cc9cd; }
+      border-radius: 10px; padding: 10px 12px; font-weight: 700; font-size: 14px; color: var(--zt-ink); }
+    .entry-tabs button:hover { border-color: var(--zt-soft-2); }
     .entry-tabs button.active { border: 2px solid var(--zt-mid2, #2f7c83); padding: 9px 11px; }
     .entry-tabs button.done { background: #eef8f2; border-color: #bfe3cb; }
     .entry-tabs button.done.active { border-color: #1e7a3c; }
@@ -82,8 +82,8 @@ const MAX_ROWS = 20;
       .doc-row.doc-grid, .doc-row.doc-grid.can-upload { grid-template-columns: minmax(0, 1fr) auto; }
       .doc-grid input[type=file] { grid-column: 1; }
     }
-    .doc-req .req-name { color: #23474a; }
-    .doc-section h5 { border-radius: 6px; color: #23474a; font-weight: 700; }
+    .doc-req .req-name { color: var(--zt-ink); }
+    .doc-section h5 { border-radius: 6px; color: var(--zt-ink); font-weight: 700; }
     .checklist li { margin-bottom: 6px; }
   `,
 })

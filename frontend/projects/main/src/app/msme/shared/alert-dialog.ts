@@ -59,10 +59,10 @@ let nextId = 0;
     .swal-icon--error__line--left { left: 17px; transform: rotate(45deg); }
     .swal-icon--error__line--right { right: 16px; transform: rotate(-45deg); }
     .swal-icon--success { border-color: #bfdcd8; background: var(--zt-tint-2); }
-    .swal-icon--success__line { position: absolute; display: block; height: 5px; border-radius: 2px; background: #1f7a5c; }
+    .swal-icon--success__line { position: absolute; display: block; height: 5px; border-radius: 2px; background: var(--zt-dark); }
     .swal-icon--success__line--long { top: 38px; right: 8px; width: 47px; transform: rotate(-45deg); }
     .swal-icon--success__line--tip { top: 46px; left: 14px; width: 25px; transform: rotate(45deg); }
-    .swal-title { padding: 0 20px; margin-bottom: 8px; font-size: 20px; font-weight: 700; color: #17373b; }
+    .swal-title { padding: 0 20px; margin-bottom: 8px; font-size: 20px; font-weight: 700; color: var(--zt-ink); }
     .swal-text { display: block; padding: 0 24px; font-size: 14.5px; line-height: 1.55; color: #3a4b4d; text-align: center; overflow-wrap: break-word; white-space: pre-line; }
     .swal-footer { margin-top: 20px; padding: 14px 20px; background: #f6f9f9; border-top: 1px solid #e3ebeb; text-align: center; }
     .swal-button { min-width: 120px; padding: 10px 28px; border: none; border-radius: 9px; background: var(--zb-main, #1f5c61); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }

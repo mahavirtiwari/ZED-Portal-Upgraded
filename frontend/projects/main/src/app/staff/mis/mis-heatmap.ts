@@ -69,9 +69,9 @@ export const HEAT_MAX = 8;
   `,
   styles: `
     :host { display: block; }
-    .hm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 10px; font-size: 12.5px; color: #17373b; }
+    .hm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 10px; font-size: 12.5px; color: var(--zt-ink); }
     .hm-pick { position: relative; }
-    .hm-pick summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #9fbcbf; border-radius: 7px; background: #fff; font-size: 12px; font-weight: 700; color: #1f5f62; list-style: none; }
+    .hm-pick summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid #9fbcbf; border-radius: 7px; background: #fff; font-size: 12px; font-weight: 700; color: var(--zt-dark); list-style: none; }
     .hm-pick summary::-webkit-details-marker { display: none; }
     .hm-pick summary::after { content: ''; width: 6px; height: 6px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
     .hm-list { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; width: 340px; max-height: 320px; overflow-y: auto; padding: 8px 12px;
@@ -84,7 +84,7 @@ export const HEAT_MAX = 8;
     .hm-legend li { display: inline-flex; align-items: center; gap: 6px; }
     .sw { width: 14px; height: 10px; border-radius: 2px; }
     .sw.green { background: #cfead9; } .sw.amber { background: #f8e2b4; } .sw.red { background: #f6cdc8; }
-    .sw.ramp { width: 40px; background: linear-gradient(90deg, var(--zt-tint-2), #a5d0d2, var(--zt-dark)); }
+    .sw.ramp { width: 40px; background: linear-gradient(90deg, var(--zt-tint-2), var(--zt-soft-2), var(--zt-dark)); }
     .hm-table { table-layout: fixed; width: 100%; margin: 0; font-size: 12.5px; border-collapse: separate; border-spacing: 2px; }
     .hm-table th { font-size: 11.5px; line-height: 14px; vertical-align: bottom; overflow-wrap: anywhere; }
     .hm-table td { padding: 6px 8px; border-radius: 4px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -95,9 +95,9 @@ export const HEAT_MAX = 8;
     td.amber { background: #f8e2b4; color: #6b4708; font-weight: 700; }
     td.red { background: #f6cdc8; color: #8f2318; font-weight: 700; }
     td.s0 { background: #f6fafa; color: #6f8487; }
-    td.s1 { background: var(--zt-tint-2); color: #17373b; } td.s2 { background: color-mix(in srgb, var(--zt-mid) 22%, #fff); color: #17373b; }
-    td.s3 { background: color-mix(in srgb, var(--zt-mid) 42%, #fff); color: #17373b; }
-    td.s4 { background: color-mix(in srgb, var(--zt-mid) 75%, #fff); color: #0f2b2e; } td.s5 { background: var(--zt-dark); color: #fff; font-weight: 700; }
+    td.s1 { background: var(--zt-tint-2); color: var(--zt-ink); } td.s2 { background: color-mix(in srgb, var(--zt-mid) 22%, #fff); color: var(--zt-ink); }
+    td.s3 { background: color-mix(in srgb, var(--zt-mid) 42%, #fff); color: var(--zt-ink); }
+    td.s4 { background: color-mix(in srgb, var(--zt-mid) 75%, #fff); color: var(--zt-ink); } td.s5 { background: var(--zt-dark); color: #fff; font-weight: 700; }
     /* 2026-12-16: the table skin paints each cell white over its own background (an inset shadow of --bs-table-bg); the shades
        showed white and the darkest cell's white number was hidden. */
     td:is(.green, .amber, .red, .s0, .s1, .s2, .s3, .s4, .s5) { --bs-table-bg: transparent; --bs-table-bg-state: transparent; }

@@ -2,7 +2,7 @@
 // (app/staff/site-review/sa-details.html). Global, so the page's 8 kB component style budget is not touched; every class
 // starts with zm-.
 
-$zm-ink: #17373b;
+$zm-ink: var(--zt-ink);
 $zm-muted: #6f8487;
 $zm-line: #dde7e8;
 $zm-teal: var(--zt-dark, #24666b);

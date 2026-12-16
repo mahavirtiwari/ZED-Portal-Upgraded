@@ -1,12 +1,12 @@
 // 2026-12-10 (approved Payments Received redesign). Kept short: the component style budget is 8 kB.
-$ink: #17373b;
+$ink: var(--zt-ink);
 $mid: #3d5559;
 $grey: #6f8487;
 $line: #dde7e8;
 $teal: var(--zt-dark);
 
 .pr-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
-.pr-portal { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; background: #e6f0f0; color: #1a4c50; font-size: 12px; font-weight: 600; }
+.pr-portal { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; background: #e6f0f0; color: var(--zt-ink); font-size: 12px; font-weight: 600; }
 .pr-period { display: inline-flex; flex-wrap: wrap; }
 .pr-period button { border: 1px solid #cfdcdd; background: #fff; color: $mid; font-size: 12.5px; padding: 6px 11px; margin-left: -1px; }
 .pr-period button:first-child { border-radius: 8px 0 0 8px; }
@@ -51,7 +51,7 @@ td .sub { display: block; font-size: 11.5px; font-weight: 500; color: $grey; }
 .chip { display: inline-block; margin-top: 2px; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; text-transform: none; letter-spacing: 0; }
 .chip.on { background: #e3f1ff; color: #0c447c; }
 .chip.nf { background: #efe9fb; color: #3c3489; }
-.chip.zr { background: #e1f5ee; color: #085041; }
+.chip.zr { background: #e1f5ee; color: var(--zt-ink); }
 .chip.m1 { background: #faeeda; color: #633806; }
 .pr-go .btn { color: $teal; padding: 2px 6px; }
 .sk i, .pr-drawer-sk i { display: block; height: 12px; margin: 6px 0; border-radius: 4px; background: #e6eeee; }
@@ -63,15 +63,15 @@ td .sub { display: block; font-size: 11.5px; font-weight: 500; color: $grey; }
 
 // The side panel.
 .pr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-zed-side-drawer h4 { margin: 18px 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #2f7c83; }
-.pr-lines, .pr-dl { border: 1px solid $line; border-radius: 10px; background: #fbfdfd; }
+zed-side-drawer h4 { margin: 18px 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--zt-mid2); }
+.pr-lines, .pr-dl { border: 1px solid $line; border-radius: 10px; background: var(--zt-pale); }
 .pr-lines { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; color: $mid; }
 .pr-lines td { padding: 7px 14px; }
 .pr-lines .num { text-align: right; white-space: nowrap; }
 .pr-lines .l-total td, .pr-lines .l-unitShare td { border-top: 1px solid $line; font-weight: 700; color: $ink; }
 .pr-lines .l-subsidy .num { color: #2f9e58; }
 .pr-lines .l-tds .num { color: #9a5f06; }
-.pr-lines .l-paid td { border-top: 2px solid #2f7c83; padding: 10px 14px; font-size: 15px; font-weight: 800; color: $ink; background: var(--zt-tint-2); }
+.pr-lines .l-paid td { border-top: 2px solid var(--zt-mid2); padding: 10px 14px; font-size: 15px; font-weight: 800; color: $ink; background: var(--zt-tint-2); }
 .pr-lines .l-paid td:first-child { border-bottom-left-radius: 10px; }
 .pr-lines .l-paid td:last-child { border-bottom-right-radius: 10px; }
 .pr-dl { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); margin: 0; font-size: 13px; }

@@ -282,7 +282,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
     .zed-navbar .who { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; text-align: left; }
     /* 2026-11-27 (UI review: "Master Admin (walkthrou…"): a long name wraps onto a second line instead of being cut. */
     .zed-navbar .who b { max-width: 200px; white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; font-weight: 700; color: #fff; }
-    .zed-navbar .who small { font-size: 11px; font-weight: 500; color: #bcd8da; white-space: normal; }
+    .zed-navbar .who small { font-size: 11px; font-weight: 500; color: var(--zt-on-dark); white-space: normal; }
     .zed-navbar .nav-tools { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
     /* Footer (#1c2e30): copyright on the left, the logo on the right. */
     .sfoot { background: #1c2e30; color: #c9d6d7; }
@@ -300,7 +300,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
       /* The designs' tabs: 13.5px medium, no separators (2026-12-11: 12px side padding, so the Consultancy Master Admin's five entries fit at
          1536px without a "More" holding only Documents), the current one bold and white with a 4px light-green line. */
       .zed-navbar .nav > li > a.nav-link, .zed-navbar .nav > li > button.nav-link {
-        position: relative; display: flex; align-items: center; height: 48px; margin: 0; padding: 0 12px; color: #d3e6e8; font-size: 13.5px;
+        position: relative; display: flex; align-items: center; height: 48px; margin: 0; padding: 0 12px; color: var(--zt-soft); font-size: 13.5px;
         font-weight: 500; line-height: 1.2; border: 0; border-radius: 0; background: transparent; opacity: 1;
       }
       .zed-navbar .nav > li > a.nav-link:hover, .zed-navbar .nav > li > button.nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }

@@ -78,8 +78,8 @@ export class PeopleCounts {
     .pr-h { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #6f8487; margin: 0 0 10px; }
     .pr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
     .pr-item { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 0 16px; background: #fff; border: 1px solid #dde7e8; border-radius: 14px;
-      box-shadow: 0 3px 10px rgba(16, 61, 64, .06); color: #17373b; text-decoration: none; }
-    .pr-item:hover { border-color: #b9cdcf; background: #fbfdfd; }
+      box-shadow: 0 3px 10px rgba(16, 61, 64, .06); color: var(--zt-ink); text-decoration: none; }
+    .pr-item:hover { border-color: #b9cdcf; background: var(--zt-pale); }
     .pr-item:focus-visible { outline: 2px solid var(--zt-dark); outline-offset: 2px; }
     .pr-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--zt-tint); color: var(--zt-dark); }
     svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

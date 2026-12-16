@@ -21,7 +21,7 @@ import { PORTAL_SYSTEM } from '../../portal-system';
   styles: `
     :host { display: inline-flex; }
     .fa-box { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px;
-      background: rgba(0, 0, 0, 0.2); color: #e3f0f1; font-size: 12px; font-weight: 600; white-space: nowrap; }
+      background: rgba(0, 0, 0, 0.2); color: var(--zt-tint); font-size: 12px; font-weight: 600; white-space: nowrap; }
     .fa-box:hover, .fa-box:focus-visible { border-color: rgba(255, 255, 255, 0.45); background: rgba(0, 0, 0, 0.28); color: #fff; }
     svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     @media (max-width: 991.98px) {

@@ -1,6 +1,6 @@
 /* 2026-12-15 (approved TAT dashboard v3): shared by every view. Teal for the page, green only "on time", red only "late", amber only the
    unit's time; no coloured side or top stripe on any card (a tint, a thin full border or a chip instead). */
-:host { display: block; --ink: #16353a; --mute: #5d7275; --line: #e2eaea; --bg: #f1f5f5; --teal: var(--zt-dark); --teal-2: #2f7f88; --teal-l: #e4f0f0;
+:host { display: block; --ink: var(--zt-ink); --mute: #5d7275; --line: #e2eaea; --bg: #f1f5f5; --teal: var(--zt-dark); --teal-2: var(--zt-mid2); --teal-l: #e4f0f0;
   --good: #1b7a57; --good-l: #e2f3eb; --bad: #b3362b; --bad-l: #fbe8e5; --warn: #a8650a; --warn-l: #fcf0db; --grey: #6f8487; --grey-l: #eef2f2; color: var(--ink); }
 button { font: inherit; }
 button:disabled { cursor: default; opacity: 1; }

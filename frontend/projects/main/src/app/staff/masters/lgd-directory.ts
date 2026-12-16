@@ -168,7 +168,7 @@ const KIND_TONES: Record<ChangeKind, string> = {
     .lgd-steps { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .lgd-step { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 14px; min-width: 0; }
     .lgd-step > div { min-width: 0; font-size: 13.5px; color: #3b4b4c; overflow-wrap: break-word; }
-    .lgd-step > div > strong { display: block; color: #23474a; font-size: 14.5px; margin-bottom: 2px; }
+    .lgd-step > div > strong { display: block; color: var(--zt-ink); font-size: 14.5px; margin-bottom: 2px; }
     .lgd-no { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 15px; display: inline-grid; place-items: center; font-weight: 800; font-size: 14px;
       background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); }
     .lgd-step.is-now { border-color: var(--zt-mid); box-shadow: 0 0 0 1px var(--zt-mid) inset; background: var(--zt-pale, #f7fbfb); }
@@ -185,16 +185,16 @@ const KIND_TONES: Record<ChangeKind, string> = {
     .lgd-drop.has-file { border-style: solid; border-color: #b9dfc8; background: #f3faf5; color: #2e9e5b; }
     .lgd-drop svg { flex: none; }
     .lgd-drop-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: break-word; }
-    .lgd-drop-text strong { color: #23474a; }
+    .lgd-drop-text strong { color: var(--zt-ink); }
 
     .lgd-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .stat-label { font-size: 13px; color: #5f6f70; }
     .stat-warn { background: #fffaf0; border-color: #f0dca6; }
     .stat-warn .stat-value { color: #8a6100; }
 
-    .lgd-h { font-weight: 700; color: #23474a; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .lgd-h { font-weight: 700; color: var(--zt-ink); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .lgd-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-bottom: 8px; }
     .lgd-kind { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid #dfe9ea; border-radius: 10px;
       background: #fff; cursor: pointer; font-weight: 400; color: #232527; }
@@ -203,7 +203,7 @@ const KIND_TONES: Record<ChangeKind, string> = {
     .lgd-kind.is-rename { border-color: var(--zt-mid); }
     .lgd-kind.is-drop { border-color: #a8303a; }
     .lgd-kind-name { flex: 1 1 auto; font-size: 13.5px; font-weight: 600; }
-    .lgd-kind-count { flex: none; min-width: 26px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: var(--zt-tint-2); color: #23474a; }
+    .lgd-kind-count { flex: none; min-width: 26px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: var(--zt-tint-2); color: var(--zt-ink); }
     .lgd-kind .form-check-input, .lgd-list .form-check-input { float: none; margin: 0; flex: none; }
     .lgd-hint { font-size: 13px; margin-bottom: 8px; }
 
@@ -219,7 +219,7 @@ const KIND_TONES: Record<ChangeKind, string> = {
     .form-actions { align-items: center; }
     .lgd-bar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid #dfe9ea; padding: 12px 0 4px; z-index: 2; }
     .lgd-count { color: #5f6f70; }
-    .lgd-count strong { color: #23474a; font-size: 16px; }
+    .lgd-count strong { color: var(--zt-ink); font-size: 16px; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
 
     @media (max-width: 767.98px) {

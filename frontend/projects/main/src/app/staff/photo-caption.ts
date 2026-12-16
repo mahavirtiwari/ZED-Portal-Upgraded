@@ -72,7 +72,7 @@ export function photoCoordinates(lat: string | number | null | undefined, lng: s
     }`,
   styles: `
     :host { overflow-wrap: anywhere; }
-    .pn-more { border: 0; background: none; padding: 0 0 0 4px; color: #0b5c62; font-size: 11px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .pn-more { border: 0; background: none; padding: 0 0 0 4px; color: var(--zt-ink); font-size: 11px; font-weight: 700; text-decoration: underline; cursor: pointer; }
   `,
 })
 export class PhotoName {
@@ -108,7 +108,7 @@ export class PhotoName {
   styles: `
     .pm { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 4px; margin: 4px 0 0; font-size: 11px; line-height: 1.4; color: #3d5559; font-weight: 400; }
     .pm-loc { white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
-    .pm-pin { color: #0b5c62; flex: none; }
+    .pm-pin { color: var(--zt-ink); flex: none; }
     .pm-none { color: #5c7072; }
     :host(.start) .pm { justify-content: flex-start; }
   `,

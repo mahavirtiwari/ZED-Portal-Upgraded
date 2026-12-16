@@ -278,8 +278,8 @@ export const BULK_LIMIT = 100;
   // 2026-12-12 (approved allot-panel-2026-12-12.html).
   styles: `
     .ad-unit { border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; background: #fff; }
-    .ad-top { padding: 14px 16px 12px; background: linear-gradient(180deg, #f3f9f8, #fff); }
-    .ad-uname { display: block; font-size: 15.5px; color: #17373b; overflow-wrap: anywhere; }
+    .ad-top { padding: 14px 16px 12px; background: linear-gradient(180deg, var(--zt-tint-2), #fff); }
+    .ad-uname { display: block; font-size: 15.5px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .ad-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
     .ad-tag { padding: 2px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; background: #e8f1f1; color: var(--zt-dark); overflow-wrap: anywhere; }
     .ad-tid { background: var(--zt-dark, #1f5c61); color: #fff; }
@@ -288,12 +288,12 @@ export const BULK_LIMIT = 100;
     .ad-facts > div { padding: 9px 12px; border-right: 1px solid #dfe9ea; }
     .ad-facts > div:last-child { border-right: 0; }
     .ad-facts span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: #5f6f70; }
-    .ad-facts b { display: block; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
+    .ad-facts b { display: block; font-size: 13px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .ad-facts b.ad-late { display: inline-block; padding: 0 6px; border-radius: 4px; background: #fdf1dc; color: #a85d05; }
     .ad-pan { padding: 8px 16px; border-top: 1px solid #dfe9ea; }
     .ad-spoc { padding: 10px 16px 12px; border-top: 1px solid #dfe9ea; font-size: 13px; }
     .ad-sl { display: block; font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: #5f6f70; }
-    .ad-sp { display: flex; align-items: flex-start; gap: 8px; margin-top: 5px; color: #17373b; overflow-wrap: anywhere; }
+    .ad-sp { display: flex; align-items: flex-start; gap: 8px; margin-top: 5px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .ad-sp svg { flex: none; width: 15px; height: 15px; margin-top: 2px; fill: none; stroke: var(--zt-dark, #1f5c61); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .ad-units { border: 1px solid #dfe9ea; border-radius: 12px; overflow: hidden; }
     .ad-uh { padding: 9px 14px; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
@@ -303,13 +303,13 @@ export const BULK_LIMIT = 100;
     .ad-ur small { flex: none; font-size: 12px; color: #5f6f70; }
     .ad-step { display: flex; align-items: center; gap: 10px; margin: 20px 0 8px; }
     .ad-n { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 12px; font-weight: 700; }
-    .ad-step b { font-size: 14px; color: #17373b; }
+    .ad-step b { font-size: 14px; color: var(--zt-ink); }
     .ad-count { margin-left: auto; padding: 2px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; background: #e3f4ea; color: #1f7a45; }
     .ad-count.none { background: #fbe7e5; color: #a8372c; }
     .ad-empty { padding: 14px 16px; border: 1px solid #f0d49a; border-radius: 12px; background: #fff8e8; font-size: 13px; color: #3d4a4b; }
     .ad-empty b { display: block; margin-bottom: 4px; color: #7a4f05; }
     .ad-dd { position: relative; }
-    .ad-box { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #cfdcdd; border-radius: 9px; background: #fff; text-align: left; color: #17373b; }
+    .ad-box { width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #cfdcdd; border-radius: 9px; background: #fff; text-align: left; color: var(--zt-ink); }
     .ad-box.open { border-color: var(--zt-dark, #1f5c61); box-shadow: 0 0 0 3px rgba(31, 92, 97, .15); }
     .ad-box svg { flex: none; width: 16px; fill: none; stroke: #3d5559; stroke-width: 2; stroke-linecap: round; }
     .ad-ph { flex: 1; color: #6f8487; }
@@ -321,8 +321,8 @@ export const BULK_LIMIT = 100;
     .ad-q input { padding-left: 36px; background-image: none !important; }
     .ad-items { max-height: min(300px, 42vh); overflow: auto; }
     .ad-it { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #eef3f3; cursor: pointer; }
-    .ad-it.hi { background: #eef7f6; }
-    .ad-it.sel { background: #e3f1ef; }
+    .ad-it.hi { background: var(--zt-tint); }
+    .ad-it.sel { background: var(--zt-tint); }
     .ad-it mark { padding: 0; background: #fff1c2; color: inherit; }
     .ad-it mark:empty { display: none; }
     .ad-name { flex: 1; min-width: 0; }
@@ -330,11 +330,11 @@ export const BULK_LIMIT = 100;
     .ad-name b { color: var(--zt-ink, #173f44); font-weight: 600; }
     .ad-name small { color: #5f6f70; font-size: 12px; }
     .ad-none { margin: 0; padding: 12px 14px; }
-    .ad-cnt { padding: 7px 14px; border-top: 1px solid #e3ecec; background: #fbfdfd; font-size: 12px; color: #6f8487; }
+    .ad-cnt { padding: 7px 14px; border-top: 1px solid #e3ecec; background: var(--zt-pale); font-size: 12px; color: #6f8487; }
     .ad-hint { margin: 8px 0 0; font-size: 12.5px; color: #5f6f70; }
-    .ad-chosen { margin-top: 12px; padding: 12px 14px; border: 2px solid var(--zt-dark, #1f5c61); border-radius: 12px; background: #f4faf9; font-size: 13px; overflow-wrap: anywhere; }
+    .ad-chosen { margin-top: 12px; padding: 12px 14px; border: 2px solid var(--zt-dark, #1f5c61); border-radius: 12px; background: var(--zt-tint-2); font-size: 13px; overflow-wrap: anywhere; }
     .ad-ctop { display: flex; align-items: center; gap: 10px; }
-    .ad-ctop b { flex: 1; min-width: 0; font-size: 14.5px; color: #17373b; }
+    .ad-ctop b { flex: 1; min-width: 0; font-size: 14.5px; color: var(--zt-ink); }
     .ad-csub { margin-top: 2px; font-size: 12.5px; color: #5f6f70; }
     .ad-next { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: #3d5559; }
     .ad-mute { color: #6f8487; }
@@ -352,7 +352,7 @@ export const BULK_LIMIT = 100;
     .ad-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; }
     .ad-foot small { flex: 1 1 0; min-width: 120px; font-size: 12px; }
     .ad-foot .btn { min-height: 40px; padding: 0 22px; font-weight: 700; }
-    .ad-foot .ad-cancel { background: #fff; border: 1px solid #b9cccd; color: #17373b; }
+    .ad-foot .ad-cancel { background: #fff; border: 1px solid #b9cccd; color: var(--zt-ink); }
   `,
 })
 export class AllotDialog {
@@ -801,11 +801,11 @@ type StageKey = (typeof STAGE_ORDER)[number];
     .al-clear { margin-left: auto; color: #fff; text-decoration: none; font-weight: 600; }
     .al-ck { width: 40px; }
     .al-ck .form-check-input { width: 18px; height: 18px; margin: 0; }
-    tr.al-on > td { background: #f2f9f8; }
+    tr.al-on > td { background: var(--zt-tint-2); }
     /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.al-flag > td { background: #fdf3f1; }
     .unit-cell { min-width: 200px; }
     .al-spoc { min-width: 150px; max-width: 200px; font-size: 13px; line-height: 1.45; }
-    .al-spoc b, .al-spoc span { display: block; overflow-wrap: anywhere; } .al-spoc b { font-weight: 600; color: #17373b; } .al-spoc .al-mail { color: #4d6467; }
+    .al-spoc b, .al-spoc span { display: block; overflow-wrap: anywhere; } .al-spoc b { font-weight: 600; color: var(--zt-ink); } .al-spoc .al-mail { color: #4d6467; }
     .al-pan { display: flex; margin-top: 4px; }
     .al-reason { min-width: 160px; max-width: 260px; white-space: pre-wrap; }
     /* 2026-12-07 (the user: "fit in one page"): the agency's stage wraps under its name, so the row with its Re-allot button

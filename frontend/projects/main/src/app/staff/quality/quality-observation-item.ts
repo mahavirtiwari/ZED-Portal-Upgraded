@@ -144,7 +144,7 @@ import { TextPipe, t } from '../../content/page-text';
     .qo-chip[data-sev='Minor'] { background: var(--zt-tint); color: var(--zt-dark, #1f5c61); }
     .qo-chip[data-sev='Major'] { background: #fdf3e1; color: #8a5a00; }
     .qo-chip[data-sev='Critical'] { background: #fdecec; color: #a8303a; }
-    .qo-cat { display: block; margin-top: 8px; font-size: 14.5px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+    .qo-cat { display: block; margin-top: 8px; font-size: 14.5px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
     .qo-status { margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 10px; padding: 2px 9px;
       background: #fdf3e1; color: #8a5a00; }
     .qo-status[data-status='Responded'] { background: var(--zt-tint); color: var(--zt-dark, #1f5c61); }
@@ -153,7 +153,7 @@ import { TextPipe, t } from '../../content/page-text';
     .qo-unit { display: inline-block; font-size: 12px; color: var(--zt-dark, #1f5c61); font-weight: 700; margin-top: 6px; padding: 1px 8px; border-radius: 6px; background: var(--zt-tint-2); }
     .qo-ref { font-size: 13px; font-weight: 600; color: #24393b; margin-top: 6px; overflow-wrap: anywhere; }
     .qo-meta { font-size: 12.5px; color: #5f6f70; margin-top: 2px; }
-    .qo-text { margin: 10px 0 6px; padding: 8px 12px; border-radius: 8px; background: #f6f9f9; border-left: 3px solid #cfdcdc; font-size: 13.5px; color: #17373b; white-space: pre-line; overflow-wrap: anywhere; }
+    .qo-text { margin: 10px 0 6px; padding: 8px 12px; border-radius: 8px; background: #f6f9f9; border-left: 3px solid #cfdcdc; font-size: 13.5px; color: var(--zt-ink); white-space: pre-line; overflow-wrap: anywhere; }
     .qo-toggle { font-size: 13px; font-weight: 600; color: var(--zt-dark, #1f5c61); text-decoration: none; }
     .qo-hbox { margin-top: 8px; padding: 10px 14px; border: 1px solid #e3eaea; border-radius: 10px; background: #f6f9f9; max-width: 760px; }
     .qo-history { list-style: none; margin: 0; padding: 0; font-size: 12.5px; color: #3f4754; }
@@ -165,14 +165,14 @@ import { TextPipe, t } from '../../content/page-text';
     .qo-history li[data-kind='Responded'] .qo-htext { padding: 6px 10px; border-radius: 8px; background: #fff; border: 1px solid #e3eaea; }
     .qo-history li[data-kind='FollowUp'] .qo-htext { padding: 6px 10px; border-radius: 8px; background: #fdf8ef; border: 1px solid #f3e3c4; }
     .qo-hline { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
-    .qo-hline b { color: #17373b; }
+    .qo-hline b { color: var(--zt-ink); }
     .qo-hline span { color: #5f6f70; }
-    .qo-htext { margin-top: 3px; color: #17373b; white-space: pre-line; overflow-wrap: anywhere; }
+    .qo-htext { margin-top: 3px; color: var(--zt-ink); white-space: pre-line; overflow-wrap: anywhere; }
     .qo-times { font-size: 12px; color: #5f6f70; padding-top: 8px; border-top: 1px dashed #d5e0e0; }
     .qo-act { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px solid #edf2f2; }
     .qo-act textarea { min-height: 0; height: auto; font-size: 13px; border-radius: 8px; }
     .qo-act .qo-note { height: 34px; font-size: 13px; border-radius: 8px; }
-    .qo-act .qo-reopen { min-width: 80px; height: 34px; background: #e3e9e9; border-color: #e3e9e9; color: #17373b; }
+    .qo-act .qo-reopen { min-width: 80px; height: 34px; background: #e3e9e9; border-color: #e3e9e9; color: var(--zt-ink); }
     .qo-act .btn-sm { height: 34px; padding: 0 14px; }
     .qo-act .btn { border-radius: 8px; font-weight: 600; white-space: nowrap; }
     .qo-decide { flex-direction: column; align-items: stretch; }

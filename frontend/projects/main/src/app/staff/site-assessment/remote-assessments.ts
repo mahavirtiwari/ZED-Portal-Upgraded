@@ -198,7 +198,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
     .ra-btns .btn { white-space: nowrap; }
     /* 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the buttons keep the skin's 700 weight. */
     .ra-act { margin-right: 6px; }
-    .ra-dates { font-size: 13.5px; color: #17373b; }
+    .ra-dates { font-size: 13.5px; color: var(--zt-ink); }
   `,
 })
 export class RemoteAssessmentsPage {

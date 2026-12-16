@@ -284,7 +284,7 @@ interface OtherList {
     .row-off .name-cell strong { color: #6b7280; }
     .off-badge { display: inline-block; margin-left: 8px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #e5e7eb; color: #4b5563; vertical-align: middle; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .stat-label { font-size: 13px; color: #5f6f70; }
     .stat.stat-warn { background: #fff4d6; border-color: #f3e1a6; }
     .sync-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -307,19 +307,19 @@ interface OtherList {
     .name-cell strong { color: #232527; font-weight: 600; }
     .code-badge {
       display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 30px; padding: 0 10px; border-radius: 15px;
-      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 14px;
+      background: var(--zt-tint-2); color: var(--zt-ink); font-weight: 700; font-size: 14px;
     }
-    .activity-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; background: #e3f1f2; color: #23474a; }
+    .activity-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; background: var(--zt-tint); color: var(--zt-ink); }
     .activity-badge.services { background: #f1f0fb; color: #3f3a7a; }
     .activity-badge.unset { background: #fff4d6; color: #8a6100; }
 
     .activity-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .choice-card { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; margin: 0; cursor: pointer; }
-    .choice-card.active { border-color: var(--zt-mid); background: #f4fafa; }
+    .choice-card.active { border-color: var(--zt-mid); background: var(--zt-tint-2); }
     /* The skin makes pop-up labels bold; on these cards only the option's name is. */
     .modal .modal-popup label.choice-card { font-weight: 400; color: #232527; }
     .choice-card .form-check-input { flex: none; margin: 3px 0 0; float: none; border: 1.5px solid #6f8f92; }
-    .choice-card strong { color: #23474a; }
+    .choice-card strong { color: var(--zt-ink); }
 
     /* Phones: a card per row. */
     @media (max-width: 767.98px) {

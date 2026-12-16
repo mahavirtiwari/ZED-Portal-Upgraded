@@ -612,7 +612,7 @@ interface SharePreview {
     .sched-date .form-label { display: block; margin-bottom: 4px; }
     .hh-level { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
     .hh-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin: -4px 0 16px; padding: 10px 14px; border-radius: 10px;
-      background: #f4f8f8; font-size: 14px; color: #23474a; }
+      background: #f4f8f8; font-size: 14px; color: var(--zt-ink); }
     .hh-total b { color: #1e7a3c; }
     .zed-chip.chip-off { background: #f1f1f1; color: #5f6f70; }
     .add-fees .toggle-card { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; cursor: pointer; font-weight: 600; }
@@ -624,24 +624,24 @@ interface SharePreview {
     .lv-card:hover { border-color: var(--zt-mid); background: var(--zt-pale); }
     .lv-card.active { border-color: var(--zt-mid2, #2f7c83); background: var(--zt-tint-2); box-shadow: 0 2px 10px rgba(16, 61, 64, 0.1); }
     .lv-card.is-unset { background: #fafcfc; }
-    .lv-name { font-weight: 700; color: #23474a; font-size: 15px; }
-    .lv-fee { font-size: 22px; font-weight: 700; color: #23474a; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .lv-name { font-weight: 700; color: var(--zt-ink); font-size: 15px; }
+    .lv-fee { font-size: 22px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
     .lv-fee small { font-size: 12px; font-weight: 600; color: #5f6f70; }
     .lv-line { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #5f6f70; }
-    .lv-line b { color: #23474a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lv-line b { color: var(--zt-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .lv-pays b { color: #1e7a3c; }
     .lv-reward { align-self: flex-start; margin-top: 2px; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: #f1f0fb; color: #3f3a7a; }
     .lv-none { font-size: 13px; color: #5f6f70; }
 
     .zed-card { margin-bottom: 16px; }
     .zed-card .zed-chip { margin: 0; }
-    .fs-h { font-weight: 700; color: #23474a; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .fs-h { font-weight: 700; color: var(--zt-ink); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .fs-rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; align-items: start; }
     .fs-rates .form-label, .fs-share-grid .form-label { display: block; margin-bottom: 4px; }
     .rate-tiles { display: flex; gap: 8px; }
     .rate { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 8px; background: #f6f9f9;
       border: 1px solid #dfe9ea; font-size: 12px; color: #5f6f70; white-space: nowrap; }
-    .rate b { font-size: 16px; color: #23474a; }
+    .rate b { font-size: 16px; color: var(--zt-ink); }
     .fs-fixed { background: #f6f9f9; font-weight: 600; }
     .fs-fixed:focus { box-shadow: none; }
 

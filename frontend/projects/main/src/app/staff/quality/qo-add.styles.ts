@@ -8,7 +8,7 @@ export const QO_ADD_STYLES = `
   .zp-req-title { min-width: 0; }
   .zp-req-text { overflow-wrap: anywhere; }
   .zp-req .qo-add { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 100%; min-height: 32px; border: 0; border-radius: 8px;
-    background: #17373b; color: #fff; font-size: 13px; font-weight: 700; line-height: 1.2; padding: 6px 14px; white-space: nowrap; text-decoration: none; }
-  .zp-req .qo-add:hover, .zp-req .qo-add:focus { background: #0f2a2d; color: #fff; }
+    background: var(--zt-ink); color: #fff; font-size: 13px; font-weight: 700; line-height: 1.2; padding: 6px 14px; white-space: nowrap; text-decoration: none; }
+  .zp-req .qo-add:hover, .zp-req .qo-add:focus { background: var(--zt-ink); color: #fff; }
   .zp-req .qo-add svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 `;

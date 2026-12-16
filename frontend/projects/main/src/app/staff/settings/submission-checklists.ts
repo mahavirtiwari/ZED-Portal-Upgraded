@@ -222,12 +222,12 @@ interface Editing {
     .item-text { font-size: 14px; color: #232527; margin-right: 6px; }
     .is-off .item-text { color: #6f8487; }
     .order-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px;
-      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 13px; }
+      background: var(--zt-tint-2); color: var(--zt-ink); font-weight: 700; font-size: 13px; }
     .scope { display: flex; flex-wrap: wrap; gap: 2px 0; }
     .scope .zed-chip { font-size: 11px; padding: 1px 8px; }
     .st-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
     .st-tile { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
-    .st-tile b { font-size: 20px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .st-tile b { font-size: 20px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .st-tile small { font-size: 12.5px; color: #5f6f70; }
     .st-tile b.st-word { font-size: 16px; line-height: 1.5; }
     /* 2026-11-19 (admin audit: "Edi/t" and "O/n" at 1536px): the action column is wide enough and its buttons never wrap. */

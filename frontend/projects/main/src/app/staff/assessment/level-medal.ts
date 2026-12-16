@@ -15,7 +15,7 @@ import { canonicalLevelCode, levelName } from '../../msme/shared/levels';
   template: `@if (name()) {<span class="lm-name" [attr.data-level]="code()">{{ name() }}</span>}`,
   styles: `
     :host { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .lm-name { font-size: 13.5px; font-weight: 700; color: #17373b; }
+    .lm-name { font-size: 13.5px; font-weight: 700; color: var(--zt-ink); }
   `,
 })
 export class LevelMedal {

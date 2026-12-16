@@ -104,10 +104,10 @@ export function validExemptionFiles(files: File[]): boolean {
   styles: `
     .ep-intro { margin: 0 0 16px; font-size: 13px; color: #46595c; }
     .ep-field { margin-bottom: 16px; }
-    .ep-field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #17373b; }
+    .ep-field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--zt-ink); }
     .ep-req { color: #b42318; }
     .ep-hint { display: block; margin-top: 4px; font-size: 12px; color: #6f8487; }
-    .ep-files { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: #17373b; overflow-wrap: anywhere; }
+    .ep-files { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .ep-error { font-size: 13px; overflow-wrap: anywhere; }
     .ep-foot { display: flex; justify-content: flex-end; gap: 10px; width: 100%; }
   `,
@@ -215,12 +215,12 @@ export class ExemptionPanel {
     }
   `,
   styles: `
-    .xp { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #cfe3e4; border-radius: 8px; background: #f5fafa; font-size: 13px; color: #17373b; }
+    .xp { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #cfe3e4; border-radius: 8px; background: var(--zt-tint-2); font-size: 13px; color: var(--zt-ink); }
     .xp-withdrawn { border-left-color: #9aa9ab; background: #f6f7f7; color: #46595c; }
     .xp-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin-bottom: 6px; }
     .xp-k { flex: none; min-width: 92px; font-weight: 600; color: #46595c; }
     .xp-v, .xp-url { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-    .xp-url { color: #1d5d63; text-decoration: underline; }
+    .xp-url { color: var(--zt-dark); text-decoration: underline; }
     .xp-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #e3e8e9; color: #46595c; font-size: 12px; font-weight: 600; }
     .xp-shots { display: flex; flex-wrap: wrap; gap: 8px; }
     .xp-thumb { width: 64px; height: 64px; padding: 0; border: 1px solid #cfe3e4; border-radius: 6px; overflow: hidden; background: #fff; display: grid; place-items: center; cursor: pointer; }

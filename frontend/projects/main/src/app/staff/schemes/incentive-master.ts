@@ -207,7 +207,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     .inc-tile.tone-green { border-color: #2e9e5b; }
     .inc-tile.tone-grey { border-color: #b7c3c4; }
     .inc-tile.tone-violet { border-color: #3f3a7a; }
-    .inc-tile strong { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .inc-tile strong { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .inc-tile-label { font-size: 13px; color: #5f6f70; overflow-wrap: break-word; }
 
     .inc-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
@@ -216,13 +216,13 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     /* The look is the shared .seg; here the level dot and the count beside each label. */
     .inc-list-tools .seg { max-width: 100%; }
     .inc-list-tools .seg button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .seg-count { font-size: 12px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: #23474a; }
+    .seg-count { font-size: 12px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: var(--zt-ink); }
     .seg button.active .seg-count { background: rgba(255,255,255,.25); color: #fff; }
     .lv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 5px; }
     .lv-dot.lv-bronze { background: #d07b5c; }
     .lv-dot.lv-silver { background: #9aa5ab; }
     .lv-dot.lv-gold { background: #c9a227; }
-    .lv-dot.lv-zedx { background: #2f7c83; }
+    .lv-dot.lv-zedx { background: var(--zt-mid2); }
 
     .inc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; margin-bottom: 8px; }
     .inc-grid > .no-data { grid-column: 1 / -1; }
@@ -233,7 +233,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     .inc-card.is-off .inc-name, .inc-card.is-off .inc-highlight, .inc-card.is-off .inc-details { opacity: .65; }
     .inc-card-top { display: flex; align-items: flex-start; gap: 12px; }
     .inc-avatar { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 10px; display: inline-grid; place-items: center; font-weight: 800; font-size: 13px;
-      color: #fff; background: linear-gradient(135deg, var(--zt-mid), #23474a); }
+      color: #fff; background: linear-gradient(135deg, var(--zt-mid), var(--zt-ink)); }
     .inc-card.is-off .inc-avatar { background: #b7c3c4; }
     .inc-card-name { flex: 1 1 auto; min-width: 0; }
     .inc-name { margin: 0 0 2px; font-size: 15px; font-weight: 700; color: #232527; overflow-wrap: break-word; }
@@ -246,7 +246,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     .lv-chip { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 12px; padding: 2px 10px; }
     .lv-chip.lv-bronze { background: #fbeee8; color: #8a4a33; }
     .lv-chip.lv-silver { background: #eef1f2; color: #4f5b60; }
-    .lv-chip.lv-zedx { background: #e3f1f2; color: #1f5f64; }
+    .lv-chip.lv-zedx { background: var(--zt-tint); color: var(--zt-dark); }
     .act-chip { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 12px; padding: 2px 10px; background: #f2f4f4; color: #3f4754; }
     .lv-chip.lv-gold { background: #fbf3d9; color: #7a6110; }
     .inc-where { margin-left: auto; font-size: 12px; font-weight: 600; border-radius: 12px; padding: 2px 10px; background: #f4f8f8; color: #5f6f70; }
@@ -258,7 +258,7 @@ const LEVEL_FIELD: Record<Exclude<LevelFilter, 'all'>, string> = {
     .inc-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; flex-wrap: wrap; }
     .inc-docs { display: flex; flex-wrap: wrap; gap: 8px; }
     .doc-slot { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #cfdcdd; border-radius: 8px; padding: 3px 10px; font-size: 12.5px; background: #fff; }
-    .doc-view { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #23474a; text-decoration: none; }
+    .doc-view { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--zt-ink); text-decoration: none; }
     .doc-none { color: #5f6f70; }
     .doc-upload { margin: 0; color: var(--zt-mid2, #2f7c83); font-weight: 600; cursor: pointer; }
     .doc-upload:hover { text-decoration: underline; }

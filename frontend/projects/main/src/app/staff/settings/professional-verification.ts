@@ -160,12 +160,12 @@ interface ApiForm {
     .pv-head { display: flex; align-items: center; gap: 10px; }
     .pv-option .form-check-input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; border: 2px solid #5f7f82; }
     .pv-option .form-check-input:checked { border-color: var(--zt-dark, #23656b); background-color: var(--zt-dark, #23656b); }
-    .pv-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; color: #23474a; font-size: 15px; }
+    .pv-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; color: var(--zt-ink); font-size: 15px; }
     .pv-help { font-size: 13px; color: #5f6f70; }
     .pv-api { margin-top: 18px; padding-top: 16px; border-top: 1px solid #eef3f3; }
     .pv-methods { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     /* Styled radio cards instead of the browser's native radios. */
-    .pv-methods label.pv-rc { min-height: 36px; padding: 6px 16px 6px 12px; border: 1px solid #cbd9da; border-radius: 8px; background: #fff; color: #23474a; font-weight: 600; cursor: pointer; }
+    .pv-methods label.pv-rc { min-height: 36px; padding: 6px 16px 6px 12px; border: 1px solid #cbd9da; border-radius: 8px; background: #fff; color: var(--zt-ink); font-weight: 600; cursor: pointer; }
     .pv-methods label.pv-rc:hover { border-color: var(--zt-mid); }
     .pv-methods label.pv-rc.on { border-color: var(--zt-dark, #23656b); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-dark, #23656b); }
     .pv-rc input { width: 16px; height: 16px; margin: 0; accent-color: var(--zt-dark, #23656b); }
@@ -174,7 +174,7 @@ interface ApiForm {
     .form-grid .form-control.pv-short { max-width: 340px; }
     .pv-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     .pv-fields label { font-size: 13px; color: #5f6f70; margin: 0; }
-    .pv-test { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: #f5fafa; border: 1px solid #e1eded; }
+    .pv-test { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--zt-tint-2); border: 1px solid #e1eded; }
     .af-label { font-weight: 600; color: #3b4b4c; font-size: 14px; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
   `,

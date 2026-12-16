@@ -112,7 +112,7 @@ import { MisUi } from './mis-ui';
     .mu-month { width: 190px; font-size: 13px; }
     .mu-drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; padding: 16px 12px;
       border: 2px dashed #b9cdcf; border-radius: 10px; background: #fff; font-size: 13px; color: #3d5559; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
-    .mu-drop:hover, .mu-drop:focus-within { border-color: var(--zt-dark); background: #f3f9f9; }
+    .mu-drop:hover, .mu-drop:focus-within { border-color: var(--zt-dark); background: var(--zt-tint-2); }
     .mu-drop .mx-ico { width: 26px; height: 26px; stroke: var(--zt-dark); }
     .mu-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
     .mu-table { margin: 0; }

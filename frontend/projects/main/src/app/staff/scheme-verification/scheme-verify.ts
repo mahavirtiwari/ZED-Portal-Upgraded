@@ -71,7 +71,7 @@ import { CheckInput, SchemeDetail, SchemeField, SchemeVerificationApi } from './
     .sv-accept { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 18px; margin-bottom: 16px; background: #fdf8ec; }
     .sv-btns { display: flex; gap: 10px; }
     .sv-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; position: sticky; bottom: 0; z-index: 5; }
-    .sv-progress { font-size: 13px; color: #17373b; }
+    .sv-progress { font-size: 13px; color: var(--zt-ink); }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
   `,
 })

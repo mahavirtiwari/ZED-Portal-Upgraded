@@ -350,13 +350,13 @@ interface DocumentIcon {
     /* The counts. */
     .doc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .stat-value small { font-size: 15px; color: #6f8487; font-weight: 600; }
     .stat-label { font-size: 13px; color: #5f6f70; }
 
     /* Search, file / video and the role chips. */
     .doc-head { margin-bottom: 12px; }
-    .doc-h { font-weight: 700; color: #23474a; display: flex; align-items: center; gap: 8px; }
+    .doc-h { font-weight: 700; color: var(--zt-ink); display: flex; align-items: center; gap: 8px; }
     .doc-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .doc-search { flex: 1 1 260px; max-width: 420px; }
     .role-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid #eef3f3; }
@@ -366,7 +366,7 @@ interface DocumentIcon {
     .role-pill:hover { background: var(--zt-soft-2, #c5e5e8); border-color: var(--zt-mid); }
     .role-pill.none:not(.active) { color: #4f6365; background: #eef3f3; border-color: #dfe9ea; }
     .role-pill.active { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
-    .pill-count { font-size: 11px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: #23474a; }
+    .pill-count { font-size: 11px; border-radius: 10px; padding: 0 7px; background: var(--zt-tint-2); color: var(--zt-ink); }
     .role-pill.active .pill-count { background: rgba(255,255,255,.25); color: #fff; }
 
     /* A row per document. */
@@ -377,7 +377,7 @@ interface DocumentIcon {
     .tone-sheet { background: #e7f5ec; color: #1e7a3c; }
     .tone-slides { background: #fff4d6; color: #8a6100; }
     .tone-image, .tone-other { background: var(--zt-tint-2); color: var(--zt-mid2, #2f7c83); }
-    .tone-video { background: #23474a; color: #fff; }
+    .tone-video { background: var(--zt-ink); color: #fff; }
     .doc-item-main { flex: 1 1 auto; min-width: 0; }
     .doc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .doc-title strong { color: #232527; font-size: 15px; overflow-wrap: break-word; min-width: 0; }

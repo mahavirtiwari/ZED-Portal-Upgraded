@@ -14,7 +14,7 @@
 .fa-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); margin-bottom: 20px; }
 .fa-rail .fa-card { margin-bottom: 0; }
 .fa-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; }
-.fa-card-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+.fa-card-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
 .fa-num { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800;
   color: var(--zt-dark); background: var(--zt-tint); }
 .fa-num.is-rupee { font-size: 15px; }
@@ -27,12 +27,12 @@
 .isw > .fa-card { display: flex; flex-direction: column; min-height: 0; margin: 0; }
 .isw-nav { overflow-y: auto; }
 .isw-nav-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px 16px;
-  border: 0; border-bottom: 1px solid #dde7e8; background: none; text-align: left; font-size: 15px; color: #17373b; cursor: default; }
+  border: 0; border-bottom: 1px solid #dde7e8; background: none; text-align: left; font-size: 15px; color: var(--zt-ink); cursor: default; }
 .isw-list { list-style: none; margin: 0; padding: 10px; }
 .isw-list > li + li { margin-top: 2px; }
 .isw-sec { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 9px; background: none;
   text-align: left; cursor: pointer; }
-.isw-sec:hover:not(:disabled) { background: #f3f9f8; }
+.isw-sec:hover:not(:disabled) { background: var(--zt-tint-2); }
 .isw-sec:disabled { cursor: not-allowed; opacity: .55; }
 .is-now > .isw-sec { background: var(--zt-tint); }
 .isw-name { display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; font-weight: 600; color: #3b4b4c; overflow-wrap: anywhere; }
@@ -46,7 +46,7 @@
 .isw-item, .isw-add { width: 100%; padding: 5px 8px; border: 0; border-radius: 7px; background: none; text-align: left; font-size: 12.5px;
   font-weight: 600; color: #3b4b4c; overflow-wrap: anywhere; cursor: pointer; }
 .isw-item span { color: #6f8487; }
-.isw-item:hover, .isw-item.is-on { background: #f3f9f8; color: var(--zt-dark); }
+.isw-item:hover, .isw-item.is-on { background: var(--zt-tint-2); color: var(--zt-dark); }
 .isw-add { color: var(--zt-dark); font-weight: 800; }
 .isw-add:hover { background: var(--zt-tint); }
 .isw-claim { margin: auto 10px 10px; padding: 12px 14px; border: 1px solid #dde7e8; border-radius: 12px; background: #f8fbfb; }
@@ -61,7 +61,7 @@
 
 // Ticks and buttons: the tick in a tinted box, the way back on the left, the way on at the right.
 .fa-check { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid #d4e6e3; border-radius: 10px;
-  background: #f3f9f8; font-size: 13.5px; font-weight: 600; line-height: 20px; color: #17373b; cursor: pointer; }
+  background: var(--zt-tint-2); font-size: 13.5px; font-weight: 600; line-height: 20px; color: var(--zt-ink); cursor: pointer; }
 .fa-check:has(input:checked) { border-color: var(--zt-dark); background: var(--zt-tint); }
 .fa-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--zt-dark); }
 .fa-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
@@ -69,8 +69,8 @@
 .fa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 22px; border: 0;
   border-radius: 9px; font-size: 13.5px; font-weight: 700; text-decoration: none; text-transform: none; cursor: pointer; }
 .fa-btn-main { color: #fff; background: var(--zt-dark); }
-.fa-btn-main:hover:not(:disabled) { color: #fff; background: #1b4f53; }
-.fa-btn-soft { color: #fff; background: #3d5a5e; }
+.fa-btn-main:hover:not(:disabled) { color: #fff; background: var(--zt-ink); }
+.fa-btn-soft { color: #fff; background: var(--zt-btn2, #3d5a5e); }
 .fa-btn-soft:hover:not(:disabled) { color: #fff; background: #334c50; }
 .fa-btn:disabled { opacity: .45; cursor: not-allowed; }
 

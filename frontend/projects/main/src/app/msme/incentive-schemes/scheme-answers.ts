@@ -55,7 +55,7 @@ import { itemHeading } from './scheme-text';
     .sa-sec { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--zt-dark); }
     .sa-edit { border: 0; border-radius: 7px; padding: 4px 14px; font-size: 12.5px; font-weight: 700; color: #fff; background: var(--zt-dark); cursor: pointer; }
     .sa-box { margin-bottom: 14px; border: 1px solid #dde7e8; border-radius: 12px; overflow: hidden; }
-    .sa-item { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; font-size: 14px; font-weight: 700; color: #17373b;
+    .sa-item { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; font-size: 14px; font-weight: 700; color: var(--zt-ink);
       background: #f6fafa; border-bottom: 1px solid #dde7e8; overflow-wrap: anywhere; }
     .sa-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 800;
       color: var(--zt-dark); background: var(--zt-tint); }
@@ -63,7 +63,7 @@ import { itemHeading } from './scheme-text';
     .sa-rows > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px; padding: 9px 16px; }
     .sa-rows > div + div { border-top: 1px solid #edf2f2; }
     .sa-rows dt { font-size: 13px; font-weight: 600; color: #5f6f70; }
-    .sa-rows dd { margin: 0; font-size: 14px; font-weight: 600; color: #17373b; overflow-wrap: anywhere; }
+    .sa-rows dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
     .sa-flag { background: #fffaf0; }
     .sa-files { display: inline-flex; flex-wrap: wrap; gap: 8px; }
     .sa-files a { padding: 2px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 700; color: #fff; background: var(--zt-dark); text-decoration: none; }

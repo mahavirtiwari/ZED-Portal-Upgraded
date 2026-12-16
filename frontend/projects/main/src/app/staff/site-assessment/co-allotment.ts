@@ -233,7 +233,7 @@ interface CoForm {
     .co-pop { border: 0; border-radius: 12px; }
     .co-pop-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--zt-ink, #173f44); }
     .co-pop-sub { margin: 2px 0 0; font-size: 13px; color: #5f6f70; }
-    .stage { background: var(--zt-tint-2); color: #23474a; font-weight: 600; border-radius: 8px; padding: 8px 10px; }
+    .stage { background: var(--zt-tint-2); color: var(--zt-ink); font-weight: 600; border-radius: 8px; padding: 8px 10px; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
   `,
 })

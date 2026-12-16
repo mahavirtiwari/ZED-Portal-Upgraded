@@ -124,9 +124,9 @@ export function iconFor(label: string): string {
       background: #fff; border: 1px solid #dfe9ea; border-radius: 14px; padding: 18px 22px; margin-bottom: 18px;
       box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06);
     }
-    .welcome h3 { font-size: 22px; font-weight: 700; color: #23474a; }
-    .role-badge { background: #e8f4f5; color: var(--zt-mid2, #2f7c83); border-radius: 14px; padding: 4px 14px; font-size: 13px; font-weight: 700; }
-    .icon { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: #e8f4f5; flex: 0 0 auto; }
+    .welcome h3 { font-size: 22px; font-weight: 700; color: var(--zt-ink); }
+    .role-badge { background: var(--zt-tint); color: var(--zt-mid2, #2f7c83); border-radius: 14px; padding: 4px 14px; font-size: 13px; font-weight: 700; }
+    .icon { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; background: var(--zt-tint); flex: 0 0 auto; }
     .icon svg { width: 20px; height: 20px; fill: none; stroke: var(--zt-mid2, #2f7c83); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .tile {
       display: flex; align-items: center; gap: 12px; height: 100%; min-height: 70px; padding: 14px 16px; border-radius: 14px;
@@ -138,7 +138,7 @@ export function iconFor(label: string): string {
     .tile .arrow { color: var(--zt-mid); font-size: 22px; line-height: 1; }
     .tile:hover, .tile:focus { border-color: var(--zt-mid); box-shadow: 0 6px 16px rgba(69, 165, 173, 0.18); transform: translateY(-1px); color: #232527; }
     .group-card { background: #fff; border: 1px solid #dfe9ea; border-radius: 14px; padding: 16px 18px 10px; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06); }
-    .group-card h4 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: #23474a; margin-bottom: 8px; }
+    .group-card h4 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--zt-ink); margin-bottom: 8px; }
     .group-card h5 { font-size: 12px; font-weight: 700; color: var(--zt-mid); text-transform: uppercase; letter-spacing: 0.4px; margin: 12px 0 2px; }
     .group-card li + li { border-top: 1px solid #eef3f3; }
     .group-card li a { display: flex; justify-content: space-between; padding: 8px 2px; color: #232527; font-weight: 500; text-decoration: none; }

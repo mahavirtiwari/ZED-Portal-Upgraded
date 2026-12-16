@@ -153,7 +153,7 @@ import { PersonLink } from '../linkage/person-link';
     .unit { min-width: 220px; }
     .sa-unit { font-size: 14px; }
     .sa-id { display: block; margin: 2px 0; font-size: 12.5px; font-weight: 700; }
-    .sa-spoc b, .sa-people b, .sa-people zed-person-link { display: block; font-size: 13.5px; font-weight: 700; color: #23474a; }
+    .sa-spoc b, .sa-people b, .sa-people zed-person-link { display: block; font-size: 13.5px; font-weight: 700; color: var(--zt-ink); }
     .sa-spoc .sub, .sa-people .sub { margin-top: 2px; font-size: 12.5px; color: #5f7072; overflow-wrap: anywhere; }
     .sa-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: break-word; }
     .stack > div + div { margin-top: 6px; }

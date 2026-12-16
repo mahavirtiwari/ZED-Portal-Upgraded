@@ -32,21 +32,21 @@
 .app-seg { height: 100%; min-width: 0; }
 .app-dot { width: 10px; height: 10px; border-radius: 50%; }
 .app-label { font-size: 11px; font-weight: 500; line-height: 14px; color: #6f8487; white-space: normal; overflow-wrap: break-word; }
-.app-value { font-size: 14.5px; font-weight: 800; color: #17373b; font-variant-numeric: tabular-nums; }
+.app-value { font-size: 14.5px; font-weight: 800; color: var(--zt-ink); font-variant-numeric: tabular-nums; }
 .app-share { font-size: 11.5px; font-weight: 500; color: #6f8487; }
 .app-money { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6eeee;
   font-size: 12px; color: #6f8487; }
-.app-money b { color: #17373b; font-variant-numeric: tabular-nums; }
+.app-money b { color: var(--zt-ink); font-variant-numeric: tabular-nums; }
 .app-link { display: inline-block; align-self: flex-start; margin-top: auto; padding-top: 12px; font-size: 12.5px; font-weight: 700; color: var(--zt-dark); }
 /* Stage colours: desktop amber, onsite violet, QC teal, approved green, paid dark green, rejected grey, on hold orange. */
 .is-desk .app-dot, .app-seg.is-desk { background: #d98a12; }
 .is-site .app-dot, .app-seg.is-site { background: #6250d6; }
-.is-qc .app-dot, .app-seg.is-qc { background: #00909a; }
+.is-qc .app-dot, .app-seg.is-qc { background: var(--zt-dark); }
 .is-ok .app-dot, .app-seg.is-ok { background: #2f9e58; }
 .is-paid .app-dot, .app-seg.is-paid { background: #1e6b3a; }
 .is-no .app-dot, .app-seg.is-no { background: #9aa7a9; }
 .is-hold .app-dot, .app-seg.is-hold { background: #e5654b; }
-.band-a { --a1: #7fcbd2; --accent: #3c8f99; --a3: #256b74; }
+.band-a { --a1: var(--zt-soft-2); --accent: var(--zt-mid2); --a3: var(--zt-dark); }
 .band-b { --a1: #a99be8; --accent: #6250d6; --a3: #43369e; }
 .band-c { --a1: #8fb9e6; --accent: #3d78b8; --a3: #29568a; }
 .band-d { --a1: #9fcf9f; --accent: #4f9a52; --a3: #336f36; }

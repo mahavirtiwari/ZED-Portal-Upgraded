@@ -18,7 +18,7 @@
 
 .hh-box { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); min-width: 0; scroll-margin-top: 16px; }
 .hh-box-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8;
-  h3 { flex: 1 1 auto; margin: 0; font-size: 16px; font-weight: 700; color: #17373b; min-width: 0; }
+  h3 { flex: 1 1 auto; margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); min-width: 0; }
 }
 .hh-head-icon { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark);
   svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -52,7 +52,7 @@
 .is-done .ms-state { color: #1e7a3c; }
 .ms-main { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; }
 .ms-text { flex: 1 1 auto; min-width: 0; }
-.ms-title { display: block; margin-top: 4px; font-size: 15.5px; font-weight: 700; line-height: 20px; color: #17373b; overflow-wrap: anywhere; }
+.ms-title { display: block; margin-top: 4px; font-size: 15.5px; font-weight: 700; line-height: 20px; color: var(--zt-ink); overflow-wrap: anywhere; }
 .is-off .ms-title { color: #4d5d5e; }
 .ms-desc { margin-top: 4px; font-size: 12.5px; font-weight: 500; line-height: 18px; color: #3d5559;
   ::ng-deep { h4 { display: none; } p { margin: 0; } }
@@ -67,9 +67,9 @@
 // Cost and subsidy: 42px rows of 13.5px text.
 .hh-cost { margin: 0; padding: 4px 24px 0;
   > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 42px; padding: 8px 0; border-bottom: 1px solid #dde7e8; font-size: 13.5px; line-height: 18px; }
-  dt { font-weight: 500; color: #17373b; }
+  dt { font-weight: 500; color: var(--zt-ink); }
   > div:last-child dt { font-weight: 600; }
-  dd { margin: 0; font-weight: 700; color: #17373b; text-align: right; }
+  dd { margin: 0; font-weight: 700; color: var(--zt-ink); text-align: right; }
   dd small { display: block; font-size: 11px; font-weight: 500; color: #6f8487; }
 }
 .hh-green { color: #2f9e58 !important; }

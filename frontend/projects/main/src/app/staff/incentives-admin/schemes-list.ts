@@ -123,14 +123,14 @@ interface NewScheme { name: string; code: string; codeTouched: boolean; template
   styles: `
     .sl-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
     .sl-stat { background: #fff; border: 1px solid #dde7e8; border-radius: 12px; padding: 12px 16px; }
-    .sl-stat b { display: block; font-size: 22px; line-height: 28px; color: #17373b; }
+    .sl-stat b { display: block; font-size: 22px; line-height: 28px; color: var(--zt-ink); }
     .sl-stat span { font-size: 12.5px; color: #5f7a7d; }
     .sl-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
     .sl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px; border-bottom: 1px solid #edf2f2; }
     .sl-row:last-child { border-bottom: 0; }
     .sl-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); }
     .sl-main { flex: 1 1 260px; min-width: 0; }
-    .sl-name strong { font-size: 15px; color: #17373b; }
+    .sl-name strong { font-size: 15px; color: var(--zt-ink); }
     .sl-code { font-family: monospace; font-size: 12px; color: #6f8487; margin-left: 6px; }
     .sl-meta { font-size: 12.5px; color: #5f7a7d; margin-top: 2px; overflow-wrap: anywhere; }
     .sl-grading { flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

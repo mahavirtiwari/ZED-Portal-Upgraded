@@ -16,7 +16,7 @@
 .fa-radio:has(input:checked) { border-color: var(--zt-dark, #1f5c61); background: #eef5f4; }
 .fa-radio input { accent-color: var(--zt-dark, #1f5c61); }
 .fa-note { padding: 10px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--zt-ink, #173f44);
-  background: #f1f8f6; border: 1px solid var(--zt-soft, #d4ebe6); }
+  background: var(--zt-tint-2); border: 1px solid var(--zt-soft, #d4ebe6); }
 
 // The shared document field, in this page's look.
 :host ::ng-deep .scheme-document {
@@ -37,20 +37,20 @@
 .fa-sec { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
   color: var(--zt-dark, #1f5c61); }
 .detail-table { margin-bottom: 20px; font-size: 14px; }
-.table > tbody > tr.fa-total > td { font-weight: 700; color: var(--zt-ink, #173f44); background: #f1f8f6; }
+.table > tbody > tr.fa-total > td { font-weight: 700; color: var(--zt-ink, #173f44); background: var(--zt-tint-2); }
 .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fa-view { padding: 3px 14px; border: 1px solid var(--zt-dark, #1f5c61); border-radius: 6px; font-size: 12.5px; font-weight: 700;
   color: var(--zt-dark, #1f5c61); text-decoration: none; }
 .fa-view:hover { background: #eef5f4; }
 .fa-message { margin-bottom: 20px; padding: 12px 16px; border-radius: 10px; font-size: 14px; color: var(--zt-ink, #173f44);
-  background: #f1f8f6; border: 1px solid var(--zt-soft, #d4ebe6); }
+  background: var(--zt-tint-2); border: 1px solid var(--zt-soft, #d4ebe6); }
 
 // Submitted.
 .fa-done { max-width: 640px; margin: 0 auto 20px; padding: 32px 24px; text-align: center; }
 .fa-done h2 { margin: 14px 0 20px; font-size: 21px; font-weight: 700; color: var(--zt-ink, #173f44); }
 
 // Rail. 2026-11-18 (the user's applicant designs): green 18px ticks on 36px rows, dots on 30px rows, 13.5px text.
-.fa-checks, .fa-dots { list-style: none; margin: 0; padding: 0; font-size: 13.5px; font-weight: 500; line-height: 20px; color: #17373b; }
+.fa-checks, .fa-dots { list-style: none; margin: 0; padding: 0; font-size: 13.5px; font-weight: 500; line-height: 20px; color: var(--zt-ink); }
 .fa-checks li { position: relative; padding-left: 32px; margin-bottom: 16px; overflow-wrap: anywhere; }
 .fa-checks li::before { content: '\2713'; position: absolute; left: 1px; top: 1px; width: 18px; height: 18px; border-radius: 50%;
   display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: #2f9e58; }

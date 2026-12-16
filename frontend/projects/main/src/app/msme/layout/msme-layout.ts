@@ -105,7 +105,7 @@ import { TextPipe } from '../../content/page-text';
     .topnav { background: var(--zt-dark, #1f5c61); padding: 0; min-height: 48px; }
     .topnav .navbar-nav { align-items: stretch; gap: 2px; }
     .topnav .nav-link, .topnav button.nav-link {
-      display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; color: #d4ebe6; font-size: 14px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; color: var(--zt-soft); font-size: 14px; font-weight: 600;
       border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; box-shadow: none; white-space: nowrap;
     }
     .topnav .nav-link:hover, .topnav .nav-link:focus-visible { color: #fff; background: rgb(255 255 255 / 6%); }
@@ -113,7 +113,7 @@ import { TextPipe } from '../../content/page-text';
     .nav-tools { align-items: center !important; }
     .nav-tools .tool { display: flex; align-items: center; padding: 0 4px; }
     .nav-tools .user-menu { border-left: 1px solid rgb(255 255 255 / 20%); margin-left: 6px; padding-left: 6px; }
-    .topnav .avatar { width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: #d4ebe6; color: var(--zt-ink, #173f44);
+    .topnav .avatar { width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: var(--zt-soft); color: var(--zt-ink, #173f44);
       font-size: 12.5px; font-weight: 800; }
     .topnav .dropdown-menu { border-radius: 8px; border: 1px solid #dfe9ea; box-shadow: 0 8px 24px rgb(16 61 64 / 14%); padding: 6px; }
     .topnav .dropdown-item { border-radius: 6px; font-size: 14px; font-weight: 600; padding: 7px 12px; }

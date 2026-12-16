@@ -6,7 +6,7 @@ table tbody tr td {
 }
 
 .sa-rule {
-  border: 1px solid #2ba3d8 !important;
+  border: 1px solid var(--zt-mid) !important;
   margin-top: 10px;
   margin-bottom: 10px;
 }
@@ -97,9 +97,9 @@ table tbody tr td {
   .nav-tabs .nav-link { border: 1px solid var(--zt-soft, #d9eef0); border-radius: 6px; background: var(--zt-tint-2); color: var(--zt-ink, #174a4e); font-weight: 600; font-size: 13.5px; padding: 5px 14px; }
   .nav-tabs .nav-link.active { background: var(--zt-mid2, #2f7c83); border-color: var(--zt-mid2, #2f7c83); color: #fff; }
   .panel-black { background: var(--zt-tint-2) !important; border: 0; border-radius: 8px; }
-  .panel-black > .panel-body, .panel-black h5 { color: #23474a !important; font-weight: 700; }
+  .panel-black > .panel-body, .panel-black h5 { color: var(--zt-ink) !important; font-weight: 700; }
   table.table { background: #fff; border-color: #e3ecec; font-size: 13.5px; }
-  table.table > thead th { background: var(--zt-dark, #23656b) !important; color: #fff !important; font-weight: 700; border-color: #1d5a5f; }
+  table.table > thead th { background: var(--zt-dark, #23656b) !important; color: #fff !important; font-weight: 700; border-color: var(--zt-dark); }
   table.table > tbody > tr > th { background: #f4f8f8; color: #5f6f70; font-weight: 700; border-color: #e3ecec; }
   table.table td { border-color: #d0dcdd; vertical-align: middle; }
 }

@@ -126,7 +126,7 @@ interface DecisionForm {
     .details { margin-bottom: 0; }
     .w-50 { width: 50%; color: #3b4b4c; }
     .w-40 { width: 40%; }
-    .sub-title { font-size: 15px; font-weight: 700; color: #23474a; margin: 16px 0 10px; }
+    .sub-title { font-size: 15px; font-weight: 700; color: var(--zt-ink); margin: 16px 0 10px; }
     .tab-pane > .sub-title:first-child { margin-top: 0; }
     .description { white-space: pre-wrap; min-width: 220px; }
     .doc-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
@@ -139,7 +139,7 @@ interface DecisionForm {
     /* Collapsible sections: a tinted bar with + / - (the old page's black panel); the body follows it. */
     .section-toggle {
       display: flex; width: 100%; justify-content: space-between; align-items: center; margin-top: 12px; padding: 10px 14px;
-      background: var(--zt-tint-2); border: 1px solid #dfe9ea; border-radius: 10px; color: #23474a; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
+      background: var(--zt-tint-2); border: 1px solid #dfe9ea; border-radius: 10px; color: var(--zt-ink); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
     }
     .section-toggle:hover { border-color: var(--zt-mid); }
     .section-toggle::after { content: '+'; font-size: 20px; line-height: 1; color: var(--zt-mid2, #2f7c83); }

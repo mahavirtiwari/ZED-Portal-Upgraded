@@ -181,7 +181,7 @@ const ONSITE_MODES: readonly Mode[] = ['onsiteAllotment', 'onsiteQc'];
     .sv-dates .form-control { min-width: 0; }
     .sv-row .form-select, .sv-row .form-control { height: 38px; border: 1.2px solid #b9cdcf; border-radius: 9px; font-size: 13px; }
     .sv-act { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .sv-auto { background: #e7f3f4; color: #2f6f75; margin-left: 4px; }
+    .sv-auto { background: var(--zt-tint); color: var(--zt-mid2); margin-left: 4px; }
     .sv-onsite { color: #5f6f70; margin-top: 2px; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
   `,

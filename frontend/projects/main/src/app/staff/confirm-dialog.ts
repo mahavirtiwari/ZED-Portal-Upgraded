@@ -203,18 +203,18 @@ let nextId = 0;
     .cd-tile.is-warn { background: #fdf2dc; color: #9a5f06; }
     .cd-tile svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .cd-titles { flex: 1; min-width: 0; padding-top: 1px; }
-    .cd-titles h3 { font-size: 18px; font-weight: 700; line-height: 1.3; color: #17373b; overflow-wrap: break-word; }
+    .cd-titles h3 { font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--zt-ink); overflow-wrap: break-word; }
     .cd-titles small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: #6f8487; overflow-wrap: break-word; }
-    .cd-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: #eef3f3; color: #17373b; }
+    .cd-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: #eef3f3; color: var(--zt-ink); }
     .cd-x:hover { background: #e2eaea; }
     .cd-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .cd-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 28px 24px; }
-    .cd-person { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding: 14px 18px; border: 1px solid #cfe3e5; border-radius: 12px; background: #f6fbfb; }
+    .cd-person { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding: 14px 18px; border: 1px solid #cfe3e5; border-radius: 12px; background: var(--zt-tint-2); }
     .cd-av { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-size: 13px; font-weight: 800; }
     .cd-pi { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: break-word; }
-    .cd-pi strong { font-size: 15px; color: #17373b; }
+    .cd-pi strong { font-size: 15px; color: var(--zt-ink); }
     .cd-pi small { font-size: 12.5px; font-weight: 500; color: #6f8487; }
-    .cd-pi span { font-size: 12.5px; font-weight: 600; color: #17373b; }
+    .cd-pi span { font-size: 12.5px; font-weight: 600; color: var(--zt-ink); }
     .cd-pi .cd-mail { white-space: normal; overflow-wrap: break-word; }
     .cd-person .status-badge { align-self: flex-start; }
     .cd-msg { font-size: 13px; font-weight: 500; color: #3d5559; margin-bottom: 12px; }
@@ -225,7 +225,7 @@ let nextId = 0;
     .cd-pts.is-warn li::before { background: #d98a12; }
     .cd-pts.is-tick li { padding-left: 26px; }
     .cd-pts.is-tick li::before { left: 0; top: 1px; width: 16px; height: 16px; background: #2f9e58 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
-    .cd-label { display: block; margin: 4px 0 6px; font-size: 12.5px; font-weight: 600; color: #17373b; text-transform: none; }
+    .cd-label { display: block; margin: 4px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--zt-ink); text-transform: none; }
     .cd-label .req { color: #c8473c; font-weight: 700; margin-left: 1px; }
     .cd textarea.form-control { min-height: 84px; height: 84px; border-radius: 9px; border: 1.2px solid #b9cdcf; font-size: 13px; resize: vertical; }
     .cd-hint { display: block; margin-top: 4px; font-size: 12.5px; color: #6f8487; }
@@ -234,7 +234,7 @@ let nextId = 0;
     .cd-i { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint); font: italic 700 11px Georgia, serif; }
     .cd-note { margin-top: 14px; }
     .cd-checklist { margin-top: 16px; padding-top: 12px; border-top: 1px solid #dde7e8; }
-    .cd-check { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; font-size: 13.5px; font-weight: 600; color: #17373b; text-transform: none; cursor: pointer; }
+    .cd-check { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; font-size: 13.5px; font-weight: 600; color: var(--zt-ink); text-transform: none; cursor: pointer; }
     .cd-check input { flex: none; width: 20px; height: 20px; margin: 0; border-radius: 5px; accent-color: var(--zt-dark); }
     .help-block { display: block; margin-top: 8px; color: #c8473c; font-size: 13px; }
     .cd-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 28px; border-top: 1px solid #dde7e8; }

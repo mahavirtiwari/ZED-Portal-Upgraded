@@ -154,12 +154,12 @@ import { SentBackNoteComponent, rowSentBack } from '../sent-back-note';
     .dv-wait td { background: #fffbf1; }
     .dv-name { display: block; color: var(--zt-ink, #173f44); font-size: 14.5px; }
     .dv-line { font-size: 12.5px; color: #5f7375; }
-    .dv-id { font-weight: 700; color: #1c7f86; }
+    .dv-id { font-weight: 700; color: var(--zt-mid2); }
     .dv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .dv-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #eef4f4; color: #3f5c5f; font-size: 12px; font-weight: 600; }
     .dv-person { display: block; font-weight: 600; color: var(--zt-ink, #173f44); }
     .dv-sub { display: block; font-size: 12.5px; color: #5f7375; overflow-wrap: anywhere; }
-    a.dv-sub { color: #1c6f75; text-decoration: none; }
+    a.dv-sub { color: var(--zt-dark); text-decoration: none; }
     a.dv-sub:hover { text-decoration: underline; }
     .dv-hint { display: block; max-width: 200px; margin-top: 5px; font-size: 12px; color: #5f7375; }
     .dv-act { min-width: 82px; margin-right: 6px; font-weight: 600; }

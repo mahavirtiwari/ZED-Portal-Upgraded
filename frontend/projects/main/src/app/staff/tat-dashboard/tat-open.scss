@@ -3,7 +3,7 @@
 .ring .ro { fill: none; stroke: var(--good); stroke-width: 6; transform: rotate(-90deg); transform-origin: 21px 21px; }
 .journey { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; padding: 18px 20px; }
 .st { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 196px; padding: 12px 12px 14px; text-align: left;
-  border: 1px solid var(--line); border-radius: 14px; background: #f7fbfb; color: var(--ink); }
+  border: 1px solid var(--line); border-radius: 14px; background: var(--zt-pale); color: var(--ink); }
 .st:not(:last-child)::after { content: ''; position: absolute; right: -13px; top: 50%; width: 9px; height: 9px; border-top: 2px solid #b9c7c8;
   border-right: 2px solid #b9c7c8; transform: translateY(-50%) rotate(45deg); }
 .st:not(:disabled):hover { border-color: #b9cdcf; }

@@ -77,12 +77,12 @@ function asNumber(value: unknown): number | null {
     .pf-warn { background: #fff4dc; color: #7a5300; border-color: #f0d79a; }
     .pf-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-    figcaption { font-size: 13px; font-weight: 700; color: #23474a; }
+    figcaption { font-size: 13px; font-weight: 700; color: var(--zt-ink); }
     figure img, .pf-none { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1px solid #dfe9ea; background: #f6f9f9; }
     .pf-none { display: grid; place-items: center; font-size: 12px; color: #6b7b7c; text-align: center; padding: 8px; }
     .pf-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 18px 0 0; font-size: 13px; }
     .pf-facts dt { font-weight: 600; color: #5f6f70; }
-    .pf-facts dd { margin: 0; color: #17373b; overflow-wrap: anywhere; }
+    .pf-facts dd { margin: 0; color: var(--zt-ink); overflow-wrap: anywhere; }
     .pf-note { margin: 16px 0 0; font-size: 12px; color: #5f6f70; }
   `,
 })

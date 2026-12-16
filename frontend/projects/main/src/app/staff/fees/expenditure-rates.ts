@@ -44,7 +44,7 @@ const NEW = '';
     .xr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 590px), 1fr)); gap: 16px; }
     .xr-card { padding: 0; overflow: hidden; }
     .xr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #dde7e8; }
-    .xr-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+    .xr-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
     /* The "Date of effect" picker on its own line in both cards, so the two tables start level. */
     .xr-head h3 { flex: 1 1 0; min-width: 0; }
     .xr-head .xr-from { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: #6f8487; }
@@ -71,16 +71,16 @@ const NEW = '';
     .xr-card { min-width: 0; }
     .xr-rules { padding: 12px 16px; border-top: 1px solid #dde7e8; font-size: 13px; }
     .xr-po { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-top: 1px solid #dde7e8; font-size: 13px; }
-    .xr-po label { font-weight: 700; color: #17373b; }
+    .xr-po label { font-weight: 700; color: var(--zt-ink); }
     .xr-po small { color: #5f7a7d; font-size: 12px; }
     .xr-rules-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .xr-rules-h h4 { flex: 1 1 auto; margin: 0; font-size: 14px; font-weight: 700; color: #17373b; }
+    .xr-rules-h h4 { flex: 1 1 auto; margin: 0; font-size: 14px; font-weight: 700; color: var(--zt-ink); }
     .xr-rl { list-style: none; margin: 8px 0 0; padding: 0; }
     .xr-rl li { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px 0; border-top: 1px solid #eef1f1; }
     .xr-rl-k { flex: 0 0 150px; min-width: 0; overflow-wrap: anywhere; }
     .xr-rl-k small, .xr-ed-h small { display: block; color: #6f8487; font-size: 12px; }
     .xr-rl-v { flex: 1 1 220px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
-    .xr-chip { display: inline-flex; flex-wrap: wrap; gap: 0 5px; padding: 2px 9px; border-radius: 12px; background: #eaf3f3; color: #17373b; font-size: 12px; white-space: normal; }
+    .xr-chip { display: inline-flex; flex-wrap: wrap; gap: 0 5px; padding: 2px 9px; border-radius: 12px; background: #eaf3f3; color: var(--zt-ink); font-size: 12px; white-space: normal; }
     .xr-chip i { font-style: normal; color: #5f7a7d; }
     .xr-chip.chg { background: #fff1cc; color: #6b4a00; }
     .xr-note { margin: 6px 0 0; color: #6f8487; font-size: 12px; }

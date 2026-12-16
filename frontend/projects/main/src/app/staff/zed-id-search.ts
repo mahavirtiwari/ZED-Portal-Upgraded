@@ -33,14 +33,14 @@ export const ZED_ID_PATTERN = /^ZED[A-Z0-9_]{2,47}$/;
     :host { position: relative; display: inline-flex; }
     /* 2026-11-21 (UI audit L5): wider, with room on the right of the text for the "Ctrl K" badge, so the placeholder is not cut. */
     .zs-box { display: flex; align-items: center; gap: 7px; height: 32px; width: 196px; padding: 0 6px 0 10px; border: 1px solid transparent;
-      border-radius: 8px; background: rgba(0, 0, 0, 0.2); color: #bcd8da; }
+      border-radius: 8px; background: rgba(0, 0, 0, 0.2); color: var(--zt-on-dark); }
     .zs-box:focus-within { border-color: rgba(255, 255, 255, 0.45); background: rgba(0, 0, 0, 0.28); }
     .zs-icon { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .zs-input { flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 0; border: 0; outline: none; background: transparent; color: #fff; font-size: 12px; font-weight: 500; }
-    .zs-input::placeholder { color: #bcd8da; opacity: 1; }
+    .zs-input::placeholder { color: var(--zt-on-dark); opacity: 1; }
     .zs-input::-webkit-search-cancel-button { display: none; }
     .zs-key { flex: none; display: grid; place-items: center; height: 20px; padding: 0 5px; border-radius: 5px;
-      background: color-mix(in srgb, var(--zt-mid, #45a5ad) 30%, var(--zt-dark, #24666b)); color: #d3e6e8; font-family: inherit; font-size: 11px; font-weight: 700; box-shadow: none; }
+      background: color-mix(in srgb, var(--zt-mid, #45a5ad) 30%, var(--zt-dark, #24666b)); color: var(--zt-soft); font-family: inherit; font-size: 11px; font-weight: 700; box-shadow: none; }
     .zs-note { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1050; width: max-content; max-width: 260px; padding: 6px 10px; border-radius: 6px;
       background: #fff; color: #b03a2e; font-size: 12.5px; font-weight: 600; box-shadow: 0 6px 18px rgba(16, 61, 64, 0.18); }
     @media (max-width: 991.98px) {

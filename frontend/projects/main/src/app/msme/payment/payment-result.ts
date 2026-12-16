@@ -155,7 +155,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
       .st-dot { box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #cfdadb; color: #6f8487; }
       .st-done .st-dot { background: #2f9e58; border-color: #2f9e58; }
       .st-now .st-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); font-weight: 800; box-shadow: 0 0 0 6px var(--zt-tint); }
-      .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: #17373b; }
+      .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: var(--zt-ink); }
       .st-step:not(.st-done):not(.st-now) .st-label { color: #6f8487; }
       .st-note { margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #6f8487; }
     }
@@ -164,13 +164,13 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
     .pr-main { display: grid; gap: 20px; min-width: 0; }
     .pr-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); padding: 24px; }
     .pr-hero { display: flex; gap: 20px; align-items: center; padding: 2px 0 20px 0; border-bottom: 1px solid #dde7e8; }
-    .pr-hero h2 { margin: 0; font-size: 24px; font-weight: 700; color: #17373b; }
+    .pr-hero h2 { margin: 0; font-size: 24px; font-weight: 700; color: var(--zt-ink); }
     .pr-hero p { margin: 6px 0 0; font-size: 14px; font-weight: 500; color: #3d5559; }
     .pr-mark { flex: none; width: 52px; height: 52px; margin: 12px; border-radius: 50%; display: grid; place-items: center; background: #2f9e58; box-shadow: 0 0 0 12px #e5f5ea; }
     .pr-mark svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     .pr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 24px; margin: 0; padding: 18px 0 16px; border-bottom: 1px solid #dde7e8; }
     .pr-facts dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; font-weight: 700; }
-    .pr-facts dd { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: #17373b; overflow-wrap: anywhere; }
+    .pr-facts dd { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
     .pr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
     .pr-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .pr-solid, .pr-line { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 22px; font-size: 13.5px; font-weight: 700;
@@ -184,8 +184,8 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
     .pr-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 500; color: #6f8487; }
     .pr-sent { color: #2f9e58; font-weight: 600; }
     .pr-err { color: #c0392b; }
-    .pr-h { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: -24px -24px 14px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; }
-    .pr-h h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+    .pr-h { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: -24px -24px 14px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
+    .pr-h h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
     .pr-rh { padding: 12px 24px; margin-bottom: 18px; }
     .pr-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
     .pr-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -198,21 +198,21 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
     .pr-next li:not(:last-child)::after { content: ''; position: absolute; left: -27px; top: 40px; bottom: -20px; width: 2px; background: #dde7e8; }
     .pr-next li.now { background: var(--zt-tint); }
     .pr-next li.now::before { border: 3px solid var(--zt-dark); color: var(--zt-dark); }
-    .pr-next b { font-size: 15px; font-weight: 700; color: #17373b; }
+    .pr-next b { font-size: 15px; font-weight: 700; color: var(--zt-ink); }
     .pr-next p { margin: 4px 0 0; font-size: 12.5px; font-weight: 500; line-height: 18px; color: #3d5559; }
     .pr-next i { display: inline-block; margin-left: 10px; padding: 0 10px; border-radius: 11px; font-style: normal; font-size: 11px; font-weight: 700; line-height: 22px;
       letter-spacing: .04em; background: #e5f5ea; color: #2f9e58; vertical-align: 1px; }
     .pr-next i.you { background: var(--zt-tint); color: var(--zt-dark); }
     .pr-next li.now i.you { background: #fff; }
     .pr-apps { display: flex; align-items: center; gap: 8px; }
-    .pr-dark { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 16px; background: #16292b; color: #fff; font-size: 12.5px; font-weight: 700;
+    .pr-dark { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 16px; background: var(--zt-ink); color: #fff; font-size: 12.5px; font-weight: 700;
       border-radius: 9px; text-transform: none; }
     .pr-dark:hover { background: #24363a; color: #fff; }
     /* Pending and failed: one action each and Contact helpdesk. */
     .pr-state { padding: 18px 20px 20px; }
     .pr-state h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 15.5px; font-weight: 700; }
     .pr-state h2 span { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff; font-size: 18px; }
-    .pr-state p { font-size: 12.5px; font-weight: 500; color: #17373b; }
+    .pr-state p { font-size: 12.5px; font-weight: 500; color: var(--zt-ink); }
     .pr-state .pr-solid, .pr-state .pr-line { min-width: 140px; min-height: 34px; font-size: 13px; }
     .pr-state .pr-mail { font-size: 12.5px; }
     .pr-state.warn { background: #fdf2dc; border-color: #f1d9a4; }
@@ -222,11 +222,11 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
     .pr-msg { font-size: 12.5px; color: #3d5559; }
     .pr-level { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid #dde7e8; }
     .pr-level img { width: 48px; height: 48px; object-fit: contain; }
-    .pr-level b { display: block; font-size: 16px; font-weight: 700; color: #17373b; }
+    .pr-level b { display: block; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
     .pr-chip { display: inline-block; margin-top: 4px; padding: 0 12px; border-radius: 11px; background: #e5f5ea; color: #2f9e58; font-size: 11px; font-weight: 700;
       line-height: 22px; letter-spacing: .04em; }
     .pr-paid { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 12px; font-size: 12.5px; font-weight: 500; color: #6f8487; }
-    .pr-paid b { font-size: 13.5px; font-weight: 700; color: #17373b; }
+    .pr-paid b { font-size: 13.5px; font-weight: 700; color: var(--zt-ink); }
     .pr-go { display: flex; width: 100%; min-height: 40px; margin-top: 0; }
   `,
 })

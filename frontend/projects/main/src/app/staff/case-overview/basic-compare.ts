@@ -486,7 +486,7 @@ export function tidyCountry(v: string): string {
     .zb-nav-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .zb-si { grid-template-columns: 26px minmax(0, 1fr) auto; align-items: start; }
     .zb-si .st-nm small { display: block; font-size: 12px; color: #6a7c7e; }
-    .zb-si.on .st-nm small { color: #d7eaea; }
+    .zb-si.on .st-nm small { color: var(--zt-soft); }
     .zb-chip { display: inline-block; font-style: normal; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; white-space: nowrap; border-radius: 10px; padding: 1px 8px; background: #edf1f1; color: #33494b; }
     .zb-chip.bad { background: #fbe4e2; color: #9b2318; }
     .zb-chip.todo { background: #fff1cc; color: #7a5300; }
@@ -499,13 +499,13 @@ export function tidyCountry(v: string): string {
     .zb-seg button.on { background: #fff; color: var(--zt-dark); }
     .zb-nav-h .zb-done { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; color: #50636b; }
     .zb-meter { display: block; height: 6px; border-radius: 6px; background: #e6edef; margin: 0 8px 8px; overflow: hidden; }
-    .zb-meter i { display: block; height: 100%; background: #2b7a78; }
+    .zb-meter i { display: block; height: 100%; background: var(--zt-mid2); }
     .zb-meter-s { width: 120px; max-width: 100%; margin: 5px 0 0; }
     .zb-nav-note { margin: 0 8px 8px; }
     .zb-si { border: 1px solid transparent; border-bottom: 0; border-radius: 10px; padding: 11px 10px; position: relative; margin-top: 9px; }
     .zb-si::before { content: ""; position: absolute; left: 6px; right: 6px; top: -6px; height: 1px; background: #dfe7ea; }
-    .zb-si.on, .zb-si.on:hover { background: #e8f3f3; color: inherit; border-color: #2b7a78; }
-    .zb-si.on em { color: #1b6b72; }
+    .zb-si.on, .zb-si.on:hover { background: var(--zt-tint); color: inherit; border-color: var(--zt-mid2); }
+    .zb-si.on em { color: var(--zt-dark); }
     .zb-si.on .st-nm small { color: #60737a; }
     .zb-si.on::before, .zb-si.on + .zb-si::before { display: none; }
     .zb-si i.zb-chip { background: #eef1f2; color: #5c6b70; }
@@ -513,15 +513,15 @@ export function tidyCountry(v: string): string {
     .zb-si i.zb-chip.todo { background: #fff1cc; color: #7a5300; }
     .zb-si i.zb-chip.bad { background: #fbe4e2; color: #9b2318; }
     .zb-body { padding: 16px 18px; }
-    .zb-qno { font-weight: 700; color: #1b6b72; }
-    .zb-qlabel { font-weight: 600; color: #173f44; overflow-wrap: anywhere; }
+    .zb-qno { font-weight: 700; color: var(--zt-dark); }
+    .zb-qlabel { font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
     .zb-th-da { background: #eaf1fb; color: #1f4f8f; }
     .zb-th-sa { background: #e7f4ec; color: #1e6b3a; }
     .zb-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
     .zb-strip span, .zb-blk-h { border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700; }
     .zb-box { border: 1px solid #dfe7ea; border-radius: 10px; }
     .zb-box + .zb-box { margin-top: 14px; }
-    .zb-box-h { display: flex; gap: 10px; padding: 11px 16px; border-bottom: 1px solid #dfe7ea; background: #f7fafb; border-radius: 10px 10px 0 0; }
+    .zb-box-h { display: flex; gap: 10px; padding: 11px 16px; border-bottom: 1px solid #dfe7ea; background: var(--zt-pale); border-radius: 10px 10px 0 0; }
     .zb-cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .zb-cmp.zb-one { grid-template-columns: minmax(0, 1fr); }
     .zb-cmp .zb-a { min-width: 0; padding: 14px 16px; }
@@ -536,7 +536,7 @@ export function tidyCountry(v: string): string {
     .zb-sq-q .zb-qno { margin-right: 4px; }
     .zb-qa { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid #dfe7ea; border-radius: 10px; overflow: hidden; font-size: 14px; }
     .zb-qa th { padding: 10px 14px; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; text-align: left; word-break: normal; overflow-wrap: normal; }
-    .zb-qa th.zb-qa-no, .zb-qa th.zb-qa-q { background: #2b7a78; color: #fff; }
+    .zb-qa th.zb-qa-no, .zb-qa th.zb-qa-q { background: var(--zt-mid2); color: #fff; }
     .zb-qa .zb-qa-no { width: 58px; }
     .zb-qa .zb-qa-q { width: 34%; }
     .zb-qa td { padding: 12px 14px; border-top: 1px solid #e3eaec; vertical-align: top; overflow-wrap: anywhere; }

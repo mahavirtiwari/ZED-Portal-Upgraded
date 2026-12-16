@@ -366,7 +366,7 @@ a {
     color: white !important;
 }
 .btn-e-active {
-    background-color: #0091e0 !important;
+    background-color: var(--zt-mid) !important;
     color: white !important;
 }
 .btn-f-active {
@@ -381,7 +381,7 @@ a {
     margin: 0;
     padding: 8px 14px;
     font-size: 14px;
-    background-color: #0091e0;
+    background-color: var(--zt-mid);
     border-bottom: 1px solid #ebebeb;
     border-radius: 5px 5px 0 0;
     color: #fff;
@@ -602,7 +602,7 @@ table tbody tr td {
     background-color: #FFE0B4
 }
 .progress {
-    background-color: #d7eef8;
+    background-color: var(--zt-soft);
     margin-bottom: 2px;
 }
 .mid-hea-con h2, .mid-hea-con h3 {
@@ -640,7 +640,7 @@ table tbody tr td {
         color: #555555;
     }
 .testimonal-sec h5 {
-    color: #2ca2d8;
+    color: var(--zt-mid);
     font-weight: 600;
     margin-bottom:0px;
 }
@@ -1051,7 +1051,7 @@ p {
     background-color: #E6E96E;
 }
 .medium {
-    background-color: #A9DBEB;
+    background-color: var(--zt-soft-2);
 }
 .entp-type-title {
     font-size: 12px;
@@ -1314,7 +1314,7 @@ p {
             border: none;
         }
 .stepper .nav-tabs > .active > [data-toggle='tab'], .stepper .nav-tabs > .active > [data-toggle='tab']:hover, .stepper .nav-tabs > .active > [data-toggle='tab']:focus {
-        color: #34bc9b;
+        color: var(--zt-mid);
         cursor: default;
         border: none;
     }
@@ -1345,7 +1345,7 @@ p {
 }
 .stepper .active .round-tab {
     background: #fff;
-    border: 2px solid #34bc9b;
+    border: 2px solid var(--zt-mid);
 }
 .stepper .current .round-tab {
     background: #f1f1f1;
@@ -1400,13 +1400,13 @@ p {
     border-color: #62C575;
 }
 .panel-incentive {
-    border-color: #4C9B9C;
+    border-color: var(--zt-mid);
 }
 .panel-certification>.panel-heading {
     background: linear-gradient( 137.03deg, #8DE09D 5.05%, #60C473 86.85%);
 }
 .panel-incentive>.panel-heading {
-    background: linear-gradient(137.03deg, #6DC5C5 5.05%, #4C9A9B 86.85%);
+    background: linear-gradient(137.03deg, var(--zt-mid) 5.05%, var(--zt-mid) 86.85%);
 }
 .panel-dashboard .panel-heading h4, .panel-certification .panel-heading p { 
     color: #fff;
@@ -1509,7 +1509,7 @@ p {
             flex: 0 0 auto;
         }
 .panel-incen-block .panel-body p .clr-spot {
-            color: #1673A3;
+            color: var(--zt-mid2);
         }
 .panel-incen-block .panel-body p .strike {
                 text-decoration:line-through
@@ -1579,7 +1579,7 @@ p {
 }
 /* V4: ZED-X (Administration → Certification Levels). */
 .panel-zedx > .panel-heading {
-    background: #3F8F96;
+    background: var(--zt-mid2);
 }
 .panel-zedx > .panel-heading h5 {
     color: #fff;
@@ -1626,7 +1626,7 @@ p {
 .modal-certification .modal-header,
 .modal-certification-info .modal-header {
     border-color: transparent;
-    background: linear-gradient(137.03deg, #6DC5C5 5.05%, #4C9A9B 86.85%);
+    background: linear-gradient(137.03deg, var(--zt-mid) 5.05%, var(--zt-mid) 86.85%);
 }
 .modal-certification .modal-header .modal-title .registration-title,
     .modal-certification-info .modal-header .modal-title .registration-title {
@@ -1870,7 +1870,7 @@ p {
     height: auto;
 }
 .payment-reward-block h4 {
-        color: #7EBFDF;
+        color: var(--zt-soft-2);
         font-weight: 700;
     }
 .payment-option-block p{
@@ -2247,7 +2247,7 @@ table.table.table-zed thead tr th{
     color: var(--zt-mid);
 }
 .card-info .card-header{
-background-color:#d9edf7;	
+background-color:var(--zt-soft);	
 color:#3e658b;
 }
 .jumbotron{
@@ -2942,7 +2942,7 @@ datepicker input[readonly] {
         width: 32px;
         height: 32px;
         line-height: 28px;
-        background-color: #126b52;
+        background-color: var(--zt-dark);
         border-radius: 50%;
         text-align: center;
         font-size: 20px;
@@ -3013,7 +3013,7 @@ datepicker input[readonly] {
         background: -o-linear-gradient(left, #8ACF83 0%, #8ACF83 30%, rgba(50,148,120,1) 70%, rgba(50,148,120,1) 100%);
         background: -ms-linear-gradient(left, #8ACF83 0%, #8ACF83 30%, rgba(50,148,120,1) 70%, rgba(50,148,120,1) 100%);
         background: linear-gradient(to right, #8ACF83 0%, #8ACF83 30%, rgba(50,148,120,1) 70%, rgba(50,148,120,1) 100%);
-        filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#31AFE8', endColorstr='#555555', GradientType=1 );
+        filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='var(--zt-mid)', endColorstr='#555555', GradientType=1 );
         margin-top: 15px;
     }
 .zed-leftPane {
@@ -3107,7 +3107,7 @@ datepicker input[readonly] {
     }
 .zed-footer .container > ul > li > h3, .zed-footer .container > ul > li > b {
             font-size: 16px;
-            color: #bae5d8;
+            color: var(--zt-soft-2);
             margin: 0px auto 18px;
             font-weight: 600;
             text-transform: capitalize;
@@ -5074,12 +5074,12 @@ input[type="radio"], input[type="checkbox"] {
             background: #9faab7;
         }
 .option-input.yes:checked {
-            background: #40e0d0;
+            background: var(--zt-mid);
         }
 .option-input.yes:checked::before {
                 height: 20px;
                 width: 20px;
-                background: #40e0d0;
+                background: var(--zt-mid);
                 position: absolute;
                 content: '✔';
                 display: inline-block;
@@ -5103,7 +5103,7 @@ input[type="radio"], input[type="checkbox"] {
             -webkit-animation: click-wave 0.65s;
             -moz-animation: click-wave 0.65s;
             animation: click-wave 0.65s;
-            background: #40e0d0;
+            background: var(--zt-mid);
             content: '';
             display: block;
             position: relative;
@@ -5152,8 +5152,8 @@ body {
     }
 .panel-danger > .panel-heading {
         color: #fff;
-        background-color: #329378;
-        border-color: #0d3227;
+        background-color: var(--zt-mid2);
+        border-color: var(--zt-ink);
     }
 .wardwidth {
         width: 100px;

@@ -255,7 +255,7 @@ export function issueKey(e: ServerLogEntry): string {
     .sl-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid #dfe9ea; margin: 4px 0 12px; }
     .sl-tabs button { border: 0; background: none; padding: 9px 14px; font-weight: 700; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; margin-bottom: -2px; }
     .sl-tabs button.active { color: var(--zt-dark); border-bottom-color: var(--zt-dark); }
-    .tab-n { font-size: 11px; border-radius: 10px; padding: 1px 7px; background: #e6f1f2; color: #23474a; margin-left: 4px; }
+    .tab-n { font-size: 11px; border-radius: 10px; padding: 1px 7px; background: var(--zt-tint); color: var(--zt-ink); margin-left: 4px; }
     .tab-n.warn { background: #fff1d6; color: #7a4700; }
     .sl-filters { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; margin-bottom: 12px; }
     .sl-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
@@ -270,7 +270,7 @@ export function issueKey(e: ServerLogEntry): string {
     .sl-stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; }
     .sl-stat.err { border-color: #b0362b; }
     .sl-stat.warn { border-color: #e0a43a; }
-    .sl-stat b { font-size: 22px; color: #17373b; }
+    .sl-stat b { font-size: 22px; color: var(--zt-ink); }
     .sl-stat b.sm { font-size: 15px; padding: 5px 0; }
     .sl-stat span { font-size: 12px; color: #5f6f70; }
     .sl-days { display: flex; gap: 4px; align-items: flex-end; padding: 12px 16px; margin-bottom: 12px; overflow-x: auto; }

@@ -31,7 +31,8 @@
             ],
             "styles": [
               "projects/main/src/styles.scss",
-              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false }
+              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false },
+              { "input": "projects/main/src/monitoring.scss", "bundleName": "monitoring", "inject": false }
             ],
             "outputPath": "dist/main"
           },
@@ -113,7 +114,8 @@
             ],
             "styles": [
               "projects/main/src/styles.scss",
-              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false }
+              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false },
+              { "input": "projects/main/src/monitoring.scss", "bundleName": "monitoring", "inject": false }
             ],
             "outputPath": "dist/consultancy",
             "index": "projects/main/src/index.html",
@@ -197,7 +199,8 @@
             ],
             "styles": [
               "projects/main/src/styles.scss",
-              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false }
+              { "input": "projects/main/src/mis.scss", "bundleName": "mis", "inject": false },
+              { "input": "projects/main/src/monitoring.scss", "bundleName": "monitoring", "inject": false }
             ],
             "outputPath": "dist/surveillance",
             "index": "projects/main/src/index.html",

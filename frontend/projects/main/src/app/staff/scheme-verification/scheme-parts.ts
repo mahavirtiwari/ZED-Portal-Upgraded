@@ -60,11 +60,11 @@ export interface CheckEdit {
     .ss-head small { color: #5f6f70; }
     .ss-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 20px; margin: 0 0 12px; }
     .ss-facts dt { font-size: 12px; color: #5f6f70; font-weight: 500; }
-    .ss-facts dd { margin: 0; font-size: 13.5px; color: #17373b; }
+    .ss-facts dd { margin: 0; font-size: 13.5px; color: var(--zt-ink); }
     .ss-totals { display: flex; flex-wrap: wrap; gap: 12px; }
-    .ss-totals > div { flex: 1 1 160px; border: 1px solid #dde7e8; border-radius: 10px; padding: 10px 14px; background: #f7fbfb; }
+    .ss-totals > div { flex: 1 1 160px; border: 1px solid #dde7e8; border-radius: 10px; padding: 10px 14px; background: var(--zt-pale); }
     .ss-totals small { display: block; font-size: 12px; color: #5f6f70; }
-    .ss-totals b { font-size: 17px; color: #17373b; }
+    .ss-totals b { font-size: 17px; color: var(--zt-ink); }
   `,
 })
 export class SchemeSummary {
@@ -285,12 +285,12 @@ const BANK_SECTION = '_bank';
     .so h5 small { color: #5f6f70; font-weight: 400; margin-left: 6px; }
     .so-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 20px; margin: 0 0 12px; }
     .so-facts dt { font-size: 12px; color: #5f6f70; font-weight: 500; }
-    .so-facts dd { margin: 0; font-size: 13.5px; color: #17373b; }
-    .so-auto { background: #e7f3f4; color: #2f6f75; margin-left: 4px; }
+    .so-facts dd { margin: 0; font-size: 13.5px; color: var(--zt-ink); }
+    .so-auto { background: var(--zt-tint); color: var(--zt-mid2); margin-left: 4px; }
     .so-totals { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
-    .so-totals > div { flex: 1 1 160px; border: 1px solid #dde7e8; border-radius: 10px; padding: 10px 14px; background: #f7fbfb; }
+    .so-totals > div { flex: 1 1 160px; border: 1px solid #dde7e8; border-radius: 10px; padding: 10px 14px; background: var(--zt-pale); }
     .so-totals small { display: block; font-size: 12px; color: #5f6f70; }
-    .so-totals b { font-size: 17px; color: #17373b; }
+    .so-totals b { font-size: 17px; color: var(--zt-ink); }
     .so-remarks { font-size: 13px; white-space: pre-wrap; margin: 8px 0; }
     .so-photos { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
     .so-photos li { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }

@@ -126,7 +126,7 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
     .input-group { flex-wrap: nowrap; }
     .input-group > .form-control { width: 1%; flex: 1 1 auto; border-top-left-radius: 0; border-bottom-left-radius: 0; }
     .input-group-text { border-top-right-radius: 0; border-bottom-right-radius: 0; background: #f3f7f7; font-weight: 700; color: #3b4b4c; }
-    .form-control:focus, .form-select:focus { border-color: #2a8a8c; box-shadow: 0 0 0 3px rgba(42, 138, 140, .15); }
+    .form-control:focus, .form-select:focus { border-color: var(--zt-mid2); box-shadow: 0 0 0 3px rgba(42, 138, 140, .15); }
     .form-control:disabled, .form-control[readonly] { background: #f3f7f7; color: #3b4b4c; }
     .isf-radios { display: flex; flex-wrap: wrap; gap: 8px; }
     .isf-opt { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; margin: 0; padding: 0 14px; border: 1px solid #cfdcdd; border-radius: 8px; font-size: 14px; cursor: pointer; background: #fff; }
@@ -137,7 +137,7 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
     .isf-files li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 16px; background: var(--zt-tint); overflow-wrap: anywhere; }
     .isf-files a { font-size: 13px; color: var(--zt-dark); font-weight: 700; text-decoration: none; }
     .isf-files .isf-none { padding: 4px 0; background: none; font-size: 13px; color: #6f8487; }
-    .isf-remove { border: 0; background: none; padding: 0 4px; font-size: 18px; line-height: 1; color: #3d5a5e; cursor: pointer; }
+    .isf-remove { border: 0; background: none; padding: 0 4px; font-size: 18px; line-height: 1; color: var(--zt-btn2, #3d5a5e); cursor: pointer; }
     .isf-up-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .isf-upload { position: relative; overflow: hidden; margin: 0; padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; background: var(--zt-dark); cursor: pointer; }
     .isf-upload.disabled { opacity: .6; }

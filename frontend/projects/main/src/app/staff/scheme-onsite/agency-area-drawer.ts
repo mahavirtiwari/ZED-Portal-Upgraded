@@ -47,7 +47,7 @@ import { OnsiteAgencyRow, SchemeOnsiteApi } from './scheme-onsite.api';
     .ad-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
     .ad-list li { padding: 10px 12px; border: 1px solid #dde7e8; border-radius: 10px; }
     .ad-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .ad-top b { font-size: 13.5px; color: #17373b; overflow-wrap: anywhere; }
+    .ad-top b { font-size: 13.5px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .ad-tag { flex: none; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 8px; background: #fdf1de; color: #8a5a00; }
     .ad-tag.ad-whole { background: var(--zt-tint); color: var(--zt-dark); }
     .ad-districts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; }

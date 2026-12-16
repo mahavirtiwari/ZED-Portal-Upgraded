@@ -75,14 +75,14 @@ interface MenuItem {
     .ps-nav ul { list-style: none; margin: 0; padding: 0; }
     .ps-nav li { margin-bottom: 6px; }
     .ps-nav a, .ps-nav button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 40px; padding: 0 12px 0 16px;
-      border: 0; border-left: 4px solid transparent; border-radius: 8px; background: none; color: #17373b; font-size: 13.5px;
+      border: 0; border-left: 4px solid transparent; border-radius: 8px; background: none; color: var(--zt-ink); font-size: 13.5px;
       font-weight: 500; text-align: left; text-decoration: none; }
     .ps-nav a:hover, .ps-nav button:hover { background: #f1f7f6; }
     .ps-nav .on { background: var(--zt-tint); border-left-color: var(--zt-dark, #24666b); color: var(--zt-dark, #24666b); font-weight: 700; }
     .ps-nav small { color: #6f8487; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
     .ps-nav a, .ps-nav button { height: 48px; }
     .ps-l { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
-    .ps-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #1f7a72; color: #fff; }
+    .ps-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--zt-dark); color: #fff; }
     .ps-ic[data-id='contact'] { background: #2f6fb0; }
     .ps-ic[data-id='units'], .ps-ic[data-id='activity'] { background: #c08a2b; }
     .ps-ic[data-id='security'] { background: #7a56b8; }

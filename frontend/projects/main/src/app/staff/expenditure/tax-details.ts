@@ -31,7 +31,7 @@ const TYPES = /\.(pdf|jpe?g|png)$/i;
     :host { display: block; }
     .tx { padding: 14px 16px; margin-bottom: 16px; }
     :host(.compact) .tx { padding: 10px 12px; margin: 0 0 12px; border: 1px solid #dde7e8; border-radius: 10px; box-shadow: none; }
-    .tx h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; font-weight: 700; color: #17373b; }
+    .tx h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
     :host(.compact) h2 { font-size: 13.5px; }
     .tx p { margin: 0 0 10px; font-size: 12.5px; color: #6f8487; }
     .tx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; margin-bottom: 10px; font-size: 13px; }

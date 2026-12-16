@@ -68,7 +68,7 @@ interface AtrForm { actionId: number; agenda: string; action: string; atr: strin
   `,
   styles: `
     .ma-box { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); padding: 12px 18px; margin-bottom: 16px; }
-    .ma-box h3 { margin: 0 0 10px; font-size: 15.5px; font-weight: 700; color: #17373b; }
+    .ma-box h3 { margin: 0 0 10px; font-size: 15.5px; font-weight: 700; color: var(--zt-ink); }
     .ma-table { margin: 0; font-size: 12.5px; width: 100%; }
     .ma-table td, .ma-table th { padding: 7px 8px; vertical-align: top; overflow-wrap: anywhere; }
     .ma-table tr.overdue td { background: #fdf3f2; }
@@ -79,7 +79,7 @@ interface AtrForm { actionId: number; agenda: string; action: string; atr: strin
     .chip.InProgress { background: #fcf1dc; color: #94600f; }
     .chip.Closed { background: #e3f3e9; color: #2e7d4f; }
     .ma-btn { font-size: 12.5px; padding: 4px 12px; text-transform: none; }
-    .ma-action { font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
+    .ma-action { font-size: 13px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .form-label { display: block; margin: 10px 0 4px; font-size: 11.5px; font-weight: 600; color: #6f8487; }
     .form-select, .form-control { font-size: 13px; }
     .ma-foot { width: 100%; display: flex; justify-content: flex-end; gap: 10px; }

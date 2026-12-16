@@ -262,7 +262,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
     .page-head { align-items: center; }
     .esg-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .stat-label { font-size: 13px; color: #5f6f70; }
 
     /* One tab per section. */
@@ -272,7 +272,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
     .esg-tab:hover { background: var(--zt-tint-2); border-color: var(--zt-mid); }
     .esg-tab.active { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
     .tab-count { font-size: 12px; background: rgba(255,255,255,.25); border-radius: 10px; padding: 0 8px; }
-    .esg-tab:not(.active) .tab-count { background: var(--zt-tint-2); color: #23474a; }
+    .esg-tab:not(.active) .tab-count { background: var(--zt-tint-2); color: var(--zt-ink); }
 
     .esg-section { margin-bottom: 12px; }
     .section-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #eef3f3; }
@@ -280,7 +280,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
     .esg-title { font-weight: 700; max-width: 420px; }
     .esg-list { list-style: none; padding: 0; margin: 12px 0; }
     .esg-q { border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; background: #fff; }
-    .esg-q:hover { border-color: #b9d8da; }
+    .esg-q:hover { border-color: var(--zt-soft-2); }
     .q-head { display: flex; gap: 12px; align-items: flex-start; }
     .esg-no { flex: none; width: 30px; height: 30px; margin-top: 4px; border-radius: 50%; background: var(--zt-mid); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
     .q-text { flex: 1 1 auto; min-width: 0; font-weight: 600; color: #232527; min-height: 0 !important; resize: vertical; }
@@ -293,22 +293,22 @@ const SHOW_ON = ['Yes', 'No'] as const;
     .esg-sub { display: block; margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: #3b4b4c; }
     .esg-sub small { font-weight: 400; color: #5f6f70; }
     .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-    .opt-chip { font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: #23474a; border-radius: 12px; padding: 2px 10px; }
+    .opt-chip { font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: var(--zt-ink); border-radius: 12px; padding: 2px 10px; }
     .follow-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 4px; }
     .follow-toggles .esg-sub { flex-basis: 100%; }
     .follow-switch { margin: 0; font-size: 13.5px; }
-    .esg-follow { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--zt-mid); background: #f4fafa; border-radius: 0 10px 10px 0; }
+    .esg-follow { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--zt-mid); background: var(--zt-tint-2); border-radius: 0 10px 10px 0; }
     .esg-follow.on-no { border-left-color: #d68a2f; background: #fdf8f1; }
     .branch { display: inline-block; font-size: 12px; font-weight: 700; color: var(--zt-mid2, #2f7c83); margin-bottom: 6px; }
     .on-no .branch { color: #8a5a12; }
     .follow-grid { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 8px; align-items: center; }
     .follow-grid .span-2 { grid-column: 1 / -1; }
     .add-q { margin-top: 2px; }
-    .used-in, .applies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; padding: 6px 10px; background: #f4fafa; border-radius: 8px; }
-    .used-in .used { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: #23474a; }
+    .used-in, .applies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; padding: 6px 10px; background: var(--zt-tint-2); border-radius: 8px; }
+    .used-in .used { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--zt-ink); }
     .used-in .form-check-input { margin: 0; float: none; }
     .unused { font-size: 12.5px; font-weight: 600; color: #a8303a; }
-    .scope-sum { font-size: 13px; font-weight: 600; color: #23474a; }
+    .scope-sum { font-size: 13px; font-weight: 600; color: var(--zt-ink); }
     .scope-grid { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-bottom: 4px; }
     .scope-label { display: block; margin: 2px 0 4px; font-size: 12.5px; font-weight: 600; color: #3b4b4c; }
     /* A chosen NIC sector's name wraps in the button rather than being cut. */

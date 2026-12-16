@@ -155,7 +155,7 @@ export function submittedValues(data: string | null): string[] {
     .eh-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .eh-chip { border: 1px solid var(--zt-soft, #d9eef0); background: var(--zt-soft, #d9eef0); border-radius: 6px; padding: 3px 14px; font-weight: 500; color: var(--zt-ink, #174a4e); }
     .eh-chip.active { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
-    .timeline { border-left: 2px solid #d6e9eb; margin-left: 8px; padding-left: 20px; }
+    .timeline { border-left: 2px solid var(--zt-soft); margin-left: 8px; padding-left: 20px; }
     .timeline.is-empty { border-left: 0; margin-left: 0; padding-left: 0; }
     .eh-day { color: #7a7d80; font-weight: 600; margin: 14px 0 6px -20px; padding-left: 0; background: #fff; position: relative; left: -10px; }
     .eh-item { position: relative; border: 1px solid #e3e6e8; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; background: #fff; }
@@ -168,13 +168,13 @@ export function submittedValues(data: string | null): string[] {
     .eh-message { font-size: 0.9rem; margin-top: 2px; }
     .values { max-width: 520px; word-break: break-word; background: #f7f8f9; border-radius: 6px; padding: 6px 10px; }
     .eh-round { margin: 0; padding: 14px 20px; border-bottom: 1px solid #edf2f2; }
-    .eh-round .eh-chip { height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff; font-size: 13px; color: #17373b; }
+    .eh-round .eh-chip { height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff; font-size: 13px; color: var(--zt-ink); }
     .eh-round .eh-chip.active { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; font-weight: 700; }
     .eh-pill { display: inline-block; padding: 3px 16px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
     .eh-pill[data-type='Profile'] { background: var(--zt-tint); color: var(--zt-dark); }
     .eh-pill[data-type='Certification'] { background: #e5f5ea; color: #2f9e58; }
     .eh-pill[data-type='Payments'] { background: #fdf2dc; color: #9a5f06; }
-    .eh-sum { font-size: 13.5px; font-weight: 500; color: #17373b; min-width: 0; overflow-wrap: anywhere; }
+    .eh-sum { font-size: 13.5px; font-weight: 500; color: var(--zt-ink); min-width: 0; overflow-wrap: anywhere; }
     .eh-sum small { display: block; font-size: 12px; color: #6f8487; }
     .eh-more { border: 0; background: none; padding: 0; font-size: 13px; font-weight: 700; color: var(--zt-dark); white-space: nowrap; }
   `,

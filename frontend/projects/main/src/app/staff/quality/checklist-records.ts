@@ -55,10 +55,10 @@ import { TextPipe } from '../../content/page-text';
   `,
   styles: `
     .cr { border: 1px solid #d9e2e3; border-radius: 14px; margin: 16px 0; background: #fff; overflow: hidden; }
-    .cr-top { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #e6f2f1; border-bottom: 1px solid #d9e2e3; }
-    .cr-top h3 { margin: 0; font-size: 17px; font-weight: 700; color: #17373b; }
+    .cr-top { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: var(--zt-tint); border-bottom: 1px solid #d9e2e3; }
+    .cr-top h3 { margin: 0; font-size: 17px; font-weight: 700; color: var(--zt-ink); }
     .cr-top small { margin-left: auto; font-size: 13px; color: #4a5a5b; }
-    .cr-ic { width: 34px; height: 34px; border-radius: 10px; background: #1b5e5f; display: inline-flex; align-items: center; justify-content: center; }
+    .cr-ic { width: 34px; height: 34px; border-radius: 10px; background: var(--zt-ink); display: inline-flex; align-items: center; justify-content: center; }
     svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
     .cr-ic svg { width: 18px; height: 18px; stroke: #fff; stroke-width: 2.2; }
     .cr-tl { list-style: none; margin: 0; padding: 16px 18px 2px; }
@@ -70,9 +70,9 @@ import { TextPipe } from '../../content/page-text';
     .cr-ent { border: 1px solid #e3eaea; border-radius: 12px; padding: 10px 14px; }
     .cr-ent.on { border-color: #9cc6c3; }
     .cr-r1, .cr-r2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .cr-r1 b { font-size: 14.5px; color: #17373b; }
-    .cr-r2 { margin-top: 6px; font-size: 13.5px; color: #23474a; }
-    .cr-stage { border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: #e3f1f1; color: #1b5e5f; }
+    .cr-r1 b { font-size: 14.5px; color: var(--zt-ink); }
+    .cr-r2 { margin-top: 6px; font-size: 13.5px; color: var(--zt-ink); }
+    .cr-stage { border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: var(--zt-tint); color: var(--zt-ink); }
     .cr-stage.desk { background: #efeafd; color: #4b2a8c; }
     .cr-when { margin-left: auto; font-size: 13px; color: #4a5a5b; white-space: nowrap; }
     .cr-role { border: 1px solid #c9d3d4; border-radius: 6px; padding: 1px 8px; font-size: 12px; color: #3d4f50; background: #f6f8f8; }

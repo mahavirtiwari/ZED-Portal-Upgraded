@@ -68,17 +68,17 @@ export function levelCountTiles(list: readonly LevelCount[] | null | undefined):
       border: 1px solid #e1eaea; color: #3d5559; font-size: 11.5px; font-weight: 600; line-height: 15px; white-space: normal; cursor: default;
       max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
     /* 2026-12-02 (the user, Assessors list: "over floating is still there"): a chip wraps inside its column, never past it. */
-    .lcs-chip b { font-size: 12.5px; font-weight: 800; color: #17373b; }
+    .lcs-chip b { font-size: 12.5px; font-weight: 800; color: var(--zt-ink); }
     .lcs-chip.is-zero { opacity: .6; }
     .lcs-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--zt-mid); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); }
     .lcs-bronze { background: #c9714f; }
     .lcs-silver { background: #9aa4aa; }
     .lcs-gold { background: #c9a23f; }
-    .lcs-zedx { background: #3c8f99; }
+    .lcs-zedx { background: var(--zt-mid2); }
     .lcs-none { color: #6f8487; }
     /* 2026-12-15 (the user, Consultant Organisations): milestone chips, light to dark teal, a separator before the number. */
-    .lcs-m1 { background: #a9d3d6; }
-    .lcs-m2 { background: #3c8f99; }
+    .lcs-m1 { background: var(--zt-soft-2); }
+    .lcs-m2 { background: var(--zt-mid2); }
     .lcs-m3 { background: var(--zt-dark); }
     .lcs-sep { width: 1px; align-self: stretch; margin: 0 1px; background: #c9d8d9; }
   `,

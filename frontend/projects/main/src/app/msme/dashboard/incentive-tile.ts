@@ -77,7 +77,7 @@ function chipOf(state: IncentiveState): string {
     .inc-chip.is-progress { color: #9a5f06; background: #fdf2dc; }
     .inc-chip.is-locked { color: #6f8487; background: #ecf0f0; }
     .inc-chip.is-onhold { color: #8a4b08; background: #fbe9d7; }
-    h4 { margin: 0 0 3px; font-size: 15.5px; font-weight: 700; color: #17373b; }
+    h4 { margin: 0 0 3px; font-size: 15.5px; font-weight: 700; color: var(--zt-ink); }
     .inc-hl { margin: 0 0 3px; font-size: 12.5px; font-weight: 700; color: var(--zt-dark, #24666b); }
     .inc-txt { margin: 0 0 12px; font-size: 12px; font-weight: 500; line-height: 16px; color: #6f8487; white-space: pre-line; }
     /* 2026-12-13 (UI audit): the whole text, wrapped (it was cut after three lines with an ellipsis). */

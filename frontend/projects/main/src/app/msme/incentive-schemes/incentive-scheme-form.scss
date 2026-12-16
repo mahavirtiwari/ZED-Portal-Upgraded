@@ -9,12 +9,12 @@
 .fa-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .fa-field > label { margin: 0; font-size: 13px; font-weight: 700; color: #3b4b4c; }
 .fa-field .form-control, .fa-field .form-select { width: 100%; max-width: none; min-height: 42px; border-radius: 8px; border-color: #cfdcdd; }
-.fa-field .form-control:focus, .fa-field .form-select:focus { border-color: #2a8a8c; box-shadow: 0 0 0 3px rgba(42, 138, 140, .15); }
+.fa-field .form-control:focus, .fa-field .form-select:focus { border-color: var(--zt-mid2); box-shadow: 0 0 0 3px rgba(42, 138, 140, .15); }
 .fa-field .help-block { font-size: 12.5px; color: #c0392b; }
 .req { color: #c0392b; margin-left: 2px; }
 .is-help { margin: 0 0 14px; font-size: 13px; line-height: 19px; color: #5f6f70; }
 .fa-note { margin: 0 0 12px; padding: 7px 12px; border: 1px solid #d4e6e3; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 19px;
-  color: var(--zt-deep, #173f44); background: #f3f9f8; }
+  color: var(--zt-deep, #173f44); background: var(--zt-tint-2); }
 .is-sm { min-height: 30px; padding: 0 12px; border: 0; border-radius: 7px; font-size: 12.5px; font-weight: 700; color: #fff; background: var(--zt-dark); cursor: pointer; }
 .is-sm.is-danger { background: #b0362b; }
 .is-sm:hover { filter: brightness(.92); }
@@ -24,10 +24,10 @@
 .isl-opt:has(input:checked) { border-color: var(--zt-dark); background: var(--zt-tint); }
 .isl-opt input { flex: none; margin-top: 3px; accent-color: var(--zt-dark); }
 .isl-opt span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.isl-opt b { font-size: 13.5px; color: #17373b; }
+.isl-opt b { font-size: 13.5px; color: var(--zt-ink); }
 .isl-opt small { font-size: 12px; color: #5f6f70; }
 .is-add { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 14px; padding: 10px; border: 1px dashed #9cc3c0;
-  border-radius: 12px; background: #f3f9f8; font-size: 13.5px; font-weight: 700; color: var(--zt-dark); cursor: pointer; }
+  border-radius: 12px; background: var(--zt-tint-2); font-size: 13.5px; font-weight: 700; color: var(--zt-dark); cursor: pointer; }
 .is-add:hover { background: var(--zt-tint); }
 
 // The unit: label over value, two columns.
@@ -35,7 +35,7 @@
 .fa-dl > div { padding: 12px 14px; border: 1px solid #e3ecec; border-radius: 10px; background: #f8fbfb; min-width: 0; }
 .fa-dl > .fa-wide { grid-column: 1 / -1; }
 .fa-dl dt { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #5f6f70; }
-.fa-dl dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: #17373b; overflow-wrap: anywhere; }
+.fa-dl dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
 .fa-dl dd.is-none { font-weight: 500; color: #6f8487; }
 
 // The scheme's clauses: numbers in 24px tinted circles, the sub-clauses a, b, c under them.
@@ -59,7 +59,7 @@
 .is-scheme-text { white-space: pre-line; overflow-wrap: anywhere; }
 
 // Messages, earlier applications, the wait screen.
-.fa-message { margin-bottom: 16px; padding: 10px 14px; border: 1px solid #d4e6e3; border-radius: 10px; font-size: 13.5px; color: var(--zt-deep, #173f44); background: #f3f9f8; }
+.fa-message { margin-bottom: 16px; padding: 10px 14px; border: 1px solid #d4e6e3; border-radius: 10px; font-size: 13.5px; color: var(--zt-deep, #173f44); background: var(--zt-tint-2); }
 .fa-message.is-warn { border-color: #f0c36d; background: #fffaf0; color: #6b4a00; }
 .fa-actions.is-gap { margin-bottom: 20px; }
 .is-fix { border-color: #f0c36d; }

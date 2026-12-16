@@ -118,12 +118,12 @@ export class SamePanStore {
     :host { text-align: left; }
     .spd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .spd-list li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid #dde7e8; border-radius: 10px; font-size: 12.5px; color: #3d5559; }
-    .spd-list li.spd-this { background: #f4f9f9; }
+    .spd-list li.spd-this { background: var(--zt-pale); }
     .spd-list li.spd-dup { border-color: #e7b3ad; background: #fdf3f2; }
     .spd-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .spd-top b { font-size: 14px; color: #17373b; }
+    .spd-top b { font-size: 14px; color: var(--zt-ink); }
     .spd-tag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 7px; }
-    .spd-tag-this { background: #e2eff0; color: var(--zt-dark); }
+    .spd-tag-this { background: var(--zt-soft); color: var(--zt-dark); }
     .spd-tag-dup { background: #b0362b; color: #fff; }
     .spd-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 600; color: var(--zt-dark); }
     .spd-meta .spd-muted { color: #6f8487; font-weight: 500; }
@@ -132,7 +132,7 @@ export class SamePanStore {
     .spd-error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fdf3f2; color: #a32d2d; font-size: 13px; font-weight: 600; }
     .spd-dup-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: #fdf3f2; color: #a32d2d; font-size: 12.5px; font-weight: 600; }
     .spd-foot { display: contents; }
-    .spd-foot .btn { min-height: 40px; min-width: 100px; border-radius: 9px; font-weight: 700; background: #e7eeee; border-color: #e7eeee; color: #17373b; }
+    .spd-foot .btn { min-height: 40px; min-width: 100px; border-radius: 9px; font-weight: 700; background: #e7eeee; border-color: #e7eeee; color: var(--zt-ink); }
   `,
 })
 export class SamePanDrawer {
@@ -199,7 +199,7 @@ export class SamePanDrawer {
     .sp-list { list-style: none; margin: 8px 0 0; padding: 0; }
     .sp-list li { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 8px 14px; background: #fff; border: 1px solid #ecd98a; border-radius: 8px; color: #3d5559; }
     .sp-list li + li { margin-top: 6px; }
-    .sp-list b { color: #17373b; }
+    .sp-list b { color: var(--zt-ink); }
     .sp-list span, .sp-addr { overflow-wrap: break-word; word-break: normal; }
     .sp-view { font-weight: 700; color: var(--zt-dark); white-space: nowrap; }
     .sp-intro { margin: 0 0 10px; font-size: 13px; color: #6f8487; background: none; }
@@ -271,7 +271,7 @@ export class SamePanUnits {
     .spc-zero { color: #6f8487; font-weight: 700; }
     .spc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c9dfe1; background: var(--zt-tint-2); color: var(--zt-dark); border-radius: 12px;
       padding: 2px 10px; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 20px; cursor: pointer; }
-    .spc-chip:hover { background: #e0eff0; }
+    .spc-chip:hover { background: var(--zt-soft); }
     .spc-chip.spc-none { cursor: default; background: #f3f6f6; border-color: #e3eaea; color: #6f8487; }
     .spc-pan { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #ecd98a; background: #fdf2dc; color: #9a5f06; border-radius: 12px;
       padding: 2px 10px; font: inherit; font-size: 12px; font-weight: 700; line-height: 20px; cursor: pointer; text-align: left; }

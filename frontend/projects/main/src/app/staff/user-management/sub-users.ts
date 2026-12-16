@@ -334,14 +334,14 @@ const API = '/api/staff/sub-users';
     .su-list { padding: 0; overflow: hidden; }
     .su-table { margin-bottom: 0; }
     .su-table td { vertical-align: middle; }
-    .su-table tbody tr:hover td { background: #f4fafa; }
+    .su-table tbody tr:hover td { background: var(--zt-tint-2); }
     .su-table tr.is-blocked td { background: #fdf6f5; }
     .su-user { display: flex; align-items: center; gap: 10px; min-width: 180px; }
     .su-who { min-width: 0; }
     .su-avatar { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
       color: var(--zt-dark); background: var(--zt-tint); font-weight: 800; font-size: 11.5px; }
     tr.is-blocked .su-avatar { background: #fbe9e7; color: #c8473c; }
-    .su-name { display: block; font-size: 13.5px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+    .su-name { display: block; font-size: 13.5px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
     .su-id { display: block; font-size: 11.5px; font-weight: 600; color: #6f8487; }
     /* 2026-11-21 (UI audit L7): the badge beside the name is for phones only (the skin's .staff-page.staff-page .status-badge
        outranked the plain rule, so ACTIVE showed twice on desktop). */
@@ -359,7 +359,7 @@ const API = '/api/staff/sub-users';
     .su-login { white-space: nowrap; font-size: 12.5px; font-weight: 500; color: #3d5559; }
     .su-login small { font-size: 11.5px; color: #6f8487; }
     .su-chip-all { background: #e5f5ea !important; color: #2f9e58 !important; }
-    .su-chip-more { background: #fff !important; border: 1px dashed #9cc7cb; cursor: help; }
+    .su-chip-more { background: #fff !important; border: 1px dashed var(--zt-soft-2); cursor: help; }
     .su-actions { display: inline-flex; align-items: center; gap: 8px; }
     .su-actions .btn { min-height: 30px; padding: 3px 12px; font-size: 12.5px; white-space: nowrap; }
     .su-empty .btn-link { font-weight: 600; }

@@ -49,7 +49,7 @@ const NO_FILTER: FaFilter = { level: '', agency: '', from: '', to: '' };
        filter row of fixed widths (search 300, levels 170, agencies 240, date 220) with the rest of the row left empty. */
     .fa-tabs { display: block; margin-bottom: 14px; }
     .fa-tabs ::ng-deep .cf-label { display: none; }
-    .zed-chip.is-auto { background: #e7f3f4; color: #2f6f75; margin: 0 0 0 4px; }
+    .zed-chip.is-auto { background: var(--zt-tint); color: var(--zt-mid2); margin: 0 0 0 4px; }
     .fa-filters { padding: 11px 15px; margin-bottom: 16px; }
     .fa-row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
     .fa-q { position: relative; flex: 0 1 300px; margin: 0; }
@@ -57,7 +57,7 @@ const NO_FILTER: FaFilter = { level: '', agency: '', from: '', to: '' };
       stroke-width: 2; stroke-linecap: round; pointer-events: none; }
     .fa-q .form-control { width: 100%; padding-left: 36px; padding-right: 12px; background-image: none; }
     .fa-row .form-select, .fa-q .form-control { height: 38px; border: 1.2px solid #b9cdcf; border-radius: 9px; font-size: 13px; }
-    .fa-row .form-select { color: #17373b; font-weight: 500; }
+    .fa-row .form-select { color: var(--zt-ink); font-weight: 500; }
     .fa-level { flex: 0 1 170px; }
     .fa-agency { flex: 0 1 240px; }
     .fa-when { flex: 0 1 220px; }

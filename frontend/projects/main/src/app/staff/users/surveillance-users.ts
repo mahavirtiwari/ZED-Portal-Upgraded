@@ -331,7 +331,7 @@ interface Target {
     .form-grid > .top { align-self: start; padding-top: 8px; }
     .sv-dialog-who { margin: 0 0 12px; overflow-wrap: anywhere; }
     .toggle-card { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
-    .toggle-card.active { border-color: var(--zt-mid2, #2a8a8c); background: #f4fafa; }
+    .toggle-card.active { border-color: var(--zt-mid2, #2a8a8c); background: var(--zt-tint-2); }
     /* The skin makes pop-up labels bold; on this card only the name is. */
     .modal .modal-popup label.toggle-card { font-weight: 400; color: #232527; }
     .toggle-card.form-switch { padding-left: 12px; }

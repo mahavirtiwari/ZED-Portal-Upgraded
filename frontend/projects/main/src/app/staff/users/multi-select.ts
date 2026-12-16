@@ -130,7 +130,7 @@ export interface MultiSelectOption {
     .zed-multi.disabled { background: #e9ecef; }
     .ms-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .ms-count { font-size: 13px; font-weight: 600; color: #6c757d; background: #f1f3f4; border-radius: 12px; padding: 2px 10px; }
-    .ms-count.has { color: var(--zt-dark); background: #e4f3f4; }
+    .ms-count.has { color: var(--zt-dark); background: var(--zt-tint); }
     .ms-actions { margin-left: auto; display: flex; gap: 6px; }
     .ms-actions .btn { font-size: 12px; padding: 2px 10px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; min-width: 0; }
@@ -138,7 +138,7 @@ export interface MultiSelectOption {
     .chips .chip, .msc-box .chip { white-space: normal; overflow-wrap: anywhere; }
     /* 2026-11-21 (Assessment Agency UI audit, item 2): a long option (an NIC code's description) wraps inside its chip instead
        of widening the page on a phone or tablet (the old site styles give chips white-space: nowrap). */
-    .chip { display: inline-flex; align-items: center; background: #e4f3f4; border: 1px solid #b9dfe2; border-radius: 14px; padding: 1px 6px 1px 10px; font-size: 12px; color: var(--zt-dark);
+    .chip { display: inline-flex; align-items: center; background: var(--zt-tint); border: 1px solid var(--zt-soft-2); border-radius: 14px; padding: 1px 6px 1px 10px; font-size: 12px; color: var(--zt-dark);
       white-space: normal; max-width: 100%; min-width: 0; overflow-wrap: anywhere; text-align: left; }
     .chip-remove { flex: none; border: 0; background: none; padding: 0 0 0 6px; line-height: 1; color: var(--zt-dark); font-size: 15px; }
     .filter-box { position: relative; margin-bottom: 8px; }
@@ -154,8 +154,8 @@ export interface MultiSelectOption {
       min-width: 0; overflow-wrap: anywhere;
       padding: 6px 10px; border: 1px solid #e3e8e9; border-radius: 8px; color: #343a40; transition: background-color .12s, border-color .12s;
     }
-    .option:hover { background: #f5fafa; border-color: #b9dfe2; }
-    .option.on { background: #e4f3f4; border-color: var(--zt-mid); color: var(--zt-dark); font-weight: 600; }
+    .option:hover { background: var(--zt-tint-2); border-color: var(--zt-soft-2); }
+    .option.on { background: var(--zt-tint); border-color: var(--zt-mid); color: var(--zt-dark); font-weight: 600; }
     .option input { accent-color: var(--zt-mid); flex: none; margin: 0; }
     /* Not .small: the old site styles paint .small yellow (the Small enterprise badge). */
     .no-match { font-size: .875em; padding: 4px 2px; grid-column: 1 / -1; }
@@ -164,7 +164,7 @@ export interface MultiSelectOption {
     /* 'chips' and 'dropdown' (2026-11-18): the designs' 9px fields with a #b9cdcf line, teal text links, a floating list. */
     .msc, .msd { position: relative; }
     .msc-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
-    .msc-label { margin: 0; font-size: 12.5px; font-weight: 600; color: #17373b; }
+    .msc-label { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--zt-ink); }
     .msc-label .req { color: #c8473c; margin-left: 2px; }
     .msc-meta { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--zt-dark); white-space: nowrap; max-width: 100%; }
     /* On a phone the count and Select all / Clear take their own line rather than pushing the field wider. */
@@ -181,7 +181,7 @@ export interface MultiSelectOption {
     .msc-list, .msd-panel { display: none; position: absolute; left: 0; right: 0; z-index: 30; margin-top: 4px; padding: 8px; max-height: 240px; background: #fff;
       border: 1px solid #dde7e8; border-radius: 12px; box-shadow: 0 10px 28px rgba(16, 61, 64, .18); }
     .msc.open .msc-list { display: grid; }
-    .msd-btn { width: 100%; height: 40px; text-align: left; font-size: 13px; font-weight: 500; color: #17373b; border: 1.2px solid #b9cdcf; border-radius: 9px; background-color: #fff; }
+    .msd-btn { width: 100%; height: 40px; text-align: left; font-size: 13px; font-weight: 500; color: var(--zt-ink); border: 1.2px solid #b9cdcf; border-radius: 9px; background-color: #fff; }
     .msd.open .msd-panel { display: block; max-height: none; }
     .msd-panel .ms-actions { gap: 10px; font-size: 12px; font-weight: 600; }
     .msd-panel .filter { height: 34px; padding-left: 10px; margin-bottom: 8px; background-image: none; }

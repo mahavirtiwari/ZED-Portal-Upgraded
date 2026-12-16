@@ -7,7 +7,10 @@
 // (#24666b / #23656b / #1f5c61, #45a5ad, the tints #e6f2f3 / #eef6f6) became these variables, so a theme recolours every page;
 // with ZED Teal they are today's colours.
 :root { --zt-ink: #174a4e; --zt-mid2: #2f7c83; --zt-soft: #d9eef0; --zt-soft-2: #c5e5e8; --zt-pale: #f7fbfb;
-  --zt-dark: #24666b; --zt-mid: #45a5ad; --zt-tint: #e6f2f3; --zt-tint-2: #eef6f6; --zt-deep: #1b4f53; }
+  --zt-dark: #24666b; --zt-mid: #45a5ad; --zt-tint: #e6f2f3; --zt-tint-2: #eef6f6; --zt-deep: #1b4f53;
+  // 2026-12-16 (the user, Consultancy Master Admin in another theme: "wherever different type of colors are there, match with the
+  // theme"): the second-tier buttons (Cancel, Refresh, Prev / Next, More Filters) and the light text on the dark menu bar.
+  --zt-btn2: #3d5a5e; --zt-btn2-hover: #2c4346; --zt-on-dark: #bcd8da; }
 
 html[data-zed-theme] {
   // 2026-11-16: the shades the pages' own styles use (as var(--zt-…, today's teal)), made from the theme's colours: a deeper
@@ -20,6 +23,14 @@ html[data-zed-theme] {
   --zt-tint: color-mix(in srgb, var(--zt-mid) 13%, #fff);
   --zt-tint-2: color-mix(in srgb, var(--zt-mid) 8%, #fff);
   --zt-deep: color-mix(in srgb, var(--zt-dark) 82%, #000);
+  // 2026-12-16: a greyed shade of the theme's dark colour for the second-tier buttons (white text stays above 4.5:1).
+  --zt-btn2: color-mix(in srgb, var(--zt-dark) 45%, #4b5355);
+  --zt-btn2-hover: color-mix(in srgb, var(--zt-btn2) 78%, #000);
+  --zt-on-dark: color-mix(in srgb, var(--zt-mid) 22%, #fff);
+
+  // 2026-12-16: the pager's Prev / Next and the row "⋯" button (their own styles keep ZED Teal's slate).
+  :is(.zed-admin, .zed-msme) :is(.zp-btn:not(.zp-num), .rm-btn) { background: var(--zt-btn2) !important; border-color: var(--zt-btn2) !important; }
+  :is(.zed-admin, .zed-msme) :is(.zp-btn:not(.zp-num):hover:not(:disabled), .rm-btn:hover, .rm-btn[aria-expanded='true']) { background: var(--zt-btn2-hover) !important; border-color: var(--zt-btn2-hover) !important; }
 
   // Menu bars (staff and MSME) and their accents.
   .zed-navbar, .topnav { background: var(--zt-dark) !important; }

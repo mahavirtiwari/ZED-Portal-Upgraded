@@ -108,7 +108,7 @@ interface CaptchaSettings {
     .cap-status.off .cap-shield { background: #e0a43a; }
     .cap-status strong { font-size: 15px; }
     .where { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 14px; }
-    .where-chip { font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: #23474a; border-radius: 12px; padding: 2px 10px; }
+    .where-chip { font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: var(--zt-ink); border-radius: 12px; padding: 2px 10px; }
     .where-chip.not { background: #f2f4f4; color: #6f8487; font-weight: 400; font-style: italic; }
 
     .captcha-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
@@ -122,12 +122,12 @@ interface CaptchaSettings {
     .captcha-option .form-check-input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; border: 2px solid #5f7f82; background-color: #fff; }
     .captcha-option .form-check-input:checked { border-color: var(--zt-dark, #23656b); background-color: var(--zt-dark, #23656b); }
     .cap-current { text-transform: none; letter-spacing: 0; white-space: nowrap; }
-    .captcha-title { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #23474a; font-size: 15px; }
+    .captcha-title { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--zt-ink); font-size: 15px; }
     .captcha-help { font-size: 13px; color: #5f6f70; font-weight: 400; }
     .captcha-help.warn { color: #8a6100; }
 
     /* A small login form showing where the captcha sits. */
-    .mock { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding: 12px; border: 1px dashed #cfdcdd; border-radius: 10px; background: #fbfdfd; }
+    .mock { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding: 12px; border: 1px dashed #cfdcdd; border-radius: 10px; background: var(--zt-pale); }
     .captcha-option.is-on .mock { background: #fff; }
     .mock-title { font-size: 12px; font-weight: 700; color: #5f6f70; }
     .mock-input { height: 22px; border: 1px solid #dfe5e6; border-radius: 5px; background: #fff; }

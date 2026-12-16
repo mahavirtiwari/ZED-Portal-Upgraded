@@ -256,7 +256,7 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
     .tat-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #dde7e8; margin-bottom: 14px; }
     .tat-tabs > button { border: 0; background: none; padding: 10px 16px 9px; font-weight: 600; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; }
     .tat-tabs > button.active { color: var(--zt-ink, #173f44); border-bottom-color: var(--zt-dark, #24666b); font-weight: 700; }
-    .tat-count { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: #e3f0f1; color: var(--zt-dark); font-size: 11px; }
+    .tat-count { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11px; }
     .tat-card { padding: 16px 18px; margin-bottom: 18px; }
     .tat-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .tat-h { margin: 0 0 2px; font-size: 17px; font-weight: 700; color: var(--zt-ink, #173f44); }
@@ -271,7 +271,7 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
     .tat-table .status-badge { white-space: nowrap; }
     .tat-table tr.is-off td { color: #6f8487; }
     .tat-table .sub { display: block; color: #6f8487; font-size: 11.5px; }
-    .tat-group > th { background: #e3f0f1 !important; color: #173f44 !important; font-size: 13px; font-weight: 700; padding: 7px 12px; }
+    .tat-group > th { background: var(--zt-tint) !important; color: var(--zt-ink) !important; font-size: 13px; font-weight: 700; padding: 7px 12px; }
     .tat-group small { margin-left: 8px; font-weight: 600; color: #5f6f70; }
     .tat-days { width: 190px; }
     .tat-ms { width: 170px; vertical-align: top; }

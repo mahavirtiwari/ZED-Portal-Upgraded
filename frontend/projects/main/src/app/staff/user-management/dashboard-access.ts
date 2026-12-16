@@ -116,7 +116,7 @@ export const DASHBOARD_ACCESS_API = '/api/staff/accounts/dashboard-access';
     .dx-table td { vertical-align: top; text-align: center; padding: 10px 8px; }
     .dx-table td.dx-who { text-align: left; }
     .dx-who small { display: block; margin-top: 2px; font-size: 12px; color: #5f6f70; }
-    .dx-group td { background: #e3f1f1; color: #1d5257; font-weight: 700; font-size: 13px; text-align: left; }
+    .dx-group td { background: var(--zt-tint); color: var(--zt-ink); font-weight: 700; font-size: 13px; text-align: left; }
     .dx-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .dx-cell small, .dx-na { font-size: 12px; color: #5f6f70; }
     .dx-cell small.off, .dx-chips label.off { color: #8c9b9c; }

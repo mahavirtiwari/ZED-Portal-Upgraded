@@ -360,7 +360,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     .as-table .c-org { width: 17%; }
     .as-table .c-done { width: 17%; }
     .as-table .c-cst { width: 19%; }
-    .as-role { align-self: flex-start; margin: 3px 0 1px; padding: 2px 9px; border-radius: 999px; background: #e3f0f1; color: var(--zt-dark); font-size: 11px; font-weight: 700; }
+    .as-role { align-self: flex-start; margin: 3px 0 1px; padding: 2px 9px; border-radius: 999px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11px; font-weight: 700; }
     .as-role.is-expert { background: #f1ecfa; color: #5b3f99; }
     .as-icons > span { display: flex; align-items: center; gap: 6px; }
     .as-icons svg { flex: none; width: 13px; height: 13px; fill: #5c7072; }
@@ -370,12 +370,12 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     .as-who > *, div.as-agency > *, div.as-contact > * { white-space: normal; overflow-wrap: anywhere; }
     .as-avatar { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-weight: 800; font-size: 11.5px; }
     tr.is-blocked .as-avatar { background: #fbe9e7; color: #c8473c; }
-    .as-name, .as-agency-name { font-size: 13.5px; font-weight: 700; color: #17373b; }
+    .as-name, .as-agency-name { font-size: 13.5px; font-weight: 700; color: var(--zt-ink); }
     .as-id, .as-sub { font-size: 11.5px; font-weight: 500; color: #6f8487; }
     .as-who .as-id { font-weight: 600; }
     div.as-contact > span:first-child { font-size: 12.5px; font-weight: 500; color: #3d5559; }
     .as-under { margin: 6px 0 0 44px; }
-    .lv-names { display: block; font-size: 13px; font-weight: 700; color: #17373b; margin-bottom: 2px; }
+    .lv-names { display: block; font-size: 13px; font-weight: 700; color: var(--zt-ink); margin-bottom: 2px; }
     .as-type { font-size: 12.5px; color: #3d5559; }
     .as-pill { display: inline-block; max-width: 100%; padding: 4px 8px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700;
       letter-spacing: 0.2px; white-space: normal; overflow-wrap: normal; word-break: normal; }

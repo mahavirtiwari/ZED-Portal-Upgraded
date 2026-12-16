@@ -6,7 +6,7 @@
 
 .pc { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 63, 68, .06); scroll-margin-top: 16px; }
 .pc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 10px 24px 10px 20px; border-bottom: 1px solid #dde7e8; }
-.pc-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
+.pc-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
 .pc-ic { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--zt-tint); display: grid; place-items: center; }
 svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pc-ic svg { width: 16px; height: 16px; stroke-width: 2; color: var(--zt-dark, #24666b); }
@@ -26,7 +26,7 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 // The completeness card under the section menu (projected into the shell's [ps-aside]).
 .pcomp { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 63, 68, .06); padding: 22px 20px 20px; }
 .pcomp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.pcomp-top h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: #17373b; }
+.pcomp-top h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--zt-ink); }
 .pcomp-top b { font-size: 13.5px; font-weight: 800; color: #2f9e58; }
 .pcomp-bar { height: 8px; margin-top: 12px; border-radius: 4px; background: #e3ecec; overflow: hidden; }
 .pcomp-bar span { display: block; height: 100%; border-radius: 4px; background: #2f9e58; }
@@ -34,12 +34,12 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 
 // The header card (100px): size letter, name, chips and Download pledge.
 .hero { display: flex; align-items: center; gap: 18px; min-height: 100px; padding: 16px 24px; }
-.ent { flex: none; width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 24px; background: var(--zt-tint-2); color: #23474a; }
+.ent { flex: none; width: 56px; height: 56px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 24px; background: var(--zt-tint-2); color: var(--zt-ink); }
 .ent-micro { background: #f7c873; color: #7a4b00; }
 .ent-small { background: #e6e96e; color: #575a00; }
-.ent-medium { background: #a9dbeb; color: #1d4f5e; }
+.ent-medium { background: var(--zt-soft-2); color: var(--zt-dark); }
 .hero-text { flex: 1 1 auto; min-width: 0; }
-.hero-text h3 { margin: 0 0 8px; font-size: 19px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+.hero-text h3 { margin: 0 0 8px; font-size: 19px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; border-radius: 11px; padding: 0 11px; font-size: 11px; font-weight: 700; letter-spacing: .4px;
   text-transform: uppercase; white-space: nowrap; background: var(--zt-tint); color: var(--zt-dark, #24666b); }
@@ -52,7 +52,7 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin: 0; padding: 18px 24px 24px; }
 .fields dt { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #6f8487; margin-bottom: 6px; line-height: 1.3; }
 .fields dt small { font-size: inherit; font-weight: inherit; }
-.fields dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 20px; font-size: 14px; font-weight: 600; color: #17373b; overflow-wrap: anywhere; }
+.fields dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 20px; font-size: 14px; font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
 // The address on one line (ellipsis) with "View full" beside it, never wrapping.
 .fields dd.addr { flex-wrap: nowrap; }
 .addr > span { flex: 0 1 auto; min-width: 0; }
@@ -63,19 +63,19 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 .ok svg { width: 16px; height: 16px; fill: #2f9e58; stroke: #fff; stroke-width: 2.2; }
 .ok svg circle { stroke: none; }
 
-.email-change { margin: 0 24px 20px; background: #f5fafa; border: 1px dashed var(--zt-mid2, #2a8a8c); border-radius: 10px; padding: 12px 14px; }
+.email-change { margin: 0 24px 20px; background: var(--zt-tint-2); border: 1px dashed var(--zt-mid2, #2a8a8c); border-radius: 10px; padding: 12px 14px; }
 .email-change h4 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
 .email-change .otp { letter-spacing: 4px; width: 160px; }
 
 // Units as cards (310px) beside the unit's activity (NIC).
 .units { display: grid; grid-template-columns: minmax(0, 310px) minmax(0, 1fr); gap: 20px; padding: 20px 24px 22px; align-items: stretch; }
-.unit { border: 1.5px solid var(--zt-dark, #24666b); border-radius: 12px; background: #f3fafa; padding: 16px 16px 16px 18px; min-height: 148px; }
+.unit { border: 1.5px solid var(--zt-dark, #24666b); border-radius: 12px; background: var(--zt-tint-2); padding: 16px 16px 16px 18px; min-height: 148px; }
 .unit-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.unit-top b { font-size: 15.5px; color: #17373b; overflow-wrap: anywhere; }
+.unit-top b { font-size: 15.5px; color: var(--zt-ink); overflow-wrap: anywhere; }
 .tag { flex: none; display: inline-flex; align-items: center; height: 22px; background: var(--zt-tint); color: var(--zt-dark, #24666b); border-radius: 11px; padding: 0 12px;
   font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
 .unit p { margin: 6px 0 0; font-size: 12.5px; font-weight: 500; line-height: 1.45; color: #3d5559; overflow-wrap: anywhere; }
-.unit-cert { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 12.5px; font-weight: 600; color: #17373b; }
+.unit-cert { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 12.5px; font-weight: 600; color: var(--zt-ink); }
 .unit-cert img { width: 30px; height: 30px; object-fit: contain; }
 .unit-none { margin: 0; }
 .nic { border: 1px solid #dde7e8; border-radius: 12px; padding: 14px 20px 16px; scroll-margin-top: 16px; min-width: 0; min-height: 148px; }
@@ -87,8 +87,8 @@ svg:not([width]) { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 .tree .lv1 { margin-left: 16px; }
 .tree .lv2 { margin-left: 32px; }
 .tree .lv3 { margin-left: 48px; }
-.tree b { flex: none; font-size: 13px; font-weight: 700; color: #17373b; }
-.tree .major { font-size: 13px; font-weight: 700; color: #17373b; }
+.tree b { flex: none; font-size: 13px; font-weight: 700; color: var(--zt-ink); }
+.tree .major { font-size: 13px; font-weight: 700; color: var(--zt-ink); }
 .activity-option { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #d6d6d6; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
 .activity-option.panel-selected { border: 2px solid var(--zt-mid2, #2a8a8c); background: rgba(42, 138, 140, .08); }
 

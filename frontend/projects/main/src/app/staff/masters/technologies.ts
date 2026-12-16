@@ -138,7 +138,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
   styles: `
     .tech-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; min-width: 0; }
-    .stat-value { font-size: 24px; font-weight: 700; color: #23474a; line-height: 1.2; }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--zt-ink); line-height: 1.2; }
     .stat-on .stat-value { color: #1e7a3c; }
     .stat-label { font-size: 13px; color: #5f6f70; overflow-wrap: break-word; }
 
@@ -161,7 +161,7 @@ type StatusFilter = 'all' | 'active' | 'inactive';
     .tech-table tbody tr:hover { background: var(--zt-pale, #f7fbfb); }
     .tech-table tr.is-off .tech-name, .tech-table tr.is-off .code-badge { opacity: .65; }
     .code-badge { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 3px 10px; border-radius: 15px; background: var(--zt-tint-2);
-      color: #23474a; font-weight: 700; font-size: 13px; overflow-wrap: break-word; max-width: 100%; }
+      color: var(--zt-ink); font-weight: 700; font-size: 13px; overflow-wrap: break-word; max-width: 100%; }
     .tech-name { font-weight: 700; color: #232527; font-size: 15px; margin-bottom: 4px; }
     .description .tech-desc { white-space: pre-wrap; color: #5f6f70; font-size: 13.5px; line-height: 1.5; }
     .more { font-size: 13px; }

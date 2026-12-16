@@ -48,7 +48,7 @@ interface Block<T> {
       display: inline-block; background-color: var(--zt-mid); color: #fff; text-decoration: none; padding: 6px 12px;
       border-radius: 6px; font-weight: 600; font-size: 13px; transition: 0.3s;
     }
-    .recording-link:hover { background-color: #3b939a; }
+    .recording-link:hover { background-color: var(--zt-mid2); }
   `],
 })
 export class SaSurveillanceTab {

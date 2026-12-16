@@ -578,11 +578,11 @@ const TYPE_GLYPHS: Record<string, string> = {
       border: 1px solid #dfe9ea; background: #fff; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06); cursor: pointer; color: inherit;
     }
     .form-tile:hover { border-color: var(--zt-mid); }
-    .form-tile.active { border: 2px solid var(--zt-mid); padding: 13px 15px; background: #f4fafa; }
-    .tile-name { font-weight: 700; color: #23474a; font-size: 15px; }
+    .form-tile.active { border: 2px solid var(--zt-mid); padding: 13px 15px; background: var(--zt-tint-2); }
+    .tile-name { font-weight: 700; color: var(--zt-ink); font-size: 15px; }
     .tile-app { color: #5f6f70; font-size: 13px; }
     .tile-counts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .tile-counts span { font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: #23474a; border-radius: 10px; padding: 1px 8px; }
+    .tile-counts span { font-size: 12px; font-weight: 600; background: var(--zt-tint-2); color: var(--zt-ink); border-radius: 10px; padding: 1px 8px; }
     .tile-updated { font-size: 12px; color: #5f6f70; margin-top: 4px; }
     .sync-note { display: flex; gap: 8px; align-items: flex-start; color: #5f6f70; font-size: 13px; margin: 0 0 16px; }
     .info-dot {
@@ -602,7 +602,7 @@ const TYPE_GLYPHS: Record<string, string> = {
     .fields-table tr.is-off td { color: #6f8487; }
     .order-no {
       display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px;
-      background: var(--zt-tint-2); color: #23474a; font-weight: 700; font-size: 13px;
+      background: var(--zt-tint-2); color: var(--zt-ink); font-weight: 700; font-size: 13px;
     }
     .field-heading { display: block; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; font-weight: 700; color: var(--zt-mid2, #2f7c83); margin-bottom: 2px; }
     .field-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

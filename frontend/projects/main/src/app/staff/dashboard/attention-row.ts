@@ -53,8 +53,8 @@ const ICONS: Record<string, string> = {
     .at-h { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #6f8487; margin: 0 0 10px; }
     .at-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     .at-item { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 0 16px; background: #fff; border: 1px solid #dde7e8; border-radius: 14px;
-      box-shadow: 0 3px 10px rgba(16, 61, 64, .06); color: #17373b; text-decoration: none; }
-    .at-item:hover { border-color: #b9cdcf; background: #fbfdfd; }
+      box-shadow: 0 3px 10px rgba(16, 61, 64, .06); color: var(--zt-ink); text-decoration: none; }
+    .at-item:hover { border-color: #b9cdcf; background: var(--zt-pale); }
     .at-item:focus-visible { outline: 2px solid var(--zt-dark); outline-offset: 2px; }
     .at-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--zt-tint); color: var(--zt-dark); }
     .at-icon.is-warn { background: #fdf2dc; color: #9a5f06; }

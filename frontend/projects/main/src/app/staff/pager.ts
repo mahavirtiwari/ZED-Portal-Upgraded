@@ -246,10 +246,10 @@ export function pageWindow(current: number, last: number): number[] {
     .zp-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
     .zp-size { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-weight: 500; }
     .zp-size select { height: 30px; min-width: 58px; padding: 0 24px 0 12px; border: 1px solid #dde7e8; border-radius: 8px; background-color: #fff;
-      color: #17373b; font-size: 12.5px; font-weight: 600; }
+      color: var(--zt-ink); font-size: 12.5px; font-weight: 600; }
     .zp-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .zp-btn { min-width: 70px; height: 30px; padding: 0 12px; border: 1px solid #dde7e8; border-radius: 8px; background: #fff;
-      color: #17373b; font-size: 12.5px; font-weight: 600; line-height: 1; }
+      color: var(--zt-ink); font-size: 12.5px; font-weight: 600; line-height: 1; }
     .zp-btn:hover:not(:disabled):not(.on) { background: var(--zt-tint); border-color: #c9dadb; }
     .zp-btn:focus-visible { outline: 2px solid var(--zt-mid2, #2a8a8c); outline-offset: 2px; }
     .zp-btn:disabled { background: #f3f6f6; border-color: #dde7e8; color: #9aadaf; cursor: default; }

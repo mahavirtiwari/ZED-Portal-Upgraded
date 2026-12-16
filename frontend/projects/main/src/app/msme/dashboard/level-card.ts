@@ -114,7 +114,7 @@ export interface LevelCardVm {
     .lv-card.panel-bronze > .lv-head { background: #b0603e; }
     .lv-card.panel-silver > .lv-head { background: #737b82; }
     .lv-card.panel-gold > .lv-head { background: #9c7a1d; }
-    .lv-card.panel-zedx > .lv-head { background: #3c8f99; }
+    .lv-card.panel-zedx > .lv-head { background: var(--zt-mid2); }
     .lv-head h5 { margin: 0; min-width: 0; font-size: 12px; font-weight: 700; letter-spacing: .5px; color: #fff; white-space: normal; overflow-wrap: break-word; }
     .lv-info { background: none; border: 0; padding: 0; color: #fff; cursor: pointer; }
     .lv-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 12px; flex: 1 1 auto; }
@@ -123,7 +123,7 @@ export interface LevelCardVm {
     .lv-facts { margin: 4px 0 0; font-size: 13px; border-top: 1px solid #dde7e8; min-height: 104px; }
     .lv-facts > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid #dde7e8; }
     .lv-facts dt { font-size: 12.5px; font-weight: 500; color: #6f8487; }
-    .lv-facts dd { margin: 0; color: #17373b; overflow-wrap: anywhere; }
+    .lv-facts dd { margin: 0; color: var(--zt-ink); overflow-wrap: anywhere; }
     .lv-facts dd b { font-weight: 600; }
     .lv-facts .lv-fee dd b { font-size: 16px; font-weight: 800; }
     .lv-facts dd small { display: block; font-size: 11px; font-weight: 500; color: #6f8487; }

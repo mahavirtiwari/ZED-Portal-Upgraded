@@ -43,16 +43,16 @@ const MAX_RESULTS = 8;
   styles: `
     :host { position: relative; display: inline-flex; }
     .ss-box { display: flex; align-items: center; gap: 7px; height: 32px; width: 196px; padding: 0 10px; border: 1px solid transparent;
-      border-radius: 8px; background: rgba(0, 0, 0, 0.2); color: #bcd8da; }
+      border-radius: 8px; background: rgba(0, 0, 0, 0.2); color: var(--zt-on-dark); }
     .ss-box:focus-within { border-color: rgba(255, 255, 255, 0.45); background: rgba(0, 0, 0, 0.28); }
     .ss-icon { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .ss-input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: #fff; font-size: 12px; font-weight: 500; }
-    .ss-input::placeholder { color: #bcd8da; opacity: 1; }
+    .ss-input::placeholder { color: var(--zt-on-dark); opacity: 1; }
     .ss-input::-webkit-search-cancel-button { display: none; }
     .ss-list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1050; width: 300px; margin: 0; padding: 6px; list-style: none;
       border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(16, 61, 64, 0.2); }
     .ss-list a { display: flex; flex-direction: column; gap: 1px; padding: 7px 10px; border-radius: 7px; color: #232527; text-decoration: none; }
-    .ss-list a:hover, .ss-list a:focus { background: #e8f4f5; }
+    .ss-list a:hover, .ss-list a:focus { background: var(--zt-tint); }
     .ss-list b { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
     .ss-list small { font-size: 11px; color: #5d7577; overflow-wrap: anywhere; }
     .ss-empty { padding: 7px 10px; font-size: 12.5px; color: #5d7577; }

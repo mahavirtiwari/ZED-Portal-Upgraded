@@ -128,9 +128,9 @@ interface AtrState { busy?: boolean; message?: string; error?: string }
     .me-page { max-width: 900px; margin: 0 auto 32px; }
     .me-intro { font-size: 14px; color: #3b4f52; }
     .me-card { margin-bottom: 18px; }
-    .me-card h2 { margin: 0 0 12px; font-size: 17px; font-weight: 700; color: #17373b; }
+    .me-card h2 { margin: 0 0 12px; font-size: 17px; font-weight: 700; color: var(--zt-ink); }
     .me-ind { padding: 12px 0; border-top: 1px solid #edf3f3; overflow-wrap: anywhere; }
-    .me-ind h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: #17373b; }
+    .me-ind h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--zt-ink); }
     .me-ind h3 small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: #6f8487; }
     .me-table { margin: 0 0 8px; font-size: 13px; width: 100%; }
     .me-table td, .me-table th { padding: 5px 8px; vertical-align: middle; }
@@ -140,7 +140,7 @@ interface AtrState { busy?: boolean; message?: string; error?: string }
     .me-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
     .me-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .me-status { width: 180px; }
-    .me-text { margin: 0 0 6px; font-size: 13px; color: #17373b; }
+    .me-text { margin: 0 0 6px; font-size: 13px; color: var(--zt-ink); }
     .me-bad { margin: 6px 0; font-size: 13px; color: #c0392b; font-weight: 600; }
     .me-ok { margin: 6px 0; font-size: 13px; color: #2e7d4f; font-weight: 600; }
     @media (max-width: 575.98px) { .me-pair { grid-template-columns: 1fr; } }

@@ -120,7 +120,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     .cpk-badge[data-v='review'] { color: #24467a; border-color: #b9cbe8; }
     .cpk-badge[data-v='done'] { color: #1f7a41; border-color: #a9d8b8; }
     .cpk-evn small.cpk-gone { color: #b3261e; font-weight: 600; }
-    .cpk-comment { margin: 8px 0 0; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
+    .cpk-comment { margin: 8px 0 0; font-size: 13px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .cpk-note { display: block; margin-top: 5px; font-size: 12px; color: #6f8487; }
   `,
   template: `

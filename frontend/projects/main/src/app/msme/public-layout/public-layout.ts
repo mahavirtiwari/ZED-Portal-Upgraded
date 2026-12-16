@@ -72,7 +72,7 @@ import { closeTopPopup } from '../layout/msme-layout';
     .pub-portal { color: #fff; font-size: 14px; font-weight: 800; }
     .pub-links { display: flex; align-items: stretch; margin: 0; padding: 0; list-style: none; }
     .pub-links li + li { border-left: 1px solid rgb(255 255 255 / 20%); }
-    .pub-links a { display: flex; align-items: center; height: 48px; padding: 0 16px; color: #d4ebe6; font-size: 14px; font-weight: 600;
+    .pub-links a { display: flex; align-items: center; height: 48px; padding: 0 16px; color: var(--zt-soft); font-size: 14px; font-weight: 600;
       text-decoration: none; white-space: nowrap; }
     .pub-links a:hover, .pub-links a:focus-visible { color: #fff; background: rgb(255 255 255 / 6%); }
     .public-content { min-height: calc(100vh - 230px); padding: 2px 0 40px; background: #f3f6f6; }

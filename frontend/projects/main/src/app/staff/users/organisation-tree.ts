@@ -103,8 +103,8 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
     .ot-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .ot-org { border: 1px solid #d7e3e4; border-radius: 12px; background: #fff; }
     .ot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; }
-    .ot-av { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #e3f0f1; color: var(--zt-dark); font-weight: 800; }
-    .ot-org.sel { border: 2px solid var(--zt-dark); background: #f4fafa; }
+    .ot-av { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-weight: 800; }
+    .ot-org.sel { border: 2px solid var(--zt-dark); background: var(--zt-tint-2); }
     .ot-people { white-space: nowrap; }
     .ot-who { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
     .ot-name { font-size: 14px; }
@@ -115,7 +115,7 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
     .ot-chip.good { background: #e3f4ea; color: #1f7a45; }
     .ot-chip.bad { background: #fbe7e5; color: #a8372c; }
     .ot-chip.warn { background: #fdf1dc; color: #8a5a07; }
-    .ot-chip.info { background: #e3f1f3; color: #1f6f78; }
+    .ot-chip.info { background: var(--zt-tint); color: var(--zt-dark); }
   `,
 })
 export class OrganisationTreePage {

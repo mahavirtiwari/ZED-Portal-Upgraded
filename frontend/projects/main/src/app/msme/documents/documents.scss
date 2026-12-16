@@ -2,7 +2,7 @@
 // 2026-11-18 (the user's applicant designs, zed-msme-03-my-documents.svg): the design's sizes and colours; the buttons'
 // colours and case are the MSME skin's (styles/_msme-skin.scss), only their size is set here.
 .docs {
-  --ink: #17373b;
+  --ink: var(--zt-ink);
   --dk: var(--zt-dark, #24666b);
   --mut: #6f8487;
   --ln: #dde7e8;
@@ -32,7 +32,7 @@
   &.on { background: var(--dk); border-color: var(--dk); color: #fff; font-weight: 700; }
 }
 .dcount { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ecf0f0; font-size: 11px; font-weight: 700; color: var(--mut); }
-.on .dcount { background: #3f8a90; color: #fff; }
+.on .dcount { background: var(--zt-mid2); color: #fff; }
 
 .dhead { margin: 28px 0 14px; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--mut); }
 
@@ -45,7 +45,7 @@
   &.t-bronze { --lv: #c9714f; }
   &.t-silver { --lv: #8e9aa3; }
   &.t-gold { --lv: #c9a23f; }
-  &.t-zedx { --lv: #3c8f99; }
+  &.t-zedx { --lv: var(--zt-mid2); }
 }
 .dbody { display: flex; gap: 18px; padding: 22px 20px 16px; flex: 1; }
 .dicon {

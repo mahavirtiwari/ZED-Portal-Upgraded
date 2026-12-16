@@ -27,7 +27,7 @@ import { RecommendationPage, TuApi } from './tu.api';
   styles: `
     table tbody tr td { font-size: 14px; }
     .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
-    .section-head h4 { font-size: 16px; font-weight: 700; color: #23474a; margin: 0; }
+    .section-head h4 { font-size: 16px; font-weight: 700; color: var(--zt-ink); margin: 0; }
     .section-head .filter-bar { flex: 1 1 260px; justify-content: flex-end; }
     .description { white-space: pre-wrap; min-width: 220px; }
     .counter-block { position: fixed; top: 48%; right: 0; background-color: #b3e079; padding: 4px; border-top-left-radius: 4px; border-bottom-left-radius: 4px; z-index: 10; }

@@ -84,7 +84,7 @@ type Row = Record<string, unknown>;
     .us-card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
     .us-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .us-head .entp-label { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; line-height: 1; font-size: 17px; margin: 0; border-radius: 10px; }
-    .us-head b { font-size: 15px; color: #23474a; overflow-wrap: anywhere; }
+    .us-head b { font-size: 15px; color: var(--zt-ink); overflow-wrap: anywhere; }
     .us-card dl { margin: 0; font-size: 13px; }
     .us-card dl > div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid #eef3f3; }
     .us-card dt { color: #7a8a8b; font-weight: 600; font-size: 11.5px; letter-spacing: .03em; padding-top: 1px; }

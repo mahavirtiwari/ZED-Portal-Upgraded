@@ -28,7 +28,7 @@ import { TAT_DASHBOARD_API, TatStageOption, TatStageDetail, TatStageResponse, ta
     .sr-bin { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .sr-bin-val { font-size: 12px; font-weight: 700; }
     .sr-bin-bar { flex: 1; width: 100%; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
-    .sr-bin-bar span { width: 100%; border-radius: 5px 5px 0 0; background: #5fa3aa; }
+    .sr-bin-bar span { width: 100%; border-radius: 5px 5px 0 0; background: var(--zt-mid); }
     .sr-bin-bar span.some { min-height: 3px; } .sr-bin-bar span.over { background: var(--bad); }
     .sr-bin-label { font-size: 11px; color: var(--mute); text-align: center; line-height: 13px; }
     .sr-tat { position: absolute; top: -8px; bottom: 30px; width: 0; border-left: 2px dashed var(--bad); }

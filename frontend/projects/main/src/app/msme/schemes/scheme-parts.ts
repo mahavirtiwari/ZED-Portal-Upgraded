@@ -138,7 +138,7 @@ export class SchemeIntro {
   `,
   styles: `
     .scheme-doc { background: #f3f3f3; }
-    .scheme-doc a { color: #23474a; text-decoration: none; min-width: 0; word-break: break-word; }
+    .scheme-doc a { color: var(--zt-ink); text-decoration: none; min-width: 0; word-break: break-word; }
     .img-tile { max-height: 60px; border-radius: 4px; }
     /* The file input fills the + UPLOAD button, invisible (the old site's .file / .input-file). */
     .file { position: relative; overflow: hidden; cursor: pointer; }

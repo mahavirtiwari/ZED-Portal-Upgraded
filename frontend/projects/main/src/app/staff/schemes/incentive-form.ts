@@ -278,13 +278,13 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .level-option.lv-bronze { --accent: #d07b5c; }
     .level-option.lv-silver { --accent: #9aa5ab; }
     .level-option.lv-gold { --accent: #c9a227; }
-    .level-option.lv-zedx { --accent: #2f7c83; }
+    .level-option.lv-zedx { --accent: var(--zt-mid2); }
     .level-option:hover { border-color: var(--accent); }
-    .level-option.is-on { background: #f4fafa; box-shadow: inset 0 0 0 1px var(--accent); border-color: var(--accent); }
+    .level-option.is-on { background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--accent); border-color: var(--accent); }
     .level-option .form-check-input { flex: none; margin: 3px 0 0; float: none; border: 1.5px solid var(--accent); }
     .level-option .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
     .level-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .level-name { font-weight: 700; color: #23474a; }
+    .level-name { font-weight: 700; color: var(--zt-ink); }
     .level-help { font-size: 12.5px; color: #5f6f70; }
 
     .inc-switch { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-top: 8px; border: 1px solid #dfe9ea; border-radius: 10px; background: #f6f8f8; }
@@ -297,12 +297,12 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .where-option.is-on { border-color: var(--zt-mid); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-mid); }
     .where-option .form-check-input { flex: 0 0 auto; margin: 3px 0 0; border: 1.5px solid #6f8f92; }
     .where-body { display: flex; flex-direction: column; gap: 2px; }
-    .where-title { font-weight: 700; color: #23474a; }
+    .where-title { font-weight: 700; color: var(--zt-ink); }
     .where-help { font-size: 13px; color: #5f6f70; }
 
     /* The preview: the card as the MSME dashboard draws it ("My Incentives"). */
     .inc-preview { position: sticky; top: 12px; background: #f4f8f8; border: 1px solid #dfe9ea; border-radius: 12px; padding: 14px; min-width: 0; }
-    .inc-preview h4 { font-size: 13px; font-weight: 700; color: #23474a; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px; }
+    .inc-preview h4 { font-size: 13px; font-weight: 700; color: var(--zt-ink); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px; }
     .pv-where { font-size: 12.5px; color: #5f6f70; margin: 0 0 8px; }
     .pv-card { background: #fff; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 8px 16px rgba(0, 0, 0, .1); overflow: hidden; }
     .pv-card.is-off, .pv-row.is-off { opacity: .5; }
@@ -313,7 +313,7 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .pv-card-body { padding: 10px 16px 16px; }
     .pv-title { font-weight: 700; font-size: 17px; color: #232527; margin-bottom: 6px; overflow-wrap: break-word; }
     .pv-text { margin: 0; font-size: 14px; color: #232527; overflow-wrap: break-word; }
-    .pv-spot { color: #27aae1; font-weight: 700; }
+    .pv-spot { color: var(--zt-mid); font-weight: 700; }
     .pv-row { background: #fff; border: 1px solid #dfe9ea; border-radius: 8px; padding: 10px 12px; overflow-wrap: break-word; }
     .pv-facts { margin: 14px 0 6px; font-size: 13px; }
     .pv-facts > div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid #e3ecec; align-items: center; }
@@ -324,7 +324,7 @@ function stakeholderCardOf(key: IncentiveGroupKey): { image: string; text: strin
     .lv-chip.lv-bronze { background: #fbeee8; color: #8a4a33; }
     .lv-chip.lv-silver { background: #eef1f2; color: #4f5b60; }
     .lv-chip.lv-gold { background: #fbf3d9; color: #7a6110; }
-    .lv-chip.lv-zedx { background: #e3f1f2; color: #1f5f64; }
+    .lv-chip.lv-zedx { background: var(--zt-tint); color: var(--zt-dark); }
 
     /* Save bar: stays at the bottom of the window. */
     .save-bar { position: sticky; bottom: 0; z-index: 5; align-items: center; margin-top: 16px; padding: 12px 16px; background: #fff;

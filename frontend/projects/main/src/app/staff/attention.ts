@@ -119,10 +119,10 @@ export class AttentionService {
     .ab-empty { margin: 0; padding: 14px; font-size: 13.5px; color: #5f6f70; }
     .ab-list { list-style: none; margin: 0; padding: 6px; }
     .ab-list a { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; color: #24393b; text-decoration: none; font-size: 13.5px; }
-    .ab-list a:hover, .ab-list a:focus-visible { background: #eef6f5; outline: none; }
+    .ab-list a:hover, .ab-list a:focus-visible { background: var(--zt-tint); outline: none; }
     .ab-list a span { flex: 1; }
     .ab-list a svg { width: 16px; height: 16px; fill: none; stroke: #8a9899; stroke-width: 2; }
-    .ab-n { min-width: 34px; padding: 3px 6px; border-radius: 8px; text-align: center; font-size: 13px; font-weight: 800; background: #eef6f5; color: var(--zt-ink, #173f44); }
+    .ab-n { min-width: 34px; padding: 3px 6px; border-radius: 8px; text-align: center; font-size: 13px; font-weight: 800; background: var(--zt-tint); color: var(--zt-ink, #173f44); }
     .ab-n.is-warn { background: #fdf1dc; color: #a05f00; }
     .ab-n.is-bad { background: #fbe4e1; color: #b03a2e; }
     .ab-n.is-good { background: #e3f4e8; color: #1e7a3c; }

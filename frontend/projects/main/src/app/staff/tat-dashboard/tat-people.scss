@@ -23,7 +23,7 @@
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools .form-control { width: 220px; height: 34px; font-size: 13px; }
 .nm2 { display: flex; gap: 10px; align-items: center; }
-.pr { cursor: pointer; } .pr:hover > td { background: #f7fbfb; }
+.pr { cursor: pointer; } .pr:hover > td { background: var(--zt-pale); }
 .vs { width: 140px; min-width: 110px; }
 .ot { display: flex; align-items: center; gap: 8px; } .ot .mbar { flex: 1; } .ot b { width: 44px; text-align: right; }
 .ot .mbar > span.warn { background: var(--warn); }

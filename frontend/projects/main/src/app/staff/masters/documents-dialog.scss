@@ -11,32 +11,32 @@
   border: 1px solid #cbd9da; border-radius: 10px; background: #fff; cursor: pointer; user-select: none; }
 .modal .modal-popup.doc-dialog label.where-card::before { content: ''; flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 4px; border: 2px solid #9fb6b8;
   background: #fff; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; }
-.modal .modal-popup.doc-dialog label.where-card.on { border-color: var(--zt-mid); background: #f1f9f9; box-shadow: inset 0 0 0 1px var(--zt-mid); }
+.modal .modal-popup.doc-dialog label.where-card.on { border-color: var(--zt-mid); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-mid); }
 .modal .modal-popup.doc-dialog label.where-card.on::before { content: '✓'; background: var(--zt-mid); border-color: var(--zt-mid); }
 .modal .modal-popup.doc-dialog label.where-card:has(input:focus-visible) { outline: 2px solid var(--zt-mid2, #2f7c83); outline-offset: 2px; }
 .where-card input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .where-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.where-text strong { color: #23474a; font-size: 14px; }
+.where-text strong { color: var(--zt-ink); font-size: 14px; }
 .where-text small { color: #5f6f70; font-size: 12px; overflow-wrap: break-word; }
 .role-only { font-size: 11px; font-weight: 600; opacity: .85; margin-left: 2px; }
-.doc-roles { border: 1px solid #dfe9ea; border-radius: 12px; background: #fbfdfd; padding: 14px 16px; }
-.doc-sec { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #23474a; margin: 0 0 4px; }
+.doc-roles { border: 1px solid #dfe9ea; border-radius: 12px; background: var(--zt-pale); padding: 14px 16px; }
+.doc-sec { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--zt-ink); margin: 0 0 4px; }
 .sec-no { width: 22px; height: 22px; border-radius: 11px; background: var(--zt-mid); color: #fff; font-size: 12px; display: inline-grid; place-items: center; }
 .doc-count-label { display: flex !important; justify-content: space-between; }
 .kind-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .kind-card { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; background: #fff; cursor: pointer; }
-.kind-card strong { color: #23474a; font-size: 14px; }
+.kind-card strong { color: var(--zt-ink); font-size: 14px; }
 .kind-card small { color: #5f6f70; font-size: 12px; }
 .kind-card:hover { border-color: var(--zt-mid); }
-.kind-card.active { border-color: var(--zt-mid); background: #f4fafa; box-shadow: inset 0 0 0 1px var(--zt-mid); }
+.kind-card.active { border-color: var(--zt-mid); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-mid); }
 .doc-drop { position: relative; display: flex !important; flex-direction: column; align-items: center; gap: 4px; padding: 22px 16px; margin: 0;
   border: 2px dashed #b9d3d5; border-radius: 12px; background: #f8fbfb; color: var(--zt-mid2, #2f7c83); cursor: pointer; text-align: center; overflow-wrap: break-word; }
-.doc-drop:hover, .doc-drop:focus-within { border-color: var(--zt-mid); background: #f1f8f8; }
+.doc-drop:hover, .doc-drop:focus-within { border-color: var(--zt-mid); background: var(--zt-tint-2); }
 .doc-drop.picked { border-style: solid; border-color: var(--zt-mid); }
-.doc-drop-title { font-weight: 600; color: #23474a; }
+.doc-drop-title { font-weight: 600; color: var(--zt-ink); }
 .doc-drop .muted { font-size: 12.5px; }
 .doc-drop input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.file-note { border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; background: #f8fbfb; color: #23474a; font-weight: 600; overflow-wrap: break-word; }
+.file-note { border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; background: #f8fbfb; color: var(--zt-ink); font-weight: 600; overflow-wrap: break-word; }
 .file-note small { font-weight: 400; }
 .doc-roles-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .doc-role-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }

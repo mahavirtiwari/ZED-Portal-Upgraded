@@ -178,7 +178,7 @@ export class PaymentsReceivedPage {
     return s.groups.map((g, i) => ({
       label: this.consultancy ? t('staff.paymentsReceived.milestoneText', 'Milestone {no}', { no: g.key }) : levelName(g.key),
       amount: rupees(g.amount), count: g.count.toLocaleString('en-IN'), width: (g.count / total) * 100,
-      tone: LEVEL_TONES[g.key.toUpperCase()] ?? ['#2f7c83', '#5fa8ad', '#9ccfd2', '#24666b'][i % 4],
+      tone: LEVEL_TONES[g.key.toUpperCase()] ?? ['var(--zt-mid2)', 'var(--zt-mid)', 'var(--zt-soft-2)', 'var(--zt-dark)'][i % 4],
     }));
   });
 
@@ -276,7 +276,7 @@ export class PaymentsReceivedPage {
   }
 
   protected levelTone(level: string | null): string {
-    return LEVEL_TONES[(level ?? '').toUpperCase()] ?? '#2f7c83';
+    return LEVEL_TONES[(level ?? '').toUpperCase()] ?? 'var(--zt-mid2)';
   }
 
   /** The line under the amount paid: TDS, the reward, or nothing to pay. */

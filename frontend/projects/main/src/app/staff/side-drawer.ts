@@ -36,14 +36,14 @@ import { TextPipe } from '../content/page-text';
     .sd.wide { width: min(1000px, 100vw); }
     .sd.medium { width: min(720px, 100vw); }
     .sd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 24px 28px 20px; border-bottom: 1px solid #dde7e8; }
-    .sd-head h3 { margin: 0; font-size: 19px; font-weight: 700; color: #17373b; }
+    .sd-head h3 { margin: 0; font-size: 19px; font-weight: 700; color: var(--zt-ink); }
     .sd-head small { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 500; color: #6f8487; overflow-wrap: anywhere; }
-    .sd-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: #eef3f3; color: #17373b; }
+    .sd-x { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; display: grid; place-items: center; background: #eef3f3; color: var(--zt-ink); }
     .sd-titles { flex: 1; min-width: 0; }
     .sd-head h3 { overflow-wrap: anywhere; }
     .sd-head.teal { background: var(--zt-dark); border-bottom-color: var(--zt-dark); }
     .sd-head.teal h3 { color: #fff; }
-    .sd-head.teal small { color: #d7ecec; }
+    .sd-head.teal small { color: var(--zt-soft); }
     .sd-head.teal .sd-x { background: rgba(255, 255, 255, 0.16); color: #fff; }
     .sd-badge { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: #fff; color: var(--zt-dark); font-size: 14px; font-weight: 700; }
     .sd-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-dark); color: #fff;

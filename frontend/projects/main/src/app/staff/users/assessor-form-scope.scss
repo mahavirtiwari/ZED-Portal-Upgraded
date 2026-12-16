@@ -4,29 +4,29 @@ fieldset { min-width: 0; }
 .form-grid > .top { align-self: start; padding-top: 8px; }
 .readonly { background-color: #eef1f2 !important; }
 .help-block { color: #c8473c; font-size: 13px; }
-.af-label { font-weight: 600; color: #17373b; font-size: 12.5px; }
+.af-label { font-weight: 600; color: var(--zt-ink); font-size: 12.5px; }
 .form-grid .form-control.af-short { max-width: 160px; }
 .form-grid .form-control.af-mid { max-width: 320px; }
 .af-ic, .af-tile svg, .af-scope-note svg, .af-tags svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .af-ic { width: 16px; height: 16px; }
 
 .af-section { padding: 0 24px 20px; margin-bottom: 20px; }
-.af-head { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; color: #17373b; margin: 0 -24px 18px; padding: 13px 20px; border-bottom: 1px solid #dde7e8; }
+.af-head { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; color: var(--zt-ink); margin: 0 -24px 18px; padding: 13px 20px; border-bottom: 1px solid #dde7e8; }
 .af-no { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--zt-tint); color: var(--zt-dark); font-size: 13px; font-weight: 800; display: grid; place-items: center; }
 .af-hint { font-size: 13px; color: #6f8487; margin: 0 0 10px; }
 
 .af-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; margin: 0; }
 .af-facts dt { margin: 0; }
-.af-facts dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: #17373b; overflow-wrap: anywhere; }
+.af-facts dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
 .af-facts .af-wide { grid-column: 1 / -1; }
 .af-facts dd.af-one-line { white-space: normal; overflow-wrap: break-word; }
 
 .af-chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 38px; align-items: center; }
 .af-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 16px; border-radius: 9px;
-  border: 1px solid #dde7e8; background: #fff; color: #17373b; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+  border: 1px solid #dde7e8; background: #fff; color: var(--zt-ink); font-weight: 600; font-size: 13.5px; cursor: pointer; }
 .af-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
 .af-chip::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #b9cdcf; background: #fff; box-sizing: border-box; }
-.af-chip:hover { background: #f1f9f9; border-color: var(--zt-dark); }
+.af-chip:hover { background: var(--zt-tint-2); border-color: var(--zt-dark); }
 .af-chip.active { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
 .af-chip.active::before { border: 4px solid #fff; background: var(--zt-dark); }
 .af-chip:has(input:focus-visible) { outline: 2px solid var(--zt-mid2, #2a8a8c); outline-offset: 2px; }
@@ -34,7 +34,7 @@ fieldset { min-width: 0; }
 fieldset:disabled .af-chip { cursor: default; }
 fieldset:disabled .af-chip:not(.active) { background: #f4f6f6; color: #6f8487; }
 
-.lookup { background: #f6fbfb; border: 1px solid #cfe3e5; border-radius: 12px; padding: 12px 14px; margin-top: 16px; }
+.lookup { background: var(--zt-tint-2); border: 1px solid #cfe3e5; border-radius: 12px; padding: 12px 14px; margin-top: 16px; }
 .af-found { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #e5f5ea; color: #1e7a3c; font-size: 13.5px; }
 .af-found .af-avatar { flex-basis: 40px; width: 40px; height: 40px; font-size: 13px; }
 #selfieimg { max-height: 90px; border-radius: 8px; }
@@ -43,7 +43,7 @@ fieldset:disabled .af-chip:not(.active) { background: #f4f6f6; color: #6f8487; }
 .af-scope-table th, .af-scope-table td { border-bottom: 1px solid #dde7e8; padding: 9px 8px; text-align: center; height: 40px; }
 .af-scope-table thead th { padding-top: 0; font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--zt-deep); }
 .af-scope-table th:first-child { text-align: left; width: 40%; }
-.af-scope-table tbody th { font-weight: 600; color: #17373b; }
+.af-scope-table tbody th { font-weight: 600; color: var(--zt-ink); }
 .af-scope-table .form-check-input { appearance: none; width: 20px; height: 20px; margin: 0; float: none; cursor: pointer; border: 1.5px solid #c3d0d2;
   border-radius: 5px; background: #fff center / 13px no-repeat; }
 .af-scope-table .form-check-input:checked { border-color: var(--zt-dark); background-color: var(--zt-dark);
@@ -74,7 +74,7 @@ fieldset:disabled .af-chip:not(.active) { background: #f4f6f6; color: #6f8487; }
 .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
 
 /* 2026-11-21 (audit item 5): the PAN card number taken from the PAN field, shown read-only. */
-.af-pan-proof { display: inline-block; padding: 8px 12px; border: 1px solid #dde7e8; border-radius: 9px; background: #f6fafa; font-weight: 600; letter-spacing: .04em; color: #17373b; }
+.af-pan-proof { display: inline-block; padding: 8px 12px; border: 1px solid #dde7e8; border-radius: 9px; background: #f6fafa; font-weight: 600; letter-spacing: .04em; color: var(--zt-ink); }
 /* 2026-11-26: an incentive agency's assessor: its one verification mode, shown (not chosen). */
 .af-incentive { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .af-incentive .af-hint { flex-basis: 100%; margin: 0; }

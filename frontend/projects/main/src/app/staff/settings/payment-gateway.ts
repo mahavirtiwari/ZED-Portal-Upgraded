@@ -341,13 +341,13 @@ export interface PaymentGatewayInfo {
     .pg-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
     .pg-nav { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 8px; position: sticky; top: 72px; display: flex; flex-direction: column; gap: 9px; }
     .pg-item { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: 1px solid transparent;
-      border-radius: 8px; background: transparent; padding: 10px 12px; color: #23474a; min-height: 76px; }
+      border-radius: 8px; background: transparent; padding: 10px 12px; color: var(--zt-ink); min-height: 76px; }
     .pg-item > span:first-child { min-width: 0; }
     /* A clear line between the sections (the user, 2026-11-15). */
     .pg-item:not(:last-child)::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: -5px; height: 1px; background: #c5d6d8; pointer-events: none; }
     .pg-item .chip { white-space: nowrap; }
     .pg-item:hover { background: #f4f8f8; }
-    .pg-item.active { background: var(--zt-tint-2); border-color: #9cc9cd; }
+    .pg-item.active { background: var(--zt-tint-2); border-color: var(--zt-soft-2); }
     .pg-item strong { display: block; font-size: 14px; }
     .pg-item small { display: block; font-size: 12px; color: #7a8a8b; }
     .pg-item .chip { flex: none; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: #eef1f1; color: #5f6f70; }
@@ -363,7 +363,7 @@ export interface PaymentGatewayInfo {
     /* Styled radio cards instead of the browser's native radios. */
     .rc-group { display: inline-flex; flex-wrap: wrap; gap: 8px; }
     .rc { display: inline-flex; align-items: center; gap: 8px; margin: 0; min-height: 36px; padding: 6px 16px 6px 12px; border: 1px solid #cbd9da; border-radius: 8px;
-      background: #fff; color: #23474a; font-weight: 600; cursor: pointer; text-transform: none; }
+      background: #fff; color: var(--zt-ink); font-weight: 600; cursor: pointer; text-transform: none; }
     .rc:hover { border-color: var(--zt-mid); }
     .rc.on { border-color: var(--zt-dark, #23656b); background: var(--zt-tint-2); box-shadow: inset 0 0 0 1px var(--zt-dark, #23656b); }
     .rc input { width: 16px; height: 16px; margin: 0; accent-color: var(--zt-dark, #23656b); cursor: pointer; }

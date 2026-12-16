@@ -64,16 +64,16 @@ export const ORG_PEOPLE_PAGE = 25;
   styles: `
     .op-tools { position: sticky; top: -20px; z-index: 1; margin: -20px -28px 0; padding: 14px 28px 12px; background: #f6fafa; border-bottom: 1px solid #e3eaea; }
     .op-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .op-chip { border: 1px solid #cfdcdd; border-radius: 999px; padding: 3px 11px; background: #fff; color: #17373b; font-size: 12px; font-weight: 600; }
+    .op-chip { border: 1px solid #cfdcdd; border-radius: 999px; padding: 3px 11px; background: #fff; color: var(--zt-ink); font-size: 12px; font-weight: 600; }
     .op-chip b { margin-left: 3px; font-weight: 800; }
     .op-chip.on { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
     .op-list { list-style: none; margin: 0; padding: 0; }
     .op-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 2px; border-bottom: 1px solid #e6eeef; }
-    .op-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #e3f0f1; color: var(--zt-dark); font-size: 12px; font-weight: 800; }
+    .op-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-size: 12px; font-weight: 800; }
     .op-av.off { background: #fbe9e7; color: #b23a2f; }
     .op-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; font-size: 13.5px; }
     .op-who small, .op-end small { font-size: 12px; color: #6f8487; }
-    .op-role { display: inline-block; margin-left: 2px; padding: 1px 8px; border-radius: 999px; background: #e3f0f1; color: var(--zt-dark); font-size: 11px; font-weight: 700; }
+    .op-role { display: inline-block; margin-left: 2px; padding: 1px 8px; border-radius: 999px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11px; font-weight: 700; }
     .op-role.alt { background: #f1ecfa; color: #5b3f99; }
     .op-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .op-end small.warn { color: #8a5a07; font-weight: 700; }

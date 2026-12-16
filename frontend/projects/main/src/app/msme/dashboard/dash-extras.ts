@@ -72,24 +72,24 @@ import { DashIcon } from './dash-icon';
     .cert-steps > li > .step-num { flex: none; display: block; width: 32px; height: 32px; line-height: 32px; font-size: 14px; font-weight: 800; background: #5e9a2e; }
     .cert-steps > li:nth-child(2) > .step-num { background: #4c9440; }
     .cert-steps > li:nth-child(3) > .step-num { background: #3c8a55; }
-    .cert-steps > li:nth-child(4) > .step-num { background: #2e7f69; }
-    .cert-steps > li:nth-child(5) > .step-num { background: #23707a; } /* 2026-12-16: deeper, for the white numbers */
+    .cert-steps > li:nth-child(4) > .step-num { background: var(--zt-mid2); }
+    .cert-steps > li:nth-child(5) > .step-num { background: var(--zt-dark); } /* 2026-12-16: deeper, for the white numbers */
     .cert-steps li .step-details { min-width: 0; margin: 0; font-size: 11.5px; color: #6f8487; }
-    .cert-steps li .step-details ::ng-deep h4 { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #17373b; }
+    .cert-steps li .step-details ::ng-deep h4 { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--zt-ink); }
     .cert-steps li .step-details ::ng-deep p { margin: 0; font-size: 11.5px; font-weight: 500; color: #6f8487; }
     .help-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
     .hcard { display: flex; gap: 16px; min-height: 124px; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .09);
       padding: 22px 20px 16px; }
     .h-ic { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark, #24666b); }
     .h-text { min-width: 0; }
-    .h-text h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 700; color: #17373b; }
+    .h-text h3 { margin: 0 0 3px; font-size: 15.5px; font-weight: 700; color: var(--zt-ink); }
     .h-text p { margin: 0 0 12px; font-size: 12.5px; font-weight: 500; color: #3d5559; }
     .h-btns { display: flex; flex-wrap: wrap; gap: 10px; }
     .h-btns .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 130px; height: 32px; padding: 0 20px; font-size: 13px;
       font-weight: 700; border-radius: 9px; }
-    .h-quiet, .h-quiet:focus { background: #e7eeee; color: #17373b; border: 1.5px solid #e7eeee; min-width: 170px; }
-    .h-quiet:hover { background: #d9e4e4; border-color: #d9e4e4; color: #10292c; }
-    .h-dark { background: #16292b; color: #fff; border: 0; }
+    .h-quiet, .h-quiet:focus { background: #e7eeee; color: var(--zt-ink); border: 1.5px solid #e7eeee; min-width: 170px; }
+    .h-quiet:hover { background: #d9e4e4; border-color: #d9e4e4; color: var(--zt-ink); }
+    .h-dark { background: var(--zt-ink); color: #fff; border: 0; }
     .h-dark:hover { background: var(--zt-dark, #24666b); color: #fff; }
     .h-qr { flex: none; align-self: center; margin: -10px -6px -6px auto; width: 100px; height: 100px; padding: 9px; background: #fff; border: 1px solid #dde7e8;
       border-radius: 10px; }

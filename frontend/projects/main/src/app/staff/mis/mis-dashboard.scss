@@ -5,7 +5,7 @@
 .spark .bar { flex: 1 1 0; min-width: 3px; background: var(--zt-dark); border-radius: 2px 2px 0 0; }
 .spark .bar.frozen { background: #7d9a9d; }
 .spark .bar.empty { height: 2px !important; background: #dfe8e8; }
-.proj { display: block; font-weight: 700; color: #17373b; }
+.proj { display: block; font-weight: 700; color: var(--zt-ink); }
 .mx-table .proj + .mx-st { margin-top: 3px; }
 .md-note-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 8px 16px; align-items: start; padding: 10px 0;
   border-top: 1px solid #edf3f3; font-size: 13px; overflow-wrap: anywhere; }

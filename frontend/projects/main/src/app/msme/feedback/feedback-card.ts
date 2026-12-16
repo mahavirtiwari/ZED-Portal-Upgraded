@@ -78,20 +78,20 @@ import { FeedbackAnswer, FeedbackField, PendingFeedback, aboutText, stepName } f
   `,
   styles: `
     .fb-card { background: #fff; border: 1px solid #dde7e8; border-radius: 12px; padding: 18px 20px; }
-    .fb-step { font-size: 12px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #3f8f96; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+    .fb-step { font-size: 12px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--zt-mid2); display: flex; flex-wrap: wrap; gap: 4px 10px; }
     .fb-about { text-transform: none; letter-spacing: 0; font-weight: 600; color: #5f6f70; }
     .fb-field { margin-top: 12px; }
-    .fb-q { margin-bottom: 6px; font-size: 14px; font-weight: 700; color: #17373b; overflow-wrap: anywhere; }
+    .fb-q { margin-bottom: 6px; font-size: 14px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
     .fb-opt { font-weight: 500; font-size: 12px; color: #5f6f70; margin-left: 4px; }
     .fb-stars { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
     .fb-star { background: none; border: 0; padding: 2px; cursor: pointer; line-height: 0; }
     .fb-star path { fill: #dfe7e8; stroke: #b7c6c8; stroke-width: 1; }
     .fb-star.on path { fill: #f2b33d; stroke: #d99a22; }
-    .fb-star:focus-visible { outline: 2px solid #3f8f96; border-radius: 4px; }
+    .fb-star:focus-visible { outline: 2px solid var(--zt-mid2); border-radius: 4px; }
     .fb-star-text { margin-left: 8px; font-size: 13px; font-weight: 600; color: #5f6f70; }
     .fb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .fb-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #c9d7d9; border-radius: 16px; font-size: 13px; cursor: pointer; overflow-wrap: anywhere; }
-    .fb-chip.on { background: #e5f3f3; border-color: #3f8f96; }
+    .fb-chip.on { background: var(--zt-tint); border-color: var(--zt-mid2); }
     .fb-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
   `,
 })

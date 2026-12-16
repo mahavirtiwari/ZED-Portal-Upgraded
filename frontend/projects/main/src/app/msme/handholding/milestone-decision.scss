@@ -1,7 +1,7 @@
 .md-page { padding-bottom: 32px; }
 .md-card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 20px 24px; max-width: 860px; }
 .md-section { margin-bottom: 18px; border: 0; padding: 0; min-width: 0; }
-.md-label { display: block; font-weight: 600; font-size: 14px; color: #23474a; margin-bottom: 6px; float: none; width: auto; }
+.md-label { display: block; font-weight: 600; font-size: 14px; color: var(--zt-ink); margin-bottom: 6px; float: none; width: auto; }
 .md-hint, .md-note, .md-sent { font-size: 13px; color: #5f6f70; margin: 0 0 8px; overflow-wrap: anywhere; }
 .md-note { background: var(--zt-tint, #eef7f8); border: 1px solid #cfe3e5; border-radius: 8px; padding: 8px 12px; }
 .md-sent { color: #1e7a3c; margin-top: 8px; }
