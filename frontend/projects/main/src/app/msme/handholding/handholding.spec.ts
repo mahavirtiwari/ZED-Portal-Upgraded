@@ -223,6 +223,20 @@ describe('HandholdingPage', () => {
     expect(el.querySelector('[data-final-report]')!.getAttribute('href')).toBe('/msme/certification/SilverMilestone3');
   });
 
+  it('2026-12-16: a click on the tracker or anywhere on an open card shows its milestones; a locked card does nothing', async () => {
+    await open(summary({ EnableSilver: 1, EnableGold: 1 }, [level('Silver'), level('Gold')]));
+    expect(msTitle()).toBe('Silver handholding: milestones');
+    (card('Gold')!.querySelector('.hh-track') as HTMLElement).click();
+    await settled();
+    expect(msTitle()).toBe('Gold handholding: milestones');
+    (card('Silver')!.querySelector('.hh-chip') as HTMLElement).click();
+    await settled();
+    expect(msTitle()).toBe('Silver handholding: milestones');
+    card('ZEDX')!.click();
+    await settled();
+    expect(msTitle()).toBe('Silver handholding: milestones');
+  });
+
   it('shows the details pop-up for an unpaid level and the information pop-ups', async () => {
     await open();
     find('button', 'View details')!.click();

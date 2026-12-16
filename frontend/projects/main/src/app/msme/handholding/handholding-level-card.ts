@@ -35,7 +35,7 @@ export interface LevelCardVm {
   host: { class: 'd-block h-100' },
   template: `
     @let v = vm();
-    <article class="hh-card hh-{{ v.code.toLowerCase() }}" [class.is-active]="v.selected" [class.is-locked]="!!v.lockedNote" [attr.data-level]="v.code">
+    <article class="hh-card hh-{{ v.code.toLowerCase() }}" [class.is-active]="v.selected" [class.is-locked]="!!v.lockedNote" [attr.data-level]="v.code" (click)="cardClick($event)">
       <div class="hh-top">
         <button type="button" class="hh-pick" [disabled]="!!v.lockedNote" [attr.aria-pressed]="v.selected" [attr.aria-label]="'Show {level} handholding milestones' | t: 'msme.handholding.levelCard.showAria' : { level: v.name }" (click)="pick.emit()">
           <span class="hh-badge"><img [src]="v.logo" alt="" /></span>
@@ -76,6 +76,9 @@ export interface LevelCardVm {
     .hh-card.hh-gold { border-color: #c9a23f; }
     .hh-card.hh-zedx { border-color: #3c8f99; }
     .hh-card.is-active { border: 2px solid var(--zt-dark); padding: 17px 23px 15px; }
+    /* 2026-12-16: the whole card (tracker, chip, empty space) shows the level's milestones, not only the badge. */
+    .hh-card:not(.is-locked) { cursor: pointer; }
+    .hh-card:not(.is-locked):not(.is-active):hover { background: var(--zt-tint, #eef6f6); }
     .hh-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .hh-pick { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 0; background: none; border: 0; text-align: left; cursor: pointer; }
     .hh-badge img { width: 48px; height: 48px; object-fit: contain; }
@@ -124,4 +127,10 @@ export class HandholdingLevelCard {
   readonly apply = output<void>();
   /** The level's information pop-up. */
   readonly info = output<void>();
+
+  /** 2026-12-16: a click anywhere on an open card picks it; its own buttons (badge, Apply, info) keep their action. */
+  cardClick(e: MouseEvent): void {
+    if (this.vm().lockedNote || (e.target as HTMLElement).closest('button, a')) return;
+    this.pick.emit();
+  }
 }
