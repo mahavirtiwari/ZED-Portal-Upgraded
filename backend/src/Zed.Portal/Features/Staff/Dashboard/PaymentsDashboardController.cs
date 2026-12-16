@@ -384,9 +384,8 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         // 2026-12-16 (the old portal's rule, the user: "Yes" to a TAN corrected only where one already existed; migration 0186): on
         // the certification portal the TAN of a transaction that has one (TanNo) may be corrected; the procedure keeps the old one in
         // ManualUpdatePaymentDetails.OldTanNumber. The same on the consultancy portal (migration 0187, the user's "Go ahead" to the
-        // consultancy gaps); the surveillance portal's procedure has no @TanNumber.
+        // consultancy gaps) and on the surveillance portal (migration 0189, the user's "Go ahead" to the surveillance gaps).
         var tan = string.IsNullOrWhiteSpace(req.TanNumber) ? null : req.TanNumber.Trim().ToUpperInvariant();
-        if (tan is not null && host.System == PortalSystem.Surveillance) tan = null;
         if (tan is not null && string.IsNullOrWhiteSpace(row.Text("TanNo")))
             return this.Problem400("This transaction has no TAN. A TAN can be corrected only where one was given.");
         if (tan is not null && string.Equals(tan, row.Text("TanNo").Trim(), StringComparison.OrdinalIgnoreCase)) tan = null;

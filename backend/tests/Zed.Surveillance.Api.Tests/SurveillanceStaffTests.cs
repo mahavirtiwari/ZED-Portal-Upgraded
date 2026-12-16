@@ -217,12 +217,12 @@ public sealed class SurveillanceStaffTests : IDisposable
         {
             zedId = "ZEDMSME1", transactionId = "T1", certification = "ZEDX", pgType = "Net Banking", trackingId = "123456789012",
             bankRefNumber = "B1", paymentReceivedDate = DateTime.UtcNow.ToString("yyyy-MM-dd"), paymentRemarks = "Bank confirmed",
-            tanNumber = "DELA12345C",
+            tanNumber = "dela12345c",
         });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var update = Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO");
-        // 2026-12-16: this portal's procedure takes no TAN (0186 main, 0187 handholding only).
-        Assert.Null(FakeSql.Arg(update.Args, "TanNumber"));
+        // 2026-12-16 (0189, the user's "Go ahead" to the surveillance gaps): the TAN given is corrected here too, upper-cased.
+        Assert.Equal("DELA12345C", FakeSql.Arg(update.Args, "TanNumber"));
         // 2026-12-13 (Admin audit): the procedure records the payment only for RoleId 10; a Master Admin's update did nothing.
         Assert.Equal("10", FakeSql.Arg(update.Args, "RoleId"));
         // As after a gateway payment (SurveillancePaymentCompletion): ZED-X's flags, questionnaire and minimum parameters.

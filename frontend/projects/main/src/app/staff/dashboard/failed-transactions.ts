@@ -149,11 +149,11 @@ export class FailedTransactionsPage {
 
   /**
    * 2026-12-16 (the old portal's rule, migration 0186): the TAN of a transaction that already has one may be corrected, on the
-   * certification and handholding portals (0186, 0187; the surveillance portal's procedure takes no TAN).
+   * certification, handholding and surveillance portals (0186, 0187, 0189).
    */
   protected tanEditable(row: Row): boolean {
-    // 2026-12-16 (migration 0187): the handholding portal too; the surveillance portal's procedure takes no TAN.
-    return this.portal !== 'surveillance' && !!text(row, 'TanNo').trim();
+    // 2026-12-16 (migrations 0187, 0189): the handholding and surveillance portals too.
+    return !!text(row, 'TanNo').trim();
   }
 
   protected tanValid(): boolean {

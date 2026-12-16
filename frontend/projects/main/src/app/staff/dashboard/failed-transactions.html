@@ -145,7 +145,7 @@
               @if (m['TanNo']) {
                 <div class="col-sm-6 mb-2">
                   <label class="form-label" for="tanNo">{{ 'TAN Number' | t: 'staff.failedTransactions.update.tanLabel' }}</label>
-                  <!-- 2026-12-16 (the old portal's rule): on the certification and handholding portals a TAN already given may be corrected. -->
+                  <!-- 2026-12-16 (the old portal's rule): on every portal (0186, 0187, 0189) a TAN already given may be corrected. -->
                   @if (tanEditable(m)) {
                     <input type="text" id="tanNo" name="tanNumber" class="form-control" maxlength="10" [(ngModel)]="form.tanNumber" />
                     @if (!tanValid()) { <small class="help-block">{{ 'Invalid TAN format (e.g., DELA12345B).' | t: 'staff.failedTransactions.update.tanError' }}</small> }

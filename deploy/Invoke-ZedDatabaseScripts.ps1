@@ -424,6 +424,10 @@ $Migrations = @(
     @{ File = '0187_live_rules_consultancy.sql'; Dbs = @($Cons); Markers = @('COL:dbo.ManualUpdatePaymentDetails.OldTanNumber', 'DEF:dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO:V4 0187 TAN', 'DEF:dbo.SP_INSERT_USER:V4 0187 IDs') }
     # 2026-12-16: new agency / assessor IDs keep every digit past 9999 on main and surveillance (as 0187 on consultancy).
     @{ File = '0188_user_ids_past_9999.sql'; Dbs = @($Main, $Surv); Markers = @('DEF:dbo.SP_INSERT_USER:V4 0188 IDs') }
+    # 2026-12-16: the surveillance database's gaps against live (S1-S5): financial flag on surveillance results, TAN correction,
+    # ERP receipt of manual updates (all three databases), two report columns.
+    @{ File = '0189_live_rules_surveillance.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('COL:dbo.ManualUpdatePaymentDetails.OldTanNumber', 'DEF:dbo.SP_API_FINANCE_GET_RECEIPT_DETAILS:V4 0189 ERP');
+       DbMarkers = @{ $Surv = @('DEF:dbo.SP_MONITORING_DA_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MONITORING_RA_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MONITORING_REJECT_FINAL_SUBMIT:V4 0189 financial', 'DEF:dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO:V4 0189 TAN', 'DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_REJECTED_MSME:V4 0189 report', 'DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_PAYMENT_RECEIVED:V4 0189 report') } }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{
