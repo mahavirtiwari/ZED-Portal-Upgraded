@@ -517,6 +517,18 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
     }
 
+    /// <summary>2026-12-17 (handholding test): the app sends the requirement's own code ("1"); the message names "1.1", as shown.</summary>
+    [Theory]
+    [InlineData("1", "1", "1.1")]
+    [InlineData("3", "1.2", "1.2")]
+    [InlineData(null, "2", "2")]
+    public void A_requirement_is_named_with_its_parameter(string? parameter, string code, string label)
+    {
+        Assert.Equal(label, ConsultancySAController.RequirementLabel(parameter, code));
+        Assert.StartsWith($"Requirement {label}:", ConsultancySAController.ProgressReviewProblem(
+            [new Zed.Main.MobileApi.Models.Consultancy.RequirementDetails { code = code }], parameter));
+    }
+
     [Fact]
     public async Task A_progress_review_answered_No_or_Partial_needs_no_photo_and_ignores_checkpoint_answers_from_an_older_app()
     {

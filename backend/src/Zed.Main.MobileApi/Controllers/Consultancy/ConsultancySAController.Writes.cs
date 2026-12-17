@@ -813,13 +813,24 @@ public sealed partial class ConsultancySAController
     public Task<IActionResult> SubmitProgressReview(SubmitParameterRequest request, CancellationToken ct) =>
         Guarded(nameof(SubmitProgressReview), () => SaveParameterAsync(nameof(SubmitProgressReview), request, "ProgressReview",
             r => (r.code, CheckpointAnswers.Normalise(r.isProposedActivityCompleted) ?? r.isProposedActivityCompleted), _ => null, r => r.capturedEvidences, ct,
-            checkpoints: true, validate: ProgressReviewProblem));
+            checkpoints: true, validate: (rs, parameterCode) => ProgressReviewProblem(rs, parameterCode)));
 
     /// <summary>The first requirement of a progress review that may not be saved (<see cref="HandholdingCheckpoints.ProposedActivityProblem"/>), else null.</summary>
-    public static string? ProgressReviewProblem(IReadOnlyList<RequirementDetails> requirements) => requirements
-        .Select(r => HandholdingCheckpoints.ProposedActivityProblem(r.code, r.isProposedActivityCompleted,
+    public static string? ProgressReviewProblem(IReadOnlyList<RequirementDetails> requirements, string? parameterCode = null) => requirements
+        .Select(r => HandholdingCheckpoints.ProposedActivityProblem(RequirementLabel(parameterCode, r.code), r.isProposedActivityCompleted,
             r.capturedEvidences?.Any(p => !string.IsNullOrEmpty(p.photoId)) == true))
         .FirstOrDefault(p => p is not null);
+
+    /// <summary>
+    /// 2026-12-17 (handholding test: "Requirement 1" named no requirement): the requirement as the app and the page show it, the
+    /// parameter's code before the requirement's ("1.1"); a code already in that form is kept.
+    /// </summary>
+    public static string? RequirementLabel(string? parameterCode, string? requirementCode)
+    {
+        var code = requirementCode?.Trim();
+        var parameter = parameterCode?.Trim();
+        return string.IsNullOrEmpty(code) || code.Contains('.') || string.IsNullOrEmpty(parameter) ? code : parameter + "." + code;
+    }
 
     /// <summary>The consultant each section row of a parameter is allotted to, at the unit's current milestone.</summary>
     public const string ParameterOwnerSql =
@@ -866,7 +877,7 @@ public sealed partial class ConsultancySAController
         Func<RequirementDetails, (string? Code, string? Conformance)> fields, Func<RequirementDetails, List<string>?> bullets,
         Func<RequirementDetails, List<PhotoInformation>?> evidences, CancellationToken ct,
         Func<SubmitParameterRequest, IReadOnlyList<RequirementDetails>, CancellationToken, Task>? prepare = null, bool checkpoints = false,
-        Func<IReadOnlyList<RequirementDetails>, string?>? validate = null)
+        Func<IReadOnlyList<RequirementDetails>, string?, string?>? validate = null)
     {
         if (await RefuseTeamWriteAsync(action, request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
@@ -876,7 +887,7 @@ public sealed partial class ConsultancySAController
         var requirementIds = requirements.SelectMany(r => r.planRequirementId is { } plan ? new[] { (long)r.id, plan } : [(long)r.id]);
         if (await RefuseOthersParameterAsync(action, request.saId, request.zedId, request.certificationType, parameter.parameterCode, requirementIds, ct) is { } others)
             return others;
-        if (validate?.Invoke(requirements) is { } invalid)
+        if (validate?.Invoke(requirements, parameter.parameterCode) is { } invalid)
         {
             log.LogWarning("Consultancy SA/{Action}: {Problem} ({ZedId} {Level}, parameter {Code}); refused", action, invalid, request.zedId, request.certificationType, parameter.parameterCode);
             return Fail(invalid);
