@@ -27,25 +27,10 @@ table tbody tr td {
   position: relative;
 }
 
-.sa-milestone-border {
-  border: 1px solid #ad1616 !important;
-}
 
-.sa-milestone-table {
-  margin-top: 2px;
-}
 
-.sa-w50 {
-  width: 50%;
-}
 
-.sa-w60 {
-  width: 60%;
-}
 
-.sa-photo-cell {
-  border-bottom: 1px solid #ddd;
-}
 
 .sa-answer {
   margin-top: 4px;
@@ -67,9 +52,6 @@ table tbody tr td {
   float: right;
 }
 
-.sa-readonly {
-  max-width: 100%;
-}
 
 // The old page swapped to a blue PDF icon once the MSME had opened the description.
 .sa-pdf-icon.opened {
@@ -103,3 +85,25 @@ table tbody tr td {
   table.table > tbody > tr > th { background: #f4f8f8; color: #5f6f70; font-weight: 700; border-color: #e3ecec; }
   table.table td { border-color: #d0dcdd; vertical-align: middle; }
 }
+
+// 2026-12-18 (the user): the handholding milestone tabs as cards, values as text, photos as tiles (no accent lines).
+.ms-card { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 16px 18px; margin-top: 14px; }
+.ms-title { font-size: 16px; font-weight: 700; color: var(--zt-ink, #174a4e); margin: 0 0 10px; }
+.ms-milestone + .ms-milestone { border-top: 1px solid #e3ecec; margin-top: 14px; padding-top: 12px; }
+.ms-chip { display: inline-block; background: var(--zt-tint-2, #eaf5f6); color: var(--zt-ink, #174a4e); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 2px 10px; margin-bottom: 8px; }
+.ms-table-wrap { overflow-x: auto; }
+.ms-table { width: 100%; table-layout: fixed; min-width: 520px; border-collapse: collapse; font-size: 13.5px; }
+.ms-table thead th { background: var(--zt-dark, #23656b); color: #fff; font-weight: 700; padding: 8px 12px; text-align: left; }
+.ms-table th[scope=row], .ms-table td { padding: 8px 12px; border-bottom: 1px solid #e3ecec; vertical-align: top; overflow-wrap: anywhere; white-space: pre-line; }
+.ms-table th[scope=row] { font-weight: 600; color: #3f4f50; width: 40%; }
+.ms-table td { font-weight: 600; color: #1f2d2e; }
+.ms-table td.ms-none { color: #7a8a8b; font-weight: 400; }
+.ms-group th { background: var(--zt-tint-2, #eaf5f6); color: var(--zt-ink, #174a4e); font-weight: 700; padding: 6px 12px; }
+.ms-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.ms-photo { margin: 0; border: 1px solid #e3ecec; border-radius: 10px; overflow: hidden; background: #fff; }
+.ms-photo-img { display: block; width: 100%; height: 150px; padding: 0; border: 0; background: #f2f6f6; cursor: zoom-in; }
+.ms-photo-img img { width: 100%; height: 100%; object-fit: cover; }
+.ms-photo-none { display: flex; align-items: center; justify-content: center; cursor: default; color: #5f6f70; font-size: 12px; }
+.ms-photo figcaption { padding: 8px 10px; font-size: 12px; color: #5f6f70; overflow-wrap: anywhere; }
+.ms-photo figcaption strong { display: block; font-size: 13px; color: #1f2d2e; }
+.ms-empty { color: #5f6f70; font-size: 13px; margin: 0; }

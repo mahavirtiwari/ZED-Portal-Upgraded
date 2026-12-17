@@ -454,6 +454,8 @@ $Migrations = @(
     # 2026-12-17 (renewal review): renewal opens for every level (Bronze too); every level expires on its validity, the renewal copy too.
     @{ File = '0205_renewal_every_level.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_RECERTIFICATION:V4 0205 renewal', 'DEF:dbo.SP_JOB_TO_UPDATE_3YEARS_COMPLETED_TO_EXPIRED:V4 0205') }
     @{ File = '0206_surveillance_zedx_upgrade.sql'; Dbs = @($Surv); Markers = @('DEF:dbo.SURVEILLANCE_REJECTION_UPGRADED_MAINSYSTEM:V4 0206') }
+    # 2026-12-18: the surveillance payment gate reads a certified level by its status and number (6 or 16), not by its name (Bronze after a visit).
+    @{ File = '0207_surveillance_payment_certified_rule.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_SURVEILLANCE_MSME_GET_PAYMENT_STATUS:V4 0207') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

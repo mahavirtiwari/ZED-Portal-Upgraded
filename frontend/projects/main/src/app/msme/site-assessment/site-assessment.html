@@ -370,95 +370,90 @@
       <!-- ===================== Handholding milestones ===================== -->
 
       <ng-template #milestoneBasicTab>
-        <div class="row">
-          <div class="col-sm-12">
-            <div class="panel panel-default panel-black mt-4"><div class="panel-body">{{ 'Site Exterior Photos' | t: 'msme.siteAssessment.milestone.exteriorHeading' }}</div></div>
-            <div class="sa-milestone-border">
-              @for (m of d.siteExteriorPhotos; track $index) {
-                <table class="table table-bordered table-zed sa-milestone-table">
-                  <tr>
-                    <td rowspan="3" [class]="'milestone-' + m.ncCount"><p>{{ 'Milestone {milestone}' | t: 'msme.siteAssessment.milestone.text' : { milestone: m.ncCount } }}</p></td>
-                    <td class="p-0"></td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <div class="panel panel-default panel-white m-0 mb-4">
-                        @for (pp of m.photos; track $index) {
-                          <div class="d-flex align-items-center panel-body">
-                            <p>{{ pp.name }}</p>
-                            <div class="row-data sa-w50">
-                              <div>
-                                @if (pp.src) {
-                                  <img [src]="pp.src" alt="" height="60" />
-                                }
-                                <span>{{ 'Captured at {time}' | t: 'msme.siteAssessment.photo.capturedText' : { time: pp.createdDate } }}</span>
-                              </div>
-                              @if (pp.src) {
-                                <button type="button" class="btn btn-outline-primary btn-sm pull-right" (click)="openPreview(pp.src)">{{ 'View' | t: 'msme.siteAssessment.viewButton' }}</button>
-                              }
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                </table>
-              }
-            </div>
-
-            @for (section of milestoneInfo(); track section.title) {
-              <div class="panel panel-default panel-black"><div class="panel-body">{{ section.title }}</div></div>
-              <div class="sa-milestone-border">
-                @for (info of d.consultancyBasicInfo; track $index) {
-                  <table class="table table-bordered table-zed sa-milestone-table">
-                    <tr>
-                      <td rowspan="3" [class]="'milestone-' + text(info, 'NcCount')"><p>{{ 'Milestone {milestone}' | t: 'msme.siteAssessment.milestone.text' : { milestone: info['NcCount'] } }}</p></td>
-                      <td class="p-0"></td>
-                    </tr>
-                    <tr>
-                      <td>
-                        @for (g of section.groups; track $index) {
-                          @if (g.heading) {
-                            <div>
-                              <div class="col-sm-12 p-0">
-                                <div class="panel panel-default panel-black" [class.p-2]="!g.centred">
-                                  <div [class.text-center]="g.centred" [class.text-start]="!g.centred"><strong>{{ g.heading }}</strong></div>
-                                </div>
-                              </div>
-                            </div>
-                          }
-                          @for (f of g.fields; track f[1]) {
-                            <div>
-                              <div class="col-sm-12 p-0">
-                                <div class="label-highlight bg-white">
-                                  <div><strong>{{ f[0] }}</strong></div>
-                                  <input type="text" class="form-control sa-readonly" readonly [value]="text(info, f[1])" [attr.aria-label]="f[0]" />
-                                </div>
-                              </div>
-                            </div>
-                          }
-                        }
-                      </td>
-                    </tr>
-                  </table>
+        <!-- 2026-12-18 (the user: the milestone page was "not up to the mark"): cards with read-only values and photo tiles in
+             place of the old red-bordered tables and input boxes. -->
+        <section class="ms-card">
+          <h3 class="ms-title">{{ 'Site Exterior Photos' | t: 'msme.siteAssessment.milestone.exteriorHeading' }}</h3>
+          @for (m of d.siteExteriorPhotos; track $index) {
+            <div class="ms-milestone">
+              <span class="ms-chip">{{ 'Milestone {milestone}' | t: 'msme.siteAssessment.milestone.text' : { milestone: m.ncCount } }}</span>
+              <div class="ms-photos">
+                @for (pp of m.photos; track $index) {
+                  <ng-container *ngTemplateOutlet="milestonePhoto; context: { $implicit: pp, time: true }" />
                 }
               </div>
+            </div>
+          } @empty {
+            <p class="ms-empty">{{ 'No photos yet.' | t: 'msme.siteAssessment.milestone.noPhotos' }}</p>
+          }
+        </section>
+
+        @for (section of milestoneInfo(); track section.title) {
+          <section class="ms-card">
+            <h3 class="ms-title">{{ section.title }}</h3>
+            @if (d.consultancyBasicInfo.length) {
+              <!-- One column per milestone, so the values can be compared side by side. -->
+              <div class="ms-table-wrap">
+                <table class="ms-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'Measure' | t: 'msme.siteAssessment.milestone.measureColumn' }}</th>
+                      @for (info of d.consultancyBasicInfo; track $index) {
+                        <th scope="col">{{ 'Milestone {milestone}' | t: 'msme.siteAssessment.milestone.text' : { milestone: info['NcCount'] } }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (g of section.groups; track $index) {
+                      @if (g.heading) {
+                        <tr class="ms-group"><th scope="rowgroup" [attr.colspan]="d.consultancyBasicInfo.length + 1">{{ g.heading }}</th></tr>
+                      }
+                      @for (f of g.fields; track f[1]) {
+                        <tr class="ms-field">
+                          <th scope="row">{{ f[0] }}</th>
+                          @for (info of d.consultancyBasicInfo; track $index) {
+                            <td [class.ms-none]="!text(info, f[1])">{{ text(info, f[1]) || ('Not given' | t: 'msme.siteAssessment.milestone.noValue') }}</td>
+                          }
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="ms-empty">{{ 'Not filled in yet.' | t: 'msme.siteAssessment.milestone.noInfo' }}</p>
             }
-          </div>
-        </div>
+          </section>
+        }
       </ng-template>
 
       <ng-template #milestoneTourTab>
-        <div class="row">
-          <div class="col-sm-12 mt-4">
-            <div class="panel panel-default panel-black"><div class="panel-body">{{ 'SITE TOUR PICTURES' | t: 'msme.siteAssessment.milestone.tourHeading' }}</div></div>
+        <section class="ms-card">
+          <h3 class="ms-title">{{ 'Site tour pictures' | t: 'msme.siteAssessment.milestone.tourTitle' }}</h3>
+          <div class="ms-photos">
+            @for (pp of d.siteTourPhotos; track $index) {
+              <ng-container *ngTemplateOutlet="milestonePhoto; context: { $implicit: pp, time: false }" />
+            } @empty {
+              <p class="ms-empty">{{ 'No photos yet.' | t: 'msme.siteAssessment.milestone.noPhotos' }}</p>
+            }
           </div>
-        </div>
-        <div class="row">
-          @for (pp of d.siteTourPhotos; track $index) {
-            <ng-container *ngTemplateOutlet="evidenceTile; context: { $implicit: pp }" />
+        </section>
+      </ng-template>
+
+      <ng-template #milestonePhoto let-pp let-time="time">
+        <figure class="ms-photo">
+          @if (pp.src) {
+            <button type="button" class="ms-photo-img" (click)="openPreview(pp.src)" [attr.aria-label]="pp.name ? ('View {name}' | t: 'msme.siteAssessment.viewPhotoAria' : { name: pp.name }) : ('View photo' | t: 'msme.siteAssessment.viewPhotoNoNameAria')">
+              <img [src]="pp.src" alt="" loading="lazy" />
+            </button>
+          } @else {
+            <div class="ms-photo-img ms-photo-none">{{ 'Photo not available' | t: 'msme.siteAssessment.milestone.photoMissing' }}</div>
           }
-        </div>
+          <figcaption>
+            <strong>{{ pp.name }}</strong>
+            @if (time && pp.createdDate) { <span>{{ 'Captured at {time}' | t: 'msme.siteAssessment.photo.capturedText' : { time: pp.createdDate } }}</span> }
+          </figcaption>
+        </figure>
       </ng-template>
 
       <ng-template #milestoneParametersTab>

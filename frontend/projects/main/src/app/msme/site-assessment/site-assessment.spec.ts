@@ -258,16 +258,19 @@ describe('SiteAssessmentPage', () => {
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual(['Basic Information', 'Site Tour', 'Parameters']);
 
     expect(text()).toContain('Site Exterior Photos');
-    expect(el.querySelector('td.milestone-1')!.textContent!.trim()).toBe('Milestone 1');
+    expect(el.querySelector('.ms-card .ms-chip')!.textContent!.trim()).toBe('Milestone 1');
     expect(text()).toContain('Captured at May 01, 2024 02:30 PM');
     expect(text()).toContain('Occupational (Workplace) Safety');
     expect(text()).toContain('Financial Performance (Previous Financial Year)');
-    const turnover = Array.from(el.querySelectorAll<HTMLInputElement>('input[aria-label="Turnover"]'));
-    expect(turnover.map((i) => i.value)).toEqual(['10 Cr', '12 Cr']);
-    expect(turnover.every((i) => i.readOnly)).toBe(true);
+    // 2026-12-18: values as text, not read-only input boxes; an empty value says so.
+    const turnover = Array.from(el.querySelectorAll('tr.ms-field')).find((r) => r.querySelector('th')!.textContent!.trim() === 'Turnover')!;
+    expect(Array.from(turnover.querySelectorAll('td')).map((c) => c.textContent!.trim())).toEqual(['10 Cr', '12 Cr']);
+    expect(el.querySelectorAll('.ms-card input').length).toBe(0);
+    expect(text()).toContain('Not given');
 
     await tab('Site Tour');
-    expect(text()).toContain('SITE TOUR PICTURES');
+    expect(text()).toContain('Site tour pictures');
+    expect(el.querySelectorAll('.ms-photo img').length).toBeGreaterThan(0);
     expect(text()).toContain('Consultant tour');
 
     await tab('Parameters');

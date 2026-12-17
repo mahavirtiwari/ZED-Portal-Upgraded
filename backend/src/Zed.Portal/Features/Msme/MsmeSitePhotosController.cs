@@ -20,6 +20,7 @@ namespace Zed.Portal.Features.Msme;
 public sealed class MsmeSitePhotosController(
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
+    IConfiguration config,
     ILogger<MsmeSitePhotosController> log) : MsmeApiController
 {
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
@@ -36,6 +37,13 @@ public sealed class MsmeSitePhotosController(
         var fullPath = SitePhotoPaths.StorageCandidates(requested)
             .Select(c => MsmeFilePaths.Resolve(root, c))
             .FirstOrDefault(p => p is not null && System.IO.File.Exists(p));
+        // 2026-12-18 (the user: the handholding milestone pictures did not show on the unit's page): the consultant app writes
+        // its photos under its own root (Consultancy:AppStorageRoot, without the consultancymobileapi folder), as the staff
+        // milestone page already reads them (MilestoneFiles.Find).
+        if (fullPath is null && requested.StartsWith("consultancymobileapi/", StringComparison.OrdinalIgnoreCase))
+            fullPath = Consultancy.Milestones.MilestoneFiles.Find(
+                Consultancy.Milestones.MilestoneFiles.Roots(env.ContentRootPath, portal.Value.StorageRoot,
+                    config[Consultancy.Milestones.MilestoneFiles.AppRootSetting]), requested, ZedId);
         if (fullPath is null)
         {
             log.LogInformation("Site assessment photo {Path} for {ZedId} is missing from storage", requested, ZedId);

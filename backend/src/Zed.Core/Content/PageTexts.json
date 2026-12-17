@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13530,
+  "count": 13535,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -24555,8 +24555,68 @@
       ]
     },
     {
+      "key": "msme.siteAssessment.milestone.measureColumn",
+      "standard": "Measure",
+      "kind": "label",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
+      "key": "msme.siteAssessment.milestone.noInfo",
+      "standard": "Not filled in yet.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
+      "key": "msme.siteAssessment.milestone.noPhotos",
+      "standard": "No photos yet.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
+      "key": "msme.siteAssessment.milestone.noValue",
+      "standard": "Not given",
+      "kind": "text",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
       "key": "msme.siteAssessment.milestone.notGivenChip",
       "standard": "Not given",
+      "kind": "text",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
+      "key": "msme.siteAssessment.milestone.photoMissing",
+      "standard": "Photo not available",
       "kind": "text",
       "portal": "msme",
       "page": "siteAssessment",
@@ -24665,8 +24725,8 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.milestone.tourHeading",
-      "standard": "SITE TOUR PICTURES",
+      "key": "msme.siteAssessment.milestone.tourTitle",
+      "standard": "Site tour pictures",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",

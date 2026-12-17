@@ -428,6 +428,22 @@ public sealed class MsmeSiteAssessmentTests : IDisposable
         Assert.Equal("not moved", await client.GetStringAsync(PhotoUrl($"mobileapi/CertifiedPhotos/{Me}/Silver/BasicInfo/p1.jpg")));
     }
 
+    [Fact]
+    public async Task Handholding_photos_are_found_in_the_consultant_apps_own_folder()
+    {
+        // 2026-12-18: the consultant app writes SaPhotos/… under its own root (Consultancy:AppStorageRoot), not under the portal's
+        // consultancymobileapi folder; the unit's milestone page showed broken pictures.
+        var appRoot = Path.Combine(_host.StorageRoot, "consultant-app");
+        _host.Settings["Consultancy:AppStorageRoot"] = appRoot;
+        var file = Path.Combine(appRoot, "SaPhotos", Me, "Silver", "Site Exterior Photo_7.jpg");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "app-photo");
+        var client = await SignInAsync();
+
+        Assert.Equal("app-photo", await client.GetStringAsync(PhotoUrl($"consultancymobileapi/SaPhotos/{Me}/Silver/Site Exterior Photo_7.jpg")));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(PhotoUrl($"consultancymobileapi/SaPhotos/{Other}/Silver/Site Exterior Photo_7.jpg"))).StatusCode);
+    }
+
     [Theory]
     [InlineData("mobileapi/SaPhotos/ZEDMSME000002/Silver/SiteTour/9.jpg")]       // another MSME's photo
     [InlineData("mobileapi/Photos/ZEDMSME000002/Silver/Evidences/E1.pdf")]
