@@ -711,8 +711,8 @@ export const isProgressReviewCompleted = (d: AssessmentDetails) => isProgressRev
 export const needsOwnerVideo = (d: AssessmentDetails) => isLead(d) && d.milestone === OWNER_VIDEO_MILESTONE;
 export const isOwnerVideoSubmitted = (d: AssessmentDetails) => !!d.isOwnerVideoSubmitted || d.ownerVideo?.status === Status.SUBMITTED;
 export const isOwnerVideoCompleted = (d: AssessmentDetails) => isOwnerVideoSubmitted(d) || d.ownerVideo?.status === Status.COMPLETED;
-/** 2026-12-01 (the user's milestone 3 list): no Training on Handholding Implementation Plan at milestone 3. */
-export const needsHandholdingTraining = (d: AssessmentDetails) => d.milestone !== 3;
+/** 2026-12-01 (the user's milestone 3 list): no Training on Handholding Implementation Plan at milestone 3; 2026-12-17: the lead's only. */
+export const needsHandholdingTraining = (d: AssessmentDetails) => isLead(d) && d.milestone !== 3;
 
 /** AssessmentDetails.allowCloseMeetingSubmission */
 export function allowCloseMeetingSubmission(d: AssessmentDetails): boolean {

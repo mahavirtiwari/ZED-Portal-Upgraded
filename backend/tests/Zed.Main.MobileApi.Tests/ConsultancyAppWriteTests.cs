@@ -54,9 +54,14 @@ public sealed class ConsultancyAppWriteTests : IDisposable
 
     private static void AssertOk(JsonElement e) => Assert.True(e.GetProperty("status").GetString() == "1", e.GetRawText());
 
-    private void AssertNotAllotted(JsonElement e, params string[] procs)
+    private void AssertNotAllotted(JsonElement e, params string[] procs) => AssertRefused(e, ConsultancySAController.NotAllocated + Zed, procs);
+
+    /// <summary>2026-12-17: a co-consultant asking for the lead's work is told it is the lead's, not "not yet allocated".</summary>
+    private void AssertLeadOnly(JsonElement e, params string[] procs) => AssertRefused(e, ConsultancySAController.LeadOnly + Zed, procs);
+
+    private void AssertRefused(JsonElement e, string message, string[] procs)
     {
-        AssertFail(e, ConsultancySAController.NotAllocated + Zed);
+        AssertFail(e, message);
         foreach (var proc in procs) Assert.Empty(_t.CallsTo(proc));
         Assert.Empty(_t.AllFiles());
     }
@@ -542,7 +547,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
 
     [Theory]
     [InlineData("SubmitZedTrainingInfo", "ZedTraining", Lead)]
-    [InlineData("SubmitHouseholdingTrainingInfo", "HouseholdingTraining", Co)]
+    [InlineData("SubmitHouseholdingTrainingInfo", "HouseholdingTraining", Lead)]
     public async Task Training_info_is_recorded_with_its_type(string action, string type, string by)
     {
         var e = await _t.Json("/SA/" + action, new
@@ -582,7 +587,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     public async Task Closing_meeting_is_the_leads_and_final_submit_the_co_consultants()
     {
         _flags["AllParametersSyncedByCo"] = true;
-        AssertNotAllotted(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 1 }),
+        AssertLeadOnly(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 1 }),
             "SP_SA_APP_INSERT_OPEN_MEETING");
         AssertNotAllotted(await _t.Json("/SA/SubmitEndAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver", userType = 2 }),
             "SP_SA_APP_INSERT_OPEN_MEETING");
@@ -833,7 +838,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     public async Task SubmitOwnerVideo_is_the_leads_at_milestone_3_with_the_meeting_open()
     {
         AtMilestone(3);
-        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(Co)), ConsultancySAController.NotAllocated + Zed);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(Co)), ConsultancySAController.LeadOnly + Zed);
         AtMilestone(2);
         AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm()), ConsultancySAController.OwnerVideoNotThisMilestone);
         AtMilestone(3);
@@ -980,7 +985,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
             ConsultancySAController.NotAllocated + Zed);
         // 2026-12-04 (security review): basic information is the lead's; no sender means no token.
         AssertFail(await _t.Json("/SA/SubmitBasicInfoPhotos", new { saId = Co, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b3") } }),
-            ConsultancySAController.NotAllocated + Zed);
+            ConsultancySAController.LeadOnly + Zed);
         AssertFail(await _t.Json("/SA/SubmitBasicInfoPhotos", new { zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b3") } }),
             AppTokens.ExpiredMessage);
         Assert.False(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "BasicInfo", "b3.jpg")));

@@ -560,7 +560,8 @@ public sealed partial class ConsultancySAController
             log.LogInformation("Consultancy SA/SubmitPhotos: {ZedId} {User} sent unknown section {Section}; refused", request.zedId, request.userName, sent);
             return Fail(UnknownPhotoSection);
         }
-        // Training on ZED is the lead's; the milestone sections are the team's (a co-consultant until its own Final Submit).
+        // The two trainings are the lead's (Training on Handholding since 2026-12-17); the milestone sections are the team's (a
+        // co-consultant until its own Final Submit).
         if (await RefuseTeamWriteAsync(nameof(SubmitPhotos), request.userName, request.zedId, certification, PhotoSections[section] ? Role.Lead : Role.Team, ct) is { } refused)
             return refused;
         if (FormFile is null) return LegacyJson(new FileUploadResponse { status = "0", errorMessage = "No photos found." });
@@ -625,7 +626,7 @@ public sealed partial class ConsultancySAController
     [HttpPost]
     [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitHouseholdingTrainingInfo(ZedTrainingInfoSubmissionRequest request, CancellationToken ct) =>
-        Guarded(nameof(SubmitHouseholdingTrainingInfo), () => SaveTrainingAsync(nameof(SubmitHouseholdingTrainingInfo), request, "HouseholdingTraining", Role.Team, ct));
+        Guarded(nameof(SubmitHouseholdingTrainingInfo), () => SaveTrainingAsync(nameof(SubmitHouseholdingTrainingInfo), request, "HouseholdingTraining", Role.Lead, ct));
 
     /// <summary>
     /// Old SubmitZedTrainingInfo helper. The old actions had their stage checks commented out; 2026-12-04 (security review):

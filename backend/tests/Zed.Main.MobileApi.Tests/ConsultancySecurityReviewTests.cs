@@ -183,7 +183,9 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
         Assert.Equal("ProgressReview", ConsultancyAppHost.Arg(_t.LastArgs("SP_APP_SA_SAVE_PHOTOS"), "PhotoType"));
         Assert.True(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "ProgressReview", "ph1.jpg")));
         // Training on ZED is the lead's.
-        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Co, "Training on ZED", "tz1")), ConsultancySAController.NotAllocated + Zed);
+        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Co, "Training on ZED", "tz1")), ConsultancySAController.LeadOnly + Zed);
+        // 2026-12-17: so is the Training on Handholding Implementation Plan.
+        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Co, "Training on Handholding Implementation Plan", "th1")), ConsultancySAController.LeadOnly + Zed);
     }
 
     [Fact]
@@ -236,15 +238,16 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
     public async Task A_co_consultant_cannot_hold_the_opening_meeting_or_send_basic_information_or_zed_training()
     {
         AssertFail(await _t.Json("/SA/SubmitStartAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", inputComment = "x" }),
-            ConsultancySAController.NotAllocated + Zed);
+            ConsultancySAController.LeadOnly + Zed);
         AssertFail(await _t.Json("/SA/SubmitBasicInformation", new { saId = Co, zedId = Zed, certificationType = "Silver", basicInformation = new { } }),
-            ConsultancySAController.NotAllocated + Zed);
-        AssertFail(await _t.Json("/SA/SubmitZedTrainingInfo", Training(Co)), ConsultancySAController.NotAllocated + Zed);
+            ConsultancySAController.LeadOnly + Zed);
+        AssertFail(await _t.Json("/SA/SubmitZedTrainingInfo", Training(Co)), ConsultancySAController.LeadOnly + Zed);
+        // 2026-12-17 (the user): the Training on Handholding Implementation Plan is the lead's only too.
+        AssertFail(await _t.Json("/SA/SubmitHouseholdingTrainingInfo", Training(Co)), ConsultancySAController.LeadOnly + Zed);
         Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
         Assert.Empty(_t.CallsTo("SP_APP_SA_CONSULTANCY_INSERT_BASIC_INFO"));
         Assert.Empty(_t.CallsTo("SP_APP_SA_CONSULTANCY_TRAINING_INFO"));
-        // Training on the handholding plan stays the team's.
-        AssertOk(await _t.Json("/SA/SubmitHouseholdingTrainingInfo", Training(Co)));
+        AssertOk(await _t.Json("/SA/SubmitHouseholdingTrainingInfo", Training(Lead)));
     }
 
     [Fact]
@@ -283,7 +286,6 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
         _coFinalSubmitted = true;
         var done = ConsultancySAController.FinalSubmitDone + Zed;
         AssertFail(await _t.Json("/SA/SubmitBaselineDiagnostic", Parameter(Co)), done);
-        AssertFail(await _t.Json("/SA/SubmitHouseholdingTrainingInfo", Training(Co)), done);
         AssertFail(await _t.Json("/SA/SubmitSelfie", new { saId = Co, zedId = Zed, certificationType = "Silver", selfie = Photo("s1") }), done);
         AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Co, "ProgressReview")), done);
         AssertFail(await _t.Json("/SA/SubmitOfiComments", new { saId = Co, zedId = Zed, certificationType = "Silver", parameterCode = "1", ofiComments = "x" }), done);
@@ -316,7 +318,7 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
         var closed = ConsultancySAController.Closed + Zed;
         AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "Training on ZED")), closed);
         AssertFail(await _t.Json("/SA/SubmitZedTrainingInfo", Training(Lead)), closed);
-        AssertFail(await _t.Json("/SA/SubmitHouseholdingTrainingInfo", Training(Co)), closed);
+        AssertFail(await _t.Json("/SA/SubmitHouseholdingTrainingInfo", Training(Lead)), closed);
         Assert.Empty(_t.AllFiles());
         Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
         Assert.Empty(_t.CallsTo("SP_APP_SA_CONSULTANCY_TRAINING_INFO"));

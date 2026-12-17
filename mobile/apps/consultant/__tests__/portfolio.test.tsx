@@ -361,9 +361,9 @@ describe('portfolio and milestone helpers', () => {
       'Closing Meeting',
       'Sync Data',
     ]);
+    // 2026-12-17: the Training on Handholding Implementation Plan is the lead's only.
     expect(milestoneSections(loginAnswer({ milestone: 2, userType: 2 }), false).map(s => s.label)).toEqual([
       'Attendance',
-      'Training on Handholding Implementation Plan',
       'Progress Review 1',
       'Sync Data',
       'Final Submission',
@@ -390,7 +390,6 @@ describe('portfolio and milestone helpers', () => {
       'Baseline Diagnostic Study',
       'Handholding Action Plan',
       'Suggestion for Technology Intervention',
-      'Training on Handholding Implementation Plan',
       'Final Submission',
     ]);
     expect(milestoneSections(loginAnswer({ userType: 2 }), false).filter(s => !s.mandatory).map(s => s.id)).toEqual(['technology-intervention']);
@@ -445,7 +444,7 @@ describe('portfolio and milestone helpers', () => {
     // The progress follows the list: 8 sections for the lead, 5 for a co-consultant.
     expect(milestoneProgress(loginAnswer({ milestone: 2 }))).toMatchObject({ done: 1, total: 8, worked: 0 });
     expect(milestoneProgress(opened, false, { unsynced: false })).toMatchObject({ done: 4, total: 8, worked: 2 });
-    expect(milestoneProgress(loginAnswer({ milestone: 2, userType: 2 }), false, { unsynced: false })).toMatchObject({ done: 0, total: 5, worked: 0 });
+    expect(milestoneProgress(loginAnswer({ milestone: 2, userType: 2 }), false, { unsynced: false })).toMatchObject({ done: 0, total: 4, worked: 0 });
   });
 });
 

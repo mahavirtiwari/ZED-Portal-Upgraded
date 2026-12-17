@@ -732,7 +732,7 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
         // 2026-12-04 (security review): the site tour is the lead's only; a co-consultant's photos are refused.
         _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ => [];
         AssertFail(await _t.Json("/SA/SubmitSiteTour", new { saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c1", "entrance", "gate") } }),
-            ConsultancySAController.NotAllocated + Zed);
+            ConsultancySAController.LeadOnly + Zed);
 
         // Milestone 2 has no site tour to complete; milestone 3's is held to every section, as milestone 1's.
         _milestone = 2;

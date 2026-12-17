@@ -52,6 +52,8 @@ public sealed partial class ConsultancySAController(
     public const string TooManyAttempts = "Too many failed attempts. Please try again after 15 minutes.";
     /// <summary>SP_APP_SA_CHECK_LOGIN_V2's texts for a user who is not allotted to the unit.</summary>
     public const string NotAllocated = "Handholding Consultant not yet allocated for the ZEDID: ";
+    /// <summary>2026-12-17 (handholding test): a co-consultant asking for the lead's work was told "not yet allocated".</summary>
+    public const string LeadOnly = "Only the lead consultant can do this for the ZEDID: ";
     public const string DfoNotAllocated = "DFO not yet allocated for the ZEDID: ";
     // Stage texts of the consultancy code (the "MSME SA" prefix was dropped there, except for the two below).
     public const string Closed = "Closing Meeting Submitted for the ZEDID: ";
@@ -87,7 +89,7 @@ public sealed partial class ConsultancySAController(
         ["SuggestionForTechnologyIntervention"] = false,
         ["ProgressReview"] = false,
         ["Progress Review"] = false,
-        ["Training on Handholding Implementation Plan"] = false,
+        ["Training on Handholding Implementation Plan"] = true,   // 2026-12-17 (the user): the lead's only, as Training on ZED
         ["Training on ZED"] = true,
     };
 
@@ -681,8 +683,11 @@ public sealed partial class ConsultancySAController(
         Has(await RolesAsync(userId, zedId, certification, ct), role);
 
     /// <summary>Null when <paramref name="userId"/> may act on the unit; otherwise the refusal (logged).</summary>
-    private async Task<IActionResult?> RefuseAsync(string action, string? userId, string? zedId, string? certification, Role role, CancellationToken ct) =>
-        await IsAllottedAsync(userId, zedId, certification, role, ct) ? null : NotAllotted(action, userId, zedId);
+    private async Task<IActionResult?> RefuseAsync(string action, string? userId, string? zedId, string? certification, Role role, CancellationToken ct)
+    {
+        var roles = await RolesAsync(userId, zedId, certification, ct);
+        return Has(roles, role) ? null : NotAllotted(action, userId, zedId, roles, role);
+    }
 
     /// <summary>
     /// <see cref="RefuseAsync"/> for the team's milestone work, and 2026-12-04 (security review): a co-consultant's work ends with
@@ -692,7 +697,7 @@ public sealed partial class ConsultancySAController(
     private async Task<IActionResult?> RefuseTeamWriteAsync(string action, string? userId, string? zedId, string? certification, Role role, CancellationToken ct)
     {
         var roles = await RolesAsync(userId, zedId, certification, ct);
-        if (!Has(roles, role)) return NotAllotted(action, userId, zedId);
+        if (!Has(roles, role)) return NotAllotted(action, userId, zedId, roles, role);
         if (CoOnly(roles) && await OwnMeetingRecordedAsync(zedId!, certification!, userId!, "Final Submit", ct))
         {
             log.LogInformation("Refused consultancy SA/{Action}: co-consultant {UserId} has made its final submit for {ZedId}", action, userId, zedId);
@@ -701,8 +706,14 @@ public sealed partial class ConsultancySAController(
         return null;
     }
 
-    private IActionResult NotAllotted(string action, string? userId, string? zedId)
+    private IActionResult NotAllotted(string action, string? userId, string? zedId, IReadOnlySet<string>? roles = null, Role? asked = null)
     {
+        // 2026-12-17: a co-consultant of the unit asking for the lead's work is told so, not "not yet allocated".
+        if (asked == Role.Lead && roles is not null && roles.Contains("Co"))
+        {
+            log.LogInformation("Refused consultancy SA/{Action}: {UserId} is a co-consultant of {ZedId}; the lead's only", action, userId, zedId);
+            return Fail(LeadOnly + zedId);
+        }
         log.LogWarning("Refused consultancy SA/{Action}: {UserId} is not allotted to {ZedId}", action, userId, zedId);
         return Fail(NotAllocated + zedId);
     }

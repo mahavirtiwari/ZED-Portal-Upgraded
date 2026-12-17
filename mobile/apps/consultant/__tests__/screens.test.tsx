@@ -105,7 +105,7 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
     await act(async () => undefined);
     const ids = optionIds(r);
     expect(ids).toContain('option-final-submission');
-    for (const id of ['option-site-photos', 'option-open-meeting', 'option-basic-info', 'option-training-on-zed', 'option-closing-meeting']) expect(ids).not.toContain(id);
+    for (const id of ['option-site-photos', 'option-open-meeting', 'option-basic-info', 'option-training-on-zed', 'option-training-on-handholding', 'option-closing-meeting']) expect(ids).not.toContain(id);
   });
 
   it('second and third milestones show the progress review instead of the first milestone\'s sections', async () => {
@@ -155,19 +155,19 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
     expect(texts(r)).toContain('4 of 8 sections completed');
   });
 
-  it('milestone 2, co-consultant: Attendance, the training, Progress Review 1, Sync Data, Final Submission', async () => {
+  // 2026-12-17: the Training on Handholding Implementation Plan is the lead's only.
+  it('milestone 2, co-consultant: Attendance, Progress Review 1, Sync Data, Final Submission (no training)', async () => {
     const app = await appWith(loginAnswer({ milestone: 2, userType: 2, isOpenMeetingSubmitted: true }));
     const r = render(app, 'AssessmentOptions');
     await act(async () => undefined);
     expect(optionIds(r)).toEqual([
       'option-attendance',
-      'option-training-on-handholding',
       'option-progress-review',
       'option-sync-data',
       'option-final-submission',
     ]);
     expect(byTestId(r, 'start-alloc-button')).toHaveLength(0);
-    expect(texts(r)).toContain('0 of 5 sections completed');
+    expect(texts(r)).toContain('0 of 4 sections completed');
   });
 
   it('milestone 3, lead consultant: the user\'s list with the Owner Video Byte, no training', async () => {
@@ -207,7 +207,6 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
       'option-diagnostic-study',
       'option-handholding-action-plan',
       'option-technology-intervention',
-      'option-training-on-handholding',
       'option-final-submission',
       'option-sync-data',
     ]);

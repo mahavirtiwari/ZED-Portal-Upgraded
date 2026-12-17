@@ -26,7 +26,8 @@ import {
  *
  * 2026-12-01 (the user's lists for milestone 2): lead: Parameter Allocation, Attendance, Site Photos, Opening Meeting,
  * Training on Handholding Implementation Plan, Progress Review 1, Closing Meeting, Sync Data (no Basic Information);
- * co-consultant: Attendance, Training on Handholding Implementation Plan, Progress Review 1, Sync Data, Final Submission.
+ * co-consultant: Attendance, Progress Review 1, Sync Data, Final Submission (2026-12-17: the Training on Handholding
+ * Implementation Plan is the lead's only, at milestones 1 and 2).
  * Milestone 3 (the user's lists): lead: Parameter Allocation, Attendance, Site Photos, Opening Meeting, Site Tour, Basic
  * Information, Progress Review 2, Owner Video Byte, Closing Meeting, Sync Data; co-consultant: Attendance, Progress Review 2,
  * Sync Data, Final Submission (no training, no site tour). Milestone 1's co-consultant has no site tour either: the site tour
@@ -112,7 +113,8 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
       module: 'technologyIntervention',
     });
   }
-  if (!m4 && !m3) {
+  // 2026-12-17 (the user): the lead's only; a co-consultant is not asked for it.
+  if (lead && !m4 && !m3) {
     out.push({ id: 'training-on-handholding', label: 'Training on Handholding Implementation Plan', mandatory: true, status: stringStatus(d.handholdingTraining) });
   }
   if (!m1 && !m4) {
