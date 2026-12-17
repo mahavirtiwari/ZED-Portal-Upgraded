@@ -31,12 +31,12 @@ public static class HandholdingRejection
         "VALUES (@ZedId, @Descrip, GETDATE(), @Level, '" + HistoryStatus + "', @Milestone);";
 
     internal const string OrganisationSql =
-        "SELECT TOP (1) u.Email, u.UserName AS OrganisationName, m.EnterpriseName FROM ZED_CONSULTANT.dbo.MsmeCertifications c " +
+        "SELECT TOP (1) u.Email, u.UserName AS OrganisationName, COALESCE(NULLIF(LTRIM(RTRIM(m.PUnitName)), ''), m.EnterpriseName) AS UnitName FROM ZED_CONSULTANT.dbo.MsmeCertifications c " +
         "LEFT JOIN ZED_CONSULTANT.dbo.Users u ON u.UserId = c.CertificationBodyUserId " +
         "LEFT JOIN ZED_CONSULTANT.dbo.Msme m ON m.ZedId = c.ZedId " +
         "WHERE c.ZedId = @ZedId AND c.Certification = @Level AND c.NcCount = @Milestone ORDER BY c.Id DESC;";
 
-    public sealed record Organisation(string? Email, string? OrganisationName, string? EnterpriseName);
+    public sealed record Organisation(string? Email, string? OrganisationName, string? UnitName);
 
     /// <param name="Error">Why the milestone was not rejected (nothing changed); null when rejected.</param>
     public sealed record Result(string? Error, string Message);
@@ -99,7 +99,10 @@ public static class HandholdingRejection
             var html = await templates.RenderAsync<ConsultancyMilestoneRejectedEmail>(new Dictionary<string, object?>
             {
                 [nameof(ConsultancyMilestoneRejectedEmail.OrganisationName)] = org!.OrganisationName ?? "Consultant Organisation",
-                [nameof(ConsultancyMilestoneRejectedEmail.EnterpriseName)] = org.EnterpriseName ?? zedId,
+                // 2026-12-17: the unit's name (the plant name, else the enterprise name), and a link to the Consultancy sign-in.
+                [nameof(ConsultancyMilestoneRejectedEmail.UnitName)] = string.IsNullOrWhiteSpace(org.UnitName) ? zedId : org.UnitName.Trim(),
+                [nameof(ConsultancyMilestoneRejectedEmail.EnterpriseName)] = string.IsNullOrWhiteSpace(org.UnitName) ? zedId : org.UnitName.Trim(),
+                [nameof(ConsultancyMilestoneRejectedEmail.LoginUrl)] = Zed.Portal.Features.Payments.Consultancy.ConsultancyPaymentCompletion.ConsultancyLoginUrl(services),
                 [nameof(ConsultancyMilestoneRejectedEmail.ZedId)] = zedId,
                 [nameof(ConsultancyMilestoneRejectedEmail.Level)] = name,
                 [nameof(ConsultancyMilestoneRejectedEmail.Milestone)] = milestone.ToString(CultureInfo.InvariantCulture),

@@ -789,12 +789,17 @@ public sealed class MilestoneReviewController(
                 SendBackRemarks = AssessmentInput.Ansi(remarks, 2000),
             }, ct);
             log.LogInformation("CO {UserId} sent milestone {Milestone} of {ZedId} {Level} back to the consultant", UserId, ctx.Milestone, ctx.ZedId, ctx.Level);
+            // 2026-12-17 (the user): the co-consultants' web parts reopen too; they submit again before the lead.
+            await db.ExecuteSqlAsync(MilestoneSendBack.ReopenCoConsultantsSql, new
+            {
+                ZedId = AssessmentInput.Ansi(ctx.ZedId, 100), Certification = AssessmentInput.Ansi(ctx.Level), NcCount = ctx.Milestone,
+            }, ct);
             // 2026-12-01 (the user): who sent it back and the remarks in the unit's history (the procedure's line had neither).
             await Staff.Monitoring.CaseHistory.RecordAsync(db, log, since, ctx.ZedId, ctx.Level, Staff.Monitoring.CaseHistory.CoSendBack,
                 $"Milestone {ctx.Milestone} sent back to the consultant by {Staff.Monitoring.CaseHistory.Who("Consultant Organisation", ActorName, ActorId)}."
                 + Staff.Monitoring.CaseHistory.Remarks(remarks), Staff.Monitoring.CaseHistory.CoSendBackLines, ct);
             // 2026-11-16: the lead and the co-consultants are told what to fix.
-            var mailed = await MilestoneSendBack.MailAsync(db, HttpContext.RequestServices.GetRequiredService<Zed.Core.Email.IEmailSender>(),
+            var mailed = await MilestoneSendBack.MailAsync(HttpContext.RequestServices, db,
                 [ctx.Record.SiteAssessorId, .. ctx.CoConsultants.Select(c => c.CoAssessorId)], ctx.ZedId, ctx.Level, ctx.Milestone, remarks, log, ct);
             return new MessageResponse(mailed ? "Sent back to the consultant. The consultants have been mailed the remarks." : "Sent back to the consultant.");
         }

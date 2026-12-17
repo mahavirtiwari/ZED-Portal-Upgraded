@@ -436,7 +436,7 @@ public sealed partial class HandholdingTests : IDisposable
                 SettingValue = """[{"id":"plan","text":"Plan not followed","active":true},{"id":"old","text":"Old reason","active":false},{"id":"other","text":"Other","active":true}]""",
             },
         ];
-        _host.Sql.Queries[HandholdingRejection.OrganisationSql] = _ => [new { Email = "co@org.test", OrganisationName = "Best Consultants", EnterpriseName = "Acme" }];
+        _host.Sql.Queries[HandholdingRejection.OrganisationSql] = _ => [new { Email = "co@org.test", OrganisationName = "Best Consultants", UnitName = "Acme Unit 1" }];
         var client = await SignedInAsync();
 
         var view = await client.GetFromJsonAsync<JsonElement>($"{Api}/milestone/gold/2");
@@ -470,6 +470,10 @@ public sealed partial class HandholdingTests : IDisposable
         Assert.Equal("co@org.test", mail.To);
         Assert.Contains("Plan not followed; Other", mail.HtmlBody);
         Assert.Contains("Work not done", mail.HtmlBody);
+        // 2026-12-17: the unit's name (plant name first) and a link to the Consultancy sign-in.
+        Assert.Contains("Acme Unit 1 (ZED ID", mail.HtmlBody);
+        Assert.Contains("/Consultancy/login\"", mail.HtmlBody);
+        Assert.Contains("NULLIF(LTRIM(RTRIM(m.PUnitName)), '')", HandholdingRejection.OrganisationSql);
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MONITORING_RA_APPLICANT_ACCEPTANCE");
         var audit = _host.Sql.Calls.Last(c => c.Name.Contains("V4MsmeEditHistory") && c.Name.StartsWith("INSERT"));
         Assert.Equal("Handholding: milestone rejected", FakeSql.Arg(audit.Args, "Action"));

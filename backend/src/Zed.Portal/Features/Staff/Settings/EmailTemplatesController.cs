@@ -107,6 +107,8 @@ public sealed partial class EmailTemplatesController(
         ["ConsultancyCoAllotmentRejectionEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyMilestoneReportEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyMilestoneRejectionEmail"] = [PortalSystem.Consultancy],
+        // 2026-12-17: the CO's send-back to the consultants (was a fixed mail).
+        ["ConsultancyMilestoneSendBackEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyTuAllotAgencyEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyTuAllotDfoEmail"] = [PortalSystem.Consultancy],
         ["ConsultancyTuAllotDfoMsmeEmail"] = [PortalSystem.Consultancy],
@@ -191,6 +193,7 @@ public sealed partial class EmailTemplatesController(
         ["ConsultancyNoEligibleCoEmail"] = "Handholding milestone 1: no eligible Consultant Organisation (to the ZED team)",
         ["ConsultancyMilestoneOtpEmail"] = "Handholding milestone: OTP to accept or reject (to the unit's contact e-mail)",
         ["ConsultancyMilestoneRejectedEmail"] = "Handholding milestone rejected by the unit (to the Consultant Organisation)",
+        ["ConsultancyMilestoneSendBackEmail"] = "Handholding milestone sent back by the Consultant Organisation (to the consultants)",
         ["MsmeSchemeSubmittedEmail"] = "Scheme: application submitted (to the unit)",
         ["MsmeSchemeCorrectionEmail"] = "Scheme: correction needed (to the unit)",
         ["MsmeSchemeRejectedEmail"] = "Scheme: application rejected (to the unit)",

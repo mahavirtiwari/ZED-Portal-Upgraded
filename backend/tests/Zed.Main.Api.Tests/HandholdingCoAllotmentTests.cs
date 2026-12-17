@@ -494,7 +494,7 @@ public sealed class HandholdingCoAllotmentTests : IDisposable
             },
         ];
         _host.Sql.Queries[Zed.Portal.Features.Msme.Handholding.HandholdingRejection.OrganisationSql] = _ =>
-            [new { Email = "co@org.test", OrganisationName = "Best Consultants", EnterpriseName = "Acme" }];
+            [new { Email = "co@org.test", OrganisationName = "Best Consultants", UnitName = "Acme" }];
         _host.Sql.Procs["SP_CONSULTANCY_APP_MSME_STATUS"] = _ => FakeSql.Sets([HandholdingTests.Status(silverStarted: 1, silverCompletion: [16, 0, 0])]);
         var app = await AppClientAsync();
         Task<JsonElement> Post(string path, Dictionary<string, string> extra)

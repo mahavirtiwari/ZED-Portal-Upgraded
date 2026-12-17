@@ -846,8 +846,16 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.EndsWith(" Remarks: Please add bullets", FakeSql.Arg(sentBack, "Descrip"));
         var back = Assert.Single(_host.Email.Sent);
         Assert.Equal("lead@x.test", back.To);
-        Assert.StartsWith("Milestone 1 sent back by the Consultant Organisation", back.Subject);
+        Assert.StartsWith("Silver handholding milestone 1 sent back by the Consultant Organisation", back.Subject);
         Assert.Contains("Please add bullets", back.HtmlBody);
+        // 2026-12-17 (the user): Admin's template, the changes made on the portal, a link to the sign-in.
+        Assert.Contains("Dear Lead One", back.HtmlBody);
+        Assert.Contains("make the changes on the milestone page", back.HtmlBody);
+        Assert.DoesNotContain("Consultant app", back.HtmlBody);
+        Assert.Contains("/login\"", back.HtmlBody);
+        // The co-consultants' web parts reopen (they submit again before the lead).
+        var reopened = Assert.Single(CallsTo(MilestoneSendBack.ReopenCoConsultantsSql));
+        Assert.Equal("1", FakeSql.Arg(reopened, "NcCount"));
         _host.Email.Sent.Clear();
 
         // 2026-12-07 (the user): no Reject in the handholding quality check, for any user.

@@ -1,7 +1,10 @@
 using System.Data.Common;
-using System.Net;
+using System.Globalization;
 using Zed.Core.Data;
 using Zed.Core.Email;
+using Zed.Portal.Features.Msme.Handholding;
+using Zed.Portal.Features.Payments.Consultancy;
+using Zed.Portal.Templates;
 
 namespace Zed.Portal.Features.Consultancy.Milestones;
 
@@ -41,6 +44,15 @@ public static class MilestoneSendBack
         }
     }
 
+    /// <summary>
+    /// 2026-12-17 (the user): a send-back reopens the web parts of the lead and the co-consultants. SP_MONITORING_SEND_BACK_TO_ASSESSOR
+    /// moves the milestone back to 13 (the lead) but left the co-consultants' web final submit in place, so their parts stayed
+    /// locked; they submit again (SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT waits for a NULL status), then the lead. The app stays closed.
+    /// </summary>
+    internal const string ReopenCoConsultantsSql =
+        "UPDATE dbo.AllotedCoAssessors SET WebFinalSubmitStatus = NULL, WebFinalSubmitDate = NULL " +
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = @NcCount AND WebFinalSubmitStatus IS NOT NULL;";
+
     internal const string ConsultantsSql =
         "SELECT LTRIM(RTRIM(Email)) AS Email, UserName FROM dbo.Users WHERE UserId IN (SELECT LTRIM(RTRIM(value)) FROM STRING_SPLIT(@Ids, ',')) " +
         "AND ISNULL(LTRIM(RTRIM(Email)), '') <> '';";
@@ -51,27 +63,38 @@ public static class MilestoneSendBack
         public string? UserName { get; init; }
     }
 
-    /// <summary>Mails the lead and the co-consultants; false when nobody could be mailed (the send-back is saved anyway).</summary>
-    public static async Task<bool> MailAsync(ISqlExecutor db, IEmailSender email, IEnumerable<string?> consultantIds, string zedId, string level, int milestone,
-        string remarks, ILogger log, CancellationToken ct)
+    /// <summary>
+    /// Mails the lead and the co-consultants (<see cref="ConsultancyMilestoneSendBackEmail"/>, Admin → Email Templates on Consultancy,
+    /// with a link to the sign-in); false when nobody could be mailed (the send-back is saved anyway).
+    /// </summary>
+    public static async Task<bool> MailAsync(IServiceProvider services, ISqlExecutor db, IEnumerable<string?> consultantIds, string zedId, string level,
+        int milestone, string remarks, ILogger log, CancellationToken ct)
     {
         try
         {
             var ids = string.Join(',', consultantIds.Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase));
             if (ids.Length == 0) return false;
             var people = await db.QuerySqlAsync<Consultant>(ConsultantsSql, new { Ids = ids }, ct);
+            var unit = (await db.QuerySqlAsync<UnitNames.Row>(UnitNames.ByZedIdSql, new { ZedId = zedId }, ct)).FirstOrDefault()?.UnitName;
+            var templates = services.GetRequiredService<IHtmlTemplateRenderer>();
+            var name = HandholdingEligibility.Display(level);
             var sent = false;
             foreach (var p in people.Where(p => !string.IsNullOrWhiteSpace(p.Email)).DistinctBy(p => p.Email!.ToUpperInvariant()))
             {
-                var html =
-                    $"<p>Dear {WebUtility.HtmlEncode(p.UserName ?? "Consultant")},</p>" +
-                    $"<p>The Consultant Organisation has sent <b>Milestone {milestone}</b> of the {WebUtility.HtmlEncode(level)} handholding of " +
-                    $"<b>{WebUtility.HtmlEncode(zedId)}</b> back to you with the following remarks:</p>" +
-                    $"<blockquote>{WebUtility.HtmlEncode(remarks).Replace("\n", "<br>", StringComparison.Ordinal)}</blockquote>" +
-                    "<p>Please make the changes in the ZED Consultant app or on the portal and submit the milestone again.</p>" +
-                    "<p>Regards,<br>ZED Team</p>";
-                await email.SendAsync(new EmailMessage(p.Email!, $"Milestone {milestone} sent back by the Consultant Organisation - {zedId}", html,
-                    EmailProfiles.Certification, null, null), ct);
+                var html = await templates.RenderAsync<ConsultancyMilestoneSendBackEmail>(new Dictionary<string, object?>
+                {
+                    [nameof(ConsultancyMilestoneSendBackEmail.ConsultantName)] = string.IsNullOrWhiteSpace(p.UserName) ? "Consultant" : p.UserName.Trim(),
+                    [nameof(ConsultancyMilestoneSendBackEmail.UnitName)] = string.IsNullOrWhiteSpace(unit) ? zedId : unit.Trim(),
+                    [nameof(ConsultancyMilestoneSendBackEmail.ZedId)] = zedId,
+                    [nameof(ConsultancyMilestoneSendBackEmail.Level)] = name,
+                    [nameof(ConsultancyMilestoneSendBackEmail.Milestone)] = milestone.ToString(CultureInfo.InvariantCulture),
+                    [nameof(ConsultancyMilestoneSendBackEmail.MilestoneName)] = HandholdingEligibility.MilestoneName(milestone),
+                    [nameof(ConsultancyMilestoneSendBackEmail.Remarks)] = remarks,
+                    [nameof(ConsultancyMilestoneSendBackEmail.LoginUrl)] = ConsultancyPaymentCompletion.ConsultancyLoginUrl(services),
+                    [nameof(ConsultancyMilestoneSendBackEmail.PublicBaseUrl)] = ConsultancyDatabase.Portal(services).Value.PublicBaseUrl,
+                });
+                await services.GetRequiredService<IEmailSender>().SendAsync(new EmailMessage(p.Email!,
+                    $"{name} handholding milestone {milestone} sent back by the Consultant Organisation - {zedId}", html, EmailProfiles.Certification, null, null), ct);
                 sent = true;
             }
             return sent;

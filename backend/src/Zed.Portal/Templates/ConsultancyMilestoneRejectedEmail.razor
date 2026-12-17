@@ -1,17 +1,23 @@
 @* New in V4 (2026-12-16): a unit rejected a handholding milestone; it is back in the Consultant Organisation's quality check. *@
 <EmailLayout PublicBaseUrl="@PublicBaseUrl">
     <p style="font-size: 13px; margin-bottom: 0;">Dear @OrganisationName, <br>Greetings of the day!</p>
-    <p style="font-size: 14px; margin-bottom: 0;">@EnterpriseName (ZED ID @ZedId) has rejected @Level Handholding Support milestone @Milestone (@MilestoneName) on @RejectedOn. The milestone is back in your quality check.</p>
+    <p style="font-size: 14px; margin-bottom: 0;">@UnitName (ZED ID @ZedId) has rejected @Level Handholding Support milestone @Milestone (@MilestoneName) on @RejectedOn. The milestone is back in your quality check.</p>
     <p style="font-size: 13px; margin-bottom: 0;"><b>Reasons:</b> @Reasons</p>
     <p style="font-size: 13px; margin-bottom: 0;"><b>Remark:</b> @Remarks</p>
     <p style="font-size: 13px; margin-bottom: 0;">Please review the milestone, send it back to the consultant if needed, and submit it again for the unit's acceptance.</p>
+    <div style="text-align: center; padding: 30px 0;">
+        <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #555555; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
+    </div>
     <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
     <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
 </EmailLayout>
 
 @code {
     [Parameter, EditorRequired] public string OrganisationName { get; set; } = "";
-    [Parameter, EditorRequired] public string EnterpriseName { get; set; } = "";
+    /// <summary>2026-12-17: the unit's (plant) name, else the enterprise name.</summary>
+    [Parameter, EditorRequired] public string UnitName { get; set; } = "";
+    /// <summary>Kept for a copy edited in Admin before 2026-12-17; the same as <see cref="UnitName"/>.</summary>
+    [Parameter] public string EnterpriseName { get; set; } = "";
     [Parameter, EditorRequired] public string ZedId { get; set; } = "";
     [Parameter, EditorRequired] public string Level { get; set; } = "";
     [Parameter, EditorRequired] public string Milestone { get; set; } = "";
@@ -19,5 +25,7 @@
     [Parameter, EditorRequired] public string RejectedOn { get; set; } = "";
     [Parameter, EditorRequired] public string Reasons { get; set; } = "";
     [Parameter, EditorRequired] public string Remarks { get; set; } = "";
+    /// <summary>2026-12-17: the Consultancy sign-in.</summary>
+    [Parameter, EditorRequired] public string LoginUrl { get; set; } = "";
     [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
 }
