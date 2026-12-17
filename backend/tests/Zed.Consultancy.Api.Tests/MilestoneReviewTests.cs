@@ -1110,6 +1110,34 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(SubmitSummaries.Digest([new("R12", "B1")]), mine.GetProperty("digest").GetString());
     }
 
+    /// <summary>
+    /// 2026-12-17 (handholding test): the CO's milestone 3 confirm said "pending 3, not answered 3": the requirements done at an
+    /// earlier stage were counted, and the baseline's checkpoint counts shown. At a progress review each requirement still asked
+    /// counts by its answer; those done before are counted apart.
+    /// </summary>
+    [Fact]
+    public async Task A_progress_review_summary_counts_the_requirements_asked_and_those_done_before_apart()
+    {
+        _status = 15;
+        _milestone = 3;
+        _host.Sql.Queries[AnswerVersions.VersionsSql(handholding: true)] = _ =>
+            [new { Key = "R43", Version = "1", Section = "1" }, new { Key = "R44", Version = "1", Section = "1" },
+             new { Key = "R45", Version = "1", Section = "1" }, new { Key = "R46", Version = "1", Section = "2" }];
+        _host.Sql.Queries[SubmitSummaries.ReviewAnswersSql] = _ =>
+            [new { Id = 43L, Review1 = "No", Review2 = (string?)null }, new { Id = 44L, Review1 = "Yes", Review2 = (string?)null },
+             new { Id = 45L, Review1 = "Partial", Review2 = "Yes" }, new { Id = 46L, Review1 = "No", Review2 = "Partial" },
+             new { Id = 99L, Review1 = "No", Review2 = (string?)null }];
+        var co = await As(Co, UserRole.Agency);
+        var s = await Body(await co.PostAsync(Base + "/final-submit/summary", null));
+        Assert.Equal(3, s.GetProperty("requirements").GetInt32());
+        Assert.Equal(1, s.GetProperty("conforming").GetInt32());
+        Assert.Equal(1, s.GetProperty("notConforming").GetInt32());
+        Assert.Equal(1, s.GetProperty("pending").GetInt32());
+        Assert.Equal(1, s.GetProperty("carried").GetInt32());
+        Assert.Equal(0, s.GetProperty("checkpointsOpen").GetInt32() + s.GetProperty("checkpointsYes").GetInt32());
+        Assert.Equal(3, s.GetProperty("round").GetInt32());
+    }
+
     [Fact]
     public async Task The_milestone_endpoints_need_a_signed_in_staff_user()
     {

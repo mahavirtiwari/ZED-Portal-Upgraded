@@ -38,9 +38,13 @@ export function parameterStatus(statuses: readonly ParameterStatus[]): Parameter
   return statuses.every((s) => s === 'Yes') ? 'Yes' : 'Partial';
 }
 
-/** Requirements with a Yes / No conformance out of all of them. */
-export function parameterProgress(conformances: readonly unknown[]): ParameterProgress {
-  const done = conformances.filter((c) => ['Yes', 'No'].includes(conformanceOf(c))).length;
+/**
+ * Requirements with a Yes / No conformance out of all of them; with <code>partialDone</code> (2026-12-17: the handholding
+ * milestones, where Partial is an answer of its own) a Partial counts as decided too.
+ */
+export function parameterProgress(conformances: readonly unknown[], partialDone = false): ParameterProgress {
+  const decided = partialDone ? ['Yes', 'No', 'Partial'] : ['Yes', 'No'];
+  const done = conformances.filter((c) => decided.includes(conformanceOf(c))).length;
   const total = conformances.length;
   return { done, total, percent: total ? Math.round((done / total) * 100) : 0 };
 }
@@ -64,6 +68,8 @@ export interface ParameterSource<S, R> {
   exempted?: (section: S) => boolean;
   /** Some checkpoints of the requirement are answered (status Partial while no conformance is given). */
   answered?: (requirement: R) => boolean;
+  /** 2026-12-17: a Partial conformance is a decided answer (handholding milestones). */
+  partialDone?: boolean;
 }
 
 /**
@@ -104,7 +110,7 @@ export class ParameterNav<S, R> {
   }
 
   progress(section: S): ParameterProgress {
-    return parameterProgress(this.src.requirements(section).map((r) => this.src.conformance(r)));
+    return parameterProgress(this.src.requirements(section).map((r) => this.src.conformance(r)), this.src.partialDone ?? false);
   }
 }
 

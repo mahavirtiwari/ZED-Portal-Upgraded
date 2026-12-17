@@ -335,6 +335,8 @@ export class MilestoneDetailsPage {
     requirements: (s) => this.requirementsOf(s),
     conformance: (r) => r['SaConformance'],
     exempted: (s) => text(s, 'IsAssessmentExcempted') === 'Yes',
+    // 2026-12-17 (handholding test): a Partial answer is done ("0 of 1 requirement" was shown for it).
+    partialDone: true,
   });
   private meetingId: number | null = null;
 
@@ -346,6 +348,8 @@ export class MilestoneDetailsPage {
   /** 2026-12-10: milestone 1's one visit range (BDS = HAP), else the older case's two. */
   protected readonly oneVisit = (m: unknown) => oneVisitRange(m as Record<string, unknown>);
   protected readonly milestone = computed(() => this.data()?.milestone ?? 0);
+  /** 2026-12-17: the page of a co-consultant (its own work only; the meetings are the lead's). */
+  protected readonly coConsultant = computed(() => this.data()?.party === 'CoConsultant');
   /**
    * 2026-11-14 (frame A): the unit's name (the ZED ID until loaded). 2026-12-10 (the user: remove "· Gold handholding"; "Unit
    * Name should be selected plant unit name"): only the name of the plant the ZED ID was registered for (Msme.PUnitName), the

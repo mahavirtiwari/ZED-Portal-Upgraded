@@ -208,6 +208,22 @@ describe('Final submit summary cards', () => {
     expect(classic.textContent).toContain('Summary of what you submit');
   });
 
+  // 2026-12-17 (handholding test: the CO's milestone 3 dialog said "pending 3 / not answered 3" in milestone 1's words).
+  it('counts the requirements reviewed at a progress review, and those done before apart', () => {
+    const f = TestBed.createComponent(SubmitSummaryPanel);
+    f.componentRef.setInput('summary', { ...base, requirements: 3, conforming: 1, notConforming: 1, pending: 1, checkpointsYes: 0,
+      checkpointsPartial: 0, checkpointsNo: 0, nonConformities: 1, carried: 2 });
+    f.componentRef.setInput('design', 'classic');
+    f.componentRef.setInput('review', true);
+    f.detectChanges();
+    const text = (f.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Requirements reviewed');
+    expect(text).toContain('3 (activity completed 1, partly or not completed 1, not answered 1)');
+    expect(text).toContain('Done at an earlier stage');
+    expect(text).toContain('2 requirement(s), not asked again');
+    expect(text).not.toContain('Checkpoints');
+  });
+
   it('names where the case goes on the button', () => {
     expect(submitButtonLabel({ ...base, outcome: 'NC' }, 'Submit')).toBe('Submit and raise 3 NC(s)');
     expect(submitButtonLabel(base, 'Submit')).toBe('Submit to quality check');

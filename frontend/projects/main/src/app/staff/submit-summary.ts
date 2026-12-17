@@ -105,6 +105,28 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
           </div>
           <div class="summary-note">{{ 'If an answer changes before you submit, the submit is stopped and the new summary is shown.' | t: 'staff.editGuard.summary.note' }}</div>
         </div>
+      } @else if (review()) {
+      <!-- 2026-12-17: a handholding progress review answers each requirement once (its proposed activity completed); the ones
+           done at an earlier stage are not asked again and are counted apart. -->
+      <div class="submit-summary" data-review-summary>
+        <div class="summary-title">{{ 'Summary of what you submit' | t: 'staff.editGuard.summary.title' }}</div>
+        <dl>
+          <dt>{{ 'Requirements reviewed' | t: 'staff.editGuard.summary.review.requirementsLabel' }}</dt>
+          <dd>{{ '{count} (activity completed {done}, partly or not completed {notDone}, not answered {open})' | t: 'staff.editGuard.summary.review.requirementsText' : { count: s.requirements, done: s.conforming, notDone: s.notConforming, open: s.pending } }}</dd>
+          @if (s.carried) {
+            <dt>{{ 'Done at an earlier stage' | t: 'staff.editGuard.summary.review.carriedLabel' }}</dt>
+            <dd>{{ '{count} requirement(s), not asked again' | t: 'staff.editGuard.summary.review.carriedText' : { count: s.carried } }}</dd>
+          }
+        </dl>
+        <div class="summary-outcome">
+          @switch (s.outcome) {
+            @case ('CO') { {{ 'Result: the milestone goes to the CO for review.' | t: 'staff.editGuard.summary.outcomeCo' }} }
+            @case ('Lead') { {{ 'Result: your sections go to the lead consultant.' | t: 'staff.editGuard.summary.outcomeLead' }} }
+            @case ('Approved') { {{ 'Result: the milestone is approved.' | t: 'staff.editGuard.summary.outcomeApproved' }} }
+          }
+        </div>
+        <div class="summary-note">{{ 'If an answer changes before you submit, the submit is stopped and the new summary is shown.' | t: 'staff.editGuard.summary.note' }}</div>
+      </div>
       } @else {
       <div class="submit-summary" [class.nc]="s.outcome === 'NC'">
         <div class="summary-title">{{ 'Summary of what you submit' | t: 'staff.editGuard.summary.title' }}</div>
@@ -171,6 +193,8 @@ export class SubmitSummaryPanel {
   readonly summary = input<SubmitSummary | null>(null);
   /** 'cards' (desktop, remote and onsite assessments: main and surveillance) or 'classic' (consultancy). */
   readonly design = input<'cards' | 'classic'>('classic');
+  /** 2026-12-17: a handholding progress review (milestones 2 and 3): requirements by their review answer, no checkpoint counts. */
+  readonly review = input(false);
   /** 2026-12-15: the site exterior photos not accepted (one item: the page's photos of the round), in the Basic information tile. */
   readonly photosNotAccepted = input(0);
   /** 2026-12-15: where the case goes, the current stage first (e.g. Desktop verification → Agency quality check → Site assessment). */

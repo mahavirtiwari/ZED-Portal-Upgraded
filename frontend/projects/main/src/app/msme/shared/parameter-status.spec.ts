@@ -19,6 +19,8 @@ describe('parameter status', () => {
 
   it('counts decided requirements and complete parameters', () => {
     expect(parameterProgress(['Yes', 'No', null, 'Partial'])).toEqual({ done: 2, total: 4, percent: 50 });
+    // 2026-12-17: on the handholding milestones a Partial answer is decided ("0 of 1 requirement" was shown for it).
+    expect(parameterProgress(['Yes', 'No', null, 'Partial'], true)).toEqual({ done: 3, total: 4, percent: 75 });
     expect(parameterComplete({ done: 2, total: 2, percent: 100 }, false)).toBe(true);
     expect(parameterComplete({ done: 1, total: 2, percent: 50 }, false)).toBe(false);
     expect(parameterComplete({ done: 0, total: 0, percent: 0 }, false)).toBe(false);

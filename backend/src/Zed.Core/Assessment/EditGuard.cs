@@ -358,11 +358,13 @@ public static class AnswerVersions
 /// <param name="NonConformities">Requirements not conforming plus products and evidences not verified.</param>
 /// <param name="Round">The NC round (0 the first assessment; the milestone for handholding).</param>
 /// <param name="Digest">SHA-256 of the versions of the case's answer rows (<see cref="AnswerVersions"/>).</param>
+/// <param name="Carried">2026-12-17: handholding milestones 2 and 3: the requirements done at an earlier stage, not asked again (and
+/// not in the other counts).</param>
 public sealed record SubmitSummary(
     int Requirements, int Conforming, int NotConforming, int Pending,
     int CheckpointsYes, int CheckpointsPartial, int CheckpointsNo, int CheckpointsOpen,
     int ProductsNotVerified, int EvidencesNotVerified, int NonConformities,
-    string Outcome, int Round, string Digest);
+    string Outcome, int Round, string Digest, int Carried = 0);
 
 public static class SubmitSummaries
 {
@@ -430,9 +432,25 @@ public static class SubmitSummaries
             outcome, ncCount, Digest(versions));
     }
 
+    /// <summary>The progress reviews' answers of the plan rows (whether the proposed activity is completed; review 1, review 2).</summary>
+    public const string ReviewAnswersSql =
+        "SELECT CAST(Id AS bigint) AS Id, IsProposedActivityCompleted AS Review1, IsProposedActivityCompleted2 AS Review2 FROM dbo.MsmeRequirements " +
+        "WHERE ZedId = @ZedId AND SectionType = @Certification AND ISNULL(NcCount, 0) = 1;";
+
+    public sealed class ReviewAnswerRow
+    {
+        public long Id { get; init; }
+        public string? Review1 { get; init; }
+        public string? Review2 { get; init; }
+    }
+
     /// <summary>
     /// The summary of a handholding milestone's plan rows (milestone 1's requirement rows), limited to <paramref name="sections"/>
     /// for a co-consultant. A requirement conforms when every checkpoint of the milestone's stage is Yes.
+    /// 2026-12-17 (handholding test: the CO's milestone 3 confirm said "pending 3, not answered 3" with milestone 1's checkpoint
+    /// counts): at the progress reviews a requirement is answered once (its proposed activity completed: Yes, Partial or No, as
+    /// MilestoneCompleteness asks), and one done at an earlier stage (<see cref="HandholdingCheckpoints.RequirementCarried"/>) is
+    /// not asked again: it is counted as <see cref="SubmitSummary.Carried"/>, not pending; no checkpoint counts.
     /// </summary>
     public static async Task<SubmitSummary> HandholdingAsync(ISqlExecutor db, string zedId, string level, int milestone, ISet<string>? sections,
         string outcome, Microsoft.Extensions.Logging.ILogger log, CancellationToken ct)
@@ -450,6 +468,19 @@ public static class SubmitSummaries
             _ => null,
         };
         var checkpoints = all.Where(c => planRows.Contains(c.RequirementId)).ToList();
+        if (stage is { } review && review is CheckpointAnswers.Stage.Review1 or CheckpointAnswers.Stage.Review2)
+        {
+            var answers = (await db.QuerySqlAsync<ReviewAnswerRow>(ReviewAnswersSql, new { ZedId = Ansi(zedId), Certification = Ansi(level) }, ct))
+                .Where(a => planRows.Contains(a.Id)).ToList();
+            var ofRequirement = checkpoints.ToLookup(c => c.RequirementId);
+            var carried = answers.Count(a => HandholdingCheckpoints.RequirementCarried(ofRequirement[a.Id].ToList(), review, a.Review1));
+            var asked = answers.Where(a => !HandholdingCheckpoints.RequirementCarried(ofRequirement[a.Id].ToList(), review, a.Review1))
+                .Select(a => CheckpointAnswers.Normalise(review == CheckpointAnswers.Stage.Review1 ? a.Review1 : a.Review2)).ToList();
+            var done = asked.Count(v => v == CheckpointAnswers.Yes);
+            var notDone = asked.Count(v => v is CheckpointAnswers.Partial or CheckpointAnswers.No);
+            return new SubmitSummary(asked.Count, done, notDone, asked.Count - done - notDone, 0, 0, 0, 0, 0, 0, notDone, outcome, milestone,
+                Digest(AnswerVersions.ToMap(mine)), carried);
+        }
         var byRequirement = checkpoints.GroupBy(c => c.RequirementId).ToList();
         var conforming = byRequirement.Count(g => g.All(c => Value(c) == CheckpointAnswers.Yes));
         var notConforming = byRequirement.Count(g => g.All(c => Value(c) is not null) && g.Any(c => Value(c) != CheckpointAnswers.Yes));

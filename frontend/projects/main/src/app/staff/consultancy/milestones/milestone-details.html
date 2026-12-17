@@ -679,6 +679,13 @@
   @let m = meetingOf(all, sel);
   @let row = kind === 'close' ? milestoneRow(sel) : null;
   <div class="zm" [attr.data-meeting]="kind">
+    @if (coConsultant()) {
+      <!-- 2026-12-17 (handholding test): a co-consultant's page has its own work only (2026-12-04), so the lead's meetings are not
+           in it; "Not held yet" read as if the lead had not held them. -->
+      <p class="ms-empty" data-meeting-lead>{{ kind === 'open'
+        ? ('The lead consultant holds the opening meeting; it is shown on the lead consultant\'s page.' | t: 'staff.milestoneDetails.meeting.leadOpenText')
+        : ('The lead consultant holds the closing meeting; it is shown on the lead consultant\'s page.' | t: 'staff.milestoneDetails.meeting.leadCloseText') }}</p>
+    } @else {
     <div class="zc-rounds" role="group" [attr.aria-label]="kind === 'open' ? ('Opening Meeting' | t: 'staff.milestoneDetails.meeting.openTitle') : ('Closing Meeting' | t: 'staff.milestoneDetails.meeting.closeTitle')">
       @for (n of meetingMilestones(all); track n) {
         <button type="button" class="zc-round" [class.on]="n === sel" [attr.aria-pressed]="n === sel" [attr.data-meeting-milestone]="n" (click)="meetingMilestone.set(n)">
@@ -758,6 +765,7 @@
     } @else {
       <p class="ms-empty" data-meeting-empty>{{ 'Not held yet.' | t: 'staff.milestoneDetails.meeting.notHeld' }}</p>
     }
+    }
   </div>
 </ng-template>
 
@@ -788,7 +796,7 @@
           <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Close' | t: 'staff.milestoneDetails.closeAria'" (click)="dialog.set(null)"><img src="Images/svgicons/close.svg" alt="" /></button>
         </div>
         <div class="modal-body">
-          @if (dlg === 'consultantSubmit' || dlg === 'coSubmit') { <zed-submit-summary [summary]="editGuard.summary()" /> }
+          @if (dlg === 'consultantSubmit' || dlg === 'coSubmit') { <zed-submit-summary [summary]="editGuard.summary()" [review]="milestone() === 2 || milestone() === 3" /> }
           @if (dlg === 'consultantSubmit' || dlg === 'sendBack' || dlg === 'meetingRemarks' || dlg === 'finalComments') {
             <label class="form-label" for="milestoneDialogText">{{ dlg === 'sendBack' ? ('Send Back Remarks' | t: 'staff.milestoneDetails.dialog.sendBackLabel') : dlg === 'meetingRemarks' || dlg === 'finalComments' ? ('Remarks' | t: 'staff.milestoneDetails.dialog.remarksLabel') : ('Final Comments' | t: 'staff.milestoneDetails.dialog.finalCommentsLabel') }}<span class="req">*</span></label>
             <textarea id="milestoneDialogText" class="form-control" maxlength="2000" rows="4" [ngModel]="dialogText()" (ngModelChange)="dialogText.set($event)"></textarea>

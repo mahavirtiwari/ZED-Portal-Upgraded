@@ -166,8 +166,9 @@ describe('MilestoneDetailsPage', () => {
     await tab('Parameters');
     const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-nav-item'));
     expect(items.map((i) => i.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['Partial', 'Yes', 'Exempt']);
-    expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['0 of 1 requirement', '2 of 2 requirements', 'Exempted']);
-    expect(el.querySelector('.zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters · 2 of 3 complete');
+    expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['1 of 1 requirement', '2 of 2 requirements', 'Exempted']);
+    // 2026-12-17 (handholding test): a Partial answer is done on the milestones (it showed "0 of 1 requirement").
+    expect(el.querySelector('.zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters · 3 of 3 complete');
     // 2026-12-14 (approved design): one result per requirement, M1 › M2 › M3 in its head; the milestone panels one below the other.
     expect(Array.from(el.querySelectorAll('.zp-main .zp-req [data-trail] .zp-chip')).map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['M1 Partial', 'M2 –', 'M3 –']);
     expect(el.querySelector('.zp-main .zp-foot')).toBeNull();
@@ -775,6 +776,15 @@ describe('MilestoneDetailsPage', () => {
     http.expectOne(API).flush(details());
     await settle();
     expect(el.textContent).toContain('Remarks updated.');
+  });
+
+  it('tells a co-consultant the meetings are on the lead consultant\'s page, not "Not held yet" (2026-12-17)', async () => {
+    await open(details({ party: 'CoConsultant', openMeetings: [], closeMeetings: [] }));
+    await tab('Closing Meeting');
+    expect(el.querySelector('[data-meeting-empty]')).toBeNull();
+    expect(el.querySelector('[data-meeting-lead]')!.textContent).toContain('The lead consultant holds the closing meeting');
+    await tab('Opening Meeting');
+    expect(el.querySelector('[data-meeting-lead]')!.textContent).toContain('The lead consultant holds the opening meeting');
   });
 });
 

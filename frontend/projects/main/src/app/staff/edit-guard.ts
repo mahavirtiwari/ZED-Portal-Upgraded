@@ -34,6 +34,8 @@ export interface SubmitSummary {
   outcome: string;
   round: number;
   digest: string;
+  /** 2026-12-17: handholding milestones 2 and 3: requirements done at an earlier stage, not asked again (not in the counts above). */
+  carried?: number;
 }
 
 interface LeaseResponse { editing: boolean; token: string; heartbeatSeconds: number }
