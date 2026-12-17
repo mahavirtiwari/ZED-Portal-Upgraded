@@ -1199,6 +1199,25 @@ describe('SaDetailsPage', () => {
     expect(note).toContain('mails the assessment report to the unit');
   });
 
+  it('shows an NC never answered: the partial rejection in the header and overview, only the round raised, "Not answered by" (2026-12-17)', async () => {
+    const empty = (nc: number) => ({ ncCount: nc, products: [], oldProducts: [], options: [], subOptions: [], commentsId: 0, assessorComments: null, photos: [], evidences: [], sections: [], requirements: [] });
+    const r1 = { ...empty(1), sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership' }],
+      requirements: [{ Id: 211, SectionCode: '1', RequirementCode: '2', RequirementName: 'Quality policy', SaConformance: null, PreviousAssessorRemarks: 'Not displayed', MsmeComments: null }] };
+    await open(details({
+      msme: { ...details().msme, CertificationStatus: 17, NcCount: 6, Nc1Status: 1, Nc1Raised: '2026-12-01', IsAutoReject: true },
+      ncRounds: [r1, empty(2), empty(3), empty(4), empty(5)] as SaDetails['ncRounds'],
+      partialRejection: { on: '2099-03-01T10:00:00', reviewBy: '2099-03-16T00:00:00', rejectsOn: '2099-03-17T00:00:00' },
+    }));
+    expect(el.querySelector('zed-case-header [data-chip="result"]')!.textContent!.trim()).toBe('Partially rejected · review by 16 Mar 2099');
+    expect(el.querySelector('[data-partial-rejection]')!.textContent).toContain('Partially rejected on 01 Mar 2099');
+    tab('NC rounds');
+    await settle();
+    // NcCount 6 is the "past the rounds" marker: only round 1 was raised, and the tab opens on it (not an empty round 5).
+    expect([...el.querySelectorAll('.zc-round')].map((c) => c.getAttribute('data-round'))).toEqual(['1']);
+    expect(el.querySelector('.zc-round.on')!.textContent).toContain('Not answered by 01 Mar 2099');
+    expect(el.textContent).not.toContain('Reviewed');
+  });
+
   it('lands the lead assessor on an answered NC round with its review actions', async () => {
     const round = {
       ncCount: 1, oldProducts: [], photos: [], options: [], subOptions: [], evidences: [], commentsId: 81, assessorComments: null,

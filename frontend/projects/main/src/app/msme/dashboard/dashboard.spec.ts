@@ -142,6 +142,22 @@ describe('DashboardPage', () => {
     expect(card('bronze').querySelector('.stepper')!.getAttribute('aria-label')).toContain('NC 1 open');
   });
 
+  it('tells the unit its application is partially rejected and when the agency reviews it (2026-12-17, certification e2e)', async () => {
+    await render({ BronzeStatus: 17 }, { IsBronzePaymentDone: 1 }, 0, undefined, [], {}, {}, undefined, NO_SCHEMES, { partialRejection: { Bronze: '2027-01-01' } });
+    const next = el.querySelector('.next-step') as HTMLElement;
+    expect(next.classList).toContain('is-nc');
+    expect(next.textContent).toContain('Bronze application partially rejected');
+    expect(next.textContent).toContain('Your application is partially rejected; the agency reviews it by 1 Jan 2027.');
+  });
+
+  it('tells the unit its last application was rejected, with its report, until it applies again (2026-12-17, certification e2e)', async () => {
+    await render({}, {}, 0, undefined, [], {}, {}, undefined, NO_SCHEMES, { lastRejected: { Bronze: { record: 'ZEDMSME000001_D_48', on: '2026-12-17' } } });
+    const line = card('bronze').querySelector('[data-rejected]')!;
+    expect(line.textContent).toContain('Your last Bronze application was rejected on 17 Dec 2026.');
+    expect(line.querySelector('a')!.getAttribute('href')).toBe('/msme/report/assessment/Bronze?record=ZEDMSME000001_D_48');
+    expect(card('silver').querySelector('[data-rejected]')).toBeNull();
+  });
+
   it('shows the unit band, and on each card its validity, surveillance and fee and how far the bar is filled', async () => {
     const level = (code: string, name: string, more: object = {}) => ({ code, name, description: null, comment: null, logoUrl: null,
       assessmentMode: 'Site', validityMonths: 36, fee: null, surveillance: { firstDueMonths: 12, count: null, intervalMonths: null }, ...more });

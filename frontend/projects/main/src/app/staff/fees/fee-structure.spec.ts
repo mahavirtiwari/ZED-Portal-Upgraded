@@ -14,6 +14,14 @@ function flushSwitches(http: HttpTestingController): void {
   http.match('/api/staff/fees/sets').forEach((r) => r.flush({ sets: [{ key: 'initial', from: null, to: null, status: 'current', rows: 5 }] }));
   // 2026-12-03: the joining reward switch block at the top (on, never changed).
   http.match('/api/staff/fees/joining-reward').forEach((r) => r.flush({ enabled: true, updatedBy: null, updatedOn: null }));
+  flushGaps(http);
+}
+
+/** 2026-12-17: the Rejected fees the page reads beside the fees for its "no fee for applying again" warning: every level set. */
+function flushGaps(http: HttpTestingController, levels = ['Bronze', 'Silver', 'Gold', 'ZEDX', 'PLATINUM']): void {
+  http.match((r) => r.url === '/api/staff/fees/Rejected').forEach((r) => r.flush({
+    enterpriseType: 'Rejected', rows: [], levels: levels.map((certification) => ({ certification, assessmentFee: 10000, coupon: null, hasCouponRows: false })),
+  }));
 }
 
 function row(id: number, certification: string, category: number, pct: number, fee: number, coupon: number | null = null): FeeRow {
@@ -69,6 +77,8 @@ describe('FeeStructurePage', () => {
     el = fixture.nativeElement;
     await settle();
     http.expectOne('/api/staff/fees/Micro').flush(micro);
+    await settle();
+    flushGaps(http);
     await settle();
   });
 
@@ -234,7 +244,7 @@ describe('FeeStructurePage', () => {
   });
 
   it('shows Rejected units without subsidy edits', async () => {
-    button('Rejected', el.querySelector('[role=group][aria-label="Enterprise type"]')!).click();
+    button('Applying again after a rejection', el.querySelector('[role=group][aria-label="Full fee for"]')!).click();
     await settle();
     http.expectOne('/api/staff/fees/Rejected').flush({
       enterpriseType: 'Rejected', levels: [{ certification: 'Bronze', assessmentFee: 10000, coupon: null, hasCouponRows: false }],
@@ -243,12 +253,26 @@ describe('FeeStructurePage', () => {
     await settle();
     expect(el.textContent).toContain('no subsidy and no joining reward');
     expect(el.querySelector('section[aria-labelledby="fs-structure"] tbody button')).toBeNull();
-    expect(button('Rejected').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Applying again after a rejection').getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('button[data-level="Bronze"]')!.textContent).not.toContain('Joining reward');
+    // 2026-12-17: a fee type, not an enterprise type; the levels still without it are named over the page.
+    expect(el.querySelector('[role=group][aria-label="Enterprise type"]')!.textContent).not.toContain('Applying again');
+    expect(el.querySelector('.registration-title + .page-sub')!.textContent).toContain('units applying again after a rejection');
+    expect(el.querySelector('[data-no-rejected-fee]')!.textContent).toContain('Silver');
+  });
+
+  it('reads the fees for applying again once a fee set, with no warning while every level has one (2026-12-17)', async () => {
+    expect(el.querySelector('[data-no-rejected-fee]')).toBeNull();
+    button('Small', el.querySelector('[role=group][aria-label="Enterprise type"]')!).click();
+    await settle();
+    http.expectOne('/api/staff/fees/Small').flush({ ...micro, enterpriseType: 'Small' });
+    await settle();
+    // Read once per fee set: no second request for the same set.
+    expect(http.match((r) => r.url === '/api/staff/fees/Rejected').length).toBe(0);
   });
 
   it('has the Recertification fee: the full fee to re-certify a level, without subsidy edits', async () => {
-    button('Recertification', el.querySelector('[role=group][aria-label="Enterprise type"]')!).click();
+    button('Recertification', el.querySelector('[role=group][aria-label="Full fee for"]')!).click();
     await settle();
     http.expectOne('/api/staff/fees/Recertification').flush({
       enterpriseType: 'Recertification', levels: [{ certification: 'Silver', assessmentFee: 40000, coupon: null, hasCouponRows: false }],
@@ -256,7 +280,7 @@ describe('FeeStructurePage', () => {
     });
     await settle();
     expect(el.textContent).toContain('Units re-certifying a level pay this full fee');
-    expect(el.textContent).toContain('separate from the Rejected fee');
+    expect(el.textContent).toContain('separate from the fee for applying again after a rejection');
     expect(el.querySelector('section[aria-labelledby="fs-structure"] tbody button')).toBeNull();
     expect(el.querySelector('#fs-reward')).toBeNull();
   });
@@ -395,6 +419,8 @@ describe('FeeStructurePage with a level the Admin added', () => {
     el = fixture.nativeElement;
     await settle();
     http.expectOne('/api/staff/fees/Micro').flush(micro);
+    await settle();
+    flushGaps(http);
     await settle();
   }
 

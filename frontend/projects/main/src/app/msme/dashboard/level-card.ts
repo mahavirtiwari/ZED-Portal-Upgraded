@@ -34,6 +34,8 @@ export interface LevelCardVm {
   /** The SURVEILLANCE line once a round is open; paid: its fee is paid. */
   surveillance: { paid: boolean } | null;
   reCertification: boolean;
+  /** 2026-12-17: the unit's last rejected application at this level (not applied for again), with its report page. */
+  rejected?: { text: string; link: string; record: string } | null;
 }
 
 /**
@@ -66,6 +68,9 @@ export interface LevelCardVm {
         }
         @if (v.chip; as c) {
           <p class="lv-status is-{{ c.tone }}">@if (c.tone === 'done') { <zed-dash-icon name="check" [size]="12" [stroke]="3" /> }<span>{{ c.label }}</span></p>
+        }
+        @if (v.rejected; as r) {
+          <p class="lv-rejected" data-rejected>{{ r.text }} <a [routerLink]="r.link" [queryParams]="{ record: r.record }">{{ 'View report' | t: 'msme.dashboard.levelCard.rejectedReport' }}</a></p>
         }
         @if (v.disabled) { <p class="lv-lock-note">{{ 'Available after your current certification is completed.' | t: 'msme.dashboard.levelCard.lockedNote' }}</p> }
         <div class="stepper lv-steps" [style.--fill]="v.fill" role="img" [attr.aria-label]="stepsAria(v)">
@@ -134,6 +139,8 @@ export interface LevelCardVm {
     .lv-status.is-ready { color: var(--zt-dark, #24666b); background: var(--zt-tint); }
     .lv-status.is-new, .lv-status.is-locked { color: #6f8487; background: #ecf0f0; }
     .lv-lock-note { margin: -6px 0 0; font-size: 12px; color: #6f8487; }
+    .lv-rejected { margin: -4px 0 0; padding: 6px 10px; border: 1px solid #f0b9b2; border-radius: 8px; background: #fdecea; color: #7c2219; font-size: 12px; overflow-wrap: anywhere; }
+    .lv-rejected a { color: #7c2219; font-weight: 700; text-decoration: underline; }
     /* A locked level stays readable (the legacy rule fades it to 0.3); its colour bar keeps the level's colour. */
     .lv-card.plant-activity-disabled { opacity: 1; }
     .lv-card.plant-activity-disabled :is(.lv-logo, .lv-steps, .lv-actions) { opacity: .55; filter: grayscale(.6); }

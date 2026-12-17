@@ -36,6 +36,10 @@ interface DashboardData {
   joiningRewardOn?: boolean;
   /** 2026-12-17: per level code, the NC round open to the unit (missing: none open, or an older server). */
   openNc?: Record<string, number>;
+  /** 2026-12-17: per level code, the agency's last day (yyyy-MM-dd) to review the unit's partially rejected application. */
+  partialRejection?: Record<string, string | null>;
+  /** 2026-12-17: per level code, the unit's last rejected application: its kept record (ZEDMSME…_D_n) and the day. */
+  lastRejected?: Record<string, { record: string; on: string | null }>;
 }
 
 /**
@@ -575,6 +579,7 @@ export class DashboardPage {
       paid: this.paid(level), certified: this.certified(level),
       surveillance: this.surveillanceVisible(level) ? { paid: this.surveillancePaid(level) } : null,
       reCertification: this.reCertificationVisible(level),
+      rejected: this.lastRejected(level),
     })),
   );
 
@@ -682,8 +687,10 @@ export class DashboardPage {
     const n = this.nextStep();
     if (n) {
       const name = this.levelName(n.level);
-      out.push({ key: 'progress', icon: n.kind === 'nc' ? 'alert' : n.kind === 'entry' ? 'file' : 'clock', tone: n.kind === 'nc' ? 'nc' : 'plain', progress: true,
+      const alert = n.kind === 'nc' || n.kind === 'partial';
+      out.push({ key: 'progress', icon: alert ? 'alert' : n.kind === 'entry' ? 'file' : 'clock', tone: alert ? 'nc' : 'plain', progress: true,
         title: n.kind === 'nc' ? t('msme.dashboard.nextSteps.nc.title', 'Answer the {level} non-conformances', { level: name })
+          : n.kind === 'partial' ? t('msme.dashboard.nextSteps.partial.title', '{level} application partially rejected', { level: name })
           : n.kind === 'entry' ? t('msme.dashboard.nextSteps.entry.title', 'Continue {level} certification', { level: name })
             : t('msme.dashboard.nextSteps.wait.title', '{level} certification under assessment', { level: name }),
         text: n.text, action: t('msme.dashboard.nextSteps.detailsButton', 'View details'), link: n.link });
@@ -755,12 +762,40 @@ export class DashboardPage {
     return this.num(`${level}Status`);
   }
 
+  /**
+   * 2026-12-17 (certification e2e: the unit was not told its application was rejected): on a level not applied for again, the
+   * unit's last rejected application, its day and its report page.
+   */
+  protected lastRejected(level: Level): LevelCardVm['rejected'] {
+    const r = this.data()?.lastRejected?.[level];
+    if (!r?.record || this.paid(level)) return null;
+    const on = this.day(r.on);
+    return {
+      text: on ? t('msme.dashboard.levelCard.rejectedOn', 'Your last {level} application was rejected on {date}.', { level: this.levelName(level), date: on })
+        : t('msme.dashboard.levelCard.rejected', 'Your last {level} application was rejected.', { level: this.levelName(level) }),
+      link: `/msme/report/assessment/${encodeURIComponent(level)}`, record: r.record,
+    };
+  }
+
+  /** "17 Dec 2026" from yyyy-MM-dd ('' when there is none). */
+  private day(iso: string | null | undefined): string {
+    const d = iso ? new Date(`${iso.slice(0, 10)}T00:00:00`) : null;
+    return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  }
+
   /** 2026-11-14 (approved design): the next step of the first paid level that is not completed. */
-  protected readonly nextStep = computed<{ level: Level; kind: 'entry' | 'nc' | 'wait'; text: string; action: string; link: string[] } | null>(() => {
+  protected readonly nextStep = computed<{ level: Level; kind: 'entry' | 'nc' | 'wait' | 'partial'; text: string; action: string; link: string[] } | null>(() => {
     for (const level of this.levels()) {
       if (!this.paid(level)) continue;
       const s = this.status(level);
-      if (s === this.completedStatus(level) || s === 7 || s === 17) continue;
+      if (s === this.completedStatus(level)) continue;
+      // 2026-12-17 (certification e2e: nothing shown while partially rejected): the unit is told, with the agency's review day.
+      if (s === 7 || s === 17) {
+        const by = this.day(this.data()?.partialRejection?.[level]);
+        return { level, kind: 'partial', action: 'DETAILS', link: ['/msme/certification', level],
+          text: by ? t('msme.dashboard.nextSteps.partial.textBy', 'Your application is partially rejected; the agency reviews it by {date}.', { date: by })
+            : t('msme.dashboard.nextSteps.partial.text', 'Your application is partially rejected; the agency reviews it shortly.') };
+      }
       // 2026-11-14: basic information, documents and NC answers are entered in the ZED MSME app (no web entry).
       if (s <= 1)
         return { level, kind: 'entry', text: t('msme.dashboard.nextSteps.entry.text', 'Complete Basic Information & Documents in the ZED MSME app and final submit.'), action: 'DETAILS',

@@ -140,19 +140,40 @@ interface SharePreview {
         <h3 class="registration-title">{{ heading() }}</h3>
         <p class="page-sub">{{ sub() }}</p>
       </div>
-      <div class="page-actions fs-type">
-        <span class="fs-type-label">{{ 'Enterprise type' | t: 'staff.feeStructure.type.label' }}</span>
-        <div class="seg" role="group" [attr.aria-label]="'Enterprise type' | t: 'staff.feeStructure.type.aria'">
-          @for (t of types; track t) {
-            <button type="button" [class.active]="type() === t" [attr.aria-pressed]="type() === t" (click)="pickType(t)">{{ t }}</button>
-          }
+      <!-- 2026-12-17 (certification e2e: "Rejected" and "Recertification" read as enterprise types): Micro, Small and Medium are the
+           enterprise types; the full fees (applying again after a rejection, recertification) are fee types of their own. -->
+      <div class="page-actions fs-types">
+        <div class="fs-type">
+          <span class="fs-type-label">{{ 'Enterprise type' | t: 'staff.feeStructure.type.label' }}</span>
+          <div class="seg" role="group" [attr.aria-label]="'Enterprise type' | t: 'staff.feeStructure.type.aria'">
+            @for (t of sizeTypes; track t) {
+              <button type="button" [class.active]="type() === t" [attr.aria-pressed]="type() === t" (click)="pickType(t)">{{ typeName(t) }}</button>
+            }
+          </div>
         </div>
+        @if (fullTypes.length) {
+          <div class="fs-type">
+            <span class="fs-type-label">{{ 'Full fee for' | t: 'staff.feeStructure.fullType.label' }}</span>
+            <div class="seg" role="group" [attr.aria-label]="'Full fee for' | t: 'staff.feeStructure.fullType.aria'">
+              @for (t of fullTypes; track t) {
+                <button type="button" [class.active]="type() === t" [attr.aria-pressed]="type() === t" [attr.data-type]="t" (click)="pickType(t)">{{ typeName(t) }}</button>
+              }
+            </div>
+          </div>
+        }
       </div>
     </div>
     <!-- One Admin (V4): the portal whose settings these are (each portal has its own fees). -->
     <zed-portal-switch />
     <!-- 2026-12-03: the joining reward on or off for this portal (payment pages and the ZED MSME app). -->
     <zed-joining-reward-switch />
+    <!-- 2026-12-17 (certification e2e: a rejected unit could not apply again, no Rejected fee for the level): the levels without one. -->
+    @if (noRejectedFee().length) {
+      <p class="fs-warn" role="status" data-no-rejected-fee>
+        {{ 'No fee is set for units applying again after a rejection at {levels}. Set it so these units are charged the right fee.' | t: 'staff.feeStructure.noRejectedFee.warning' : { levels: noRejectedFeeNames() } }}
+        @if (type() !== 'Rejected') { <button type="button" class="fs-warn-go" (click)="pickType('Rejected')">{{ 'Set the fee' | t: 'staff.feeStructure.noRejectedFee.button' }}</button> }
+      </p>
+    }
 
     <!-- 2026-11-23 (the user: "put the new fees effect from date ... keep date range"): the fees as dated fee sets, as
          Expenditure rates keeps its rate sets. Every fee below belongs to the set chosen here. -->
@@ -250,7 +271,7 @@ interface SharePreview {
             <span class="lv-fee">₹ {{ c.common | inr: '1.0-2' }} <small>{{ '+ GST' | t: 'staff.feeStructure.card.gst' }}</small></span>
             <span class="fr-tag">{{ 'Same as every round' | t: 'staff.feeStructure.card.sameAsEvery' }}</span>
           } @else {
-            <span class="lv-none">{{ 'No fee set for {type}' | t: 'staff.feeStructure.card.none' : { type: type() } }}</span>
+            <span class="lv-none">{{ 'No fee set for {type}' | t: 'staff.feeStructure.card.none' : { type: typeName(type()) } }}</span>
           }
         </button>
       }
@@ -271,7 +292,7 @@ interface SharePreview {
 
     @if (fee(); as f) {
       <section class="zed-card" aria-labelledby="fs-rates">
-        <h5 class="fs-h" id="fs-rates">{{ consultancy ? ('Handholding Fee & Rates' | t: 'staff.feeStructure.rates.handholdingTitle') : ('Certification Fee & Rates' | t: 'staff.feeStructure.rates.title') }} <span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ type() }}</span>@if (round(); as r) {<span class="zed-chip">{{ roundName(r) }}</span>}</h5>
+        <h5 class="fs-h" id="fs-rates">{{ consultancy ? ('Handholding Fee & Rates' | t: 'staff.feeStructure.rates.handholdingTitle') : ('Certification Fee & Rates' | t: 'staff.feeStructure.rates.title') }} <span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ typeName(type()) }}</span>@if (round(); as r) {<span class="zed-chip">{{ roundName(r) }}</span>}</h5>
         <p class="muted">{{ rateNote() }}</p>
         <div class="fs-rates">
           <div>
@@ -370,7 +391,7 @@ interface SharePreview {
 
       @if (payAllRows().length) {
         <section class="zed-card" aria-labelledby="fs-payall">
-          <h5 class="fs-h" id="fs-payall">{{ 'All three milestones at milestone 1' | t: 'staff.feeStructure.payAll.title' }} <span class="zed-chip">{{ hhName(hhLevel()) }}</span><span class="zed-chip">{{ type() }}</span>
+          <h5 class="fs-h" id="fs-payall">{{ 'All three milestones at milestone 1' | t: 'staff.feeStructure.payAll.title' }} <span class="zed-chip">{{ hhName(hhLevel()) }}</span><span class="zed-chip">{{ typeName(type()) }}</span>
             <span class="zed-chip" [class.chip-off]="!schedule()?.payAllAtMilestone1">{{ schedule()?.payAllAtMilestone1 ? ('From {date}' | t: 'staff.feeStructure.payAll.chip.from' : { date: dmy(schedule()?.from) }) : ('Schedule off' | t: 'staff.feeStructure.payAll.chip.off') }}</span></h5>
           <p class="muted">{{ "What milestone 1 charges a unit paying all three milestones at once: the three milestones' amounts added up. Its milestones 2 and 3 then have nothing to pay. Worked out from the fees above." | t: 'staff.feeStructure.payAll.note' }}</p>
           <div class="table-responsive">
@@ -426,7 +447,7 @@ interface SharePreview {
       </section>
     } @else if (loaded() && round(); as r) {
       <section class="zed-card" aria-labelledby="fs-round" data-round-card>
-        <h5 class="fs-h" id="fs-round">{{ 'Fee for the {round}' | t: 'staff.feeStructure.round.title' : { round: roundName(r) } }} <span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ type() }}</span></h5>
+        <h5 class="fs-h" id="fs-round">{{ 'Fee for the {round}' | t: 'staff.feeStructure.round.title' : { round: roundName(r) } }} <span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ typeName(type()) }}</span></h5>
         <p class="muted">{{ roundCardNote(r) }}</p>
         @if (canSeparate(r)) {
           <div class="save-bar">
@@ -437,7 +458,7 @@ interface SharePreview {
       </section>
     } @else if (loaded()) {
       <section class="zed-card add-fees" aria-labelledby="fs-add">
-        <h5 class="fs-h" id="fs-add">{{ 'Add fees' | t: 'staff.feeStructure.add.title' }} @if (consultancy) { <span class="zed-chip">{{ hhName(hhLevel()) }}</span> }<span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ type() }}</span></h5>
+        <h5 class="fs-h" id="fs-add">{{ 'Add fees' | t: 'staff.feeStructure.add.title' }} @if (consultancy) { <span class="zed-chip">{{ hhName(hhLevel()) }}</span> }<span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ typeName(type()) }}</span></h5>
         <p class="muted">{{ addIntro() }}</p>
         <div class="fs-rates">
           <div>
@@ -501,7 +522,7 @@ interface SharePreview {
               <div class="alert alert-warning py-2">
                 {{ e.category === 0 ? ('The base share is what every unit of this type receives; the other categories keep their additional share on top of it.' | t: 'staff.feeStructure.edit.generalWarning')
                   : ('The share is the base every unit receives plus the extra this category is granted.' | t: 'staff.feeStructure.edit.categoryWarning') }}
-                {{ 'Changing it changes what every {type} unit in this category pays.' | t: 'staff.feeStructure.edit.changeWarning' : { type: type() } }}
+                {{ 'Changing it changes what every {type} unit in this category pays.' | t: 'staff.feeStructure.edit.changeWarning' : { type: typeName(type()) } }}
               </div>
               <div class="fs-edit">
                 <div>
@@ -530,8 +551,8 @@ interface SharePreview {
                 </div>
                 @if (sharePreview(e); as p) {
                   <aside class="fs-preview" [attr.aria-label]="'Preview' | t: 'staff.feeStructure.preview.aria'">
-                    <h6>{{ consultancy ? ('Preview · {level} {milestone}, {type}' | t: 'staff.feeStructure.preview.handholdingTitle' : { level: hhName(hhLevel()), milestone: levelName(level()), type: type() })
-                      : ('Preview · {level}, {type}' | t: 'staff.feeStructure.preview.title' : { level: levelName(level()), type: type() }) }}</h6>
+                    <h6>{{ consultancy ? ('Preview · {level} {milestone}, {type}' | t: 'staff.feeStructure.preview.handholdingTitle' : { level: hhName(hhLevel()), milestone: levelName(level()), type: typeName(type()) })
+                      : ('Preview · {level}, {type}' | t: 'staff.feeStructure.preview.title' : { level: levelName(level()), type: typeName(type()) }) }}</h6>
                     @if (p.outOfRange) {
                       <p class="pv-warn">{{ 'The total share must be between 0 and 100%.' | t: 'staff.feeStructure.preview.rangeError' }}</p>
                     } @else {
@@ -591,7 +612,10 @@ interface SharePreview {
   styleUrls: ['./fee-structure-switch.scss', './fee-structure-dialog.scss'],
   styles: `
     .page-head { align-items: flex-end; }
-    .fs-type { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .fs-types { flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+    .fs-type { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .fs-warn { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #f0c98a; border-radius: 10px; background: #fff6e5; color: #6b4300; font-size: 13.5px; overflow-wrap: anywhere; }
+    .fs-warn-go { margin-left: 6px; padding: 0; border: 0; background: none; color: #6b4300; font-weight: 700; text-decoration: underline; }
     .fs-type-label { font-size: 12px; font-weight: 600; color: #5f6f70; }
     .fs-sets { padding-top: 12px; padding-bottom: 12px; }
     .fs-sets-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
@@ -723,6 +747,41 @@ export class FeeStructurePage {
   protected readonly type = signal<string>('Micro');
   /** Rejected and Recertification: the full fee, no subsidy, no joining reward. */
   protected readonly rejected = computed(() => isFullFee(this.type()));
+  /** 2026-12-17: the enterprise types (Micro, Small, Medium) and the full-fee types (Rejected, Recertification), shown apart. */
+  protected readonly sizeTypes = this.types.filter((x) => !isFullFee(x));
+  protected readonly fullTypes = this.types.filter((x) => isFullFee(x));
+  /** A type as shown: "Rejected" is the fee of units applying again after a rejection. */
+  protected typeName(type: string): string {
+    switch (type) {
+      case 'Rejected': return t('staff.feeStructure.type.rejected', 'Applying again after a rejection');
+      case 'Recertification': return t('staff.feeStructure.type.recertification', 'Recertification');
+      case 'Micro': return t('staff.feeStructure.type.micro', 'Micro');
+      case 'Small': return t('staff.feeStructure.type.small', 'Small');
+      case 'Medium': return t('staff.feeStructure.type.medium', 'Medium');
+      default: return type;
+    }
+  }
+  /** 2026-12-17: the levels (main) with no fee for units applying again after a rejection. */
+  protected readonly noRejectedFee = signal<string[]>([]);
+  protected noRejectedFeeNames(): string {
+    return this.noRejectedFee().map((c) => this.levelName(c)).join(', ');
+  }
+  /** The fee set whose Rejected fees were read for the warning (read once a set; the Rejected type itself reads them anyway). */
+  private gapsOf: string | null | undefined = undefined;
+  private rejectedGaps(levels: readonly { certification: string }[]): void {
+    this.noRejectedFee.set(this.units().filter((code) => !levels.some((l) => l.certification.toLowerCase() === code.toLowerCase())));
+  }
+  private async loadRejectedGaps(): Promise<void> {
+    if (this.portal !== 'main' || this.consultancy || !this.types.includes('Rejected') || this.type() === 'Rejected') return;
+    const set = this.setKey();
+    if (this.gapsOf === set) return;
+    this.gapsOf = set;
+    try {
+      this.rejectedGaps((await firstValueFrom(this.api.fees('Rejected', set, null))).levels);
+    } catch {
+      this.noRejectedFee.set([]);
+    }
+  }
   /** Consultancy: the handholding level shown (each has its own milestone fees). */
   protected readonly handholdingLevels = HANDHOLDING_LEVELS;
   protected readonly hhLevel = signal<string>('Silver');
@@ -834,7 +893,7 @@ export class FeeStructurePage {
     const type = this.type();
     const level = this.levelName(this.level());
     const categories = Object.keys(this.categories).length;
-    if (this.rejected()) return t('staff.feeStructure.add.rowsRejected.note', 'Creates one row for {type} {level}: the full fee with GST, no subsidy and no joining reward.', { type, level });
+    if (this.rejected()) return t('staff.feeStructure.add.rowsRejected.note', 'Creates one row for {level} ({type}): the full fee with GST, no subsidy and no joining reward.', { type: this.typeName(type), level });
     const count = categories * 2 * Math.max(levels.length, 1);
     return levels.length
       ? t('staff.feeStructure.add.rowsHandholding.note',
@@ -859,6 +918,7 @@ export class FeeStructurePage {
         { level: this.hhName(this.hhLevel()), number: this.level(), type });
     }
     const level = this.levelName(this.level());
+    if (type === 'Rejected') return t('staff.feeStructure.rejected.sub', 'Fee, GST and both TDS deductions for {level} certification of units applying again after a rejection.', { level });
     return type === 'Recertification'
       ? t('staff.feeStructure.recertification.sub', 'Fee, subsidy split, GST and both TDS deductions for {level} recertification of all enterprises.', { level })
       : t('staff.feeStructure.sub', 'Fee, subsidy split, GST and both TDS deductions for {level} certification of {type} enterprises.', { level, type });
@@ -867,7 +927,7 @@ export class FeeStructurePage {
   /** The line under "Fee & Rates". */
   protected rateNote(): string {
     if (this.type() === 'Recertification') {
-      return t('staff.feeStructure.rates.recertification.note', 'Units re-certifying a level pay this full fee: no subsidy and no joining reward. It is separate from the Rejected fee.');
+      return t('staff.feeStructure.rates.recertification.note', 'Units re-certifying a level pay this full fee: no subsidy and no joining reward. It is separate from the fee for applying again after a rejection.');
     }
     if (this.rejected()) return t('staff.feeStructure.rates.rejected.note', 'Units whose certification was rejected pay the full fee again: no subsidy and no joining reward.');
     if (this.consultancy) {
@@ -887,6 +947,10 @@ export class FeeStructurePage {
         { type, level: this.hhName(this.hhLevel()), milestone: this.levelName(this.level()) });
     }
     const level = this.levelName(this.level());
+    if (type === 'Rejected') {
+      return t('staff.feeStructure.add.rejected.note',
+        "No fee is set for {level} on this portal for units applying again after a rejection, so they can't pay to apply again. Enter it here; every amount is worked out by the server.", { level });
+    }
     return type === 'Recertification'
       ? t('staff.feeStructure.add.recertification.note',
         "No fees are set for {type} {level} on this portal, so units can't pay for it yet. Enter them here; every amount is worked out by the server.", { type, level })
@@ -953,7 +1017,7 @@ export class FeeStructurePage {
     }
     const fee = this.commonFee();
     if (fee === null) {
-      return t('staff.feeStructure.round.noFees.note', 'No fees are set for {type} {level} yet. Add them under Every round first; a round can then get a fee of its own.', { type, level });
+      return t('staff.feeStructure.round.noFees.note', 'No fees are set for {type} {level} yet. Add them under Every round first; a round can then get a fee of its own.', { type: this.typeName(type), level });
     }
     return t('staff.feeStructure.round.inherits.note',
       'Units in their {round} of {level} ({type}) pay the fee for every round: ₹ {fee} + GST. To charge them a different amount, set a separate fee: the fees for every round (each subsidy category and the joining reward) are copied for this round, and you change them here.',
@@ -1297,9 +1361,14 @@ export class FeeStructurePage {
     try {
       void this.loadSwitches();
       void this.loadSets();
+      void this.loadRejectedGaps();
       const res = await firstValueFrom(this.api.fees(this.type(), this.setKey(), this.round()));
       this.shownSet.set(res.set ?? null);
       this.levelFees.set(res.levels);
+      if (this.type() === 'Rejected' && this.portal === 'main' && !this.consultancy) {
+        this.rejectedGaps(res.levels);
+        this.gapsOf = this.setKey();
+      }
       this.rows.set(res.rows);
       this.rounds.set(res.rounds ?? null);
       this.schedule.set(res.schedule ?? null);

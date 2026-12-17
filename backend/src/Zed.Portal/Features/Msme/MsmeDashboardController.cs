@@ -76,7 +76,23 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         /// latest record at 4 or 14), for "NC 1 open" on the stepper's current step. Levels without an open round are left out.
         /// </summary>
         public IReadOnlyDictionary<string, int> OpenNc { get; init; } = new Dictionary<string, int>();
+
+        /// <summary>
+        /// 2026-12-17 (certification e2e: the unit saw nothing while partially rejected): per level code, the agency's last day
+        /// (yyyy-MM-dd) to review the unit's partially rejected application (latest record at 7 or 17), for the next step.
+        /// </summary>
+        public IReadOnlyDictionary<string, string?> PartialRejection { get; init; } = new Dictionary<string, string?>();
+
+        /// <summary>
+        /// 2026-12-17 (certification e2e: after the final rejection the dashboard only offered Apply): per level code, the unit's
+        /// newest rejected application (status 99, the record kept as ZEDMSME…_D_n) and its day, for "rejected on … · View report".
+        /// </summary>
+        public IReadOnlyDictionary<string, RejectedLevel> LastRejected { get; init; } = new Dictionary<string, RejectedLevel>();
     }
+
+    /// <param name="Record">The rejected record's ZED ID (the report page's ?record=).</param>
+    /// <param name="On">The day it was rejected (yyyy-MM-dd), null when not recorded.</param>
+    public sealed record RejectedLevel(string Record, string? On);
 
     /// <param name="Status">As {Code}Status: the certification row's status, else the payment flag (0 / 1).</param>
     /// <param name="SurveillanceStatus">As {Code}DashboardSurStatus: 1 once a surveillance round is open.</param>
@@ -117,7 +133,54 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             UnitCategory = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, ZedId, log, ct),
             JoiningRewardOn = await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct),
             OpenNc = await OpenNcAsync(ct),
+            PartialRejection = await PartialRejectionAsync(ct),
+            LastRejected = await LastRejectedAsync(ct),
         };
+    }
+
+    public sealed record PartialRow(string? Level, DateTime? On);
+
+    /// <summary>The unit's partially rejected applications (latest record per level at 7 or 17) and the day they went there.</summary>
+    internal const string PartialSql = """
+        SELECT c.Certification AS Level, c.CertificationStatusDate AS [On]
+        FROM (SELECT C.Certification, C.CertificationStatus, C.CertificationStatusDate, ROW_NUMBER() OVER (PARTITION BY C.Certification ORDER BY C.Id DESC) AS Rn
+              FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId) c
+        WHERE c.Rn = 1 AND c.CertificationStatus IN (7, 17);
+        """;
+
+    /// <summary>Per level, the last day of the agency's review (the level's days, Admin; none on an error).</summary>
+    private async Task<IReadOnlyDictionary<string, string?>> PartialRejectionAsync(CancellationToken ct)
+    {
+        var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var rows = await db.QuerySqlAsync<PartialRow>(PartialSql, new { ZedId }, ct);
+            if (rows.Count == 0) return result;
+            var stored = await Staff.Monitoring.PartialRejection.StoredDaysAsync(db, log, ct);
+            foreach (var r in rows)
+            {
+                if (r.Level?.Trim() is not { Length: > 0 } level) continue;
+                var days = Staff.Monitoring.PartialRejection.DaysOf(stored.GetValueOrDefault(LevelRegistry.Canonical(level) ?? level));
+                result[level] = Staff.Monitoring.PartialRejection.Of(r.On, days)?.ReviewBy.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Partial rejections of {ZedId} not readable", ZedId);
+        }
+        return result;
+    }
+
+    /// <summary>Per level, the newest rejected application (My Documents' list), unless the unit applied for the level again.</summary>
+    private async Task<IReadOnlyDictionary<string, RejectedLevel>> LastRejectedAsync(CancellationToken ct)
+    {
+        var result = new Dictionary<string, RejectedLevel>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in await MsmeDocumentDates.RejectedAsync(db, ZedId, log, ct))
+        {
+            if (r["Level"] is not string level || r["RecordId"] is not string record || result.ContainsKey(level)) continue;
+            result[level] = new RejectedLevel(record, r["RejectedOn"] as string);
+        }
+        return result;
     }
 
     public sealed record OpenNcRow(string? Level, int Round);

@@ -23,8 +23,11 @@ export interface NcLine {
   round: number;
   raised: string;
   replied: string;
-  /** Open (the unit's reply awaited), Replied (awaiting the assessor), Closed; null when the record does not say. */
-  state: 'Open' | 'Replied' | 'Closed' | null;
+  /**
+   * Open (the unit's reply awaited), Replied (awaiting the assessor), Closed; null when the record does not say. 2026-12-17:
+   * Unanswered, the last round the unit never replied to before its date passed (the case went to partial rejection).
+   */
+  state: 'Open' | 'Replied' | 'Closed' | 'Unanswered' | null;
 }
 
 export interface UnitStage {
@@ -39,14 +42,50 @@ function ncOpen(m: Row): boolean {
   return NC_OPEN.includes(num(m, 'CertificationStatus')) && num(m, 'NcCount') > 0;
 }
 
+/**
+ * 2026-12-17 (certification e2e, an NC never answered: NcCount 6, status 17): the rounds really raised. NcCount 6 is the old
+ * portal's "past the rounds" marker (it stays 6 in the record), not a sixth round: the last round with its raised date or its
+ * NcNStatus set counts, else 5.
+ */
+export function ncRoundsRaised(m: Row): number {
+  const count = num(m, 'NcCount');
+  if (count <= 5) return Math.max(count, 0);
+  for (const i of [5, 4, 3, 2, 1]) if (text(m, `Nc${i}Raised`) || num(m, `Nc${i}Status`) > 0) return i;
+  return 5;
+}
+
+/** A partial rejection: desktop (7) or site (17). */
+export function partiallyRejected(m: Row): boolean {
+  return [7, 17].includes(num(m, 'CertificationStatus'));
+}
+
+/** The last round, never replied to, of a case that left the NC stage without the unit's reply (partial rejection or rejected). */
+function unanswered(m: Row, round: number): boolean {
+  const status = num(m, 'CertificationStatus');
+  return round === ncRoundsRaised(m) && (partiallyRejected(m) || status === 99 || flag(m, 'IsAutoReject'))
+    && !text(m, `Nc${round}Submitted`) && num(m, `Nc${round}Status`) !== 2;
+}
+
 function finished(m: Row): boolean {
   return !!text(m, 'CompletedOn') || flag(m, 'IsCertified');
 }
 
-/** The result chip beside the title. */
-export function unitResult(m: Row): UnitResult {
+/**
+ * The result chip beside the title. 2026-12-17 (certification e2e: a partial rejection read "In progress"): a partially rejected
+ * case (7 / 17) says so, with the agency's last day to review it (`window`, the server's partial rejection dates) when known.
+ */
+export function unitResult(m: Row, window?: { reviewBy?: string | null } | null): UnitResult {
   if (flag(m, 'IsCertified')) return { label: t('staff.unitView.result.certified.chip', 'Certified'), tone: 'good' };
-  if (num(m, 'CertificationStatus') === 99 || flag(m, 'IsAutoReject')) return { label: t('staff.unitView.result.rejected.chip', 'Rejected'), tone: 'bad' };
+  if (num(m, 'CertificationStatus') === 99) return { label: t('staff.unitView.result.rejected.chip', 'Rejected'), tone: 'bad' };
+  if (partiallyRejected(m)) {
+    const by = shortDay(window?.reviewBy ?? '');
+    return {
+      label: by ? t('staff.unitView.result.partiallyRejectedBy.chip', 'Partially rejected · review by {date}', { date: by })
+        : t('staff.unitView.result.partiallyRejected.chip', 'Partially rejected'),
+      tone: 'bad',
+    };
+  }
+  if (flag(m, 'IsAutoReject')) return { label: t('staff.unitView.result.rejected.chip', 'Rejected'), tone: 'bad' };
   if (ncOpen(m)) return { label: t('staff.unitView.result.ncOpen.chip', 'NC {round} open', { round: num(m, 'NcCount') }), tone: 'warn' };
   // 2026-12-17 (certification e2e: "In progress" after the agency's sign-off): the agency's quality check passed ends the
   // assessment (16, or 6 of a desktop-only flow), or the desktop step of a desktop + visit flow (6).
@@ -60,21 +99,23 @@ export function unitResult(m: Row): UnitResult {
 
 /** The NC rounds raised (Nc1Raised..Nc5Raised), with the unit's reply date. */
 export function ncLines(m: Row): NcLine[] {
-  const count = num(m, 'NcCount');
+  const count = ncRoundsRaised(m);
   const out: NcLine[] = [];
   for (const i of [1, 2, 3, 4, 5]) {
     const raised = text(m, `Nc${i}Raised`);
-    if (!raised) continue;
+    if (!raised || i > count) continue;
     const replied = text(m, `Nc${i}Submitted`);
     const open = i === count && ncOpen(m);
-    out.push({ round: i, raised: shortDay(raised), replied: shortDay(replied), state: open ? (replied ? 'Replied' : 'Open') : i < count || finished(m) ? 'Closed' : null });
+    out.push({ round: i, raised: shortDay(raised), replied: shortDay(replied),
+      state: open ? (replied ? 'Replied' : 'Open') : unanswered(m, i) ? 'Unanswered'
+        : i < count || finished(m) || (!!replied && partiallyRejected(m)) ? 'Closed' : null });
   }
   return out;
 }
 
 /** `reviewed`: the assessment was submitted to the agency (status 15/16), so no NC is still to come. */
 function ncStep(m: Row, reviewed = false): { step: TrackerStep; done: boolean } {
-  const n = num(m, 'NcCount');
+  const n = ncRoundsRaised(m);
   const open = ncOpen(m);
   const done = !open && (n > 0 || finished(m) || reviewed);
   const note = n > 0 ? t('staff.unitView.stage.ncClosed.note', '{closed} of {total}', { closed: open ? n - 1 : n, total: n })
@@ -190,6 +231,8 @@ export const UNIT_VIEW_STYLES = `
   .uv-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); margin: 0 0 16px; overflow: hidden; }
   .uv-card-head { display: flex; align-items: center; gap: 12px; padding: 13px 20px; border-bottom: 1px solid #edf2f2; }
   .uv-card-head h4 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
+  .pr-go { margin: -6px 0 14px; }
+  .pr-go .uv-link { font-size: 13px; font-weight: 700; color: var(--zt-dark); text-decoration: underline; background: none; border: 0; padding: 0; text-align: left; }
   .uv-card-head .uv-link { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--zt-dark); text-decoration: none; background: none; border: 0; padding: 0; }
   .uv-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--zt-tint); display: grid; place-items: center; color: var(--zt-dark); }
   .uv-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

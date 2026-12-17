@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13489,
+  "count": 13516,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -10505,6 +10505,47 @@
       ]
     },
     {
+      "key": "msme.dashboard.levelCard.rejected",
+      "standard": "Your last {level} application was rejected.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.levelCard.rejectedOn",
+      "standard": "Your last {level} application was rejected on {date}.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "level",
+        "date"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.levelCard.rejectedReport",
+      "standard": "View report",
+      "kind": "button",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/level-card.ts"
+      ]
+    },
+    {
       "key": "msme.dashboard.levelCard.surveillanceAria",
       "standard": "{level} surveillance details",
       "kind": "tooltip",
@@ -10806,6 +10847,46 @@
     {
       "key": "msme.dashboard.nextSteps.nc.title",
       "standard": "Answer the {level} non-conformances",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.nextSteps.partial.text",
+      "standard": "Your application is partially rejected; the agency reviews it shortly.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.nextSteps.partial.textBy",
+      "standard": "Your application is partially rejected; the agency reviews it by {date}.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.nextSteps.partial.title",
+      "standard": "{level} application partially rejected",
       "kind": "heading",
       "portal": "msme",
       "page": "dashboard",
@@ -52727,6 +52808,18 @@
       ]
     },
     {
+      "key": "staff.daDetails.partialRejection.goButton",
+      "standard": "Confirm the rejection or send the case back on the Non-conformances tab",
+      "kind": "button",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.preview.alt",
       "standard": "Selected photo",
       "kind": "tooltip",
@@ -54152,6 +54245,32 @@
       "page": "daDetails",
       "pageName": "Da details",
       "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.tracker.state.notAnswered.chip",
+      "standard": "Not answered",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.tracker.state.notAnsweredBy.chip",
+      "standard": "Not answered by {date}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "date"
+      ],
       "files": [
         "staff/assessment/da-details.ts"
       ]
@@ -73194,6 +73313,20 @@
       ]
     },
     {
+      "key": "staff.feeStructure.add.rejected.note",
+      "standard": "No fee is set for {level} on this portal for units applying again after a rejection, so they can't pay to apply again. Enter it here; every amount is worked out by the server.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
       "key": "staff.feeStructure.add.reward.label",
       "standard": "Joining reward (₹)",
       "kind": "label",
@@ -73266,14 +73399,14 @@
     },
     {
       "key": "staff.feeStructure.add.rowsRejected.note",
-      "standard": "Creates one row for {type} {level}: the full fee with GST, no subsidy and no joining reward.",
+      "standard": "Creates one row for {level} ({type}): the full fee with GST, no subsidy and no joining reward.",
       "kind": "note",
       "portal": "staff",
       "page": "feeStructure",
       "pageName": "Fee structure",
       "placeholders": [
-        "type",
-        "level"
+        "level",
+        "type"
       ],
       "files": [
         "staff/fees/fee-structure.ts"
@@ -74162,6 +74295,30 @@
       ]
     },
     {
+      "key": "staff.feeStructure.fullType.aria",
+      "standard": "Full fee for",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.fullType.label",
+      "standard": "Full fee for",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
       "key": "staff.feeStructure.handholding.sub",
       "standard": "Fee, subsidy split, GST and both TDS deductions for {level} handholding, milestone {number} of {type} enterprises.",
       "kind": "note",
@@ -74237,6 +74394,32 @@
       "pageName": "Fee structure",
       "placeholders": [
         "number"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.noRejectedFee.button",
+      "standard": "Set the fee",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.noRejectedFee.warning",
+      "standard": "No fee is set for units applying again after a rejection at {levels}. Set it so these units are charged the right fee.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "levels"
       ],
       "files": [
         "staff/fees/fee-structure.ts"
@@ -74478,7 +74661,7 @@
     },
     {
       "key": "staff.feeStructure.rates.recertification.note",
-      "standard": "Units re-certifying a level pay this full fee: no subsidy and no joining reward. It is separate from the Rejected fee.",
+      "standard": "Units re-certifying a level pay this full fee: no subsidy and no joining reward. It is separate from the fee for applying again after a rejection.",
       "kind": "note",
       "portal": "staff",
       "page": "feeStructure",
@@ -74613,6 +74796,20 @@
     {
       "key": "staff.feeStructure.recertification.sub",
       "standard": "Fee, subsidy split, GST and both TDS deductions for {level} recertification of all enterprises.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.rejected.sub",
+      "standard": "Fee, GST and both TDS deductions for {level} certification of units applying again after a rejection.",
       "kind": "note",
       "portal": "staff",
       "page": "feeStructure",
@@ -75929,6 +76126,66 @@
       "key": "staff.feeStructure.type.label",
       "standard": "Enterprise type",
       "kind": "label",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.type.medium",
+      "standard": "Medium",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.type.micro",
+      "standard": "Micro",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.type.recertification",
+      "standard": "Recertification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.type.rejected",
+      "standard": "Applying again after a rejection",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.type.small",
+      "standard": "Small",
+      "kind": "text",
       "portal": "staff",
       "page": "feeStructure",
       "pageName": "Fee structure",
@@ -139347,6 +139604,32 @@
       ]
     },
     {
+      "key": "staff.saDetails.ncRound.badge.notAnswered",
+      "standard": "Not answered",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.badge.notAnsweredBy",
+      "standard": "Not answered by {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.ncRound.badge.review",
       "standard": "Replied · to review",
       "kind": "text",
@@ -139568,6 +139851,18 @@
     {
       "key": "staff.saDetails.ncRound.history.desktop",
       "standard": "Desktop",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.history.notAnswered",
+      "standard": "not answered",
       "kind": "text",
       "portal": "staff",
       "page": "saDetails",
@@ -139814,6 +140109,19 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.state.notAnswered",
+      "standard": "Not answered",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -140409,6 +140717,18 @@
       "key": "staff.saDetails.params.stage.site.title",
       "standard": "Site assessment",
       "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.partialRejection.goButton",
+      "standard": "Confirm the rejection or send the case back on the NC rounds tab",
+      "kind": "button",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -163093,6 +163413,32 @@
       "pageName": "Unit view",
       "placeholders": [
         "round"
+      ],
+      "files": [
+        "staff/assessment/da-details.layout.ts"
+      ]
+    },
+    {
+      "key": "staff.unitView.result.partiallyRejected.chip",
+      "standard": "Partially rejected",
+      "kind": "label",
+      "portal": "staff",
+      "page": "unitView",
+      "pageName": "Unit view",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.layout.ts"
+      ]
+    },
+    {
+      "key": "staff.unitView.result.partiallyRejectedBy.chip",
+      "standard": "Partially rejected · review by {date}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "unitView",
+      "pageName": "Unit view",
+      "placeholders": [
+        "date"
       ],
       "files": [
         "staff/assessment/da-details.layout.ts"

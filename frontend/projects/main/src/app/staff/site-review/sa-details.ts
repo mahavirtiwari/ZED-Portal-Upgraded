@@ -32,7 +32,8 @@ import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
 import { NgTemplateOutlet } from '@angular/common';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { staffCrumbs } from '../staff-crumbs';
-import { UNIT_VIEW_STYLES, ncLines, siteStage, unitResult } from '../assessment/da-details.layout';
+import { UNIT_VIEW_STYLES, ncLines, ncRoundsRaised, partiallyRejected, siteStage, unitResult } from '../assessment/da-details.layout';
+import { shortDay } from '../assessment/da-details.overview';
 import { NewTab } from '../new-tab';
 import { BasicField as RemoteBasicField, RemoteApi, RemoteDetails } from '../remote/remote.api';
 import { SaAssessor } from './sa-assessor';
@@ -161,7 +162,7 @@ export class SaDetailsPage {
     return `${unit} · ${text(this.msme(), 'Certification') || d?.certification || this.level() || ''}`.replace(/ · $/, '');
   });
   protected readonly headCrumbs = computed(() => staffCrumbs({ label: text(this.msme(), 'ZedId') || this.data()?.zedId || this.zedId() || t('staff.saDetails.crumb.unit', 'Unit') }));
-  protected readonly result = computed(() => unitResult(this.msme()));
+  protected readonly result = computed(() => unitResult(this.msme(), this.data()?.partialRejection));
   protected readonly stage = computed(() => siteStage(this.msme()));
   protected readonly ncList = computed(() => ncLines(this.msme()));
   /** 2026-12-02 (approved overview redesign): the chips under the title: the ZED ID, the mode and the result. */
@@ -431,8 +432,17 @@ export class SaDetailsPage {
   protected readonly isAssessorRole = computed(() => this.data()?.role === 'DesktopAssessor');
   /** Surveillance: the original certification's blocks were shown to MasterAdmin only. */
   protected readonly isAdmin = computed(() => this.data()?.role === 'MasterAdmin');
-  /** NC tabs of the old page: NC n when NcCount > n - 1. */
-  protected readonly ncTabs = computed(() => (this.data()?.ncRounds ?? []).map((r) => r.ncCount).filter((nc) => num(this.msme(), 'NcCount') > nc - 1));
+  /**
+   * NC tabs of the old page: NC n when NcCount > n - 1. 2026-12-17 (certification e2e, an NC never answered: NcCount 6): only the
+   * rounds really raised (NcCount 6 is the "past the rounds" marker, see ncRoundsRaised), so no empty "Round 5" opens.
+   */
+  protected readonly ncTabs = computed(() => (this.data()?.ncRounds ?? []).map((r) => r.ncCount).filter((nc) => ncRoundsRaised(this.msme()) > nc - 1));
+  /** 2026-12-17 (certification e2e): a partially rejected case (7 / 17) on the overview, with the way to its Reject / Send Back. */
+  protected readonly partial = computed(() => partiallyRejected(this.msme()));
+  protected openLastRound(): void {
+    const rounds = this.ncTabs();
+    if (rounds.length) this.tab.set(rounds[rounds.length - 1] + 7);
+  }
   /** 2026-12-03 (assessor UI check): the tab's place in the row (Attendance read 13, its id): 1-7, the NC rounds, then Attendance. */
   protected tabNumber(id: number): number {
     // 2026-12-11 (the user): Attendance third, between Assessment Plan and Opening Meeting; the NC rounds (one tab) last.
@@ -521,9 +531,15 @@ export class SaDetailsPage {
   /** 2026-12-15 (the user): the level's NC rounds (Admin → Certification Levels), 5 when the server does not say. */
   protected readonly ncMax = computed(() => Math.min(NC_MAX, Math.max(1, this.data()?.ncRoundLimit ?? NC_MAX)));
   /** 2026-12-15 (approved NC design): where round `nc` stands: the unit has not replied, it replied (to review), or reviewed. */
-  protected ncPhase(nc: number): 'waiting' | 'review' | 'done' {
+  protected ncPhase(nc: number): 'waiting' | 'review' | 'done' | 'expired' {
     const st = this.ncList().find((l) => l.round === nc)?.state;
-    return st === 'Open' ? 'waiting' : st === 'Replied' ? 'review' : 'done';
+    return st === 'Open' ? 'waiting' : st === 'Replied' ? 'review' : st === 'Unanswered' ? 'expired' : 'done';
+  }
+  /** 2026-12-17 (certification e2e: a round never answered read "Reviewed"): "Not answered by <the day it went to partial rejection>". */
+  protected notAnswered(): string {
+    const on = shortDay(this.data()?.partialRejection?.on ?? '');
+    return on ? t('staff.saDetails.ncRound.badge.notAnsweredBy', 'Not answered by {date}', { date: on })
+      : t('staff.saDetails.ncRound.badge.notAnswered', 'Not answered');
   }
   /**
    * The checkpoint card's left column in round `nc`: NC 1 the assessment that raised it (the site assessment, or the desktop one
@@ -557,7 +573,7 @@ export class SaDetailsPage {
     for (let k = 1; k <= nc; k++) {
       const v = k === nc ? c.site?.value : this.ncCp(this.ncRoundRow(r, k), c)?.site?.value;
       const phase = this.ncPhase(k);
-      const pending = k < nc || phase === 'done' ? '—'
+      const pending = phase === 'expired' ? t('staff.saDetails.ncRound.history.notAnswered', 'not answered') : k < nc || phase === 'done' ? '—'
         : phase === 'waiting' ? t('staff.saDetails.ncRound.history.waiting', 'waiting') : t('staff.saDetails.ncRound.history.toReview', 'to review');
       out.push(step(t('staff.saDetails.nc.round.label', 'NC {round}', { round: k }), v, pending));
     }
@@ -571,6 +587,7 @@ export class SaDetailsPage {
     const phase = this.ncPhase(nc);
     if (phase === 'waiting') return { text: t('staff.saDetails.ncRound.state.waiting', 'Waiting'), v: '' };
     if (phase === 'review') return { text: t('staff.saDetails.ncRound.state.toReview', 'To review'), v: 'Partial' };
+    if (phase === 'expired') return { text: t('staff.saDetails.ncRound.state.notAnswered', 'Not answered'), v: 'No' };
     return { text: t('staff.saDetails.nc.state.open.chip', 'Open'), v: 'No' };
   }
   /** The NC column's evidence heading. */
@@ -582,6 +599,7 @@ export class SaDetailsPage {
     const phase = this.ncPhase(nc);
     if (phase === 'waiting') return { text: t('staff.saDetails.ncRound.badge.waiting', 'Waiting for the unit'), v: 'wait' };
     if (phase === 'review') return { text: t('staff.saDetails.ncRound.badge.review', 'Replied · to review'), v: 'review' };
+    if (phase === 'expired') return { text: this.notAnswered(), v: 'wait' };
     return { text: t('staff.saDetails.ncRound.badge.done', 'Reviewed'), v: 'done' };
   }
   protected cpValueText(v: CheckpointValue): string {
@@ -944,6 +962,7 @@ export class SaDetailsPage {
       case 'Open': return t('staff.saDetails.ncRound.badge.waiting', 'Waiting for the unit');
       case 'Replied': return t('staff.saDetails.nc.state.replied.chip', 'Replied');
       case 'Closed': return t('staff.saDetails.ncRound.badge.done', 'Reviewed');
+      case 'Unanswered': return this.notAnswered();
       default: return state ?? '';
     }
   }

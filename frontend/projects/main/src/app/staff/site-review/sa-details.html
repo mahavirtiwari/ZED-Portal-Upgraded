@@ -171,6 +171,14 @@
         <div class="tab-pane fade show active" role="tabpanel">
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells (the desktop and site
                locations are in them, with their maps). -->
+          <!-- 2026-12-17 (certification e2e: a partial rejection showed "In progress"; its note and buttons only on the NC rounds tab):
+               the partial rejection's dates on the overview too, and the way to its Reject / Send Back. -->
+          @if (partial()) {
+            <zed-partial-rejection-note [window]="d.partialRejection" />
+            @if ((review().reject || review().sendBack) && ncTabs().length) {
+              <p class="pr-go" data-partial-go><button type="button" class="uv-link" (click)="openLastRound()">{{ 'Confirm the rejection or send the case back on the NC rounds tab' | t: 'staff.saDetails.partialRejection.goButton' }}</button></p>
+            }
+          }
           <zed-before-accept [zedId]="d.zedId" [accepting]="!isAdmin()" />
           <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
           <!-- 2026-12-16 (the user: "Remove this from bottom"): no Non-conformances card; the NC rounds tab shows them. -->
@@ -795,7 +803,7 @@
                 </ng-template>
                 <ng-template zedBasicCell="siteExteriorPhotos" side="sa">
                   @let ph = rd?.photos?.[0];
-                  @let notSent = ncPhase(nc) === 'waiting' && !ph?.url;
+                  @let notSent = (ncPhase(nc) === 'waiting' || ncPhase(nc) === 'expired') && !ph?.url;
                   @if (notSent) { <p class="zb-muted" data-nc-not-sent>{{ 'Not submitted yet.' | t: 'staff.saDetails.ncRound.notSubmitted' }}</p> }
                   <div class="zb-pics">
                     @for (p of rd?.photos ?? []; track $index) {
@@ -908,7 +916,7 @@
                         <span class="zp-nav-meta">{{ '{done} of {total} requirements closed' | t: 'staff.saDetails.ncRound.nav.reqClosed' : { done: pc.done, total: pc.total } }}</span>
                       </span>
                       @let ph = ncPhase(nc);
-                      <span class="zp-chip" [attr.data-v]="shut ? 'Yes' : ph === 'waiting' ? 'Pending' : ph === 'review' ? 'Partial' : 'No'">{{ shut ? ('Closed' | t: 'staff.saDetails.nc.state.closed.chip') : ph === 'waiting' ? ('Waiting' | t: 'staff.saDetails.ncRound.state.waiting') : ph === 'review' ? ('To review' | t: 'staff.saDetails.ncRound.state.toReview') : ('Open' | t: 'staff.saDetails.nc.state.open.chip') }}</span>
+                      <span class="zp-chip" [attr.data-v]="shut ? 'Yes' : ph === 'waiting' ? 'Pending' : ph === 'review' ? 'Partial' : 'No'">{{ shut ? ('Closed' | t: 'staff.saDetails.nc.state.closed.chip') : ph === 'waiting' ? ('Waiting' | t: 'staff.saDetails.ncRound.state.waiting') : ph === 'review' ? ('To review' | t: 'staff.saDetails.ncRound.state.toReview') : ph === 'expired' ? ('Not answered' | t: 'staff.saDetails.ncRound.state.notAnswered') : ('Open' | t: 'staff.saDetails.nc.state.open.chip') }}</span>
                     </button>
                   } @empty {
                     <p class="zp-muted zc-pnone">{{ 'No parameter matches this filter.' | t: 'staff.saDetails.params.filter.empty' }}</p>
@@ -935,6 +943,8 @@
                         <span class="zp-label">{{ 'NC {round}' | t: 'staff.saDetails.nc.round.label' : { round: nc } }}</span>
                         @if (ncPhase(nc) === 'waiting') {
                           <span class="zp-chip" data-v="Pending">{{ 'Waiting for the unit' | t: 'staff.saDetails.ncRound.badge.waiting' }}</span>
+                        } @else if (ncPhase(nc) === 'expired') {
+                          <span class="zp-chip" data-v="No" data-nc-unanswered>{{ notAnswered() }}</span>
                         } @else {
                           <span class="zp-chip" [attr.data-v]="sc.done === sc.total ? 'Yes' : sc.done ? 'Partial' : 'No'">{{ '{done} of {total} closed' | t: 'staff.saDetails.ncRound.head.closed' : { done: sc.done, total: sc.total } }}</span>
                         }
@@ -958,7 +968,7 @@
                         <div class="zp-req-body">
                           @if (cps.length) {
                             @let reply = ncReplyEvidence(r, nc);
-                            @let waiting = ncPhase(nc) === 'waiting';
+                            @let waiting = ncPhase(nc) === 'waiting' || ncPhase(nc) === 'expired';
                             <div class="zp-cps-label">{{ 'NC checkpoints' | t: 'staff.saDetails.ncRound.checkpoints.heading' }}</div>
                             <!-- 2026-12-15 (the user, approved NC design "step by step"): left what raised it (NC 1: the site assessment;
                                  later: the previous round's review), right this round's reply and review; the way through the rounds under the text. -->

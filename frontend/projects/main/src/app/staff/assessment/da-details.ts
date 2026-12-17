@@ -38,8 +38,8 @@ import { FREE_TEXT_STYLES } from '../free-text.styles';
 import { NC_LOG_STYLES } from '../nc-log.styles';
 import { QoSection, QoTarget, requirementTargets } from '../quality/quality.api';
 import { staffCrumbs } from '../staff-crumbs';
-import { UNIT_VIEW_STYLES, desktopStage, ncLines, unitResult } from './da-details.layout';
-import { RoundState, TrackItem, aboveCapacity, basicMissing, ncTracker } from './da-details.overview';
+import { UNIT_VIEW_STYLES, desktopStage, ncLines, ncRoundsRaised, partiallyRejected, unitResult } from './da-details.layout';
+import { RoundState, TrackItem, aboveCapacity, basicMissing, ncTracker, shortDay } from './da-details.overview';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DaAllotmentBanner } from './da-allotment-banner';
 import { cleanAddress } from '../address';
@@ -180,7 +180,9 @@ export class DaDetailsPage {
     { label: text(this.msme(), 'ZedId') || this.data()?.zedId || t('staff.daDetails.crumb.unit', 'Unit') },
   ));
   /** 2026-11-17 (design 14): the result beside the title, the stage tracker and the NC rounds, from the record's columns. */
-  protected readonly result = computed(() => unitResult(this.msme()));
+  protected readonly result = computed(() => unitResult(this.msme(), this.data()?.partialRejection));
+  /** 2026-12-17 (certification e2e: a partial rejection showed "In progress"): a partially rejected case (7 / 17) on the overview. */
+  protected readonly partial = computed(() => partiallyRejected(this.msme()));
   protected readonly stage = computed(() => desktopStage(this.msme()));
   /** The site assessment page of a desktop + remote / onsite case once its desktop verification is done (not on the surveillance portal). */
   protected readonly siteLink = computed(() => {
@@ -242,11 +244,12 @@ export class DaDetailsPage {
    * raised only on App Forms fields found not valid (no section in the round, so SecNcCount stays behind): its tab holds the
    * round's Final Submit.
    */
+  // 2026-12-17 (certification e2e, an NC never answered: NcCount 6): only the rounds really raised (see ncRoundsRaised).
   protected readonly ncTabs = computed(() => {
     const m = this.msme();
     const current = this.currentRound();
     return (this.data()?.ncRounds ?? []).map((r) => r.ncCount)
-      .filter((n) => num(m, 'NcCount') > n - 1 && (num(m, 'SecNcCount') > n - 1 || n === current));
+      .filter((n) => ncRoundsRaised(m) > n - 1 && (num(m, 'SecNcCount') > n - 1 || n === current));
   });
 
   /**
@@ -446,6 +449,11 @@ export class DaDetailsPage {
     switch (state) {
       case 'Open': return t('staff.daDetails.tracker.state.open.chip', 'Open');
       case 'Replied': return t('staff.daDetails.tracker.state.replied.chip', 'Replied');
+      case 'Unanswered': {
+        const on = shortDay(this.data()?.partialRejection?.on ?? '');
+        return on ? t('staff.daDetails.tracker.state.notAnsweredBy.chip', 'Not answered by {date}', { date: on })
+          : t('staff.daDetails.tracker.state.notAnswered.chip', 'Not answered');
+      }
       default: return t('staff.daDetails.tracker.state.closed.chip', 'Closed');
     }
   }

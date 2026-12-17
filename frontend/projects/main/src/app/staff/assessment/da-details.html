@@ -99,6 +99,14 @@
           }
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells; the four cards that
                opened the other tabs are gone (their counts are on the tabs). -->
+          <!-- 2026-12-17 (certification e2e: a partial rejection showed "In progress"; its note and buttons only on the NC tab):
+               the partial rejection's dates on the overview too, and the way to its Reject / Send Back. -->
+          @if (partial()) {
+            <zed-partial-rejection-note [window]="d.partialRejection" />
+            @if ((review().reject || review().sendBack) && ncTabs().length) {
+              <p class="pr-go" data-partial-go><button type="button" class="uv-link" (click)="openNc('round')">{{ 'Confirm the rejection or send the case back on the Non-conformances tab' | t: 'staff.daDetails.partialRejection.goButton' }}</button></p>
+            }
+          }
           <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
           @if (ncList().length) {
             <section class="uv-card" aria-labelledby="daNcTitle" data-nc-card>
@@ -113,7 +121,7 @@
                   <li>
                     <b>{{ 'NC {round}' | t: 'staff.daDetails.tracker.round.label' : { round: nl.round } }}</b>&ngsp;
                     <span class="d">{{ nl.replied ? ('Raised {raised} · Unit replied {replied}' | t: 'staff.daDetails.tracker.repliedText' : { raised: nl.raised, replied: nl.replied }) : ("Raised {raised} · Awaiting the unit's reply" | t: 'staff.daDetails.tracker.awaitingText' : { raised: nl.raised }) }}</span>
-                    @if (nl.state) {&ngsp;<span class="uv-chip" [class.good]="nl.state === 'Closed'" [class.warn]="nl.state === 'Open'" [class.info]="nl.state === 'Replied'">{{ ncStateText(nl.state) }}</span> }
+                    @if (nl.state) {&ngsp;<span class="uv-chip" [class.good]="nl.state === 'Closed'" [class.warn]="nl.state === 'Open'" [class.info]="nl.state === 'Replied'" [class.bad]="nl.state === 'Unanswered'">{{ ncStateText(nl.state) }}</span> }
                   </li>
                 }
               </ul>
