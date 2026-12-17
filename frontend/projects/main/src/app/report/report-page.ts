@@ -281,8 +281,16 @@ export class ReportPageView implements OnInit, OnDestroy {
       .filter((x) => x.text.trim().length > 0);
   }
 
-  /** The remark that raised an NC (the requirement's remark at the step the case closed at, else the desktop's). */
-  protected ncFinding(r: ReportPage, code: string): string {
+  /**
+   * The remark that raised an NC in a round. Round 1: the requirement's remark at the step the case closed at, else the
+   * desktop's. A later round (2026-12-17): the assessor's review of the round before ("Still open"), so a round never
+   * repeats round 1's finding.
+   */
+  protected ncFinding(r: ReportPage, round: number, code: string): string {
+    if (round > 1) {
+      const before = r.ncRounds.filter((n) => n.round < round).at(-1)?.items.find((i) => i.code === code);
+      if (before?.remarks?.trim()) return before.remarks;
+    }
     const q = r.findings.flatMap((s) => s.requirements).find((x) => x.code === code);
     if (!q) return '';
     return (this.visitStep(r) ? q.visitRemarks : q.desktopRemarks) || q.desktopRemarks || q.remarks || '';

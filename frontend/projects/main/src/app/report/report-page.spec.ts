@@ -182,6 +182,23 @@ describe('Report page', () => {
     http.verify();
   });
 
+  it('raises a later NC round with the review of the round before, not round 1\'s finding again (2026-12-17)', async () => {
+    const { fixture, http, el } = await open({ kind: 'assessment', level: 'Silver' });
+    http.expectOne('/api/msme/certification-documents/Silver/report/page').flush({
+      ...base,
+      ncRounds: [
+        { round: 1, products: [], items: [{ code: '2.1', requirement: 'Calibration of measuring instruments', remarks: 'Still open', status: 'Open', tone: 'r', unitResponse: 'One caliper sent for calibration.' }] },
+        { round: 2, products: [], items: [{ code: '2.1', requirement: 'Calibration of measuring instruments', remarks: 'Calibrated.', status: 'Closed', tone: 'y', unitResponse: 'Both calipers calibrated.' }] },
+      ],
+    });
+    await settle(fixture);
+    const raised = [...el.querySelectorAll('.rv-ncr')].map((round) => round.querySelector('.rv-rbox.rv-warn')!.textContent!);
+    expect(raised[0]).toContain('Two calipers past due date.');
+    expect(raised[1]).toContain('Still open');
+    expect(raised[1]).not.toContain('Two calipers past due date.');
+    http.verify();
+  });
+
   it('shows a desktop-only case with one answer column, no assessor comparison and no site assessors', async () => {
     const { fixture, http, el } = await open({ kind: 'assessment', level: 'Bronze' });
     http.expectOne('/api/msme/certification-documents/Bronze/report/page').flush({

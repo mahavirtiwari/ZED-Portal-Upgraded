@@ -331,7 +331,7 @@
                   <div class="rv-nci">
                     <div class="rv-rq-h"><span class="rv-rq-c">{{ i.code }}</span><b>{{ i.requirement }}</b><span [class]="'rv-pill t-' + i.tone">{{ i.status }}</span></div>
                     <div class="rv-nci-g">
-                      @if (ncFinding(r, i.code); as finding) { <div class="rv-rbox rv-warn"><small>{{ 'Non-conformance raised' | t: 'common.report.v3.ncRaised' }}</small><ng-container *ngTemplateOutlet="remarkText; context: { $implicit: finding }" /></div> }
+                      @if (ncFinding(r, n.round, i.code); as finding) { <div class="rv-rbox rv-warn"><small>{{ 'Non-conformance raised' | t: 'common.report.v3.ncRaised' }}</small><ng-container *ngTemplateOutlet="remarkText; context: { $implicit: finding }" /></div> }
                       @if (i.unitResponse) { <div class="rv-rbox"><small>{{ 'Unit’s corrective action' | t: 'common.report.v3.ncUnit' }}</small>{{ i.unitResponse }}</div> }
                       @if (i.remarks) { <div class="rv-rbox rv-ok"><small>{{ 'Assessor’s review' | t: 'common.report.v3.ncReview' }}</small>{{ i.remarks }}</div> }
                     </div>
