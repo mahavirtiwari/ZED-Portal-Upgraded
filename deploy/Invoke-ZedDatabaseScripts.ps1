@@ -435,8 +435,9 @@ $Migrations = @(
     @{ File = '0191_handholding_levels_aligned_main.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_CONSULTANCY_APP_MSME_STATUS:V4 0191 handholding', 'DEF:dbo.SP_MONITORING_RA_APPLICANT_ACCEPTANCE:V4 0191 accept', 'DEF:dbo.SP_MSME_GET_DETAILS:V4 0191 ZED-X milestones') }
     # 2026-12-16: the unit may reject a handholding milestone (OTP, the Admin's reasons, a remark); the last rejection on the milestone's row.
     @{ File = '0192_milestone_applicant_rejection.sql'; Dbs = @($Cons); Markers = @('COL:dbo.MsmeCertifications.ApplicantRejectedOn', 'COL:dbo.MsmeCertifications.ApplicantRejectReasonIds', 'COL:dbo.MsmeCertifications.ApplicantRejectReasons', 'COL:dbo.MsmeCertifications.ApplicantRejectRemarks') }
-    # 2026-12-17: the sync check of handholding milestones 2 and 3 leaves out the requirements done before; co-consultants as a list.
-    @{ File = '0193_handholding_sync_check.sql'; Dbs = @($Cons); Markers = @('DEF:dbo.SP_SA_APP_CHECK_STATUS:V4 0193') }
+    # 2026-12-17: the sync check of handholding milestones 2 and 3 leaves out the requirements done before; co-consultants as a list;
+    # milestone 1's action plan, technology intervention, rationale and days needed for Partial / No requirements only.
+    @{ File = '0193_handholding_sync_check.sql'; Dbs = @($Cons); Markers = @('DEF:dbo.SP_SA_APP_CHECK_STATUS:V4 0193', 'DEF:dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT:V4 0193 HAP') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

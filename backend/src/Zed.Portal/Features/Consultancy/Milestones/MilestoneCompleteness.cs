@@ -150,6 +150,9 @@ public static class MilestoneCompleteness
 
     public static bool IsSiteTourMilestone(int milestone) => milestone is 1 or 3;
 
+    /// <summary>A requirement answered Partial or No at the baseline (its conformance): the action plan is needed for it.</summary>
+    public static bool IsGap(RequirementRow r) => CheckpointAnswers.Normalise(r.SaConformance) is CheckpointAnswers.Partial or CheckpointAnswers.No;
+
     /// <summary>Everything still missing, in the app's order of the sections.</summary>
     public static IReadOnlyList<Item> Missing(Input x)
     {
@@ -191,15 +194,18 @@ public static class MilestoneCompleteness
         {
             var unanswered = x.Requirements.Where(r => CheckpointsOf(r) is { Count: > 0 } cps ? cps.Any(c => c.Baseline is null) : Blank(r.SaConformance)).ToList();
             if (unanswered.Count > 0) Add("Baseline", $"Baseline Diagnostic Study: answer requirement {List(unanswered)}.");
-            var gaps = x.Requirements.Where(r => r.SaConformance?.Trim() is "Partial" or "No" && !HasBullet(r, "BaselineDiagnostic")).ToList();
+            // 2026-12-17 (the user): the plan, its estimated days and the technology intervention with its rationale address the
+            // gaps, so they are needed for the requirements answered Partial or No only; a Yes requirement needs none of them.
+            var open = x.Requirements.Where(IsGap).ToList();
+            var gaps = open.Where(r => !HasBullet(r, "BaselineDiagnostic")).ToList();
             if (gaps.Count > 0) Add(Kinds.BaselineGaps, $"Baseline Diagnostic Study: gaps identified for requirement {List(gaps)}.");
-            var plan = x.Requirements.Where(r => !HasBullet(r, HandholdingCheckpoints.HandholdingActionPlan)).ToList();
+            var plan = open.Where(r => !HasBullet(r, HandholdingCheckpoints.HandholdingActionPlan)).ToList();
             if (plan.Count > 0) Add(Kinds.ActionPlan, $"Handholding Action Plan: planned activities for requirement {List(plan)}.");
-            var days = x.Requirements.Where(r => Blank(r.EstimatedTimeInDays)).ToList();
+            var days = open.Where(r => Blank(r.EstimatedTimeInDays)).ToList();
             if (days.Count > 0) Add(Kinds.EstimatedTime, $"Handholding Action Plan: estimated time (in days) for requirement {List(days)}.");
-            var tech = x.Requirements.Where(r => !HasBullet(r, "TechnologyIntervention")).ToList();
+            var tech = open.Where(r => !HasBullet(r, "TechnologyIntervention")).ToList();
             if (tech.Count > 0) Add(Kinds.Intervention, $"Technology Intervention: suggested technology intervention for requirement {List(tech)}.");
-            var why = x.Requirements.Where(r => Blank(r.Intervention)).ToList();
+            var why = open.Where(r => Blank(r.Intervention)).ToList();
             if (why.Count > 0) Add(Kinds.Rationale, $"Technology Intervention: rationale for requirement {List(why)}.");
         }
         if (x.Lead && m is 1 or 2 && f.HandholdingTrainings == 0) Add("HandholdingTraining", $"Training on Handholding Implementation Plan of milestone {m}.");

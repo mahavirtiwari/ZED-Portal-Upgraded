@@ -550,7 +550,9 @@ public sealed class MilestoneReviewTests : IDisposable
         // 2026-12-04 (the user): every section of the milestone on the server, all listed; the co-consultants named.
         _facts = 0;
         _host.Sql.Queries[MilestoneCompleteness.RequirementsSql] = _ =>
-            [new { Id = 11L, SectionCode = "1", RequirementCode = "1", SaConformance = (string?)null, EstimatedTimeInDays = "", Intervention = (string?)null }];
+            [new { Id = 11L, SectionCode = "1", RequirementCode = "1", SaConformance = (string?)null, EstimatedTimeInDays = "", Intervention = (string?)null },
+             // 2026-12-17 (the user): the action plan, days, technology intervention and rationale only for Partial / No.
+             new { Id = 12L, SectionCode = "1", RequirementCode = "2", SaConformance = (string?)"No", EstimatedTimeInDays = "", Intervention = (string?)null }];
         _host.Sql.Queries[MilestoneCompleteness.TourPhotosSql] = _ => [new { PhotoId = "T1", Name = "1. Unit Entrance & Signage" }];
         _host.Sql.Queries[MilestoneCompleteness.BulletsSql] = _ => [];
         _host.Sql.Queries[MilestoneAttendance.NamesSql] = _ => [new { UserId = CoConsultant, UserName = "Co One" }];
@@ -566,7 +568,7 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.False(check.GetProperty("allowed").GetBoolean());
         var missing = check.GetProperty("missing").EnumerateArray().Select(e => e.GetString()!).ToList();
         foreach (var part in new[] { "Attendance", "Site Photos", "Opening Meeting", "Site Tour", "Training on ZED", "Basic Information",
-                     "Baseline Diagnostic Study: answer requirement 1.1", "planned activities for requirement 1.1", "estimated time", "rationale",
+                     "Baseline Diagnostic Study: answer requirement 1.1", "planned activities for requirement 1.2", "estimated time", "rationale",
                      "Training on Handholding", "Closing Meeting", "Web final submit of the co-consultant: Co One (ZEDCC1019)" })
             Assert.Contains(missing, m => m.Contains(part, StringComparison.Ordinal));
         // The procedure's own refusal is named by the co-consultants' line, not repeated.
