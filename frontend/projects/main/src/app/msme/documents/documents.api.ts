@@ -65,6 +65,8 @@ export interface MyDocuments {
   Certified?: CertifiedLevel[];
   /** 2026-12-17: each rejected application's report, newest first; absent from older answers. */
   Rejected?: RejectedApplication[];
+  /** 2026-12-17: the unit's highest valid certificate (the payment step's rule: not EXPIRED or WITHDRAWN); empty when none. */
+  Highest?: { Level: string }[];
 }
 
 /** Client for api/msme/documents (Zed.Main.Api MsmeDocumentsController). */

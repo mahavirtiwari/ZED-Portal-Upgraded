@@ -51,6 +51,7 @@ public sealed class MsmeDocumentsController(
         }];
         result["Certified"] = await MsmeDocumentDates.CertifiedAsync(db, ZedId, log, ct);
         result["Rejected"] = await MsmeDocumentDates.RejectedAsync(db, ZedId, log, ct);
+        result["Highest"] = await MsmeDocumentDates.HighestAsync(db, ZedId, log, ct);
         return result;
     }
 }
@@ -64,6 +65,26 @@ public sealed class MsmeDocumentsController(
 /// </summary>
 public static class MsmeDocumentDates
 {
+    /// <summary>
+    /// 2026-12-17 (the user: once certified at a level, every lower level is disabled): { Level } of the unit's highest valid
+    /// certificate, by the payment step's own rule (<see cref="Payments.Certifications.HighestCertificateAsync"/>: not EXPIRED or
+    /// WITHDRAWN, ZED-X included), so the page offers no level below it; none when it holds none or the table cannot be read.
+    /// </summary>
+    public static async Task<IReadOnlyList<IDictionary<string, object?>>> HighestAsync(ISqlExecutor db, string zedId, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return await Payments.Certifications.HighestCertificateAsync(db, zedId, ct) is { } level
+                ? [new Dictionary<string, object?> { ["Level"] = level }]
+                : [];
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "My Documents: the highest certificate of {ZedId} was not read", zedId);
+            return [];
+        }
+    }
+
     /// <summary>
     /// The latest certified record of each level (the rule of <see cref="Documents.DocumentLevels.IsCertifiedRecord"/>: 16, or 6
     /// with its desktop number or a certification phase).

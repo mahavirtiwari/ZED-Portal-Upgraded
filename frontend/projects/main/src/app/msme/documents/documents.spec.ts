@@ -148,6 +148,30 @@ describe('DocumentsPage', () => {
     expect(locked()).toBeNull();
   });
 
+  it('offers no level below the highest valid certificate the portal names, even with its file missing (2026-12-17)', async () => {
+    http.expectOne('/api/msme/documents').flush({
+      Guidelines: [],
+      Certificates: [{ Pledge: null, Bronze: '/api/msme/files/Certifications/DA/ZEDM000007/Bronze.pdf', Silver: null, Gold: null }],
+      Invoices: [],
+      Highest: [{ Level: 'ZEDX' }],
+    } satisfies MyDocuments);
+    await settle();
+
+    expect(locked()).toBeNull();
+  });
+
+  it('offers the level after the highest valid certificate (Gold held: ZED-X)', async () => {
+    http.expectOne('/api/msme/documents').flush({
+      Guidelines: [],
+      Certificates: [{ Pledge: null, Bronze: null, Silver: '/api/msme/files/Certificates/SA/ZEDM000008/Silver.pdf', Gold: null }],
+      Invoices: [],
+      Highest: [{ Level: 'Gold' }],
+    } satisfies MyDocuments);
+    await settle();
+
+    expect(locked()!.textContent).toContain('ZED-X');
+  });
+
   it('marks a lower certificate UPGRADED once ZED-X is held, keeps its card and report, and offers no lower level (2026-12-17)', async () => {
     http.expectOne('/api/msme/documents').flush({
       Guidelines: [],
@@ -162,7 +186,7 @@ describe('DocumentsPage', () => {
 
     expect(titles()).toEqual(['Pledge Certificate', 'Bronze Certificate', 'Bronze Assessment Report', 'ZED-X Certificate', 'ZED-X Assessment Report']);
     const cards = [...el.querySelectorAll('.dcard.doc-row')];
-    expect(cards[1].querySelector('.dmeta')!.textContent!.trim()).toBe('Upgraded to ZED-X');
+    expect(cards[1].querySelector('.dmeta')!.textContent!.trim()).toBe('Upgraded to ZED-X on 17 Dec 2026');
     expect(cards[1].querySelector('.dupg')!.textContent!.trim()).toBe('Upgraded');
     expect(cards.map((c) => !!c.querySelector('.dvalid:not(.dupg)'))).toEqual([false, false, false, true, false]);
     expect(cards[1].querySelector('a')!.getAttribute('href')).toContain('Bronze.pdf');

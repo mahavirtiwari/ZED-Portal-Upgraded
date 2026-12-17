@@ -132,6 +132,35 @@ public sealed class MsmeDocumentsTests : IDisposable
         Assert.Equal("2029-11-13", bronze.GetProperty("ValidTill").GetString());
     }
 
+    [Fact]
+    public async Task Documents_carry_the_highest_valid_certificate_by_the_payment_rule()
+    {
+        // 2026-12-17 (the user: once certified at a level, every lower level is disabled): ZED-X certified, Bronze UPGRADED.
+        _host.Sql.Queries[Zed.Portal.Features.CertLevels.CertificationLevels.Sql] = _ =>
+            new[] { "Bronze", "Silver", "Gold", "ZEDX" }.Select((c, i) => new Zed.Portal.Features.CertLevels.CertificationLevel(c, c, (i + 1) * 10, null, null, null, true,
+                c == "Bronze" ? "Desktop" : "Site", 36, true, 15, "{DDMMYYYY}_{ZEDNO}", null, null, null)).ToArray();
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.ValidCertificatesSql] = _ =>
+        [
+            new { Certification = "Bronze", CertificationStatus = 6, DaCertificateNo = "15102026_9981061", CertificationPhase = "UPGRADED" },
+            new { Certification = "ZEDX", CertificationStatus = 16, DaCertificateNo = (string?)null, CertificationPhase = "ACTIVE" },
+        ];
+        var client = await SignInAsync();
+
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/documents");
+
+        Assert.Equal("ZEDX", Assert.Single(json.GetProperty("Highest").EnumerateArray()).GetProperty("Level").GetString());
+    }
+
+    [Fact]
+    public async Task Documents_carry_no_highest_certificate_when_none_stands()
+    {
+        var client = await SignInAsync();
+
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/documents");
+
+        Assert.Empty(json.GetProperty("Highest").EnumerateArray());
+    }
+
     [Theory]
     [InlineData("November 13, 2026", "2026-11-13")]
     [InlineData("13/11/2026", "2026-11-13")]

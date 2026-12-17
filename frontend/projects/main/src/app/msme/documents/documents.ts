@@ -129,7 +129,10 @@ export class DocumentsPage {
       const certified = shortDate(dates?.CertifiedOn);
       const order = levelOrder(code);
       const upgraded = !!top && top !== code && order !== null && order < (levelOrder(top) ?? -1);
-      const meta = upgraded ? t('msme.documents.card.upgradedNote', 'Upgraded to {level}', { level: documentLevelName(top!) })
+      const upOn = upgraded ? shortDate((d?.Certified ?? []).find((x) => x.Level?.toLowerCase() === top!.toLowerCase())?.CertifiedOn) : '';
+      const meta = upgraded
+        ? upOn ? t('msme.documents.card.upgradedOnNote', 'Upgraded to {level} on {date}', { level: documentLevelName(top!), date: upOn })
+          : t('msme.documents.card.upgradedNote', 'Upgraded to {level}', { level: documentLevelName(top!) })
         : isZedIdLevel(code) && unit?.ZedId ? unit.ZedId : validTill ? t('msme.documents.card.validTillNote', 'Valid till {date}', { date: validTill }) : '';
       items.push({ label: t('msme.documents.card.certificateTitle', '{level} Certificate', { level: label }), url,
         detail: t('msme.documents.card.certificateNote', 'ZED certification certificate'), meta,
@@ -150,7 +153,11 @@ export class DocumentsPage {
     if (!d) return null;
     const c = d.Certificates?.[0];
     // 2026-12-17 (the user's rule): the level after the highest held one, ZED-X included; nothing lower (ZED-X held: none).
-    const held = c?.['ZEDX'] ? 'ZEDX' : c?.Gold ? 'Gold' : c?.Silver ? 'Silver' : c?.Bronze ? 'Bronze' : null;
+    // The highest is the payment step's own (Highest: not EXPIRED or WITHDRAWN); the certificate files when it is not sent.
+    const highest = d.Highest?.[0]?.Level ?? null;
+    const sequence = ['Bronze', 'Silver', 'Gold', 'ZEDX'];
+    const held = (highest && sequence.find((x) => x.toLowerCase() === highest.toLowerCase()))
+      ?? (c?.['ZEDX'] ? 'ZEDX' : c?.Gold ? 'Gold' : c?.Silver ? 'Silver' : c?.Bronze ? 'Bronze' : null);
     const code = held === null ? 'Bronze' : held === 'Bronze' ? 'Silver' : held === 'Silver' ? 'Gold' : held === 'Gold' ? 'ZEDX' : null;
     if (!code || allLevels().find((l) => l.code === code)?.isEnabled === false) return null;
     return { code, after: levelName(code) };
