@@ -94,6 +94,25 @@
     "color": "#333333",
     "family": "Times New Roman"
   },
+  "ArtworkValidity": {
+    "x": 487.9,
+    "y": 3078.9,
+    "font": 7.4,
+    "color": "#222222",
+    "family": "Times New Roman"
+  },
+  "ValidityNote": {
+    "x": 153.5,
+    "y": 3235.6,
+    "width": 2174.4,
+    "height": 86,
+    "font": 8.2,
+    "maxLines": 2,
+    "minFont": 7,
+    "lineHeight": 1.25,
+    "color": "#1E2227",
+    "family": "Times New Roman"
+  },
   "QrCode": {
     "x": 1809.6,
     "y": 2800.6,

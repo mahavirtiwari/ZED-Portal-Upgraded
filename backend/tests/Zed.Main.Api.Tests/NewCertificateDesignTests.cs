@@ -67,6 +67,57 @@ public sealed class NewCertificateDesignTests : IDisposable
     }
 
     [Fact]
+    public void The_validity_texts_follow_the_admins_validity_and_surveillance_count()
+    {
+        Assert.Equal("Three (3) years from the date of issue", DocumentLevels.ValidityText(36, withFigure: true));
+        Assert.Equal("Three years from the date of issue", DocumentLevels.ValidityText(36));
+        Assert.Equal("This certificate is valid for three (3) years from the date of issue and is subject to two (2) surveillance audits "
+            + "during this period. Continued validity depends on the successful completion of both surveillance audits.", DocumentLevels.ValidityNote(36, 2));
+        Assert.Equal("This certificate is valid for three (3) years from the date of issue and is subject to one (1) surveillance audit "
+            + "during this period. Continued validity depends on the successful completion of the surveillance audit.", DocumentLevels.ValidityNote(36, 1));
+        Assert.Equal("This certificate is valid for 18 months from the date of issue.", DocumentLevels.ValidityNote(18, 0));
+        Assert.Contains("five (5) years", DocumentLevels.ValidityNote(60, 3));
+        Assert.Contains("all the surveillance audits", DocumentLevels.ValidityNote(60, 3));
+
+        var bronze = new CertificationLevel("Bronze", "Bronze", 10, null, null, null, true, "Desktop", 36, true, 15, "{DDMMYYYY}_{ZEDNO}", null, null, null,
+            SurveillanceCount: 1);
+        Assert.Equal(1, DocumentRenderer.SurveillanceCount("Bronze", bronze));
+        Assert.Equal(0, DocumentRenderer.SurveillanceCount("Bronze", bronze with { SurveillanceEnabled = false }));
+        Assert.Equal((1, 2), (DocumentRenderer.SurveillanceCount("Bronze", null), DocumentRenderer.SurveillanceCount("Gold", null)));
+    }
+
+    /// <summary>
+    /// 2026-12-17: each level's certificate as a picture (ZED_CERT_PREVIEW = a folder: written there as certificate-{level}.png),
+    /// with the level's validity and surveillance as the Admin's defaults (36 months; Bronze one surveillance, the others two).
+    /// </summary>
+    [Theory]
+    [InlineData("Bronze", 1)]
+    [InlineData("Silver", 2)]
+    [InlineData("Gold", 2)]
+    [InlineData("ZEDX", 2)]
+    public void Each_level_draws_on_its_own_background(string level, int surveillances)
+    {
+        var settings = new CertificationLevel(level, level, 10, null, null, null, true, level == "Bronze" ? "Desktop" : "Site", 36, true, 15,
+            "{DDMMYYYY}_{ZEDNO}", null, null, null, SurveillanceCount: surveillances, SurveillanceIntervalMonths: 12);
+        var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["EnterpriseName"] = "ACME PRECISION CASTINGS AND FORGINGS PRIVATE LIMITED",
+            ["DaCertificateNo"] = "ZED-B-80312975", ["SaCertificateNo"] = "ZED-S-80312975", ["DateOfCertification"] = "December 17, 2026",
+            ["Address"] = "Plot No. 4, Sector 7, Phase II, Industrial Area, Kanpur Nagar, Kanpur, Uttar Pradesh-208020",
+            ["UdyogAadharNo"] = "UDYAM-UP-29-0003915", ["NicCode"] = "29 - Manufacture of motor vehicles, trailers and semi-trailers",
+            ["AssessmentAgency"] = "Quality Assessors Private Limited", ["QrCodeSeqNo"] = "https://loginzed.msme.gov.in/Verify/SC/P115AB12",
+        };
+        var renderer = new DocumentRenderer(_host.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(),
+            _host.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PortalOptions>>(), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        var png = renderer.RenderNewDesignPng(level, row, atDesktop: level == "Bronze", settings,
+            new DocumentRenderer.NewDesignData("Manufacturing", "https://zed.msme.gov.in/benefits"));
+        Assert.NotNull(png);
+        Assert.True(png!.Length > 100_000, $"{png.Length} bytes");
+        if (Environment.GetEnvironmentVariable("ZED_CERT_PREVIEW") is { Length: > 0 } folder)
+            File.WriteAllBytes(Path.Combine(folder, $"certificate-{level}.png"), png);
+    }
+
+    [Fact]
     public void The_benefits_link_is_the_admins_default_or_off()
     {
         var link = PortalLinks.Find(PortalLinks.CertificateBenefitsKey)!;

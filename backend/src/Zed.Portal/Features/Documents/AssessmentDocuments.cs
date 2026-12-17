@@ -304,14 +304,28 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         return (Day(on), Day(first), Day(second), Day(on.AddMonths(months).AddDays(-1)));
     }
 
+    private static int ValidityMonths(CertificationLevel? settings) => settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths;
+
+    /// <summary>
+    /// The level's surveillance audits (Administration → Certification Levels): none when its surveillance is off; when the
+    /// settings cannot be read, Bronze one and the others the Silver / Gold schedule's two.
+    /// </summary>
+    internal static int SurveillanceCount(string level, CertificationLevel? settings) =>
+        settings is null ? level == "Bronze" ? 1 : SurveillanceSchedule.Default.Count
+        : settings.SurveillanceEnabled ? settings.Schedule.Count : 0;
+
     /// <summary>"Manufacturing" or "Service", as the new design prints the enterprise category.</summary>
     internal static string CategoryText(string? category) =>
         string.Equals(category, "Manufacturing", StringComparison.OrdinalIgnoreCase) ? "Manufacturing"
         : string.Equals(category, "Services", StringComparison.OrdinalIgnoreCase) ? "Service" : "";
 
+    /// <summary>A certificate of the level in the new design as a PNG picture (the design's own size); null when the level has none.</summary>
+    internal byte[]? RenderNewDesignPng(string level, IDictionary<string, object?> row, bool atDesktop, CertificationLevel? settings, NewDesignData? fresh) =>
+        NewDesignTemplate(level) is { } template ? RenderNewDesign(template, level, row, atDesktop, settings, fresh, png: true, width: 4000) : null;
+
     /// <summary>A certificate in the new design (<see cref="NewDesignTemplate"/>, layout ZedCertificate.json).</summary>
     private byte[] RenderNewDesign(string templatePath, string level, IDictionary<string, object?> row, bool atDesktop,
-        CertificationLevel? settings, NewDesignData? fresh, bool png)
+        CertificationLevel? settings, NewDesignData? fresh, bool png, int width = 1241)
     {
         var layout = CertificateComposer.LoadLayout(Path.Combine(_storage.AssetsFolder, "ZedCertificate.json"));
         var (issuedOn, surveillance1, surveillance2, validUntil) = NewDesignDates(row.Text("DateOfCertification"), settings);
@@ -328,6 +342,12 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
             new("Surveillance2", surveillance2, Bold: true, Anchor: TextAnchor.TopLeft),
             new("ValidUntil", validUntil, Bold: true, Anchor: TextAnchor.TopLeft),
             new("CertificateNo", row.Text(atDesktop ? "DaCertificateNo" : "SaCertificateNo"), Anchor: TextAnchor.TopLeft),
+            // 2026-12-17: the artwork printed "Five (5) years" under "Certificate Validity :" and in the footer, and two
+            // surveillance audits; both texts are blank in it now (backend/tools/blank_certificate_validity.py) and come
+            // from the level's validity and surveillance count.
+            new("ArtworkValidity", DocumentLevels.ValidityText(ValidityMonths(settings), withFigure: true)),
+            new("ValidityNote", DocumentLevels.ValidityNote(ValidityMonths(settings), SurveillanceCount(level, settings)),
+                Anchor: TextAnchor.BoxTopCenter, Lead: DocumentLevels.ValidityNoteLead),
         ];
         var request = new CertificateRequest(
             TemplateImagePath: templatePath,
@@ -337,7 +357,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
             QrContent: VerifyUrl(portal.Value.PublicBaseUrl, level, row.Text("QrCodeSeqNo")),
             SubsetFonts: true,
             MoreQrs: fresh?.BenefitsUrl is { Length: > 0 } benefits ? [new CertificateQr("BenefitsQr", benefits)] : null);
-        return png ? CertificateComposer.RenderPng(request) : CertificateComposer.RenderPdf(request);
+        return png ? CertificateComposer.RenderPng(request, width) : CertificateComposer.RenderPdf(request);
     }
 
     private byte[] RenderCertificate(string level, IDictionary<string, object?> row, bool surveillance, bool atDesktop,

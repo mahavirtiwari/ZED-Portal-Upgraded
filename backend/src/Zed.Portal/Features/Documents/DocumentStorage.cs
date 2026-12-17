@@ -37,16 +37,44 @@ public static class DocumentLevels
 
     private static readonly string[] Numbers = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
-    /// <summary>"Three years from the date of issue" (36 months), "18 months from the date of issue", as the artwork words it.</summary>
-    public static string ValidityText(int months)
+    /// <summary>
+    /// "Three years from the date of issue" (36 months), "18 months from the date of issue", as the artwork words it.
+    /// <paramref name="withFigure"/> (2026-12-17, the new design's wording): "Three (3) years from the date of issue".
+    /// </summary>
+    public static string ValidityText(int months, bool withFigure = false)
     {
         if (months > 0 && months % 12 == 0)
         {
             var years = months / 12;
-            var count = years < Numbers.Length ? Numbers[years] : years.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            return $"{count} year{(years == 1 ? "" : "s")} from the date of issue";
+            return $"{Count(years, withFigure)} year{(years == 1 ? "" : "s")} from the date of issue";
         }
         return $"{months} month{(months == 1 ? "" : "s")} from the date of issue";
+    }
+
+    /// <summary>"Three" or "Three (3)"; the figure alone past ten.</summary>
+    private static string Count(int n, bool withFigure)
+    {
+        var figure = n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return n > 0 && n < Numbers.Length ? withFigure ? $"{Numbers[n]} ({figure})" : Numbers[n] : figure;
+    }
+
+    /// <summary>The bold start of the new design's footer (<see cref="ValidityNote"/>).</summary>
+    public const string ValidityNoteLead = "Surveillance:";
+
+    /// <summary>
+    /// 2026-12-17: the new design's footer after "Surveillance:", with the level's validity and number of surveillance audits
+    /// (Administration → Certification Levels): "This certificate is valid for three (3) years from the date of issue and is
+    /// subject to two (2) surveillance audits during this period. Continued validity depends on the successful completion of
+    /// both surveillance audits." One audit: "... one (1) surveillance audit ... of the surveillance audit."; none: the validity only.
+    /// </summary>
+    public static string ValidityNote(int months, int surveillances)
+    {
+        var validity = ValidityText(months, withFigure: true);
+        var valid = $"This certificate is valid for {char.ToLowerInvariant(validity[0])}{validity[1..]}";
+        if (surveillances <= 0) return valid + ".";
+        var audits = $"{Count(surveillances, withFigure: true).ToLowerInvariant()} surveillance audit{(surveillances == 1 ? "" : "s")}";
+        var completion = surveillances switch { 1 => "the surveillance audit", 2 => "both surveillance audits", _ => "all the surveillance audits" };
+        return $"{valid} and is subject to {audits} during this period. Continued validity depends on the successful completion of {completion}.";
     }
 
     /// <summary>

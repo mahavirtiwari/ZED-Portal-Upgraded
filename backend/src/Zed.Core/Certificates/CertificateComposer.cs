@@ -32,6 +32,11 @@ public sealed class CertificateField
     /// fitted into, its version as small as the content allows; without it the QR is the legacy size (<see cref="Module"/>).
     /// </summary>
     public float? Size { get; set; }
+    /// <summary>
+    /// 2026-12-17, boxed texts: the distance between two lines as a multiple of the font size (the artwork's CSS line-height,
+    /// e.g. 1.25); the font's own line spacing when not given.
+    /// </summary>
+    public float? LineHeight { get; set; }
 }
 
 /// <summary>2026-12-03: a QR code besides the verification one (the new design's "ZED Benefits"), at its layout field.</summary>
@@ -52,7 +57,9 @@ public enum TextAnchor
     BoxTopCenter,
 }
 
-public sealed record CertificateText(string Field, string? Value, bool Bold = false, TextAnchor Anchor = TextAnchor.TopCenter);
+/// <param name="Lead">2026-12-17, boxed texts: bold words before the value, on its first line (the new design's footer
+/// "<b>Surveillance:</b> This certificate is valid ..."), in the field's font family.</param>
+public sealed record CertificateText(string Field, string? Value, bool Bold = false, TextAnchor Anchor = TextAnchor.TopCenter, string? Lead = null);
 
 public sealed record CertificateRequest(
     string TemplateImagePath,
@@ -133,7 +140,7 @@ public static class CertificateComposer
         canvas.DrawImage(template, 0, 0, new SKSamplingOptions(SKFilterMode.Linear));
         foreach (var image in request.Images ?? []) DrawImage(canvas, image);
 
-        var characters = request.Texts.SelectMany(t => t.Value ?? "").ToList();
+        var characters = request.Texts.SelectMany(t => (t.Value ?? "") + (t.Lead ?? "")).ToList();
         using var regular = Typeface(FontFamily, bold: false, subset, characters);
         using var bold = Typeface(FontFamily, bold: true, subset, characters);
         var others = new Dictionary<(string, bool), SKTypeface>();
@@ -142,13 +149,15 @@ public static class CertificateComposer
             foreach (var text in request.Texts)
             {
                 if (string.IsNullOrEmpty(text.Value) || !request.Layout.TryGetValue(text.Field, out var field)) continue;
-                var typeface = text.Bold ? bold : regular;
-                if (field.Family is { Length: > 0 } family && family != FontFamily)
+                SKTypeface Face(bool isBold)
                 {
-                    if (!others.TryGetValue((family, text.Bold), out typeface!))
-                        others[(family, text.Bold)] = typeface = Typeface(family, text.Bold, subset, characters);
+                    if (field.Family is not { Length: > 0 } family || family == FontFamily) return isBold ? bold : regular;
+                    if (!others.TryGetValue((family, isBold), out var face))
+                        others[(family, isBold)] = face = Typeface(family, isBold, subset, characters);
+                    return face;
                 }
-                DrawText(canvas, text, field, typeface);
+                if (text.Lead is { Length: > 0 } && field.Width is > 0) DrawLeadText(canvas, text, field, Face(text.Bold), Face(true));
+                else DrawText(canvas, text, field, Face(text.Bold));
             }
         }
         finally
@@ -251,7 +260,7 @@ public static class CertificateComposer
         using var font = new SKFont(typeface, points * TemplateDpi / 72f);
         using var paint = new SKPaint { Color = SKColor.Parse(field.Color), IsAntialias = true };
         var ascent = -font.Metrics.Ascent;
-        var lineHeight = font.Spacing;
+        var lineHeight = LineSpacing(font, field);
 
         if (boxed)
         {
@@ -266,6 +275,76 @@ public static class CertificateComposer
 
         canvas.DrawText(text.Value!, field.X, field.Y + ascent,
             text.Anchor == TextAnchor.TopLeft ? SKTextAlign.Left : SKTextAlign.Center, font, paint);
+    }
+
+    private static float LineSpacing(SKFont font, CertificateField field) => field.LineHeight is > 0 ? font.Size * field.LineHeight.Value : font.Spacing;
+
+    /// <summary>
+    /// A boxed text whose first words (<see cref="CertificateText.Lead"/>) are bold: wrapped word by word with each word's own
+    /// font, the lines centred in the box as <see cref="DrawText"/> does (top or bottom aligned), shrunk to
+    /// <see cref="CertificateField.MaxLines"/> the same way.
+    /// </summary>
+    private static void DrawLeadText(SKCanvas canvas, CertificateText text, CertificateField field, SKTypeface typeface, SKTypeface leadTypeface)
+    {
+        var words = text.Lead!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => (Word: w, Lead: true))
+            .Concat((text.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => (Word: w, Lead: false))).ToList();
+        var points = field.Font;
+        while (true)
+        {
+            using var font = new SKFont(typeface, points * TemplateDpi / 72f);
+            using var leadFont = new SKFont(leadTypeface, points * TemplateDpi / 72f);
+            var lines = WrapWords(words, font, leadFont, field.Width!.Value);
+            if (field.MaxLines is { } max && lines.Count > max && points - 0.5f >= (field.MinFont ?? field.Font))
+            {
+                points -= 0.5f;
+                continue;
+            }
+            using var paint = new SKPaint { Color = SKColor.Parse(field.Color), IsAntialias = true };
+            var ascent = -font.Metrics.Ascent;
+            var lineHeight = LineSpacing(font, field);
+            var boxBottom = field.Y + (field.Height ?? lineHeight * lines.Count);
+            var top = text.Anchor == TextAnchor.BoxBottomCenter ? boxBottom - lineHeight * lines.Count : field.Y;
+            var centre = field.X + field.Width!.Value / 2;
+            var space = font.MeasureText(" ");
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var line = lines[i];
+                var width = line.Sum(w => (w.Lead ? leadFont : font).MeasureText(w.Word)) + space * (line.Count - 1);
+                var x = centre - width / 2;
+                foreach (var (word, lead) in line)
+                {
+                    var f = lead ? leadFont : font;
+                    canvas.DrawText(word, x, top + ascent + i * lineHeight, SKTextAlign.Left, f, paint);
+                    x += f.MeasureText(word) + space;
+                }
+            }
+            return;
+        }
+    }
+
+    private static List<List<(string Word, bool Lead)>> WrapWords(List<(string Word, bool Lead)> words, SKFont font, SKFont leadFont, float maxWidth)
+    {
+        var lines = new List<List<(string Word, bool Lead)>>();
+        var current = new List<(string Word, bool Lead)>();
+        float width = 0, space = font.MeasureText(" ");
+        foreach (var w in words)
+        {
+            var wordWidth = (w.Lead ? leadFont : font).MeasureText(w.Word);
+            var candidate = current.Count == 0 ? wordWidth : width + space + wordWidth;
+            if (current.Count > 0 && candidate > maxWidth)
+            {
+                lines.Add(current);
+                current = [w];
+                width = wordWidth;
+            }
+            else
+            {
+                current.Add(w);
+                width = candidate;
+            }
+        }
+        if (current.Count > 0) lines.Add(current);
+        return lines;
     }
 
     private static List<string> Wrap(string value, SKFont font, float maxWidth)
