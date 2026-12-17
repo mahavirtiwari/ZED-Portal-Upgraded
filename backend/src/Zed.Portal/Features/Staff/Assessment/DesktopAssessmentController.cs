@@ -944,7 +944,8 @@ public sealed partial class DesktopAssessmentController(
         // within the level's days; the agency and the unit are mailed (main), and the page says so.
         if (after?.CertificationStatus == Monitoring.ReviewRules.DesktopRejected)
         {
-            var round = after.Nc > 0 ? after.Nc : record.Nc;
+            // The round reviewed (before the submit): the row's NcCount becomes 6, the legacy "past the NC rounds" marker.
+            var round = record.Nc;
             if (host.System != PortalSystem.Main)
                 return new MessageResponse($"Assessment submitted. The NCs were not closed in NC {round}, the last NC round: the case is partially rejected and goes to the agency's review.");
             var window = Monitoring.PartialRejection.Of(DateTime.Now, await Monitoring.PartialRejection.DaysForAsync(db, level!, log, ct))!;

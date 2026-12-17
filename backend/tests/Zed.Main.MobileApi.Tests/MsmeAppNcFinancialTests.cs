@@ -58,6 +58,60 @@ public sealed class MsmeAppNcTests : MsmeAppTestBase
         Assert.Equal("r1", Tvp(args, "PhotoList")!.Rows[0]["PhotoId"]);
     }
 
+    private void Certification(int status, int ncCount, bool auto, DateTime closes, int nc1 = 1, int nc5 = 0) =>
+        Host.Sql.Queries["SELECT TOP (1) Certification, CertificationStatus, NcCount"] = _ =>
+            [new { Certification = "Bronze", CertificationStatus = (int?)status, NcCount = (int?)ncCount, Nc1Status = (int?)nc1, Nc2Status = (int?)0,
+                Nc3Status = (int?)0, Nc4Status = (int?)0, Nc5Status = (int?)nc5, NcFinalClosureDt = (DateTime?)closes,
+                CertificationStatusDate = (DateTime?)closes.AddHours(2), IsAutoReject = (bool?)auto }];
+
+    /// <summary>
+    /// 2026-12-17 (certification test, Bronze ZEDMSME998371): after the NC date the app said "Invalid Details." to an NC answer and
+    /// "Cannot allow final submit right now. Please check with Assessor Once." to the final submit. It now gives the reason.
+    /// </summary>
+    [Fact]
+    public async Task A_late_nc_answer_and_final_submit_say_the_date_passed_and_the_case_is_with_the_agency()
+    {
+        var form = () => RequirementForm($$"""{"photoId":"r1","photo":"{{PngBase64}}"}""");
+        EvidenceId("88001");
+        // Before the hourly sweep: NC 1 still open (4), its date passed.
+        var closes = new DateTime(2026, 2, 15, 23, 59, 0);
+        Stage("Bronze", 2, ncCount: 1, ncStatus: 1);
+        Host.Sql.Queries["SELECT TOP (1) NcFinalClosureDt"] = _ => [(DateTime?)closes];
+        Certification(4, 1, auto: false, closes);
+        const string Late = "The date to answer NC 1 (February 15, 2026) has passed. The application is partially rejected and is with the agency for review.";
+        AssertFail(await Post("/Msme/SubmitNcRequirement", form()), Late);
+
+        // After the sweep: partially rejected (7), NcCount 6 the legacy marker, the round from the flags.
+        Stage("Bronze", 2, ncCount: 6, ncStatus: 0);
+        Certification(7, 6, auto: true, closes);
+        AssertFail(await Post("/Msme/SubmitNcRequirement", form()), Late);
+        AssertFail(await Post("/Msme/FinalSubmit", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze"}""")), Late);
+        Assert.DoesNotContain(Host.Sql.Calls, c => c.Name is "SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT" or "SP_APP_MSME_FINAL_SUBMIT" or "SP_APP_MSME_INSERT_REQUIREMENT");
+
+        // The last round closed with items still No: the same refusal, in those words.
+        Certification(7, 6, auto: false, closes, nc1: 2, nc5: 2);
+        AssertFail(await Post("/Msme/SubmitNcRequirement", form()),
+            "The non-conformances were not closed in NC 5, the last NC round. The application is partially rejected and is with the agency for review.");
+    }
+
+    /// <summary>2026-12-17 (certification test): the app status kept "NC 1 Raised On ..." during the partial rejection.</summary>
+    [Fact]
+    public async Task GetMsmeStatus_shows_the_partial_rejection_on_the_nc_round_it_ended_in()
+    {
+        Host.Sql.Procs["SP_APP_MSME_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["BronzeStatus"] = 2, ["SilverStatus"] = 0, ["GoldStatus"] = 0, ["BronzeStatusOfNc"] = 6, ["BronzeStatusOfNc1"] = 1,
+            ["Nc1StatusTextBronze"] = "NC 1 Raised On December 1, 2026",
+        }]);
+        Host.Sql.Queries["SELECT Certification, CertificationStatus, NcCount"] = _ =>
+            [new { Certification = "Bronze", CertificationStatus = (int?)7, NcCount = (int?)6, Nc1Status = (int?)1, Nc2Status = (int?)0, Nc3Status = (int?)0,
+                Nc4Status = (int?)0, Nc5Status = (int?)0, NcFinalClosureDt = (DateTime?)new DateTime(2026, 12, 16, 23, 59, 0),
+                CertificationStatusDate = (DateTime?)new DateTime(2026, 12, 17, 9, 0, 0), IsAutoReject = (bool?)true }];
+        var e = await Post("/Msme/GetMsmeStatus", Json($$"""{"userName":"{{ZedId}}","version":"1.0.0"}"""));
+        Assert.Equal("Partially rejected on December 17, 2026: NC 1 not answered by December 16, 2026. With the agency for review.",
+            e.GetProperty("bronze").GetProperty("nc1StatusText").GetString());
+    }
+
     [Fact]
     public async Task SubmitNcRequirement_is_refused_without_an_open_nc_or_an_evidence_of_this_unit()
     {

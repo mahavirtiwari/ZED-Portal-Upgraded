@@ -896,7 +896,8 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal("Partial", check.GetProperty("summary").GetProperty("outcome").GetString());
         Assert.Equal(10, check.GetProperty("summary").GetProperty("reviewDays").GetInt32());
 
-        _host.Sql.Procs["SP_ASSESSMENT_RA_FINAL_SUBMIT"] = _ => { _onsiteStatus = 17; return FakeSql.Sets(); };
+        // The procedure writes NcCount 6, the legacy "past the NC rounds" marker (migration 0198): the round reviewed is NC 5.
+        _host.Sql.Procs["SP_ASSESSMENT_RA_FINAL_SUBMIT"] = _ => { (_onsiteStatus, _onsiteNc) = (17, 6); return FakeSql.Sets(); };
         var done = await (await lead.PostAsJsonAsync(NcUnit + "/final-submit", new { checklist = AssessorTicks, comments = "NC 5 reviewed" })).Content.ReadFromJsonAsync<JsonElement>();
         var by = DateTime.Today.AddDays(10).ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
         var on = DateTime.Today.AddDays(11).ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);

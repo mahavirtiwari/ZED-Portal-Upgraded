@@ -1,17 +1,13 @@
--- V4 0197 (2026-12-17, certification test, Bronze ZEDMSME998371 Desktop + Onsite through NC 5 to partial rejection: "NcCount becomes 6
--- after the round-5 submit, with NcStatus 1, as if a sixth round started"). Runs on ZEDCS_V2_LIVE. Edits four procedures; safe to
--- re-run (an edited procedure is left as it is; the row correction finds nothing the second time).
+-- V4 0197 (2026-12-17, certification test, Bronze ZEDMSME998371 Desktop + Onsite through NC 5 to partial rejection). Runs on
+-- ZEDCS_V2_LIVE. Edits one procedure; safe to re-run (an edited procedure is left as it is).
 --
--- A partial rejection keeps the NC round that was reviewed last: NcCount stays at the level's last round (Admin → Certification
--- Levels, FN_V4_NC_ROUNDS) and NcStatus stays as the unit's reply left it. Before, the final submits moved NcCount to rounds + 1 with
--- NcStatus 1 and the NC closure job wrote NcCount 6, so pages and lists showed an "NC 6" that was never raised.
---   SP_ASSESSMENT_RA_FINAL_SUBMIT          the site's last round with items still No: status 17 and the status date only
---   SP_ASSESSMENT_DA_FINAL_SUBMIT          the desktop's last round: status 7, the status date and the remarks only
---   SP_ASSESSMENT_DA_AUTO_REJECT           an NC not closed by its date: status 7 / 17, NcCount kept
---   SP_MONITORING_SEND_BACK_TO_ASSESSOR    a partial rejection is sent back from NC 1 on too (a level with one NC round); the round
---                                          sent back to is read from the Nc{n}Status flags, as before
--- The portal's review rules accept NC 1-6 at 7 / 17 (ReviewRules.IsRejectedRound): rows written before this migration keep working.
--- ZED_SURVEILLANCE keeps its own procedures and their rounds + 1 (not edited here).
+-- SP_MONITORING_SEND_BACK_TO_ASSESSOR: a partial rejection is sent back from NC 1 on too (a level with one NC round); the round sent
+-- back to is read from the Nc{n}Status flags, as before.
+--
+-- Corrected the same day (ZEDCS review: "don't change NcCount=6, it is the legacy marker for past the NC rounds"): this migration
+-- first also kept NcCount at the last round in SP_ASSESSMENT_RA_FINAL_SUBMIT, SP_ASSESSMENT_DA_FINAL_SUBMIT and
+-- SP_ASSESSMENT_DA_AUTO_REJECT and moved the partial rejections' NcCount back. Those parts are gone from here; 0198 undoes them on a
+-- database where they were applied. Readers treat NcCount 6 at 7 / 17 as "partial rejection", the round from the Nc{n}Status flags.
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
@@ -113,42 +109,14 @@ BEGIN
 END
 GO
 
--- The final submits: @NcCount is still moved past the last round in the variable (the procedure's later steps test it: status 7 / 17
--- and the "Assessor Rejected" history), but the row keeps its round and NcStatus.
+-- The send back from a partial rejection, from NC 1 on.
 INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
-(N'dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT', 1,
- N'UPDATE MsmeCertifications set NcStatus=1,NcCount=@NcCount,CertificationStatusDate=getdate()  where ZedId=@ZedId AND Certification=@CertificationType',
- N'IF @NcCount > @NcRounds   -- V4 0197 last round: the partial rejection keeps the round reviewed (no NC n+1, NcStatus as it was)
-				UPDATE MsmeCertifications set CertificationStatusDate=getdate() where ZedId=@ZedId AND Certification=@CertificationType
-			ELSE
-				UPDATE MsmeCertifications set NcStatus=1,NcCount=@NcCount,CertificationStatusDate=getdate() where ZedId=@ZedId AND Certification=@CertificationType', 1),
-(N'dbo.SP_ASSESSMENT_DA_FINAL_SUBMIT', 1,
- N'UPDATE MsmeCertifications set NcStatus=1,NcCount=@NcCount,CertificationStatusDate=getdate(),AssessorRemarks=@AssessorRemarks  where ZedId=@ZedId AND Certification=@CertificationType',
- N'IF @NcCount > @NcRounds   -- V4 0197 last round: the partial rejection keeps the round reviewed (no NC n+1, NcStatus as it was)
-				UPDATE MsmeCertifications set CertificationStatusDate=getdate(),AssessorRemarks=@AssessorRemarks where ZedId=@ZedId AND Certification=@CertificationType
-			ELSE
-				UPDATE MsmeCertifications set NcStatus=1,NcCount=@NcCount,CertificationStatusDate=getdate(),AssessorRemarks=@AssessorRemarks where ZedId=@ZedId AND Certification=@CertificationType', 1),
-(N'dbo.SP_ASSESSMENT_DA_AUTO_REJECT', 1,
- N'UPDATE C set NcCount=6, CertificationStatus=CASE',
- N'UPDATE C set /* V4 0197 last round: NcCount kept */ CertificationStatus=CASE', 1),
 (N'dbo.SP_MONITORING_SEND_BACK_TO_ASSESSOR', 1,
  N'WHEN @NcNumber BETWEEN 2 AND 6 AND @CertiStatus IN (7, 17) THEN 1',
- N'WHEN @NcNumber BETWEEN 1 AND 6 AND @CertiStatus IN (7, 17) THEN 1   -- V4 0197 last round: a partial rejection keeps its round (NC 1 on)', 1);
+ N'WHEN @NcNumber BETWEEN 1 AND 6 AND @CertiStatus IN (7, 17) THEN 1   -- V4 0197 last round: a partial rejection is sent back from NC 1 on', 1);
 GO
-EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT', @Marker = N'V4 0197 last round';
-EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_ASSESSMENT_DA_FINAL_SUBMIT', @Marker = N'V4 0197 last round';
-EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_ASSESSMENT_DA_AUTO_REJECT', @Marker = N'V4 0197 last round';
 EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_MONITORING_SEND_BACK_TO_ASSESSOR', @Marker = N'V4 0197 last round';
 GO
 DROP PROCEDURE #V4_EDIT_PROCEDURE;
 DROP TABLE #V4_EDITS;
-GO
-
--- The partial rejections written before: NcCount back to the last round the flags show (the round the send back returns to).
-UPDATE C SET NcCount = R.LastRound
-FROM dbo.MsmeCertifications C
-CROSS APPLY (SELECT CASE WHEN ISNULL(C.Nc5Status, 0) <> 0 THEN 5 WHEN ISNULL(C.Nc4Status, 0) <> 0 THEN 4 WHEN ISNULL(C.Nc3Status, 0) <> 0 THEN 3
-                         WHEN ISNULL(C.Nc2Status, 0) <> 0 THEN 2 WHEN ISNULL(C.Nc1Status, 0) <> 0 THEN 1 ELSE 0 END AS LastRound) R
-WHERE C.CertificationStatus IN (7, 17) AND CHARINDEX('_', C.ZedId) = 0 AND R.LastRound >= 1 AND C.NcCount > R.LastRound;
-PRINT CONCAT(DB_NAME(), N': ', @@ROWCOUNT, N' partial rejection(s) moved back to their last NC round.');
 GO

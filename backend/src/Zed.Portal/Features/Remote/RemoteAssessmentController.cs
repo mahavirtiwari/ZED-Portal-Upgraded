@@ -1095,7 +1095,8 @@ public sealed partial class RemoteAssessmentController(
         // (17), reviewed by the agency within the level's days, not a rejection; the agency and the unit are mailed (main).
         if (after?.CertificationStatus == Staff.Monitoring.ReviewRules.SiteRejected)
         {
-            var round = after.NcCount ?? record.NcCount ?? 0;
+            // The round reviewed (before the submit): the row's NcCount becomes 6, the legacy "past the NC rounds" marker.
+            var round = record.NcCount ?? 0;
             if (host.System != PortalSystem.Main)
                 return new MessageResponse($"Assessment submitted. The NCs were not closed in NC {round}, the last NC round: the case is partially rejected and goes to the agency's review.");
             var window = Staff.Monitoring.PartialRejection.Of(DateTime.Now, await Staff.Monitoring.PartialRejection.DaysForAsync(db, level!, log, ct))!;

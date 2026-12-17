@@ -372,6 +372,9 @@ public sealed partial class MsmeController
             if ((await StageAsync(request.userName ?? "", request.certificationType, ct)) is not { BeforeFinalSubmit: true }) chosen = null;
         }
 
+        // 2026-12-17 (certification test): past the NC date or partially rejected, the reason in words (the procedure's answer was
+        // "Cannot allow final submit right now. Please check with Assessor Once.").
+        if (await StageAsync(request.userName ?? "", request.certificationType, ct) is { LateReason: { } late }) return Fail(late);
         var allow = (await db.QueryProcMultipleAsync("SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT", args, ct)).FirstRow(0);
         if (allow.Count == 0) return Fail(InvalidDetails);
         // 2026-12-03 (migration 0132): an evidence not asked in the app is not waited for (the procedure counts every evidence).

@@ -138,6 +138,8 @@ public sealed partial class MsmeController
             return LegacyJson(new MsmeStatus { status = "0", errorMessage = "Invalid ZED ID." });
 
         await ZedXAppStatus.MergeAsync(db, userName, row, log, ct);
+        // 2026-12-17 (certification test: "NC 1 Raised On ..." during the partial rejection): the round's line says so.
+        await PartialRejectionAppStatus.ApplyAsync(db, userName, row, log, ct);
         var status = StatusFrom(row);
         status.status = "1";
         foreach (var (level, details) in new[] { ("Bronze", status.bronze!), ("Silver", status.silver!), ("Gold", status.gold!) })

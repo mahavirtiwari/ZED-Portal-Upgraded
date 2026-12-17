@@ -61,6 +61,8 @@ public sealed partial class MsmeController(
         // ZED-X's columns are not in the login procedure (V4); the ZED MSME app 2.0 shows its card from them.
         var statusRow = sets.FirstRow(3);
         if (statusRow.Count > 0 && zedId.Length > 0) await ZedXAppStatus.MergeAsync(db, zedId, statusRow, log, ct);
+        // 2026-12-17: a partial rejection on its NC round's line (as GetMsmeStatus).
+        if (statusRow.Count > 0 && zedId.Length > 0) await PartialRejectionAppStatus.ApplyAsync(db, zedId, statusRow, log, ct);
 
         var response = new MsmeLoginResponse
         {

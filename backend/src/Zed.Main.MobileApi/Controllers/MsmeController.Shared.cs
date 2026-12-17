@@ -70,6 +70,9 @@ public sealed partial class MsmeController
         /// </summary>
         public bool NcOpen => NcCount is >= 1 and <= 5 && CurrentNcStatus == 1 && (Status == 2 || (Status == 3 && !Bronze))
             && !(NcClosesOn is { } closes && DateTime.Now > closes);
+
+        /// <summary>2026-12-17: why the app is refused, when the NC date passed or the case is partially rejected (else "Invalid Details.").</summary>
+        public string? LateReason { get; init; }
     }
 
     /// <summary>2026-11-27 (permissions review): the NC answers' last day (MsmeCertifications.NcFinalClosureDt, the Admin's days from
@@ -104,13 +107,17 @@ public sealed partial class MsmeController
             if ((await db.QuerySqlAsync<bool?>(CaseDesktopSql, new { ZedId = zedId, Level = level }, ct)).FirstOrDefault() is { } d) desktop = d;
         }
         catch (System.Data.Common.DbException ex) { log.LogDebug(ex, "Case flow of {ZedId} {Level} not read (migration 0117?)", zedId, level); }
-        return new LevelStage(row.Int(level + "Status"), nc, nc is >= 1 and <= 5 ? row.Int($"{level}StatusOfNc{nc}") : 0, desktop, closes);
+        var stage = new LevelStage(row.Int(level + "Status"), nc, nc is >= 1 and <= 5 ? row.Int($"{level}StatusOfNc{nc}") : 0, desktop, closes);
+        // 2026-12-17 (certification test: "Invalid Details." to a late NC answer): the reason, read only for a stage that refuses.
+        if (!stage.BeforeFinalSubmit && !stage.NcOpen)
+            stage = stage with { LateReason = await PartialRejectionAppStatus.ReasonAsync(db, zedId, level, log, ct) };
+        return stage;
     }
 
     private ContentResult StageRefused(string action, string? zedId, string? certificationType, LevelStage? stage)
     {
         log.LogWarning("Msme/{Action} refused for {ZedId} {Certification}: stage {Stage}", action, zedId, certificationType, stage?.ToString() ?? "unknown");
-        return Fail(InvalidDetails);
+        return Fail(stage?.LateReason ?? InvalidDetails);
     }
 
     // ---------- Uploads ----------

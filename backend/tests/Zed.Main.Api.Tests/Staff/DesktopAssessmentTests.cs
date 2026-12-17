@@ -487,7 +487,8 @@ public sealed class DesktopAssessmentTests : IDisposable
     {
         object Nc5(int status) => new
         {
-            ZedId = Zed, Certification = "Bronze", CertificationStatus = status, NcCount = 5, NcStatus = 2, Nc1Status = 2, Nc2Status = 2, Nc3Status = 2, Nc4Status = 2,
+            // At 7 the procedure writes NcCount 6, the legacy "past the NC rounds" marker (migration 0198).
+            ZedId = Zed, Certification = "Bronze", CertificationStatus = status, NcCount = status == 7 ? 6 : 5, NcStatus = 2, Nc1Status = 2, Nc2Status = 2, Nc3Status = 2, Nc4Status = 2,
             Nc5Status = 2, DesktopAssessorId = "ASSESSOR1", DesktopAccepted = true, DesktopReasonForRejection = (string?)null, CertificationBodyUserId = "AGENCY1",
             SiteAssessorId = (string?)null, CoAssessorId = (string?)null,
         };
