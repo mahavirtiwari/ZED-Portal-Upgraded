@@ -50,6 +50,11 @@ public sealed class SchemeApplicantService(
     public const string SaveAnswersSql =
         "UPDATE dbo.FinancialAssistance SET FormAnswers = @FormAnswers WHERE Id = @Id AND ZedId = @ZedId AND SchemeStatus = @Status;";
 
+    /// <summary>2026-12-18: a draft's bank account and cancelled cheque (kept until the submission sends them again).</summary>
+    public const string SaveBankSql =
+        "UPDATE dbo.FinancialAssistance SET FormAnswers = @FormAnswers, AccountNo = @AccountNo, IfscCode = @IfscCode, " +
+        "BranchAddress = @BranchAddress, BankName = @BankName WHERE Id = @Id AND ZedId = @ZedId AND SchemeStatus = 'Draft';";
+
     /// <summary>The documents of an application as FinancialAssistancePhotos rows (replaced as a whole), from a JSON list.</summary>
     private const string PhotosSql =
         "DELETE FROM dbo.FinancialAssistancePhotos WHERE FinancialAssistanceId = @Id AND CertificationType = @SchemeCode;\n" +
@@ -350,6 +355,38 @@ public sealed class SchemeApplicantService(
 
     /// <summary>The full path of one of the unit's own scheme documents, or null.</summary>
     public string? DocumentPath(string zedId, string name) => SchemeUploads.Find(SchemeUploads.StorageRoot(env, portal.Value), zedId, Folder, name);
+
+    /// <summary>
+    /// 2026-12-18 (FA end-to-end check: the bank block's "Save &amp; next" kept the account only in the page, so it was asked again on
+    /// every visit): the draft's bank account and cancelled cheque, checked as at the submission and kept until then.
+    /// </summary>
+    public async Task<Outcome<PageDto>> SaveBankAsync(string zedId, string code, CorrectionRequest req, CancellationToken ct)
+    {
+        await using (await SchemeLocks.EnterAsync(db, ct))
+        {
+            var (c, error) = await LoadAsync(zedId, code, ct);
+            if (c is null) return error!.Value;
+            if (!c.Def.Form.Blocks.BankAccount) return NotFound;
+            var (app, refusal) = Editable(c);
+            if (app is null) return Fail(refusal!);
+            if (app.Status != SchemeApplications.Draft) return Fail("The account details can be changed here only before submission.");
+            if (MsmeFinancialAssistanceController.AccountProblem(req.Account) is { } bad) return Fail(bad);
+            if (ChequeProblem(req.Cheque, ContextOf(c, app)) is { } cheque) return Fail(cheque);
+            var account = req.Account!;
+            var answers = app.Answers;
+            answers.Sections[BankSection] = [new FormItem { Values = new() { [ChequeField] = ListValue(req.Cheque!) }, Saved = true }];
+            await db.ExecuteSqlAsync(SaveBankSql, new
+            {
+                app.Id, ZedId = SchemeApplications.Ansi(zedId, 50), FormAnswers = answers.Serialize(),
+                AccountNo = SchemeApplications.Ansi(account.AccountNo?.Trim(), 50),
+                IfscCode = SchemeApplications.Ansi(account.IfscCode?.Trim().ToUpperInvariant(), 50),
+                BranchAddress = SchemeApplications.Ansi(SchemeInput.Text(account.BranchAddress, 500), 2000),
+                BankName = SchemeApplications.Ansi(SchemeInput.Text(account.BankName, 200), 200),
+            }, ct);
+            (c, error) = await LoadAsync(zedId, code, ct);
+            return c is null ? error!.Value : await PageOfAsync(c, ct);
+        }
+    }
 
     /// <summary>The whole form checked, the amounts computed, then the staff workflow.</summary>
     public async Task<Outcome<PageDto>> SubmitAsync(string zedId, string code, SubmitRequest req, CancellationToken ct)

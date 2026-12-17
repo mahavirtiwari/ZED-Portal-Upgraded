@@ -22,6 +22,7 @@ public sealed class MsmeIncentiveSchemesController(SchemeApplicantService scheme
     public const string SaveAnswersSql = SchemeApplicantService.SaveAnswersSql;
     public const string SubmitSql = SchemeApplicantService.SubmitSql;
     public const string CorrectionSql = SchemeApplicantService.CorrectionSql;
+    public const string SaveBankSql = SchemeApplicantService.SaveBankSql;
     public const string LegacyInvoiceField = SchemeApplicantService.LegacyInvoiceField;
 
     /// <summary>The 2-digit NIC code at the start of the unit's sector ("24 - Manufacture of basic metals" → "24"), or null.</summary>
@@ -89,6 +90,12 @@ public sealed class MsmeIncentiveSchemesController(SchemeApplicantService scheme
         var full = schemes.DocumentPath(ZedId, name);
         return full is null ? NotFound() : SchemeUploads.Serve(this, full);
     }
+
+    /// <summary>PUT api/msme/incentive-schemes/{code}/bank — 2026-12-18: the draft's bank account and cancelled cheque, kept until the submission.</summary>
+    [HttpPut("{code}/bank")]
+    [MsmeEditAudit("Incentive scheme: bank account saved")]
+    public async Task<ActionResult<PageDto>> SaveBank(string code, CorrectionRequest req, CancellationToken ct) =>
+        Answer(await schemes.SaveBankAsync(ZedId, code, req, ct));
 
     /// <summary>POST api/msme/incentive-schemes/{code}/submit — the whole form checked, the amounts computed, then the staff workflow.</summary>
     [HttpPost("{code}/submit")]

@@ -244,6 +244,11 @@ export class IncentiveSchemesApi {
     return this.http.post<SchemePage>(this.url(code, '/submit'), body);
   }
 
+  /** 2026-12-18 (FA end-to-end check): the draft's bank account and cancelled cheque, kept until the submission. */
+  saveBank(code: string, body: { account: SchemeAccount; cheque: string[] }): Observable<SchemePage> {
+    return this.http.put<SchemePage>(this.url(code, '/bank'), body);
+  }
+
   correction(code: string, body: { account: SchemeAccount | null; cheque: string[] | null }): Observable<SchemePage> {
     return this.http.post<SchemePage>(this.url(code, '/correction'), body);
   }

@@ -37,7 +37,7 @@ import { itemHeading } from './scheme-text';
                   } @else {
                     {{ show(item, f) }}
                   }
-                  @if (r !== null) { <small class="sa-remark">{{ 'Not valid' | t: 'msme.incentiveScheme.field.notValid' }}@if (r) { : {{ r }} }</small> }
+                  @if (r !== null) { <small class="sa-remark">{{ 'Not valid' | t: 'msme.incentiveScheme.field.notValid' }}@if (r) {: {{ r }} }</small> }
                 </dd>
               </div>
             }

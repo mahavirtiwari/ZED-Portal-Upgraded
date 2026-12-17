@@ -25,7 +25,7 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
     </div>
     @if (f.help) { <small class="isf-help">{{ f.help }}</small> }
     @if (remark() !== null) {
-      <p class="isf-remark" role="note"><b>{{ 'Not valid' | t: 'msme.incentiveScheme.field.notValid' }}</b>@if (remark()) { : {{ remark() }} }</p>
+      <p class="isf-remark" role="note"><b>{{ 'Not valid' | t: 'msme.incentiveScheme.field.notValid' }}</b>@if (remark()) {: {{ remark() }} }</p>
     }
     @switch (f.type) {
       @case ('longtext') {

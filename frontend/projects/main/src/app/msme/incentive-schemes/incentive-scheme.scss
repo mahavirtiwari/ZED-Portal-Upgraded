@@ -22,10 +22,13 @@
 .fa-chip { padding: 3px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--zt-dark); background: var(--zt-tint); }
 .fa-chip.is-grey { color: #3d5559; background: #eef2f2; }
 
-// The workspace: side pane | panel, both the height of the screen.
-.isw { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 20px; height: max(480px, calc(100vh - 252px)); }
-.isw > .fa-card { display: flex; flex-direction: column; min-height: 0; margin: 0; }
-.isw-nav { overflow-y: auto; }
+// The workspace: side pane | panel. 2026-12-18 (user: "many section UI is not looking good"): no more boxes the height of the
+// screen scrolling inside the page (two scroll bars on a laptop): the page scrolls, the side pane stays in view, the panel's
+// buttons stay at the foot of the screen.
+.isw { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
+.isw > .fa-card { display: flex; flex-direction: column; margin: 0; }
+.isw-nav { position: sticky; top: 12px; }
+.isw-main { min-height: 420px; }
 .isw-nav-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px 16px;
   border: 0; border-bottom: 1px solid #dde7e8; background: none; text-align: left; font-size: 15px; color: var(--zt-ink); cursor: default; }
 .isw-list { list-style: none; margin: 0; padding: 10px; }
@@ -55,8 +58,10 @@
 .isw-claim .fa-card-body { padding: 0; }
 
 .isw-sub { font-weight: 600; color: #5f6f70; }
-.isw-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px; }
-.isw-foot { flex: none; padding: 14px 24px; border-top: 1px solid #dde7e8; }
+.isw-nav-head .fa-chip { flex: none; white-space: nowrap; }
+.isw-body { flex: 1 1 auto; padding: 20px 24px; }
+.isw-foot { position: sticky; bottom: 0; z-index: 2; padding: 14px 24px; border-top: 1px solid #dde7e8; border-radius: 0 0 14px 14px;
+  background: #fff; box-shadow: 0 -4px 10px rgba(23, 55, 59, .06); }
 .isw-foot .fa-check { margin-bottom: 10px; }
 
 // Ticks and buttons: the tick in a tinted box, the way back on the left, the way on at the right.
@@ -76,13 +81,13 @@
 
 @media (max-width: 991.98px) {
   .fa-grid, .isw { grid-template-columns: minmax(0, 1fr); }
-  .isw { height: auto; gap: 14px; }
+  .isw { gap: 14px; }
+  .isw-nav { position: static; max-height: none; }
   .fa-rail { position: static; }
   .isw-nav-head { cursor: pointer; border-bottom: 0; }
   .isw-nav-head::after { content: '\25BE'; color: var(--zt-dark); }
   .isw-nav.is-open .isw-nav-head { border-bottom: 1px solid #dde7e8; }
   .isw-nav:not(.is-open) :is(.isw-list, .isw-claim) { display: none; }
-  .isw-body { overflow: visible; }
 }
 @media (max-width: 575.98px) {
   .fa-card-head, .fa-card-body, .isw-body, .isw-foot { padding-left: 16px; padding-right: 16px; }

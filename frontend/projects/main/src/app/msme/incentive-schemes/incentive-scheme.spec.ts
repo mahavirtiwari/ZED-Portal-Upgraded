@@ -174,6 +174,15 @@ describe('IncentiveSchemePage', () => {
     p().setCheque('["20261105101010000abcdef02.pdf"]');
     button('isNext').click();
     await settle();
+    // 2026-12-18: the account is kept with the draft (asked again on every visit before).
+    const bank = http.expectOne({ method: 'PUT', url: `${URL}/bank` });
+    expect(bank.request.body).toEqual({
+      account: { accountNo: '123456789012', confirmAccountNo: '123456789012', ifscCode: 'SBIN0001234', branchAddress: 'MG Road', bankName: 'SBI' },
+      cheque: ['20261105101010000abcdef02.pdf'],
+    });
+    bank.flush(page({ answers: { sections: { technologies: [item('T1', '240000')], _bank: [{ saved: true, values: { cheque: '["20261105101010000abcdef02.pdf"]' } }] } },
+      account: { accountNo: '123456789012', ifscCode: 'SBIN0001234', branchAddress: 'MG Road', bankName: 'SBI' } }));
+    await settle();
 
     // The review: the tables, both ticks, Submit only when both are ticked.
     expect(el.querySelector('#isMissing')).toBeNull();
@@ -286,7 +295,7 @@ describe('IncentiveSchemePage', () => {
 
   // 2026-11-20: each scheme shows its own disclaimer, instructions and declaration (the global Texts when it has none).
   it("shows the scheme's own texts with their line breaks", async () => {
-    const base = page({});
+    const base = page();
     await open({ ...base, scheme: { ...base.scheme, disclaimer: 'TU clause 1\nTU clause 2', instructions: 'Keep the invoice ready.', declaration: 'We declare.' } });
     const disclaimer = el.querySelector('#isDisclaimerText') as HTMLElement;
     expect(disclaimer.textContent).toBe('TU clause 1\nTU clause 2');
@@ -300,7 +309,7 @@ describe('IncentiveSchemePage', () => {
 
   // 2026-12-16 (FA flow review): a numbered disclaimer reads as a list; the claim card says what can be claimed before an amount.
   it('shows a numbered disclaimer as a list and the claim card before any amount', async () => {
-    const base = page({});
+    const base = page();
     await open({ ...base, scheme: { ...base.scheme, disclaimer: 'Read this.\n1. First clause.\n2. Second clause:\n   a. sub one\n   b. sub two' } });
     const d = el.querySelector('#isDisclaimerText') as HTMLElement;
     expect(d.classList).not.toContain('is-scheme-text');
@@ -315,6 +324,23 @@ describe('IncentiveSchemePage', () => {
 
   // 2026-12-16 (one screen with a side pane): opening another section saves the open item's changes first; the review lists
   // the sections still to complete and keeps Submit off.
+  // 2026-12-18 (user: "it is still showing disclaimer instruction every time"): a draft opens on its first section to fill.
+  it('opens a draft on its first section still to fill, the disclaimer, instructions and unit counted as read', async () => {
+    await open(page({ answers: { sections: { technologies: [item('T1', '1000')] } } }));
+    expect(el.querySelector('#isPanelTitle')!.textContent).toContain('Account details of reimbursement');
+    expect(el.querySelector('.isw-nav-head .fa-chip')!.textContent).toContain('4 of 5 done');
+    await p().go(0);
+    await settle();
+    expect((el.querySelector('#isConsent') as HTMLInputElement).disabled).toBe(true);
+
+    // The account saved with the draft counts as filled: the review, nothing missing.
+    await open(page({ answers: { sections: { technologies: [item('T1', '1000')], _bank: [{ saved: true, values: { cheque: '["20261105101010000abcdef02.pdf"]' } }] } },
+      account: { accountNo: '123456789012', ifscCode: 'SBIN0001234', branchAddress: 'MG Road', bankName: 'SBI' } }));
+    expect(el.querySelector('#isPanelTitle')!.textContent).toContain('Review & submit');
+    expect(el.querySelector('#isMissing')).toBeNull();
+    expect(el.querySelector('.isw-body')!.textContent).toContain('SBIN0001234');
+  });
+
   it('saves the open item when another section opens and lists what is missing on the review', async () => {
     await open(page({}));
     await p().go(3);

@@ -57,3 +57,7 @@
   .isr-long td::before { content: none; }
   .isr-table td.isr-act::before { content: none; }
 }
+// 2026-12-18: the submitted answers' headings spaced like the review's; cells at the table's own size (a legacy rule set 16px).
+.is-answers > .sa-head { margin: 22px 0 8px; }
+.is-answers > .sa-head:first-child { margin-top: 0; }
+.isr-table > tbody > tr > td { font-size: 13.5px; line-height: 19px; }

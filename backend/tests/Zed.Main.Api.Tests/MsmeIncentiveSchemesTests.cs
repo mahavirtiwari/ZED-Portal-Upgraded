@@ -99,6 +99,19 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
             lock (_apps) Find(int.Parse(FakeSql.Arg(args, "Id")!))["FormAnswers"] = FakeSql.Arg(args, "FormAnswers");
             return FakeSql.Sets();
         };
+        sql.Procs[MsmeIncentiveSchemesController.SaveBankSql] = args =>
+        {
+            lock (_apps)
+            {
+                var a = Find(int.Parse(FakeSql.Arg(args, "Id")!));
+                if ((string?)a["SchemeStatus"] == "Draft")
+                {
+                    a["FormAnswers"] = FakeSql.Arg(args, "FormAnswers");
+                    foreach (var k in new[] { "AccountNo", "IfscCode", "BranchAddress", "BankName" }) a[k] = FakeSql.Arg(args, k);
+                }
+            }
+            return FakeSql.Sets();
+        };
         sql.Queries[MsmeIncentiveSchemesController.SubmitSql] = args =>
         {
             _submits.Enqueue(args);
@@ -692,6 +705,33 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         r = await client.PutAsJsonAsync(url + 0, new ItemBody("T1", new()));
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_drafts_bank_account_is_kept_between_visits_and_checked_as_at_the_submission()
+    {
+        // 2026-12-18 (FA end-to-end check): "Save & next" of the bank block kept the account only in the page.
+        DirectTu();
+        var client = await SignInAsync();
+        var url = $"/api/msme/incentive-schemes/{Code}/bank";
+
+        // No draft yet; a wrong account or no cheque is refused.
+        var r = await client.PutAsJsonAsync(url, new { account = new { accountNo = "123456789012" }, cheque = new[] { "x.pdf" } });
+        Assert.Equal("Please start the application first.", await r.ProblemTitle());
+        await Json(await client.PostAsync($"/api/msme/incentive-schemes/{Code}/draft", null));
+        var body = await SubmitBodyAsync(client);
+        r = await client.PutAsJsonAsync(url, new { account = new { accountNo = "12" }, cheque = body.Cheque });
+        Assert.Contains("account number", await r.ProblemTitle());
+        r = await client.PutAsJsonAsync(url, new { account = body.Account, cheque = Array.Empty<string>() });
+        Assert.Equal("Please upload the cancelled cheque.", await r.ProblemTitle());
+
+        await Json(await client.PutAsJsonAsync(url, new { account = body.Account, cheque = body.Cheque }));
+        var page = await Json(await client.GetAsync($"/api/msme/incentive-schemes/{Code}"));
+        var app = page.GetProperty("application");
+        Assert.Equal("Draft", app.GetProperty("status").GetString());
+        Assert.Equal("123456789012", app.GetProperty("account").GetProperty("accountNo").GetString());
+        Assert.Equal("SBIN0001234", app.GetProperty("account").GetProperty("ifscCode").GetString());
+        Assert.Equal(body.Cheque[0], app.GetProperty("answers").GetProperty("sections").GetProperty("_bank")[0].GetProperty("values").GetProperty("cheque").GetString()!.Trim('[', ']', '"'));
     }
 
     [Fact]

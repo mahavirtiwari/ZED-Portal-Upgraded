@@ -87,6 +87,8 @@ export class IncentiveSchemePage {
   protected readonly seen = signal<ReadonlySet<number>>(new Set([0]));
   /** The bank block passed its checks (it is sent with the submission). */
   protected readonly bankDone = signal(false);
+  /** 2026-12-18 (FA end-to-end check): the page was placed on the draft's first open section once (a Refresh keeps the step). */
+  private placed = false;
   /** Phones: the side pane's list shown. */
   protected readonly navOpen = signal(false);
   /** The editor's values when opened (unsaved changes are saved before another section opens). */
@@ -213,11 +215,28 @@ export class IncentiveSchemePage {
     this.loading.set(true);
     try {
       this.apply(await firstValueFrom(this.api.page(this.code)));
+      if (!this.placed) {
+        this.placed = true;
+        await this.resume();
+      }
     } catch (err) {
       this.alert.set(errorAlert(apiErrorMessage(err)));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /**
+   * 2026-12-18 (user: "it is still showing disclaimer instruction every time"): a draft was started after the disclaimer was
+   * accepted, so a later visit opens on its first section still to fill (the review when all are filled), with the disclaimer,
+   * the instructions and the unit counted as read.
+   */
+  private async resume(): Promise<void> {
+    if (this.app()?.status !== 'Draft') return;
+    const intro = this.steps().map((st, i) => ({ st, i })).filter((x) => ['disclaimer', 'instructions', 'unit'].includes(x.st.kind)).map((x) => x.i);
+    this.seen.update((x) => new Set([...x, ...intro]));
+    const open = this.missing()[0]?.i ?? this.steps().length - 1;
+    await this.go(open);
   }
 
   /** A new answer of the API: the page, and the local copies of the bank block and the correction items. */
@@ -228,6 +247,8 @@ export class IncentiveSchemePage {
     if (a?.status === 'Draft') this.consent.set(true);
     const bank = a?.answers.sections[BANK_SECTION]?.[0];
     if (bank) this.cheque.set(filesOf(bank.values[CHEQUE_FIELD]));
+    // 2026-12-18: the draft's saved account (PUT …/bank) counts as filled.
+    if (a?.status === 'Draft' && a.account?.accountNo && this.cheque().length) this.bankDone.set(true);
     if (a?.account && !this.account.accountNo) {
       this.account = { accountNo: a.account.accountNo ?? '', confirmAccountNo: a.account.accountNo ?? '', ifscCode: a.account.ifscCode ?? '',
         branchAddress: a.account.branchAddress ?? '', bankName: a.account.bankName ?? '' };
@@ -336,6 +357,11 @@ export class IncentiveSchemePage {
     }
     if (s.kind === 'bank') {
       if (!this.bankValid()) return;
+      // 2026-12-18 (FA end-to-end check): kept with the draft, not only on the page until the submission.
+      const p = await this.run(() => firstValueFrom(this.api.saveBank(this.code, {
+        account: { ...this.account, ifscCode: this.account.ifscCode.trim().toUpperCase() }, cheque: this.cheque() })));
+      if (!p) return;
+      this.apply(p);
       this.bankDone.set(true);
     }
     await this.go(this.stepIndex() + 1);

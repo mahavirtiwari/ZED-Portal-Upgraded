@@ -14,7 +14,7 @@
         @if (app(); as a) {
           <section class="fa-card">
             <header class="fa-card-head"><h3>{{ 'Your application' | t: 'msme.incentiveScheme.application.title' }}</h3><span class="fa-chip">{{ statusLabel(a.status) }}</span></header>
-            <div class="fa-card-body"><zed-scheme-answers [code]="code" [sections]="s.sections" [answers]="a.answers" /></div>
+            <div class="fa-card-body is-answers"><ng-container [ngTemplateOutlet]="answersTpl" /></div>
           </section>
         }
         <ng-container [ngTemplateOutlet]="historyTpl" />
@@ -175,7 +175,7 @@
                 @switch (st.kind) {
                   @case ('disclaimer') {
                     <label class="fa-check">
-                      <input type="checkbox" id="isConsent" [checked]="consent()" (change)="consent.set(!consent())" />
+                      <input type="checkbox" id="isConsent" [checked]="consent()" [disabled]="!!app()" (change)="consent.set(!consent())" />
                       <span>{{ 'I have read and understood the disclaimer and accept it.' | t: 'msme.incentiveScheme.disclaimer.consent' }}</span>
                     </label>
                     <div class="fa-actions">
@@ -194,7 +194,8 @@
                   @default {
                     <div class="fa-actions">
                       @if (editor() && st.section?.repeating) {
-                        @if (items(st.section!).length) { <button type="button" class="fa-btn fa-btn-soft" (click)="cancelItem()">{{ 'Cancel' | t: 'msme.incentiveScheme.items.cancelButton' }}</button> } @else { <span></span> }
+                        @if (items(st.section!).length) { <button type="button" class="fa-btn fa-btn-soft" (click)="cancelItem()">{{ 'Cancel' | t: 'msme.incentiveScheme.items.cancelButton' }}</button> }
+                        @else { <button type="button" class="fa-btn fa-btn-soft" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Previous' | t: 'msme.incentiveScheme.previousButton' }}</button> }
                         <button type="button" class="fa-btn fa-btn-main" id="isSaveItem" [disabled]="busy()" (click)="saveEditor()">{{ 'Save entry' | t: 'msme.incentiveScheme.items.saveButton' }}</button>
                       } @else {
                         <button type="button" class="fa-btn fa-btn-soft" (click)="back()"><span aria-hidden="true">&larr;</span> {{ 'Previous' | t: 'msme.incentiveScheme.previousButton' }}</button>
@@ -223,7 +224,7 @@
             <div class="fa-main">
               <section class="fa-card" id="isStatus">
                 <header class="fa-card-head"><h3>{{ 'Application no. {id}' | t: 'msme.incentiveScheme.application.number' : { id: a.id } }}</h3><span class="fa-chip">{{ statusLabel(a.status) }}</span></header>
-                <div class="fa-card-body"><zed-scheme-answers [code]="code" [sections]="s.sections" [answers]="a.answers" /></div>
+                <div class="fa-card-body is-answers"><ng-container [ngTemplateOutlet]="answersTpl" /></div>
               </section>
               <ng-container [ngTemplateOutlet]="historyTpl" />
             </div>
@@ -245,7 +246,7 @@
           }
           <section class="fa-card">
             <header class="fa-card-head"><h3>{{ 'Application no. {id}' | t: 'msme.incentiveScheme.application.number' : { id: a.id } }}</h3><span class="fa-chip">{{ statusLabel(a.status) }}</span></header>
-            <div class="fa-card-body"><zed-scheme-answers [code]="code" [sections]="s.sections" [answers]="a.answers" /></div>
+            <div class="fa-card-body is-answers"><ng-container [ngTemplateOutlet]="answersTpl" /></div>
           </section>
           <ng-container [ngTemplateOutlet]="historyTpl" />
         }
@@ -263,7 +264,7 @@
             @let e = fixes()[key];
             @if (sec && e) {
               <section class="fa-card is-fix">
-                <header class="fa-card-head"><h3>{{ sec.title }}@if (sec.repeating) { {{ e.index + 1 }}. {{ a.answers.sections[sec.key][e.index].pickName }} }</h3></header>
+                <header class="fa-card-head"><h3>{{ sec.title }}@if (sec.repeating) {<span class="isw-sub"> · {{ 'Entry {n}' | t: 'msme.incentiveScheme.items.entry' : { n: e.index + 1 } }}@if (heading(sec, a.answers.sections[sec.key][e.index]).title; as h) { · {{ h }} }</span> }</h3></header>
                 <div class="fa-card-body">
                   <div class="fa-fields">
                     @for (f of sec.fields; track f.key) {
@@ -372,6 +373,12 @@
           <h4 class="fa-sec">{{ 'Account details of reimbursement' | t: 'msme.incentiveScheme.bank.title' }}</h4>
           <button type="button" class="is-link" (click)="editSection(bankSection)">{{ 'Edit' | t: 'msme.incentiveScheme.answers.editButton' }}</button>
         </div>
+        <ng-container [ngTemplateOutlet]="bankTable" />
+      }
+    </ng-template>
+
+    <!-- 2026-12-18 (user: "many section UI is not looking good"): the bank account as one table row (review and after submission). -->
+    <ng-template #bankTable>
         <table class="isr-table">
           <thead><tr>
             <th>{{ 'Account No.' | t: 'msme.incentiveScheme.bank.accountNo' }}</th><th>{{ 'IFSC Code' | t: 'msme.incentiveScheme.bank.ifsc' }}</th>
@@ -380,12 +387,23 @@
           <tbody><tr>
             <td [attr.data-label]="'Account No.' | t: 'msme.incentiveScheme.bank.accountNo'">{{ account.accountNo || '—' }}</td>
             <td [attr.data-label]="'IFSC Code' | t: 'msme.incentiveScheme.bank.ifsc'">{{ account.ifscCode.toUpperCase() || '—' }}</td>
-            <td [attr.data-label]="'Bank / branch' | t: 'msme.incentiveScheme.bank.bankBranch'">{{ account.bankName }}@if (account.branchAddress) {, {{ account.branchAddress }} }</td>
+            <td [attr.data-label]="'Bank / branch' | t: 'msme.incentiveScheme.bank.bankBranch'">@if (account.bankName || account.branchAddress) { {{ account.bankName }}@if (account.branchAddress) {, {{ account.branchAddress }} } } @else { — }</td>
             <td [attr.data-label]="'Cancelled cheque copy' | t: 'msme.incentiveScheme.bank.chequeLabel'">
               <span class="isr-files">@for (n of cheque(); track n) { <a [href]="fileUrl(n)" target="_blank" rel="noopener">{{ 'View' | t: 'msme.incentiveScheme.answers.view' }} {{ $index + 1 }}</a> } @empty { — }</span>
             </td>
           </tr></tbody>
         </table>
+    </ng-template>
+
+    <!-- 2026-12-18: the submitted answers in the review's tables (one per section) and the account, instead of one long list per entry. -->
+    <ng-template #answersTpl>
+      @for (sec of s.sections; track sec.key) {
+        <h4 class="fa-sec sa-head">{{ sec.title }}</h4>
+        <ng-container [ngTemplateOutlet]="reviewTable" [ngTemplateOutletContext]="{ $implicit: sec, edit: false }" />
+      }
+      @if (s.blocks.bankAccount && account.accountNo) {
+        <h4 class="fa-sec sa-head">{{ 'Account details of reimbursement' | t: 'msme.incentiveScheme.bank.title' }}</h4>
+        <ng-container [ngTemplateOutlet]="bankTable" />
       }
     </ng-template>
 
