@@ -172,10 +172,14 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
             n.Products.Select(p => Product(p, Photo)).ToList(),
             n.Sections.SelectMany(s => s.Requirements.Select(r =>
             {
-                var (status, tone) = Is(r.Conformance, "Yes") ? ("Closed", "y") : Is(r.Conformance, "No") ? ("Not closed", "n")
-                    : r.Conformance.Length > 0 ? (r.Conformance, "x") : ("Pending", "x");
+                // 2026-12-17 (e2e, rejected Bronze Desktop + Onsite): a case with a remote / onsite step reviews its NCs there
+                // (SaConformance, SaAssessorRemarks: "Still open"); Conformance / AssessorRemarks stay empty, so every round read
+                // "Pending" with no review. The case's own step first, then the other.
+                var (conformance, review) = NcReview(r, visit is not null);
+                var (status, tone) = Is(conformance, "Yes") ? ("Closed", "y") : Is(conformance, "No") ? ("Not closed", "n")
+                    : conformance.Length > 0 ? (conformance, "x") : ("Pending", "x");
                 var response = caseRows.Requirement(s.Code, r.RequirementCode, n.Round)?.Text("MsmeRemarks").Trim() is { Length: > 0 } m ? m : r.Row.Text("MsmeRemarks").Trim();
-                return new ReportPageNcItem(r.Number, RequirementText(r), r.Remarks, status, tone, response.Length > 0 ? response : null);
+                return new ReportPageNcItem(r.Number, RequirementText(r), review, status, tone, response.Length > 0 ? response : null);
             })).ToList())).ToList();
         // NCs raised on App Forms answers ("Validation required" fields, migration 0080), in their rounds: a round raised only by
         // them has no requirement and was left out (2026-11-15). Main only (the surveillance portal has no App Forms checks).
@@ -438,6 +442,18 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
     /// <summary>The requirement's own text, else its first checkpoint (old rows without a name).</summary>
     private static string RequirementText(ReportRequirement r) =>
         r.Name.Length > 0 ? r.Name : r.Options.FirstOrDefault()?.Name ?? "";
+
+    /// <summary>
+    /// An NC round's review of a requirement: the remote / onsite step's (SaConformance, SaAssessorRemarks) when the case has
+    /// one, else the desktop's (Conformance, AssessorRemarks); a round the case's step left empty falls back to the other.
+    /// </summary>
+    internal static (string Conformance, string Remarks) NcReview(ReportRequirement r, bool atVisit)
+    {
+        var desk = (Conformance: r.Conformance.Trim(), Remarks: r.Remarks.Trim());
+        var site = (Conformance: r.Row.Text("SaConformance").Trim(), Remarks: r.Row.Text("SaAssessorRemarks").Trim());
+        var (first, second) = atVisit ? (site, desk) : (desk, site);
+        return first.Conformance.Length > 0 || first.Remarks.Length > 0 ? first : second;
+    }
 
     /// <summary>
     /// 2026-12-17 (handholding test: "17-12-2026 07:12:21"): a progress review's date as the report's other dates, with the time

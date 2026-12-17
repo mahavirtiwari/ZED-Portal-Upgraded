@@ -433,4 +433,22 @@ public sealed class ReportPagesTests : IDisposable
         Assert.EndsWith("ORDER BY CASE WHEN IdDisabled IS NULL THEN 0 ELSE 1 END, Id DESC", Zed.Portal.Features.Staff.Assessment.AssessmentRecords.CertificationSqlWithoutPhase);
         Assert.DoesNotContain("ORDER BY", Zed.Portal.Features.Staff.Assessment.AssessmentRecords.CertificationSql);   // main: one row per level
     }
+
+    [Theory]
+    [InlineData(true, "No", "Still open")]       // Desktop + Onsite: the onsite lead's review of the round (rejected Bronze, 2026-12-17)
+    [InlineData(false, "Yes", "Calibrated.")]    // desktop only: the desktop assessor's
+    public void An_nc_round_shows_the_review_of_the_case_s_own_step(bool atVisit, string conformance, string remarks)
+    {
+        var row = new Dictionary<string, object?>
+        {
+            ["RequirementCode"] = "2", ["RequirementName"] = "Inspection register", ["Conformance"] = "Yes", ["AssessorRemarks"] = "Calibrated.",
+            ["SaConformance"] = "No", ["SaAssessorRemarks"] = "Still open",
+        };
+        var r = AssessmentReportData.Requirement("1", row, [], []);
+        Assert.Equal((conformance, remarks), ReportPages.NcReview(r, atVisit));
+
+        // A round its own step left empty shows the other step's review (old rows), never nothing.
+        row["SaConformance"] = null; row["SaAssessorRemarks"] = null;
+        Assert.Equal(("Yes", "Calibrated."), ReportPages.NcReview(AssessmentReportData.Requirement("1", row, [], []), atVisit: true));
+    }
 }
