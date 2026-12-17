@@ -43,6 +43,32 @@ public sealed class RowMappingDbTests
         }
     }
 
+    private sealed record FullFeeRow(int Id, decimal? AssessmentFee, decimal? Gst, decimal? Total, decimal? Coupon, decimal? SubsidyPer,
+        decimal? GstAfterSubsidy, decimal? ApplicantContributionAfterSubsidy, decimal? Tds15, decimal? NetPaybleTds15, decimal? SubsidyPercentage);
+
+    /// <summary>
+    /// 2026-12-17 (migration 0195): a rejected unit without a Rejected fee in force is charged the full-fee twin of its own fee row
+    /// (dbo.V4_FEE_ROWS, Id = -Id): 0% subsidy, no joining reward, the fee + GST, 2% TDS of the fee; the Admin's rows are unchanged.
+    /// </summary>
+    [Fact]
+    public async Task The_full_fee_twins_charge_the_fee_with_gst()
+    {
+        if (Db() is not { } db) return;
+        var rows = await db.QuerySqlAsync<FullFeeRow>(
+            "SELECT Id, AssessmentFee, Gst, Total, Coupon, SubsidyPer, GstAfterSubsidy, ApplicantContributionAfterSubsidy, Tds15, NetPaybleTds15, SubsidyPercentage FROM dbo.V4_FEE_ROWS;");
+        var admin = await db.QuerySqlAsync<int>("SELECT COUNT(*) FROM dbo.AssessmentFee;");
+        Assert.Equal(admin.Single(), rows.Count(r => r.Id > 0));
+        Assert.All(rows.Where(r => r.Id < 0), r =>
+        {
+            Assert.Null(r.Coupon);
+            Assert.Equal(0m, r.SubsidyPercentage);
+            Assert.Equal(r.AssessmentFee, r.SubsidyPer);
+            Assert.Equal(r.Total, r.ApplicantContributionAfterSubsidy);
+            Assert.Equal(r.Gst, r.GstAfterSubsidy);
+            Assert.Equal(r.Total - Math.Round(r.AssessmentFee!.Value * 0.02m, 2), r.NetPaybleTds15);
+        });
+    }
+
     /// <summary>2026-12-15 (the user): the partial rejections due for the system's rejection, and a case's partial rejection date.</summary>
     [Fact]
     public async Task The_partial_rejection_rows_read_on_main()
