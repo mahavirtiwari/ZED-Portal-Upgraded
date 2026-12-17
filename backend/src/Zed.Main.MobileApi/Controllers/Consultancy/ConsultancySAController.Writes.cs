@@ -642,6 +642,7 @@ public sealed partial class ConsultancySAController
         if (await RefuseTeamWriteAsync(action, request.saId, request.zedId, request.certificationType, role, ct) is { } refused) return refused;
         if (request.trainingInfo is not { } info) return Fail("No data found.");
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
+        if (await MissingTrainingUploadsAsync(action, request, info, trainingType, ct) is { } missing) return Fail(missing);
 
         // Only the details are recorded; the files come through SubmitPhotos.
         var photos = PhotoTable();
@@ -662,6 +663,43 @@ public sealed partial class ConsultancySAController
         args.Add("TrainingType", trainingType);
         if (photos.Rows.Count > 0) args.Add("TrainingPhotos", photos.AsTableValuedParameter("DynamicPhotoList2"));
         return LegacyJson(await ExecAsync("SP_APP_SA_CONSULTANCY_TRAINING_INFO", args, ct));
+    }
+
+    public const string TrainingPhotosMissing = "Please add the training photos and the attendance sheets.";
+    public const string TrainingUploadsMissing = "Some training photos or attendance sheets have not reached the server. Please sync again.";
+
+    /// <summary>
+    /// The uploads of a training (SubmitPhotos, section = the screen's title), recorded in dbo.SaPhotos for this consultant.
+    /// </summary>
+    public const string TrainingUploadsSql =
+        "SELECT DISTINCT LTRIM(RTRIM(PhotoId)) FROM dbo.SaPhotos WHERE ZedId = @ZedId AND Certification = @Certification AND AssessorId = @AssessorId " +
+        "AND PhotoType = @Section AND LTRIM(RTRIM(PhotoId)) IN (SELECT LTRIM(RTRIM(value)) FROM STRING_SPLIT(@Ids, ','));";
+
+    /// <summary>
+    /// 2026-12-17 (handholding test): a training was saved with an attendance sheet whose upload had been refused, so the record named
+    /// a file the server never had. The app asks for a photo and an attendance sheet (isTrainingValid) and uploads them first; each
+    /// must now be recorded for this consultant in the training's section. Null when all are there.
+    /// </summary>
+    private async Task<string?> MissingTrainingUploadsAsync(string action, ZedTrainingInfoSubmissionRequest request, ZedTrainingInfo info,
+        string trainingType, CancellationToken ct)
+    {
+        static List<string> Ids(IEnumerable<PhotoInformation>? photos) =>
+            (photos ?? []).Select(p => p.photoId?.Trim()).Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).ToList();
+        var taken = Ids(info.trainingPhoto);
+        var sheets = Ids(info.attendanceSheet);
+        if (taken.Count == 0 || sheets.Count == 0) return TrainingPhotosMissing;
+        var ids = taken.Concat(sheets).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var section = trainingType == "HouseholdingTraining" ? "Training on Handholding Implementation Plan" : "Training on ZED";
+        var found = (await db.QuerySqlAsync<string>(TrainingUploadsSql, new
+        {
+            ZedId = Ansi(request.zedId!.Trim()), Certification = Ansi(request.certificationType!.Trim()), AssessorId = Ansi(request.saId!.Trim()),
+            Section = Ansi(section), Ids = Ansi(string.Join(',', ids)),
+        }, ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var absent = ids.Where(id => !found.Contains(id)).ToList();
+        if (absent.Count == 0) return null;
+        log.LogInformation("Consultancy SA/{Action}: {ZedId} {User} sent a training naming {Count} upload(s) not received ({Ids}); refused",
+            action, request.zedId, request.saId, absent.Count, string.Join(',', absent));
+        return TrainingUploadsMissing;
     }
 
     /// <summary>Gaps identified: conformance and remarks, bullets per requirement, photos from capturedEvidences.</summary>

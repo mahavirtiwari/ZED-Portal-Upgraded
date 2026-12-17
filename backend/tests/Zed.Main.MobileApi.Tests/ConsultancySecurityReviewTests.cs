@@ -32,6 +32,8 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
         _t.Fake.Procs["SP_APP_SA_INSERT_DAILY_ATTENDANCE"] = _ => FakeSql.Sets([new { Status = 1, Message = "ATTENDANCE SUBMITTED SUCCESSFULLY" }]);
         _t.Fake.Queries[ConsultancySAController.AllocationStatusSql] = _ => [8];
         _t.Fake.Queries[ConsultancySAController.ParameterOwnerSql] = _ => [Co];
+        // 2026-12-17: a training's uploads are on the server (each id sent is answered).
+        _t.Fake.Queries[ConsultancySAController.TrainingUploadsSql] = args => FakeSql.Arg(args, "Ids")!.Split(',');
         _t.Fake.Queries[ConsultancySAController.ParameterRequirementsSql] = _ => [210L, 11L];
         _t.Fake.Queries[ConsultancySAController.MeetingRecordedSql] = args =>
             [_coFinalSubmitted && FakeSql.Arg(args, "AssessorId") == Co && FakeSql.Arg(args, "MeetingType") == "Final Submit" ? 1 : 0];
@@ -66,7 +68,7 @@ public sealed class ConsultancySecurityReviewTests : IDisposable
     private static object Training(string saId) => new
     {
         saId, zedId = Zed, certificationType = "Silver",
-        trainingInfo = new { trainingTopic = "t", trainingPhoto = new[] { new { photoId = "tp1", isPdf = false } } },
+        trainingInfo = new { trainingTopic = "t", trainingPhoto = new[] { new { photoId = "tp1", isPdf = false } }, attendanceSheet = new[] { new { photoId = "as1", isPdf = true } } },
     };
 
     private static MultipartFormDataContent PhotoForm(string userName, string section, string photoId = "ph1")

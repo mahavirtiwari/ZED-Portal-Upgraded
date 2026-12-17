@@ -13,6 +13,11 @@ namespace Zed.Main.MobileApi.Controllers.Consultancy;
 public sealed partial class ConsultancySAController
 {
     public const string OpenMeetingNoPhoto = "Please capture the opening meeting photo.";
+    /// <summary>2026-12-17 (handholding test): the app asks for both site photos before the opening meeting; the server did not.</summary>
+    public const string OpenMeetingNoSitePhotos = "Please capture the site exterior and site interior photos before the opening meeting.";
+    /// <summary>The names the app gives the two site photos sent with the opening meeting (models.ts SITE_EXTERIOR_PHOTO / SITE_INTERIOR_PHOTO).</summary>
+    public const string SiteExteriorPhoto = "Site Exterior Photo";
+    public const string SiteInteriorPhoto = "Site Interior Photo";
     public const string OpenMeetingNoRemarks = "Please enter the opening meeting remarks.";
     public const string OpenMeetingNoUnitParticipant = "Please add at least one participant from the unit (besides the consultants).";
 
@@ -62,7 +67,10 @@ public sealed partial class ConsultancySAController
         var sent = (request.startParticipants ?? []).Where(p => !string.IsNullOrWhiteSpace(p.name)).ToList();
         var teamKeys = team.Select(a => NameKey(a.name)).ToHashSet();
         participants = [.. team.Where(a => !sent.Any(p => NameKey(p.name) == NameKey(a.name))), .. sent];
-        if (!(request.assessmentPhotos ?? []).Any(p => !string.IsNullOrEmpty(p.photo))) return OpenMeetingNoPhoto;
+        var photos = (request.assessmentPhotos ?? []).Where(p => !string.IsNullOrEmpty(p.photo)).ToList();
+        bool Named(PhotoInformation p, string name) => string.Equals(p.name?.Trim(), name, StringComparison.OrdinalIgnoreCase);
+        if (!photos.Any(p => !Named(p, SiteExteriorPhoto) && !Named(p, SiteInteriorPhoto))) return OpenMeetingNoPhoto;
+        if (!photos.Any(p => Named(p, SiteExteriorPhoto)) || !photos.Any(p => Named(p, SiteInteriorPhoto))) return OpenMeetingNoSitePhotos;
         if (string.IsNullOrWhiteSpace(request.inputComment)) return OpenMeetingNoRemarks;
         if (!sent.Any(p => !teamKeys.Contains(NameKey(p.name)))) return OpenMeetingNoUnitParticipant;
         return null;

@@ -34,6 +34,8 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         // with requirements 210 and 11.
         _t.Fake.Queries[ConsultancySAController.AllocationStatusSql] = _ => [8];
         _t.Fake.Queries[ConsultancySAController.ParameterOwnerSql] = _ => [Co];
+        // 2026-12-17: a training's uploads are on the server (each id sent is answered).
+        _t.Fake.Queries[ConsultancySAController.TrainingUploadsSql] = args => FakeSql.Arg(args, "Ids")!.Split(',');
         _t.Fake.Queries[ConsultancySAController.ParameterRequirementsSql] = _ => [210L, 11L];
     }
 
@@ -545,6 +547,31 @@ public sealed class ConsultancyAppWriteTests : IDisposable
 
     // ---------------------------------------------------------------- Training, sync status, meetings
 
+    [Fact]
+    public async Task A_training_whose_photos_or_attendance_sheets_did_not_reach_the_server_is_refused()
+    {
+        object Training(object? photos, object? sheets) => new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver",
+            trainingInfo = new { trainingTopic = "t", trainingDate = "01/02/2024", trainingTime = "10:00", remarks = "r", trainingPhoto = photos, attendanceSheet = sheets },
+        };
+        var one = new[] { new { photoId = "tp1", isPdf = false } };
+        var sheet = new[] { new { photoId = "as1", isPdf = true } };
+        AssertFail(await _t.Json("/SA/SubmitZedTrainingInfo", Training(one, null)), ConsultancySAController.TrainingPhotosMissing);
+        AssertFail(await _t.Json("/SA/SubmitZedTrainingInfo", Training(null, sheet)), ConsultancySAController.TrainingPhotosMissing);
+        // The attendance sheet's upload was refused (2026-12-17 test): only the photo is recorded.
+        _t.Fake.Queries[ConsultancySAController.TrainingUploadsSql] = _ => ["tp1"];
+        AssertFail(await _t.Json("/SA/SubmitHouseholdingTrainingInfo", Training(one, sheet)), ConsultancySAController.TrainingUploadsMissing);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_CONSULTANCY_TRAINING_INFO"));
+        var args = _t.LastArgs(ConsultancySAController.TrainingUploadsSql);
+        Assert.Equal([Zed, "Silver", Lead, "Training on Handholding Implementation Plan", "tp1,as1"],
+            new[] { "ZedId", "Certification", "AssessorId", "Section", "Ids" }.Select(n => FakeSql.Arg(args, n)));
+
+        _t.Fake.Queries[ConsultancySAController.TrainingUploadsSql] = _ => ["tp1", "AS1"];
+        AssertOk(await _t.Json("/SA/SubmitZedTrainingInfo", Training(one, sheet)));
+        Assert.Equal("Training on ZED", FakeSql.Arg(_t.LastArgs(ConsultancySAController.TrainingUploadsSql), "Section"));
+    }
+
     [Theory]
     [InlineData("SubmitZedTrainingInfo", "ZedTraining", Lead)]
     [InlineData("SubmitHouseholdingTrainingInfo", "HouseholdingTraining", Lead)]
@@ -624,11 +651,21 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         object Request(string? comment = "start", bool photo = true, params string[] names) => new
         {
             userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = comment,
-            assessmentPhotos = photo ? new[] { Photo("om1", "Opening Meeting Photo") } : [],
+            assessmentPhotos = photo ? new[] { Photo("om1", "Opening Meeting Photo"), Photo("se1", "Site Exterior Photo"), Photo("si1", "Site Interior Photo") } : [],
             startParticipants = names.Select(n => new { name = n, designation = "Manager" }).ToArray(),
         };
 
         AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(photo: false, names: ["Unit Head"])), ConsultancySAController.OpenMeetingNoPhoto);
+        // 2026-12-17: both site photos, as the app asks; the site photos alone are not the meeting's photo.
+        object Photos(params string[] names) => new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = "start",
+            assessmentPhotos = names.Select((n, i) => Photo("p" + i, n)).ToArray(),
+            startParticipants = new[] { new { name = "Unit Head", designation = "Manager" } },
+        };
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Photos("Opening Meeting Photo")), ConsultancySAController.OpenMeetingNoSitePhotos);
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Photos("Opening Meeting Photo", "Site Exterior Photo")), ConsultancySAController.OpenMeetingNoSitePhotos);
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Photos("Site Exterior Photo", "Site Interior Photo")), ConsultancySAController.OpenMeetingNoPhoto);
         AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(comment: "  ", names: ["Unit Head"])), ConsultancySAController.OpenMeetingNoRemarks);
         // Only the consultants (any case or spacing of their names) is not enough.
         AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(names: ["Ravi Kumar", " asha  rao "])), ConsultancySAController.OpenMeetingNoUnitParticipant);
@@ -1025,7 +1062,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         AssertOk(await _t.Json("/SA/SubmitZedTrainingInfo", new
         {
             saId = Lead, zedId = Zed, certificationType = "Silver",
-            trainingInfo = new { trainingTopic = "t", trainingPhoto = new[] { new { photoId = "tp1" } } },
+            trainingInfo = new { trainingTopic = "t", trainingPhoto = new[] { new { photoId = "tp1" } }, attendanceSheet = new[] { new { photoId = "as1" } } },
         }));
         AssertOk(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Lead)));
         AssertOk(await _t.Json("/SA/SubmitAllocation", new
