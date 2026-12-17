@@ -324,13 +324,18 @@ public sealed class MilestoneReviewController(
         var answerStage = ctx.CanEdit && ctx.Party != MilestoneParty.Co && StageOf(ctx.Milestone) is { } st && HandholdingCheckpoints.AnswersCheckpoints(st) ? st : (CheckpointAnswers.Stage?)null;
         var tourSections = await Zed.Core.Assessment.SiteTourSections.UnitAsync(Settings, db, z, level, ct);
         var tourGroups = Zed.Core.Assessment.SiteTourSections.Groups(tourSections, siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)));
+        // 2026-12-17 (the user: "Fix this"): "Existing Level of Certification" is the unit's certificate when this round started,
+        // as on the reports (HandholdingExistingLevel); ZED_CONSULTANT's LastestCertification is written once and goes stale.
+        var milestoneRows = Pick(da[0], MilestoneRowFields);
+        if (milestoneRows.Count > 0 && await Documents.HandholdingExistingLevel.ReadAsync(db, z, level, log, ct) is { } startedAt)
+            foreach (var row in milestoneRows) row["LastestCertification"] = startedAt;
         var permissions = new Permissions(
             ctx.CanEdit, fields, bulletsEditable,
             ctx.CanConsultantFinalSubmit, ctx.CoCanReview, ctx.CoCanReview, ctx.CoCanReview);
 
         return new MilestoneDetails(
             z, level, ctx.Milestone, ctx.Status, ctx.Party.ToString(), CurrentUser.RoleName,
-            Pick(da[0], MilestoneRowFields),
+            milestoneRows,
             ctx.CoConsultants.Where(c => !string.IsNullOrWhiteSpace(c.CoAssessorId) && (!co || MilestoneContext.Same(c.CoAssessorId, UserId)))
                 .Select(c => new CoConsultant(c.CoAssessorId!.Trim(), c.WebFinalSubmitStatus == 1, Display(c.WebFinalSubmitDate)?.ToString())).ToList(),
             Staff.SiteReview.SectionAllotment.Clean(Pick(sa[19].Where(OwnSection), AllotmentFields)),   // 2026-12-03: no "Exempted" for not allotted

@@ -98,7 +98,7 @@ public sealed class MilestoneReviewTests : IDisposable
         q[MilestoneCompleteness.TourPhotosSql] = _ => SiteTourSections.Defaults.SelectMany((s, i) =>
             Enumerable.Range(0, s.Min).Select(n => (object)new { PhotoId = $"T{i}_{n}", Name = $"{i + 1}. {s.Title}" }));
         _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = _ => FakeSql.Sets(
-            [new { ZedId = Zed, Certification = "Silver", NcCount = 1, CertificationStatus = _status, PUnitName = "ACME", Password = "secret", BdsFromDate = "May 1, 2025", CoAssessorName = "CO-CONSULTANT" }],
+            [new { ZedId = Zed, Certification = "Silver", NcCount = 1, CertificationStatus = _status, PUnitName = "ACME", Password = "secret", BdsFromDate = "May 1, 2025", CoAssessorName = "CO-CONSULTANT", LastestCertification = "Bronze" }],
             [], [],
             [new { Id = 41L, SectionCode = "1", SectionName = "Leadership", NcCount = 1 }, new { Id = 42L, SectionCode = "2", SectionName = "Quality", NcCount = 1 }],
             [new { Id = 11L, SectionCode = "1", RequirementCode = "1", RequirementId = "101", BaselineRemarks = "old", ProgressReviewRemarks2 = (string?)null },
@@ -152,6 +152,18 @@ public sealed class MilestoneReviewTests : IDisposable
     // ------------------------------------------------------------------ page
 
     [Fact]
+    public async Task The_existing_level_is_the_units_certificate_when_the_round_started()
+    {
+        // 2026-12-17 (the user: "Fix this"): ZED_CONSULTANT's LastestCertification is written once (Bronze) and the unit has since
+        // been Silver certified; the round's rows keep the level it was paid at (HandholdingExistingLevel), as on the reports.
+        _host.Sql.Queries[global::Zed.Portal.Features.Documents.HandholdingExistingLevel.Sql] = _ => [new { CertificationLevel = "Silver" }];
+        var json = await (await As(Lead)).GetFromJsonAsync<JsonElement>(Base);
+        Assert.Equal("Silver", json.GetProperty("milestones")[0].GetProperty("LastestCertification").GetString());
+        var read = _host.Sql.Calls.Last(c => c.Name == global::Zed.Portal.Features.Documents.HandholdingExistingLevel.Sql);
+        Assert.Equal(("ZEDMSME000836", "Silver"), (FakeSql.Arg(read.Args, "ZedId"), FakeSql.Arg(read.Args, "Level")));
+    }
+
+    [Fact]
     public async Task The_lead_consultant_gets_the_milestone_page_with_only_shown_columns()
     {
         var client = await As(Lead);
@@ -175,6 +187,8 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(JsonValueKind.Null, json.GetProperty("siteTour")[0].GetProperty("url").ValueKind);
         // The overview: the co-consultant's name and the consultants' location (the unit's ZED location set is absent here).
         Assert.Equal("CO-CONSULTANT", json.GetProperty("milestones")[0].GetProperty("CoAssessorName").GetString());
+        // 2026-12-17: no level kept on the round's rows: the unit's level as the procedure gives it.
+        Assert.Equal("Bronze", json.GetProperty("milestones")[0].GetProperty("LastestCertification").GetString());
         var location = json.GetProperty("locations")[0];
         Assert.Equal("28.6", location.GetProperty("SaLatitude").GetString());
         Assert.False(location.TryGetProperty("Latitude", out _));
