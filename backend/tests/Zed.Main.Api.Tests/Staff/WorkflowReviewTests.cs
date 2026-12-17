@@ -15,6 +15,7 @@ public sealed class WorkflowReviewTests
     };
 
     [Theory]
+    [InlineData(1)]   // 2026-12-17: a partial rejection at NC 1 (the NC's date passed, or rows kept at their round): reviewable
     [InlineData(2)]   // 1 NC round set by the Admin: rejected with NcCount 2
     [InlineData(4)]   // 3 rounds
     [InlineData(6)]   // 5 rounds, or the closure job
@@ -27,7 +28,6 @@ public sealed class WorkflowReviewTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(1)]
     public void A_status_17_that_is_not_a_failed_nc_round_offers_nothing(int nc) =>
         Assert.False(ReviewRules.For(Agency(SubRoles.SiteVerification), Record("Gold", ReviewRules.SiteRejected, nc), ReviewStage.Site).Any);
 
