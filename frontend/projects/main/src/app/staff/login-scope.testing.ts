@@ -7,5 +7,7 @@ import { LOGIN_SCOPE_API } from './login-scope';
  */
 export function verifyHttp(http: HttpTestingController): void {
   for (const r of http.match(LOGIN_SCOPE_API)) r.flush({ states: [], levels: [], sector: null });
+  // 2026-12-17: the Consultancy lists ask whether this sign-in may open handholding case studies.
+  for (const r of http.match('/api/staff/case-study/available')) r.flush({ available: true });
   http.verify();
 }

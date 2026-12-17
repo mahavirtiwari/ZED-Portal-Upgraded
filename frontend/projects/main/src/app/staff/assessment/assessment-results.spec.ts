@@ -231,6 +231,20 @@ describe('AssessmentResultsPage agency filter', () => {
     expect(el.querySelector('zed-list-counts')).toBeNull();
   });
 
+  // 2026-12-17: the handholding case study of a case whose Milestone 3 is complete (Admin → Case Study Settings lets this sign-in open it).
+  it('consultancy: a case finished at Milestone 3 has its case study in the row menu', async () => {
+    const fixture = await create('consultancy');
+    http.expectOne('/api/staff/case-study/available').flush({ available: true });
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush(empty);
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush(counts);
+    await settle(fixture);
+    const keys = (row: Record<string, unknown>) => fixture.componentInstance.menu(row as never).map((i) => i.key);
+    const base = { ZedId: 'ZEDMSME998301', Certification: 'Silver', PUnitName: 'Acme' };
+    expect(keys({ ...base, NcCount: 3, CertificationStatus: 100 })).toContain('casestudy');
+    expect(keys({ ...base, NcCount: 3, CertificationStatus: 16 })).toContain('casestudy');
+    expect(keys({ ...base, NcCount: 2, CertificationStatus: 100 })).not.toContain('casestudy');
+  });
+
   it('an agency has no Agency filter (its own rows only)', async () => {
     const fixture = await create('main', 2);
     const req = http.expectOne((r) => r.url === '/api/staff/assessment/completed');

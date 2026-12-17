@@ -297,7 +297,8 @@ function Get-AppVars([string]$name, $app, [string]$keys, [switch]$Quiet) {
     # 2026-11-21: the Consultancy portal shows the consultant app's photos (milestone attendance and site tour) from where the
     # consultant mobile API writes them: its Mobile__StorageRoot (MobileConsultancy section, else the Mobile section, else the
     # host's default App_Data\mobile-storage), unless the Consultancy section sets Consultancy__AppStorageRoot itself.
-    if ($name -eq 'Consultancy' -and [string]::IsNullOrWhiteSpace([string]$vars['Consultancy__AppStorageRoot'])) {
+    # 2026-12-17: Main too (its Admin opens the handholding case studies, with the site tour photos and the owner's video).
+    if ($name -in @('Main', 'Consultancy') -and [string]::IsNullOrWhiteSpace([string]$vars['Consultancy__AppStorageRoot'])) {
         $mobileRoot = [string](Get-Section 'MobileConsultancy')['Mobile__StorageRoot']
         if ([string]::IsNullOrWhiteSpace($mobileRoot)) { $mobileRoot = [string](Get-Section 'Mobile')['Mobile__StorageRoot'] }
         if ([string]::IsNullOrWhiteSpace($mobileRoot)) { $mobileRoot = Join-Path (Join-Path $InstallRoot 'mobile-consultancy') 'App_Data\mobile-storage' }

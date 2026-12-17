@@ -16,6 +16,7 @@ namespace Zed.Portal.Features.Documents;
 /// read-only, for 10 minutes, under the rules of the readers it was issued to (final reports only, no drafts).</item>
 /// <item><c>GET api/report-pages/pdf?t=…</c>: the stored PDF of an earlier handholding milestone of such a link.</item>
 /// <item><c>GET api/report-pages/photo?t=…</c>: a photo of a report page (downscaled JPEG), only from the record's own folders.</item>
+/// <item><c>GET api/report-pages/video?t=…</c>: the owner's video byte of a handholding case study (2026-12-17).</item>
 /// </list>
 /// No cookie is needed: the token is the permission.
 /// </summary>
@@ -30,6 +31,7 @@ public sealed class ReportPagesController(
     ReportPages pages,
     IWebHostEnvironment env,
     IOptions<PortalOptions> portal,
+    IConfiguration config,
     ILogger<ReportPagesController> log) : ControllerBase
 {
     private const int PhotoPixels = 1400;
@@ -64,7 +66,7 @@ public sealed class ReportPagesController(
     public IActionResult Photo(string? t)
     {
         var storage = new DocumentStorage(env, portal);
-        if (links.OpenPhoto(t, storage.Root, storage.Find) is not { } path) return NotFound();
+        if (links.OpenPhoto(t, storage.Root, storage.Find, AppRoots()) is not { } path) return NotFound();
         using var image = ReportPhotos.Downscale(path, PhotoPixels);
         if (image is null)
         {
@@ -77,6 +79,24 @@ public sealed class ReportPagesController(
         Response.Headers.CacheControl = "private, max-age=3600";
         return File(data.ToArray(), "image/jpeg");
     }
+
+    /// <summary>
+    /// 2026-12-17: the owner's video byte of a handholding case study (MP4 as stored, seekable). The page's address lasts 2 hours;
+    /// the QR code of a printed case study names one that lasts <see cref="ReportPages.VideoQrLifetime"/>.
+    /// </summary>
+    [HttpGet("video")]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public IActionResult Video(string? t)
+    {
+        if (links.OpenVideo(t, AppRoots()) is not { } path) return NotFound();
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return PhysicalFile(path, "video/mp4", enableRangeProcessing: true);
+    }
+
+    /// <summary>Where the consultant app's files are (the portal's storage, then Consultancy:AppStorageRoot).</summary>
+    private IReadOnlyList<(string Root, bool AppLayout)> AppRoots() =>
+        Consultancy.Milestones.MilestoneFiles.Roots(env.ContentRootPath, portal.Value.StorageRoot, config[Consultancy.Milestones.MilestoneFiles.AppRootSetting]);
 
     /// <summary>The database of the link's report: main's own (assessment), ZED_SURVEILLANCE or ZED_CONSULTANT (this host's or read-only).</summary>
     private ISqlExecutor? Database(ReportLinkTarget target)

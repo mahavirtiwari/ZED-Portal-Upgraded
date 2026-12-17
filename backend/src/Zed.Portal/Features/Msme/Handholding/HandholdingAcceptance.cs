@@ -48,7 +48,11 @@ public static class HandholdingAcceptance
 
         var name = HandholdingEligibility.Display(level);
         if (milestone >= HandholdingEligibility.Milestones)
+        {
+            // 2026-12-17: the case study is ready (Documents/CaseStudy.cs); the mail is best effort.
+            await Documents.CaseStudyMail.SendAsync(services, zedId, level, log, ct);
             return new Result(null, $"Milestone {milestone} accepted. {name} Handholding Support is complete.", Next.Completed, null);
+        }
 
         var next = milestone + 1;
         var accepted = $"Milestone {milestone} accepted.";

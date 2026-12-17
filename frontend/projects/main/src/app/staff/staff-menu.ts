@@ -377,6 +377,7 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Rejection Reasons', route: '/staff/settings/rejection-reasons', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
   // 2026-12-16 (the user): the reasons a unit ticks when it rejects a handholding milestone (main portal only).
   { label: 'Milestone Rejection Reasons', route: '/staff/settings/milestone-rejection-reasons', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
+  { label: 'Case Study Settings', route: '/staff/settings/case-study', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
   // New in V4: the site tour sections of the site assessor app (main and surveillance only).
   { label: 'Site Tour Sections', route: '/staff/settings/site-tour-sections', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
   { label: 'App Forms', route: '/staff/settings/app-forms', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },

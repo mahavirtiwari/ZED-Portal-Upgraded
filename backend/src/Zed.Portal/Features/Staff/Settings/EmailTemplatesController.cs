@@ -116,6 +116,8 @@ public sealed partial class EmailTemplatesController(
         // 2026-12-16: the unit accepts or rejects a handholding milestone with an OTP (main sends both mails).
         ["ConsultancyMilestoneOtpEmail"] = MainOnly,
         ["ConsultancyMilestoneRejectedEmail"] = MainOnly,
+        // 2026-12-17: the case study is ready when the unit accepts milestone 3 (main sends it; Admin → Case Study Settings switches it).
+        ["ConsultancyCaseStudyEmail"] = MainOnly,
         ["ConsultancyAllocationEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
         // 2026-11-21: handholding milestone 1 with no eligible organisation (sent by main after the payment; by Consultancy after the
         // staff "update payment status").

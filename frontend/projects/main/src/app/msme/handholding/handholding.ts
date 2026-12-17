@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -20,6 +21,7 @@ import {
 import { HandholdingLevelCard, LevelCardVm } from './handholding-level-card';
 import { PageHead } from '../shared/page-head';
 import { TextPipe, t } from '../../content/page-text';
+import { msmeCaseStudyAvailableUrl } from '../../case-study/case-study.api';
 
 type InfoTopic = 'My' | HandholdingLevel;
 
@@ -120,6 +122,7 @@ export class HandholdingPage {
   protected logo(level: HandholdingLevel): string {
     return level === 'ZEDX' ? '/Images/Dashboard/zedx.svg' : `/Images/Dashboard/${level.toLowerCase()}.png`;
   }
+  private readonly http = inject(HttpClient);
   protected readonly data = signal<HandholdingSummary | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -232,13 +235,32 @@ export class HandholdingPage {
     void this.load();
   }
 
+  /** 2026-12-17: the levels whose handholding case study the unit may open now (after accepting Milestone 3). */
+  protected readonly caseStudies = signal<ReadonlySet<string>>(new Set());
+
   protected async load(): Promise<void> {
     const d = await this.call(this.api.get());
     if (d) {
       this.data.set(d);
       this.loadedAt.set(new Date());
       this.preselect();
+      void this.loadCaseStudies();
     }
+  }
+
+  /** Asks, for each finished level, whether its case study opens (Admin → Case Study Settings may keep it from units). */
+  private async loadCaseStudies(): Promise<void> {
+    const done = this.cards().filter((c) => c.chip.tone === 'done').map((c) => c.code);
+    const open = new Set<string>();
+    for (const level of done) {
+      try {
+        const r = await firstValueFrom(this.http.get<{ available: boolean }>(msmeCaseStudyAvailableUrl(level)));
+        if (r?.available) open.add(level);
+      } catch {
+        // No button: the case study is optional.
+      }
+    }
+    this.caseStudies.set(open);
   }
 
   /**

@@ -1,0 +1,17 @@
+@* New in V4 (2026-12-17): the unit accepted handholding milestone 3; its case study (what improved through the handholding) is ready. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir, <br>Greetings of the day!</p>
+    <p style="font-size: 14px; margin-bottom: 0;">Congratulations on completing @Level Handholding Support for ZED ID @ZedId.</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Your handholding case study is ready. It shows how your unit's figures changed from Milestone 1 to Milestone 3, the work done on each requirement and the photos of your site before and after.</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Open it here (after signing in to the ZED portal): <a href="@CaseStudyUrl">@CaseStudyUrl</a></p>
+    <p style="font-size: 13px; margin-bottom: 0;">You can print it or download it as a PDF from the page.</p>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    [Parameter, EditorRequired] public string CaseStudyUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

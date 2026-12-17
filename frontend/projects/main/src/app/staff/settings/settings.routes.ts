@@ -125,6 +125,13 @@ export const SETTINGS_ROUTES: Routes = [
     canActivate: [admin],
     loadComponent: () => import('./milestone-rejection-reasons').then((m) => m.MilestoneRejectionReasonsPage),
   },
+  // 2026-12-17 (approved design docs/designs/case-study.html): what the handholding case study shows and who can open it (main only).
+  {
+    path: 'case-study',
+    title: 'ZED | Case Study Settings',
+    canActivate: [admin],
+    loadComponent: () => import('./case-study-settings').then((m) => m.CaseStudySettingsPage),
+  },
   // 2026-12-05 (after the Master Admin audit): the records that need attention, and the test record tick (main portal; the API refuses the others).
   { path: 'data-health', title: 'ZED | Data health', canActivate: [admin], loadComponent: () => import('./data-health').then((m) => m.DataHealthPage) },
   // 2026-11-18: turnaround times per status and between statuses (per portal, through the portal switch).

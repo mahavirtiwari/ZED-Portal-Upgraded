@@ -104,7 +104,13 @@
                     </div>
                     <!-- 2026-12-16 (the user: a unit "want to access his old data also, his old report also"): the final report of a finished level. -->
                     @if (done) {
-                      <div class="ms-act"><a class="btn btn-primary" data-final-report [routerLink]="'/msme/certification/' + level + 'Milestone3'">{{ 'View final report' | t: 'msme.handholding.completion.reportButton' }}</a></div>
+                      <div class="ms-act">
+                        <a class="btn btn-primary" data-final-report [routerLink]="'/msme/certification/' + level + 'Milestone3'">{{ 'View final report' | t: 'msme.handholding.completion.reportButton' }}</a>
+                        <!-- 2026-12-17: the case study of the finished level (what improved from Milestone 1 to Milestone 3), in a new tab. -->
+                        @if (caseStudies().has(level)) {
+                          <a class="btn btn-primary" data-case-study [href]="'msme/report/case-study/' + level" target="_blank" rel="noopener">{{ 'View case study' | t: 'msme.handholding.completion.caseStudyButton' }}</a>
+                        }
+                      </div>
                     } @else {
                       <div class="ms-act"><button type="button" class="btn ms-wait" disabled data-ms-wait><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ 'View final report' | t: 'msme.handholding.completion.reportButton' }}</button></div>
                     }

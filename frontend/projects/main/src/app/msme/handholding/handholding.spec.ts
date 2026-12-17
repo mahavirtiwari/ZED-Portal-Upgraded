@@ -42,12 +42,15 @@ describe('HandholdingPage', () => {
   const milestoneApplies = () => [...el.querySelectorAll('button.ms-apply')] as HTMLButtonElement[];
   const msTitle = () => el.querySelector('#hh-ms-title')?.textContent?.trim();
 
-  async function open(data: HandholdingSummary = summary(), levelParam?: string) {
+  async function open(data: HandholdingSummary = summary(), levelParam?: string, caseStudy = false) {
     fixture = TestBed.createComponent(HandholdingPage);
     if (levelParam !== undefined) fixture.componentRef.setInput('level', levelParam);
     el = fixture.nativeElement;
     await settled();
     http.expectOne(API).flush(data);
+    await settled();
+    // 2026-12-17: a finished level asks whether its case study opens (Admin → Case Study Settings).
+    for (const r of http.match((q) => q.url.startsWith('/api/msme/case-study/available/'))) r.flush({ available: caseStudy });
     await settled();
   }
 
@@ -234,7 +237,7 @@ describe('HandholdingPage', () => {
   it('2026-12-16: a level finished earlier stays open for its reports and final report', async () => {
     await open(summary({ EnableSilver: 0, EnableGold: 1, CertifiedLevel: 'Silver', SilverStatus: 4, SilverStatusOfNc: 3, SilverStatusOfNc1: 1, SilverStatusOfNc2: 1, SilverStatusOfNc3: 1,
       MilestoneCompletionStatus1: 100, MilestoneCompletionStatus2: 100, MilestoneCompletionStatus3: 100 },
-      [level('Silver', { enabled: false, canPay: false, milestonesStarted: 3, nextMilestone: 3 }), level('Gold')]));
+      [level('Silver', { enabled: false, canPay: false, milestonesStarted: 3, nextMilestone: 3 }), level('Gold')]), undefined, true);
     expect(msTitle()).toBe('Gold handholding: milestones'); // the level it can take now first
     (card('Silver')!.querySelector('.hh-pick') as HTMLElement).click();
     await settled();
@@ -243,6 +246,10 @@ describe('HandholdingPage', () => {
     expect([...el.querySelectorAll('a')].filter((a) => a.textContent!.trim() === 'View report').map((a) => a.getAttribute('href')))
       .toEqual(['/msme/certification/SilverMilestone2', '/msme/certification/SilverMilestone3']);
     expect(el.querySelector('[data-final-report]')!.getAttribute('href')).toBe('/msme/certification/SilverMilestone3');
+    // 2026-12-17: and its case study, in a new tab.
+    const study = el.querySelector('[data-case-study]') as HTMLAnchorElement;
+    expect(study.getAttribute('href')).toBe('msme/report/case-study/Silver');
+    expect(study.target).toBe('_blank');
   });
 
   it('2026-12-16: a click on the tracker or anywhere on an open card shows its milestones; a locked card does nothing', async () => {

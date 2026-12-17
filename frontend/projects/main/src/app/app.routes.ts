@@ -42,7 +42,11 @@ const REMOTE_ASSESSMENTS = staffScreenGuard([R.DesktopAssessor]);
  * Staff open a record they may see (all three portals); main also the MSME's own; any portal a signed link from an app.
  */
 const REPORT_PAGE = () => import('./report/report-page').then((m) => m.ReportPageView);
+/** 2026-12-17: the handholding case study (before the report routes: /…/report/case-study/… is not a report kind). */
+const CASE_STUDY_PAGE = () => import('./case-study/case-study-page').then((m) => m.CaseStudyPage);
 const STAFF_REPORT_ROUTES: Routes = [
+  { path: 'staff/report/case-study/preview', title: 'ZED | Case study', canActivate: [reportGuard('staff')], loadComponent: CASE_STUDY_PAGE, data: { preview: true } },
+  { path: 'staff/report/case-study/:level/:zedId', title: 'ZED | Case study', canActivate: [reportGuard('staff')], loadComponent: CASE_STUDY_PAGE },
   { path: 'staff/report/:kind/:level/:zedId', title: 'ZED | Report', canActivate: [reportGuard('staff')], loadComponent: REPORT_PAGE },
   { path: 'report/link', title: 'ZED | Report', loadComponent: REPORT_PAGE },
 ];
@@ -319,6 +323,7 @@ const MAIN_ROUTES: Routes = [
   { path: 'mis/enter', title: 'ZED | MIS figures', loadComponent: () => import('./public/mis-enter').then((m) => m.MisEnterPage) },
 
   // The report pages (before the MSME and staff layouts: full screen, sign-in with the way back).
+  { path: 'msme/report/case-study/:level', title: 'ZED | Case study', canActivate: [reportGuard('msme')], loadComponent: CASE_STUDY_PAGE },
   { path: 'msme/report/:kind/:level', title: 'ZED | Report', canActivate: [reportGuard('msme')], loadComponent: REPORT_PAGE },
   ...STAFF_REPORT_ROUTES,
   MIS_REPORT_ROUTE,

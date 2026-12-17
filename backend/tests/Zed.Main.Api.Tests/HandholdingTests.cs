@@ -385,6 +385,9 @@ public sealed partial class HandholdingTests : IDisposable
         var done = await (await client.PostAsJsonAsync($"{Api}/accept-milestone", new { certification = "Silver", milestone = 3, otp = await OtpAsync(client, "Silver", 3, "accept") })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Completed", done.GetProperty("next").GetString());
         Assert.Equal(JsonValueKind.Null, done.GetProperty("nextMilestone").ValueKind);
+        // 2026-12-17: the unit is mailed the link of its handholding case study (Admin → Case Study Settings: units open it, mail on).
+        var study = Assert.Single(_host.Email.Sent, m => m.Subject.Contains("handholding case study", StringComparison.Ordinal));
+        Assert.Contains("msme/report/case-study/Silver", study.HtmlBody, StringComparison.Ordinal);
     }
 
     /// <summary>

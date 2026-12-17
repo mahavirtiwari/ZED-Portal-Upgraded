@@ -37,6 +37,7 @@ public sealed partial class ReportLinks(IDataProtectionProvider protection, IOpt
 
     private ITimeLimitedDataProtector LinkProtector => protection.CreateProtector("Zed.ReportLink.v1").ToTimeLimitedDataProtector();
     private ITimeLimitedDataProtector PhotoProtector => protection.CreateProtector("Zed.ReportPhoto.v1").ToTimeLimitedDataProtector();
+    private ITimeLimitedDataProtector VideoProtector => protection.CreateProtector("Zed.ReportVideo.v1").ToTimeLimitedDataProtector();
 
     public static bool IsKind(string? kind) => kind is Assessment or Surveillance or Milestone;
 
@@ -71,11 +72,42 @@ public sealed partial class ReportLinks(IDataProtectionProvider protection, IOpt
     /// <summary>The static map the old application kept ({system}GoogleMaps/{ZedId}_{Level}.jpg).</summary>
     public string Map(string recordZedId, string relative) => PhotoUrl("m", recordZedId, relative);
 
+    /// <summary>
+    /// 2026-12-17 (case study): a file the consultant app stored for the unit (consultancymobileapi/SaPhotos/{ZedId}/…, a path
+    /// <see cref="Consultancy.Milestones.MilestoneFiles.Normalise"/> gave and that belongs to the record): its address on the page.
+    /// </summary>
+    public string File(string recordZedId, string relative) => PhotoUrl("c", recordZedId, relative);
+
+    /// <summary>
+    /// 2026-12-17 (case study): the owner's video byte the consultant app stored; <paramref name="lifetime"/> 2 hours for the
+    /// page, longer for the QR code of a printed case study (its own protector, so a photo token cannot be read as one).
+    /// </summary>
+    public string Video(string recordZedId, string relative, TimeSpan lifetime) =>
+        "/api/report-pages/video?t=" + Uri.EscapeDataString(VideoProtector.Protect(string.Join('|', "v", recordZedId, relative), lifetime));
+
+    /// <summary>The stored video of a genuine video token, checked again against the record's folder; null otherwise.</summary>
+    public string? OpenVideo(string? token, IReadOnlyList<(string Root, bool AppLayout)> appRoots)
+    {
+        if (Unprotect(VideoProtector, token) is not { } payload) return null;
+        var parts = payload.Split('|', 3);
+        return parts.Length == 3 && parts[0] == "v" && parts[2].EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)
+            ? AppFile(parts[1], parts[2], appRoots)
+            : null;
+    }
+
+    private static string? AppFile(string recordZedId, string relative, IReadOnlyList<(string Root, bool AppLayout)> appRoots) =>
+        AssessmentInput.IsId(recordZedId) && Consultancy.Milestones.MilestoneFiles.Normalise(relative) is { } n && n == relative &&
+        Consultancy.Milestones.MilestoneFiles.BelongsTo(n, recordZedId)
+            ? Consultancy.Milestones.MilestoneFiles.Find(appRoots, n, recordZedId)
+            : null;
+
     private string PhotoUrl(string type, string recordZedId, string relative) =>
         "/api/report-pages/photo?t=" + Uri.EscapeDataString(PhotoProtector.Protect(string.Join('|', type, recordZedId, relative), PhotoLifetime));
 
     /// <summary>The file of a genuine photo token, checked again against the record's folder; null otherwise.</summary>
-    public string? OpenPhoto(string? token, string storageRoot, Func<string, string?> findStored)
+    /// <param name="appRoots">Where the consultant app's files are (<c>c</c> tokens; none on a host that does not show them).</param>
+    public string? OpenPhoto(string? token, string storageRoot, Func<string, string?> findStored,
+        IReadOnlyList<(string Root, bool AppLayout)>? appRoots = null)
     {
         if (Unprotect(PhotoProtector, token) is not { } payload) return null;
         var parts = payload.Split('|', 3);
@@ -83,6 +115,7 @@ public sealed partial class ReportLinks(IDataProtectionProvider protection, IOpt
         return parts[0] switch
         {
             "p" => ReportPhotos.Open(storageRoot, parts[1], parts[2]),
+            "c" when appRoots is not null && !parts[2].EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) => AppFile(parts[1], parts[2], appRoots),
             "m" when MapPattern().Match(parts[2]) is { Success: true } m &&
                      string.Equals(m.Groups["id"].Value, AssessmentInput.BaseZedId(parts[1]), StringComparison.OrdinalIgnoreCase) => findStored(parts[2]),
             _ => null,

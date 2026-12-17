@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZED Handholding Case Study - design</title>
+<style>
+  :root {
+    --teal-d: #23656b; --teal: #45a5ad; --teal-l: #e6f3f4; --dark: #1b4f55; --orange: #ee7f22; --orange-l: #fdf0e4;
+    --green: #23774a; --green-l: #e9f6ee; --red: #b8323c; --red-l: #fdeced; --amber: #a86d12; --amber-l: #fdf5e4;
+    --ink: #22303a; --muted: #5f6e75; --line: #d5e0e3; --page: #eef1f3; --before: #a3b1b7; --after: #23656b;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 "Segoe UI", system-ui, Roboto, Arial, sans-serif; }
+  main.doc { max-width: 1240px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--muted); max-width: 900px; margin: 0 0 14px; }
+  h2.part { font-size: 18px; margin: 40px 0 6px; padding-top: 14px; border-top: 2px solid var(--line); }
+  .note { color: var(--muted); font-size: 13px; max-width: 900px; margin: 0 0 14px; }
+  .q { background: var(--orange-l); border: 1px solid #f3c99f; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin: 10px 0 16px; max-width: 900px; }
+  .q b { color: #9a4e0c; }
+
+  /* ---------------------------------------------------------------- report viewer */
+  .viewer { background: #d9dfe3; border-radius: 10px; overflow: hidden; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: linear-gradient(90deg, var(--teal-d), var(--teal)); color: #fff; padding: 10px 16px; }
+  .toolbar b { font-size: 15px; } .toolbar .sp { flex: 1; }
+  .tbtn { border: 0; background: #fff; color: var(--teal-d); border-radius: 4px; padding: 6px 14px; font-weight: 700; font-size: 13px; }
+  .tbtn.o { background: transparent; color: #fff; border: 1px solid #fff9; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .toc span { padding: 3px 10px; border-radius: 12px; background: var(--teal-l); color: var(--teal-d); font-weight: 600; }
+  .sheets { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 20px 12px 24px; }
+  .sheet { width: 794px; max-width: 100%; background: #fff; box-shadow: 0 2px 10px #0003; padding: 40px 44px 34px; font-size: 13px; }
+
+  /* cover */
+  .cover { display: flex; padding: 0; min-height: 1060px; overflow: hidden; }
+  .cv-side { width: 250px; flex: none; background: linear-gradient(172deg, #123a3f 0%, #1d5a60 50%, #2a8189 100%); color: #fff; padding: 44px 28px; display: flex; flex-direction: column; }
+  .cv-side .min { font-size: 12px; line-height: 1.35; opacity: .9; }
+  .cv-side .min b { display: block; font-size: 13px; }
+  .cv-side h1 { margin: 150px 0 14px; font-size: 28px; line-height: 1.05; font-weight: 800; color: #fff; }
+  .cv-side .bar { width: 64px; height: 5px; background: var(--orange); margin-bottom: 14px; }
+  .cv-side em { font-style: normal; font-size: 16px; font-weight: 600; }
+  .cv-side .sub { font-size: 13px; opacity: .85; margin-top: 6px; }
+  .cv-main { flex: 1; min-width: 0; padding: 40px 40px 34px; display: flex; flex-direction: column; }
+  .cv-logo { align-self: flex-end; font-weight: 800; color: var(--teal-d); font-size: 22px; letter-spacing: 1px; }
+  .cv-medal { width: 170px; height: 170px; border-radius: 50%; margin: 40px auto 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 22px; background: radial-gradient(circle at 30% 30%, #eef0f2, #8e979e); box-shadow: inset 0 0 0 8px #fff6, 0 6px 14px #0003; }
+  .cv-unit { text-align: center; margin-top: 24px; }
+  .cv-unit small { display: block; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #7a888e; }
+  .cv-unit b { display: block; font-size: 26px; line-height: 1.2; margin: 4px 0; }
+  .cv-unit span { color: #d0701a; font-weight: 600; }
+  .cv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; margin: 30px 0 0; }
+  .cv-grid div { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .cv-grid dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .cv-grid dd { margin: 0; font-weight: 600; }
+  .cv-intro { margin-top: auto; background: var(--teal-l); border-radius: 8px; padding: 14px 16px; font-size: 13px; }
+
+  /* section opener */
+  .op { display: flex; align-items: flex-end; gap: 14px; margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  * + .op { margin-top: 30px; }
+  .op .n { font-size: 36px; line-height: .9; font-weight: 300; color: var(--orange); }
+  .op h2 { margin: 0; font-size: 21px; color: var(--dark); }
+  .op p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .lbl { margin: 20px 0 8px; font-size: 11px; font-weight: 700; color: var(--teal-d); text-transform: uppercase; letter-spacing: 1.2px; }
+
+  /* headline tiles */
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 10px 8px; text-align: center; }
+  .tile .k { font-size: 11px; color: var(--muted); min-height: 32px; }
+  .tile .v { font-size: 13px; color: var(--muted); margin: 2px 0; }
+  .tile .v b { font-size: 21px; color: var(--ink); }
+  .chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; }
+  .good { background: var(--green-l); color: var(--green); } .bad { background: var(--red-l); color: var(--red); } .flat { background: #f0f3f4; color: var(--muted); }
+
+  /* charts */
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .chart { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .chart h4 { margin: 0 0 2px; font-size: 13.5px; color: var(--dark); }
+  .chart .hint { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .pair { display: grid; grid-template-columns: 112px 1fr; gap: 3px 8px; align-items: center; margin-bottom: 8px; }
+  .pair .nm { font-size: 12px; grid-row: span 2; }
+  .pair .bw { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink); }
+  .pair .b { height: 11px; border-radius: 0 4px 4px 0; }
+  .b.bf { background: var(--before); } .b.af { background: var(--after); }
+  .gauges { display: flex; justify-content: space-around; text-align: center; font-size: 11px; color: var(--muted); }
+  .gauges b { display: block; font-size: 16px; color: var(--ink); margin-top: -14px; }
+  .mix { margin: 4px 0 10px; }
+  .mix .row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+  .mix .st { display: flex; height: 22px; border-radius: 4px; overflow: hidden; gap: 2px; background: #fff; }
+  .mix .st span { display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 700; }
+  .mini { font-size: 11px; color: var(--muted); }
+
+  table.t { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.t th { background: var(--teal-d); color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; }
+  table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.t td.num { text-align: right; white-space: nowrap; }
+  table.t tr.grp td { background: #f3f7f8; font-weight: 700; color: var(--dark); }
+
+  /* journey */
+  .req { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; break-inside: avoid; }
+  .req .rh { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+  .req .rh b { font-size: 14px; } .req .rh small { color: var(--muted); font-size: 12px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .step { background: #f6f9fa; border-radius: 6px; padding: 8px 10px; font-size: 12px; position: relative; }
+  .step .sh { font-size: 11px; font-weight: 700; color: var(--teal-d); text-transform: uppercase; letter-spacing: .6px; }
+  .step .dt { font-size: 11px; color: var(--muted); }
+  .step ul { margin: 4px 0 0; padding-left: 16px; } .step li + li { margin-top: 2px; }
+  .step + .step::before { content: "\2192"; position: absolute; left: -10px; top: 8px; color: var(--muted); font-size: 12px; }
+  .pill { display: inline-block; padding: 0 8px; border-radius: 9px; font-size: 11px; font-weight: 700; border: 1px solid; margin: 3px 0; }
+  .p-y { background: #e9f6ee; color: #23774a; border-color: #bfe3cc; } .p-n { background: #fdeced; color: #b8323c; border-color: #f3c3c6; } .p-p { background: #fdf5e4; color: #a86d12; border-color: #efd8a8; }
+  .tech { margin-top: 8px; font-size: 12px; } .tech b { color: var(--dark); }
+
+  /* photos */
+  .ph-row { display: grid; grid-template-columns: 1fr 26px 1fr; gap: 8px; align-items: center; margin-bottom: 14px; break-inside: avoid; }
+  .ph-row h5 { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--dark); }
+  .ph { border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  .ph .img { height: 150px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; }
+  .ph .img.m1 { background: linear-gradient(135deg, #8c9aa1, #5f6e75); } .ph .img.m3 { background: linear-gradient(135deg, #3f8f97, #1d5a60); }
+  .ph .cap { font-size: 11px; color: var(--muted); padding: 4px 8px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .arrow { text-align: center; color: var(--orange); font-size: 20px; font-weight: 700; }
+
+  /* owner + team */
+  .owner { display: grid; grid-template-columns: 130px 1fr 120px; gap: 16px; align-items: center; background: var(--teal-l); border-radius: 10px; padding: 16px; }
+  .owner .pic { width: 130px; height: 150px; border-radius: 8px; background: linear-gradient(135deg, #3f8f97, #1d5a60); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .owner blockquote { margin: 0 0 8px; font-size: 15px; font-style: italic; color: var(--dark); }
+  .owner .who b { display: block; font-size: 15px; } .owner .who span { color: var(--muted); font-size: 12px; }
+  .qr { width: 110px; text-align: center; font-size: 11px; color: var(--muted); }
+  .qr .code { width: 100px; height: 100px; margin: 0 auto 4px; background:
+      repeating-linear-gradient(90deg, #1f2a30 0 6px, #fff 6px 10px, #1f2a30 10px 13px, #fff 13px 20px),
+      repeating-linear-gradient(0deg, #1f2a30 0 5px, #fff 5px 11px); background-blend-mode: lighten; border: 6px solid #fff; outline: 1px solid var(--line); }
+  .team { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .acc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .acc div { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+  .acc b { display: block; color: var(--dark); }
+  .closing { margin-top: 18px; background: #f6f9fa; border-radius: 8px; padding: 14px 16px; font-size: 13px; }
+  .tag-off { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; background: var(--amber-l); color: var(--amber); margin-left: 6px; }
+
+  /* ---------------------------------------------------------------- admin page */
+  .app { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px #0002; overflow: hidden; }
+  .nav { background: var(--teal-d); color: #fff; padding: 10px 18px; display: flex; gap: 18px; font-size: 13px; flex-wrap: wrap; }
+  .nav span.on { font-weight: 700; border-bottom: 2px solid #fff; }
+  .crumb { padding: 12px 22px 0; font-size: 12px; color: var(--muted); }
+  .phead { display: flex; align-items: center; gap: 12px; padding: 4px 22px 14px; flex-wrap: wrap; }
+  .phead h2 { margin: 0; font-size: 20px; } .phead p { margin: 0; color: var(--muted); font-size: 13px; flex-basis: 100%; }
+  .btn { border: 0; border-radius: 6px; padding: 8px 16px; font-weight: 600; font-size: 13px; background: var(--teal-d); color: #fff; }
+  .btn.dark2 { background: #2f3e46; }
+  .btn.sm { padding: 5px 12px; font-size: 12px; }
+  .body { padding: 0 22px 22px; display: grid; gap: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 2px; font-size: 15px; color: var(--dark); } .card .sub { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+  .tog { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 22px; }
+  .tg { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
+  .sw { width: 34px; height: 18px; border-radius: 9px; background: var(--teal-d); position: relative; flex: none; margin-top: 2px; }
+  .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .sw.off { background: #b9c4c8; } .sw.off::after { right: auto; left: 2px; }
+  .tg small { display: block; color: var(--muted); font-size: 12px; }
+  .ck { display: inline-flex; align-items: center; gap: 4px; margin: 2px 10px 2px 0; font-size: 12.5px; white-space: nowrap; }
+  .ck i { width: 14px; height: 14px; border: 1.5px solid var(--teal-d); border-radius: 3px; display: inline-block; position: relative; }
+  .ck i.on { background: var(--teal-d); } .ck i.on::after { content: "\2713"; color: #fff; font-size: 11px; position: absolute; left: 2px; top: -3px; font-style: normal; }
+  select { font: inherit; font-size: 12.5px; padding: 4px 6px; border: 1px solid #b9c4c8; border-radius: 4px; background: #fff; max-width: 100%; }
+  .radio { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .radio label { display: flex; gap: 8px; align-items: flex-start; }
+  .radio i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--teal-d); flex: none; margin-top: 3px; }
+  .radio i.on { box-shadow: inset 0 0 0 3px #fff; background: var(--teal-d); }
+  .radio small { color: var(--muted); font-size: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .preview { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .preview input { font: inherit; padding: 6px 8px; border: 1px solid #b9c4c8; border-radius: 4px; width: 180px; }
+  .foot { display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* entry points */
+  .entries { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .mini-card { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px #0002; padding: 14px 16px; }
+  .mini-card h4 { margin: 0 0 8px; font-size: 14px; }
+  .lvl { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--green-l); }
+  .lvl b { font-size: 15px; }
+  .lvl .ms { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .lvl .ms span { font-size: 11px; background: #fff; border: 1px solid #bfe3cc; color: var(--green); border-radius: 10px; padding: 1px 8px; font-weight: 700; }
+
+  @media (max-width: 860px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); } .charts, .two, .entries, .tog, .team { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; } .step + .step::before { display: none; }
+    .cover { flex-direction: column; } .cv-side { width: auto; } .cv-side h1 { margin-top: 40px; }
+    .owner { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main class="doc">
+  <h1>Handholding case study - design for approval</h1>
+  <p class="lead">One case study per handholding case (the unit's level, read from the case record), opened as a live page with
+  Print and Download PDF like the milestone reports - nothing is stored. Figures and photos below are the local test case
+  <b>ZEDMSME998301, Silver</b> (milestones 1 to 3 complete). Grey boxes stand in for the real photographs.</p>
+
+  <h2 class="part">A. The case study page</h2>
+  <p class="note">Same viewer as the reports: teal toolbar, section chips, A4 sheets on screen; "Save as PDF" in print gives clean pages.
+  Each numbered section below can be switched off by Admin (part B); a section with no data is left out by itself.</p>
+
+  <div class="viewer">
+    <div class="toolbar"><b>Handholding Case Study</b><span>ZEDMSME998301 · Silver</span><span class="sp"></span>
+      <button class="tbtn o">Print</button><button class="tbtn">⬇ Download PDF</button></div>
+    <div class="toc"><span>Cover</span><span>01 Results</span><span>02 Journey</span><span>03 Before and after photos</span><span>04 In the owner's words</span></div>
+    <div class="sheets">
+
+      <!-- cover -->
+      <section class="sheet cover">
+        <aside class="cv-side">
+          <div class="min"><b>Ministry of Micro, Small &amp; Medium Enterprises</b>Government of India</div>
+          <h1>Handholding Case Study</h1>
+          <div class="bar"></div>
+          <em>ZED Silver</em>
+          <div class="sub">Milestone 1 to Milestone 3</div>
+        </aside>
+        <div class="cv-main">
+          <div class="cv-logo">ZED</div>
+          <div class="cv-medal">SILVER</div>
+          <div class="cv-unit"><small>Unit</small><b>Sample Case Study Castings</b><span>District, State (from the unit record)</span></div>
+          <dl class="cv-grid">
+            <div><dt>ZED ID</dt><dd>ZEDMSME998301</dd></div>
+            <div><dt>Udyam no.</dt><dd>(from the unit record)</dd></div>
+            <div><dt>Enterprise</dt><dd>Micro</dd></div>
+            <div><dt>Sector</dt><dd>(NIC sector of the unit)</dd></div>
+            <div><dt>Handholding</dt><dd>17 Dec 2026 - 17 Dec 2026</dd></div>
+            <div><dt>Consultant Organisation</dt><dd>Sample Consultancy Organisation Pvt Ltd</dd></div>
+          </dl>
+          <div class="cv-intro"><b>About this case study.</b> Under the ZED Certification Scheme, MSMEs receive handholding from a
+            Consultant Organisation to reach the next ZED level. This case study shows where the unit started, what was done, and
+            what changed. <span class="tag-off">Admin → Texts</span></div>
+        </div>
+      </section>
+
+      <!-- 01 results -->
+      <section class="sheet">
+        <div class="op"><span class="n">01</span><div><h2>Results at a glance</h2><p>Basic Information at Milestone 1 (baseline) against Milestone 3 (after handholding)</p></div></div>
+        <div class="tiles">
+          <div class="tile"><div class="k">Accidents</div><div class="v">6 → <b>1</b></div><span class="chip good">▼ 83%</span></div>
+          <div class="tile"><div class="k">On-time in-full deliveries</div><div class="v">74% → <b>94%</b></div><span class="chip good">▲ 20 pts</span></div>
+          <div class="tile"><div class="k">Defects</div><div class="v">4.6% → <b>1.8%</b></div><span class="chip good">▼ 61%</span></div>
+          <div class="tile"><div class="k">Solar share of energy</div><div class="v">0% → <b>22%</b></div><span class="chip good">▲ 22 pts</span></div>
+          <div class="tile"><div class="k">Turnover</div><div class="v">₹3.80 → <b>₹4.35 cr</b></div><span class="chip good">▲ 14%</span></div>
+        </div>
+        <p class="mini" style="margin-top:6px">Headline tiles: up to five figures Admin marks as "headline". ▲/▼ show the direction; green = better, red = worse (each figure's better direction is fixed, e.g. fewer accidents, more OTIF).</p>
+
+        <div class="lbl">In pictures</div>
+        <div class="legend"><span><i style="background:var(--before)"></i>Milestone 1 (baseline)</span><span><i style="background:var(--after)"></i>Milestone 3 (after)</span></div>
+        <div class="charts">
+          <div class="chart"><h4>Workplace safety</h4><div class="hint">Paired bars · lower is better</div>
+            <div class="pair"><span class="nm">Accidents</span><div class="bw"><div class="b bf" style="width:80%"></div>6</div><div class="bw"><div class="b af" style="width:13%"></div>1</div></div>
+            <div class="pair"><span class="nm">Near misses</span><div class="bw"><div class="b bf" style="width:80%"></div>14</div><div class="bw"><div class="b af" style="width:29%"></div>5</div></div>
+            <div class="pair"><span class="nm">LTIFR</span><div class="bw"><div class="b bf" style="width:80%"></div>11.5</div><div class="bw"><div class="b af" style="width:15%"></div>2.1</div></div>
+          </div>
+          <div class="chart"><h4>On-time in-full deliveries (OTIF)</h4><div class="hint">Gauge · share of 240 deliveries a month</div>
+            <div class="gauges">
+              <div><svg width="150" height="86" viewBox="0 0 150 86" role="img" aria-label="Milestone 1: 74 per cent"><path d="M15 80 A60 60 0 0 1 135 80" fill="none" stroke="#e3eaec" stroke-width="14"/><path d="M15 80 A60 60 0 0 1 123.6 44.7" fill="none" stroke="var(--before)" stroke-width="14"/></svg><b>74%</b>Milestone 1 · 178</div>
+              <div><svg width="150" height="86" viewBox="0 0 150 86" role="img" aria-label="Milestone 3: 94 per cent"><path d="M15 80 A60 60 0 0 1 135 80" fill="none" stroke="#e3eaec" stroke-width="14"/><path d="M15 80 A60 60 0 0 1 133.3 69.2" fill="none" stroke="var(--after)" stroke-width="14"/></svg><b>94%</b>Milestone 3 · 226</div>
+            </div>
+          </div>
+          <div class="chart"><h4>Energy mix and cost</h4><div class="hint">Share bar · each source's % of total consumption</div>
+            <div class="legend"><span><i style="background:var(--s1)"></i>Electrical (grid)</span><span><i style="background:var(--s2)"></i>Solar</span></div>
+            <div class="mix">
+              <div class="row"><span>Milestone 1</span><div class="st"><span style="width:100%;background:var(--s1)">100%</span></div></div>
+              <div class="row"><span>Milestone 3</span><div class="st"><span style="width:78%;background:var(--s1)">78%</span><span style="width:22%;background:var(--s2)">22%</span></div></div>
+            </div>
+            <div class="pair"><span class="nm">Energy cost (₹ lakh)</span><div class="bw"><div class="b bf" style="width:80%"></div>18.5</div><div class="bw"><div class="b af" style="width:61%"></div>14.2</div></div>
+          </div>
+          <div class="chart"><h4>Quality</h4><div class="hint">Paired bars · lower is better</div>
+            <div class="pair"><span class="nm">Defects %</span><div class="bw"><div class="b bf" style="width:80%"></div>4.6</div><div class="bw"><div class="b af" style="width:31%"></div>1.8</div></div>
+            <div class="pair"><span class="nm">Rework %</span><div class="bw"><div class="b bf" style="width:68%"></div>3.9</div><div class="bw"><div class="b af" style="width:24%"></div>1.4</div></div>
+            <div class="pair"><span class="nm">Complaints</span><div class="bw"><div class="b bf" style="width:80%"></div>29</div><div class="bw"><div class="b af" style="width:44%"></div>16</div></div>
+            <div class="pair"><span class="nm">COPQ (₹ lakh)</span><div class="bw"><div class="b bf" style="width:80%"></div>6.4</div><div class="bw"><div class="b af" style="width:36%"></div>2.9</div></div>
+          </div>
+          <div class="chart"><h4>Maintenance</h4><div class="hint">Paired bars · MTTR lower, MTBF higher is better</div>
+            <div class="pair"><span class="nm">MTTR (hours)</span><div class="bw"><div class="b bf" style="width:28%"></div>9</div><div class="bw"><div class="b af" style="width:12%"></div>4</div></div>
+            <div class="pair"><span class="nm">MTBF (hours)</span><div class="bw"><div class="b bf" style="width:37%"></div>120</div><div class="bw"><div class="b af" style="width:80%"></div>260</div></div>
+          </div>
+          <div class="chart"><h4>Business</h4><div class="hint">Paired bars · previous financial year</div>
+            <div class="pair"><span class="nm">Turnover (₹ cr)</span><div class="bw"><div class="b bf" style="width:70%"></div>3.80</div><div class="bw"><div class="b af" style="width:80%"></div>4.35</div></div>
+            <div class="pair"><span class="nm">Gross profit (₹ lakh)</span><div class="bw"><div class="b bf" style="width:63%"></div>41</div><div class="bw"><div class="b af" style="width:80%"></div>52</div></div>
+          </div>
+        </div>
+        <p class="mini">On screen each bar shows its value on hover too. Chart type per group is Admin's choice (paired bars, gauge, share bar, or table only).</p>
+
+        <div class="lbl">All figures</div>
+        <table class="t">
+          <thead><tr><th>Figure</th><th style="text-align:right">Milestone 1</th><th style="text-align:right">Milestone 3</th><th style="text-align:right">Change</th></tr></thead>
+          <tbody>
+            <tr class="grp"><td colspan="4">Occupational (workplace) safety</td></tr>
+            <tr><td>No. of accidents</td><td class="num">6</td><td class="num">1</td><td class="num"><span class="chip good">▼ 83.3%</span></td></tr>
+            <tr><td>No. of near misses</td><td class="num">14</td><td class="num">5</td><td class="num"><span class="chip good">▼ 64.3%</span></td></tr>
+            <tr><td>Lost Time Injury Frequency Rate (LTIFR)</td><td class="num">11.5</td><td class="num">2.1</td><td class="num"><span class="chip good">▼ 81.7%</span></td></tr>
+            <tr class="grp"><td colspan="4">Measurement of timely delivery</td></tr>
+            <tr><td>Deliveries made on time in full (OTIF) per month</td><td class="num">178 of 240</td><td class="num">226 of 240</td><td class="num"><span class="chip good">▲ 27.0%</span></td></tr>
+            <tr class="grp"><td colspan="4">Energy management</td></tr>
+            <tr><td>Solar, % of total consumption</td><td class="num">0%</td><td class="num">22%</td><td class="num"><span class="chip good">▲ 22 pts</span></td></tr>
+            <tr><td>Total energy cost</td><td class="num">₹18,50,000</td><td class="num">₹14,20,000</td><td class="num"><span class="chip good">▼ 23.2%</span></td></tr>
+            <tr class="grp"><td colspan="4">Natural resources and environment</td></tr>
+            <tr><td>Water (litres)</td><td class="num">9,200</td><td class="num">7,100</td><td class="num"><span class="chip good">▼ 22.8%</span></td></tr>
+            <tr><td>Solid waste (kg/month)</td><td class="num">14</td><td class="num">9</td><td class="num"><span class="chip good">▼ 35.7%</span></td></tr>
+            <tr><td colspan="4" class="mini">… Measurement &amp; analysis, maintenance and financial rows continue the same way (only the figures Admin ticks, and only where both milestones have a number).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 02 journey -->
+      <section class="sheet">
+        <div class="op"><span class="n">02</span><div><h2>The handholding journey</h2><p>Each requirement: where it started, the action plan, and the two progress reviews</p></div></div>
+        <div class="req">
+          <div class="rh"><b>1.1 Documented quality policy</b><small>Quality Management</small></div>
+          <div class="steps">
+            <div class="step"><div class="sh">Baseline</div><div class="dt">Milestone 1 · 17 Dec 2026</div><span class="pill p-n">No</span><ul><li>Not in place yet</li></ul></div>
+            <div class="step"><div class="sh">Action plan</div><div class="dt">45 days</div><ul><li>Write and display the quality policy</li><li>Train supervisors on the policy</li></ul></div>
+            <div class="step"><div class="sh">Progress review 1</div><div class="dt">Milestone 2 · 17 Dec 2026</div><span class="pill p-p">Partly done</span><div>Policy drafted, not yet displayed</div></div>
+            <div class="step"><div class="sh">Progress review 2</div><div class="dt">Milestone 3 · 17 Dec 2026</div><span class="pill p-y">Done</span><div>Quality policy displayed at gate and shop floor</div></div>
+          </div>
+          <div class="tech"><b>Technology taken up:</b> Digital inspection app · Paperless records</div>
+        </div>
+        <div class="req">
+          <div class="rh"><b>2.1 Trained safety staff</b><small>Workplace Safety</small></div>
+          <div class="steps">
+            <div class="step"><div class="sh">Baseline</div><div class="dt">Milestone 1</div><span class="pill p-p">Partial</span><ul><li>Not in place yet</li></ul></div>
+            <div class="step"><div class="sh">Action plan</div><div class="dt">45 days</div><ul><li>Train 2 safety wardens</li><li>Put up safety boards</li></ul></div>
+            <div class="step"><div class="sh">Progress review 1</div><div class="dt">Milestone 2</div><span class="pill p-y">Done</span><div>Two safety wardens trained, boards up</div></div>
+            <div class="step"><div class="sh">Progress review 2</div><div class="dt">Milestone 3</div><div class="mini">Done at review 1</div></div>
+          </div>
+          <div class="tech"><b>Why this technology:</b> Stops hand injuries at the presses; low cost</div>
+        </div>
+        <p class="mini">Requirements that already conformed at the baseline (e.g. 1.2 Inspection records) are listed in one line at the end:
+          "Already in place at the start: 1.2 Inspection records". Admin can show all requirements or only those with a gap.</p>
+      </section>
+
+      <!-- 03 photos -->
+      <section class="sheet">
+        <div class="op"><span class="n">03</span><div><h2>Before and after</h2><p>Site tour photographs of the same areas at Milestone 1 and Milestone 3</p></div></div>
+        <div class="ph-row"><h5>1. Unit Entrance &amp; Signage</h5>
+          <div class="ph"><div class="img m1">Milestone 1 photo</div><div class="cap"><span>Before · 17 Dec 2026</span><span>16.30, 80.43</span></div></div>
+          <div class="arrow">→</div>
+          <div class="ph"><div class="img m3">Milestone 3 photo</div><div class="cap"><span>After · 17 Dec 2026</span><span>16.30, 80.43</span></div></div></div>
+        <div class="ph-row"><h5>3. Production / Machine Shop</h5>
+          <div class="ph"><div class="img m1">Milestone 1 photo</div><div class="cap"><span>Before · 17 Dec 2026</span></div></div>
+          <div class="arrow">→</div>
+          <div class="ph"><div class="img m3">Milestone 3 photo</div><div class="cap"><span>After · 17 Dec 2026</span></div></div></div>
+        <div class="ph-row"><h5>9. Safety &amp; Fire</h5>
+          <div class="ph"><div class="img m1">Milestone 1 photo</div><div class="cap"><span>Before · 17 Dec 2026</span></div></div>
+          <div class="arrow">→</div>
+          <div class="ph"><div class="img m3">Milestone 3 photo</div><div class="cap"><span>After · 17 Dec 2026</span></div></div></div>
+        <p class="mini">One pair per Admin site tour section (the first photo of each milestone, or up to the number Admin sets). A section
+          with photos at only one milestone is shown with "No photo at Milestone 3".</p>
+        <div class="lbl">Evidence of the work (optional)</div>
+        <div class="ph-row"><h5>Baseline study photo → progress review photos</h5>
+          <div class="ph"><div class="img m1">Baseline diagnostic (M1)</div><div class="cap"><span>Milestone 1</span></div></div>
+          <div class="arrow">→</div>
+          <div class="ph"><div class="img m3">Progress review (M2 / M3)</div><div class="cap"><span>Milestone 2 · Milestone 3</span></div></div></div>
+      </section>
+
+      <!-- 04 owner -->
+      <section class="sheet">
+        <div class="op"><span class="n">04</span><div><h2>In the owner's words</h2><p>Owner Video Byte, recorded at Milestone 3</p></div></div>
+        <div class="owner">
+          <div class="pic">Owner photo</div>
+          <div><blockquote>(sample) "The handholding gave our team a clear plan; the safety wardens and the solar roof paid back within a year."</blockquote>
+            <div class="who"><b>Sri Ramesh</b><span>(designation) · recorded 17 Dec 2026</span></div>
+            <div class="mini" style="margin-top:6px">Quote: <span class="tag-off">not captured today - see question 2</span></div></div>
+          <div class="qr"><div class="code"></div>Scan to watch the video<br>(or "Play video" on screen)</div>
+        </div>
+        <div class="team">
+          <div><div class="lbl" style="margin-top:6px">The team</div>
+            <table class="t"><thead><tr><th>Role</th><th>Name</th></tr></thead><tbody>
+              <tr><td>Consultant Organisation</td><td>Sample Consultancy Organisation Pvt Ltd</td></tr>
+              <tr><td>Lead consultant</td><td>Lead Consultant One</td></tr>
+              <tr><td>Co-consultant</td><td>Co Consultant One</td></tr>
+              <tr><td>Technical expert</td><td>Technical Expert One</td></tr></tbody></table></div>
+          <div><div class="lbl" style="margin-top:6px">Milestones accepted by the unit</div>
+            <div class="acc">
+              <div><b>Milestone 1</b>Baseline study and action plan<br><span class="mini">Accepted 17 Dec 2026</span></div>
+              <div><b>Milestone 2</b>Progress review 1<br><span class="mini">Accepted 17 Dec 2026</span></div>
+              <div><b>Milestone 3</b>Progress review 2<br><span class="mini">Accepted 17 Dec 2026</span></div>
+            </div></div>
+        </div>
+        <div class="closing"><b>What next.</b> With the handholding complete, the unit can apply for ZED Silver certification on the portal.
+          <span class="tag-off">Admin → Texts</span></div>
+      </section>
+    </div>
+  </div>
+
+  <h2 class="part">B. Admin: Case Study Settings</h2>
+  <p class="note">One page, saved as one settings row (like Milestone Rejection Reasons). Proposed place: Admin → Admin Assessment → Workflow rules
+  → "Case Study Settings" on the main portal (see question 1). Intro, closing and every heading are edited in Administration → Texts, page "Case study".</p>
+  <div class="app">
+    <div class="nav"><span>Dashboard</span><span class="on">Admin Assessment ▾</span><span>Fees &amp; Finance ▾</span><span>Administration ▾</span></div>
+    <div class="crumb">Admin Assessment › Workflow rules › Case Study Settings</div>
+    <div class="phead"><h2>Case Study Settings</h2><p>What the handholding case study shows, which charts it draws and who can open it. Changes apply the next time a case study is opened.</p></div>
+    <div class="body">
+      <div class="card"><h3>Sections</h3><p class="sub">Switch a section off to leave it out of every case study.</p>
+        <div class="tog">
+          <div class="tg"><span class="sw"></span><div>Results at a glance<small>Headline tiles, charts and the figures table</small></div></div>
+          <div class="tg"><span class="sw"></span><div>The handholding journey<small>Baseline → action plan → progress reviews, per requirement</small></div></div>
+          <div class="tg"><span class="sw"></span><div>Before and after photos<small>Site tour photo pairs</small></div></div>
+          <div class="tg"><span class="sw"></span><div>Technology taken up<small>Interventions and why, inside the journey</small></div></div>
+          <div class="tg"><span class="sw"></span><div>In the owner's words<small>Owner photo, name, designation, video QR</small></div></div>
+          <div class="tg"><span class="sw"></span><div>Team and milestone acceptances</div></div>
+        </div>
+      </div>
+
+      <div class="card"><h3>Figures and charts</h3><p class="sub">Tick the figures to include. Each group gets one chart; "Table only" leaves it to the figures table. Headline: at most five tiles on top.</p>
+        <table class="t">
+          <thead><tr><th style="width:22%">Group</th><th>Figures included</th><th style="width:19%">Chart</th><th style="width:17%">Headline tile</th></tr></thead>
+          <tbody>
+            <tr><td>Occupational safety</td><td><span class="ck"><i class="on"></i>Accidents</span><span class="ck"><i class="on"></i>Near misses</span><span class="ck"><i></i>Man hours lost</span><span class="ck"><i class="on"></i>LTIFR</span></td><td><select><option>Paired bars</option></select></td><td><select><option>Accidents</option></select></td></tr>
+            <tr><td>Timely delivery</td><td><span class="ck"><i class="on"></i>OTIF (of deliveries)</span></td><td><select><option>Gauge</option></select></td><td><select><option>OTIF</option></select></td></tr>
+            <tr><td>Maintenance</td><td><span class="ck"><i class="on"></i>MTTR</span><span class="ck"><i class="on"></i>MTBF</span></td><td><select><option>Paired bars</option></select></td><td><select><option>None</option></select></td></tr>
+            <tr><td>Energy</td><td><span class="ck"><i class="on"></i>Energy mix (6 sources)</span><span class="ck"><i class="on"></i>Solar share</span><span class="ck"><i class="on"></i>Total cost</span></td><td><select><option>Share bar + cost</option></select></td><td><select><option>Solar share</option></select></td></tr>
+            <tr><td>Environment</td><td><span class="ck"><i class="on"></i>Solid waste</span><span class="ck"><i></i>Plastic</span><span class="ck"><i></i>e-Waste</span><span class="ck"><i></i>Hazardous</span><span class="ck"><i></i>Noise</span><span class="ck"><i></i>COx / NOx / SOx</span></td><td><select><option>Table only</option></select></td><td><select><option>None</option></select></td></tr>
+            <tr><td>Human resources</td><td><span class="ck"><i></i>% employees engaged</span><span class="ck"><i></i>Suggestions</span></td><td><select><option>Table only</option></select></td><td><select><option>None</option></select></td></tr>
+            <tr><td>Quality (measurement &amp; analysis)</td><td><span class="ck"><i class="on"></i>Defects</span><span class="ck"><i class="on"></i>Rework</span><span class="ck"><i class="on"></i>Customer rejections</span><span class="ck"><i class="on"></i>Complaints</span><span class="ck"><i></i>Resolved</span><span class="ck"><i></i>Satisfaction</span><span class="ck"><i class="on"></i>COPQ</span></td><td><select><option>Paired bars</option></select></td><td><select><option>Defects</option></select></td></tr>
+            <tr><td>Natural resources</td><td><span class="ck"><i class="on"></i>Water</span><span class="ck"><i></i>Minerals</span><span class="ck"><i></i>Wood</span><span class="ck"><i></i>Recycling / reuse / rain water</span><span class="ck"><i></i>Trees planted</span></td><td><select><option>Table only</option></select></td><td><select><option>None</option></select></td></tr>
+            <tr><td>Financial</td><td><span class="ck"><i class="on"></i>Turnover</span><span class="ck"><i class="on"></i>Gross profit</span></td><td><select><option>Paired bars</option></select></td><td><select><option>Turnover</option></select></td></tr>
+          </tbody>
+        </table>
+        <p class="mini" style="margin:8px 0 0">"Measures taken" answers (text) are shown under their group in the table when the group is ticked.</p>
+      </div>
+
+      <div class="two">
+        <div class="card"><h3>Photos</h3><p class="sub">Which milestones are set side by side.</p>
+          <div class="radio">
+            <label><i class="on"></i><span>Site tour: Milestone 1 vs Milestone 3 <small>(default - the site tour is taken at both)</small></span></label>
+            <label><i></i><span>Site tour: Milestone 1 vs Milestone 3, plus progress review photos of Milestone 2 in between</span></label>
+          </div>
+          <div style="margin-top:10px"><span class="ck"><i class="on"></i>Also show baseline study photo vs progress review photos</span></div>
+          <div style="margin-top:10px;font-size:13px">Photos per section and milestone: <select><option>1</option><option>2</option><option>All</option></select></div>
+          <div style="margin-top:10px;font-size:13px">Journey shows: <select><option>Requirements with a gap at the baseline</option><option>All requirements</option></select></div>
+        </div>
+        <div class="card"><h3>Who can open it, and the e-mail</h3><p class="sub">Opened from Completed lists and the handholding page.</p>
+          <div class="tog" style="grid-template-columns:1fr">
+            <div class="tg"><span class="sw"></span><div>The unit<small>After it accepts Milestone 3</small></div></div>
+            <div class="tg"><span class="sw"></span><div>Consultant Organisation<small>Its own cases, after Milestone 3 is completed</small></div></div>
+            <div class="tg"><span class="sw"></span><div>Admin and Master Admin<small>Every completed case</small></div></div>
+            <div class="tg"><span class="sw"></span><div>E-mail the unit a link when it accepts Milestone 3<small>Template "Case study ready" in Email Templates → Handholding (consultancy)</small></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card"><h3>Preview</h3><p class="sub">Open the case study of a completed case with these settings (unsaved changes included).</p>
+        <div class="preview"><input value="ZEDMSME998301"> <select><option>Silver</option></select> <button class="btn sm dark2">Preview</button>
+          <span class="mini">Wording: <a href="#">Administration → Texts → Case study</a></span></div>
+      </div>
+      <div class="foot"><button class="btn dark2">Reset to standard</button><button class="btn">Save</button></div>
+    </div>
+  </div>
+
+  <h2 class="part">C. Where it is opened</h2>
+  <div class="entries">
+    <div class="mini-card"><h4>Unit: Handholding page, completed level card</h4>
+      <div class="lvl"><b>ZED Silver handholding</b> <span class="chip good">Completed</span>
+        <div class="ms"><span>✓ Milestone 1</span><span>✓ Milestone 2</span><span>✓ Milestone 3</span></div>
+        <button class="btn sm">View case study</button> <button class="btn sm dark2">View final report</button></div>
+      <p class="mini">Shown once the unit has accepted Milestone 3. The e-mail link opens the same page (sign-in needed).</p></div>
+    <div class="mini-card"><h4>Staff: Consultancy Completed list (CO, Master Admin, Admin)</h4>
+      <table class="t"><thead><tr><th>ZED ID</th><th>Unit</th><th>Level</th><th>Actions</th></tr></thead>
+        <tbody><tr><td>ZEDMSME998301</td><td>Sample Case Study Castings</td><td>Silver</td><td><button class="btn sm">Case study</button></td></tr></tbody></table>
+      <p class="mini">Also a "Case study" button on the milestone View details page once Milestone 3 is complete.</p></div>
+  </div>
+</main>
+</body>
+</html>

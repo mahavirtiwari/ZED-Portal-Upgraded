@@ -1,0 +1,34 @@
+// The case study's charts (app/case-study/case-study-charts.ts); unencapsulated, under .zed-report.cs-study. The energy sources
+// keep fixed categorical colours (one per source, whatever else is shown).
+.zed-report.cs-study {
+  // ------------------------------------------------------------------ charts (app/case-study/case-study-charts.ts)
+  .cs-legend {
+    display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--rp-muted); margin-bottom: 6px;
+    i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  }
+  .cs-bf { background: var(--cs-before); }
+  .cs-af { background: var(--cs-after); }
+  .cs-s1 { background: #257de0; } .cs-s2 { background: #f47230; } .cs-s3 { background: #00b894; }
+  .cs-s4 { background: #f2a600; } .cs-s5 { background: #ee7fac; } .cs-s6 { background: #008a17; }
+  .cs-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cs-chart {
+    border: 1px solid var(--rp-line); border-radius: 8px; padding: 12px 14px; height: 100%; break-inside: avoid;
+    h4 { margin: 0 0 2px; font-size: 13.5px; color: var(--cs-dark); }
+  }
+  .cs-hint { font-size: 11px; color: var(--rp-muted); margin-bottom: 8px; }
+  .cs-pair { display: grid; grid-template-columns: 118px 1fr; gap: 3px 8px; align-items: center; margin-bottom: 8px; }
+  .cs-nm { font-size: 12px; grid-row: span 2; overflow-wrap: anywhere; }
+  .cs-bw { display: flex; align-items: center; gap: 6px; font-size: 11px; min-width: 0; }
+  .cs-b { height: 11px; border-radius: 0 4px 4px 0; flex: none; }
+  .cs-gauges {
+    display: flex; flex-wrap: wrap; justify-content: space-around; text-align: center; font-size: 11px; color: var(--rp-muted);
+    b { display: block; font-size: 16px; color: var(--rp-ink); margin-top: -14px; }
+  }
+  .cs-mix { margin: 4px 0 10px; }
+  .cs-mrow { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; }
+  .cs-st {
+    display: flex; height: 22px; border-radius: 4px; overflow: hidden; gap: 2px; background: #f0f3f4;
+    span { display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 700; }
+  }
+
+}

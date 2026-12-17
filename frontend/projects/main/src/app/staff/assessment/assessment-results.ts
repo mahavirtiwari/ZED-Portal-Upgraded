@@ -8,7 +8,9 @@ import { StaffRole } from '../staff-menu';
 import { ASSESSMENT_SYSTEM, STATES, caseAssessors, milestoneReportUrl, num, reportPageHref, text, useLegacyPortal } from './assessment-shared';
 import { PagerComponent, ServerPager } from '../pager';
 import { AssessmentApi, ResultCounts, ResultsFilter, Row } from './assessment.api';
-import { withApiBase } from '../../api-base';
+import { apiBasePath, withApiBase } from '../../api-base';
+import { HttpClient } from '@angular/common/http';
+import { STAFF_CASE_STUDY_AVAILABLE_URL, staffCaseStudyPage } from '../../case-study/case-study.api';
 import { HANDHOLDING_LEVEL_CODES, levelCodes, levelName } from '../../msme/shared/levels';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../list-counts';
@@ -433,6 +435,7 @@ export class AssessmentResultsPage {
   readonly kind = input<'completed' | 'rejected'>('completed');
 
   private readonly api = inject(AssessmentApi);
+  private readonly http = inject(HttpClient);
   private readonly newTab = inject(NewTab);
   private readonly toast = inject(ToastService);
   private readonly attention = inject(AttentionService);
@@ -585,6 +588,24 @@ export class AssessmentResultsPage {
         if (!this.completed() && !this.consultancy && this.isMasterAdmin()) void this.loadAllotRows();
       });
     });
+    if (this.consultancy) void this.loadCaseStudy();
+  }
+
+  /** 2026-12-17: this sign-in may open handholding case studies (Admin → Case Study Settings on main). */
+  private readonly caseStudyOn = signal(false);
+
+  private async loadCaseStudy(): Promise<void> {
+    try {
+      this.caseStudyOn.set((await firstValueFrom(this.http.get<{ available: boolean }>(STAFF_CASE_STUDY_AVAILABLE_URL)))?.available === true);
+    } catch {
+      this.caseStudyOn.set(false);
+    }
+  }
+
+  /** Consultancy: the case study once Milestone 3 is complete (waiting for the unit's acceptance, or accepted). */
+  protected hasCaseStudy(s: Row): boolean {
+    const cs = num(s, 'CertificationStatus');
+    return this.caseStudyOn() && num(s, 'NcCount') === 3 && (cs === 16 || cs === 100);
   }
 
   protected clearDates(): void {
@@ -708,6 +729,7 @@ export class AssessmentResultsPage {
       if (this.legacy.profile(text(s, 'ZedId'))) items.push(profile);
       items.push({ key: 'milestone', label: t('staff.assessmentResults.menu.milestoneDetails', 'View details'), icon: 'eye' });
       for (const m of this.milestones(s)) items.push({ key: 'report' + m.n, label: m.label, icon: 'download' });
+      if (this.hasCaseStudy(s)) items.push({ key: 'casestudy', label: t('staff.assessmentResults.menu.caseStudy', 'Case study'), icon: 'file' });
       return items;
     }
     if (!this.completed()) {
@@ -754,6 +776,7 @@ export class AssessmentResultsPage {
       case 'pledge': return this.pledgeUrl(s);
       case 'certificate': return this.certificateUrl(s);
       case 'report': return this.reportUrl(s);
+      case 'casestudy': return apiBasePath() + '/' + staffCaseStudyPage(zedId, cert);
       case 'details': {
         let page: string;
         if (!this.completed()) {
@@ -776,7 +799,7 @@ export class AssessmentResultsPage {
     const href = this.href(s, key);
     if (!href) return;
     // Certificates and reports open in a new tab, as the old buttons did; 2026-12-01: the pages of this portal too (NewTab).
-    if (['pledge', 'certificate', 'report'].includes(key) || key.startsWith('report')) window.open(href, '_blank', 'noopener');
+    if (['pledge', 'certificate', 'report', 'casestudy'].includes(key) || key.startsWith('report')) window.open(href, '_blank', 'noopener');
     else this.newTab.open(href);
   }
 

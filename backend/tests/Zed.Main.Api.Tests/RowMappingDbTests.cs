@@ -517,6 +517,36 @@ public sealed class RowMappingDbTests
     }
 
     /// <summary>
+    /// 2026-12-17 (handholding case study): the rows the case study reads from ZED_CONSULTANT (the ZED_TEST_SQL database with
+    /// ZEDCS_V2_LIVE read as ZED_CONSULTANT, e.g. ZEDV4CHK_ZED_CONSULTANT) map to their record types.
+    /// </summary>
+    [Fact]
+    public async Task The_case_study_rows_map()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var consultant = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase);
+        if (consultant == b.InitialCatalog) return;
+        b.InitialCatalog = consultant;
+        var db = new SqlExecutor(b.ConnectionString);
+
+        var latest = (await db.QuerySqlAsync<Zed.Portal.Features.Documents.CaseStudySettingsController.CaseRow>(
+            Zed.Portal.Features.Documents.CaseStudySettingsController.LatestCaseSql)).FirstOrDefault();
+        var unit = (await db.QuerySqlAsync<(string ZedId, string Certification)>(
+            "SELECT TOP (1) C.ZedId, C.Certification FROM dbo.MsmeCertifications C WHERE C.NcCount = 3 " +
+            "AND EXISTS (SELECT 1 FROM dbo.ConsultancyBasicInformation B WHERE B.ZedId = C.ZedId AND B.CertificationType = C.Certification) ORDER BY C.Id DESC;")).ToList();
+        if (unit.Count == 0) return;
+        var args = new { unit[0].ZedId, unit[0].Certification };
+        Assert.NotEmpty(await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.BasicRow>(Zed.Portal.Features.Documents.ReportPages.BasicInfoSql, args));
+        var milestones = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneRow>(Zed.Portal.Features.Documents.ReportPages.MilestonesSql, args);
+        Assert.NotEmpty(milestones);
+        _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.PhotoRow>(Zed.Portal.Features.Documents.ReportPages.PhotosSql, args);
+        var ids = milestones.Select(m => m.CertificationBodyUserId).Concat(milestones.Select(m => m.SiteAssessorId)).OfType<string>().Distinct().ToList();
+        _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.NameRow>(Zed.Portal.Features.Documents.ReportPages.NamesSql, new { Ids = ids });
+        Assert.True(latest is null || latest.ZedId is { Length: > 0 });
+    }
+
+    /// <summary>
     /// 2026-12-03: the new ZED SA app's two site exterior photos, saved as SP_SA_APP_INSERT_OPEN_MEETING saves them (Name
     /// "Site Exterior Photo 1 / 2", PhotoFileName Name_PhotoId, NcCount from the record), inside a transaction that is rolled back.
     /// </summary>
