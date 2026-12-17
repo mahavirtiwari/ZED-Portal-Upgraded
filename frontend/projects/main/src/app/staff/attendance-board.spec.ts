@@ -20,4 +20,20 @@ describe('AttendanceBoard (handholding, by milestone)', () => {
     // A matched punch shows its selfie alone, unnamed.
     expect(tags('out')).toEqual([['/out.jpg', '']]);
   });
+
+  // 2026-12-17 (the user: "the visit ends only with a punch-out after the closing meeting is held").
+  it('marks a punch-out before the closing meeting as a break and the first after it as the end of the visit', () => {
+    const fixture = TestBed.createComponent(AttendanceBoard);
+    fixture.componentRef.setInput('consultants', true);
+    fixture.componentRef.setInput('milestones', true);
+    fixture.componentRef.setInput('people', [{ ConsultantId: 'CC1', AssessorType: 'Lead Consultant', AssessorName: 'Harsha' }]);
+    fixture.componentRef.setInput('rows', [
+      { ConsultantId: 'CC1', MileStoneNo: '1', RowNumber: 1, TimeStamps: '17 Dec 2026', LoginTime: '09:00 AM', LogoutTime: '01:00 PM', LogoutKind: 'Break' },
+      { ConsultantId: 'CC1', MileStoneNo: '1', RowNumber: 1, TimeStamps: '17 Dec 2026', LoginTime: '02:00 PM', LogoutTime: '05:30 PM', LogoutKind: 'VisitEnd' },
+      { ConsultantId: 'CC1', MileStoneNo: '1', RowNumber: 1, TimeStamps: '17 Dec 2026', LoginTime: '05:40 PM', LogoutTime: '05:50 PM', LogoutKind: null },
+    ]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(Array.from(el.querySelectorAll('[data-punch-kind]')).map((k) => k.textContent!.trim())).toEqual(['Break', 'Visit ended']);
+  });
 });

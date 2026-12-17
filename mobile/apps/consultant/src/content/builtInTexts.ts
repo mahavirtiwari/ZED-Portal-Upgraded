@@ -815,14 +815,23 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.cpflow.reviewSubtitle": "Progress Review {{Number}}",
   // Progress review requirement: heading of its checkpoints (for reference) (Consultancy)
   "app.consultant.cpflow.reviewCheckpoints": "CHECKPOINTS ({{Count}})",
+  // Progress review checkpoint: heading of its actionable items (the baseline's action plan) (Consultancy)
   "app.consultant.cpflow.items": "ACTIONABLE ITEMS (ACTION PLAN)",
+  // Progress review checkpoint: an actionable item marked completed (Consultancy)
   "app.consultant.cpflow.itemDone": "Completed",
+  // Progress review checkpoint: an actionable item marked pending (Consultancy)
   "app.consultant.cpflow.itemPending": "Pending",
+  // Progress review checkpoint: no actionable item was planned for it (Consultancy)
   "app.consultant.cpflow.noItems": "No actionable item was planned for this checkpoint.",
+  // Progress review checkpoint: heading of its linked evidences (Consultancy)
   "app.consultant.cpflow.linkedEvidences": "LINKED EVIDENCES",
+  // Progress review requirement: photos taken before that belong to no checkpoint (Consultancy)
   "app.consultant.cpflow.otherPhotos": "PHOTOS TAKEN EARLIER",
+  // Progress review checkpoint: error, an actionable item not marked (Consultancy)
   "app.consultant.cpflow.error.items": "Please mark each actionable item Completed or Pending.",
+  // Progress review checkpoint: error, Yes with an item pending (Consultancy)
   "app.consultant.cpflow.error.itemsYes": "Yes needs every actionable item completed.",
+  // Progress review requirement: summary above the buttons (Consultancy)
   "app.consultant.cpflow.reviewSummary": "This requirement: {{Yes}} of {{Total}} checkpoints Yes · {{Pending}} item(s) pending.",
   // Progress review requirement: a checkpoint's baseline answer (Consultancy)
   "app.consultant.cpflow.baselineAnswer": "Baseline: {{Answer}}",
@@ -1670,6 +1679,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.attendance.submitted": "Data submitted successfully",
   // Attendance: no network, punch saved on the phone (alert) (Consultancy)
   "app.consultant.attendance.savedLocally": "Network unavailable, your data will be saved locally.",
+  // Attendance: punch out on the last visit day before the closing meeting (alert, after the punch is saved) (Consultancy)
+  "app.consultant.attendance.breakNote": "This punch-out is taken as a break. The visit stays open until the closing meeting is held; please punch in again to continue, and punch out after the closing meeting.",
   // Attendance: punch not sent, no reason given (alert) (Consultancy)
   "app.consultant.attendance.unknownError": "Unknown Error Occurred",
   // Attendance: milestone 4 punch out while entries still wait to be sent (alert) (Consultancy)

@@ -301,7 +301,7 @@ public sealed class MilestoneReviewController(
         var faces = Staff.Users.FacePhotos.Reviews(CurrentUser.RoleId);
         var punches = (await MilestoneAttendance.ReadAsync(db, z, level, log, ct)).Where(p => !co || MilestoneContext.Same(p.ConsultantId, UserId)).ToList();
         var attendance = MilestoneAttendance.Build(punches,
-            photoId => MilestoneFiles.Url(z, level, $"{MilestoneFiles.AttendanceFolder}/{z}/{level}/{photoId}.jpg"), faces);
+            photoId => MilestoneFiles.Url(z, level, $"{MilestoneFiles.AttendanceFolder}/{z}/{level}/{photoId}.jpg"), faces, ClosingTimes(sa[3]));
         var attendanceConsultants = Pick(da[21].Where(r => !co || MilestoneContext.Same(r.Text("ConsultantId"), UserId)), ["ConsultantId", "AssessorType"]);
         foreach (var id in attendance.Select(a => a["ConsultantId"]?.ToString()).Distinct(StringComparer.OrdinalIgnoreCase))
             if (id is { Length: > 0 } && !attendanceConsultants.Any(c => string.Equals(c["ConsultantId"]?.ToString()?.Trim(), id, StringComparison.OrdinalIgnoreCase)))
@@ -1043,6 +1043,22 @@ public sealed class MilestoneReviewController(
     }
 
     /// <summary>The meetings of one type; the remarks of <paramref name="editableMilestone"/>'s meeting are the user's to edit.</summary>
+    /// <summary>2026-12-17: when each milestone's closing meeting was held (its first row's CreatedDate), by milestone number.</summary>
+    internal static Dictionary<string, DateTime> ClosingTimes(IEnumerable<IDictionary<string, object?>> closeMeetings)
+    {
+        var times = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+        foreach (var m in closeMeetings)
+        {
+            var raw = m.TryGetValue("CreatedDate", out var v) ? v : null;
+            DateTime? when = raw is DateTime d ? d
+                : DateTime.TryParse(raw?.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var p) ? p : null;
+            if (when is null || Int(m, "NcCount") is not { } n || n <= 0) continue;
+            var key = n.ToString(CultureInfo.InvariantCulture);
+            if (!times.TryGetValue(key, out var seen) || when < seen) times[key] = when.Value;
+        }
+        return times;
+    }
+
     private static List<Meeting> Meetings(IEnumerable<IDictionary<string, object?>> meetings, IReadOnlyList<IDictionary<string, object?>> participants,
         IReadOnlyList<IDictionary<string, object?>> photos, string zedId, string level, int? editableMilestone) =>
         meetings.Select(m => new Meeting(Long(m, "Id"), Int(m, "NcCount"), Str(m, "Comments"),

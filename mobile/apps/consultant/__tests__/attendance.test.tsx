@@ -6,7 +6,7 @@ import { SCREENS } from '../App';
 import { C, ZIcon } from '../src/ui/zed';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
-import { newAttendance } from '../src/attendance';
+import { isEarlyPunchOut, newAttendance } from '../src/attendance';
 import { useSubmissionSuccess } from '../src/screens/FinalCommentsScreen';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
@@ -457,5 +457,27 @@ describe('Attendance after the closing meeting is sent', () => {
     expect(byTestId(r, 'punch-sheet')).toHaveLength(0);
     expect(app.details!.milestoneEnded).toBe(true);
     expect(byTestId(r, 'punch-out')).toHaveLength(1);
+  });
+});
+
+// 2026-12-17 (the user: "On the milestone's last visit day, a punch-out before the closing meeting counts as a break ... The app
+// says so when they punch out early").
+describe('isEarlyPunchOut', () => {
+  const now = new Date(2026, 11, 17, 13, 0);
+  const d = (profile: Record<string, string | null>, extra: Record<string, unknown> = {}) =>
+    ({ milestone: 1, isCloseMeetingSubmitted: false, milestoneEnded: false, companyProfile: profile, ...extra }) as never;
+
+  it('is a break on or after the last visit day while the closing meeting is not held', () => {
+    expect(isEarlyPunchOut(d({ bdsToDate: '12/17/2026' }), now)).toBe(true);
+    expect(isEarlyPunchOut(d({ bdsToDate: '12/15/2026' }), now)).toBe(true);
+    expect(isEarlyPunchOut(d({ saDate: '12/16/2026', bdsToDate: '12/18/2026' }), now)).toBe(false);
+  });
+
+  it('is not a break once the closing meeting is held, at technology upgradation, or with no visit dates', () => {
+    expect(isEarlyPunchOut(d({ bdsToDate: '12/17/2026' }, { isCloseMeetingSubmitted: true }), now)).toBe(false);
+    expect(isEarlyPunchOut(d({ bdsToDate: '12/17/2026' }, { milestoneEnded: true }), now)).toBe(false);
+    expect(isEarlyPunchOut(d({ bdsToDate: '12/17/2026' }, { milestone: 4 }), now)).toBe(false);
+    expect(isEarlyPunchOut(d({}), now)).toBe(false);
+    expect(isEarlyPunchOut(null, now)).toBe(false);
   });
 });

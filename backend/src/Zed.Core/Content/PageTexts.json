@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13405,
+  "count": 13407,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -43754,6 +43754,30 @@
       "key": "staff.attendance.inSelfieAlt",
       "standard": "Punch-in selfie",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.kind.break",
+      "standard": "Break",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.kind.visitEnd",
+      "standard": "Visit ended",
+      "kind": "text",
       "portal": "staff",
       "page": "attendance",
       "pageName": "Attendance",

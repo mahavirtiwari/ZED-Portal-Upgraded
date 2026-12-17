@@ -17,6 +17,8 @@ export interface BoardPunch {
   place: { lat: number; lng: number; url: string } | null;
   distance: string;
   far: boolean;
+  /** 2026-12-17: a punch-out on the closing meeting's day: Break (before it) or VisitEnd (the first after it); else ''. */
+  kind: string;
 }
 export interface BoardPair { no: number; in: BoardPunch; out: BoardPunch; minutes: number; timed: boolean }
 export interface BoardDay { key: string; label: string; minutes: number; pairs: BoardPair[] }
@@ -112,6 +114,8 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
                           <div>
                             <div class="abm-tm">
                               @if (side.x.time) { {{ side.x.time }} } @else { <span class="uv-chip warn">{{ side.k === 'in' ? ('Not punched in' | t: 'staff.attendance.notIn') : ('No punch-out' | t: 'staff.attendance.noOut') }}</span> }
+                              @if (side.x.kind === 'Break') { <span class="ab-kind" data-punch-kind="Break">{{ 'Break' | t: 'staff.attendance.kind.break' }}</span> }
+                              @if (side.x.kind === 'VisitEnd') { <span class="ab-kind end" data-punch-kind="VisitEnd">{{ 'Visit ended' | t: 'staff.attendance.kind.visitEnd' }}</span> }
                               <zed-punch-face [status]="side.x.face" [score]="side.x.score" [attempts]="side.x.attempts" [selfieUrl]="side.x.photo" [referenceUrl]="e.person.reference"
                                               [subtitle]="e.person.name + ' · ' + d.label + ' · ' + side.x.time" />
                             </div>
@@ -190,6 +194,8 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
                               <div class="ab-info">
                                 <div class="ab-tm">
                                   @if (side.x.time) { {{ side.x.time }} } @else { <span class="ab-none">{{ side.k === 'in' ? ('Not punched in' | t: 'staff.attendance.notIn') : ('Not punched out' | t: 'staff.attendance.notOut') }}</span> }
+                                  @if (side.x.kind === 'Break') { <span class="ab-kind" data-punch-kind="Break">{{ 'Break' | t: 'staff.attendance.kind.break' }}</span> }
+                              @if (side.x.kind === 'VisitEnd') { <span class="ab-kind end" data-punch-kind="VisitEnd">{{ 'Visit ended' | t: 'staff.attendance.kind.visitEnd' }}</span> }
                                   <zed-punch-face [status]="side.x.face" [score]="side.x.score" [attempts]="side.x.attempts" [selfieUrl]="side.x.photo" [referenceUrl]="p.reference"
                                                   [subtitle]="p.name + ' · ' + d.label + ' · ' + side.x.time" />
                                   @if (side.x.mismatch && side.x.retakes) { <span class="ab-retakes">{{ '{count} retakes' | t: 'staff.attendance.retakes' : { count: side.x.retakes } }}</span> }
@@ -272,6 +278,8 @@ export function faceMismatchCount(rows: Row[] | null | undefined): number {
     .ab-tm { font-size: 15px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .ab-none { color: #875300; font-size: 13.5px; font-weight: 600; }
     .ab-retakes { font-size: 12px; font-weight: 600; color: #b3261e; }
+    .ab-kind { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 1px 8px; background: #fdf2dc; color: #875300; }
+    .ab-kind.end { background: var(--zt-tint); color: var(--zt-dark); }
     .ab-ll { font-size: 12.5px; color: #5c6f74; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .ab-ll a { color: var(--zt-dark); font-weight: 600; margin-left: 6px; }
     .ab-far { color: #875300; font-weight: 600; }
@@ -431,6 +439,7 @@ export class AttendanceBoard {
       time: s(a, `${side}Time`), photo: s(a, `${side}PhotoUrl`), face, score: a[`${side}FaceScore`], attempts: a[`${side}FaceAttempts`],
       retakes: Number.isFinite(retakes) && retakes > 0 ? retakes : 0, mismatch: flagged(face),
       place, distance: m === null ? '' : distanceText(m), far: m !== null && m > FAR_M,
+      kind: side === 'Logout' ? s(a, 'LogoutKind') : '',
     };
   }
 }

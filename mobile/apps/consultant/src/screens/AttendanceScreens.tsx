@@ -19,6 +19,7 @@ import {
   addEntry,
   attendanceDays,
   formatMinutes,
+  isEarlyPunchOut,
   newAttendance,
   nextPunch,
   openPairToday,
@@ -210,7 +211,8 @@ export function AttendanceScreen() {
     }
     ui.alert(
       t('attendance.alert.title'),
-      t('attendance.submitted'),
+      // 2026-12-17: a punch-out on the last visit day before the closing meeting is a break; the visit stays open.
+      isLogout && isEarlyPunchOut(app.details) ? `${t('attendance.submitted')}\n\n${t('attendance.breakNote')}` : t('attendance.submitted'),
       [
         {
           text: t('common.ok'),
@@ -244,7 +246,9 @@ export function AttendanceScreen() {
       await submit(a);
     } else {
       await queueAttendance(app, a);
-      ui.alert(t('attendance.alert.title'), t('attendance.savedLocally'), [{ text: t('common.ok'), onPress: () => finish(false) }], false);
+      const saved = t('attendance.savedLocally');
+      ui.alert(t('attendance.alert.title'), a.attendanceType === 'LOGOUT' && isEarlyPunchOut(app.details) ? `${saved}\n\n${t('attendance.breakNote')}` : saved,
+        [{ text: t('common.ok'), onPress: () => finish(false) }], false);
     }
   };
 

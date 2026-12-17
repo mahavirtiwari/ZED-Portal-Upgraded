@@ -102,7 +102,13 @@ public static class MilestoneAttendance
     /// </summary>
     /// <param name="photoUrl">The page's address of a selfie by its photo id (null when it cannot be served).</param>
     /// <param name="faces">2026-12-04: the face check of each selfie (LoginFace* / LogoutFace*: status, score, attempts), for the Admin's review.</param>
-    public static List<Dictionary<string, object?>> Build(IReadOnlyList<Punch> punches, Func<string, string?> photoUrl, bool faces = false)
+    /// <param name="closings">
+    /// 2026-12-17 (the user: "Breaks stay allowed ... the visit ends only with a punch-out after the closing meeting is held"): when
+    /// each milestone's closing meeting was held (by milestone number). On that day a punch-out before it is a break
+    /// (LogoutKind "Break") and the first punch-out at or after it ends the visit ("VisitEnd"); other punch-outs have none.
+    /// </param>
+    public static List<Dictionary<string, object?>> Build(IReadOnlyList<Punch> punches, Func<string, string?> photoUrl, bool faces = false,
+        IReadOnlyDictionary<string, DateTime>? closings = null)
     {
         static string Key(string? id) => (id ?? "").Trim().ToUpperInvariant();
         string? Photo(Punch? p) => string.IsNullOrWhiteSpace(p?.PhotoId) ? null : photoUrl(p!.PhotoId!.Trim());
@@ -135,6 +141,17 @@ public static class MilestoneAttendance
                 }
                 if (open is not null) sessions.Add((open, null));
 
+                DateTime? closedAt = closings is not null && closings.TryGetValue(group.Key.Milestone, out var c) && c.Date == group.Key.Date ? c : null;
+                var visitEnded = false;
+                string? LogoutKind(DateTime? punchOut)
+                {
+                    if (closedAt is not { } held || punchOut is not { } o) return null;
+                    // The app's stamp has minutes only: a punch-out in the closing meeting's minute is after it.
+                    if (o < held.AddTicks(-(held.Ticks % TimeSpan.TicksPerMinute))) return "Break";
+                    if (visitEnded) return null;
+                    visitEnded = true;
+                    return "VisitEnd";
+                }
                 foreach (var (inPunch, outPunch) in sessions)
                 {
                     var minutes = inPunch?.When is { } a && outPunch?.When is { } b && b >= a ? (int)(b - a).TotalMinutes : (int?)null;
@@ -150,6 +167,7 @@ public static class MilestoneAttendance
                         ["NoOfMinutes"] = minutes % 60,
                         ["LoginPhotoUrl"] = Photo(inPunch?.Punch),
                         ["LogoutPhotoUrl"] = Photo(outPunch?.Punch),
+                        ["LogoutKind"] = LogoutKind(outPunch?.When),
                     };
                     if (faces)
                     {

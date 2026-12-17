@@ -1,5 +1,6 @@
 import { formatDate } from '@zed/shared';
-import type { Attendance, AttendanceData, AttendanceType } from './models';
+import type { Attendance, AttendanceData, AttendanceType, AssessmentDetails } from './models';
+import { parseDate } from './portfolio';
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
@@ -151,3 +152,22 @@ export function addEntry(d: AttendanceData, a: Attendance): string | null {
 }
 
 export const anyPendingData = (d: AttendanceData) => d.attendanceList.some(a => !a.isSubmitted);
+
+/**
+ * 2026-12-17 (the user: "Breaks stay allowed. On the milestone's last visit day, a punch-out before the closing meeting counts as
+ * a break, not the end of the visit; the visit ends only with a punch-out after the closing meeting is held. The app says so when
+ * they punch out early."): a punch-out now is such a break. The last visit day is the latest of the visit's dates the case carries
+ * (BDS / HAP last day, visit date); none known: not marked. Technology upgradation (milestone 4) has no closing meeting.
+ */
+export function isEarlyPunchOut(
+  d: Pick<AssessmentDetails, 'milestone' | 'isCloseMeetingSubmitted' | 'milestoneEnded' | 'companyProfile'> | null | undefined,
+  now = new Date(),
+): boolean {
+  if (!d || d.milestone === 4 || d.isCloseMeetingSubmitted || d.milestoneEnded) return false;
+  const p = d.companyProfile;
+  const days = [p?.bdsToDate, p?.hapToDate, p?.saDate].map(x => parseDate(x)).filter((x): x is Date => !!x);
+  if (!days.length) return false;
+  const last = new Date(Math.max(...days.map(x => x.getTime())));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return today.getTime() >= new Date(last.getFullYear(), last.getMonth(), last.getDate()).getTime();
+}

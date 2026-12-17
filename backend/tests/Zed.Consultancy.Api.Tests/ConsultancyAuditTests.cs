@@ -49,6 +49,45 @@ public sealed class ConsultancyAuditTests : IDisposable
         Assert.StartsWith("/photo/LOGIN", (string)rows[0]["LoginPhotoUrl"]!);
     }
 
+    /// <summary>
+    /// 2026-12-17 (the user: "Breaks stay allowed ... the visit ends only with a punch-out after the closing meeting is held"): on the
+    /// closing meeting's day a punch-out before it is a break, the first one after it ends the visit; other days are not marked.
+    /// </summary>
+    [Fact]
+    public void On_the_closing_day_a_punch_out_before_the_closing_meeting_is_a_break_and_the_first_after_it_ends_the_visit()
+    {
+        var rows = MilestoneAttendance.Build(
+        [
+            P("LOGIN", "Dec 16, 2026 9:00 AM"),
+            P("LOGOUT", "Dec 16, 2026 6:00 PM"),   // an earlier day
+            P("LOGIN", "Dec 17, 2026 9:00 AM"),
+            P("LOGOUT", "Dec 17, 2026 1:00 PM"),   // lunch, before the closing meeting
+            P("LOGIN", "Dec 17, 2026 2:00 PM"),
+            P("LOGOUT", "Dec 17, 2026 4:00 PM"),   // the app's punch-out right after the closing meeting (4:00:40 PM): minutes only
+            P("LOGIN", "Dec 17, 2026 5:40 PM"),
+            P("LOGOUT", "Dec 17, 2026 5:50 PM"),
+            P("LOGIN", "Dec 17, 2026 9:00 AM", milestone: "2"),
+            P("LOGOUT", "Dec 17, 2026 1:00 PM", milestone: "2"),   // milestone 2 has no closing meeting yet
+        ], id => "/photo/" + id, closings: new Dictionary<string, DateTime> { ["1"] = new(2026, 12, 17, 16, 0, 40) });
+
+        string? Kind(string milestone, string date, string logout) =>
+            (string?)rows.Single(r => (string?)r["MileStoneNo"] == milestone && (string?)r["TimeStamps"] == date && (string?)r["LogoutTime"] == logout)["LogoutKind"];
+        Assert.Null(Kind("1", "December 16, 2026", "06:00 PM"));
+        Assert.Equal("Break", Kind("1", "December 17, 2026", "01:00 PM"));
+        Assert.Equal("VisitEnd", Kind("1", "December 17, 2026", "04:00 PM"));
+        Assert.Null(Kind("1", "December 17, 2026", "05:50 PM"));
+        Assert.Null(Kind("2", "December 17, 2026", "01:00 PM"));
+
+        // The milestone page takes each milestone's first closing meeting row (SP_ASSESSMENT_SA_DETAILS set 3).
+        var times = MilestoneReviewController.ClosingTimes(
+        [
+            new Dictionary<string, object?> { ["NcCount"] = 1, ["CreatedDate"] = new DateTime(2026, 12, 17, 16, 5, 0) },
+            new Dictionary<string, object?> { ["NcCount"] = 1, ["CreatedDate"] = new DateTime(2026, 12, 17, 16, 0, 40) },
+            new Dictionary<string, object?> { ["NcCount"] = 2, ["CreatedDate"] = null },
+        ]);
+        Assert.Equal(new DateTime(2026, 12, 17, 16, 0, 40), Assert.Single(times).Value);
+    }
+
     [Fact]
     public void Consultant_app_files_are_found_in_the_mobile_apis_own_folder()
     {
