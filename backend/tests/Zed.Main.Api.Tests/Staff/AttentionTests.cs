@@ -200,7 +200,8 @@ public sealed class AttentionTests : IDisposable
     {
         var body = await Attention("AGENCY1");
         var items = Items(body);
-        Assert.Equal(["da-allot", "sa-allot", "review", "nc-replies", "quality-agency"], items.Keys);
+        Assert.Equal(["da-allot", "sa-allot", "review", "nc-replies", "partial-review", "quality-agency"], items.Keys);
+        Assert.Equal(0, Count(body, "partial-review"));  // none waiting: the tile stays, as the agency's other work
         Assert.Equal(2, Count(body, "da-allot"));        // pending + rejected by the assessor
         Assert.Equal(1, Count(body, "sa-allot"));
         Assert.Equal(2, Count(body, "review"));          // the quality check tab
@@ -212,6 +213,71 @@ public sealed class AttentionTests : IDisposable
         Assert.Equal("5", items["review"].GetProperty("query").GetProperty("status").GetString());
         Assert.Contains(_host.Sql.Calls, c => c.Name == AttentionController.QualityOpenForAgencySql && FakeSql.Arg(c.Args, "UserId") == "AGENCY1");
         Assert.All(_host.Sql.Calls.Where(c => c.Name is "SP_ASSESSMENT_ALLOT_LIST" or "SP_MONITORING_GET_LIST"), c => Assert.Equal("AGENCY1", FakeSql.Arg(c.Args, "UserId")));
+    }
+
+    private static object Partial(string zedId, string level, int status, int nc, DateTime on, bool auto = false, string agency = "AGENCY1") =>
+        new { Id = (long)zedId.GetHashCode(), ZedId = zedId, Certification = level, CertificationStatus = (int?)status, CertificationStatusDate = (DateTime?)on,
+              NcCount = (int?)nc, IsAutoReject = (bool?)auto, CertificationBodyUserId = agency, AssessmentFlow = "DesktopOnsite" };
+
+    /// <summary>
+    /// 2026-12-17 (end-to-end test): a partial rejection (7 / 17) waiting for the agency's Send back or Reject is its own tile,
+    /// with the last day of the first one's review window (the level's days, else 15); the sweep rejects it after that.
+    /// </summary>
+    [Fact]
+    public async Task Agency_sees_its_partial_rejections_to_review_with_the_first_review_date()
+    {
+        var today = DateTime.Today;
+        // The agency's own cases (the query's @AgencyId).
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql] = args => FakeSql.Arg(args, "AgencyId") is { } agency
+            ?
+            [
+                Partial("ZEDP1", "Bronze", 7, 6, today.AddDays(-3), agency: agency),     // desktop, last round: Bronze's 5 days → review by today + 2
+                Partial("ZEDP2", "Silver", 17, 3, today.AddDays(-10), agency: agency),   // site, after its rounds: 15 days → today + 5
+                Partial("ZEDP3", "Silver", 17, 1, today.AddDays(-1), agency: agency),    // not a rejected round: nothing to act on
+            ]
+            : [];
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.PartialRejection.LevelDaysSql] = _ =>
+            [new { Code = "Bronze", PartialRejectDays = (int?)5 }, new { Code = "Silver", PartialRejectDays = (int?)null }];
+
+        var body = await Attention("AGENCY1");
+        var item = Items(body)["partial-review"];
+        Assert.Equal(2, item.GetProperty("count").GetInt32());
+        Assert.Equal($"Partial rejections to review (first by {today.AddDays(2).ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)})",
+            item.GetProperty("label").GetString());
+        Assert.Equal("/staff/monitoring", item.GetProperty("link").GetString());
+        Assert.Equal("7", item.GetProperty("query").GetProperty("status").GetString());
+        Assert.Equal("bad", item.GetProperty("tone").GetString());
+        Assert.Contains(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql
+            && FakeSql.Arg(c.Args, "AgencyId") == "AGENCY1");
+
+        // Site verification only: the desktop one is not its to review.
+        Assert.Equal(1, Count(await Attention("AGENCY2"), "partial-review"));
+    }
+
+    /// <summary>A window already over (the sweep rejects the case within the hour) is not shown as a past date to review by.</summary>
+    [Fact]
+    public async Task A_partial_rejection_past_its_window_says_the_review_date_passed()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql] = args => FakeSql.Arg(args, "AgencyId") is { } agency
+            ? [Partial("ZEDP1", "Silver", 17, 6, DateTime.Today.AddDays(-16), agency: agency), Partial("ZEDP2", "Silver", 17, 6, DateTime.Today, agency: agency)]
+            : [];
+        var item = Items(await Attention("AGENCY1"))["partial-review"];
+        Assert.Equal(2, item.GetProperty("count").GetInt32());
+        Assert.Equal("Partial rejections to review (review date passed)", item.GetProperty("label").GetString());
+    }
+
+    /// <summary>2026-12-17: the Master Admin may send back only an automatic partial rejection; shown only when there are some.</summary>
+    [Fact]
+    public async Task Master_admin_sees_the_automatic_partial_rejections_it_may_send_back()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql] = args => FakeSql.Arg(args, "AgencyId") is null
+            ? [Partial("ZEDP1", "Silver", 17, 6, DateTime.Today, auto: true), Partial("ZEDP2", "Silver", 17, 3, DateTime.Today)]
+            : [];
+        var item = Items(await Attention("MASTER1"))["partial-review"];
+        Assert.Equal(1, item.GetProperty("count").GetInt32());
+        Assert.Equal($"Partial rejections to review (first by {DateTime.Today.AddDays(15).ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)})",
+            item.GetProperty("label").GetString());
+        Assert.Equal("7", item.GetProperty("query").GetProperty("status").GetString());
     }
 
     [Fact]

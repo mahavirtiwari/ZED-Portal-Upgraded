@@ -52,6 +52,13 @@ public sealed class RowMappingDbTests
             Zed.Portal.Features.Staff.Monitoring.PartialRejection.DueSql);
         await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.PartialRejection.LevelDaysRow>(Zed.Portal.Features.Staff.Monitoring.PartialRejection.LevelDaysSql);
         Assert.All(due, r => Assert.Contains(r.CertificationStatus, new int?[] { 7, 17 }));
+        // 2026-12-17: the partial rejections to review (the attention tile), every agency's and one agency's.
+        var review = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewRow>(
+            Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql, new { AgencyId = (string?)null });
+        Assert.Equal(due.Count, review.Count(r => r.CertificationStatusDate is not null));
+        foreach (var agency in review.Select(r => r.CertificationBodyUserId).Where(a => a is not null).Distinct().Take(2))
+            Assert.All(await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewRow>(
+                Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql, new { AgencyId = agency }), r => Assert.Equal(agency, r.CertificationBodyUserId));
         foreach (var id in (await db.QuerySqlAsync<long>("SELECT TOP (5) CAST(Id AS bigint) FROM dbo.MsmeCertifications ORDER BY Id DESC;")))
         {
             var r = new Zed.Portal.Features.Staff.Assessment.CertificationRecord { Id = id, CertificationStatus = 17 };

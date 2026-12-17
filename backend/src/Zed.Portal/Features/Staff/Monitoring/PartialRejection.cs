@@ -1,3 +1,4 @@
+using Zed.Core.Security;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Portal.Features.Staff.Assessment;
@@ -140,6 +141,44 @@ public static class PartialRejection
     internal const string DueSql =
         "SELECT CAST(Id AS bigint) AS Id, ZedId, Certification, CertificationStatus, CertificationStatusDate FROM dbo.MsmeCertifications " +
         "WHERE CertificationStatus IN (7, 17) AND CertificationStatusDate IS NOT NULL AND CHARINDEX('_', ZedId) = 0 ORDER BY Id;";
+
+    /// <summary>A partial rejection with what <see cref="ReviewRules"/> needs to say who may act on it, and its date.</summary>
+    public sealed record ReviewRow(long Id, string? ZedId, string? Certification, int? CertificationStatus, DateTime? CertificationStatusDate,
+        int? NcCount, bool? IsAutoReject, string? CertificationBodyUserId, string? AssessmentFlow);
+
+    /// <summary>The partial rejections (current rows only), of one agency (@AgencyId) or of every agency (NULL); main only (AssessmentFlow, 0117).</summary>
+    internal const string ReviewSql =
+        "SELECT CAST(Id AS bigint) AS Id, ZedId, Certification, CertificationStatus, CertificationStatusDate, NcCount, IsAutoReject, " +
+        "CertificationBodyUserId, AssessmentFlow FROM dbo.MsmeCertifications " +
+        "WHERE CertificationStatus IN (7, 17) AND CHARINDEX('_', ZedId) = 0 AND (@AgencyId IS NULL OR CertificationBodyUserId = @AgencyId) ORDER BY Id;";
+
+    /// <summary>
+    /// 2026-12-17 (end-to-end test: a partial rejection sat unseen in the agency's list until the sweep rejected it): the partial
+    /// rejections the user may still act on now (Send back or Reject, <see cref="ReviewRules.For"/>), each with its review window.
+    /// An agency reads its own cases; the Master Admin every agency's (it may send back only the automatic ones).
+    /// </summary>
+    public static async Task<List<(ReviewRow Row, Window Window)>> ToReviewAsync(ISqlExecutor db, ZedUser user, ILogger log, CancellationToken ct)
+    {
+        // An ANSI parameter for the varchar column (an index seek); a plain NULL for every agency (Dapper refuses a null custom one).
+        object args = user.RoleId == (int)UserRole.Agency ? new { AgencyId = AssessmentInput.Ansi(user.UserId) } : new { AgencyId = (string?)null };
+        var rows = await db.QuerySqlAsync<ReviewRow>(ReviewSql, args, ct);
+        var stored = await StoredDaysAsync(db, log, ct);
+        var result = new List<(ReviewRow, Window)>();
+        foreach (var r in rows)
+        {
+            var record = new CertificationRecord
+            {
+                Id = r.Id, ZedId = r.ZedId, Certification = r.Certification, CertificationStatus = r.CertificationStatus, NcCount = r.NcCount,
+                IsAutoReject = r.IsAutoReject, CertificationBodyUserId = r.CertificationBodyUserId, AssessmentFlow = r.AssessmentFlow,
+            };
+            if (ReviewRules.StageOf(record) is not { } stage) continue;
+            var actions = ReviewRules.For(user, record, stage);
+            if (!actions.SendBack && !actions.Reject) continue;
+            var days = DaysOf(stored.GetValueOrDefault(LevelRegistry.Canonical(r.Certification) ?? r.Certification?.Trim() ?? ""));
+            if (Of(r.CertificationStatusDate, days) is { } window) result.Add((r, window));
+        }
+        return result;
+    }
 
     /// <summary>The old procedure's test: more than <paramref name="days"/> calendar days (DATEDIFF(day)) since the partial rejection.</summary>
     public static bool IsDue(DateTime on, DateTime now, int days) => (now.Date - on.Date).Days > days;

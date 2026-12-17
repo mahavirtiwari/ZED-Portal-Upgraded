@@ -17,10 +17,11 @@ namespace Zed.Portal.Features.Staff.Attention;
 /// (the quality observations on dbo.AssessorComments), and the same scope (<see cref="ScopeFilter"/> where the page applies it).
 /// <list type="bullet">
 /// <item>Master Admin: units awaiting allotment and rejected ones to re-allot (Allot), NC closures overdue (Monitoring, NC tab;
-/// not on Consultancy, which has no NC round), quality observations open.</item>
+/// not on Consultancy, which has no NC round), quality observations open; on main, automatic partial rejections it may send
+/// back (Monitoring, Rejected tab; only when there are some).</item>
 /// <item>Agency / consultant organisation: assessments awaiting an assessor (desktop and site allotment; Consultancy: the CO
 /// allotment), assessments awaiting its review (Monitoring, quality check tab), NC replies awaiting review (Monitoring, NC tab;
-/// not on Consultancy), quality observations to answer.</item>
+/// not on Consultancy), partial rejections to review (main, Monitoring, Rejected tab), quality observations to answer.</item>
 /// <item>Assessor / consultant: desktop assessments to accept and to assess, NC replies to review, site assessments due today
 /// or overdue and to review (Consultancy: milestones to review).</item>
 /// </list>
@@ -130,8 +131,28 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
                 items.Add(new Item("acceptance-overdue", "Not accepted by the agency in time", overdue.Count,
                     Monitoring, Query("acceptance", "1"), "bad", "clock"));
             }
+            // 2026-12-17: the automatic partial rejections it may send back (shown only when there are some).
+            await PartialReviewAsync(items, onlyWhenAny: true, ct);
         }
         await QualityOpenAsync(items, ct);
+    }
+
+    /// <summary>
+    /// 2026-12-17 (end-to-end test: a partial rejection, status 7 / 17, sat in the agency's "Assessment pending" until the sweep
+    /// rejected it): the partial rejections the login may still send back or reject (<see cref="Staff.Monitoring.PartialRejection.ToReviewAsync"/>),
+    /// with the last day of the first one's review window; Monitoring's Rejected tab lists them. Main only (the system's rejection
+    /// after the window runs there).
+    /// </summary>
+    private async Task PartialReviewAsync(List<Item> items, bool onlyWhenAny, CancellationToken ct)
+    {
+        if (host.System != PortalSystem.Main) return;
+        var rows = await Try("partial-review", async () => await ScopeFilter.ApplyAsync(HttpContext,
+            await Staff.Monitoring.PartialRejection.ToReviewAsync(db, CurrentUser, log, ct), r => r.Row.ZedId, r => r.Row.Certification, ct));
+        if (rows is null || (onlyWhenAny && rows.Count == 0)) return;
+        // A window already over: the hourly sweep rejects the case next.
+        var first = rows.Count == 0 ? "" : rows.Min(r => r.Window.ReviewBy) is var by && by < DateTime.Today ? " (review date passed)"
+            : $" (first by {by.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)})";
+        items.Add(new Item("partial-review", "Partial rejections to review" + first, rows.Count, Monitoring, Query("status", "7"), "bad", "clock"));
     }
 
     /// <summary>The ZED team's quality observations still open (the Master Admins' Quality Observations screen).</summary>
@@ -223,6 +244,7 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
                 if (nc is not null)
                     items.Add(new Item("nc-replies", "NC replies awaiting review", nc.Count(r => Int(r, "NcStatus") == 2),
                         Monitoring, Query("status", "4"), "info", "chat"));
+                await PartialReviewAsync(items, onlyWhenAny: false, ct);
             }
         }
         if (Opens(Quality))
