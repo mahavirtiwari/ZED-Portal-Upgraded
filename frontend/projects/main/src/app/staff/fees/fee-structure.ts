@@ -169,9 +169,9 @@ interface SharePreview {
     <zed-joining-reward-switch />
     <!-- 2026-12-17 (certification e2e: a rejected unit could not apply again, no Rejected fee for the level): the levels without one. -->
     @if (noRejectedFee().length) {
-      <p class="fs-warn" role="status" data-no-rejected-fee>
-        {{ 'No fee is set for units applying again after a rejection at {levels}. Set it so these units are charged the right fee.' | t: 'staff.feeStructure.noRejectedFee.warning' : { levels: noRejectedFeeNames() } }}
-        @if (type() !== 'Rejected') { <button type="button" class="fs-warn-go" (click)="pickType('Rejected')">{{ 'Set the fee' | t: 'staff.feeStructure.noRejectedFee.button' }}</button> }
+      <p class="fs-note" role="note" data-no-rejected-fee>
+        <strong>{{ noRejectedFeeNames() }}:</strong>
+        {{ 'No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy.' | t: 'staff.feeStructure.noRejectedFee.note' }}
       </p>
     }
 
@@ -614,8 +614,7 @@ interface SharePreview {
     .page-head { align-items: flex-end; }
     .fs-types { flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
     .fs-type { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-    .fs-warn { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #f0c98a; border-radius: 10px; background: #fff6e5; color: #6b4300; font-size: 13.5px; overflow-wrap: anywhere; }
-    .fs-warn-go { margin-left: 6px; padding: 0; border: 0; background: none; color: #6b4300; font-weight: 700; text-decoration: underline; }
+    .fs-note { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #c9dfe0; border-radius: 10px; background: #f1f8f8; color: #234a4c; font-size: 13.5px; overflow-wrap: anywhere; }
     .fs-type-label { font-size: 12px; font-weight: 600; color: #5f6f70; }
     .fs-sets { padding-top: 12px; padding-bottom: 12px; }
     .fs-sets-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }

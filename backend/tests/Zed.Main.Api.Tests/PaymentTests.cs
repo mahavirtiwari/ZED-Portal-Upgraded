@@ -114,24 +114,6 @@ public sealed class PaymentTests : IDisposable
         Assert.Equal(Me, FakeSql.Arg(update.Args, "ZedId"));
     }
 
-    /// <summary>2026-12-17 (certification e2e): a level without fee rows says so plainly; a unit applying again after a rejection is told
-    /// that the fee for applying again is not set, not "Fee details are not available".</summary>
-    [Fact]
-    public async Task A_level_without_fees_says_the_fee_is_not_set_and_names_applying_again_after_a_rejection()
-    {
-        var client = await SignedInAsync();
-        _host.Sql.Procs["SP_MSME_GET_PAYMENT_DETAILS"] = _ => FakeSql.Sets([], [], [new { IsCouponUsed = 0 }]);
-        _host.Sql.Queries[Zed.Portal.Features.Payments.MsmePaymentController.KeptSql] = _ => [new Zed.Portal.Features.Payments.MsmePaymentController.KeptRow(0)];
-        var first = await client.GetAsync("/api/msme/payments/bronze/options");
-        Assert.Equal(HttpStatusCode.BadRequest, first.StatusCode);
-        Assert.Contains("The fee for this certification is not set yet; please contact ZED support.", await first.Content.ReadAsStringAsync());
-
-        _host.Sql.Queries[Zed.Portal.Features.Payments.MsmePaymentController.KeptSql] = _ => [new Zed.Portal.Features.Payments.MsmePaymentController.KeptRow(1)];
-        var again = await client.GetAsync("/api/msme/payments/bronze/options");
-        Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
-        Assert.Contains("The fee for applying again after a rejection is not set yet; please contact ZED support.", await again.Content.ReadAsStringAsync());
-    }
-
     /// <summary>2026-12-03: a level the Admin opened to Services units only is refused to a Manufacturing unit (migration 0124).</summary>
     [Fact]
     public async Task A_level_open_to_the_other_sector_only_is_refused()

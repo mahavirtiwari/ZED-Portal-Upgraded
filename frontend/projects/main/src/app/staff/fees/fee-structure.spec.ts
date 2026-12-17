@@ -258,7 +258,8 @@ describe('FeeStructurePage', () => {
     // 2026-12-17: a fee type, not an enterprise type; the levels still without it are named over the page.
     expect(el.querySelector('[role=group][aria-label="Enterprise type"]')!.textContent).not.toContain('Applying again');
     expect(el.querySelector('.registration-title + .page-sub')!.textContent).toContain('units applying again after a rejection');
-    expect(el.querySelector('[data-no-rejected-fee]')!.textContent).toContain('Silver');
+    expect(el.querySelector('[data-no-rejected-fee]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Silver, Gold, ZED-X: No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy.');
   });
 
   it('reads the fees for applying again once a fee set, with no warning while every level has one (2026-12-17)', async () => {

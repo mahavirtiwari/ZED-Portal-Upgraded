@@ -66,18 +66,15 @@ public sealed class RowMappingDbTests
         }
     }
 
-    /// <summary>2026-12-17 (certification e2e): the unit dashboard's partial rejections and the payment step's earlier applications read on main.</summary>
+    /// <summary>2026-12-17 (certification e2e): the unit dashboard's partial rejections read on main.</summary>
     [Fact]
-    public async Task The_partial_rejections_and_kept_applications_read_on_main()
+    public async Task The_partial_rejections_read_on_main()
     {
         if (Db() is not { } db) return;
         foreach (var id in await SomeZedIdsAsync(db))
         {
             var partial = await db.QuerySqlAsync<MsmeDashboardController.PartialRow>(MsmeDashboardController.PartialSql, new { ZedId = id });
             Assert.All(partial, r => Assert.False(string.IsNullOrWhiteSpace(r.Level)));
-            var kept = await db.QuerySqlAsync<Zed.Portal.Features.Payments.MsmePaymentController.KeptRow>(
-                Zed.Portal.Features.Payments.MsmePaymentController.KeptSql, new { Kept = id + "[_]D%", Certification = "Bronze" });
-            Assert.True(Assert.Single(kept).Kept >= 0);
         }
     }
 

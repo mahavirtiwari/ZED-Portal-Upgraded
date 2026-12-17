@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13516,
+  "count": 13515,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -74400,27 +74400,13 @@
       ]
     },
     {
-      "key": "staff.feeStructure.noRejectedFee.button",
-      "standard": "Set the fee",
-      "kind": "button",
+      "key": "staff.feeStructure.noRejectedFee.note",
+      "standard": "No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy.",
+      "kind": "note",
       "portal": "staff",
       "page": "feeStructure",
       "pageName": "Fee structure",
       "placeholders": [],
-      "files": [
-        "staff/fees/fee-structure.ts"
-      ]
-    },
-    {
-      "key": "staff.feeStructure.noRejectedFee.warning",
-      "standard": "No fee is set for units applying again after a rejection at {levels}. Set it so these units are charged the right fee.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "feeStructure",
-      "pageName": "Fee structure",
-      "placeholders": [
-        "levels"
-      ],
       "files": [
         "staff/fees/fee-structure.ts"
       ]

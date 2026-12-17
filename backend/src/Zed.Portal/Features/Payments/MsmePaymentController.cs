@@ -70,7 +70,7 @@ public sealed class MsmePaymentController(
         await RefreshEnterpriseType(ct);
 
         var (withReward, withoutReward, rewardAvailable, udyamPan) = await LoadOptions(cert, ct);
-        if (withoutReward is null) return this.Problem400(await NoFeeMessageAsync(cert, ct));
+        if (withoutReward is null) return this.Problem400("Fee details are not available for this certification.");
         // Admin → Master → Payments: the joining reward switched off for ZED Certification: no with-reward row is offered.
         var rewardOn = await RewardOnAsync(ct);
         if (!rewardOn) withReward = null;
@@ -198,7 +198,7 @@ public sealed class MsmePaymentController(
         if (req.UseReward && !await RewardOnAsync(ct)) return this.Problem400(JoiningRewardSwitch.OffMessage);
         if (req.UseReward && (!rewardAvailable || withReward is null)) return this.Problem400("The joining reward is not available.");
         var fee = req.UseReward ? withReward : withoutReward;
-        if (fee is null) return this.Problem400(await NoFeeMessageAsync(cert, ct));
+        if (fee is null) return this.Problem400("Fee details are not available for this certification.");
         if (gstin is not null && !string.Equals(udyamPan, Certifications.PanOf(gstin), StringComparison.OrdinalIgnoreCase))
             return this.Problem400("PAN registered in your Udyam portal is not matching with given GSTIN Number.");
 
@@ -295,33 +295,6 @@ public sealed class MsmePaymentController(
         var rewardAvailable = sets[2].FirstOrDefault()?.Text("IsCouponUsed") is "0" or "";
         var pan = (withReward ?? withoutReward)?.Row.Text("UdyamPanNo");
         return (withReward, withoutReward, rewardAvailable, string.IsNullOrEmpty(pan) ? null : pan.ToUpperInvariant());
-    }
-
-    internal const string NoFee = "The fee for this certification is not set yet; please contact ZED support.";
-    internal const string NoFeeAgain = "The fee for applying again after a rejection is not set yet; please contact ZED support.";
-
-    /// <summary>The unit's earlier applications for the level kept aside (ZEDMSME…_D_n): the procedure then charges the Rejected fee.</summary>
-    internal const string KeptSql = "SELECT COUNT(*) AS Kept FROM dbo.MsmeCertifications WHERE ZedId LIKE @Kept AND Certification = @Certification;";
-
-    internal sealed record KeptRow(int Kept);
-
-    /// <summary>
-    /// 2026-12-17 (certification e2e: a rejected unit applying again was stopped by "Fee details are not available"): why there is
-    /// no fee, in words the unit can act on: the Admin has not set the fee for applying again after a rejection, or for the level.
-    /// </summary>
-    private async Task<string> NoFeeMessageAsync(string cert, CancellationToken ct)
-    {
-        try
-        {
-            var kept = (await db.QuerySqlAsync<KeptRow>(KeptSql, new { Kept = ZedId + "[_]D%", Certification = cert }, ct)).FirstOrDefault()?.Kept ?? 0;
-            log.LogWarning("No {Type} fee row for {Certification} ({ZedId})", kept > 0 ? "Rejected" : "unit's", cert, ZedId);
-            return kept > 0 ? NoFeeAgain : NoFee;
-        }
-        catch (System.Data.Common.DbException ex)
-        {
-            log.LogWarning(ex, "Earlier applications of {ZedId} {Certification} not readable", ZedId, cert);
-            return NoFee;
-        }
     }
 
     private static Dictionary<string, object?> Pick(FeeOption fee) =>
