@@ -185,6 +185,28 @@ public sealed class DashboardAnalyticsTests : IDisposable
         Assert.Equal(("AGENCY1", "2"), (FakeSql.Arg(_host.LastCall(Proc).Args, "UserId"), FakeSql.Arg(_host.LastCall(Proc).Args, "RoleId")));
     }
 
+    /// <summary>
+    /// 2026-12-17 (end-to-end test): an agency's figures are read again as soon as one of its cases changes (a certified ZED-X
+    /// case stayed "Assessment pending" for ten minutes); unchanged cases keep the stored figures.
+    /// </summary>
+    [Fact]
+    public async Task An_agencys_figures_follow_a_change_to_its_cases()
+    {
+        var status = 15;
+        _host.Sql.Queries[StaffDashboardController.OwnCasesStampSql] = args =>
+            FakeSql.Arg(args, "UserId") == "AGENCY1" && FakeSql.Arg(args, "RoleId") == "2" ? [new { Cases = 7, Stamp = 1000 + status }] : [];
+        var agency = await _host.SignInAsync("AGENCY1");
+        await agency.GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics");
+        await agency.GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics");
+        Assert.Equal(1, Calls());
+        status = 16;
+        await agency.GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics");
+        Assert.Equal(2, Calls());
+        // The portal-wide figures do not read the stamp.
+        await (await _host.SignInAsync("SUPER1")).GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics");
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == StaffDashboardController.OwnCasesStampSql && FakeSql.Arg(c.Args, "UserId") == "SUPER1");
+    }
+
     [Fact]
     public async Task Refresh_reads_the_figures_again_and_stores_them()
     {

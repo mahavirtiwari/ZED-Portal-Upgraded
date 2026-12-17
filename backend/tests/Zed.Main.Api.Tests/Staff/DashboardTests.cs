@@ -98,6 +98,23 @@ public sealed class DashboardTests : IDisposable
         Assert.Equal("2", FakeSql.Arg(call.Args, "RoleId"));
     }
 
+    /// <summary>2026-12-17 (end-to-end test): the main summary has ZED-X's cards too, from the dashboard's figures of the same login.</summary>
+    [Fact]
+    public async Task Summary_has_the_zedx_cards_of_the_agency()
+    {
+        _host.Sql.Procs["SP_DASHBOARD_GET_DETAILS"] = _ => FakeSql.Sets([new { BronzeTotal = 2, SaGoldCompleted = 2 }]);
+        _host.Sql.Procs["SP_V4_DASHBOARD_ANALYTICS"] = _ => FakeSql.Sets(
+            [new { Registered = 7, Certified = 7, Bronze = 2, Silver = 2, Gold = 2, Zedx = 1 }], [], [], [], [], [], [], [], [],
+            [new { ZedxTotal = 1, SaZedxPending = 0, ZedxNcRaised = 0, SaZedxCompleted = 1, ZedxRejected = 0 }], []);
+        var client = await _host.SignInAsync("AGENCY1");
+
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/staff/dashboard");
+        Assert.Equal(2, json.GetProperty("BronzeTotal").GetInt32());
+        Assert.Equal((1, 0, 1), (json.GetProperty("ZedxTotal").GetInt32(), json.GetProperty("SaZedxPending").GetInt32(), json.GetProperty("SaZedxCompleted").GetInt32()));
+        var call = _host.LastCall("SP_V4_DASHBOARD_ANALYTICS");
+        Assert.Equal(("AGENCY1", "2"), (FakeSql.Arg(call.Args, "UserId"), FakeSql.Arg(call.Args, "RoleId")));
+    }
+
     [Fact]
     public async Task Counts_accept_only_the_page_filters()
     {

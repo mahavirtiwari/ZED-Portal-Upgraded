@@ -73,10 +73,34 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         // 2026-12-10 (sub-user permissions audit): the procedure counts the whole portal (or the agency's allotments); a login
         // limited to states, a sector, levels or agencies (an operation admin, a sub-user with its own scope) gets the cards of
         // its scope, as the dashboard's status cards. The Consultancy Master Admin's organisation and assessor counts stay.
-        if (await ScopedFiguresAsync(null, null, null, null, ct) is { Limited: true } scoped)
+        var scoped = await ScopedFiguresAsync(null, null, null, null, ct);
+        if (scoped.Limited)
             foreach (var column in columns.Where(c => !ConsultancyMasterAdminColumns.Contains(c)))
                 result[column] = scoped.Figures?.StatusCards.GetValueOrDefault(column) ?? 0;
+        // 2026-12-17 (end-to-end test: the agency's summary had no ZED-X): SP_DASHBOARD_GET_DETAILS has Bronze, Silver and Gold
+        // only; ZED-X and the levels the Admin added come from the dashboard's own figures (the same login, scope and cache).
+        if (host.System == PortalSystem.Main)
+        {
+            var figures = scoped.Limited ? scoped.Figures : await UnfilteredFiguresAsync(ct);
+            foreach (var column in StatusCardColumns.Where(c => !columns.Contains(c)))
+                result[column] = figures?.StatusCards.GetValueOrDefault(column) ?? 0;
+            foreach (var l in figures?.OtherLevels ?? [])
+            {
+                result[$"{l.Code}Total"] = l.Total;
+                result[$"Sa{l.Code}Pending"] = l.Pending;
+                result[$"{l.Code}NcRaised"] = l.NcRaised;
+                result[$"Sa{l.Code}Completed"] = l.Certified;
+                result[$"{l.Code}Rejected"] = l.Rejected;
+            }
+        }
         return result;
+    }
+
+    /// <summary>The dashboard's figures without filters (null when the login may not open the dashboard tab).</summary>
+    private async Task<AnalyticsResponse?> UnfilteredFiguresAsync(CancellationToken ct)
+    {
+        var cache = HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+        return (await Analytics("registered", null, null, null, null, null, null, null, null, cache, ct)).Value;
     }
 
     private static string StateMasterCode(string code) => Masters.StateMaster.Code(code);
@@ -307,7 +331,22 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         "SUM(CASE WHEN ZedId NOT LIKE '%[_]D%' AND (CertificationStatus = 16 OR (CertificationStatus = 6 AND DaCertificateNo IS NOT NULL)) THEN 1 ELSE 0 END) AS Certified, " +
         "SUM(CASE WHEN CertificationStatus = 99 OR ZedId LIKE '%[_]D%' THEN 1 ELSE 0 END) AS Rejected " +
         "FROM dbo.MsmeCertifications WHERE Certification NOT IN ('Bronze', 'Silver', 'Gold', 'ZEDX') " +
-        "AND (@OwnUserId IS NULL OR CertificationBodyUserId = @OwnUserId OR DesktopAssessorId = @OwnUserId) GROUP BY LTRIM(RTRIM(Certification));";
+        // 2026-12-17: a site assessor's own cases too (SiteAssessorId), as SP_V4_DASHBOARD_ANALYTICS counts an assessor's.
+        "AND (@OwnUserId IS NULL OR CertificationBodyUserId = @OwnUserId OR DesktopAssessorId = @OwnUserId OR SiteAssessorId = @OwnUserId) GROUP BY LTRIM(RTRIM(Certification));";
+
+    /// <summary>
+    /// 2026-12-17 (end-to-end test: the agency's dashboard still showed its ZED-X case as "Assessment pending" after it was
+    /// certified): the figures are kept for ten minutes, and an agency or assessor sees them right after acting on a case. Their
+    /// key carries this stamp of the login's own cases (how many, and a checksum of their levels, statuses, dates and certificate
+    /// numbers), so a change to any of them reads the figures again; the Master Admin's portal-wide figures keep the ten minutes.
+    /// </summary>
+    internal const string OwnCasesStampSql =
+        "SELECT COUNT(*) AS Cases, ISNULL(CHECKSUM_AGG(CHECKSUM(Id, Certification, CertificationStatus, CertificationStatusDate, " +
+        "DaCertificateNo, SaCertificateNo, CertificationBodyUserId, DesktopAssessorId, SiteAssessorId)), 0) AS Stamp " +
+        "FROM dbo.MsmeCertifications WHERE (@RoleId = '2' AND CertificationBodyUserId = @UserId) " +
+        "OR (@RoleId = '3' AND (DesktopAssessorId = @UserId OR SiteAssessorId = @UserId));";
+
+    public sealed record OwnCasesStamp(int Cases, int Stamp);
 
     private async Task<IReadOnlyList<LevelCount>> OtherLevelsAsync(bool ownOnly, CancellationToken ct)
     {
@@ -411,8 +450,14 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         var scoped = host.System is PortalSystem.Main or PortalSystem.Consultancy;
         var scopeStateNames = scoped ? Users.LoginScope.Join(scope.StateNames) : null;
         var scopeAgencies = scoped ? Users.LoginScope.Join(scope.Agencies) : null;
+        var own = "all";
+        if (ownOnly)
+        {
+            var stamp = (await db.QuerySqlAsync<OwnCasesStamp>(OwnCasesStampSql, new { UserId, RoleId = RoleId.ToString() }, ct)).FirstOrDefault();
+            own = $"{RoleId}:{UserId}:{stamp?.Cases}:{stamp?.Stamp}";
+        }
         var key = string.Join('|', "dash-analytics", host.System, viewValue, stateName, districtName, cert, genderValue, sizeValue, social, fromDate, toDate,
-            ownOnly ? RoleId + ":" + UserId : "all", scopeSector, scopeLevels, scopeStates, scopeAgencies);
+            own, scopeSector, scopeLevels, scopeStates, scopeAgencies);
         if (!fresh && cache.TryGetValue(key, out AnalyticsResponse? hit) && hit is not null) return hit;
 
         var fromAt = fromDate?.ToDateTime(TimeOnly.MinValue);

@@ -1122,6 +1122,24 @@ public sealed class RowMappingDbTests
     }
 
     /// <summary>
+    /// 2026-12-17: the staff dashboard's own-cases stamp (agency and assessor figures read again when a case changes) and the
+    /// counts of the Admin's levels (now with a site assessor's cases) read into their records on a real main database.
+    /// </summary>
+    [Fact]
+    public async Task Dashboard_own_cases_stamp_and_added_levels_read_into_their_records()
+    {
+        if (Db() is not { } db) return;
+        foreach (var (user, role) in new[] { ("AGENCYX", "2"), ("DAX1", "3"), ("NOBODY", "3") })
+        {
+            var stamp = Assert.Single(await db.QuerySqlAsync<Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.OwnCasesStamp>(
+                Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.OwnCasesStampSql, new { UserId = user, RoleId = role }));
+            Assert.True(stamp.Cases >= 0);
+        }
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.LevelCountRow>(
+            Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.OtherLevelsSql, new { OwnUserId = "SAX1" });
+    }
+
+    /// <summary>
     /// 2026-12-17: a finished handholding kept aside as an earlier round (<see cref="Zed.Core.Handholding.HandholdingRounds.ArchiveSql"/>)
     /// on a real ZED_CONSULTANT, inside a transaction that is rolled back: every table of the list exists or is skipped, the
     /// level's rows move to the label, nothing of the level is left, and a second call finds nothing to do.
