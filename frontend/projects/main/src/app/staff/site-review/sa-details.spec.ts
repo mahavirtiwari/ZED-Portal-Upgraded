@@ -1206,7 +1206,7 @@ describe('SaDetailsPage', () => {
     await open(details({
       msme: { ...details().msme, CertificationStatus: 17, NcCount: 6, Nc1Status: 1, Nc1Raised: '2026-12-01', IsAutoReject: true },
       ncRounds: [r1, empty(2), empty(3), empty(4), empty(5)] as SaDetails['ncRounds'],
-      partialRejection: { on: '2099-03-01T10:00:00', reviewBy: '2099-03-16T00:00:00', rejectsOn: '2099-03-17T00:00:00' },
+      partialRejection: { on: '2099-03-01T10:00:00', reviewBy: '2099-03-16T00:00:00', rejectsOn: '2099-03-17T00:00:00', ncDue: '2099-02-28T17:35:00' },
     }));
     expect(el.querySelector('zed-case-header [data-chip="result"]')!.textContent!.trim()).toBe('Partially rejected · review by 16 Mar 2099');
     expect(el.querySelector('[data-partial-rejection]')!.textContent).toContain('Partially rejected on 01 Mar 2099');
@@ -1214,7 +1214,8 @@ describe('SaDetailsPage', () => {
     await settle();
     // NcCount 6 is the "past the rounds" marker: only round 1 was raised, and the tab opens on it (not an empty round 5).
     expect([...el.querySelectorAll('.zc-round')].map((c) => c.getAttribute('data-round'))).toEqual(['1']);
-    expect(el.querySelector('.zc-round.on')!.textContent).toContain('Not answered by 01 Mar 2099');
+    // The NC's own date, as the mails and the app name it, not the day of the partial rejection.
+    expect(el.querySelector('.zc-round.on')!.textContent).toContain('Not answered by 28 Feb 2099');
     expect(el.textContent).not.toContain('Reviewed');
   });
 

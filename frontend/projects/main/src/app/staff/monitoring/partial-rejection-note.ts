@@ -7,6 +7,8 @@ export interface PartialRejectionWindow {
   on: string;
   reviewBy: string;
   rejectsOn: string;
+  /** 2026-12-17: the NC's own date (NcFinalClosureDt), for "Not answered by". */
+  ncDue?: string | null;
 }
 
 /**

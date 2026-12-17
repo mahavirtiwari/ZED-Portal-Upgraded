@@ -202,6 +202,8 @@ export class DashboardPage {
   protected readonly publicLevels = signal<PublicLevel[]>([]);
   /** What this unit would pay for each level (after subsidy, with GST), by level code. */
   protected readonly levelFees = signal<Record<string, number | null>>({});
+  /** 2026-12-17 (the user): the levels whose fee is the full fee, no subsidy (a rejected unit applying again, a renewal). */
+  protected readonly fullFeeLevels = signal<ReadonlySet<string>>(new Set());
   /** Every enabled level, those the Admin added too (2026-11-08); a code with a level code's shape only. */
   protected readonly levels = computed<Level[]>(() => {
     const enabled = this.publicLevels().filter((l) => this.openToUnit(l)).map((l) => l.code).filter((c) => /^[A-Za-z][A-Za-z0-9]{1,19}$/.test(c ?? ''));
@@ -290,7 +292,9 @@ export class DashboardPage {
     firstValueFrom(this.http.get<PublicLevel[]>('/api/public/levels')).then((l) => this.publicLevels.set(l)).catch(() => undefined)
       .finally(() => this.levelsLoaded.set(true));
     // The unit's own fee of each level, from Master → Payments (2026-11-08).
-    firstValueFrom(this.http.get<Record<string, number | null>>('/api/msme/dashboard/level-fees')).then((f) => this.levelFees.set(f ?? {})).catch(() => undefined);
+    firstValueFrom(this.http.get<{ fees?: Record<string, number | null>; fullFee?: string[] }>('/api/msme/dashboard/level-fee-details'))
+      .then((f) => { this.levelFees.set(f?.fees ?? {}); this.fullFeeLevels.set(new Set((f?.fullFee ?? []).map((c) => c.toLowerCase()))); })
+      .catch(() => undefined);
   }
 
   /** What pages show for a level ("ZED-X" for ZEDX). */
@@ -407,10 +411,16 @@ export class DashboardPage {
     return visits.length > 1 ? t('msme.dashboard.fact.visits', '{count} visits (month {months})', v) : t('msme.dashboard.fact.visit', '{count} visit (month {months})', v);
   }
 
+  /** The level is charged in full, without subsidy (the server's fee row has no subsidy). */
+  private fullFee(level: string): boolean {
+    return this.fullFeeLevels().has(level.toLowerCase());
+  }
+
   /** The unit's fee of a level as a fact (the card and the apply rail). */
-  private feeFact(fee: number): LevelFact {
+  private feeFact(fee: number, level: string): LevelFact {
     return fee > 0
-      ? { id: 'fee', label: t('msme.dashboard.fact.feeLabel', 'Your fee'), value: this.inr(fee), note: t('msme.dashboard.fact.feeNote', 'incl. GST, after subsidy') }
+      ? { id: 'fee', label: t('msme.dashboard.fact.feeLabel', 'Your fee'), value: this.inr(fee),
+          note: this.fullFee(level) ? t('msme.dashboard.fact.feeFullNote', 'incl. GST, full fee (no subsidy)') : t('msme.dashboard.fact.feeNote', 'incl. GST, after subsidy') }
       : { id: 'fee', label: t('msme.dashboard.fact.feeLabel', 'Your fee'), value: t('msme.dashboard.fact.feeNil', 'Nil'), note: t('msme.dashboard.fact.feeNilNote', 'fully subsidised') };
   }
 
@@ -438,7 +448,7 @@ export class DashboardPage {
     // paid, so a paid level says so instead.
     if (this.paid(level)) rows.push({ id: 'fee', label: t('msme.dashboard.fact.feeLabel', 'Your fee'), value: t('msme.dashboard.fact.feePaid', 'Paid'),
       note: t('msme.dashboard.fact.feePaidNote', 'payment received') });
-    else if (typeof fee === 'number') rows.push(this.feeFact(fee));
+    else if (typeof fee === 'number') rows.push(this.feeFact(fee, level));
     return rows;
   }
 
@@ -497,7 +507,8 @@ export class DashboardPage {
   protected validTill(level: Level): Date | null {
     const on = this.certifiedOn(level);
     const pl = this.publicLevels().find((p) => p.code === level);
-    return on && pl ? addDays(addMonths(on, pl.validityMonths), -1) : null;
+    // 2026-12-17 (the user): the day the certificate, its QR page and My Documents give (certified on + validity), not the day before.
+    return on && pl ? addMonths(on, pl.validityMonths) : null;
   }
 
   /** A surveillance round open for the level (an explicit, non-zero {Code}DashboardSurStatus). */
@@ -531,7 +542,7 @@ export class DashboardPage {
     const on = this.certifiedOn(level);
     const day = (d: Date) => formatDate(d, 'd MMM y', 'en-US');
     const validity = !pl ? null
-      : on ? { label: t('msme.dashboard.unit.validTillLabel', 'Valid till'), value: day(addDays(addMonths(on, pl.validityMonths), -1)),
+      : on ? { label: t('msme.dashboard.unit.validTillLabel', 'Valid till'), value: day(addMonths(on, pl.validityMonths)),
           note: t('msme.dashboard.unit.validityNote', '{period} validity', { period: this.months(pl.validityMonths, true) }) }
         : { label: t('msme.dashboard.fact.validLabel', 'Valid for'), value: this.months(pl.validityMonths), note: t('msme.dashboard.unit.validForNote', 'from certification') };
     const visitCount = (n: number) => (n > 1 ? t('msme.dashboard.unit.visitsAfter', '{count} visits after certification', { count: n })
@@ -756,7 +767,8 @@ export class DashboardPage {
       const fee = this.levelFees()[rec];
       // Two sentences: the fee (when known) and the assessment.
       const feeText = typeof fee === 'number'
-        ? (fee > 0 ? t('msme.dashboard.nextSteps.apply.fee', 'Your fee is {fee} incl. GST, after subsidy.', { fee: this.inr(fee) })
+        ? (fee > 0 ? (this.fullFee(rec) ? t('msme.dashboard.nextSteps.apply.feeFull', 'Your fee is {fee} incl. GST, the full fee (no subsidy).', { fee: this.inr(fee) })
+            : t('msme.dashboard.nextSteps.apply.fee', 'Your fee is {fee} incl. GST, after subsidy.', { fee: this.inr(fee) }))
           : t('msme.dashboard.nextSteps.apply.feeNil', 'Fully subsidised for your unit.')) + ' '
         : '';
       const site = this.steps(rec).some((r) => r.label === 'Site visit');
@@ -975,7 +987,7 @@ export class DashboardPage {
     const level = this.applyLevel();
     const used = this.is(this.msme(), 'IsCouponUsed', 1);
     const fee = this.levelFees()[level];
-    const fees: LevelFact[] = [...(typeof fee === 'number' ? [this.feeFact(fee)] : []), ...this.facts(level).filter((f) => f.id !== 'fee')];
+    const fees: LevelFact[] = [...(typeof fee === 'number' ? [this.feeFact(fee, level)] : []), ...this.facts(level).filter((f) => f.id !== 'fee')];
     const order = ['fee', 'valid', 'surveillance'];
     return {
       code: level, name: this.levelName(level), logo: this.levelLogo(level),
@@ -1032,10 +1044,6 @@ function addMonths(d: Date, n: number): Date {
   const r = new Date(d.getFullYear(), d.getMonth() + n, 1);
   r.setDate(Math.min(d.getDate(), new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate()));
   return r;
-}
-
-function addDays(d: Date, n: number): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 }
 
 /** 1st, 2nd, 3rd, 4th, ... */

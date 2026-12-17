@@ -80,11 +80,16 @@ public static class PartialRejection
     /// <param name="On">The day the case was partially rejected.</param>
     /// <param name="ReviewBy">The last day to confirm the rejection or send the case back.</param>
     /// <param name="RejectsOn">The day the system rejects the case on its own (the day after <paramref name="ReviewBy"/>).</param>
-    public sealed record Window(DateTime On, DateTime ReviewBy, DateTime RejectsOn);
+    public sealed record Window(DateTime On, DateTime ReviewBy, DateTime RejectsOn)
+    {
+        /// <summary>2026-12-17 (the user): the NC's own date (NcFinalClosureDt), for "Not answered by" on the NC rounds tab: the
+        /// mails, the history line and the app name this day, not the day of the partial rejection.</summary>
+        public DateTime? NcDue { get; init; }
+    }
 
-    private sealed record DateRow(DateTime? CertificationStatusDate);
+    private sealed record DateRow(DateTime? CertificationStatusDate, DateTime? NcFinalClosureDt);
 
-    internal const string DateSql = "SELECT CertificationStatusDate FROM dbo.MsmeCertifications WHERE Id = @Id;";
+    internal const string DateSql = "SELECT CertificationStatusDate, NcFinalClosureDt FROM dbo.MsmeCertifications WHERE Id = @Id;";
 
     public static bool IsPartiallyRejected(int? status) => status is ReviewRules.DesktopRejected or ReviewRules.SiteRejected;
 
@@ -94,8 +99,8 @@ public static class PartialRejection
         if (!IsPartiallyRejected(r.CertificationStatus)) return null;
         try
         {
-            var on = (await db.QuerySqlAsync<DateRow>(DateSql, new { r.Id }, ct)).FirstOrDefault()?.CertificationStatusDate;
-            return Of(on, await DaysForAsync(db, r.Certification, log, ct));
+            var row = (await db.QuerySqlAsync<DateRow>(DateSql, new { r.Id }, ct)).FirstOrDefault();
+            return Of(row?.CertificationStatusDate, await DaysForAsync(db, r.Certification, log, ct)) is { } w ? w with { NcDue = row!.NcFinalClosureDt } : null;
         }
         catch (System.Data.Common.DbException ex)
         {

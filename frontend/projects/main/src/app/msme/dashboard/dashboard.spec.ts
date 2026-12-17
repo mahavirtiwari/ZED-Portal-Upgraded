@@ -22,6 +22,9 @@ describe('DashboardPage', () => {
   let fixture: ComponentFixture<DashboardPage>;
   let http: HttpTestingController;
   let el: HTMLElement;
+  /** The levels the server charges in full, without subsidy (level-fee-details' fullFee). */
+  let fullFee: string[] = [];
+  beforeEach(() => { fullFee = []; });
 
   async function settle() {
     fixture.detectChanges();
@@ -47,7 +50,7 @@ describe('DashboardPage', () => {
     });
     for (const r of http.match('/api/msme/dashboard/incentives')) r.flush(incentives);
     for (const r of http.match('/api/public/levels')) r.flush(levels);
-    for (const r of http.match('/api/msme/dashboard/level-fees')) r.flush(levelFees);
+    for (const r of http.match('/api/msme/dashboard/level-fee-details')) r.flush({ fees: levelFees, fullFee });
     for (const r of http.match('/api/msme/incentive-schemes')) r.flush(schemes);
     await settle();
   }
@@ -156,6 +159,15 @@ describe('DashboardPage', () => {
     expect(line.textContent).toContain('Your last Bronze application was rejected on 17 Dec 2026.');
     expect(line.querySelector('a')!.getAttribute('href')).toBe('/msme/report/assessment/Bronze?record=ZEDMSME000001_D_48');
     expect(card('silver').querySelector('[data-rejected]')).toBeNull();
+  });
+
+  it('says "full fee (no subsidy)" for a level the server charges in full: a rejected unit applying again (2026-12-17)', async () => {
+    const level = (code: string) => ({ code, name: code, description: null, comment: null, logoUrl: null, assessmentMode: 'Site', validityMonths: 36, fee: null });
+    fullFee = ['Silver'];
+    await render({ BronzeStatus: 16 }, { IsBronzePaymentDone: 1 }, 0, undefined, [level('Bronze'), level('Silver'), level('Gold')], {}, { Silver: 47200, Gold: 18880 });
+    const note = (code: string) => card(code).querySelector('.lv-facts > div:last-child dd small')!.textContent;
+    expect(note('silver')).toBe('incl. GST, full fee (no subsidy)');
+    expect(note('gold')).toBe('incl. GST, after subsidy');
   });
 
   it('shows the unit band, and on each card its validity, surveillance and fee and how far the bar is filled', async () => {
@@ -424,7 +436,7 @@ describe('DashboardPage', () => {
     };
     await render({ BronzeStatus: 6 }, { IsBronzePaymentDone: 1 }, 0, undefined, levels, {}, {}, { Bronze: iso });
     expect(fact(0)).toEqual(['Current level', 'Bronze', `Certified ${day(on)}`]);
-    expect(fact(1)).toEqual(['Valid till', day(new Date(on.getFullYear() + 5, on.getMonth(), 0)), '5-year validity']);
+    expect(fact(1)).toEqual(['Valid till', day(new Date(on.getFullYear() + 5, on.getMonth(), 1)), '5-year validity']);
     expect(fact(2)).toEqual(['Next surveillance', formatDate(new Date(on.getFullYear() + 3, on.getMonth(), 1), 'MMM y', 'en-US'), '2nd of 2 visits']);
     expect(card('bronze').querySelector('.lv-status')!.textContent!.trim()).toBe(`Certified · ${day(on)}`);
     // Silver is the recommended next level.
@@ -532,10 +544,10 @@ describe('DashboardPage', () => {
     const levels = ['Bronze', 'Silver', 'Gold', 'ZEDX'].map((code) => ({ code, name: code === 'ZEDX' ? 'ZED-X' : code, description: null, comment: null,
       logoUrl: null, assessmentMode: 'Site', validityMonths: 36, fee: null }));
     const titles = () => [...el.querySelectorAll('.ns-card h3')].map((h) => h.textContent!.trim());
-    // Gold certified 17 May 2024 and its renewal open (6 months before 16 May 2027).
+    // Gold certified 17 May 2024 and its renewal open (6 months before 17 May 2027, the certificate's own last day).
     await render({ SilverStatus: 16, GoldStatus: 16 }, { IsSilverPaymentDone: 1, IsGoldPaymentDone: 1 }, 1, undefined, levels,
       { ReCertificationLevel: 'Gold' }, {}, { Silver: '2023-11-17', Gold: '2024-05-17' }, NO_SCHEMES, { certifiedAt: 'Gold' });
-    expect(titles()).toContain('Renew your Gold certificate by 16 May 2027');
+    expect(titles()).toContain('Renew your Gold certificate by 17 May 2027');
     fixture.destroy();
 
     // Renewal paid: the new Gold case runs (1), the kept certificate (certifiedAt) is still the unit's level until it ends.

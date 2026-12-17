@@ -450,7 +450,7 @@ export class DaDetailsPage {
       case 'Open': return t('staff.daDetails.tracker.state.open.chip', 'Open');
       case 'Replied': return t('staff.daDetails.tracker.state.replied.chip', 'Replied');
       case 'Unanswered': {
-        const on = shortDay(this.data()?.partialRejection?.on ?? '');
+        const on = shortDay(this.data()?.partialRejection?.ncDue ?? this.data()?.partialRejection?.on ?? '');
         return on ? t('staff.daDetails.tracker.state.notAnsweredBy.chip', 'Not answered by {date}', { date: on })
           : t('staff.daDetails.tracker.state.notAnswered.chip', 'Not answered');
       }

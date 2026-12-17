@@ -535,9 +535,9 @@ export class SaDetailsPage {
     const st = this.ncList().find((l) => l.round === nc)?.state;
     return st === 'Open' ? 'waiting' : st === 'Replied' ? 'review' : st === 'Unanswered' ? 'expired' : 'done';
   }
-  /** 2026-12-17 (certification e2e: a round never answered read "Reviewed"): "Not answered by <the day it went to partial rejection>". */
+  /** 2026-12-17 (certification e2e: a round never answered read "Reviewed"): "Not answered by <the NC's own date>" (2026-12-17: as the mails and the app say). */
   protected notAnswered(): string {
-    const on = shortDay(this.data()?.partialRejection?.on ?? '');
+    const on = shortDay(this.data()?.partialRejection?.ncDue ?? this.data()?.partialRejection?.on ?? '');
     return on ? t('staff.saDetails.ncRound.badge.notAnsweredBy', 'Not answered by {date}', { date: on })
       : t('staff.saDetails.ncRound.badge.notAnswered', 'Not answered');
   }

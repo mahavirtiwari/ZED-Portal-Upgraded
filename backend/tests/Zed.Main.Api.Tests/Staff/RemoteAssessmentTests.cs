@@ -338,6 +338,24 @@ public sealed class RemoteAssessmentTests : IDisposable
     }
 
     /// <summary>
+    /// 2026-12-17 (certification test: a 404 in the browser after the site Final Submit): the window's lease is released once the
+    /// onsite case has moved on to the agency (15), for its lead assessor; an assessor not on the case still gets 404.
+    /// </summary>
+    [Fact]
+    public async Task The_lease_is_released_after_the_site_final_submit()
+    {
+        _onsiteStatus = 15;
+        var released = new List<string?>();
+        _host.Sql.Executes[global::Zed.Core.Assessment.EditLease.ReleaseSql(global::Zed.Core.Assessment.EditLease.Table.Case)] =
+            (_, args) => { released.Add(FakeSql.Arg(args, "Token")); return 1; };
+        const string onsite = "/api/staff/remote/ZEDMSME000002/Silver/lease/release";
+        var token = TestHost.EditLeaseToken.ToString();
+        Assert.Equal(HttpStatusCode.NoContent, (await (await As("ASSESSOR1")).PostAsJsonAsync(onsite, new { token })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As("ASSESSOR3")).PostAsJsonAsync(onsite, new { token })).StatusCode);
+        Assert.Single(released);
+    }
+
+    /// <summary>
     /// 2026-12-04 (multi-window protection): a window without the case's edit lease is refused before anything is written, the
     /// start of the assessment included; a stale version is refused with the reload message.
     /// </summary>

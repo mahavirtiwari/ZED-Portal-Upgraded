@@ -342,15 +342,29 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
     /// without a fee row, or a procedure error, gives no amount; the level box then shows no fee.
     /// </summary>
     [HttpGet("level-fees")]
-    public async Task<IReadOnlyDictionary<string, decimal?>> LevelFees(CancellationToken ct)
+    public async Task<IReadOnlyDictionary<string, decimal?>> LevelFees(CancellationToken ct) => (await LevelFeeDetails(ct)).Fees;
+
+    /// <summary>The levels' fees, and the levels whose fee is the full fee without subsidy (a rejected unit applying again, a renewal).</summary>
+    public sealed record LevelFeeDetailsResponse(IReadOnlyDictionary<string, decimal?> Fees, IReadOnlyList<string> FullFee);
+
+    /// <summary>
+    /// GET api/msme/dashboard/level-fee-details (2026-12-17, the user: a rejected unit's Silver card read "₹ 47,200 incl. GST, after
+    /// subsidy"): the fees of <see cref="LevelFees"/>, plus the levels charged in full with no subsidy (the fee row's Subsidy is 0
+    /// while there is something to pay: the Rejected or Recertification fee, or the full-fee fallback of migration 0195).
+    /// </summary>
+    [HttpGet("level-fee-details")]
+    public async Task<LevelFeeDetailsResponse> LevelFeeDetails(CancellationToken ct)
     {
         var fees = new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
+        var full = new List<string>();
         foreach (var level in (await CertLevels.CertificationLevels.AllAsync(db, log, ct)).Where(l => l.IsEnabled))
         {
             try
             {
                 var sets = await db.QueryProcMultipleAsync("SP_MSME_GET_PAYMENT_DETAILS", new { ZedId, Certification = level.Code }, ct);
-                fees[level.Code] = sets.Count > 1 && sets[1].FirstOrDefault() is { } row ? new FeeOption(row).Due : null;
+                var option = sets.Count > 1 && sets[1].FirstOrDefault() is { } row ? new FeeOption(row) : null;
+                fees[level.Code] = option?.Due;
+                if (option is not null && option.Due > 0 && option.Amount("Subsidy") == 0) full.Add(level.Code);
             }
             catch (DbException ex)
             {
@@ -358,7 +372,7 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
                 fees[level.Code] = null;
             }
         }
-        return fees;
+        return new LevelFeeDetailsResponse(fees, full);
     }
 
     /// <summary>

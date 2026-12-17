@@ -1281,9 +1281,14 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("lease/release")]
     public async Task<IActionResult> ReleaseLease(string zedId, string certification, EditLease.LeaseRequest req, CancellationToken ct)
     {
-        var (_, record, error) = await ForViewer(zedId, certification, ct);
-        if (error is not null) return error;
-        await EditLease.ReleaseAsync(db, Slot(record!), req.Token, ct);
+        // 2026-12-17 (certification test: a 404 in the browser after the site Final Submit): the window closes once the case has
+        // moved on (an onsite case at 15 is no longer one ForViewer lists), so the release only needs the case and its assessor.
+        // It ends this window's own token only.
+        var level = await Staff.SiteAssessment.AssessmentInputs.CaseSiteLevelAsync(db, zedId, certification, log, ct);
+        if (!AssessmentInput.IsId(zedId) || level is null) return this.Problem400("Invalid request.");
+        var record = await RecordAsync(zedId, level, ct);
+        if (record is null || !(Is(record.SiteAssessorId, UserId) || Is(record.CoAssessorId, UserId))) return NotFound();
+        await EditLease.ReleaseAsync(db, Slot(record), req.Token, ct);
         return NoContent();
     }
 

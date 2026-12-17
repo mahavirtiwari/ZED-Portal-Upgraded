@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13528,
+  "count": 13530,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -9975,6 +9975,18 @@
       ]
     },
     {
+      "key": "msme.dashboard.fact.feeFullNote",
+      "standard": "incl. GST, full fee (no subsidy)",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
       "key": "msme.dashboard.fact.feeLabel",
       "standard": "Your fee",
       "kind": "label",
@@ -10655,6 +10667,20 @@
     {
       "key": "msme.dashboard.nextSteps.apply.fee",
       "standard": "Your fee is {fee} incl. GST, after subsidy.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "fee"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.nextSteps.apply.feeFull",
+      "standard": "Your fee is {fee} incl. GST, the full fee (no subsidy).",
       "kind": "text",
       "portal": "msme",
       "page": "dashboard",
