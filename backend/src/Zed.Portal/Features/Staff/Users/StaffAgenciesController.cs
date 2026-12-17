@@ -480,7 +480,7 @@ public sealed class StaffAgenciesController(
                     [nameof(StaffBronzeAssessmentEmail.UserName)] = r.Text("UserName"),
                     [nameof(StaffBronzeAssessmentEmail.UserId)] = agency.UserId,
                     [nameof(StaffBronzeAssessmentEmail.Reason)] = reason,
-                    [nameof(StaffBronzeAssessmentEmail.SpocName)] = r.Text("SpocName"),
+                    [nameof(StaffBronzeAssessmentEmail.SpocName)] = StaffUserRules.SpocOrAgency(r.Text("SpocName"), r.Text("UserName")),
                     [nameof(StaffBronzeAssessmentEmail.MobileNo)] = r.Text("MobileNo"),
                     [nameof(StaffBronzeAssessmentEmail.EmailId)] = r.Text("Email"),
                     [nameof(StaffBronzeAssessmentEmail.LoginUrl)] = Mail.LoginUrl,

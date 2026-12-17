@@ -108,6 +108,8 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
     .lv-state { display: block; font-size: 11.5px; font-weight: 500; color: #6f8487; margin-top: 2px; }
     .lv-why { display: block; max-width: 140px; margin: 2px auto 0; font-size: 11.5px; color: #9a5f06; overflow-wrap: anywhere; }
     .no-data .btn { margin-top: 8px; }
+    .ag-nospoc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+    .no-spoc { align-self: flex-start; padding: 2px 9px; border-radius: 10px; background: #fdf2dc; color: #9a5f06; font-size: 11.5px; font-weight: 700; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
     @media (max-width: 767.98px) {
       .ag-search { flex-basis: 100%; }
@@ -220,7 +222,13 @@ export class AgenciesPage {
     return [{ key: 'all', label: t('staff.agencies.chip.all', 'All') }, ...SECTOR_ACTIVITIES.map((a) => ({ key: a.value, label: a.label })), ...none]
       .map((c) => ({ ...c, count: counts[c.key as SectorFilter] }));
   });
-  protected readonly filtering = computed(() => !!this.search().trim() || this.status() !== 'all' || this.sector() !== 'all');
+  /**
+   * 2026-12-17 (the user): the agencies without a SPOC name (registered before the forms required it; the unit's allotment mail
+   * then names the agency itself). The list's notice counts them and its button shows only them.
+   */
+  protected readonly noSpocOnly = signal(false);
+  protected readonly noSpocCount = computed(() => (this.mode === 'all' ? this.agencies().filter((a) => !this.hasSpoc(a)).length : 0));
+  protected readonly filtering = computed(() => !!this.search().trim() || this.status() !== 'all' || this.sector() !== 'all' || this.noSpocOnly());
 
   protected readonly filtered = computed(() => {
     const s = this.search().trim().toLowerCase();
@@ -230,6 +238,7 @@ export class AgenciesPage {
       (a) =>
         (status === 'all' || this.active(a) === (status === 'on')) &&
         (sector === 'all' || (a.SectorActivity ?? 'none') === sector) &&
+        (!this.noSpocOnly() || !this.hasSpoc(a)) &&
         (!s || [a.UserId, a.UserName, a.SpocName, a.MobileNo, a.Email, a.Address, a.IdStatus].some((v) => (v ?? '').toLowerCase().includes(s))),
     );
   });
@@ -272,6 +281,10 @@ export class AgenciesPage {
     this.sector.set(key as SectorFilter);
   }
 
+  protected hasSpoc(a: AgencyRow): boolean {
+    return !!a.SpocName?.trim();
+  }
+
   /** A tile: the status tiles filter; Assessors opens their list. */
   protected pickCount(c: ListCount): void {
     if (c.key === 'assessors') void this.router.navigateByUrl('/staff/users/assessors');
@@ -282,6 +295,7 @@ export class AgenciesPage {
     this.search.set('');
     this.status.set('all');
     this.sector.set('all');
+    this.noSpocOnly.set(false);
   }
 
   protected menu(a: AgencyRow): RowMenuItem[] {

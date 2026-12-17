@@ -190,6 +190,32 @@ describe('AgenciesPage', () => {
     expect(ids().length).toBe(4);
   });
 
+  it('tells the Master Admin which agencies have no SPOC name and shows only them (2026-12-17)', async () => {
+    await create('all');
+    http.expectOne('/api/staff/users/agencies').flush([
+      agency('ZEDAA0001'), agency('ZEDAA0002', { SpocName: null }), agency('ZEDAA0003', { SpocName: '  ' }),
+    ]);
+    await settle();
+    const ids = () => rows().map((r) => r.querySelector('.ag-id')?.textContent!.trim()).filter(Boolean);
+    const notice = el.querySelector('[data-no-spoc]')!;
+    expect(notice.textContent).toContain('2 assessment agencies have no SPOC name.');
+    expect(rows()[1].querySelector('.no-spoc')!.textContent!.trim()).toBe('No SPOC name');
+    (el.querySelector('[data-no-spoc-filter]') as HTMLButtonElement).click();
+    await settle();
+    expect(ids()).toEqual(['ZEDAA0002', 'ZEDAA0003']);
+    expect(el.querySelector('[data-no-spoc-filter]')!.textContent!.trim()).toBe('Show all');
+    (el.querySelector('[data-no-spoc-filter]') as HTMLButtonElement).click();
+    await settle();
+    expect(ids().length).toBe(3);
+  });
+
+  it('shows no SPOC notice when every agency has a SPOC name', async () => {
+    await create('all');
+    http.expectOne('/api/staff/users/agencies').flush([agency('ZEDAA0001')]);
+    await settle();
+    expect(el.querySelector('[data-no-spoc]')).toBeNull();
+  });
+
   it('unblocks with a reason and keeps a refusal in the pop-up (2026-11-16)', async () => {
     await create('all');
     http.expectOne('/api/staff/users/agencies').flush([agency('ZEDAA0002', { IsActive: false })]);

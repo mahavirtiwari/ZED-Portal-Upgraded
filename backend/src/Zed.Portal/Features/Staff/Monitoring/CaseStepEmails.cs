@@ -134,7 +134,7 @@ public sealed class CaseStepEmails(
             var to = row.Text("EmailId").Trim();
             if (to.Length > 0)
             {
-                var spoc = string.Join(", ", new[] { row.Text("SpocName"), row.Text("AgencyEmailId"), row.Text("AgencyMobileNo") }
+                var spoc = string.Join(", ", new[] { Users.StaffUserRules.SpocOrAgency(row.Text("SpocName"), row.Text("AgencyName")), row.Text("AgencyEmailId"), row.Text("AgencyMobileNo") }
                     .Select(s => s.Trim()).Where(s => s.Length > 0));
                 var html = await templates.RenderAsync<MsmeVisitDateChangedEmail>(new Dictionary<string, object?>
                 {

@@ -34,6 +34,13 @@ public static partial class StaffUserRules
     public static bool IsUserId(string? id) => id is not null && UserIdPattern().IsMatch(id);
 
     /// <summary>
+    /// 2026-12-17 (the user: show the name, not hide the row): the agency's SPOC name for a mail, else the agency's own name. The
+    /// agency forms require a SPOC name; an agency registered before that may have none (Users has no other contact name).
+    /// </summary>
+    public static string SpocOrAgency(string? spocName, string? agencyName) =>
+        !string.IsNullOrWhiteSpace(spocName) ? spocName.Trim() : agencyName?.Trim() ?? "";
+
+    /// <summary>
     /// Trims free text and checks its length. Control characters (other than line breaks and tabs in
     /// multi-line fields) are refused. Values are stored as typed; every page and e-mail encodes them on output.
     /// </summary>

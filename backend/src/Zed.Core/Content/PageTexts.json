@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13515,
+  "count": 13520,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -31045,6 +31045,60 @@
       ]
     },
     {
+      "key": "staff.agencies.noSpoc.many",
+      "standard": "{count} {words} have no SPOC name. Add one with Edit: until then their allotment mails name the {word} itself.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "count",
+        "words",
+        "word"
+      ],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
+      "key": "staff.agencies.noSpoc.one",
+      "standard": "1 {word} has no SPOC name. Add one with Edit: until then its allotment mails name the {word} itself.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "word"
+      ],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
+      "key": "staff.agencies.noSpoc.showAll",
+      "standard": "Show all",
+      "kind": "button",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
+      "key": "staff.agencies.noSpoc.showThese",
+      "standard": "Show only these",
+      "kind": "button",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
       "key": "staff.agencies.reset.agency",
       "standard": "Assessment agency",
       "kind": "text",
@@ -31175,6 +31229,18 @@
     {
       "key": "staff.agencies.row.noSector",
       "standard": "Sector type not set",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
+      "key": "staff.agencies.row.noSpoc",
+      "standard": "No SPOC name",
       "kind": "text",
       "portal": "staff",
       "page": "agencies",

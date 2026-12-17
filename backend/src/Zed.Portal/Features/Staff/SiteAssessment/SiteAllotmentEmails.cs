@@ -90,7 +90,7 @@ public sealed class SiteAllotmentEmails(
             {
                 [nameof(SurveillanceSiteAllotmentUnitEmail.ZedId)] = zedId,
                 [nameof(SurveillanceSiteAllotmentUnitEmail.AgencyName)] = row.Text("AgencyName"),
-                [nameof(SurveillanceSiteAllotmentUnitEmail.SpocName)] = row.Text("SpocName"),
+                [nameof(SurveillanceSiteAllotmentUnitEmail.SpocName)] = Users.StaffUserRules.SpocOrAgency(row.Text("SpocName"), row.Text("AgencyName")),
                 [nameof(SurveillanceSiteAllotmentUnitEmail.AgencyEmail)] = row.Text("AgencyEmailId"),
                 [nameof(SurveillanceSiteAllotmentUnitEmail.AgencyMobileNo)] = row.Text("AgencyMobileNo"),
                 [nameof(SurveillanceSiteAllotmentUnitEmail.AssessmentDate)] = row.Text("FinalSaDate"),
@@ -187,9 +187,9 @@ public sealed class SiteAllotmentEmails(
             : "The Date of Remote assessment is finalized. The details of the Agency allocated to your Unit are as follows:");
         Table(sb, [
             ("Registered Assessment Agency", row.Text("AgencyName")),
-            // 2026-12-17 (end-to-end test): an agency without a SPOC name (Users.SpocName, the only contact name its profile
-            // has; UserName is the agency's name, in the row above) got an empty row; the row is left out instead.
-            .. (string.IsNullOrWhiteSpace(row.Text("SpocName")) ? Array.Empty<(string, string?)>() : [("Agency SPOC Name", row.Text("SpocName").Trim())]),
+            // 2026-12-17 (the user: show the name, not hide the row): an agency without a SPOC name (Users.SpocName, the only
+            // contact name its profile has) is named by the agency's own name.
+            ("Agency SPOC Name", Users.StaffUserRules.SpocOrAgency(row.Text("SpocName"), row.Text("AgencyName"))),
             ("Agency SPOC Email ID", row.Text("AgencyEmailId")),
             ("Agency SPOC Mobile No", row.Text("AgencyMobileNo")),
             ("Final Assessment Date", row.Text("FinalSaDate")),

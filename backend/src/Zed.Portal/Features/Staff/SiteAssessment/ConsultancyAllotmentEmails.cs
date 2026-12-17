@@ -54,7 +54,7 @@ public sealed class ConsultancyAllotmentEmails(
             var unit = Dates();
             unit[nameof(ConsultancyCoAllotmentUnitEmail.ZedId)] = zedId;
             unit[nameof(ConsultancyCoAllotmentUnitEmail.AgencyName)] = row.Text("AgencyName");
-            unit[nameof(ConsultancyCoAllotmentUnitEmail.SpocName)] = row.Text("SpocName");
+            unit[nameof(ConsultancyCoAllotmentUnitEmail.SpocName)] = Users.StaffUserRules.SpocOrAgency(row.Text("SpocName"), row.Text("AgencyName"));
             unit[nameof(ConsultancyCoAllotmentUnitEmail.AgencyEmail)] = row.Text("AgencyEmailId");
             unit[nameof(ConsultancyCoAllotmentUnitEmail.AgencyMobileNo)] = row.Text("AgencyMobileNo");
             // The MSME side of handholding is on main: its sign-in page at the host's origin.

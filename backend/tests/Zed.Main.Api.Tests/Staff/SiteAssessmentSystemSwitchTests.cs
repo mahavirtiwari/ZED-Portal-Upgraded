@@ -71,12 +71,15 @@ public sealed class SiteAssessmentSystemSwitchTests : IDisposable
         Assert.All(_host.Email.Sent, m => Assert.StartsWith("Allocation of Remote Assessment", m.Subject));
     }
 
-    /// <summary>2026-12-17 (end-to-end test): an agency without a SPOC name gets no empty "Agency SPOC Name" row in the unit's mail.</summary>
+    /// <summary>
+    /// 2026-12-17 (the user: show the name, not hide the row): the unit's mail always has the "Agency SPOC Name" row: the SPOC's name,
+    /// else the agency's own name (an agency registered before the SPOC name was required).
+    /// </summary>
     [Theory]
-    [InlineData(null, false)]
-    [InlineData("  ", false)]
-    [InlineData("Asha Rao", true)]
-    public async Task The_units_mail_names_the_agency_spoc_only_when_known(string? spoc, bool shown)
+    [InlineData(null, "Agency One")]
+    [InlineData("  ", "Agency One")]
+    [InlineData("Asha Rao", "Asha Rao")]
+    public async Task The_units_mail_names_the_agency_spoc_or_the_agency(string? spoc, string named)
     {
         _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new
         {
@@ -93,8 +96,8 @@ public sealed class SiteAssessmentSystemSwitchTests : IDisposable
         var unit = Assert.Single(_host.Email.Sent, m => m.To == "unit@x.test");
         Assert.Contains("Agency One", unit.HtmlBody);
         Assert.Contains("agency@x.test", unit.HtmlBody);
-        Assert.Equal(shown, unit.HtmlBody.Contains("Agency SPOC Name"));
-        if (shown) Assert.Contains("Asha Rao", unit.HtmlBody);
+        var row = unit.HtmlBody[unit.HtmlBody.IndexOf("Agency SPOC Name", StringComparison.Ordinal)..];
+        Assert.Contains(named, row[..row.IndexOf("</tr>", StringComparison.Ordinal)]);
     }
 
     [Fact]

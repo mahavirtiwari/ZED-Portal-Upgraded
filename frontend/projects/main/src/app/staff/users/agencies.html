@@ -17,6 +17,17 @@
   <zed-list-counts [counts]="counts()" [selected]="status()" [label]="'{agencies} by status' | t: 'staff.agencies.countsLabel' : { agencies: labels.agencies }" (pick)="pickCount($event)" />
 }
 
+@if (noSpocCount() || noSpocOnly()) {
+  <!-- 2026-12-17 (the user): the agencies without a SPOC name; their allotment mails name the agency instead until one is added. -->
+  <div class="alert alert-warning ag-nospoc" role="status" data-no-spoc>
+    <span>{{ noSpocCount() === 1
+      ? ('1 {word} has no SPOC name. Add one with Edit: until then its allotment mails name the {word} itself.' | t: 'staff.agencies.noSpoc.one' : { word: word() })
+      : ('{count} {words} have no SPOC name. Add one with Edit: until then their allotment mails name the {word} itself.' | t: 'staff.agencies.noSpoc.many' : { count: noSpocCount(), words: labels.agencies.toLowerCase(), word: word() }) }}</span>
+    <button type="button" class="btn btn-default btn-sm" (click)="noSpocOnly.set(!noSpocOnly())" data-no-spoc-filter>
+      {{ noSpocOnly() ? ('Show all' | t: 'staff.agencies.noSpoc.showAll') : ('Show only these' | t: 'staff.agencies.noSpoc.showThese') }}</button>
+  </div>
+}
+
 <div class="zed-card ag-bar">
   <div class="ag-search">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -75,7 +86,8 @@
             @if (mode === 'all') {
               <td [attr.data-label]="'SPOC' | t: 'staff.agencies.column.spoc'">
                 <div class="spoc">
-                  <strong [title]="a.SpocName || ''">{{ a.SpocName || '—' }}</strong>
+                  @if (hasSpoc(a)) { <strong [title]="a.SpocName || ''">{{ a.SpocName }}</strong> }
+                  @else { <span class="no-spoc">{{ 'No SPOC name' | t: 'staff.agencies.row.noSpoc' }}</span> }
                   <span>{{ a.MobileNo || ('Mobile not saved' | t: 'staff.agencies.row.noMobile') }}</span>
                   @if (a.Email) { <span [title]="a.Email">{{ a.Email }}</span> }
                 </div>
