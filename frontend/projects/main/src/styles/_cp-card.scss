@@ -25,6 +25,7 @@ $cpk-line: #e1eaeb;
   .zp-head { background: $cpk-teal; border-color: $cpk-teal; color: #fff; }
   .zp-head .zp-num { background: #fff; color: $cpk-teal; }
   .zp-head-title h5 { color: #fff; }
+  .zp-head-sub { color: rgba(255, 255, 255, 0.92); }  // 2026-12-17: the subtitle on the teal header (was #3f6b62 on teal, unreadable)
   .zp-head .zp-info-i { background: transparent; color: #fff; border-color: #cde3e4; }
   .zp-head .zp-tag { background: #fff; }
   .zp-head-status { background: transparent; border: 0; padding: 0; }

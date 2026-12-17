@@ -43,6 +43,10 @@ export function esgFollowUp(r: EsgRow): { kind: 'yes' | 'no'; question: string; 
   imports: [TextPipe],
   host: { class: 'd-block ze' },
   template: `
+    <!-- 2026-12-17 (e2e UI check: "0 questions"): a unit with no check list answers gets one plain line, no chips or empty cards. -->
+    @if (!counts().all) {
+      <p class="ze-none" data-esg-none>{{ 'The unit has not answered the ESG and Social/OHS check lists.' | t: 'staff.esg.none' }}</p>
+    } @else {
     @if (summary()) {
     <!-- 2026-12-14 (the user: "remove the highlighted part for all"): no count tiles; the chips keep their counts. -->
     <div class="ze-chips" role="group" [attr.aria-label]="'Show' | t: 'staff.esg.filterAria'">
@@ -59,7 +63,7 @@ export function esgFollowUp(r: EsgRow): { kind: 'yes' | 'no'; question: string; 
         <div class="ze-head">
           <span class="zc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4" /></svg></span>
           <h3 class="ze-title">{{ l.title }}</h3>
-          <span class="ze-count">{{ l.total === 1 ? ('1 question' | t: 'staff.esg.countOne') : ('{count} questions' | t: 'staff.esg.countMany' : { count: l.total }) }}</span>
+          @if (l.total) {<span class="ze-count">{{ l.total === 1 ? ('1 question' | t: 'staff.esg.countOne') : ('{count} questions' | t: 'staff.esg.countMany' : { count: l.total }) }}</span>}
         </div>
         @for (q of l.items; track q.no) {
           <div class="ze-row" [attr.data-answer]="q.kind">
@@ -79,9 +83,10 @@ export function esgFollowUp(r: EsgRow): { kind: 'yes' | 'no'; question: string; 
             </span>
           </div>
         } @empty {
-          <p class="ze-empty">{{ 'No question matches this filter.' | t: 'staff.esg.empty' }}</p>
+          <p class="ze-empty">@if (l.total) { {{ 'No question matches this filter.' | t: 'staff.esg.empty' }} } @else { {{ 'Not answered by the unit.' | t: 'staff.esg.notAnswered' }} }</p>
         }
       </section>
+    }
     }
   `,
 })

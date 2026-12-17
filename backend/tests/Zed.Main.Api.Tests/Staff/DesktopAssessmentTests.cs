@@ -134,7 +134,9 @@ public sealed class DesktopAssessmentTests : IDisposable
 
         var photo = json.GetProperty("photos")[0];
         Assert.Equal(Base + "/files/mobileapi/Photos/ZEDMSME000001/Bronze/SiteExteriorPhotos/777.jpg", photo.GetProperty("Url").GetString());
-        Assert.False(photo.TryGetProperty("Latitude", out _));
+        // 2026-12-17 (certification e2e: "Location not recorded"): each site exterior photo carries its own coordinates.
+        Assert.True(photo.TryGetProperty("Latitude", out _));
+        Assert.True(photo.TryGetProperty("Longitude", out _));
 
         var product = json.GetProperty("products")[0];
         Assert.True(product.GetProperty("ProductOpened").GetBoolean());

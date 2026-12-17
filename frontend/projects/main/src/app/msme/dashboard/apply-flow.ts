@@ -196,7 +196,8 @@ export class ApplyFlow {
 
   protected readonly subtitle = computed(() =>
     this.step() === 'payment' ? t('msme.apply.sub.payment', 'Step 2 of 4: confirm tax details and the amount before you pay.')
-      : this.step() === 'instructions' ? t('msme.apply.sub.instructions', 'Step 1 of 4: read the instructions before payment.')
+      // 2026-12-17 (certification e2e: "Step 1 of 4" again after the disclaimer): the instructions are the second part of step 1.
+      : this.step() === 'instructions' ? t('msme.apply.sub.instructionsPart', 'Step 1 of 4 (continued): read the instructions before payment.')
         : t('msme.apply.sub.disclaimer', 'Step 1 of 4: read and accept the disclaimer before payment.'));
 
   protected readonly steps = computed<TrackerStep[]>(() => {

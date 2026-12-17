@@ -1,7 +1,8 @@
 import { formatDate } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClientConfigService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { ContentService, ContentTextComponent } from '../../content/content-text';
@@ -33,6 +34,8 @@ interface DashboardData {
   unitCategory?: string | null;
   /** 2026-12-03: false while the Admin has switched the joining reward off (Master → Payments, ZED Certification). */
   joiningRewardOn?: boolean;
+  /** 2026-12-17: per level code, the NC round open to the unit (missing: none open, or an older server). */
+  openNc?: Record<string, number>;
 }
 
 /**
@@ -251,6 +254,7 @@ export class DashboardPage {
   /** 2026-11-17: /msme/dashboard?apply=Silver opens the apply flow of that level (when it may be applied for). */
   private readonly route = inject(ActivatedRoute);
   private pendingApply: string | null = this.route.snapshot.queryParamMap.get('apply');
+  private readonly router = inject(Router);
   /** The Admin's levels have answered (or failed): a level the Admin added is known only then. */
   private readonly levelsLoaded = signal(false);
 
@@ -269,6 +273,7 @@ export class DashboardPage {
         }
       });
     });
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.followAddress(q.get('apply'), q.get('step')));
     inject(ClientConfigService).get().then((c) => this.legacyUrl.set(c.legacyPortalUrl)).catch(() => undefined);
     void this.load();
     void this.loadIncentiveCards();
@@ -563,7 +568,10 @@ export class DashboardPage {
     this.levels().map((level) => ({
       code: level, name: this.levelName(level), logo: this.levelLogo(level), added: this.addedLevel(level), disabled: this.levelDisabled(level),
       recommended: this.recommended() === level, facts: this.facts(level), chip: this.chip(level),
-      steps: this.steps(level).map((r) => ({ label: this.stepLabel(r.label), cls: this.stepClass(level, r) })), fill: this.fill(level),
+      steps: this.steps(level).map((r) => {
+        const cls = this.stepClass(level, r);
+        return { label: this.stepLabel(r.label), cls, nc: cls === 'current' ? this.openNc(level) : null };
+      }), fill: this.fill(level),
       paid: this.paid(level), certified: this.certified(level),
       surveillance: this.surveillanceVisible(level) ? { paid: this.surveillancePaid(level) } : null,
       reCertification: this.reCertificationVisible(level),
@@ -737,6 +745,12 @@ export class DashboardPage {
     return rules.length > 1 && reached > 0 ? reached / (rules.length - 1) : 0;
   }
 
+  /** 2026-12-17 (certification e2e): "NC 1 open" while an NC round is open to the unit at this level (status 4 or 14). */
+  protected openNc(level: Level): string | null {
+    const round = this.data()?.openNc?.[level];
+    return round && [4, 14].includes(this.status(level)) ? t('msme.dashboard.step.ncOpen', 'NC {round} open', { round }) : null;
+  }
+
   protected status(level: Level): number {
     return this.num(`${level}Status`);
   }
@@ -903,6 +917,23 @@ export class DashboardPage {
   protected goStep(step: 'home' | 'disclaimer' | 'instructions' | 'payment'): void {
     this.step.set(step);
     window.scrollTo(0, 0);
+    // 2026-12-17 (certification e2e: the address stayed /msme/dashboard while applying): the address names the level and the step
+    // (?apply=Silver&step=instructions), so Back goes to the previous step and a reload reopens the apply flow.
+    const apply = step === 'home' ? null : this.applyLevel();
+    const q = this.route.snapshot.queryParamMap;
+    if (q.get('apply') === apply && (q.get('step') ?? null) === (step === 'home' ? null : step)) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { apply, step: step === 'home' ? null : step }, queryParamsHandling: 'merge' });
+  }
+
+  /** Back / Forward in the browser: the step the address names (the disclaimer when it names none; home without a level). */
+  private followAddress(apply: string | null, step: string | null): void {
+    if (this.step() === 'home') return;          // not applying: ?apply= is handled on load (pendingApply)
+    if (!apply) {
+      this.step.set('home');
+      return;
+    }
+    const next = step === 'instructions' || step === 'payment' ? step : 'disclaimer';
+    if (next !== this.step()) this.step.set(next);
   }
 
   protected infoTitle(topic: InfoTopic): string {

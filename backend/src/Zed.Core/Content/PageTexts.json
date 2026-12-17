@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13456,
+  "count": 13472,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -6692,8 +6692,8 @@
       ]
     },
     {
-      "key": "msme.apply.sub.instructions",
-      "standard": "Step 1 of 4: read the instructions before payment.",
+      "key": "msme.apply.sub.instructionsPart",
+      "standard": "Step 1 of 4 (continued): read the instructions before payment.",
       "kind": "note",
       "portal": "msme",
       "page": "apply",
@@ -11471,6 +11471,20 @@
       "page": "dashboard",
       "pageName": "Dashboard",
       "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.step.ncOpen",
+      "standard": "NC {round} open",
+      "kind": "label",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "round"
+      ],
       "files": [
         "msme/dashboard/dashboard.ts"
       ]
@@ -20636,6 +20650,56 @@
       ]
     },
     {
+      "key": "msme.paymentResult.confirmed.text",
+      "standard": "Nothing was due for {item}: your application is confirmed.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "paymentResult",
+      "pageName": "Payment result",
+      "placeholders": [
+        "item"
+      ],
+      "files": [
+        "msme/payment/payment-result.ts"
+      ]
+    },
+    {
+      "key": "msme.paymentResult.confirmed.title",
+      "standard": "Application confirmed",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "paymentResult",
+      "pageName": "Payment result",
+      "placeholders": [],
+      "files": [
+        "msme/payment/payment-result.ts"
+      ]
+    },
+    {
+      "key": "msme.paymentResult.confirmedOnLabel",
+      "standard": "Confirmed on",
+      "kind": "label",
+      "portal": "msme",
+      "page": "paymentResult",
+      "pageName": "Payment result",
+      "placeholders": [],
+      "files": [
+        "msme/payment/payment-result.ts"
+      ]
+    },
+    {
+      "key": "msme.paymentResult.confirmedTitle",
+      "standard": "Application confirmation",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "paymentResult",
+      "pageName": "Payment result",
+      "placeholders": [],
+      "files": [
+        "msme/payment/payment-result.ts"
+      ]
+    },
+    {
       "key": "msme.paymentResult.crumb.certifications",
       "standard": "Certifications",
       "kind": "label",
@@ -21406,6 +21470,18 @@
       "placeholders": [],
       "files": [
         "msme/payment/consultancy-result.ts",
+        "msme/payment/payment-result.ts"
+      ]
+    },
+    {
+      "key": "msme.paymentResult.tracker.nothingDueNote",
+      "standard": "Nothing to pay",
+      "kind": "note",
+      "portal": "msme",
+      "page": "paymentResult",
+      "pageName": "Payment result",
+      "placeholders": [],
+      "files": [
         "msme/payment/payment-result.ts"
       ]
     },
@@ -50421,6 +50497,18 @@
       ]
     },
     {
+      "key": "staff.daDetails.basic.noLocation",
+      "standard": "Location not recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.basic.noPhoto.chip",
       "standard": "No photo",
       "kind": "label",
@@ -53445,18 +53533,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.tabTitle.basic.title",
-      "standard": "Basic Information",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
       "key": "staff.daDetails.tabTitle.esg.title",
       "standard": "ESG compliance",
       "kind": "heading",
@@ -53465,45 +53541,7 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.tabTitle.nc.title",
-      "standard": "Non-Conformance(s) {round}",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.tabTitle.overview.title",
-      "standard": "Assessment Summary",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.tabTitle.params.title",
-      "standard": "Parameters",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.ts"
+        "staff/assessment/da-details.html"
       ]
     },
     {
@@ -53606,6 +53644,68 @@
       "placeholders": [],
       "files": [
         "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.toast.ncRaised",
+      "standard": "NC {round} raised to the unit",
+      "kind": "message",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.toast.ncReviewed",
+      "standard": "NC replies reviewed",
+      "kind": "message",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.toast.ncReviewedToAgency",
+      "standard": "NC replies reviewed; the case went to the agency’s quality check",
+      "kind": "message",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.toast.partialRejection",
+      "standard": "NC replies reviewed; the case went to partial rejection",
+      "kind": "message",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.toast.submittedToAgency",
+      "standard": "Desktop verification submitted to the agency",
+      "kind": "message",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -62184,6 +62284,30 @@
       "key": "staff.esg.ifYes",
       "standard": "If yes",
       "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.none",
+      "standard": "The unit has not answered the ESG and Social/OHS check lists.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.notAnswered",
+      "standard": "Not answered by the unit.",
+      "kind": "note",
       "portal": "staff",
       "page": "esg",
       "pageName": "Esg",
@@ -98458,6 +98582,18 @@
       ]
     },
     {
+      "key": "staff.menu.role.assessorLabel",
+      "standard": "Assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.role.consultantLabel",
       "standard": "Consultant",
       "kind": "label",
@@ -98472,6 +98608,18 @@
     {
       "key": "staff.menu.role.dashboardAdminLabel",
       "standard": "Dashboard Admin",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.role.desktopAssessorLabel",
+      "standard": "Desktop Assessor",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
@@ -98520,6 +98668,18 @@
     {
       "key": "staff.menu.role.operationAdminLabel",
       "standard": "Operation Admin",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.role.siteAssessorLabel",
+      "standard": "Site Assessor",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
@@ -111063,6 +111223,20 @@
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.tatRule.status",
+      "standard": "Time allowed at \"{status}\"",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "status"
+      ],
       "files": [
         "staff/monitoring/monitoring.ts"
       ]
@@ -130651,6 +130825,18 @@
     {
       "key": "staff.remote.basic.group.products",
       "standard": "Products",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.noLocation",
+      "standard": "Location not recorded",
       "kind": "text",
       "portal": "staff",
       "page": "remote",
@@ -162647,6 +162833,18 @@
     {
       "key": "staff.unitView.result.completed.chip",
       "standard": "Assessment completed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "unitView",
+      "pageName": "Unit view",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.layout.ts"
+      ]
+    },
+    {
+      "key": "staff.unitView.result.desktopVerified.chip",
+      "standard": "Desktop verified",
       "kind": "label",
       "portal": "staff",
       "page": "unitView",

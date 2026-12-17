@@ -240,6 +240,9 @@
     .rv-page { page: rv; width: auto; max-width: none; min-height: 0; padding: 0; box-shadow: none; break-before: page; page-break-before: always; }
     .rv-cover { page: rv-cover; width: 210mm; height: 296.5mm; box-shadow: none; break-after: page; page-break-after: always; }
     .rv-cover + .rv-page { break-before: auto; page-break-before: auto; }
+    // 2026-12-17 (certification e2e: an A4 page held only "Assessor's final remarks"): the section after the findings goes on
+    // below them, so the remarks that spill over share their page with it (its opener stays with its first lines).
+    #rv-findings + .rv-page { break-before: auto; page-break-before: auto; margin-top: 9mm; }
   }
   .zed-report.is-draft .rv-page::after { position: fixed; }
 }

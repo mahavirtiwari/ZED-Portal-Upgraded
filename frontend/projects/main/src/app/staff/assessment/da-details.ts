@@ -15,7 +15,7 @@ import { NO_REVIEW, RemarksKind } from '../monitoring/review.api';
 import { AppFormValuesPanel } from './app-form-values';
 import { FormChecksPanel } from './form-checks';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointValue, checkpointsOf } from './checkpoint-dialog';
-import { ASSESSMENT_SYSTEM, DETAILS_STYLES, flag, num, text } from './assessment-shared';
+import { ASSESSMENT_SYSTEM, DETAILS_STYLES, flag, num, photoCoords, text } from './assessment-shared';
 import { AssessmentApi, DaDetails, FinalSubmitCheck, NcRound, OpenedType, Row, canonicalLevel, isZedId } from './assessment.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
@@ -67,20 +67,6 @@ export function tabLabel(id: number): string {
   }
 }
 
-/** Tab ids of the old page: 1 overview, 2 basic info, 9 ESG, 3 parameters, 4..8 NC1..NC5 (the heading above a tab). */
-export function tabTitle(id: number): string {
-  switch (id) {
-    case 1: return t('staff.daDetails.tabTitle.overview.title', 'Assessment Summary');
-    case 2: return t('staff.daDetails.tabTitle.basic.title', 'Basic Information');
-    case 3: return t('staff.daDetails.tabTitle.params.title', 'Parameters');
-    case 9: return t('staff.daDetails.tabTitle.esg.title', 'ESG compliance');
-    default: return id >= 4 && id <= 8 ? t('staff.daDetails.tabTitle.nc.title', 'Non-Conformance(s) {round}', { round: id - 3 }) : '';
-  }
-}
-
-/** Surveillance's DaDetails.cshtml numbers the tabs in their order: ESG 3, parameters 4, NC n at n + 4. */
-const TAB_NUMBERS: Record<number, number> = { 1: 1, 2: 2, 9: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9 };
-
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 5;
 
@@ -99,6 +85,19 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
  * submit, send back, reject: the old Monitoring actions) where the server allows them (`permissions.review`).
  * Bootstrap tabs and modals are signal-controlled markup.
  */
+/**
+ * 2026-12-17 (certification e2e: only "Data Updated"): what a desktop final submit did, from the case status and NC count after it:
+ * an NC round raised to the unit, the NC replies reviewed (on to partial rejection or to the agency's quality check), or the
+ * desktop verification sent to the agency.
+ */
+export function submitToast(status: number, ncAfter: number, reviewing: boolean, ncBefore: number): string {
+  if (status === 4 && ncAfter > (reviewing ? ncBefore : 0)) return t('staff.daDetails.toast.ncRaised', 'NC {round} raised to the unit', { round: ncAfter });
+  if (status === 7) return t('staff.daDetails.toast.partialRejection', 'NC replies reviewed; the case went to partial rejection');
+  if (reviewing && status === 5) return t('staff.daDetails.toast.ncReviewedToAgency', 'NC replies reviewed; the case went to the agency’s quality check');
+  if (reviewing) return t('staff.daDetails.toast.ncReviewed', 'NC replies reviewed');
+  return t('staff.daDetails.toast.submittedToAgency', 'Desktop verification submitted to the agency');
+}
+
 @Component({
   selector: 'zed-staff-da-details',
   imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail],
@@ -122,10 +121,9 @@ export class DaDetailsPage {
   protected readonly address = cleanAddress;
   protected readonly f = flag;
   protected readonly n = num;
-  protected readonly tabTitle = tabTitle;
   protected readonly tabLabel = tabLabel;
-  /** The tab's place in the row (1 Overview, 2 Basic, 3 ESG = id 9, 4 Parameters, …): on the main portal too since 2026-12-03 (read 9). */
-  protected readonly tabNumber = (id: number) => TAB_NUMBERS[id] ?? id;
+  /** Surveillance's DaDetails.cshtml numbered the tabs in their order: ESG 3, parameters 4. */
+  protected readonly tabNumber = (id: number) => ({ 1: 1, 2: 2, 9: 3, 3: 4 } as Record<number, number>)[id] ?? id;
 
   protected readonly data = signal<DaDetails | null>(null);
 
@@ -854,6 +852,9 @@ export class DaDetailsPage {
 
   // ------------------------------------------------------------------ opening documents
 
+  /** 2026-12-17: where the MSME app took a photo, '' when not recorded. */
+  protected readonly photoCoords = photoCoords;
+
   protected openImage(src: unknown, type?: OpenedType, row?: Row): void {
     if (typeof src === 'string' && src) this.preview.set(src);
     if (type && row) this.markOpened(type, row);
@@ -1087,13 +1088,22 @@ export class DaDetailsPage {
     const d = this.data();
     if (!e || !d || !this.canFinalSubmit(e)) return;
     if (!e.remarks.trim()) return this.modalError.set(t('staff.daDetails.finalSubmit.remarksError', 'Please enter assessor final remarks.'));
-    await this.save(this.api.finalSubmit(d.zedId, d.certification, e.remarks.trim(), e.ticked, e.eligible), () => this.finalSubmitEdit.set(null));
+    // 2026-12-17 (certification e2e: only "Data Updated"): the toast says what the submit did, read from the reloaded case.
+    const reviewing = this.status() === 4;
+    const ncBefore = this.ncCount();
+    await this.save(this.api.finalSubmit(d.zedId, d.certification, e.remarks.trim(), e.ticked, e.eligible), () => this.finalSubmitEdit.set(null),
+      () => this.submitted(reviewing, ncBefore));
   }
 
   /**
    * The fairness box, (2026-11-17) every item of the Admin's assessor final submit checklist ticked, the higher level Yes / No and
    * (2026-12-15, approved design: the footer says what is still needed) the final remarks.
    */
+  /** What a final submit did, read from the reloaded case (see submitToast). */
+  private submitted(reviewing: boolean, ncBefore: number): string {
+    return submitToast(this.status(), this.ncCount(), reviewing, ncBefore);
+  }
+
   protected canFinalSubmit(e: FinalSubmitEdit): boolean {
     return this.submitNeeds(e).length === 0;
   }
@@ -1169,14 +1179,16 @@ export class DaDetailsPage {
     return true;
   }
 
-  private async save(call: Observable<{ message: string }>, close: () => void): Promise<void> {
+  /** @param done 2026-12-17: the notice after the reload (the final submit says what happened); else "Data Updated". */
+  private async save(call: Observable<{ message: string }>, close: () => void, done?: () => string): Promise<void> {
     this.busy.set(true);
     this.modalError.set('');
     try {
       await firstValueFrom(call);
       close();
-      this.notice.set({ ok: true, text: t('staff.daDetails.toast.updated', 'Data Updated') });
+      if (!done) this.notice.set({ ok: true, text: t('staff.daDetails.toast.updated', 'Data Updated') });
       await this.reload();
+      if (done) this.notice.set({ ok: true, text: done() });
     } catch (err) {
       this.modalError.set(apiErrorMessage(err));
     } finally {

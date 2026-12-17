@@ -13,7 +13,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { TatAcceptanceCard } from './tat-acceptance';
 import { TatBandsCard, bandsShown } from './tat-bands';
 import { TatOverdueMailCard } from './tat-overdue-mail';
-import { caseStatusName } from '../case-status';
+import { caseFlow, caseStatusName } from '../case-status';
 import { SideDrawer } from '../side-drawer';
 
 export const TAT_API = '/api/staff/settings/tat';
@@ -29,7 +29,7 @@ export interface TatSuggestion { name: string; fromStatus: string; toStatus: str
 export interface TatResponse {
   module: string;
   /** flow: main's level flow (2026-12-08, STATUS-NAMESv2), by which its statuses are named. */
-  levels: { code: string; name: string; flow?: string | null }[];
+  levels: { code: string; name: string; flow?: string | null; codes?: string[] | null }[];
   statuses: TatStatus[];
   points: TatPoint[];
   /** level → status → days (Handholding: Milestone 1, the days for every milestone). */
@@ -124,7 +124,7 @@ interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days:
                 <tr class="tat-group"><th [attr.colspan]="byMilestone ? milestones.length + 1 : 2" scope="colgroup">{{ g.label + ' ' }}@if (g.days) { <small>{{ '{days} days in all' | t: 'staff.tat.days.groupDays' : { days: g.days } }}</small> }</th></tr>
                 @for (s of g.statuses; track s.code) {
                   <tr [attr.data-status]="s.code" [class.is-off]="s.final">
-                    <td><b>{{ statusName(s) }}</b>@if (s.systemText && s.systemText.toLowerCase() !== statusName(s).toLowerCase()) { <small class="sub">{{ s.systemText }}</small> }</td>
+                    <td><b>{{ statusName(s) }}</b>@if (!levelFlow() && s.systemText && s.systemText.toLowerCase() !== statusName(s).toLowerCase()) { <small class="sub">{{ s.systemText }}</small> }</td>
                     @if (byMilestone && s.final) {
                       <td [attr.colspan]="milestones.length"><span class="text-muted">{{ 'Final status' | t: 'staff.tat.days.final' }}</span></td>
                     } @else if (byMilestone) {
@@ -327,9 +327,27 @@ export class TatPage {
     return list;
   });
 
+  /** Main (2026-12-08): the flow of the level shown, by which its statuses are named; none elsewhere. */
+  protected readonly levelFlow = computed(() => this.data()?.levels.find((l) => l.code === this.level())?.flow ?? null);
+
+  /**
+   * 2026-12-17 (certification e2e): the statuses of the level shown. Main lists only the codes its flow goes through (a Bronze
+   * desktop-only level has no site statuses), each with its one flow name, and a desktop-only flow ends at 6 (certified), so 6 is
+   * final there. Elsewhere every status.
+   */
+  protected readonly levelStatuses = computed<TatStatus[]>(() => {
+    const d = this.data();
+    const all = d?.statuses ?? [];
+    const lv = d?.levels.find((l) => l.code === this.level());
+    if (!lv?.codes?.length) return all;
+    const codes = new Set(lv.codes);
+    const desktopOnly = caseFlow(lv.flow) === 'Desktop';
+    return all.filter((s) => codes.has(s.code)).map((s) => (desktopOnly && s.code === '6' ? { ...s, final: true } : s));
+  });
+
   /** The level's statuses by stage: before the assessment (or all, without stages), desktop, site, then the final ones. */
   protected readonly groups = computed<StatusGroup[]>(() => {
-    const statuses = this.data()?.statuses ?? [];
+    const statuses = this.levelStatuses();
     const draft = this.draft();
     const staged = statuses.some((s) => s.track);
     const sum = (list: TatStatus[]) => list.reduce((n, s) => n + (draft[s.code] ?? 0), 0);
@@ -345,7 +363,7 @@ export class TatPage {
 
   /** The summary of the level shown (as edited): statuses with a TAT, the days in all, and the longest. */
   protected readonly kpis = computed(() => {
-    const open = (this.data()?.statuses ?? []).filter((s) => !s.final);
+    const open = this.levelStatuses().filter((s) => !s.final);
     const draft = this.draft();
     const set = open.filter((s) => (draft[s.code] ?? null) !== null);
     const longest = set.reduce<TatStatus | null>((a, s) => (!a || (draft[s.code] ?? 0) > (draft[a.code] ?? 0) ? s : a), null);
@@ -365,7 +383,9 @@ export class TatPage {
 
   protected readonly levelChips = computed<FilterChip[]>(() => {
     const d = this.data();
-    return (d?.levels ?? []).map((l) => ({ key: l.code, label: l.name, count: Object.keys(d?.days[l.code] ?? {}).length || null }));
+    // 2026-12-17: count only the statuses the level's flow uses (main), not days left on another flow's statuses.
+    return (d?.levels ?? []).map((l) => ({ key: l.code, label: l.name,
+      count: Object.keys(d?.days[l.code] ?? {}).filter((c) => !l.codes?.length || (l.codes.includes(c) && !(caseFlow(l.flow) === 'Desktop' && c === '6'))).length || null }));
   });
   protected readonly missing = computed(() => (this.data()?.suggestions ?? []).filter((s) => !s.added));
   /** A relation cannot start from a final status. */
@@ -435,11 +455,12 @@ export class TatPage {
     const d = this.data();
     if (!d) return;
     const draft = this.draft();
-    const open = d.statuses.filter((s) => !s.final);
+    const shown = this.levelStatuses();
+    const open = shown.filter((s) => !s.final);
     const valid = (n: number | null | undefined) => n === null || n === undefined || (Number.isInteger(n) && n >= 1 && n <= 365);
     const bad = open.find((s) => !valid(draft[s.code]));
     if (bad) {
-      this.toast.error(t('staff.tat.toast.daysTitle', 'Days allowed'), t('staff.tat.toast.daysRange', '{status}: enter 1 to 365 days, or leave it blank.', { status: bad.name }));
+      this.toast.error(t('staff.tat.toast.daysTitle', 'Days allowed'), t('staff.tat.toast.daysRange', '{status}: enter 1 to 365 days, or leave it blank.', { status: this.statusName(bad) }));
       return;
     }
     if (this.byMilestone) {
@@ -447,15 +468,18 @@ export class TatPage {
         const badM = open.find((s) => !valid(draft[tatDayKey(s.code, m)]));
         if (badM) {
           this.toast.error(t('staff.tat.toast.daysTitle', 'Days allowed'),
-            t('staff.tat.toast.daysRangeMilestone', '{status}, Milestone {n}: enter 1 to 365 days, or leave it blank (same as Milestone 1).', { status: badM.name, n: m }));
+            t('staff.tat.toast.daysRangeMilestone', '{status}, Milestone {n}: enter 1 to 365 days, or leave it blank (same as Milestone 1).', { status: this.statusName(badM), n: m }));
           return;
         }
       }
     }
     // Handholding: each milestone's days (a blank Milestone 2 / 3 removes its own days: same as Milestone 1 again).
-    const days = this.byMilestone
+    const days: { status: string; days: number | null; milestone?: number }[] = this.byMilestone
       ? open.flatMap((s) => this.milestones.map((m) => ({ status: s.code, days: draft[tatDayKey(s.code, m)] ?? null, milestone: m })))
       : open.map((s) => ({ status: s.code, days: draft[s.code] ?? null }));
+    // 2026-12-17: a status final in the level's flow (6 on a desktop-only level) keeps no days: clear any left from another flow.
+    for (const s of shown.filter((x) => x.final && !d.statuses.find((y) => y.code === x.code)?.final && this.saved(x.code) !== null))
+      days.push({ status: s.code, days: null });
     await this.run(this.http.put<MessageResponse>(`${this.api}/days/${encodeURIComponent(this.level())}`, { days }), t('staff.tat.toast.tat', 'TAT'));
   }
 
@@ -545,8 +569,8 @@ export class TatPage {
 
   /** A status's name for the level shown: main names it by the level's flow (case-status.ts), else as the API sends it. */
   protected statusName(s: TatStatus): string {
-    const flow = this.data()?.levels.find((l) => l.code === this.level())?.flow;
-    return flow && /^\d+$/.test(s.code) ? caseStatusName(Number(s.code), flow) : s.name;
+    const flow = this.levelFlow();
+    return flow &&  /^\d+$/.test(s.code) ? caseStatusName(Number(s.code), flow) : s.name;
   }
 
   protected pointName(code: string): string {

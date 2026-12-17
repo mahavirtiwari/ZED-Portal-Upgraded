@@ -59,7 +59,11 @@ describe('staff menu', () => {
     it('names the consultant and the CO as Consultancy calls them (2026-11-15: "Desktop Assessor, ZED Handholding")', () => {
       expect(staffRoleName({ roleId: 3, role: 'DesktopAssessor' }, 'consultancy')).toBe('Consultant');
       expect(staffRoleName({ roleId: 2, role: 'Agency' }, 'consultancy')).toBe('Consultant Organisation');
-      expect(staffRoleName({ roleId: 3, role: 'DesktopAssessor' }, 'main')).toBe('Desktop Assessor');
+      // 2026-12-17: an assessor is named by its verification types.
+      expect(staffRoleName({ roleId: 3, role: 'DesktopAssessor' }, 'main')).toBe('Assessor');
+      expect(staffRoleName({ roleId: 3, role: 'DesktopAssessor', subRoles: ['DesktopVerification'] }, 'main')).toBe('Desktop Assessor');
+      expect(staffRoleName({ roleId: 3, role: 'DesktopAssessor', subRoles: ['SiteVerification'] }, 'main')).toBe('Site Assessor');
+      expect(staffRoleName({ roleId: 3, role: 'DesktopAssessor', subRoles: ['DesktopVerification', 'SiteVerification'] }, 'main')).toBe('Assessor');
       expect(staffRoleName({ roleId: 1, role: 'MasterAdmin' }, 'consultancy')).toBe('Master Admin');
       // 2026-11-16: sub-users by their own role: a Master Admin's are Operation Admins.
       expect(staffRoleName({ roleId: 7, role: 'MasterAdmin', actingUserId: 'MASTER1S01' }, 'main')).toBe('Operation Admin');

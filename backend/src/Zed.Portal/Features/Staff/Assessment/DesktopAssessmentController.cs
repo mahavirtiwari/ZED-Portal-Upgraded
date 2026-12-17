@@ -73,6 +73,8 @@ public sealed partial class DesktopAssessmentController(
         "ZedId", "Certification", "PUnitName", "UdyogAadharNo", "PlantAddress", "BasicInfoStatus", "DocVerifiAllot",
         "Nc1Raised", "Nc1Submitted", "Nc2Raised", "Nc2Submitted", "Nc3Raised", "Nc3Submitted", "Nc4Raised", "Nc4Submitted",
         "Nc5Raised", "Nc5Submitted", "CompletedOn",
+        // 2026-12-17 (certification e2e): the day the desktop step was signed off (the tracker's "Desktop verified" had no date).
+        "DesktopVerificationCompleted",
         "AuditsConducted", "DomesticCustomers", "InternationalCustomers", "RawMaterialImported", "OutsourcedProcesses", "EnergySources",
         "ManufacturingCapacityValue", "ManufacturingCapacityUnits", "MonthlyUtilizationValue", "MonthlyUtilizationUnits",
         "CertificationStatus", "NcCount", "SecNcCount", "NcStatus", "Nc1Status", "Nc2Status", "Nc3Status", "Nc4Status", "Nc5Status",
@@ -98,7 +100,8 @@ public sealed partial class DesktopAssessmentController(
         "Id", "SectionCode", "RequirementCode", "EvidenceCode", "EvidenceName", "ValidationRequired", "IsVerified", "SourceOfValidation",
         "AssessorRemarks", "SyncedDate", "NcCount", "Conformance", "RequirementRemarks", "RequirementMsmeRemarks",
     ];
-    private static readonly string[] PhotoFields = ["Id", "PhotoId", "PhotoType", "IsVerified", "AssessorRemarks", "MsmeRemarks", "NcCount", "DocumentOpenedTime", "CreatedDate"];
+    // 2026-12-17: with where the MSME app took the photo (MsmePhotos.Latitude / Longitude).
+    private static readonly string[] PhotoFields = ["Id", "PhotoId", "PhotoType", "IsVerified", "AssessorRemarks", "MsmeRemarks", "NcCount", "DocumentOpenedTime", "CreatedDate", "Latitude", "Longitude"];
     private static readonly string[] EsgFields = ["Code", "Question", "Answer", "IfYesQuestion", "IfYesAnswer", "IfNoQuestion", "IfNoAnswer", "CheckListType"];
     private static readonly string[] ZedLocationFields = ["ZedLatitude", "ZedLongitude"];
     private static readonly string[] FinancialSupportFields = ["FinancialAssistanceAvailed", "AnyDocuments", "DocumentTypes"];

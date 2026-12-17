@@ -311,6 +311,8 @@
                       <td>
                         @for (p of daSiteExterior(); track t(p, 'Id'); let n = $index) {
                           @if (t(p, 'Url')) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(t(p, 'Url'))"><img [src]="t(p, 'Url')" [alt]="'Site Exterior Photo {number}' | t: 'staff.remote.exterior.photo.label' : { number: n + 1 }" /></button> }
+                          <!-- 2026-12-17: where the MSME app took it. -->
+                          <div class="muted" data-geo>@if (photoCoords(p); as g) { {{ g }} } @else { {{ 'Location not recorded' | t: 'staff.remote.basic.noLocation' }} }</div>
                         }
                         @if (t(daSiteExterior()[0], 'IsVerified')) { <div class="muted">{{ 'Verified:' | t: 'staff.remote.basic.verified.label' }} {{ t(daSiteExterior()[0], 'IsVerified') }}</div> }
                         @if (t(daSiteExterior()[0], 'AssessorRemarks')) { <div class="muted">{{ 'Remarks:' | t: 'staff.remote.basic.remarks.label' }} {{ t(daSiteExterior()[0], 'AssessorRemarks') }}</div> }

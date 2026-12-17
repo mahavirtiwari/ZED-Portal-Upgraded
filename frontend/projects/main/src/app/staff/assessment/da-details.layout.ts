@@ -48,7 +48,13 @@ export function unitResult(m: Row): UnitResult {
   if (flag(m, 'IsCertified')) return { label: t('staff.unitView.result.certified.chip', 'Certified'), tone: 'good' };
   if (num(m, 'CertificationStatus') === 99 || flag(m, 'IsAutoReject')) return { label: t('staff.unitView.result.rejected.chip', 'Rejected'), tone: 'bad' };
   if (ncOpen(m)) return { label: t('staff.unitView.result.ncOpen.chip', 'NC {round} open', { round: num(m, 'NcCount') }), tone: 'warn' };
-  if (text(m, 'CompletedOn')) return { label: t('staff.unitView.result.completed.chip', 'Assessment completed'), tone: 'info' };
+  // 2026-12-17 (certification e2e: "In progress" after the agency's sign-off): the agency's quality check passed ends the
+  // assessment (16, or 6 of a desktop-only flow), or the desktop step of a desktop + visit flow (6).
+  const status = num(m, 'CertificationStatus');
+  const flow = text(m, 'AssessmentFlow').toLowerCase();
+  if (text(m, 'CompletedOn') || status === 16 || (status === 6 && flow === 'desktop'))
+    return { label: t('staff.unitView.result.completed.chip', 'Assessment completed'), tone: 'info' };
+  if (status === 6 && flow.startsWith('desktop')) return { label: t('staff.unitView.result.desktopVerified.chip', 'Desktop verified'), tone: 'good' };
   return { label: t('staff.unitView.result.inProgress.chip', 'In progress'), tone: 'info' };
 }
 

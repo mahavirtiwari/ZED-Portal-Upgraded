@@ -59,6 +59,19 @@ describe('PaymentResultPage (2026-11-17 confirmation design)', () => {
     expect(button('Go to my Silver application').getAttribute('href')).toBe('/msme/certification/Silver');
   });
 
+  it('words a confirmation with nothing due as confirmed, not paid (2026-12-17, certification e2e)', async () => {
+    await render({ status: 'success', certification: 'Silver', due: 'none' });
+    http.expectOne('/api/msme/payments/Silver/confirmation').flush(confirmation({ amount: 0, method: null }));
+    await settle();
+    expect(el.querySelector('.ph-title')!.textContent).toBe('Application confirmation');
+    expect(el.textContent).toContain('Application confirmed');
+    expect(el.textContent).not.toContain('Payment successful');
+    expect(el.textContent).toContain('Nothing was due for Silver Certification: your application is confirmed.');
+    expect(el.querySelector('.pr-facts')!.textContent).toContain('Confirmed on');
+    expect(el.querySelector('[data-invoice]')).toBeNull();
+    expect(el.textContent).not.toContain('Fee paid');
+  });
+
   it('offers the tax invoice once issued and e-mails a copy to the registered e-mail', async () => {
     await render({ status: 'success', certification: 'Silver' });
     http.expectOne('/api/msme/payments/Silver/confirmation').flush(confirmation({ invoiceUrl: '/api/msme/files/ReceiptInvoice/ZED/2526/41_Z_Invoice.pdf' }));

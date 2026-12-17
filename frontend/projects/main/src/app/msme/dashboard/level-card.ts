@@ -25,7 +25,8 @@ export interface LevelCardVm {
   recommended: boolean;
   facts: LevelFact[];
   chip: { label: string; tone: 'done' | 'ready' | 'new' | 'prog' | 'locked' } | null;
-  steps: { label: string; cls: string }[];
+  /** nc (2026-12-17): "NC 1 open" on the current step while an NC round is open to the unit. */
+  steps: { label: string; cls: string; nc?: string | null }[];
   /** How much of the progress strip is filled (0–1). */
   fill: number;
   paid: boolean;
@@ -67,10 +68,10 @@ export interface LevelCardVm {
           <p class="lv-status is-{{ c.tone }}">@if (c.tone === 'done') { <zed-dash-icon name="check" [size]="12" [stroke]="3" /> }<span>{{ c.label }}</span></p>
         }
         @if (v.disabled) { <p class="lv-lock-note">{{ 'Available after your current certification is completed.' | t: 'msme.dashboard.levelCard.lockedNote' }}</p> }
-        <div class="stepper lv-steps" [style.--fill]="v.fill" role="img" [attr.aria-label]="v.chip?.label ?? ''">
+        <div class="stepper lv-steps" [style.--fill]="v.fill" role="img" [attr.aria-label]="stepsAria(v)">
           <ol>@for (s of v.steps; track $index) { <li [class]="s.cls"><span class="dot"></span></li> }</ol>
           <div class="lv-steps-labels" aria-hidden="true">
-            @for (s of v.steps; track $index) { <span [class.on]="s.cls !== ''">{{ s.label }}</span> }
+            @for (s of v.steps; track $index) { <span [class.on]="s.cls !== ''">{{ s.label }}@if (s.nc) { <b class="lv-nc" data-nc>{{ s.nc }}</b> }</span> }
           </div>
         </div>
         <div class="lv-actions">
@@ -150,6 +151,9 @@ export interface LevelCardVm {
     .lv-steps-labels span:first-child { text-align: left; }
     .lv-steps-labels span:last-child { text-align: right; }
     .lv-steps-labels span.on { color: #2f9e58; }
+    .lv-nc { display: block; width: fit-content; margin: 3px auto 0; padding: 1px 7px; border-radius: 9px; background: #fff3dc; color: #8a5200; font-size: 11px; font-weight: 700; }
+    .lv-steps-labels span:first-child .lv-nc { margin-left: 0; }
+    .lv-steps-labels span:last-child .lv-nc { margin-right: 0; }
     .lv-actions { display: flex; gap: 10px; margin-top: -4px; }
     .lv-actions .btn { flex: 1 1 0; min-width: 0; height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px;
       white-space: nowrap; font-size: 12.5px; font-weight: 700; border-radius: 9px; }
@@ -165,4 +169,10 @@ export class LevelCard {
   readonly details = output<void>();
   /** Apply (or Re-certification): the disclaimer, instructions and payment. */
   readonly apply = output<void>();
+
+  /** The stepper's spoken label: the card's chip, and the open NC round (2026-12-17). */
+  protected stepsAria(v: LevelCardVm): string {
+    const nc = v.steps.find((s) => s.nc)?.nc;
+    return [v.chip?.label, nc].filter(Boolean).join(' · ');
+  }
 }

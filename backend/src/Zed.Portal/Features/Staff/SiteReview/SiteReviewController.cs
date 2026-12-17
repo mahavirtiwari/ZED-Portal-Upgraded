@@ -372,7 +372,11 @@ public sealed class SiteReviewController(
             var type = p.Text("PhotoType");
             var url = type is "Selfie" or "SiteExteriorPhotos" && p.Text("PhotoId") is { Length: > 0 } id
                 ? SiteReviewFiles.AppUpload(zedId, level, moved, type, id + ".jpg") : null;
-            return (Type: type, Photo: new Photo(Long(p, "Id"), Str(p, "Name"), url, Str(p, "CreatedDate"), Str(p, "IsVerified"), Str(p, "AssessorRemarks")));
+            // 2026-12-17 (certification e2e): with where the MSME app took it (MsmePhotos.Latitude / Longitude), as the other photos.
+            return (Type: type, Photo: new Photo(Long(p, "Id"), Str(p, "Name"), url, Str(p, "CreatedDate"), Str(p, "IsVerified"), Str(p, "AssessorRemarks"))
+            {
+                Latitude = Coordinate(p, "Latitude"), Longitude = Coordinate(p, "Longitude"),
+            });
         }).ToList();
 
         var productPhotos = sa[11];
@@ -549,7 +553,10 @@ public sealed class SiteReviewController(
             // The old page showed the NC round's site exterior photos from the MSME app's folder.
             nc[6].Where(p => p.Text("PhotoType") == "SiteExteriorPhotos").Select(p => new Photo(Long(p, "Id"), Str(p, "Name"),
                 p.Text("PhotoId") is { Length: > 0 } id ? SiteReviewFiles.AppUpload(zedId, level, false, "SiteExteriorPhotos", id + ".jpg") : null,
-                Str(p, "CreatedDate"), Str(p, "IsVerified"), Str(p, "AssessorRemarks"))).ToList(),
+                Str(p, "CreatedDate"), Str(p, "IsVerified"), Str(p, "AssessorRemarks"))
+            {
+                Latitude = Coordinate(p, "Latitude"), Longitude = Coordinate(p, "Longitude"),   // 2026-12-17: where the app took it
+            }).ToList(),
             comments is null ? null : Long(comments, "Id"),
             comments?.Text("SaAssessorRemarks") is { Length: > 0 } c ? c : null);
     }

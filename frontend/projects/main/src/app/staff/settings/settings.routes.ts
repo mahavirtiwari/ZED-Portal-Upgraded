@@ -7,6 +7,8 @@ const admin = authGuard('/staff', [StaffRole.Admin]);
 
 /** Admin settings (children of `staff`, mounted at `staff/settings`). The API checks the role again. */
 export const SETTINGS_ROUTES: Routes = [
+  // 2026-12-17: /staff/settings on its own opens the first settings page (it rendered empty).
+  { path: '', pathMatch: 'full', redirectTo: 'levels' },
   // New in V4: where "Contact ZED" goes.
   { path: 'links', title: 'ZED | Links', canActivate: [admin], loadComponent: () => import('./links').then((m) => m.LinksPage) },
   // New in V4: the certification levels' boxes (ZED-X included) and their certificate settings.

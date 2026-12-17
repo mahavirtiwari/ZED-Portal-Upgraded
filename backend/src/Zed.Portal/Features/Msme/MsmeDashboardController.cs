@@ -70,6 +70,12 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         /// flow then leaves out its key point (the payment step gets no reward row from the server).
         /// </summary>
         public bool JoiningRewardOn { get; init; } = true;
+
+        /// <summary>
+        /// 2026-12-17 (certification e2e: the level stepper had no NC marker): per level code, the NC round open to the unit (its
+        /// latest record at 4 or 14), for "NC 1 open" on the stepper's current step. Levels without an open round are left out.
+        /// </summary>
+        public IReadOnlyDictionary<string, int> OpenNc { get; init; } = new Dictionary<string, int>();
     }
 
     /// <param name="Status">As {Code}Status: the certification row's status, else the payment flag (0 / 1).</param>
@@ -110,7 +116,34 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             Levels = levels, CertifiedOn = await CertifiedOnAsync(ct), DesktopPath = await DesktopPathAsync(ct),
             UnitCategory = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, ZedId, log, ct),
             JoiningRewardOn = await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct),
+            OpenNc = await OpenNcAsync(ct),
         };
+    }
+
+    public sealed record OpenNcRow(string? Level, int Round);
+
+    /// <summary>The NC round open to the unit per level: its latest record in NC (desktop 4, site 14) with a round raised.</summary>
+    internal const string OpenNcSql = """
+        SELECT c.Certification AS Level, CAST(c.NcCount AS int) AS Round
+        FROM (SELECT C.Certification, C.CertificationStatus, C.NcCount, ROW_NUMBER() OVER (PARTITION BY C.Certification ORDER BY C.Id DESC) AS Rn
+              FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId) c
+        WHERE c.Rn = 1 AND c.CertificationStatus IN (4, 14) AND ISNULL(c.NcCount, 0) > 0;
+        """;
+
+    /// <summary>The open NC rounds (none on an error: the stepper then shows no marker).</summary>
+    private async Task<IReadOnlyDictionary<string, int>> OpenNcAsync(CancellationToken ct)
+    {
+        var open = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var r in await db.QuerySqlAsync<OpenNcRow>(OpenNcSql, new { ZedId }, ct))
+                if (r.Level?.Trim() is { Length: > 0 } level) open[level] = r.Round;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Open NC rounds of {ZedId} not readable", ZedId);
+        }
+        return open;
     }
 
     public sealed record CertifiedRow(string? Level, int? Status, DateTime? At, string? DaCertificateNo = null, string? CertificationPhase = null);

@@ -373,7 +373,7 @@ export class MonitoringPage {
     const rows = this.shown().map((r) => [
       text(r, 'ZedId'), text(r, 'PUnitName'), this.levelName(text(r, 'Certification')), text(r, 'AgencyName'), text(r, 'CertificationBodyUserId'), tabName(r),
       text(r, 'ModeOfAssessment'), this.assessors(r).map((p) => [p.name, p.id].filter((x) => x).join(' ')).join(', '), shortDate(r['StageDate']) || text(r, 'SaAssessmentDate'),
-      this.due(r)?.label ?? '', text(r, 'TatRule'), text(r, 'UnitSpocName'), text(r, 'UnitSpocMobileNo'), text(r, 'UnitSpocEmailId'),
+      this.due(r)?.label ?? '', this.ruleText(r), text(r, 'UnitSpocName'), text(r, 'UnitSpocMobileNo'), text(r, 'UnitSpocEmailId'),
       ...(this.showNcResponse() ? [this.responseChip(r)?.label ?? ''] : []),
     ]);
     const status = this.status();
@@ -511,6 +511,15 @@ export class MonitoringPage {
         : t('staff.monitoring.ncResponse.submittedRow.chip', 'Response submitted'), cls: 'is-good' };
     }
     return r['NcResponse'] === 'pending' ? { label: t('staff.monitoring.ncResponse.pendingRow.chip', 'Response pending'), cls: 'is-warn' } : null;
+  }
+
+  /**
+   * 2026-12-17 (certification e2e: "Days allowed in Quality check (DV) pending" read oddly): the TAT rule under the due chip. A
+   * status's own TAT is worded here (Administration → Texts); a relation keeps the name the Admin gave it.
+   */
+  protected ruleText(r: Row): string {
+    const status = text(r, 'TatRuleStatus');
+    return status ? t('staff.monitoring.tatRule.status', 'Time allowed at "{status}"', { status }) : text(r, 'TatRule');
   }
 
   protected due(r: Row): { label: string; cls: string } | null {

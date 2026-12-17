@@ -171,7 +171,9 @@ export class PaymentStep implements OnInit {
     const res = await this.call(this.api.checkout(this.certification(), req));
     if (!res) return;
     if (res.status === 'paid') {
-      await this.router.navigate(['/msme/payment/result'], { queryParams: { status: 'success', certification: this.certification() } });
+      // 2026-12-17 (certification e2e: "Payment successful" with ₹0 to pay): nothing went to the gateway, so the page confirms the
+      // application rather than a payment.
+      await this.router.navigate(['/msme/payment/result'], { queryParams: { status: 'success', certification: this.certification(), due: 'none' } });
     } else {
       this.busy.set(true); // keep the overlay while the browser leaves for the gateway
       this.leaving.set(true);

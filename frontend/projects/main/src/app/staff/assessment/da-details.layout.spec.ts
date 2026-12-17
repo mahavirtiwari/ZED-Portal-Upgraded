@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { CheckpointAnswerRow } from './cp-answer';
-import { desktopStage, siteStage } from './da-details.layout';
+import { desktopStage, siteStage, unitResult } from './da-details.layout';
 import { caseAssessors } from './assessment-shared';
 
 describe('desktop details step strip (2026-12-03, assessor UI check)', () => {
@@ -45,5 +45,19 @@ describe('checkpoint answer, read only (2026-12-03)', () => {
     expect(el.textContent).not.toContain('tick at least one');
     expect(el.querySelector('input[type=checkbox]')).toBeNull();
     expect([...el.querySelectorAll('[data-action-items] li')].map((li) => li.textContent!.trim())).toEqual(['Write the policy']);
+  });
+});
+
+describe('result after the agency sign-off (2026-12-17, certification e2e)', () => {
+  it('is no longer "In progress" once the agency passed the case', () => {
+    expect(unitResult({ CertificationStatus: 16, AssessmentFlow: 'DesktopOnsite' }).label).toBe('Assessment completed');
+    expect(unitResult({ CertificationStatus: 6, AssessmentFlow: 'Desktop' }).label).toBe('Assessment completed');
+    expect(unitResult({ CertificationStatus: 6, AssessmentFlow: 'DesktopOnsite' }).label).toBe('Desktop verified');
+    expect(unitResult({ CertificationStatus: 15, AssessmentFlow: 'DesktopOnsite' }).label).toBe('In progress');
+  });
+
+  it('dates "Desktop verified" with the desktop verification day', () => {
+    const s = siteStage({ AssessmentFlow: 'DesktopOnsite', CertificationStatus: 15, DesktopVerificationCompleted: 'December 17, 2026' });
+    expect(s.steps.find((x) => x.label === 'Desktop verified')!.note).toBe('17 Dec 2026');
   });
 });

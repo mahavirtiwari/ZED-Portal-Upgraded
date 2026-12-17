@@ -40,4 +40,31 @@ describe('ESG check lists', () => {
     expect(el.querySelector('.ze-chips')).toBeNull();
     expect(el.querySelectorAll('.ze-row').length).toBe(4);
   });
+
+  it('shows one plain line, no chips or "0 questions" cards, when the unit answered no check list (2026-12-17)', () => {
+    const fixture = TestBed.createComponent(Host);
+    (fixture.componentInstance as { lists: EsgList[] }).lists = [
+      { key: 'esg', title: 'ESG Check List', rows: [] },
+      { key: 'social', title: 'Social/OHS Check List', rows: [] },
+    ];
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-esg-none]')).not.toBeNull();
+    expect(el.querySelector('.ze-chips')).toBeNull();
+    expect(el.querySelector('.ze-card')).toBeNull();
+    expect(el.textContent).not.toContain('0 questions');
+  });
+
+  it('names an unanswered list "Not answered by the unit" without a count when the other has answers', () => {
+    const fixture = TestBed.createComponent(Host);
+    (fixture.componentInstance as { lists: EsgList[] }).lists = [
+      { key: 'esg', title: 'ESG Check List', rows: [{ Question: 'Waste segregated?', Answer: 'Yes' }] },
+      { key: 'social', title: 'Social/OHS Check List', rows: [] },
+    ];
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const social = el.querySelector('.ze-card[data-list="social"]')!;
+    expect(social.querySelector('.ze-count')).toBeNull();
+    expect(social.querySelector('.ze-empty')!.textContent!.trim()).toBe('Not answered by the unit.');
+  });
 });

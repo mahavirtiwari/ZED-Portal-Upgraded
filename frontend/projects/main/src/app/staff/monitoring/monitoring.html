@@ -167,7 +167,7 @@
             </td>
           }
           @if (showDue()) {
-            <td>@if (due(s); as d) { <span class="chip" [class]="'chip ' + d.cls">{{ d.label }}</span>@if (s['TatRule']) { <small class="mo-rule">{{ s['TatRule'] }}</small> } }
+            <td>@if (due(s); as d) { <span class="chip" [class]="'chip ' + d.cls">{{ d.label }}</span>@if (ruleText(s); as rt) { <small class="mo-rule">{{ rt }}</small> } }
               @else { <small class="mo-rule">{{ 'No TAT set' | t: 'staff.monitoring.due.none' }}</small> }
               @if (responseChip(s); as rc) { <span class="mo-resp chip" [class]="'mo-resp chip ' + rc.cls">{{ rc.label }}</span> }</td>
           }
@@ -261,7 +261,7 @@
             @for (st of stepOrder; track st) {
               <li [class]="dot(s, st)"><b>{{ stepNames()[st] }}</b>
                 @if (dot(s, st) === 'now') {
-                  @if (s['TatRule']) { <small>{{ s['TatRule'] }}</small> }
+                  @if (ruleText(s); as rt) { <small>{{ rt }}</small> }
                   @if (s['SubmissionPending'] || due(s)?.cls === 'is-bad') { <span class="mc-flag">{{ s['SubmissionPending'] ? ('Submission pending through mobile app' | t: 'staff.monitoring.row.pending.text') : due(s)?.label }}</span> }
                 }
               </li>

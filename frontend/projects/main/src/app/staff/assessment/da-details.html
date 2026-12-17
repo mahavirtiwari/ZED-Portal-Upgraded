@@ -80,11 +80,12 @@
     <!-- 2026-11-17 (design 14): the quality observations (and the submission checklists) in a right rail that stays while the tabs change. -->
     <div class="uv-grid">
     <div class="tab-content uv-main">
-      @if (tab() === 9) {
-        <!-- 2026-12-03 (assessor UI check): the number is the tab's place (it read 9, the tab's id, on the main portal). -->
+      <!-- 2026-12-17 (certification e2e: an odd "3" heading): the numbered heading over the ESG tab only on the surveillance portal, as
+           its old page had it; on main no other tab has one and the tab bar names it. -->
+      @if (tab() === 9 && surveillanceSystem) {
         <div class="tab-title">
           <div class="numberCircle">{{ tabNumber(tab()) }}</div>
-          <h4>{{ tabTitle(tab()) }}</h4>
+          <h4>{{ 'ESG compliance' | t: 'staff.daDetails.tabTitle.esg.title' }}</h4>
         </div>
       }
 
@@ -179,7 +180,8 @@
                 <div class="zb-pics basic-info">
                   @for (p of siteExterior(); track t(p, 'Id'); let k = $index) {
                     <figure class="zb-fig"><button type="button" class="zb-pic bi-img" (click)="openImage(p['Url'], 'SiteExteriorPhoto', p)"><img [src]="t(p, 'Url')" [alt]="'Site exterior' | t: 'staff.daDetails.basic.siteExterior.alt'" /></button>
-                      <figcaption>{{ 'Photo {n}' | t: 'staff.daDetails.basic.photoN' : { n: k + 1 } }}@if (t(p, 'CreatedDate')) { · {{ t(p, 'CreatedDate') }} }</figcaption></figure>
+                      <figcaption>{{ 'Photo {n}' | t: 'staff.daDetails.basic.photoN' : { n: k + 1 } }}@if (t(p, 'CreatedDate')) { · {{ t(p, 'CreatedDate') }} }
+                        <br /><span data-geo>@if (photoCoords(p); as g) { {{ g }} } @else { {{ 'Location not recorded' | t: 'staff.daDetails.basic.noLocation' }} }</span></figcaption></figure>
                   } @empty { <span class="zb-none" aria-hidden="true"></span> }
                 </div>
                 @if (previewMode()) {

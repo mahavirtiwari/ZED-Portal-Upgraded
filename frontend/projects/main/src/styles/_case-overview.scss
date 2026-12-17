@@ -222,6 +222,7 @@ $zc-teal: var(--zt-dark, #24666b);
 .ze-a-yes { background: #e5f5ea; color: #2a8a4d; }
 .ze-a-no { background: #fbe9e7; color: #b8392f; }
 .ze-empty { margin: 0; padding: 14px 18px; color: $zc-muted; font-size: 13px; }
+.ze-none { margin: 0; padding: 18px 20px; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; color: $zc-muted; font-size: 14px; }
 @media (max-width: 575.98px) {
   .ze-row { grid-template-columns: 40px minmax(0, 1fr); }
   .ze-row > .ze-ans { grid-column: 2; border-left: 0; border-top: 1px dashed $zc-line; justify-content: flex-start; min-width: 0; padding-top: 8px; }

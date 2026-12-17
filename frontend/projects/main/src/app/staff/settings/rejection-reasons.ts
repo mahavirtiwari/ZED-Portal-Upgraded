@@ -127,7 +127,7 @@ interface Editing {
         <span class="info-dot" aria-hidden="true">i</span>
         @if (!d.customised) { <span class="standard-note">{{ 'Standard reasons (not changed yet).' | t: 'staff.rejectionReasons.standardNote' }}</span> }
         {{ 'Only the reasons switched on are offered to the agencies. A unit already rejected keeps the reason it was rejected with.' | t: 'staff.rejectionReasons.note' }}
-        {{ 'A rejection lowers the agency\'s rating only when its reason counts against it.' | t: 'staff.rejectionReasons.ratingNote' }}
+        {{ "A rejection lowers the agency's rating only when its reason counts against it." | t: 'staff.rejectionReasons.ratingNote' }}
       </p>
     } @else if (!busy()) {
       <div class="no-data">{{ 'The rejection reasons could not be loaded' | t: 'staff.rejectionReasons.loadError' }}</div>
@@ -158,7 +158,7 @@ interface Editing {
               </label>
               <label class="check-line mt-2" for="rejectionReasonCounts">
                 <input class="form-check-input" type="checkbox" id="rejectionReasonCounts" [(ngModel)]="e.countsAgainst" />
-                <span>{{ 'Counts against the agency\'s rating' | t: 'staff.rejectionReasons.dialog.counts.label' }}</span>
+                <span>{{ "Counts against the agency's rating" | t: 'staff.rejectionReasons.dialog.counts.label' }}</span>
               </label>
               <label class="check-line mt-2" for="rejectionReasonActive">
                 <input class="form-check-input" type="checkbox" id="rejectionReasonActive" [(ngModel)]="e.active" />

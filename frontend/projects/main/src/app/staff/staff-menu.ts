@@ -877,6 +877,16 @@ export function staffRoleName(
   // keeps "Consultants/Experts", as it holds both.
   if (system === 'consultancy' && (user.roleId === R.Agency || user.roleId === R.DesktopAssessor))
     return user.roleId === R.Agency ? LABELS.consultancy.agency : t('staff.menu.role.consultantLabel', 'Consultant');
+  // 2026-12-17 (certification e2e: SAX1 read "Desktop Assessor"): an assessor (RoleId 3) is named by its verification types: desktop
+  // only = Desktop Assessor, site only = Site Assessor, both (or none given) = Assessor.
+  if (user.roleId === R.DesktopAssessor) {
+    const subs = user.subRoles ?? [];
+    const desk = subs.includes('DesktopVerification');
+    const site = subs.includes('SiteVerification');
+    if (desk && !site) return t('staff.menu.role.desktopAssessorLabel', 'Desktop Assessor');
+    if (site && !desk) return t('staff.menu.role.siteAssessorLabel', 'Site Assessor');
+    return t('staff.menu.role.assessorLabel', 'Assessor');
+  }
   return (user.role ?? '').replace(/([a-z])([A-Z])/g, '$1 $2');
 }
 

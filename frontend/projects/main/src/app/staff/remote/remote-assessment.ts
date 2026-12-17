@@ -9,7 +9,7 @@ import { apiErrorMessage } from '@zed/shared';
 import { AuthService as QoAuth } from '@zed/shared';
 import { Observable, firstValueFrom, tap } from 'rxjs';
 import { ContentService, ContentTextComponent, fillText, textParts } from '../../content/content-text';
-import { ASSESSMENT_SYSTEM, DETAILS_STYLES, num, reportPageHref, text } from '../assessment/assessment-shared';
+import { ASSESSMENT_SYSTEM, DETAILS_STYLES, num, photoCoords, reportPageHref, text } from '../assessment/assessment-shared';
 import { AssessmentApi, OpenedType } from '../assessment/assessment.api';
 import { FormChecksPanel } from '../assessment/form-checks';
 import { AppFormValuesPanel } from '../assessment/app-form-values';
@@ -382,6 +382,8 @@ export class RemoteAssessmentPage {
   });
   protected readonly currentTab = computed(() => this.tabs().find((x) => x.id === this.tab()) ?? this.tabs()[0]);
   protected readonly daSelfies = computed(() => (this.data()?.daPhotos ?? []).filter((p) => text(p, 'PhotoType') === 'Selfie'));
+  /** 2026-12-17: where the MSME app took a photo, '' when not recorded. */
+  protected readonly photoCoords = photoCoords;
   protected readonly daSiteExterior = computed(() => (this.data()?.daPhotos ?? []).filter((p) => text(p, 'PhotoType') === 'SiteExteriorPhotos'));
   protected readonly mapUrl = computed(() => mapUrl(this.coords().lat, this.coords().lng));
   /** The unit's coordinates (its Site Exterior photo, as at desktop assessment) as the server sends them. */

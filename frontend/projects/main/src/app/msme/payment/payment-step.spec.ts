@@ -138,7 +138,7 @@ describe('PaymentStep', () => {
     expect(req.request.body).toEqual({ useReward: true, gstinApplicable: false, gstin: null, tdsDeductible: false, tds: null, tan: null });
     req.flush({ status: 'paid' });
     await settle();
-    expect(navigate).toHaveBeenCalledWith(['/msme/payment/result'], { queryParams: { status: 'success', certification: 'Bronze' } });
+    expect(navigate).toHaveBeenCalledWith(['/msme/payment/result'], { queryParams: { status: 'success', certification: 'Bronze', due: 'none' } });
   });
 });
 

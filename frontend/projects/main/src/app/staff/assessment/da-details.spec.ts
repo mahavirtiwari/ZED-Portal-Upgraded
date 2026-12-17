@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ASSESSMENT_SYSTEM } from './assessment-shared';
 import { DaDetails } from './assessment.api';
-import { DaDetailsPage } from './da-details';
+import { DaDetailsPage, submitToast } from './da-details';
 import { flushBasicInfo } from '../case-overview/basic-compare.testing';
 import { ToastService } from '../toast';
 import { NO_REVIEW } from '../monitoring/review.api';
@@ -375,8 +375,10 @@ describe('DaDetailsPage', () => {
     expect(req.request.body).toEqual({ remarks: 'All checked', checklist: ['coi'], eligibleForHigherLevel: 'No' });
     req.flush({ message: 'Assessment submitted.' });
     await settle();
-    http.expectOne(BASE).flush(details());
+    http.expectOne(BASE).flush(details({ msme: { ZedId: 'ZEDMSME000001', CertificationStatus: 5, NcCount: 0, SecNcCount: 0 } }));
     await settle();
+    // 2026-12-17 (certification e2e): the notice says what happened, not "Data Updated".
+    expect(el.textContent).toContain('Desktop verification submitted to the agency');
   });
 
   it('lets the allotted agency edit remarks and final submit after both confirmations', async () => {
@@ -1135,5 +1137,16 @@ describe('DaDetailsPage (surveillance ESG tab)', () => {
     // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
     for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
+  });
+});
+
+describe('submitToast (2026-12-17, certification e2e: only "Data Updated")', () => {
+  it('says what the desktop final submit did', () => {
+    expect(submitToast(4, 1, false, 0)).toBe('NC 1 raised to the unit');
+    expect(submitToast(4, 2, true, 1)).toBe('NC 2 raised to the unit');
+    expect(submitToast(7, 1, true, 1)).toBe('NC replies reviewed; the case went to partial rejection');
+    expect(submitToast(5, 1, true, 1)).toBe('NC replies reviewed; the case went to the agency’s quality check');
+    expect(submitToast(6, 1, true, 1)).toBe('NC replies reviewed');
+    expect(submitToast(5, 0, false, 0)).toBe('Desktop verification submitted to the agency');
   });
 });

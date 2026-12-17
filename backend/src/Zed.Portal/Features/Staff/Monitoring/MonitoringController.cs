@@ -99,7 +99,7 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
     private static readonly string[] InsightFields =
     [
         "UnitSpocName", "UnitSpocMobileNo", "UnitSpocEmailId",
-        "Track", "StageDate", "Step", "SubmissionPending", "TatDue", "TatLateHours", "TatBucket", "TatLabel", "TatRule",
+        "Track", "StageDate", "Step", "SubmissionPending", "TatDue", "TatLateHours", "TatBucket", "TatLabel", "TatRule", "TatRuleStatus",
         // 2026-12-04: the applicant's response to the open NC (MonitoringInsights.NcResponse).
         "NcResponse", "NcResponseOn",
     ];

@@ -133,6 +133,15 @@ describe('DashboardPage', () => {
     expect(next.textContent).toContain('in the ZED MSME app');
   });
 
+  it('marks the open NC round on the current step of the level stepper (2026-12-17, certification e2e)', async () => {
+    await render({ BronzeStatus: 4 }, { IsBronzePaymentDone: 1 }, 0, undefined, [], {}, {}, undefined, NO_SCHEMES, { openNc: { Bronze: 1 } });
+    const marks = [...card('bronze').querySelectorAll('[data-nc]')];
+    expect(marks.map((m) => m.textContent!.trim())).toEqual(['NC 1 open']);
+    // Under the current step's label (the labels row follows the dots).
+    expect(marks[0].parentElement!.classList).toContain('on');
+    expect(card('bronze').querySelector('.stepper')!.getAttribute('aria-label')).toContain('NC 1 open');
+  });
+
   it('shows the unit band, and on each card its validity, surveillance and fee and how far the bar is filled', async () => {
     const level = (code: string, name: string, more: object = {}) => ({ code, name, description: null, comment: null, logoUrl: null,
       assessmentMode: 'Site', validityMonths: 36, fee: null, surveillance: { firstDueMonths: 12, count: null, intervalMonths: null }, ...more });

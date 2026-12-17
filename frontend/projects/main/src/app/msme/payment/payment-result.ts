@@ -40,10 +40,15 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
                 <div class="pr-hero">
                   <span class="pr-mark ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
                   <div>
+                    @if (nothingPaid()) {
+                      <h2>{{ 'Application confirmed' | t: 'msme.paymentResult.confirmed.title' }}</h2>
+                      <p>{{ 'Nothing was due for {item}: your application is confirmed.' | t: 'msme.paymentResult.confirmed.text' : { item: label() } }}</p>
+                    } @else {
                     <h2>{{ 'Payment successful' | t: 'msme.paymentResult.success.title' }}</h2>
                     <p>@if (conf()?.amount != null) { {{ '₹ {amount} received for {item}.' | t: 'msme.paymentResult.success.amountText' : { amount: (conf()!.amount | inr), item: label() } }} }
                       @else if (surveillance()) { {{ 'Your payment towards ZED Surveillance has been successful.' | t: 'msme.paymentResult.success.surveillanceText' }} }
                       @else { {{ 'Your payment towards ZED Certification has been successful.' | t: 'msme.paymentResult.success.certificationText' }} }</p>
+                    }
                   </div>
                 </div>
                 @if (conf(); as c) {
@@ -51,13 +56,15 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
                     <dl class="pr-facts">
                       @if (c.transactionId) { <div><dt>{{ 'Transaction ID' | t: 'msme.paymentResult.transactionLabel' }}</dt><dd>{{ c.transactionId }}</dd></div> }
                       @if (c.orderId) { <div><dt>{{ 'Order ID' | t: 'msme.paymentResult.orderLabel' }}</dt><dd>{{ c.orderId }}</dd></div> }
-                      @if (c.paidOn) { <div><dt>{{ 'Paid on' | t: 'msme.paymentResult.paidOnLabel' }}</dt><dd>{{ c.paidOn | date: 'd MMM y, hh:mm a' }}</dd></div> }
+                      @if (c.paidOn) { <div><dt>@if (nothingPaid()) { {{ 'Confirmed on' | t: 'msme.paymentResult.confirmedOnLabel' }} } @else { {{ 'Paid on' | t: 'msme.paymentResult.paidOnLabel' }} }</dt><dd>{{ c.paidOn | date: 'd MMM y, hh:mm a' }}</dd></div> }
                       @if (c.method) { <div><dt>{{ 'Method' | t: 'msme.paymentResult.methodLabel' }}</dt><dd>{{ c.method }}</dd></div> }
                     </dl>
                   }
                   <div class="pr-actions">
                     @if (c.receiptUrl) { <a class="btn btn-primary pr-solid" [href]="c.receiptUrl" target="_blank" rel="noopener"><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> {{ 'Download receipt' | t: 'msme.paymentResult.receiptButton' }}</a> }
-                    @if (c.invoiceUrl) {
+                    <!-- 2026-12-17 (certification e2e, nothing due): no tax invoice when nothing was due. -->
+                    @if (nothingPaid()) {
+                    } @else if (c.invoiceUrl) {
                       <a class="btn pr-line" [href]="c.invoiceUrl" target="_blank" rel="noopener" data-invoice><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> {{ 'Download tax invoice' | t: 'msme.paymentResult.invoiceButton' }}</a>
                     } @else {
                       <button type="button" class="btn pr-line" disabled data-invoice aria-describedby="invoiceNote"><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> {{ 'Download tax invoice' | t: 'msme.paymentResult.invoiceButton' }}</button>
@@ -66,7 +73,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
                       <button type="button" class="btn btn-link pr-mail" [disabled]="sending()" (click)="emailCopy()"><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg> {{ 'E-mail a copy' | t: 'msme.paymentResult.emailButton' }}</button>
                     }
                   </div>
-                  @if (!c.invoiceUrl) { <p class="pr-note" id="invoiceNote">{{ 'The tax invoice is issued shortly; it will be in My Documents.' | t: 'msme.paymentResult.invoiceNote' }}</p> }
+                  @if (!c.invoiceUrl && !nothingPaid()) { <p class="pr-note" id="invoiceNote">{{ 'The tax invoice is issued shortly; it will be in My Documents.' | t: 'msme.paymentResult.invoiceNote' }}</p> }
                   @if (sentTo()) { <p class="pr-note pr-sent" role="status">{{ 'Sent to {email}' | t: 'msme.paymentResult.sentMessage' : { email: sentTo() } }}</p> }
                   @if (mailError()) { <p class="pr-note pr-err" role="alert">{{ mailError() }}</p> }
                   @if (c.email && !sentTo()) { <p class="pr-note">{{ 'A confirmation has been sent to your registered e-mail.' | t: 'msme.paymentResult.emailNote' }}</p> }
@@ -135,7 +142,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
               <img [src]="logo()" alt="" />
               <div><b>{{ label() }}</b><span class="pr-chip">✓ {{ surveillance() ? ('PAYMENT RECEIVED' | t: 'msme.paymentResult.rail.paymentChip') : ('APPLICATION RECEIVED' | t: 'msme.paymentResult.rail.applicationChip') }}</span></div>
             </div>
-            @if (conf()?.amount != null) { <p class="pr-paid"><span>{{ 'Fee paid' | t: 'msme.paymentResult.rail.feeLabel' }}</span><b>₹ {{ conf()!.amount | inr }}</b></p> }
+            @if (conf()?.amount != null && !nothingPaid()) { <p class="pr-paid"><span>{{ 'Fee paid' | t: 'msme.paymentResult.rail.feeLabel' }}</span><b>₹ {{ conf()!.amount | inr }}</b></p> }
             <a class="btn btn-primary pr-solid pr-go" [routerLink]="['/msme/certification', certification() + (surveillance() ? 'Surveillance' : '')]">
               {{ surveillance() ? ('Go to my {level} surveillance →' | t: 'msme.paymentResult.rail.surveillanceButton' : { level: name() }) : ('Go to my {level} application →' | t: 'msme.paymentResult.rail.applicationButton' : { level: name() }) }}</a>
           </aside>
@@ -242,6 +249,8 @@ export class PaymentResultPage {
   readonly message = input<string>('');
   /** "surveillance" after a surveillance assessment payment (SurveillancePay success/failure views). */
   readonly kind = input<string>('');
+  /** 2026-12-17: "none" when the checkout had nothing to pay (100% subsidy or reward), so no gateway was used. */
+  readonly due = input<string>('');
 
   /** A pending payment confirmed by "Check status". */
   private readonly confirmed = signal(false);
@@ -260,7 +269,14 @@ export class PaymentResultPage {
     { label: this.label() },
     { label: t('msme.paymentResult.crumb.payment', 'Payment') },
   ]);
-  protected readonly title = computed(() => this.state() === 'success' ? t('msme.paymentResult.title', 'Payment confirmation')
+  /**
+   * 2026-12-17 (certification e2e: "Payment successful" with ₹0 to pay): nothing was paid (the checkout said so, or the confirmation's
+   * amount is 0), so the page confirms the application instead of a payment.
+   */
+  protected readonly nothingPaid = computed(() => this.state() === 'success' && !this.surveillance()
+    && (this.due() === 'none' || (this.conf()?.amount != null && this.conf()!.amount! <= 0)));
+  protected readonly title = computed(() => this.nothingPaid() ? t('msme.paymentResult.confirmedTitle', 'Application confirmation')
+    : this.state() === 'success' ? t('msme.paymentResult.title', 'Payment confirmation')
     : this.state() === 'pending' ? t('msme.paymentResult.pendingTitle', 'Payment pending') : t('msme.paymentResult.failedTitle', 'Payment failed'));
   protected readonly subtitle = computed(() => {
     if (this.state() === 'pending') return t('msme.paymentResult.pending.sub', 'Step 3 of 4: we are confirming your payment with the bank.');
@@ -274,7 +290,7 @@ export class PaymentResultPage {
     return [
       { label: t('msme.payment.tracker.disclaimerLabel', 'Disclaimer'), note: doneNote },
       { label: t('msme.payment.tracker.feeLabel', 'Fee & tax details'), note: doneNote },
-      { label: t('msme.payment.tracker.paymentLabel', 'Payment'), note: done ? doneNote : this.state() === 'pending'
+      { label: t('msme.payment.tracker.paymentLabel', 'Payment'), note: this.nothingPaid() ? t('msme.paymentResult.tracker.nothingDueNote', 'Nothing to pay') : done ? doneNote : this.state() === 'pending'
         ? t('msme.paymentResult.tracker.awaitingNote', 'Awaiting the bank') : t('msme.paymentResult.tracker.notCompletedNote', 'Not completed') },
       { label: t('msme.payment.tracker.confirmationLabel', 'Confirmation'), note: done ? doneNote : t('msme.payment.tracker.confirmationNote', 'Receipt and next steps') },
     ];

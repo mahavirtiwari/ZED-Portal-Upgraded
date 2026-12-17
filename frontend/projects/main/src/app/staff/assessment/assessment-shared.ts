@@ -184,3 +184,15 @@ export function caseAssessors(row: Row): { name: string; id: string; role: strin
   }
   return [desk, site, co].filter(has);
 }
+
+/**
+ * 2026-12-17 (certification e2e): where the MSME app took a photo (its Latitude / Longitude columns) as "26.44, 80.32"; '' when
+ * not recorded (blank, not a number or 0).
+ */
+export function photoCoords(row: Row | null | undefined): string {
+  const lat = text(row, 'Latitude').trim();
+  const lng = text(row, 'Longitude').trim();
+  const a = Number(lat);
+  const b = Number(lng);
+  return lat && lng && Number.isFinite(a) && Number.isFinite(b) && (a !== 0 || b !== 0) ? `${lat}, ${lng}` : '';
+}

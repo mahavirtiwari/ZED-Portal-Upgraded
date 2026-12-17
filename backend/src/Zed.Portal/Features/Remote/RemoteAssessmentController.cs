@@ -157,7 +157,8 @@ public sealed partial class RemoteAssessmentController(
     private static readonly string[] OptionFields = ["SectionCode", "RequirementCode", "OptionCode", "OptionName"];
     private static readonly string[] SubOptionFields = ["SectionCode", "RequirementCode", "OptionCode", "SubOptionCode", "SubOptionName"];
     private static readonly string[] EvidenceFields = ["Id", "SectionCode", "RequirementCode", "EvidenceName", "IsVerified", "AssessorRemarks"];
-    private static readonly string[] DaPhotoFields = ["Id", "PhotoType", "IsVerified", "AssessorRemarks"];
+    // 2026-12-17: with where the MSME app took the photo (MsmePhotos.Latitude / Longitude).
+    private static readonly string[] DaPhotoFields = ["Id", "PhotoType", "IsVerified", "AssessorRemarks", "Latitude", "Longitude"];
 
     /// <summary>Remote answers of the Basic Info tab (SP_ASSESSMENT_RA_UPDATE_BASIC_INFO columns the page offers; Yes/No ones marked).</summary>
     public static readonly IReadOnlyDictionary<string, bool> BasicInfoColumns = new Dictionary<string, bool>(StringComparer.Ordinal)

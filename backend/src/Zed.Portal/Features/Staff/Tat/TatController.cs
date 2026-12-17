@@ -22,7 +22,9 @@ namespace Zed.Portal.Features.Staff.Tat;
 public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Content.IContentBlockStore store, ILogger<TatController> log) : StaffApiController
 {
     /// <param name="Flow">Main (2026-12-08, STATUS-NAMESv2): the level's assessment flow, by which the page names its statuses.</param>
-    public sealed record LevelView(string Code, string Name, string? Flow = null);
+    /// <param name="Codes">Main (2026-12-17): the status codes the level's flow goes through (<see cref="CaseStatusNames.CodesOf"/>);
+    /// the page lists only these for the level. Null elsewhere (every status).</param>
+    public sealed record LevelView(string Code, string Name, string? Flow = null, IReadOnlyList<string>? Codes = null);
 
     /// <param name="SystemText">The status's text in the portal's status master (dbo.CertificationStatuses), when it has one.</param>
     public sealed record StatusView(string Code, string Name, string? Track, bool Final, string? SystemText);
@@ -88,7 +90,11 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Con
             return LevelFlows.FlowOf(stored.GetValueOrDefault(entry?.Code ?? level)?.AssessmentFlow,
                 entry?.AssessmentMode ?? (LevelRegistry.IsDesktop(level) ? CertificationLevels.Desktop : CertificationLevels.Site));
         }
-        var levels = TatStore.Levels(system).Select(c => new LevelView(c, LevelRegistry.NameOf(c), FlowOf(c))).ToList();
+        var levels = TatStore.Levels(system).Select(c => FlowOf(c) is { } flow
+                ? new LevelView(c, LevelRegistry.NameOf(c), flow,
+                    CaseStatusNames.CodesOf(flow).Select(n => n.ToString(CultureInfo.InvariantCulture)).ToList())
+                : new LevelView(c, LevelRegistry.NameOf(c)))
+            .ToList();
         return new TatResponse(
             TatCatalog.ModuleOf(system),
             levels,
