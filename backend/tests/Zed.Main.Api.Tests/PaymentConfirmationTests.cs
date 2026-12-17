@@ -177,6 +177,11 @@ public sealed class PaymentConfirmationTests : IDisposable
         Assert.Equal($"ZED Certification Payment Confirmation Details - {Me}", mail.Subject);
         Assert.True(mail.Cc is null || mail.Cc.Count == 0);
         Assert.Equal(["Bronze_Payment_Receipt.pdf", $"41_{Me}_Invoice.pdf"], mail.Attachments!.Select(a => a.FileName));
+        // 2026-12-17 (e2e: "₹ 47200.00", "- ₹ 37760"): every amount in Indian grouping with two decimals.
+        Assert.Contains("11,800.00", mail.HtmlBody);
+        Assert.Contains("9,440.00", mail.HtmlBody);
+        Assert.Contains("2,360.00", mail.HtmlBody);
+        Assert.DoesNotContain("11800", mail.HtmlBody);
     }
 
     [Fact]
@@ -223,6 +228,8 @@ public sealed class PaymentConfirmationTests : IDisposable
         Assert.Equal("pledge@acme.test", mail.To);
         Assert.Equal($"ZED Surveillance Assessment fee Payment Confirmation Details - {Me}", mail.Subject);
         Assert.Equal(["Silver_Milestone0_Payment_Receipt.pdf", $"7_{Me}_Invoice.pdf"], mail.Attachments!.Select(a => a.FileName));
+        // 2026-12-17: the level's name, then the full stop with no space before it.
+        Assert.Matches(@"Silver</span>\s*Certification\.", mail.HtmlBody);
     }
 
     [Theory]

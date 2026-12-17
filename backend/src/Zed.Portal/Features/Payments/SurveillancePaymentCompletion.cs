@@ -110,7 +110,8 @@ public sealed class SurveillancePaymentCompletion(
         var html = await templates.RenderAsync<SurveillancePaymentConfirmationEmail>(new Dictionary<string, object?>
         {
             [nameof(SurveillancePaymentConfirmationEmail.ZedId)] = zedId,
-            [nameof(SurveillancePaymentConfirmationEmail.Certification)] = certification,
+            [nameof(SurveillancePaymentConfirmationEmail.Certification)] = Zed.Core.Data.LevelRegistry.NameOf(certification),
+            [nameof(SurveillancePaymentConfirmationEmail.WebLogin)] = certification == "Bronze",
             [nameof(SurveillancePaymentConfirmationEmail.Lines)] = details.Lines,
             [nameof(SurveillancePaymentConfirmationEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
             [nameof(SurveillancePaymentConfirmationEmail.AppUrl)] = (await PortalLinks.ForPagesAsync(settings, portal.Value, ct)).GetValueOrDefault("playStore"),
@@ -149,37 +150,37 @@ public static class SurveillancePaymentSummary
 
     public static List<SummaryLine> Lines(IDictionary<string, object?> p)
     {
-        var lines = new List<SummaryLine> { new("Surveillance Assessment Fee", "₹ " + V(p, "Total")) };
+        var lines = new List<SummaryLine> { new("Surveillance Assessment Fee", "₹ " + PaymentSummary.Inr(V(p, "Total"))) };
         if (V(p, "UseCoupon") == "Yes")
         {
-            lines.Add(new("Joining Reward", "- ₹ " + V(p, "Coupon")));
-            lines.Add(new("Final Certification Fee", "₹ " + V(p, "TotalAfterCoupon"), "(After adjusting joining reward)"));
-            lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + V(p, "SubsidyCoupon"), "(On final certification fee)"));
+            lines.Add(new("Joining Reward", "- ₹ " + PaymentSummary.Inr(V(p, "Coupon"))));
+            lines.Add(new("Final Certification Fee", "₹ " + PaymentSummary.Inr(V(p, "TotalAfterCoupon")), "(After adjusting joining reward)"));
+            lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + PaymentSummary.Inr(V(p, "SubsidyCoupon")), "(On final certification fee)"));
         }
         else
         {
-            lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + V(p, "Subsidy")));
+            lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + PaymentSummary.Inr(V(p, "Subsidy"))));
         }
-        lines.Add(new("Amount Payable", "₹ " + V(p, "ApplicantContributionAfterSubsidy")));
-        lines.Add(new("Amount", "₹ " + V(p, "SubsidyPer")));
-        lines.Add(new("GST(18%)", "₹ " + V(p, "GstAfterSubsidy")));
+        lines.Add(new("Amount Payable", "₹ " + PaymentSummary.Inr(V(p, "ApplicantContributionAfterSubsidy"))));
+        lines.Add(new("Amount", "₹ " + PaymentSummary.Inr(V(p, "SubsidyPer"))));
+        lines.Add(new("GST(18%)", "₹ " + PaymentSummary.Inr(V(p, "GstAfterSubsidy"))));
         if (V(p, "TdsDeductible") == "Yes")
         {
             var tds = V(p, "Tds");
             if (tds == "1.5")
             {
-                lines.Add(new("TDS Deducted (2%)", "₹ " + V(p, "Tds15")));
-                lines.Add(new("Net Payable Amount", "₹ " + V(p, "NetPaybleTds15"), Bold: true));
+                lines.Add(new("TDS Deducted (2%)", "₹ " + PaymentSummary.Inr(V(p, "Tds15"))));
+                lines.Add(new("Net Payable Amount", "₹ " + PaymentSummary.Inr(V(p, "NetPaybleTds15")), Bold: true));
             }
             else if (tds == "7.5")
             {
-                lines.Add(new("TDS Deducted (10%)", "₹ " + V(p, "Tds75")));
-                lines.Add(new("Net Payable Amount", "₹ " + V(p, "NetPaybleTds75"), Bold: true));
+                lines.Add(new("TDS Deducted (10%)", "₹ " + PaymentSummary.Inr(V(p, "Tds75"))));
+                lines.Add(new("Net Payable Amount", "₹ " + PaymentSummary.Inr(V(p, "NetPaybleTds75")), Bold: true));
             }
         }
         else
         {
-            lines.Add(new("Net Payable Amount", "₹ " + V(p, "ApplicantContributionAfterSubsidy"), Bold: true));
+            lines.Add(new("Net Payable Amount", "₹ " + PaymentSummary.Inr(V(p, "ApplicantContributionAfterSubsidy")), Bold: true));
         }
         return lines;
     }

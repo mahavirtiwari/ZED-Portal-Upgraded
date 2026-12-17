@@ -471,7 +471,7 @@ public sealed partial class MsmeController
         {
             [nameof(MsmeSubmissionEmail.EnterpriseName)] = row.UnitName(),
             [nameof(MsmeSubmissionEmail.ZedId)] = zedId,
-            [nameof(MsmeSubmissionEmail.Certification)] = certification,
+            [nameof(MsmeSubmissionEmail.Certification)] = Zed.Core.Data.LevelRegistry.NameOf(certification),
             [nameof(MsmeSubmissionEmail.NcCount)] = ncCount,
         };
         if (row.Text("NcCount") is "0" or "")

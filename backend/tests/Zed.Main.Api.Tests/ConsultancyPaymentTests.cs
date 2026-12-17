@@ -413,13 +413,13 @@ public sealed class ConsultancyPaymentTests : IDisposable
         };
         string? State(Dictionary<string, object?> row) =>
             PaymentSummary.Lines(row).SingleOrDefault(l => l.Label.StartsWith("Andhra Pradesh"))?.Value;
-        Assert.Equal("- ₹ 11800", State(Row("No", 11800.00m)));
-        Assert.Equal("- ₹ 10800", State(Row("Yes", 10800.00m)));
+        Assert.Equal("- ₹ 11,800.00", State(Row("No", 11800.00m)));
+        Assert.Equal("- ₹ 10,800.00", State(Row("Yes", 10800.00m)));
         Assert.Null(State(Row("No", ".00")));
         // A record without the column keeps the procedure's figure.
         var old = Row("Yes", null);
         old.Remove("StateContributionAfterSubsidy");
-        Assert.Equal("- ₹ 54000", State(old));
+        Assert.Equal("- ₹ 54,000.00", State(old));
     }
 
     [Fact]

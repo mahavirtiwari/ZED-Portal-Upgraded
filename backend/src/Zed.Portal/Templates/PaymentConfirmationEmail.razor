@@ -37,6 +37,7 @@
 
 @code {
     [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    /// <summary>The level's name (2026-12-17: "ZED-X", not its code).</summary>
     [Parameter, EditorRequired] public string Certification { get; set; } = "";
     [Parameter] public string CertOrReCert { get; set; } = "Certification";
     [Parameter] public IReadOnlyList<SummaryLine> Lines { get; set; } = [];

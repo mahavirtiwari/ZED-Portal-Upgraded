@@ -136,7 +136,7 @@ public sealed class DesktopAssessmentEmails(
             var work = co ? $" for Handholding Support (Milestone {m})" : "";
             var values = new Dictionary<string, object?>
             {
-                ["ZedId"] = zedId, ["Certification"] = certification, ["UnitName"] = row.UnitName(), ["AgencyId"] = info.AgencyId,
+                ["ZedId"] = zedId, ["Certification"] = level, ["UnitName"] = row.UnitName(), ["AgencyId"] = info.AgencyId,
                 ["AgencyName"] = info.AgencyName ?? info.AgencyId, ["AllottedOn"] = When(info.AllottedOn), ["DueOn"] = When(info.DueOn),
                 ["Days"] = info.Days, ["NewAgency"] = NewAgency(info), ["Milestone"] = m,
             };
@@ -185,7 +185,7 @@ public sealed class DesktopAssessmentEmails(
         {
             [nameof(EmailLayout.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
             [nameof(EmailLayout.ChildContent)] = content,
-        }, values is not null ? new Dictionary<string, object?>(values) : new Dictionary<string, object?> { ["ZedId"] = zedId, ["Certification"] = certification });
+        }, values is not null ? new Dictionary<string, object?>(values) : new Dictionary<string, object?> { ["ZedId"] = zedId, ["Certification"] = Zed.Core.Data.LevelRegistry.NameOf(certification) });
         await email.SendAsync(new EmailMessage(to.Trim(), subject, html, EmailProfiles.Allocation, cc), ct);
     }
 

@@ -448,7 +448,7 @@ public abstract class SurveillanceControllerBase : LegacyMobileController
         {
             [nameof(MsmeSubmissionEmail.EnterpriseName)] = row.UnitName(),
             [nameof(MsmeSubmissionEmail.ZedId)] = zedId,
-            [nameof(MsmeSubmissionEmail.Certification)] = certification,
+            [nameof(MsmeSubmissionEmail.Certification)] = Zed.Core.Data.LevelRegistry.NameOf(certification),
             [nameof(MsmeSubmissionEmail.NcCount)] = row.Int("NcCount"),
         };
         if (row.Text("NcCount") is "0" or "")

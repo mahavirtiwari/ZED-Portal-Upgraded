@@ -389,7 +389,7 @@ public sealed class QualityObservationsController(
             var values = new Dictionary<string, object?>
             {
                 ["AgencyName"] = agency.UserName?.Trim() is { Length: > 0 } n ? n : Milestones ? "Consultant Organisation" : "Agency",
-                ["ZedId"] = zedId, ["Level"] = level, ["What"] = what, ["Severity"] = severity, ["Category"] = category, ["About"] = about,
+                ["ZedId"] = zedId, ["Level"] = Zed.Core.Data.LevelRegistry.NameOf(level), ["What"] = what, ["Severity"] = severity, ["Category"] = category, ["About"] = about,
                 ["ReplyNote"] = replyNote, ["PublicBaseUrl"] = portal.Value.PublicBaseUrl,
             };
             string html, subject;

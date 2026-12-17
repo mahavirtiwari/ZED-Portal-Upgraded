@@ -240,37 +240,43 @@ public static class PaymentSummary
         return V(p, fallback) is { Length: > 0 } old && old != "0" && V(p, "StateContributionAfterSubsidy").Length == 0 ? old : null;
     }
 
+    /// <summary>
+    /// 2026-12-17 (certification test: "₹ 47200.00", "- ₹ 37760"): every amount of the mail and the receipt in Indian digit
+    /// grouping with two decimals (₹ 47,200.00), as the handholding receipt (<see cref="Consultancy.ConsultancyPaymentSummary.Inr"/>).
+    /// </summary>
+    internal static string Inr(string v) => Consultancy.ConsultancyPaymentSummary.Inr(v);
+
     public static List<SummaryLine> Lines(IDictionary<string, object?> p)
     {
-        var lines = new List<SummaryLine> { new("Certification Fee", "₹ " + V(p, "Total")) };
+        var lines = new List<SummaryLine> { new("Certification Fee", "₹ " + Inr(V(p, "Total"))) };
         if (V(p, "UseCoupon") == "Yes")
         {
-            lines.Add(new("Joining Reward", "- ₹ " + V(p, "Coupon")));
-            lines.Add(new("Final Certification Fee", "₹ " + V(p, "TotalAfterCoupon"), "(After adjusting joining reward)"));
-            lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + V(p, "SubsidyCoupon"), "(On final certification fee)"));
+            lines.Add(new("Joining Reward", "- ₹ " + Inr(V(p, "Coupon"))));
+            lines.Add(new("Final Certification Fee", "₹ " + Inr(V(p, "TotalAfterCoupon")), "(After adjusting joining reward)"));
+            lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + Inr(V(p, "SubsidyCoupon")), "(On final certification fee)"));
             if (StateShare(p, "StateSubsidyCoupon") is { } sc)
-                lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + sc, "(On final certification fee)"));
+                lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(sc), "(On final certification fee)"));
         }
         else
         {
-            lines.Add(new("Final Certification Fee", "₹ " + V(p, "Total")));
-            lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + V(p, "Subsidy")));
+            lines.Add(new("Final Certification Fee", "₹ " + Inr(V(p, "Total"))));
+            lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + Inr(V(p, "Subsidy"))));
             if (StateShare(p, "StateSubsidy") is { } ss)
-                lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + ss));
+                lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(ss)));
         }
-        lines.Add(new("Amount Payable", "₹ " + V(p, "ApplicantContributionAfterSubsidy")));
-        lines.Add(new("Amount", "₹ " + V(p, "SubsidyAmount")));
-        lines.Add(new("GST(18%)", "₹ " + V(p, "GstAfterSubsidy")));
+        lines.Add(new("Amount Payable", "₹ " + Inr(V(p, "ApplicantContributionAfterSubsidy"))));
+        lines.Add(new("Amount", "₹ " + Inr(V(p, "SubsidyAmount"))));
+        lines.Add(new("GST(18%)", "₹ " + Inr(V(p, "GstAfterSubsidy"))));
         if (V(p, "TdsDeductible") == "Yes")
         {
             var tds = V(p, "Tds");
-            if (tds == "1.5") lines.Add(new("TDS Deducted (2%)", "₹ " + V(p, "Tds15")));
-            else if (tds == "7.5") lines.Add(new("TDS Deducted (10%)", "₹ " + V(p, "Tds75")));
-            lines.Add(new("Net Payable Amount", "₹ " + (tds == "7.5" ? V(p, "NetPaybleTds75") : V(p, "NetPaybleTds15")), Bold: true));
+            if (tds == "1.5") lines.Add(new("TDS Deducted (2%)", "₹ " + Inr(V(p, "Tds15"))));
+            else if (tds == "7.5") lines.Add(new("TDS Deducted (10%)", "₹ " + Inr(V(p, "Tds75"))));
+            lines.Add(new("Net Payable Amount", "₹ " + Inr(tds == "7.5" ? V(p, "NetPaybleTds75") : V(p, "NetPaybleTds15")), Bold: true));
         }
         else
         {
-            lines.Add(new("Net Payable Amount", "₹ " + V(p, "ApplicantContributionAfterSubsidy"), Bold: true));
+            lines.Add(new("Net Payable Amount", "₹ " + Inr(V(p, "ApplicantContributionAfterSubsidy")), Bold: true));
         }
         return lines;
     }

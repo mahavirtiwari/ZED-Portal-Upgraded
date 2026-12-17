@@ -91,7 +91,8 @@ public sealed class PaymentCompletion(
         var html = await templates.RenderAsync<PaymentConfirmationEmail>(new Dictionary<string, object?>
         {
             [nameof(PaymentConfirmationEmail.ZedId)] = zedId,
-            [nameof(PaymentConfirmationEmail.Certification)] = certification,
+            // 2026-12-17 (certification test: "ZEDX Certification"): the level's name, "ZED-X" and the Admin's levels too.
+            [nameof(PaymentConfirmationEmail.Certification)] = LevelRegistry.NameOf(certification),
             [nameof(PaymentConfirmationEmail.CertOrReCert)] = certOrReCert,
             [nameof(PaymentConfirmationEmail.Lines)] = details.Lines,
             [nameof(PaymentConfirmationEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,

@@ -91,7 +91,7 @@ public sealed class MilestoneCompletion(
             ["ReportAttached"] = attached,
             ["Milestone"] = milestone,
             ["ZedId"] = zedId,
-            ["Certification"] = level,
+            ["Certification"] = Zed.Core.Data.LevelRegistry.NameOf(level),
             ["EnterpriseName"] = row?.UnitName(),
             ["LoginUrl"] = CertificationCompletion.MsmeLoginUrl(portal.Value, host),
             ["PublicBaseUrl"] = portal.Value.PublicBaseUrl,
