@@ -78,6 +78,8 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
         "SiteAssessorName", "SiteAssessorId", "CoAssessorName", "CoAssessorId", "TechExpertName", "TechExpert",
         // 2026-11-22 (Consultant audit: Monitoring showed the BDS's first day, the consultant's list its last): both ends.
         "DocVerifiAllot", "SaAssessmentDate", "BdsFromDate", "BdsToDate", "HapFromDate", "HapToDate", "CertificationStatus", "NcStatus", "NcCount",
+        // 2026-12-17 (handholding test): the milestone is in the quality check because the unit rejected it.
+        "ApplicantRejected",
     ];
 
     private static readonly string[] SurveillanceFields =
@@ -179,6 +181,13 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
         var units = Pick(scoped.Where(r => MonitoringInsights.InRange(r["StageDate"], fromDate, toDate)),
             (master ? fields.Concat(MasterAdminFields) : fields).Concat(InsightFields));
         if (status == 5) units = MonitoringInsights.MostDelayedFirst(units);
+        if (Consultancy)
+        {
+            var rejected = await Zed.Portal.Features.Consultancy.Milestones.MilestoneApplicantRejection.InQualityCheckAsync(db, log, ct);
+            foreach (var u in units)
+                u["ApplicantRejected"] = rejected.Contains(Zed.Portal.Features.Consultancy.Milestones.MilestoneApplicantRejection.Key(
+                    u.Text("ZedId"), u.Text("Certification"), Int(u, "NcCount")));
+        }
         // 2026-11-22 (the product owner): the Duplicates column shows how many other units share the unit's PAN (clickable).
         if (host.System == PortalSystem.Main)
         {

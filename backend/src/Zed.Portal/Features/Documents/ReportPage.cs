@@ -326,12 +326,15 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
                 gaps.Add(new ReportPageGap(m.Requirement.Number, RequirementText(m.Requirement),
                     m.Text("SaConformance"), m.Gaps, m.Plan, m.Text("EstimatedTimeInDays"), m.Technology, m.Text("Intervention")));
             }
-            var days = data.Requirements.Sum(m => int.TryParse(m.Text("EstimatedTimeInDays").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var d) && d > 0 ? d : 0);
+            // 2026-12-17 (handholding test: "135 days estimated (total)" added up activities that run side by side): the longest
+            // estimate, the time the plan needs.
+            var days = data.Requirements.Select(m => int.TryParse(m.Text("EstimatedTimeInDays").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var d) && d > 0 ? d : 0)
+                .DefaultIfEmpty(0).Max();
             facts =
             [
                 new(data.Requirements.Count(m => m.Gaps.Count > 0).ToString(CultureInfo.InvariantCulture), "Requirements with gaps", "r"),
                 new(data.Requirements.Sum(m => m.Plan.Count).ToString(CultureInfo.InvariantCulture), "Activities planned"),
-                new(days.ToString(CultureInfo.InvariantCulture), "Days estimated (total)", "a"),
+                new(days.ToString(CultureInfo.InvariantCulture), "Days estimated (longest activity)", "a"),
                 new(data.Requirements.Sum(m => m.Technology.Count).ToString(CultureInfo.InvariantCulture), "Technology ideas", "g"),
             ];
         }
@@ -344,7 +347,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
                 {
                     var done = m.Text("IsProposedActivityCompleted" + suffix);
                     return new ReportPageProgressItem(m.Requirement.Number, RequirementText(m.Requirement),
-                        done, ToneOf(done), m.Text("ProgressReviewRemarks" + suffix), m.Text("ProgressReviewDate" + suffix));
+                        done, ToneOf(done), m.Text("ProgressReviewRemarks" + suffix), ReviewDate(m.Text("ProgressReviewDate" + suffix)));
                 }).ToList();
             var completed = items.Count(i => i.Tone == "y");
             progress = new ReportPageProgress(completed, items.Count, items);
@@ -433,6 +436,21 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
     /// <summary>The requirement's own text, else its first checkpoint (old rows without a name).</summary>
     private static string RequirementText(ReportRequirement r) =>
         r.Name.Length > 0 ? r.Name : r.Options.FirstOrDefault()?.Name ?? "";
+
+    /// <summary>
+    /// 2026-12-17 (handholding test: "17-12-2026 07:12:21"): a progress review's date as the report's other dates, with the time
+    /// ("December 17, 2026, 7:12 AM"); the consultant app stores it as dd-MM-yyyy HH:mm:ss. Anything else is shown as stored.
+    /// </summary>
+    internal static string ReviewDate(string value)
+    {
+        var v = value.Trim();
+        if (v.Length == 0) return "";
+        string[] formats = ["dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy HH:mm", "dd-MM-yyyy", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd"];
+        if (!DateTime.TryParseExact(v, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)) return v;
+        return d.TimeOfDay == TimeSpan.Zero
+            ? d.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)
+            : d.ToString("MMMM d, yyyy, h:mm tt", CultureInfo.InvariantCulture);
+    }
 
     private static string ToneOf(string value) =>
         Is(value, "Yes") ? "y" : Is(value, "No") ? "n" : Is(value, "Partial") ? "p" : "x";

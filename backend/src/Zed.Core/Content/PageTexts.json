@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13398,
+  "count": 13405,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -20209,7 +20209,6 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
         "msme/payment/payment-step.html"
       ]
     },
@@ -60251,6 +60250,61 @@
       ]
     },
     {
+      "key": "staff.editGuard.summary.review.carriedLabel",
+      "standard": "Done at an earlier stage",
+      "kind": "label",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.review.carriedText",
+      "standard": "{count} requirement(s), not asked again",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.review.requirementsLabel",
+      "standard": "Requirements reviewed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.review.requirementsText",
+      "standard": "{count} (activity completed {done}, partly or not completed {notDone}, not answered {open})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count",
+        "done",
+        "notDone",
+        "open"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
       "key": "staff.editGuard.summary.title",
       "standard": "Summary of what you submit",
       "kind": "heading",
@@ -99467,6 +99521,30 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.meeting.leadCloseText",
+      "standard": "The lead consultant holds the closing meeting; it is shown on the lead consultant's page.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.meeting.leadOpenText",
+      "standard": "The lead consultant holds the opening meeting; it is shown on the lead consultant's page.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.meeting.nameColumn",
       "standard": "Name",
       "kind": "label",
@@ -109999,6 +110077,18 @@
       ],
       "files": [
         "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.unitRejected",
+      "standard": "Rejected by the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
       ]
     },
     {

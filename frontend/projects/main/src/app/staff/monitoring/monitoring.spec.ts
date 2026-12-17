@@ -734,4 +734,17 @@ describe('MonitoringPage per system', () => {
     expect(rows.length).toBe(1);
     expect(rows[0].textContent).toContain('3 days late');
   });
+
+  it('consultancy: a milestone the unit rejected says so in the quality check (2026-12-17)', async () => {
+    const { el, settle } = await create('consultancy');
+    list().flush({
+      units: [{ ZedId: 'ZEDMSME000001', Certification: 'Silver', CertificationStatus: 15, NcCount: 1, ApplicantRejected: true },
+              { ZedId: 'ZEDMSME000002', Certification: 'Gold', CertificationStatus: 15, NcCount: 2, ApplicantRejected: false }],
+      counts, canManage: true,
+    });
+    await settle();
+    const rows = el.querySelectorAll('tbody tr');
+    expect(rows[0].querySelector('[data-unit-rejected]')!.textContent!.trim()).toBe('Rejected by the unit');
+    expect(rows[1].querySelector('[data-unit-rejected]')).toBeNull();
+  });
 });

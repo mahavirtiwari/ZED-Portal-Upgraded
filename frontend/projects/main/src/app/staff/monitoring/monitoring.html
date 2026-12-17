@@ -113,6 +113,7 @@
               <span class="mo-id">{{ s['ZedId'] }}</span>
               <span class="mo-lv" [attr.data-level]="s['Certification']">{{ levelName(col(s, 'Certification')) }}</span>
               @if (consultancy) { <span class="mo-md">{{ 'Milestone {number}' | t: 'staff.monitoring.row.milestone.chip' : { number: s['NcCount'] } }}</span> }
+              @if (consultancy && s['ApplicantRejected']) { <span class="mo-rj" data-unit-rejected>{{ 'Rejected by the unit' | t: 'staff.monitoring.row.unitRejected' }}</span> }
               @else if (track() !== 'desktop') { <span class="mo-md">{{ mode(s) }}</span> }
               @if (surveillance && s['SurveillanceNo']) { <span class="mo-md">{{ s['SurveillanceNo'] }}</span> }
             </div>
@@ -204,6 +205,7 @@
         <span class="mc-tag">{{ s['ZedId'] }}</span>
         <span class="mo-lv" [attr.data-level]="s['Certification']">{{ levelName(col(s, 'Certification')) }}</span>
         @if (consultancy) { <span class="mo-md">{{ 'Milestone {number}' | t: 'staff.monitoring.row.milestone.chip' : { number: s['NcCount'] } }}</span> }
+              @if (consultancy && s['ApplicantRejected']) { <span class="mo-rj" data-unit-rejected>{{ 'Rejected by the unit' | t: 'staff.monitoring.row.unitRejected' }}</span> }
         @else if (trackOf(s) !== 'desktop' && s['ModeOfAssessment']) { <span class="mo-md">{{ mode(s) }}</span> }
         @if (surveillance && s['SurveillanceNo']) { <span class="mo-md">{{ s['SurveillanceNo'] }}</span> }
         @if (due(s); as d) { <span class="chip" [class]="'chip ' + d.cls">{{ d.label }}</span> }

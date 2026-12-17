@@ -38,9 +38,10 @@ import type { MilestoneOwnerVideo } from './milestones.api';
               <span class="mov-who">
                 <span class="mov-k">{{ 'Owner' | t: 'staff.milestoneOwnerVideo.owner' }}</span>
                 <b data-owner-name>{{ ov.name || '—' }}</b>
-                <span data-owner-designation>{{ ov.designation || '—' }}</span>
+                <!-- 2026-12-17 (handholding test): the button sat over the designation; each on its own line now. -->
+                <span class="mov-des" data-owner-designation>{{ ov.designation || '—' }}</span>
                 @if (ov.photoUrl) {
-                  <button type="button" class="btn mov-btn" (click)="openImage.emit(ov.photoUrl!)">{{ 'View photograph' | t: 'staff.milestoneOwnerVideo.viewPhoto' }}</button>
+                  <span class="mov-act"><button type="button" class="btn mov-btn" (click)="openImage.emit(ov.photoUrl!)">{{ 'View photograph' | t: 'staff.milestoneOwnerVideo.viewPhoto' }}</button></span>
                 } @else {
                   <small class="mov-dim">{{ 'No photograph' | t: 'staff.milestoneOwnerVideo.noPhoto' }}</small>
                 }
@@ -105,7 +106,9 @@ import type { MilestoneOwnerVideo } from './milestones.api';
     .mov-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .mov-who { min-width: 0; overflow-wrap: anywhere; color: #5c7072; font-size: 13.5px; }
     .mov-who b { display: block; font-size: 17px; color: var(--zt-ink); }
-    .mov-btn { display: block; margin-top: 8px; background: var(--zt-ink); border-color: var(--zt-ink); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 12px; }
+    .mov-des, .mov-act { display: block; }
+    .mov-act { margin-top: 8px; }
+    .mov-btn { position: static; float: none; margin: 0; background: var(--zt-ink); border-color: var(--zt-ink); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 12px; }
     .mov-btn:hover, .mov-btn:focus { background: var(--zt-ink); color: #fff; }
     .mov-dim { display: block; margin-top: 6px; }
     .mov-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

@@ -344,6 +344,16 @@ public sealed class ReportPagesTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/msme/certification-documents/Bronze/report/page?milestone=1")).StatusCode);
     }
 
+    /// <summary>2026-12-17 (handholding test): the app's "17-12-2026 07:12:21" is shown as the report's other dates.</summary>
+    [Theory]
+    [InlineData("17-12-2026 07:12:21", "December 17, 2026, 7:12 AM")]
+    [InlineData("01-10-2026", "October 1, 2026")]
+    [InlineData("2026-10-01 18:30:00", "October 1, 2026, 6:30 PM")]
+    [InlineData(" ", "")]
+    [InlineData("later", "later")]
+    public void A_progress_review_date_reads_as_the_other_report_dates(string stored, string shown) =>
+        Assert.Equal(shown, ReportPages.ReviewDate(stored));
+
     [Fact]
     public async Task Milestone_under_review_is_not_shown_to_the_msme()
     {

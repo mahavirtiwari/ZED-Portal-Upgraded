@@ -549,9 +549,9 @@
                 @for (m of r.milestone!.meetings; track m.title) {
                   <div class="rp-meeting">
                     @if (m.photo) {
-                      <figure class="rp-ph"><img [src]="api(m.photo)" [alt]="m.title" /><span>{{ m.title }} · {{ m.participants.length }} participants</span></figure>
+                      <figure class="rp-ph"><img [src]="api(m.photo)" [alt]="m.title" /><span>{{ m.title }} · {{ m.participants.length }} {{ m.participants.length === 1 ? 'participant' : 'participants' }}</span></figure>
                     } @else {
-                      <b>{{ m.title }} · {{ m.participants.length }} participants</b>
+                      <b>{{ m.title }} · {{ m.participants.length }} {{ m.participants.length === 1 ? 'participant' : 'participants' }}</b>
                     }
                     @if (m.remark) { <div class="rp-remark">Consultant: {{ m.remark }}</div> }
                     @if (m.participants.length) {

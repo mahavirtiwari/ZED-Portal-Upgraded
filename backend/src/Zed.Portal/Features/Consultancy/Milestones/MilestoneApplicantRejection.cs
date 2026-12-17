@@ -17,6 +17,39 @@ public static class MilestoneApplicantRejection
         "SELECT ApplicantRejectReasons AS Reasons, ApplicantRejectRemarks AS Remarks, ApplicantRejectedOn AS RejectedOn FROM dbo.MsmeCertifications " +
         "WHERE Id = @Id AND CertificationStatus IN (13, 15) AND ApplicantRejectedOn IS NOT NULL;";
 
+    /// <summary>
+    /// 2026-12-17 (handholding test: the Consultant Organisation's Quality check list did not say the unit had rejected the
+    /// milestone): the milestones in the quality check (15) that the unit rejected. Each milestone has its own row, so the mark
+    /// is that milestone's own.
+    /// </summary>
+    internal const string InQualityCheckSql =
+        "SELECT ZedId, Certification, NcCount FROM dbo.MsmeCertifications WHERE CertificationStatus = 15 AND ApplicantRejectedOn IS NOT NULL;";
+
+    private sealed class KeyRow
+    {
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+        public int? NcCount { get; init; }
+    }
+
+    public static string Key(string? zedId, string? level, int? milestone) =>
+        $"{zedId?.Trim().ToUpperInvariant()}|{level?.Trim().ToUpperInvariant()}|{milestone ?? 0}";
+
+    /// <summary>The keys (<see cref="Key"/>) of the milestones in the quality check that the unit rejected; none before 0192.</summary>
+    public static async Task<HashSet<string>> InQualityCheckAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<KeyRow>(InQualityCheckSql, null, ct)).Select(r => Key(r.ZedId, r.Certification, r.NcCount))
+                .ToHashSet(StringComparer.Ordinal);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Milestones rejected by the unit not readable (migration 0192 applied?)");
+            return [];
+        }
+    }
+
     private sealed class Row
     {
         public string? Reasons { get; init; }

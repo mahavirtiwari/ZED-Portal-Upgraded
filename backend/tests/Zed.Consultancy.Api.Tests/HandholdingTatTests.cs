@@ -148,4 +148,18 @@ public sealed class HandholdingTatTests : IDisposable
         Assert.Equal(1, qc.GetProperty("delayed").GetInt32());
         Assert.Equal(0, body.GetProperty("manDays").EnumerateObject().Count());
     }
+
+    /// <summary>2026-12-17 (handholding test): the Quality check list says which milestone the unit rejected.</summary>
+    [Fact]
+    public async Task A_milestone_the_unit_rejected_is_marked_in_the_quality_check_list()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Consultancy.Milestones.MilestoneApplicantRejection.InQualityCheckSql] = _ =>
+            [new { ZedId = "zedh2 ", Certification = "Silver", NcCount = 1 }, new { ZedId = "ZEDH1", Certification = "Silver", NcCount = 1 }];
+        var client = await StaffTestSignIn.BrowserAsync(_app, "MASTER1", 7);
+        var body = JsonDocument.Parse(await client.GetStringAsync("/api/staff/monitoring?certification=Silver&status=5")).RootElement;
+        var units = body.GetProperty("units").EnumerateArray().ToDictionary(u => u.GetProperty("ZedId").GetString()!);
+        Assert.True(units["ZEDH2"].GetProperty("ApplicantRejected").GetBoolean());
+        // ZEDH1 is at milestone 2; its milestone 1 row's rejection is not this milestone's.
+        Assert.False(units["ZEDH1"].GetProperty("ApplicantRejected").GetBoolean());
+    }
 }
