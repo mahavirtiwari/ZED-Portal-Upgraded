@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Dapper;
 using Zed.Core.Data;
 using Zed.Core.Security;
@@ -144,15 +144,23 @@ public sealed class CertificationRecord
         !string.IsNullOrEmpty(column) && string.Equals(column.Trim(), userId, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 2026-12-17 (handholding test): a handholding milestone's CoAssessorId names every co-consultant, comma separated
+    /// ("HCC1,ZEDCC4631"); the user is one of them.
+    /// </summary>
+    internal static bool InList(string? column, string userId) =>
+        !string.IsNullOrEmpty(column) && column.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Any(id => string.Equals(id, userId?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// Same rule as SP_ASSESSMENT_DA_DETAILS: master admin, super admin, ministry, citizen feedback and QC
     /// see every record; an agency the records allotted to it; an assessor the records it is desktop,
-    /// site or co-assessor of.
+    /// site or co-assessor of (a co-assessor among the record's comma-separated co-consultants).
     /// </summary>
     public bool CanView(ZedUser user) => (UserRole)user.RoleId switch
     {
         UserRole.MasterAdmin or UserRole.SuperAdmin or UserRole.Ministry or UserRole.CitizenFeedback or UserRole.QC => true,
         UserRole.Agency => Is(CertificationBodyUserId, user.UserId),
-        UserRole.DesktopAssessor => Is(DesktopAssessorId, user.UserId) || Is(SiteAssessorId, user.UserId) || Is(CoAssessorId, user.UserId),
+        UserRole.DesktopAssessor => Is(DesktopAssessorId, user.UserId) || Is(SiteAssessorId, user.UserId) || InList(CoAssessorId, user.UserId),
         _ => false,
     };
 

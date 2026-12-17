@@ -62,11 +62,16 @@ public sealed partial class ReportPages
 {
     internal const string StepDesktop = "Desktop", StepRemote = "Remote", StepOnsite = "Onsite";
 
-    /// <summary>The case row with its assessors' names (c.*: the two databases differ in a few columns).</summary>
+    /// <summary>
+    /// The case row with its assessors' names (c.*: the two databases differ in a few columns). CoAssessorId may name several
+    /// co-assessors, comma separated (handholding, 2026-12-17): their names, comma separated.
+    /// </summary>
     internal const string CaseSql =
-        "SELECT TOP 1 C.*, DU.UserName AS V4DesktopName, SU.UserName AS V4SiteName, CU.UserName AS V4CoName FROM dbo.MsmeCertifications C " +
+        "SELECT TOP 1 C.*, DU.UserName AS V4DesktopName, SU.UserName AS V4SiteName, " +
+        "(SELECT STRING_AGG(CU.UserName, ', ') FROM dbo.Users CU WHERE CHARINDEX(',' + LTRIM(RTRIM(CU.UserId)) + ',', ',' + REPLACE(C.CoAssessorId, ' ', '') + ',') > 0) AS V4CoName " +
+        "FROM dbo.MsmeCertifications C " +
         "LEFT JOIN dbo.Users DU ON DU.UserId = C.DesktopAssessorId LEFT JOIN dbo.Users SU ON SU.UserId = C.SiteAssessorId " +
-        "LEFT JOIN dbo.Users CU ON CU.UserId = C.CoAssessorId WHERE C.ZedId = @ZedId AND C.Certification = @Certification ORDER BY C.Id DESC;";
+        "WHERE C.ZedId = @ZedId AND C.Certification = @Certification ORDER BY C.Id DESC;";
 
     /// <summary>The unit's activity and NIC codes (Msme) and its major activity (MsmeBasicInformation), with the 2-digit sector's name.</summary>
     internal const string UnitSql =

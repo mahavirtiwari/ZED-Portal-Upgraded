@@ -16,6 +16,23 @@ public sealed class LevelFlowsRecordTests
     [InlineData("Titanium", "ZED Titanium")]
     public void Zed_title_puts_zed_in_front_once(string name, string expected) => Assert.Equal(expected, LevelRegistry.ZedTitle(name));
 
+    /// <summary>
+    /// 2026-12-17 (handholding test): a milestone with two co-consultants ("HCC1,ZEDCC4631") answered 404 "This report is not
+    /// available" to both; each co-consultant in the list sees the record, a name that only contains one does not.
+    /// </summary>
+    [Theory]
+    [InlineData("HCC1,ZEDCC4631", "HCC1", true)]
+    [InlineData("HCC1, ZEDCC4631", "zedcc4631", true)]
+    [InlineData("HCC1", "HCC1", true)]
+    [InlineData("HCC1,ZEDCC4631", "HCC", false)]
+    [InlineData("HCC1,ZEDCC4631", "CC4631", false)]
+    [InlineData(null, "HCC1", false)]
+    public void A_co_assessor_named_in_the_record_list_sees_it(string? coAssessors, string userId, bool visible)
+    {
+        var record = new CertificationRecord { SiteAssessorId = "HCL1", CoAssessorId = coAssessors };
+        Assert.Equal(visible, record.CanView(new Zed.Core.Security.ZedUser(userId, userId, (int)Zed.Core.Security.UserRole.DesktopAssessor, null, null, null, null)));
+    }
+
     [Theory]
     // Old records keep their answers.
     [InlineData("Bronze", 6, "01012025_1", "ACTIVE", true)]
