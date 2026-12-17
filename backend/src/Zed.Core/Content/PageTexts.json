@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13428,
+  "count": 13456,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -44371,6 +44371,347 @@
       "key": "staff.attention.empty",
       "standard": "Nothing is waiting for you.",
       "kind": "note",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.acceptanceOverdue",
+      "standard": "Not accepted by the agency in time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.allot",
+      "standard": "Units awaiting allotment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.coAllot",
+      "standard": "Milestones awaiting a consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.daAccept",
+      "standard": "Desktop assessments to accept",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.daAllot",
+      "standard": "Desktop assessments awaiting an assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.daAssess",
+      "standard": "Desktop assessments to assess",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.faAllot",
+      "standard": "Financial Assistance awaiting an agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.milestoneAgencyReview",
+      "standard": "Milestones awaiting your review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.milestoneReview",
+      "standard": "Milestones to review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.ncOverdue",
+      "standard": "NC closures overdue",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.ncReplies",
+      "standard": "NC replies awaiting review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.ncReview",
+      "standard": "NC replies to review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.partialReview",
+      "standard": "Partial rejections to review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.partialReviewBy",
+      "standard": "{label} (first by {date})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [
+        "label",
+        "date"
+      ],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.partialReviewPassed",
+      "standard": "{label} (review date passed)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [
+        "label"
+      ],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.qualityAgency",
+      "standard": "Quality observations to answer",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.qualityOpen",
+      "standard": "Quality observations open",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.qualityReplied",
+      "standard": "Quality observations replied: close or follow up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.reallot",
+      "standard": "Rejected, to re-allot",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.review",
+      "standard": "Assessments awaiting your review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.saAllot",
+      "standard": "Site assessments awaiting an assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.schemeAccept",
+      "standard": "Applications to accept",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.schemeAllot",
+      "standard": "Scheme applications awaiting allotment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.schemeHold",
+      "standard": "Scheme applications on hold",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.schemeOnsiteAllot",
+      "standard": "Onsite verifications to allot",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.schemeQc",
+      "standard": "Applications awaiting your QC",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.siteDue",
+      "standard": "Site assessments due today or overdue",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attention",
+      "pageName": "Attention",
+      "placeholders": [],
+      "files": [
+        "staff/attention.ts"
+      ]
+    },
+    {
+      "key": "staff.attention.item.siteReview",
+      "standard": "Site assessments to review",
+      "kind": "text",
       "portal": "staff",
       "page": "attention",
       "pageName": "Attention",

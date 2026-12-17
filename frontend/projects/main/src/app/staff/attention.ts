@@ -3,7 +3,8 @@ import { Component, ElementRef, HostListener, Injectable, inject, signal } from 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, filter } from 'rxjs';
-import { TextPipe } from '../content/page-text';
+import { TextPipe, t } from '../content/page-text';
+import { PORTAL_SYSTEM } from '../portal-system';
 
 /** One kind of work waiting for the login (api/staff/attention, AttentionController). */
 export interface AttentionItem {
@@ -18,6 +19,62 @@ export interface AttentionItem {
   tone: 'warn' | 'bad' | 'info' | 'good';
   /** A hint for the tile's icon. */
   icon: 'people' | 'clock' | 'chat' | 'refresh' | 'check' | 'calendar' | string;
+  /** 2026-12-17: partial-review: the last day of the first case's review window (yyyy-MM-dd), or reviewPassed once one is over. */
+  reviewBy?: string | null;
+  reviewPassed?: boolean | null;
+}
+
+/**
+ * 2026-12-17 (the user: the tiles' wording editable in Admin → Texts): each item's label by its key (the dashboard's "Needs your
+ * attention" row and the header bell show the same words); an item the page does not know keeps the server's English.
+ */
+export function attentionLabel(item: AttentionItem): string {
+  const consultancy = PORTAL_SYSTEM === 'consultancy';
+  switch (item.key) {
+    case 'allot': return t('staff.attention.item.allot', 'Units awaiting allotment');
+    case 'reallot': return t('staff.attention.item.reallot', 'Rejected, to re-allot');
+    case 'nc-overdue': return t('staff.attention.item.ncOverdue', 'NC closures overdue');
+    case 'acceptance-overdue': return t('staff.attention.item.acceptanceOverdue', 'Not accepted by the agency in time');
+    case 'partial-review': return partialReviewLabel(item);
+    case 'quality-open': return t('staff.attention.item.qualityOpen', 'Quality observations open');
+    case 'quality-replied': return t('staff.attention.item.qualityReplied', 'Quality observations replied: close or follow up');
+    case 'scheme-allot': return t('staff.attention.item.schemeAllot', 'Scheme applications awaiting allotment');
+    case 'scheme-onsite-allot': return t('staff.attention.item.schemeOnsiteAllot', 'Onsite verifications to allot');
+    case 'scheme-hold': return t('staff.attention.item.schemeHold', 'Scheme applications on hold');
+    case 'fa-allot': return t('staff.attention.item.faAllot', 'Financial Assistance awaiting an agency');
+    case 'da-allot': return t('staff.attention.item.daAllot', 'Desktop assessments awaiting an assessor');
+    case 'sa-allot': return consultancy
+      ? t('staff.attention.item.coAllot', 'Milestones awaiting a consultant')
+      : t('staff.attention.item.saAllot', 'Site assessments awaiting an assessor');
+    case 'review': return consultancy
+      ? t('staff.attention.item.milestoneAgencyReview', 'Milestones awaiting your review')
+      : t('staff.attention.item.review', 'Assessments awaiting your review');
+    case 'nc-replies': return t('staff.attention.item.ncReplies', 'NC replies awaiting review');
+    case 'quality-agency': return t('staff.attention.item.qualityAgency', 'Quality observations to answer');
+    case 'scheme-accept': return t('staff.attention.item.schemeAccept', 'Applications to accept');
+    case 'scheme-qc': return t('staff.attention.item.schemeQc', 'Applications awaiting your QC');
+    case 'da-accept': return t('staff.attention.item.daAccept', 'Desktop assessments to accept');
+    case 'da-assess': return t('staff.attention.item.daAssess', 'Desktop assessments to assess');
+    case 'nc-review': return t('staff.attention.item.ncReview', 'NC replies to review');
+    case 'site-due': return t('staff.attention.item.siteDue', 'Site assessments due today or overdue');
+    case 'site-review': return t('staff.attention.item.siteReview', 'Site assessments to review');
+    case 'milestone-review': return t('staff.attention.item.milestoneReview', 'Milestones to review');
+    default: return item.label;
+  }
+}
+
+/** "Partial rejections to review", with the first review date or a note that a window is over. */
+function partialReviewLabel(item: AttentionItem): string {
+  const label = t('staff.attention.item.partialReview', 'Partial rejections to review');
+  if (item.reviewPassed) return t('staff.attention.item.partialReviewPassed', '{label} (review date passed)', { label });
+  if (item.reviewBy) {
+    const day = new Date(item.reviewBy + 'T00:00:00');
+    if (!Number.isNaN(day.getTime())) {
+      const date = day.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      return t('staff.attention.item.partialReviewBy', '{label} (first by {date})', { label, date });
+    }
+  }
+  return label;
 }
 
 export interface AttentionResponse {
@@ -96,7 +153,7 @@ export class AttentionService {
             @for (i of d!.items; track i.key) {
               <li>
                 <a [routerLink]="i.link" [queryParams]="i.query" [class.ab-zero]="!i.count" (click)="open.set(false)">
-                  <b [class]="'ab-n is-' + i.tone">{{ i.count }}</b>&ngsp;<span>{{ i.label }}</span>
+                  <b [class]="'ab-n is-' + i.tone">{{ i.count }}</b>&ngsp;<span>{{ label(i) }}</span>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                 </a>
               </li>
@@ -134,6 +191,7 @@ export class AttentionBell {
   protected readonly service = inject(AttentionService);
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly open = signal(false);
+  protected readonly label = attentionLabel;
 
   constructor() {
     void this.service.load();

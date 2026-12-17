@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@zed/shared';
-import { ATTENTION_ROLES, AttentionService } from '../attention';
+import { ATTENTION_ROLES, AttentionService, attentionLabel } from '../attention';
 import { TextPipe } from '../../content/page-text';
 
 /**
@@ -38,9 +38,9 @@ const ICONS: Record<string, string> = {
           @for (i of items(); track i.key) {
             <!-- 2026-11-21 (Assessor UI audit): the link named by what it shows (the count and its label). -->
             <a class="at-item" [routerLink]="i.link" [queryParams]="i.query" [class.is-zero]="!i.count" [attr.data-key]="i.key"
-               [attr.aria-label]="'{count} {label}' | t: 'staff.dashboard.attention.itemAria' : { count: i.count.toLocaleString('en-IN'), label: i.label }">
+               [attr.aria-label]="'{count} {label}' | t: 'staff.dashboard.attention.itemAria' : { count: i.count.toLocaleString('en-IN'), label: label(i) }">
               <span [class]="'at-icon is-' + i.tone" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon(i.icon)" /></svg></span>
-              <span class="at-text"><b [class]="'is-' + i.tone">{{ i.count.toLocaleString('en-IN') }}</b><span>{{ i.label }}</span></span>
+              <span class="at-text"><b [class]="'is-' + i.tone">{{ i.count.toLocaleString('en-IN') }}</b><span>{{ label(i) }}</span></span>
               <svg class="at-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
             </a>
           }
@@ -74,6 +74,8 @@ const ICONS: Record<string, string> = {
 })
 export class AttentionRow {
   private readonly service = inject(AttentionService);
+  /** 2026-12-17: the words of Admin → Texts (staff.attention.item.*), else the server's. */
+  protected readonly label = attentionLabel;
   private readonly user = inject(AuthService).currentUser;
   /** The roles whose work the server counts. */
   private readonly allowed = computed(() => ATTENTION_ROLES.includes(this.user()?.roleId ?? 0));

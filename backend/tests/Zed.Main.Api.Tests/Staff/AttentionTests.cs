@@ -247,6 +247,9 @@ public sealed class AttentionTests : IDisposable
         Assert.Equal("/staff/monitoring", item.GetProperty("link").GetString());
         Assert.Equal("7", item.GetProperty("query").GetProperty("status").GetString());
         Assert.Equal("bad", item.GetProperty("tone").GetString());
+        // The parts the page words itself (Admin → Texts).
+        Assert.Equal(today.AddDays(2).ToString("yyyy-MM-dd"), item.GetProperty("reviewBy").GetString());
+        Assert.False(item.GetProperty("reviewPassed").GetBoolean());
         Assert.Contains(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql
             && FakeSql.Arg(c.Args, "AgencyId") == "AGENCY1");
 
@@ -264,6 +267,8 @@ public sealed class AttentionTests : IDisposable
         var item = Items(await Attention("AGENCY1"))["partial-review"];
         Assert.Equal(2, item.GetProperty("count").GetInt32());
         Assert.Equal("Partial rejections to review (review date passed)", item.GetProperty("label").GetString());
+        Assert.True(item.GetProperty("reviewPassed").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("reviewBy").ValueKind);
     }
 
     /// <summary>2026-12-17: the Master Admin may send back only an automatic partial rejection; shown only when there are some.</summary>

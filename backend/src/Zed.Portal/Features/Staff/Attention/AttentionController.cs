@@ -39,8 +39,12 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
     /// <param name="Link">The Angular page that lists it.</param>
     /// <param name="Query">Query parameters for the page (e.g. the tab), or null.</param>
     /// <param name="Tone">"warn" (waiting on you), "bad" (late), "info".</param>
+    /// <param name="Label">The English words; the page shows Admin → Texts' words for a key it knows (staff.attention.item.*, 2026-12-17).</param>
     /// <param name="Icon">A hint for the tile's icon: people, clock, chat, refresh, check, calendar.</param>
-    public sealed record Item(string Key, string Label, int Count, string Link, IReadOnlyDictionary<string, string>? Query, string Tone, string Icon);
+    /// <param name="ReviewBy">partial-review: the last day of the first case's review window (yyyy-MM-dd), for the page's own wording.</param>
+    /// <param name="ReviewPassed">partial-review: a case's window is already over (the sweep rejects it next).</param>
+    public sealed record Item(string Key, string Label, int Count, string Link, IReadOnlyDictionary<string, string>? Query, string Tone, string Icon,
+        string? ReviewBy = null, bool? ReviewPassed = null);
 
     public sealed record AttentionResponse(int Total, IReadOnlyList<Item> Items);
 
@@ -150,9 +154,11 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
             await Staff.Monitoring.PartialRejection.ToReviewAsync(db, CurrentUser, log, ct), r => r.Row.ZedId, r => r.Row.Certification, ct));
         if (rows is null || (onlyWhenAny && rows.Count == 0)) return;
         // A window already over: the hourly sweep rejects the case next.
-        var first = rows.Count == 0 ? "" : rows.Min(r => r.Window.ReviewBy) is var by && by < DateTime.Today ? " (review date passed)"
-            : $" (first by {by.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)})";
-        items.Add(new Item("partial-review", "Partial rejections to review" + first, rows.Count, Monitoring, Query("status", "7"), "bad", "clock"));
+        DateTime? by = rows.Count == 0 ? null : rows.Min(r => r.Window.ReviewBy);
+        var passed = by < DateTime.Today;
+        var first = by is not { } d ? "" : passed ? " (review date passed)" : $" (first by {d.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)})";
+        items.Add(new Item("partial-review", "Partial rejections to review" + first, rows.Count, Monitoring, Query("status", "7"), "bad", "clock",
+            by is { } day && !passed ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null, by is null ? null : passed));
     }
 
     /// <summary>The ZED team's quality observations still open (the Master Admins' Quality Observations screen).</summary>
