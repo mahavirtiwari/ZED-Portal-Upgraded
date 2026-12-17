@@ -298,6 +298,69 @@ public sealed class RowMappingDbTests
         Assert.All(rows, r => Assert.False(string.IsNullOrEmpty(r.RecordId)));
     }
 
+    /// <summary>
+    /// 2026-12-17 (no lower level after a higher certificate): the valid certificates read on main; the seeded units come out at
+    /// their highest level (998331 Silver over an UPGRADED Bronze, 998361 ZED-X over a CERTIFIED Bronze) while the seed stands.
+    /// </summary>
+    [Fact]
+    public async Task The_highest_certificate_reads_on_main()
+    {
+        if (Db() is not { } db) return;
+        foreach (var zedId in (await SomeZedIdsAsync(db)).Take(5))
+            await db.QuerySqlAsync<Zed.Portal.Features.Payments.Certifications.CertifiedLevel>(Zed.Portal.Features.Payments.Certifications.ValidCertificatesSql, new { ZedId = zedId });
+        // 998351: Gold re-certified today, its Gold certificate kept as ZEDMSME998351_R_44 while the new Gold case runs.
+        var seeded = new Dictionary<string, string> { ["ZEDMSME998331"] = "Silver", ["ZEDMSME998351"] = "Gold", ["ZEDMSME998361"] = "ZEDX" };
+        foreach (var (zedId, level) in seeded)
+        {
+            // Other runs re-certify these units; the check holds while the level's row is the unit's own and certified.
+            var rows = await db.QuerySqlAsync<Zed.Portal.Features.Payments.Certifications.CertifiedLevel>(Zed.Portal.Features.Payments.Certifications.ValidCertificatesSql, new { ZedId = zedId });
+            if (rows.Any(r => r.Certification?.Trim() == level && r.CertificationStatus == 16))
+                Assert.Equal(level, await Zed.Portal.Features.Payments.Certifications.HighestCertificateAsync(db, zedId, default));
+        }
+    }
+
+    /// <summary>2026-12-17: the web entry's stage (with "basic information saved") reads on main for every level.</summary>
+    [Fact]
+    public async Task The_entry_stage_reads_basic_info_saved_on_main()
+    {
+        if (Db() is not { } db) return;
+        foreach (var zedId in (await SomeZedIdsAsync(db)).Take(5))
+            foreach (var level in new[] { "Bronze", "Silver", "Gold", "ZEDX" })
+                await db.QuerySqlAsync<Zed.Portal.Features.Msme.Entry.MsmeEntry.StageRow>(Zed.Portal.Features.Msme.Entry.MsmeEntry.StageSql(level),
+                    new { ZedId = zedId, Level = level });
+    }
+
+    private sealed record PaidCaseRow(int Rows, int? Status, string? Flow, int History);
+
+    /// <summary>
+    /// 2026-12-17 (the user: "If anyone is paid for bronze, automatically a bronze application should be created"): after a Bronze
+    /// payment (SP_MSME_ZERO_PAYMENT_DETAILS, then SP_V4_CERTIFICATION_PAID and SP_V4_PAID_APPLICATION as the portal runs them)
+    /// the unit has its Bronze row at once, at 1 (paid, basic information pending), once only. Rolled back.
+    /// </summary>
+    [Fact]
+    public async Task A_paid_level_gets_its_application_at_once()
+    {
+        if (Db() is not { } db) return;
+        var fresh = await db.QuerySqlAsync<IdRow>(
+            "SELECT TOP (1) M.ZedId FROM dbo.Msme M WHERE ISNULL(M.IsBronzePaymentDone, 0) = 0 AND CHARINDEX('_', M.ZedId) = 0 " +
+            "AND NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications C WHERE C.ZedId LIKE M.ZedId + '%') " +
+            "AND NOT EXISTS (SELECT 1 FROM dbo.MsmePaymentInfo P WHERE P.ZedId LIKE M.ZedId + '%') AND M.TwoDigitActivity IS NOT NULL ORDER BY M.ZedId DESC;");
+        if (fresh.Count == 0) return;
+        var rows = await db.QuerySqlAsync<PaidCaseRow>(
+            "SET XACT_ABORT ON; BEGIN TRAN; " +
+            "EXEC dbo.SP_MSME_ZERO_PAYMENT_DETAILS @ZedId = @ZedId, @Certification = 'Bronze', @UseCoupon = 'No', @UnitGstin = NULL, @Gstin = 'No', " +
+            "  @TdsDeductible = 'No', @Tds = NULL, @Tan = NULL, @PaymentRefId = '13'; " +
+            $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.Procedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+            $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+            $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+            "DECLARE @R TABLE (Rows int, Status int NULL, Flow varchar(50) NULL, History int); " +
+            "INSERT @R SELECT COUNT(*), MAX(CertificationStatus), MAX(AssessmentFlow), " +
+            "  (SELECT COUNT(*) FROM dbo.MsmeHistory H WHERE H.ZedId = @ZedId AND H.StatusType = 'V4PaidApplication') " +
+            "FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = 'Bronze'; " +
+            "ROLLBACK; SELECT Rows, Status, Flow, History FROM @R;", new { ZedId = fresh[0].ZedId!.Trim() });
+        Assert.Equal(new PaidCaseRow(1, 1, null, 1), Assert.Single(rows));
+    }
+
     [Fact]
     public async Task The_requirements_pdf_reads_the_real_questionnaire()
     {

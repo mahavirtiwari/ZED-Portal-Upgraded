@@ -40,6 +40,11 @@ interface DashboardData {
   partialRejection?: Record<string, string | null>;
   /** 2026-12-17: per level code, the unit's last rejected application: its kept record (ZEDMSME…_D_n) and the day. */
   lastRejected?: Record<string, { record: string; on: string | null }>;
+  /**
+   * 2026-12-17 (the user: no lower certification once a higher one is awarded): the unit's highest valid certificate (ACTIVE,
+   * UPGRADED or SUSPENDED; not EXPIRED or WITHDRAWN); the levels below it are closed. Null / missing: none.
+   */
+  certifiedAt?: string | null;
 }
 
 /**
@@ -567,6 +572,12 @@ export class DashboardPage {
     return s > 0 && s < this.completedStatus(level) ? { label: t('msme.dashboard.chip.inProgress', 'In progress'), tone: 'prog' } : null;
   }
 
+  /** 2026-12-17: why a closed card is closed, when a higher certificate closes it (else the card's general note). */
+  private lockNote(level: Level): string | null {
+    const above = this.certifiedAbove(level);
+    return above ? t('msme.dashboard.levelCard.lockedHigher', 'Not available: your unit is certified at {level}.', { level: this.levelName(above) }) : null;
+  }
+
   /** One card of "My Certifications" per enabled level. */
   protected readonly levelCards = computed<LevelCardVm[]>(() =>
     this.levels().map((level) => ({
@@ -580,6 +591,7 @@ export class DashboardPage {
       surveillance: this.surveillanceVisible(level) ? { paid: this.surveillancePaid(level) } : null,
       reCertification: this.reCertificationVisible(level),
       rejected: this.lastRejected(level),
+      lockNote: this.lockNote(level),
     })),
   );
 
@@ -838,7 +850,19 @@ export class DashboardPage {
    * Cards are greyed out while another level is in progress or already certified
    * (same conditions as the old page).
    */
+  /**
+   * 2026-12-17: the unit's highest valid certificate when it is above this level (the levels' order, Administration → Certification
+   * Levels); the level is then closed for good. A case of the level still under way keeps its card.
+   */
+  protected certifiedAbove(level: Level): Level | null {
+    const at = this.data()?.certifiedAt?.trim();
+    if (!at) return null;
+    const all = this.levels(), top = all.findIndex((l) => l.toLowerCase() === at.toLowerCase()), own = all.indexOf(level);
+    return top >= 0 && own >= 0 && top > own && !this.inProgress(level) ? all[top] : null;
+  }
+
   protected levelDisabled(level: Level): boolean {
+    if (this.certifiedAbove(level)) return true;
     const b = this.status('Bronze'), s = this.status('Silver'), g = this.status('Gold');
     // Two certifications never run at once: ZED-X (and every level the Admin added, 2026-11-08) and Bronze/Silver/Gold
     // exclude each other while one of them is in progress. ZED-X is the highest level: once certified it closes the three,
@@ -880,7 +904,7 @@ export class DashboardPage {
   protected reCertificationVisible(level: Level): boolean {
     // Every level, Bronze included (the old page showed Bronze re-certification to one pilot unit only).
     const b = this.basic();
-    return this.is(b, 'ReCertification', 1) && b['ReCertificationLevel'] === level;
+    return this.is(b, 'ReCertification', 1) && b['ReCertificationLevel'] === level && !this.certifiedAbove(level);
   }
 
   protected legacy(path: string): string {

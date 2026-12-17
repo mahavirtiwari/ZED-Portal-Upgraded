@@ -207,6 +207,58 @@ public sealed class PaymentTests : IDisposable
         // After the payment: ZED-X's flag and the unit's NIC sector-wise questionnaire (migration 0029).
         var paid = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.CertificationPaid.Procedure);
         Assert.Equal((Me, "ZEDX"), (FakeSql.Arg(paid.Args, "ZedId"), FakeSql.Arg(paid.Args, "Certification")));
+        // 2026-12-17 (the user): then the level's application, after the questionnaire is trimmed (it takes "no row yet" as the first payment).
+        var names = _host.Sql.Calls.Select(c => c.Name).ToList();
+        var application = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure);
+        Assert.Equal((Me, "ZEDX"), (FakeSql.Arg(application.Args, "ZedId"), FakeSql.Arg(application.Args, "Certification")));
+        Assert.True(names.IndexOf(Zed.Portal.Features.Payments.CertificationPaid.Procedure) < names.IndexOf(Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure));
+    }
+
+    /// <summary>
+    /// 2026-12-17 (the user: "if higher level certification rewarded to any MSME or applicant, he cannot go to the lower
+    /// certification"): every level below the unit's highest valid certificate is refused, at the fee step and at checkout
+    /// (the zero amount path too); the same level and the levels above stay open.
+    /// </summary>
+    [Fact]
+    public async Task No_level_below_the_unit_s_highest_certificate_is_applied_for()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.CertLevels.CertificationLevels.Sql] = _ =>
+            new[] { "Bronze", "Silver", "Gold", "ZEDX" }.Select((c, i) => new Zed.Portal.Features.CertLevels.CertificationLevel(c, c, (i + 1) * 10, null, null, null, true,
+                c == "Bronze" ? "Desktop" : "Site", 36, true, 15, "{DDMMYYYY}_{ZEDNO}", null, null, null)).ToArray();
+        // Gold certified (ZEDMSME998351 locally): Silver UPGRADED, Gold ACTIVE; nothing in progress.
+        object[] certificates = [new { Certification = "Silver", CertificationStatus = 16, DaCertificateNo = (string?)null, CertificationPhase = "UPGRADED" },
+                                 new { Certification = "Gold", CertificationStatus = 16, DaCertificateNo = (string?)null, CertificationPhase = "ACTIVE" }];
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.ValidCertificatesSql] = _ => certificates;
+        _host.Sql.Procs["SP_MSME_GET_DETAILS"] = _ => FakeSql.Sets(
+            [new { ZedId = Me, PledgeEmailId = "pledge@acme.test", EnterpriseName = "Acme" }],
+            [new { UdyogAadharNo = "UDYAM-UP-29-0003915", MobileNo = "9999999999", EnterpriseTypee = "Micro" }],
+            [new { BronzeStatus = 0, SilverStatus = 16, GoldStatus = 16 }]);
+        var client = await SignedInAsync();
+
+        foreach (var level in new[] { "Bronze", "Silver" })
+        {
+            var options = await client.GetAsync($"/api/msme/payments/{level}/options");
+            Assert.Equal($"{level} certification cannot be applied for: your unit is certified at Gold.", await options.ProblemTitle());
+            var r = await client.PostAsJsonAsync($"/api/msme/payments/{level}/checkout", Choices(reward: true));
+            Assert.Equal($"{level} certification cannot be applied for: your unit is certified at Gold.", await r.ProblemTitle());
+        }
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name is "SP_MSME_ZERO_PAYMENT_DETAILS" or "SP_MSME_PAYMENT_BASIC_DETAILS");
+
+        // ZED-X (above) is open.
+        Assert.Equal("ZEDX", (await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/ZEDX/options")).GetProperty("certification").GetString());
+    }
+
+    [Theory]
+    [InlineData(new[] { "Bronze:6:CERTIFIED", "ZEDX:16:ACTIVE" }, "ZEDX")]
+    [InlineData(new[] { "Bronze:6:UPGRADED", "Silver:16:ACTIVE" }, "Silver")]
+    [InlineData(new[] { "Silver:16:UPGRADED", "Gold:16:SUSPENDED" }, "Gold")]
+    [InlineData(new[] { "Bronze:6:PENDING" }, null)]          // at 6 without a certificate number or phase: not certified
+    [InlineData(new[] { "Silver:6:REJECTED" }, null)]
+    [InlineData(new string[0], null)]
+    public void The_highest_valid_certificate_goes_by_the_levels_order(string[] rows, string? expected)
+    {
+        var certified = rows.Select(r => r.Split(':')).Select(p => new Zed.Portal.Features.Payments.Certifications.CertifiedLevel(p[0], int.Parse(p[1]), null, p[2]));
+        Assert.Equal(expected, Zed.Portal.Features.Payments.Certifications.Highest(certified));
     }
 
     [Fact]

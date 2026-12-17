@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13520,
+  "count": 13521,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -10478,6 +10478,20 @@
       ],
       "files": [
         "msme/dashboard/level-card.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.levelCard.lockedHigher",
+      "standard": "Not available: your unit is certified at {level}.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
       ]
     },
     {

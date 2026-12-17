@@ -88,6 +88,13 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         /// newest rejected application (status 99, the record kept as ZEDMSME…_D_n) and its day, for "rejected on … · View report".
         /// </summary>
         public IReadOnlyDictionary<string, RejectedLevel> LastRejected { get; init; } = new Dictionary<string, RejectedLevel>();
+
+        /// <summary>
+        /// 2026-12-17 (the user: no lower certification once a higher one is awarded): the unit's highest valid certificate
+        /// (<see cref="Payments.Certifications.HighestCertificateAsync"/>); the levels below it are closed ("Not available: your
+        /// unit is certified at Gold"). Null when it holds none.
+        /// </summary>
+        public string? CertifiedAt { get; init; }
     }
 
     /// <param name="Record">The rejected record's ZED ID (the report page's ?record=).</param>
@@ -133,6 +140,7 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             UnitCategory = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, ZedId, log, ct),
             JoiningRewardOn = await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct),
             OpenNc = await OpenNcAsync(ct),
+            CertifiedAt = await CertifiedAtAsync(ct),
             PartialRejection = await PartialRejectionAsync(ct),
             LastRejected = await LastRejectedAsync(ct),
         };
@@ -181,6 +189,20 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             result[level] = new RejectedLevel(record, r["RejectedOn"] as string);
         }
         return result;
+    }
+
+    /// <summary>The highest valid certificate; null on an error (the payment step still refuses a lower level).</summary>
+    private async Task<string?> CertifiedAtAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await Payments.Certifications.HighestCertificateAsync(db, ZedId, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Certificates of {ZedId} not readable", ZedId);
+            return null;
+        }
     }
 
     public sealed record OpenNcRow(string? Level, int Round);

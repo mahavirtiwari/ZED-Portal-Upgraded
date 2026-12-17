@@ -299,6 +299,9 @@ public sealed partial class MobilePaymentController(
         zedId = zedId?.Trim();
         if (string.IsNullOrEmpty(zedId) || await LevelAsync(m, certification, ct, zedId) is not { } cert)
             return LegacyContent(LegacyResults.DataSetJson(NoFees, FeeSetNames));
+        // 2026-12-17: no fee for a level below the unit's highest valid certificate (the payment itself is refused in PrepareAsync).
+        if (!m.Surveillance && await Certifications.HigherCertificateAsync(db, zedId, cert, ct) is not null)
+            return LegacyContent(LegacyResults.DataSetJson(NoFees, FeeSetNames));
         var sets = await db.QueryProcMultipleAsync(m.FeeProc, new { ZedId = zedId, Certification = cert }, ct);
         return LegacyContent(LegacyResults.DataSetJson(WithRewardSwitch(sets, await RewardOnAsync(m, ct)), FeeListNames));
     }

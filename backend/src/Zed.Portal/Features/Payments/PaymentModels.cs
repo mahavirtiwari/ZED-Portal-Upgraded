@@ -121,6 +121,9 @@ public static partial class Certifications
     /// </summary>
     public static async Task<string?> OtherLevelInProgressAsync(ISqlExecutor db, string zedId, string cert, ILogger log, CancellationToken ct)
     {
+        // 2026-12-17 (the user: "if higher level certification rewarded to any MSME or applicant, he cannot go to the lower
+        // certification"): first, a level below the unit's highest valid certificate.
+        if (await HigherCertificateAsync(db, zedId, cert, ct) is { } higher) return CertifiedHigherMessage(cert, higher);
         var sets = await db.QueryProcMultipleAsync("SP_MSME_GET_DETAILS", new { ZedId = zedId, CertificationType = (string?)null }, ct);
         var row = sets[2].FirstOrDefault();
         var statuses = Paid.ToDictionary(l => l, l => int.TryParse(row?.Text(l + "Status"), out var s) ? s : 0);
@@ -145,6 +148,42 @@ public static partial class Certifications
     }
 
     private static string LevelName(string level) => LevelRegistry.NameOf(level);
+
+    /// <summary>
+    /// 2026-12-17: the unit's certificates that still stand: certified records (<see cref="Documents.DocumentLevels.IsCertifiedRecord"/>:
+    /// 16, or 6 with its desktop certificate or phase), ACTIVE or UPGRADED by a higher level (or SUSPENDED), not EXPIRED or
+    /// WITHDRAWN. The unit's own records and the copies kept while a level is re-certified (ZedId_R_n: the certificate still
+    /// stands until the new one is awarded); not a rejected copy (ZedId_D_n).
+    /// </summary>
+    public const string ValidCertificatesSql =
+        "SELECT Certification, CertificationStatus, DaCertificateNo, CertificationPhase FROM dbo.MsmeCertifications " +
+        "WHERE (ZedId = @ZedId OR ZedId LIKE @ZedId + '[_]R[_]%') AND CertificationStatus IN (6, 16) " +
+        "AND ISNULL(LTRIM(RTRIM(CertificationPhase)), '') NOT IN ('EXPIRED', 'WITHDRAWN');";
+
+    /// <summary>A level's place in the order of levels (Administration → Certification Levels: Bronze, Silver, Gold, ZED-X, ...).</summary>
+    public static int Rank(string? level) => LevelRegistry.Find(level)?.OrderNo ?? int.MinValue;
+
+    /// <summary>The highest level among <paramref name="rows"/> that is a valid certificate; null when none.</summary>
+    public static string? Highest(IEnumerable<CertifiedLevel> rows) =>
+        rows.Where(r => Documents.DocumentLevels.IsCertifiedRecord(r.CertificationStatus, r.DaCertificateNo, r.CertificationPhase)
+                        && LevelRegistry.Canonical(r.Certification?.Trim()) is not null)
+            .Select(r => LevelRegistry.Canonical(r.Certification!.Trim())!)
+            .OrderByDescending(Rank).FirstOrDefault();
+
+    /// <summary>The unit's highest valid certificate (<see cref="ValidCertificatesSql"/>); null when it holds none.</summary>
+    public static async Task<string?> HighestCertificateAsync(ISqlExecutor db, string zedId, CancellationToken ct) =>
+        Highest(await db.QuerySqlAsync<CertifiedLevel>(ValidCertificatesSql,
+            new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 } }, ct));
+
+    /// <summary>
+    /// 2026-12-17: the unit's highest valid certificate when it is above <paramref name="cert"/> (no lower level may be applied
+    /// for once a higher one is certified); null otherwise. Applying for the same level again (re-certification) is not refused here.
+    /// </summary>
+    public static async Task<string?> HigherCertificateAsync(ISqlExecutor db, string zedId, string cert, CancellationToken ct) =>
+        await HighestCertificateAsync(db, zedId, ct) is { } highest && Rank(highest) > Rank(cert) ? highest : null;
+
+    public static string CertifiedHigherMessage(string cert, string higher) =>
+        $"{LevelName(cert)} certification cannot be applied for: your unit is certified at {LevelName(higher)}.";
 
     /// <summary>
     /// The level is already paid or applied for: no new payment of it may be recorded. The legacy zero-amount procedure

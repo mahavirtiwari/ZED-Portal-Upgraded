@@ -45,6 +45,8 @@ public static class MsmeEntry
     /// <param name="CurrentNcStatus">The current NC's status (Nc{NcCount}Status): 1 raised, 2 answered.</param>
     /// <param name="NcClosesOn">NcFinalClosureDt: the last day for the NC answers (Admin's days from the first NC); past it the
     /// answers are refused, as the expiry job rejects the application (2026-11-27, permissions review).</param>
+    /// <param name="HasRow">The unit's basic information is saved (2026-12-17: the row exists from the payment on, so this is its
+    /// answers, <see cref="BasicInfoSavedSql"/>, not the row).</param>
     public sealed record Stage(bool Paid, int? CertificationStatus, int NcCount, bool HasRow, int CurrentNcStatus = 0, DateTime? NcClosesOn = null)
     {
         public bool Editable => Paid && NcCount == 0 && (CertificationStatus is null or <= 1);
@@ -60,17 +62,27 @@ public static class MsmeEntry
         public bool NcTimeOver => NcClosesOn is { } closes && DateTime.Now > closes;
     }
 
-    public sealed record StageRow(bool? Paid, int? CertificationStatus, int? NcCount, int? CertificationId, int? CurrentNcStatus = null, DateTime? NcFinalClosureDt = null);
+    public sealed record StageRow(bool? Paid, int? CertificationStatus, int? NcCount, int? CertificationId, int? CurrentNcStatus = null, DateTime? NcFinalClosureDt = null,
+        bool? BasicInfoSaved = null);
+
+    /// <summary>
+    /// 2026-12-17 (the user: a paid level's application is made at the payment): the row (status 1, "Payment done") is there before
+    /// the unit saves its basic information, so "saved" is any of its answers (SP_APP_MSME_INSERT_BASIC_INFO's columns).
+    /// </summary>
+    public const string BasicInfoSavedSql =
+        "COALESCE(c.AuditsConducted, c.DomesticCustomers, c.InternationalCustomers, c.RawMaterialImported, c.OutsourcedProcesses, c.EnergySources, " +
+        "c.ManufacturingCapacityUnits, c.ManufacturingCapacityValue, c.MonthlyUtilizationUnits, c.MonthlyUtilizationValue) IS NOT NULL";
 
     /// <summary>The level comes from <see cref="Levels"/> only, so it can name the payment column.</summary>
     public static string StageSql(string level) =>
         $"SELECT CAST(ISNULL(m.Is{level}PaymentDone, 0) AS bit) AS Paid, c.CertificationStatus, c.NcCount, c.Id AS CertificationId, " +
-        "CASE c.NcCount WHEN 1 THEN c.Nc1Status WHEN 2 THEN c.Nc2Status WHEN 3 THEN c.Nc3Status WHEN 4 THEN c.Nc4Status WHEN 5 THEN c.Nc5Status END AS CurrentNcStatus, c.NcFinalClosureDt " +
+        "CASE c.NcCount WHEN 1 THEN c.Nc1Status WHEN 2 THEN c.Nc2Status WHEN 3 THEN c.Nc3Status WHEN 4 THEN c.Nc4Status WHEN 5 THEN c.Nc5Status END AS CurrentNcStatus, c.NcFinalClosureDt, " +
+        $"CAST(CASE WHEN {BasicInfoSavedSql} THEN 1 ELSE 0 END AS bit) AS BasicInfoSaved " +
         "FROM dbo.Msme m LEFT JOIN dbo.MsmeCertifications c ON c.ZedId = m.ZedId AND c.Certification = @Level WHERE m.ZedId = @ZedId;";
 
     public static Stage ToStage(StageRow? r) =>
         r is null ? new Stage(false, null, 0, false)
-            : new Stage(r.Paid == true, r.CertificationStatus, r.NcCount ?? 0, r.CertificationId is not null, r.CurrentNcStatus ?? 0, r.NcFinalClosureDt);
+            : new Stage(r.Paid == true, r.CertificationStatus, r.NcCount ?? 0, r.CertificationId is not null && r.BasicInfoSaved == true, r.CurrentNcStatus ?? 0, r.NcFinalClosureDt);
 
     /// <summary>The folder that holds the app's <c>mobileapi\Photos</c> (Portal:AssessmentStorageRoot, else Portal:StorageRoot).</summary>
     public static string StorageRoot(IWebHostEnvironment env, IOptions<PortalOptions> portal, IConfiguration config)

@@ -125,7 +125,11 @@ public sealed partial class MsmeEntryController(
         var sections = await SectionsAsync(level, synced, ct);
         var nc = stage.NcOpen ? await NcAsync(level, stage.NcCount, ct) : null;
         // 2026-11-14: read-only on the web (entered in the ZED MSME app) unless Msme:WebEntry is switched on.
-        return new EntryState(level, stage.Paid, stage.Editable && WebEntryGateAttribute.On(config), stage.Submitted, stage.CertificationStatus, answers is not null,
+        // 2026-12-17: the row exists from the payment on; saved = any answer (MsmeEntry.BasicInfoSavedSql).
+        var basicSaved = answers is not null && new[] { answers.AuditsConducted, answers.DomesticCustomers, answers.InternationalCustomers,
+            answers.RawMaterialImported, answers.OutsourcedProcesses, answers.EnergySources, answers.ManufacturingCapacityUnits,
+            answers.ManufacturingCapacityValue, answers.MonthlyUtilizationUnits, answers.MonthlyUtilizationValue }.Any(a => a is not null);
+        return new EntryState(level, stage.Paid, stage.Editable && WebEntryGateAttribute.On(config), stage.Submitted, stage.CertificationStatus, basicSaved,
             form.ToAppJson(), saved, sections, nc, WebEntryGateAttribute.On(config));
     }
 

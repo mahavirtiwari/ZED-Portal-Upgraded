@@ -133,6 +133,13 @@ public static class CertificationPaid
 {
     public const string Procedure = "SP_V4_CERTIFICATION_PAID";
 
+    /// <summary>
+    /// 2026-12-17 (the user: "If anyone is paid for bronze, automatically a bronze application should be created"): the level's
+    /// application (MsmeCertifications row, status 1 "Payment done"), made after <see cref="Procedure"/>, which takes "no row
+    /// yet" as the first payment when it trims the questionnaire. Never a second row (migration 0204).
+    /// </summary>
+    public const string ApplicationProcedure = "SP_V4_PAID_APPLICATION";
+
     public static async Task RunAsync(ISqlExecutor db, string zedId, string certification, ILogger log, CancellationToken ct)
     {
         try
@@ -142,6 +149,14 @@ public static class CertificationPaid
         catch (System.Data.Common.DbException ex)
         {
             log.LogError(ex, "{Procedure} failed for {ZedId}/{Certification} (is migration 0029 applied?)", Procedure, zedId, certification);
+        }
+        try
+        {
+            await db.ExecuteProcAsync(ApplicationProcedure, new { ZedId = zedId, Certification = certification }, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogError(ex, "{Procedure} failed for {ZedId}/{Certification} (is migration 0204 applied?)", ApplicationProcedure, zedId, certification);
         }
     }
 }

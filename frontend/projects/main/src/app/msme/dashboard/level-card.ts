@@ -36,6 +36,8 @@ export interface LevelCardVm {
   reCertification: boolean;
   /** 2026-12-17: the unit's last rejected application at this level (not applied for again), with its report page. */
   rejected?: { text: string; link: string; record: string } | null;
+  /** 2026-12-17: the closed card's note when a higher certificate closes it ("Not available: your unit is certified at Gold."). */
+  lockNote?: string | null;
 }
 
 /**
@@ -72,7 +74,7 @@ export interface LevelCardVm {
         @if (v.rejected; as r) {
           <p class="lv-rejected" data-rejected>{{ r.text }} <a [routerLink]="r.link" [queryParams]="{ record: r.record }">{{ 'View report' | t: 'msme.dashboard.levelCard.rejectedReport' }}</a></p>
         }
-        @if (v.disabled) { <p class="lv-lock-note">{{ 'Available after your current certification is completed.' | t: 'msme.dashboard.levelCard.lockedNote' }}</p> }
+        @if (v.disabled) { <p class="lv-lock-note">{{ v.lockNote || ('Available after your current certification is completed.' | t: 'msme.dashboard.levelCard.lockedNote') }}</p> }
         <div class="stepper lv-steps" [style.--fill]="v.fill" role="img" [attr.aria-label]="stepsAria(v)">
           <ol>@for (s of v.steps; track $index) { <li [class]="s.cls"><span class="dot"></span></li> }</ol>
           <div class="lv-steps-labels" aria-hidden="true">

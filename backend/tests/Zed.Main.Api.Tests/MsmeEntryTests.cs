@@ -22,6 +22,8 @@ public sealed class MsmeEntryTests : IDisposable
     private int _ncCount;
     private int _ncStatus = 1;
     private bool _basicSaved;
+    /// <summary>2026-12-17: the row is only the one made at the payment (migration 0204), its answers still empty.</summary>
+    private bool _paymentRowOnly;
     private readonly HashSet<int> _synced = [];
 
     public MsmeEntryTests()
@@ -31,8 +33,11 @@ public sealed class MsmeEntryTests : IDisposable
         MsmeSchemesTestSupport.RegisterUsers(_host);
         _host.Sql.Queries[MsmeEntry.StageSql("ZEDX")] = args => FakeSql.Arg(args, "ZedId") != Me ? [] :
             [new { Paid = _paid, CertificationStatus = _status, NcCount = _status is null ? (int?)null : _ncCount, CertificationId = _status is null ? (int?)null : 41,
-                CurrentNcStatus = _ncCount > 0 ? _ncStatus : (int?)null }];
-        _host.Sql.Queries[MsmeEntryController.AnswersSql] = _ => !_basicSaved ? [] :
+                CurrentNcStatus = _ncCount > 0 ? _ncStatus : (int?)null, BasicInfoSaved = _status is not null && !_paymentRowOnly }];
+        // 2026-12-17: the row exists from the payment on (migration 0204), its answers empty until the basic information is saved.
+        _host.Sql.Queries[MsmeEntryController.AnswersSql] = _ => _paymentRowOnly
+            ? [new { AuditsConducted = (string?)null, DomesticCustomers = (string?)null, RawMaterialImported = (string?)null, EnergySources = (string?)null }]
+            : !_basicSaved ? [] :
             [new { AuditsConducted = "Yes", DomesticCustomers = "Tata", RawMaterialImported = "No", EnergySources = "Electricity,Solar",
                 ManufacturingCapacityUnits = "Number", ManufacturingCapacityValue = "100", MonthlyUtilizationUnits = "Number", MonthlyUtilizationValue = "80" }];
         _host.Sql.Queries[MsmeEntryController.SyncedSql] = _ => _synced.Select(id => (object)new { EvidenceId = id }).ToList();
@@ -120,6 +125,25 @@ public sealed class MsmeEntryTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Url)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"{Url}/basic-info", Form(Basic()))).StatusCode);
         Assert.Empty(MsmeSchemesTestSupport.CallsTo(_host, "SP_APP_MSME_INSERT_BASIC_INFO"));
+    }
+
+    /// <summary>
+    /// 2026-12-17 (a paid level gets its application at once): the row made at the payment, answers still empty, is not "basic
+    /// information saved": the tab stays open and uploads wait for it.
+    /// </summary>
+    [Fact]
+    public async Task The_row_made_at_the_payment_is_not_saved_basic_information()
+    {
+        _status = 1;
+        _paymentRowOnly = true;
+        var client = await MsmeSchemesTestSupport.MsmeAsync(_host);
+        var state = await client.GetFromJsonAsync<JsonElement>(Url);
+        Assert.True(state.GetProperty("editable").GetBoolean());
+        Assert.False(state.GetProperty("basicInfoSaved").GetBoolean());
+        var early = await client.PostAsync($"{Url}/evidences/501", new MultipartFormDataContent { { new ByteArrayContent(MsmeSchemesTestSupport.Pdf), "files", "a.pdf" } });
+        Assert.Equal(MsmeEntryController.SaveBasicInfoFirst, await early.ProblemTitle());
+        Assert.False(MsmeEntry.ToStage(new MsmeEntry.StageRow(true, 1, 0, 41, BasicInfoSaved: false)).HasRow);
+        Assert.True(MsmeEntry.ToStage(new MsmeEntry.StageRow(true, 1, 0, 41, BasicInfoSaved: true)).HasRow);
     }
 
     [Fact]

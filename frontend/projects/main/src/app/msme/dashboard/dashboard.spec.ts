@@ -296,6 +296,27 @@ describe('DashboardPage', () => {
     for (const level of ['bronze', 'silver', 'gold']) expect(card(level).classList).toContain('plant-activity-disabled');
   });
 
+  it('closes every level below the unit\'s highest certificate and says why (2026-12-17)', async () => {
+    const levels = ['Bronze', 'Silver', 'Gold', 'ZEDX'].map((code) => ({ code, name: code === 'ZEDX' ? 'ZED-X' : code, description: null, comment: null,
+      logoUrl: null, assessmentMode: 'Site', validityMonths: 36, fee: null }));
+    // Gold-certified (ZEDMSME998351 locally): Bronze and Silver closed for good, ZED-X open.
+    await render({ SilverStatus: 16, GoldStatus: 16 }, { IsSilverPaymentDone: 1, IsGoldPaymentDone: 1 }, 0, undefined, levels, {}, {}, undefined, NO_SCHEMES,
+      { certifiedAt: 'Gold' });
+    for (const level of ['bronze', 'silver']) {
+      expect(card(level).classList).toContain('plant-activity-disabled');
+      expect(card(level).querySelector('.lv-lock-note')!.textContent!.trim()).toBe('Not available: your unit is certified at Gold.');
+    }
+    expect(card('zedx').classList).not.toContain('plant-activity-disabled');
+    fixture.destroy();
+
+    // Silver-certified with an old Bronze (ZEDMSME998331): Bronze re-certification is not offered either.
+    await render({ BronzeStatus: 6, SilverStatus: 16 }, { IsBronzePaymentDone: 1, IsSilverPaymentDone: 1 }, 1, undefined, levels,
+      { ReCertificationLevel: 'Bronze' }, {}, undefined, NO_SCHEMES, { certifiedAt: 'Silver' });
+    expect(card('bronze').querySelector('.lv-lock-note')!.textContent!.trim()).toBe('Not available: your unit is certified at Silver.');
+    expect(card('bronze').textContent).not.toContain('Re-certification');
+    expect(card('gold').classList).not.toContain('plant-activity-disabled');
+  });
+
   it('leaves out a level the Admin opened to the other sector only, unless the unit already applied (2026-12-03)', async () => {
     const lv = (code: string, openTo: string | null = null) => ({ code, name: code, description: null, comment: null, logoUrl: null,
       assessmentMode: 'Site', validityMonths: 36, fee: null, openTo });
