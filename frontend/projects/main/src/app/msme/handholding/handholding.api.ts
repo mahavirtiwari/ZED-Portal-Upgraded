@@ -25,6 +25,16 @@ export interface LevelState {
   canPay: boolean;
   refusal: string | null;
   awaitingAcceptance: number | null;
+  /** 2026-12-17: NotStarted, InProgress, Completed or Locked. */
+  phase?: 'NotStarted' | 'InProgress' | 'Completed' | 'Locked';
+  /** Why a locked card is closed: bronze, certified, zedx, taken or busy (HandholdingEligibility.LockCodes). */
+  lockCode?: string | null;
+  /** The level taken at this certificate, or still running. */
+  lockWith?: HandholdingLevel | null;
+  /** The certificate at which the level opens again. */
+  lockOpensAt?: string | null;
+  /** Earlier finished rounds of the level, kept with their reports (Gold at Bronze, then again at Silver). */
+  earlierRounds?: number;
 }
 
 export interface HandholdingSummary {

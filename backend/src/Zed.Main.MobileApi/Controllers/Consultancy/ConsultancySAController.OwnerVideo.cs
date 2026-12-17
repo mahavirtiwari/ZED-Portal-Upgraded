@@ -82,6 +82,7 @@ public sealed partial class ConsultancySAController
 
             var videoName = MobileStorage.FileName(request.videoId, ".mp4");
             var photoName = MobileStorage.FileName(request.photoId, ".jpg");
+            await KeepEarlierRoundAsync(zedId, certification, ct);
             await storage.SaveAsync(Photo, storage.Folder("SaPhotos", zedId, certification, "OwnerPhoto"), photoName, ct);
             await storage.SaveVideoAsync(Video, storage.Folder("SaPhotos", zedId, certification, "OwnerVideo"), videoName, ct);
 

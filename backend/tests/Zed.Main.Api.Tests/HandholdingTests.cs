@@ -177,6 +177,80 @@ public sealed partial class HandholdingTests : IDisposable
         Assert.Equal(open, string.Join(",", enabled));
     }
 
+    // 2026-12-17 (the user: "Handholding can be taken once at any certification level"): one handholding per certificate.
+    private static readonly DateTime Bronzed = new(2026, 1, 10), Silvered = new(2026, 9, 1);
+
+    private static Dictionary<string, object?> Once(string certified, int silverStarted = 0, int[]? silver = null, int goldStarted = 0, int[]? gold = null,
+        DateTime? certifiedOn = null, DateTime? silverFinished = null, DateTime? goldFinished = null, int goldRounds = 0) =>
+        HandholdingEligibility.Apply(Status(enableSilver: 0, enableGold: 0, silverStarted: silverStarted, silverCompletion: silver, goldStarted: goldStarted, goldCompletion: gold),
+            new HandholdingEligibility.Extra(certified, 0, null, null, null, 0, certifiedOn, silverFinished, goldFinished, GoldRounds: goldRounds));
+
+    private static string Open(Dictionary<string, object?>? row) =>
+        string.Join(",", HandholdingEligibility.Levels.Where(l => HandholdingEligibility.Int(row, "Enable" + l) == 1));
+
+    private static string? Text(Dictionary<string, object?>? row, string key) => row?.TryGetValue(key, out var v) == true ? v as string : null;
+
+    [Fact]
+    public void Bronze_one_handholding_then_nothing_until_the_next_certificate()
+    {
+        // Silver taken and finished at Bronze: Gold stays closed while the unit is Bronze.
+        var row = Once("Bronze", silverStarted: 3, silver: [100, 100, 100], certifiedOn: Bronzed, silverFinished: new DateTime(2026, 5, 1));
+        Assert.Equal("", Open(row));
+        Assert.Equal(("taken", "Silver", "Silver"), (Text(row, "GoldLockCode"), Text(row, "GoldLockWith"), Text(row, "GoldLockOpensAt")));
+        // Silver running at Bronze: Gold says the same, ZED-X waits for Gold certification.
+        row = Once("Bronze", silverStarted: 1, certifiedOn: Bronzed);
+        Assert.Equal("Silver", Open(row));
+        Assert.Equal(("taken", "zedx"), (Text(row, "GoldLockCode"), Text(row, "ZEDXLockCode")));
+    }
+
+    [Fact]
+    public void Gold_taken_at_Bronze_opens_again_at_Silver_as_a_new_round()
+    {
+        var row = Once("Silver", goldStarted: 3, gold: [100, 100, 100], certifiedOn: Silvered, goldFinished: new DateTime(2026, 6, 1));
+        Assert.Equal("Gold", Open(row));
+        Assert.Equal(1, HandholdingEligibility.Int(row, "GoldNewRound"));
+        Assert.Equal("certified", Text(row, "SilverLockCode"));
+        // Once that round is kept aside (GoldR1), the level starts afresh and lists its earlier round.
+        row = Once("Silver", certifiedOn: Silvered, goldRounds: 1);
+        Assert.Equal("Gold", Open(row));
+        Assert.Equal(0, HandholdingEligibility.Int(row, "GoldNewRound"));
+        var state = HandholdingEligibility.Evaluate(row, "Gold");
+        Assert.Equal(("NotStarted", 1, true), (state.Phase, state.EarlierRounds, state.CanPay));
+    }
+
+    [Fact]
+    public void Gold_running_when_Silver_came_counts_for_the_Silver_level()
+    {
+        // Still running at the Silver certificate: it goes on, no second round.
+        var row = Once("Silver", goldStarted: 2, gold: [100, 0, 0], certifiedOn: Silvered);
+        Assert.Equal(("Gold", 0), (Open(row), HandholdingEligibility.Int(row, "GoldNewRound")));
+        // Finished after the Silver certificate: taken at Silver level, nothing more until Gold certification.
+        row = Once("Silver", goldStarted: 3, gold: [100, 100, 100], certifiedOn: Silvered, goldFinished: Silvered.AddDays(40));
+        Assert.Equal(("", 0), (Open(row), HandholdingEligibility.Int(row, "GoldNewRound")));
+        Assert.Equal("Completed", HandholdingEligibility.Evaluate(row, "Gold").Phase);
+    }
+
+    [Fact]
+    public void A_running_level_keeps_the_next_one_closed_with_its_reason()
+    {
+        // Silver certified while its Silver handholding still runs: Gold opens after it.
+        var row = Once("Silver", silverStarted: 2, silver: [100, 0, 0], certifiedOn: Silvered);
+        Assert.Equal("Silver", Open(row));
+        Assert.Equal(("busy", "Silver"), (Text(row, "GoldLockCode"), Text(row, "GoldLockWith")));
+        Assert.Equal("Locked", HandholdingEligibility.Evaluate(row, "Gold").Phase);
+        Assert.Equal("bronze", Text(Once(null!), "SilverLockCode"));
+    }
+
+    [Fact]
+    public void An_earlier_rounds_photos_are_read_from_its_label_folder_first()
+    {
+        var stored = "https://x/consultancymobileapi/SaPhotos/ZEDMSME1/Gold/SiteTour/1.jpg";
+        Assert.Equal(["https://x/consultancymobileapi/SaPhotos/ZEDMSME1/GoldR1/SiteTour/1.jpg", stored],
+            Zed.Core.Handholding.HandholdingRounds.EarlierPaths([stored], "ZEDMSME1", "GoldR1"));
+        Assert.Equal([stored], Zed.Core.Handholding.HandholdingRounds.EarlierPaths([stored], "ZEDMSME1", "Gold"));
+        Assert.Equal(("Gold", "GoldR2"), (Zed.Core.Handholding.HandholdingRounds.LevelOf("GoldR2"), Zed.Core.Handholding.HandholdingRounds.Stored("Gold", 2)));
+    }
+
     [Fact]
     public void A_finished_level_no_longer_counts_as_started()
     {

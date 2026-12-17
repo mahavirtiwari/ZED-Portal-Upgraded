@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13186,
+  "count": 13190,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -13676,6 +13676,47 @@
       ]
     },
     {
+      "key": "msme.handholding.earlier.report",
+      "standard": "Milestone {n} report",
+      "kind": "button",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.earlier.round",
+      "standard": "{level} handholding, round {round}",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "level",
+        "round"
+      ],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.earlier.title",
+      "standard": "Earlier handholding",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
       "key": "msme.handholding.error.backButton",
       "standard": "Back to dashboard",
       "kind": "button",
@@ -13854,13 +13895,33 @@
       ]
     },
     {
-      "key": "msme.handholding.levelCard.locked.silver",
-      "standard": "Closed because Gold handholding has started.",
+      "key": "msme.handholding.levelCard.locked.taken",
+      "standard": "Handholding is taken once at each certification level: {taken} handholding is taken at {certified} level.",
       "kind": "text",
       "portal": "msme",
       "page": "handholding",
       "pageName": "Handholding",
-      "placeholders": [],
+      "placeholders": [
+        "taken",
+        "certified"
+      ],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.takenOpens",
+      "standard": "Handholding is taken once at each certification level: {taken} handholding is taken at {certified} level. {level} handholding opens when your unit is ZED {opensAt} certified.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "taken",
+        "certified",
+        "level",
+        "opensAt"
+      ],
       "files": [
         "msme/handholding/handholding.ts"
       ]

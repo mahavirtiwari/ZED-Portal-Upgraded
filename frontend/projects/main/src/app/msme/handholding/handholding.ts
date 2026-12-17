@@ -84,19 +84,35 @@ export class HandholdingPage {
     return this.cardDisabled(level) && !this.started(level) && this.num(`${level}Status`) === 0;
   }
 
-  /** Why a disabled level is not open, from the unit's certified level (HandholdingEligibility's rule). */
+  /**
+   * Why a disabled level is not open: the server's reason (HandholdingEligibility.LockCodes; 2026-12-17, the user: "at any
+   * certification level, only handholding will be taken once"), worded here so the Admin can edit it (Texts).
+   */
   private lockReason(level: HandholdingLevel): string {
-    const order = ['Bronze', 'Silver', 'Gold', 'ZEDX'];
+    const state = this.state(level);
     const certified = String(this.status()['CertifiedLevel'] ?? '').trim();
-    if (order.indexOf(certified) >= order.indexOf(level))
-      return t('msme.handholding.levelCard.locked.certified', 'Not needed: your unit is already {level} certified.', { level: certified === 'ZEDX' ? 'ZED-X' : certified });
-    if (level === 'Silver' && this.started('Gold')) return t('msme.handholding.levelCard.locked.silver', 'Closed because Gold handholding has started.');
-    // The certificate the level waits for first, then (2026-12-16, the user) any other handholding still unfinished.
-    if (level === 'ZEDX' && certified !== 'Gold') return t('msme.handholding.levelCard.locked.zedx', 'Opens when your unit is ZED Gold certified.');
-    if (!order.includes(certified)) return t('msme.handholding.levelCard.locked.bronze', 'Opens when your unit is ZED Bronze certified.');
-    const busy = this.levels.find((l) => l !== level && this.started(l) && !this.completed(l));
-    if (busy) return t('msme.handholding.levelCard.locked.busy', 'Opens when your {level} handholding is complete.', { level: handholdingLevelName(busy) });
-    return t('msme.handholding.levelCard.locked.bronze', 'Opens when your unit is ZED Bronze certified.');
+    const name = (l: string | null | undefined) => (l === 'ZEDX' ? 'ZED-X' : (l ?? ''));
+    switch (state?.lockCode) {
+      case 'certified':
+        return t('msme.handholding.levelCard.locked.certified', 'Not needed: your unit is already {level} certified.', { level: name(certified) });
+      case 'zedx':
+        return t('msme.handholding.levelCard.locked.zedx', 'Opens when your unit is ZED Gold certified.');
+      case 'busy':
+        return t('msme.handholding.levelCard.locked.busy', 'Opens when your {level} handholding is complete.', { level: name(state.lockWith) });
+      case 'taken':
+        return state.lockOpensAt
+          ? t(
+              'msme.handholding.levelCard.locked.takenOpens',
+              'Handholding is taken once at each certification level: {taken} handholding is taken at {certified} level. {level} handholding opens when your unit is ZED {opensAt} certified.',
+              { taken: name(state.lockWith), certified: name(certified), level: name(level), opensAt: name(state.lockOpensAt) },
+            )
+          : t('msme.handholding.levelCard.locked.taken', 'Handholding is taken once at each certification level: {taken} handholding is taken at {certified} level.', {
+              taken: name(state.lockWith),
+              certified: name(certified),
+            });
+      default:
+        return t('msme.handholding.levelCard.locked.bronze', 'Opens when your unit is ZED Bronze certified.');
+    }
   }
   protected readonly levelName = handholdingLevelName;
 
@@ -244,6 +260,12 @@ export class HandholdingPage {
     const busy = shown.filter((l) => this.started(l));
     // In progress first, then a level the unit can take now, then one it finished earlier (its milestones and reports).
     this.selected.set(busy.find((l) => !this.completed(l)) ?? shown.find((l) => !this.locked(l) && !this.started(l)) ?? busy[0] ?? null);
+  }
+
+  /** 2026-12-17: the earlier rounds of a level the unit took again (newest first), whose reports stay readable. */
+  protected earlierRounds(state: LevelState): number[] {
+    const n = Math.min(state.earlierRounds ?? 0, 99);
+    return Array.from({ length: n }, (_, i) => n - i);
   }
 
   protected state(level: HandholdingLevel): LevelState | undefined {

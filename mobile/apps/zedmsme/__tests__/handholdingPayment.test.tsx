@@ -32,7 +32,7 @@ const FEE = {
 
 const TOKEN = { status: '1', orderId: 'b1a2c3d4', merchantId: '12345', accessCode: 'AVMOBILE', amount: '23600', requestHash: 'h', paymentEnvironment: 'app_staging' };
 
-type Level = { certification: string; name: string; milestonesStarted: number; nextMilestone: number; canPay: boolean; refusal?: string | null; awaitingAcceptance?: number | null };
+type Level = { certification: string; name: string; milestonesStarted: number; nextMilestone: number; canPay: boolean; refusal?: string | null; awaitingAcceptance?: number | null } & Record<string, unknown>;
 
 function server(levels: Level[], fee: Record<string, unknown> = FEE) {
   return new FakeServer(req => {
@@ -107,19 +107,51 @@ async function toOptions(r: ReactTestRenderer.ReactTestRenderer) {
 }
 
 describe('Handholding Support in the app', () => {
-  it('lists the levels with their milestones; a level that cannot be paid says why', async () => {
+  it('shows the three level cards as the web page: a closed one with its reason, the running one with its milestones', async () => {
+    // 2026-12-17 (the user: "There is no 3 cards visible as in web ... Please implement the same").
     const s = server([
-      SILVER_DUE,
-      { certification: 'ZEDX', name: 'ZED-X', milestonesStarted: 1, nextMilestone: 2, canPay: false, refusal: 'Milestone 1 must be completed and accepted before Milestone 2 can be paid.', awaitingAcceptance: 1 },
+      { ...SILVER_DUE, milestonesStarted: 1, nextMilestone: 2, canPay: false, awaitingAcceptance: 1, phase: 'InProgress', enabled: true, certifiedLevel: 'Bronze' },
+      { certification: 'Gold', name: 'Gold', milestonesStarted: 0, nextMilestone: 1, canPay: false, phase: 'Locked', enabled: false, lockCode: 'taken', lockWith: 'Silver', lockOpensAt: 'Silver', certifiedLevel: 'Bronze' },
+      { certification: 'ZEDX', name: 'ZED-X', milestonesStarted: 0, nextMilestone: 1, canPay: false, phase: 'Locked', enabled: false, lockCode: 'zedx', certifiedLevel: 'Bronze' },
     ]);
     const r = render(await signedInApp(s));
     await settle();
     expect(s.last('ConsultancyPay/GetHandholdingStatus')!.json).toEqual({ zedId: ZED_ID });
-    expect(texts(r)).toEqual(expect.arrayContaining(['Silver Handholding Support', 'ZED-X Handholding Support', 'Waiting for your acceptance']));
-    expect(handler(r, 'handholding-Silver-pay').props.title ?? 'Pay Milestone 1').toMatch(/Pay Milestone 1/i);
-    expect(has(r, 'handholding-ZEDX-pay')).toBe(false);
-    // Waiting for the unit's acceptance: the Accept button instead of the reason.
-    expect(has(r, 'handholding-ZEDX-accept')).toBe(true);
+    expect(texts(r)).toEqual(
+      expect.arrayContaining([
+        'ZED Silver',
+        'ZED Gold',
+        'ZED-X (Export)',
+        'IN PROGRESS',
+        'Silver handholding: milestones',
+        'Waiting for your acceptance',
+        'Handholding is taken once at each certification level: Silver handholding is taken at Bronze level. Gold handholding opens when your unit is ZED Silver certified.',
+        'Opens when your unit is ZED Gold certified.',
+      ]),
+    );
+    expect(texts(r).filter(t => t === '🔒 LOCKED')).toHaveLength(2);
+    // Waiting for the unit's acceptance: View report, Accept and Reject; nothing to pay.
+    expect(has(r, 'handholding-Silver-accept')).toBe(true);
+    expect(has(r, 'handholding-Silver-reject')).toBe(true);
+    expect(has(r, 'handholding-Silver-m1-report')).toBe(true);
+    expect(has(r, 'handholding-Silver-pay')).toBe(false);
+    expect(has(r, 'handholding-Gold-apply')).toBe(false);
+  });
+
+  it('a level open again lists its earlier round, whose milestone reports open from the portal', async () => {
+    const s = server([
+      { ...SILVER_DUE, canPay: false, phase: 'Locked', enabled: false, lockCode: 'certified', certifiedLevel: 'Silver' },
+      { certification: 'Gold', name: 'Gold', milestonesStarted: 0, nextMilestone: 1, canPay: true, phase: 'NotStarted', enabled: true, certifiedLevel: 'Silver', earlierRounds: 1 },
+      { certification: 'ZEDX', name: 'ZED-X', milestonesStarted: 0, nextMilestone: 1, canPay: false, phase: 'Locked', enabled: false, lockCode: 'zedx', certifiedLevel: 'Silver' },
+    ]);
+    const r = render(await signedInApp(s));
+    await settle();
+    expect(texts(r)).toEqual(expect.arrayContaining(['🔒 NOT NEEDED', 'Not needed: your unit is already Silver certified.', 'Gold handholding: milestones', 'Earlier handholding', 'Gold handholding, round 1']));
+    expect(has(r, 'handholding-Gold-apply')).toBe(true);
+    expect(has(r, 'handholding-Gold-pay')).toBe(true);
+    await press(r, 'handholding-Gold-round1-m2');
+    await settle();
+    expect(s.requests.some(q => q.url.includes('Msme/AppReportLink?certification=Gold&milestone=2&round=1'))).toBe(true);
   });
 
   it('no level open: a message instead of an empty page', async () => {

@@ -287,16 +287,19 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         }
         if (row is null) throw new DocumentNotAvailableException("No report data.");
         var data = MilestoneReportData.Parse(sets, row, milestone.ToString(CultureInfo.InvariantCulture),
-            await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct));   // db: ZED_CONSULTANT (its SP_REPORT_GET_DETAILS)
+            await ParameterNumbers.LoadAsync(db, "dbo", Zed.Core.Handholding.HandholdingRounds.LevelOf(level), log, ct));   // db: ZED_CONSULTANT (its SP_REPORT_GET_DETAILS)
         var unit = data.Unit;
         var rejected = own && unit.Rejected;
-        var levelName = LevelRegistry.NameOf(level);
+        // An earlier round (GoldR1, HandholdingRounds) reads its own records and is named as its level.
+        var levelName = LevelRegistry.NameOf(Zed.Core.Handholding.HandholdingRounds.LevelOf(level));
         var existing = DocumentLevels.Level(unit.Text("LastestCertification")) is { } latest ? LevelRegistry.NameOf(latest) : unit.Text("LastestCertification");
         var consultant = unit.Text("DesktopAssessorName");
         var dates = own ? MilestoneReport.Dates(unit, data.Milestone).Replace("\n", " · ", StringComparison.Ordinal) : "";
 
         using var photos = new ReportPhotos(_renderer.Storage.Root, zedId);
-        string? Photo(IEnumerable<string> candidates) => photos.Locate(candidates) is { } relative ? links.Photo(zedId, relative) : null;
+        // An earlier round's photos moved to its label's folder (GoldR1, HandholdingRounds.MoveEarlierFolder).
+        string? Photo(IEnumerable<string> candidates) =>
+            photos.Locate(Zed.Core.Handholding.HandholdingRounds.EarlierPaths(candidates, zedId, level)) is { } relative ? links.Photo(zedId, relative) : null;
 
         // ----- the three milestones
         var status = record.CertificationStatus;

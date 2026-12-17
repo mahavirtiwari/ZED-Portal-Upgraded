@@ -81,7 +81,9 @@ public sealed class ReportPagesController(
     /// <summary>The database of the link's report: main's own (assessment), ZED_SURVEILLANCE or ZED_CONSULTANT (this host's or read-only).</summary>
     private ISqlExecutor? Database(ReportLinkTarget target)
     {
-        if (DocumentLevels.Level(target.Level) is not { } level || level != target.Level) return null;
+        // 2026-12-17: a milestone link may name an earlier handholding round (GoldR1, HandholdingRounds).
+        var earlier = target.Kind == ReportLinks.Milestone && Zed.Core.Handholding.HandholdingRounds.TryParse(target.Level, out _, out _);
+        if (DocumentLevels.Level(Zed.Core.Handholding.HandholdingRounds.LevelOf(target.Level)) is not { } level || (level != target.Level && !earlier)) return null;
         return target.Kind switch
         {
             ReportLinks.Assessment => host.System == PortalSystem.Main ? db : null,

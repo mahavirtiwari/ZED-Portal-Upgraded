@@ -116,6 +116,8 @@ export interface ReportTarget {
   /** MSME: a rejected copy of its own record. */
   record?: string;
   milestone?: number;
+  /** 2026-12-17: an earlier handholding round of the level (its reports stay readable). */
+  round?: number;
 }
 
 /** The report page's route (a new tab): MSME without zedId, staff with it. */
@@ -125,6 +127,7 @@ export function reportRoute(t: ReportTarget): string {
   const query = new URLSearchParams();
   if (t.record) query.set('record', t.record);
   if (t.milestone) query.set('milestone', String(t.milestone));
+  if (t.round) query.set('round', String(t.round));
   const q = query.toString();
   return q ? `${path}?${q}` : path;
 }
@@ -133,6 +136,7 @@ export function reportRoute(t: ReportTarget): string {
 export function reportApiUrl(t: ReportTarget): string {
   const query = new URLSearchParams();
   if (t.milestone) query.set('milestone', String(t.milestone));
+  if (t.round) query.set('round', String(t.round));
   if (t.zedId) {
     const q = query.toString();
     return `/api/staff/certification-documents/${encodeURIComponent(t.zedId)}/${encodeURIComponent(t.level)}/report/page${q ? '?' + q : ''}`;

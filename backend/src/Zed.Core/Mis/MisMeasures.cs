@@ -134,7 +134,7 @@ public static class MisMeasures
         "SELECT " + Base("D.ZedId") + " AS BaseId, DATEADD(minute, 330, R.AnsweredOn) AS EventOn, CAST(R.Stars AS decimal(18, 2)) AS Value, " + One + " AS Base " +
         "FROM dbo.FeedbackResponses R WITH (NOLOCK) INNER JOIN dbo.FeedbackDue D WITH (NOLOCK) ON D.Id = R.DueId WHERE R.Stars IS NOT NULL", withBase: true);
 
-    private const string HandholdingLevels = "LTRIM(RTRIM(C.Certification)) IN ('Silver', 'Gold', 'ZEDX') AND C.ZedId NOT LIKE '%[_]D%'";
+    private const string HandholdingLevels = "(CASE WHEN C.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN C.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN C.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(C.Certification)) END) IN ('Silver', 'Gold', 'ZEDX') AND C.ZedId NOT LIKE '%[_]D%'";
 
     /// <summary>Scheme applications (dbo.FinancialAssistance with a SchemeCode, migration 0105) and the old Financial Assistance rows.</summary>
     private const string Incentive =

@@ -56,6 +56,8 @@ export class ReportPageView implements OnInit, OnDestroy {
   readonly zedId = input('', { transform: orEmpty });
   readonly record = input('', { transform: orEmpty });
   readonly milestone = input('', { transform: orEmpty });
+  /** 2026-12-17: an earlier handholding round of the level (Gold taken at Bronze, then again at Silver). */
+  readonly round = input('', { transform: orEmpty });
   /** /report/link?t=… (the query parameter t). */
   readonly token = input('', { alias: 't', transform: orEmpty });
 
@@ -362,7 +364,16 @@ export class ReportPageView implements OnInit, OnDestroy {
     const zedId = this.zedId().trim();
     const record = this.record().trim();
     if ((zedId && !/^[A-Za-z0-9_]{1,50}$/.test(zedId)) || (record && !/^[A-Za-z0-9_]{1,50}$/.test(record))) return null;
-    return { kind, level, zedId: zedId || undefined, record: record || undefined, milestone: kind === 'milestone' ? milestone : undefined };
+    const round = Number(this.round() || 0);
+    if (this.round() && !(Number.isInteger(round) && round >= 1 && round <= 99)) return null;
+    return {
+      kind,
+      level,
+      zedId: zedId || undefined,
+      record: record || undefined,
+      milestone: kind === 'milestone' ? milestone : undefined,
+      round: kind === 'milestone' && round ? round : undefined,
+    };
   }
 
   private async load(): Promise<void> {

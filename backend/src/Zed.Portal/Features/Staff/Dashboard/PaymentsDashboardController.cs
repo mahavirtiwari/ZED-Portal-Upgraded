@@ -285,18 +285,19 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
     /// set by the payment procedures), else, for a record whose level or milestone is not a handholding one, the unit's
     /// handholding milestone row written with it (created within 10 minutes of the record).
     /// </summary>
+    // 2026-12-17: an earlier round of a level (GoldR1, HandholdingRounds) counts as its level.
     internal const string HandholdingMilestoneSql =
-        "SELECT P.Id, LTRIM(RTRIM(H.Certification)) AS Level, H.NcCount AS MileStone " +
+        "SELECT P.Id, (CASE WHEN H.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN H.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN H.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(H.Certification)) END) AS Level, H.NcCount AS MileStone " +
         "FROM dbo.MsmePaymentInfo P " +
         "CROSS APPLY (SELECT TOP (1) C.Certification, C.NcCount FROM dbo.MsmeCertifications C " +
-        "WHERE C.ZedId = P.ZedId AND LTRIM(RTRIM(C.Certification)) IN ('Silver', 'Gold', 'ZEDX') AND C.NcCount BETWEEN 1 AND 3 " +
+        "WHERE C.ZedId = P.ZedId AND (CASE WHEN C.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN C.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN C.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(C.Certification)) END) IN ('Silver', 'Gold', 'ZEDX') AND C.NcCount BETWEEN 1 AND 3 " +
         "AND (C.Id = P.MsmePmtCertId OR ((P.MsmePmtCertId IS NULL OR NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications L WHERE L.Id = P.MsmePmtCertId)) " +
-        "AND (ISNULL(LTRIM(RTRIM(P.Certification)), '') NOT IN ('Silver', 'Gold', 'ZEDX') OR ISNULL(P.MileStoneNum, 0) NOT BETWEEN 1 AND 3) " +
+        "AND (ISNULL((CASE WHEN P.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN P.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN P.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(P.Certification)) END), '') NOT IN ('Silver', 'Gold', 'ZEDX') OR ISNULL(P.MileStoneNum, 0) NOT BETWEEN 1 AND 3) " +
         "AND ABS(DATEDIFF(SECOND, C.CreatedDate, P.CreatedDate)) <= 600)) " +
         "ORDER BY CASE WHEN C.Id = P.MsmePmtCertId THEN 0 ELSE 1 END, ABS(DATEDIFF(SECOND, C.CreatedDate, P.CreatedDate))) H " +
         // 2026-11-21 (review): only records whose own level or milestone is not a handholding one are mapped. A unit has one
         // milestone row per level whose NcCount grows 1 -> 3, so a valid record (e.g. Silver milestone 1) keeps its own values.
-        "WHERE P.Id IN @Ids AND (ISNULL(LTRIM(RTRIM(P.Certification)), '') NOT IN ('Silver', 'Gold', 'ZEDX') OR ISNULL(P.MileStoneNum, 0) NOT BETWEEN 1 AND 3);";
+        "WHERE P.Id IN @Ids AND (ISNULL((CASE WHEN P.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN P.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN P.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(P.Certification)) END), '') NOT IN ('Silver', 'Gold', 'ZEDX') OR ISNULL(P.MileStoneNum, 0) NOT BETWEEN 1 AND 3);";
 
     public sealed record HandholdingMilestoneRow(int Id, string? Level, int MileStone);
 

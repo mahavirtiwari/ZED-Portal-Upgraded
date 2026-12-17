@@ -102,7 +102,7 @@ public sealed class MsmeCertificationDocumentsController(
     /// <see cref="Report"/>. An earlier milestone stored as a PDF answers only the address of that file.
     /// </summary>
     [HttpGet("{certification}/report/page")]
-    public async Task<ActionResult<ReportPageView>> ReportPage(string certification, string? record, int? milestone, CancellationToken ct)
+    public async Task<ActionResult<ReportPageView>> ReportPage(string certification, string? record, int? milestone, int? round, CancellationToken ct)
     {
         var surveillanceLevel = DocumentLevels.SurveillanceLevel(certification);
         if ((surveillanceLevel ?? DocumentLevels.Level(certification)) is not { } level) return this.Problem400("Invalid certification.");
@@ -112,8 +112,11 @@ public sealed class MsmeCertificationDocumentsController(
             if (surveillanceLevel is not null || level == "Bronze" || milestone is < 1 or > DocumentLevels.Milestones || !string.IsNullOrEmpty(record))
                 return this.Problem400("Invalid milestone.");
             if (SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Consultancy) is not { } consultancyDb) return NotFound();
-            var milestoneRecord = await AssessmentRecords.CertificationAsync(consultancyDb, ZedId, level, ct);
-            return await ReportPageAccess.MilestoneAsync(this, pages, new DocumentStorage(env, portal), consultancyDb, milestoneRecord, ZedId, level,
+            // 2026-12-17: ?round=n, an earlier round of the level kept aside under its label (HandholdingRounds).
+            if (round is < 0 or > 99) return this.Problem400("Invalid round.");
+            var stored = Zed.Core.Handholding.HandholdingRounds.Stored(level, round);
+            var milestoneRecord = await AssessmentRecords.CertificationAsync(consultancyDb, ZedId, stored, ct);
+            return await ReportPageAccess.MilestoneAsync(this, pages, new DocumentStorage(env, portal), consultancyDb, milestoneRecord, ZedId, stored,
                 milestone.Value, staff: false, $"/api/msme/certification-documents/{level}/report?milestone={milestone.Value}", ct);
         }
 
@@ -321,9 +324,9 @@ public sealed class StaffSystemDocumentsController(
     /// Staff may open the current one while it waits for review (status 15): a draft, marked DRAFT.
     /// </summary>
     [HttpGet("{certification}/report/page")]
-    public async Task<ActionResult<ReportPageView>> ReportPage(string zedId, string certification, int? milestone, CancellationToken ct)
+    public async Task<ActionResult<ReportPageView>> ReportPage(string zedId, string certification, int? milestone, int? round, CancellationToken ct)
     {
-        if (!AssessmentInput.IsId(zedId) || Level(certification) is not { } level) return this.Problem400("Invalid request.");
+        if (!AssessmentInput.IsId(zedId) || Level(certification) is not { } level || round is < 0 or > 99) return this.Problem400("Invalid request.");
         if (host.System == PortalSystem.Surveillance)
         {
             if (milestone is not null) return this.Problem400("Invalid request.");
@@ -333,10 +336,12 @@ public sealed class StaffSystemDocumentsController(
         }
 
         if (level == "Bronze" || milestone is < 1 or > DocumentLevels.Milestones) return this.Problem400("Invalid milestone.");
-        var unit = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
+        // 2026-12-17: ?round=n, an earlier round of the level kept aside under its label (HandholdingRounds).
+        var stored = Zed.Core.Handholding.HandholdingRounds.Stored(level, round);
+        var unit = await AssessmentRecords.CertificationAsync(db, zedId, stored, ct);
         if (unit is null || !unit.CanView(CurrentUser)) return NotFound();
         var number = milestone ?? unit.Nc;
-        return await ReportPageAccess.MilestoneAsync(this, pages, new DocumentStorage(env, portal), db, unit, zedId, level, number, staff: true,
+        return await ReportPageAccess.MilestoneAsync(this, pages, new DocumentStorage(env, portal), db, unit, zedId, stored, number, staff: true,
             $"/api/staff/certification-documents/{Uri.EscapeDataString(zedId)}/{level}/report?milestone={number}", ct);
     }
 
@@ -435,7 +440,8 @@ internal static class ReportPageAccess
     public static async Task<ActionResult<ReportPageView>> MilestoneAsync(ControllerBase c, ReportPages pages, DocumentStorage storage, ISqlExecutor db,
         CertificationRecord? record, string zedId, string level, int milestone, bool staff, string storedPdfUrl, CancellationToken ct)
     {
-        if (record is null || Zed.Core.Data.LevelRegistry.HandholdingLevel(level) is null || milestone < 1 || milestone > record.Nc) return c.NotFound();
+        if (record is null || Zed.Core.Data.LevelRegistry.HandholdingLevel(Zed.Core.Handholding.HandholdingRounds.LevelOf(level)) is null
+            || milestone < 1 || milestone > record.Nc) return c.NotFound();
         if (milestone < record.Nc)
         {
             NoStore(c);

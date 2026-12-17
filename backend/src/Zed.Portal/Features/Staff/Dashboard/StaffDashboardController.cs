@@ -120,19 +120,20 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
     /// (DesktopAssessorId / SiteAssessorId; payment records are not allotted, so they are not counted for either), a
     /// state-bound Ministry user its state. The test units are left out as in <see cref="Analytics"/>.
     /// </summary>
+    // 2026-12-17: an earlier round of a level (GoldR1, HandholdingRounds) counts as its level.
     internal const string HandholdingCardsSql =
         "WITH HandholdingMilestones AS (" +
-        "SELECT C.ZedId, LTRIM(RTRIM(C.Certification)) AS Level, C.NcCount AS MileStone, C.CertificationStatus " +
+        "SELECT C.ZedId, (CASE WHEN C.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN C.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN C.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(C.Certification)) END) AS Level, C.NcCount AS MileStone, C.CertificationStatus " +
         "FROM dbo.MsmeCertifications C INNER JOIN dbo.Msme M ON M.ZedId = C.ZedId " +
-        "WHERE LTRIM(RTRIM(C.Certification)) IN ('Silver', 'Gold', 'ZEDX') AND C.NcCount BETWEEN 1 AND 3 AND C.ZedId NOT LIKE '%[_]D%' " +
+        "WHERE (CASE WHEN C.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN C.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN C.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(C.Certification)) END) IN ('Silver', 'Gold', 'ZEDX') AND C.NcCount BETWEEN 1 AND 3 AND C.ZedId NOT LIKE '%[_]D%' " +
         "AND (@State IS NULL OR M.StateId = @State) " +
         "AND (@IncludeTestUnits = 1 OR NOT EXISTS (SELECT 1 FROM dbo.MsmeBasicInformation B WHERE B.ZedId = C.ZedId AND B.UdyogAadharNo IN (" + TestUdyamNumbers + "))) " +
         "AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) " +
         "AND (@ConsultantId IS NULL OR C.DesktopAssessorId = @ConsultantId OR C.SiteAssessorId = @ConsultantId) " +
         "UNION " +
-        "SELECT P.ZedId, LTRIM(RTRIM(P.Certification)), ISNULL(P.MileStoneNum, 1), NULL " +
+        "SELECT P.ZedId, (CASE WHEN P.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN P.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN P.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(P.Certification)) END), ISNULL(P.MileStoneNum, 1), NULL " +
         "FROM dbo.MsmePaymentInfo P INNER JOIN dbo.Msme M ON M.ZedId = P.ZedId " +
-        "WHERE LTRIM(RTRIM(P.Certification)) IN ('Silver', 'Gold', 'ZEDX') AND ISNULL(P.MileStoneNum, 1) BETWEEN 1 AND 3 AND P.ZedId NOT LIKE '%[_]D%' " +
+        "WHERE (CASE WHEN P.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN P.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN P.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(P.Certification)) END) IN ('Silver', 'Gold', 'ZEDX') AND ISNULL(P.MileStoneNum, 1) BETWEEN 1 AND 3 AND P.ZedId NOT LIKE '%[_]D%' " +
         "AND @AgencyId IS NULL AND @ConsultantId IS NULL AND (@State IS NULL OR M.StateId = @State) " +
         "AND (@IncludeTestUnits = 1 OR NOT EXISTS (SELECT 1 FROM dbo.MsmeBasicInformation B WHERE B.ZedId = P.ZedId AND B.UdyogAadharNo IN (" + TestUdyamNumbers + ")))) " +
         // 2026-11-21 (review): a unit has one milestone row per level whose NcCount is the milestone it has reached (1 -> 3), so
@@ -210,7 +211,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         "SUM(CASE WHEN ISNULL(C.CertificationStatus, 0) NOT IN (16, 99, 100) AND ISNULL(C.IdDisabled, '') <> 'Yes' THEN 1 ELSE 0 END) AS InProgress " +
         "FROM dbo.MsmeCertifications C " +
         "CROSS APPLY (SELECT DISTINCT V.Id FROM (VALUES (C.SiteAssessorId), (C.DesktopAssessorId)) V(Id) WHERE ISNULL(V.Id, '') <> '') X(ConsultantId) " +
-        "WHERE LTRIM(RTRIM(C.Certification)) IN ('Silver', 'Gold', 'ZEDX') AND C.NcCount BETWEEN 1 AND 3 AND C.ZedId NOT LIKE '%[_]D%' " +
+        "WHERE (CASE WHEN C.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN C.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN C.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(C.Certification)) END) IN ('Silver', 'Gold', 'ZEDX') AND C.NcCount BETWEEN 1 AND 3 AND C.ZedId NOT LIKE '%[_]D%' " +
         "AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) " +
         "GROUP BY X.ConsultantId;";
 

@@ -116,6 +116,22 @@
               @if (!st.canPay && st.refusal && st.enabled) {
                 <p class="hh-refusal">{{ st.refusal }}</p>
               }
+              <!-- 2026-12-17: the unit took this level before (Gold at Bronze, then again at Silver); those reports stay readable. -->
+              @if (earlierRounds(st).length) {
+                <div class="hh-earlier" data-earlier-rounds>
+                  <h4>{{ 'Earlier handholding' | t: 'msme.handholding.earlier.title' }}</h4>
+                  @for (r of earlierRounds(st); track r) {
+                    <div class="hh-earlier-row">
+                      <span class="hh-earlier-name">{{ '{level} handholding, round {round}' | t: 'msme.handholding.earlier.round' : { level: levelName(level), round: r } }}</span>
+                      <span class="hh-earlier-links">
+                        @for (n of [1, 2, 3]; track n) {
+                          <a class="btn btn-outline-primary btn-sm" [routerLink]="'/msme/report/milestone/' + level" [queryParams]="{ milestone: n, round: r }" target="_blank" rel="noopener">{{ 'Milestone {n} report' | t: 'msme.handholding.earlier.report' : { n: n } }}</a>
+                        }
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
             }
           </section>
         }

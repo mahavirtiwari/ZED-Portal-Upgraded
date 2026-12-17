@@ -1065,6 +1065,73 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>
+    /// 2026-12-17 (handholding once per certified level): the eligibility columns (certificate date, finished dates, rounds)
+    /// read into their record on main, the rounds count and the staff cards (earlier rounds under their level) on ZED_CONSULTANT.
+    /// </summary>
+    [Fact]
+    public async Task Handholding_rounds_columns_read_into_their_records()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        var db = new SqlExecutor(cs);
+        var consultancy = new SqlExecutor(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + "ZED_CONSULTANT" }.ConnectionString);
+        foreach (var zedId in await SomeZedIdsAsync(db))
+        {
+            await db.QuerySqlAsync<Zed.Portal.Features.Msme.Handholding.HandholdingEligibility.Extra>(
+                ZedDatabaseNames.Map(Zed.Portal.Features.Msme.Handholding.HandholdingEligibility.ExtraSql, prefix), new { ZedId = zedId });
+            foreach (var level in Zed.Core.Handholding.HandholdingRounds.Levels)
+                await consultancy.QuerySqlAsync<Zed.Core.Handholding.HandholdingRounds.RoundsRow>(
+                    Zed.Core.Handholding.HandholdingRounds.RoundsSql("dbo."), new { ZedId = zedId, Pattern = Zed.Core.Handholding.HandholdingRounds.Pattern(level) });
+        }
+        var cards = await consultancy.QuerySqlAsync<Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.HandholdingCardRow>(
+            Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.HandholdingCardsSql,
+            new { State = (int?)null, IncludeTestUnits = true, AgencyId = (string?)null, ConsultantId = (string?)null });
+        Assert.All(cards, c => Assert.Contains(c.Level, new[] { "Silver", "Gold", "ZEDX" }));
+    }
+
+    /// <summary>
+    /// 2026-12-17: a finished handholding kept aside as an earlier round (<see cref="Zed.Core.Handholding.HandholdingRounds.ArchiveSql"/>)
+    /// on a real ZED_CONSULTANT, inside a transaction that is rolled back: every table of the list exists or is skipped, the
+    /// level's rows move to the label, nothing of the level is left, and a second call finds nothing to do.
+    /// </summary>
+    [Fact]
+    public async Task A_finished_handholding_is_kept_aside_as_a_round()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        await using var connection = new Microsoft.Data.SqlClient.SqlConnection(
+            new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + "ZED_CONSULTANT" }.ConnectionString);
+        await connection.OpenAsync();
+        async Task<object?> Scalar(Microsoft.Data.SqlClient.SqlTransaction? tx, string sql, params (string, object)[] args)
+        {
+            await using var cmd = new Microsoft.Data.SqlClient.SqlCommand(sql, connection, tx);
+            foreach (var (n, v) in args) cmd.Parameters.AddWithValue(n, v);
+            return await cmd.ExecuteScalarAsync();
+        }
+        if (await Scalar(null, "SELECT TOP (1) RTRIM(ZedId) + '|' + RTRIM(Certification) FROM dbo.MsmeCertifications WHERE NcCount = 3 AND CertificationStatus = 100 " +
+                "AND Certification IN ('Silver', 'Gold', 'ZEDX') AND CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;") is not string pick) return;
+        var (zedId, level) = (pick.Split('|')[0], pick.Split('|')[1]);
+        await using var tx = (Microsoft.Data.SqlClient.SqlTransaction)await connection.BeginTransactionAsync();
+        try
+        {
+            var archive = Zed.Core.Handholding.HandholdingRounds.ArchiveSql("dbo.");
+            var label = await Scalar(tx, archive, ("@ZedId", zedId), ("@Level", level)) as string;
+            Assert.Matches("^" + level + "R[0-9]+$", label);
+            foreach (var (table, column) in Zed.Core.Handholding.HandholdingRounds.Tables)
+                if (await Scalar(tx, $"SELECT OBJECT_ID(N'dbo.{table}')") is not DBNull)
+                    Assert.Equal(0, await Scalar(tx, $"SELECT COUNT(*) FROM dbo.[{table}] WHERE ZedId = @ZedId AND [{column}] = @Level;", ("@ZedId", zedId), ("@Level", level)));
+            Assert.True((int)(await Scalar(tx, "SELECT COUNT(*) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Label;", ("@ZedId", zedId), ("@Label", label!)))! >= 1);
+            Assert.True(await Scalar(tx, archive, ("@ZedId", zedId), ("@Level", level)) is null or DBNull);
+        }
+        finally
+        {
+            await tx.RollbackAsync();
+        }
+    }
+
     private sealed class WarningLog : Microsoft.Extensions.Logging.ILogger
     {
         public List<string> Warnings { get; } = [];

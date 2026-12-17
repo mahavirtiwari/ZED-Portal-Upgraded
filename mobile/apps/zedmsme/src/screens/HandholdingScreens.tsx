@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   colors,
   dimens,
@@ -15,9 +15,12 @@ import {
   ZedButton,
   ZedTextInput,
   CheckBox,
+  isAppTokenRefused,
 } from '@zed/shared';
 import type { HandholdingLevel, MilestoneAction, MilestoneDecisionResponse, PaymentDetails, PaymentDetailsResponse, PaymentTokenRequest } from '../api';
 import { useMsme } from '../app/context';
+import { images } from '../assets/images';
+import { plainText, withRenewedSignIn } from '../components/documents';
 import { checkoutOrder, isPaid, startCheckout } from '../ccavenue';
 import { coAnswerFields, coAnswerProblem, CoAssistQuestion, NO_CO_ANSWER, type CoAnswer } from '../components/CoAssistQuestion';
 import type { CertificationType } from '../models';
@@ -58,7 +61,46 @@ export function handholdingNotes(fee: PaymentDetails | null | undefined, level: 
   return notes;
 }
 
-/** The unit's handholding levels: the milestones, the one due and its payment. */
+/** 2026-12-17: why a closed level is closed, as the web page words it (msme.handholding.levelCard.locked.*). */
+export function lockReason(level: HandholdingLevel): string {
+  const name = level.name;
+  const certified = level.certifiedLevel ? levelName(level.certifiedLevel) : '';
+  switch (level.lockCode) {
+    case 'certified':
+      return `Not needed: your unit is already ${certified || name} certified.`;
+    case 'zedx':
+      return 'Opens when your unit is ZED Gold certified.';
+    case 'busy':
+      return `Opens when your ${level.lockWith ?? ''} handholding is complete.`;
+    case 'taken':
+      return level.lockOpensAt
+        ? `Handholding is taken once at each certification level: ${level.lockWith ?? ''} handholding is taken at ${certified} level. ${name} handholding opens when your unit is ZED ${levelName(level.lockOpensAt)} certified.`
+        : `Handholding is taken once at each certification level: ${level.lockWith ?? ''} handholding is taken at ${certified} level.`;
+    default:
+      return 'Opens when your unit is ZED Bronze certified.';
+  }
+}
+
+const levelName = (level: string) => (level === 'ZEDX' ? 'ZED-X' : level);
+const LOGOS: Record<string, number> = { Silver: images.silver, Gold: images.gold, ZEDX: images.zedx };
+const STEP_NAMES = ['Baseline', 'Review 1', 'Review 2', 'Complete'];
+const COST_NOTE = 'You pay at the start of each milestone; the next milestone opens after you accept the previous one. The cost, the subsidy and your contribution are shown before you pay.';
+
+/** The phase of a level (an older server sends none: started or open = its milestones, else closed). */
+export function phaseOf(level: HandholdingLevel): 'NotStarted' | 'InProgress' | 'Completed' | 'Locked' {
+  if (level.phase) return level.phase;
+  if (level.milestonesStarted > 0) return 'InProgress';
+  return level.enabled === false ? 'Locked' : 'NotStarted';
+}
+
+/** A level the unit can open: one it can apply for now, or one it started (its milestones and reports). */
+const opens = (level: HandholdingLevel) => phaseOf(level) !== 'Locked';
+
+/**
+ * The unit's handholding levels, as the web page (2026-12-17, the user: "There is no 3 cards visible as in web ... Please
+ * implement the same"): the three level cards (ZED Silver, ZED Gold, ZED-X) always, a closed one with its reason; the chosen
+ * level's milestones with Pay, View report, Accept and Reject; and the reports of the level's earlier rounds.
+ */
 export function HandholdingScreen() {
   const app = useMsme();
   const nav = useNavigation();
@@ -66,6 +108,7 @@ export function HandholdingScreen() {
   const zedId = app.user?.MsmeDetails?.ZedId ?? '';
   const [levels, setLevels] = useState<HandholdingLevel[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     ui.showLoading();
@@ -90,6 +133,30 @@ export function HandholdingScreen() {
     }, [load]),
   );
 
+  // The chosen level, else as the web: one in progress, then one the unit can take now, then one it finished.
+  const selected =
+    levels?.find(l => l.certification === chosen && opens(l)) ??
+    levels?.find(l => phaseOf(l) === 'InProgress') ??
+    levels?.find(l => phaseOf(l) === 'NotStarted') ??
+    levels?.find(l => phaseOf(l) === 'Completed') ??
+    null;
+
+  const openReport = async (level: HandholdingLevel, milestone: number, round?: number) => {
+    ui.showLoading();
+    try {
+      const r = await withRenewedSignIn(app, () => app.api.getMilestoneReportLink(level.certification, milestone, round));
+      if (String(r.status) === '1' && r.url) await Linking.openURL(r.url);
+      else ui.showAlert(r.errorMessage?.trim() || 'The report is available once the milestone is complete.');
+    } catch (e) {
+      if (isAppTokenRefused(e)) ui.showAlert(plainText(app, 'app.msme.report.signInAgain'));
+      else ui.toast(plainText(app, 'app.msme.report.openFailed'));
+    } finally {
+      ui.hideLoading();
+    }
+  };
+
+  const pay = (l: HandholdingLevel) => nav.push('HandholdingPayment', { certification: l.certification, name: l.name, milestone: l.nextMilestone });
+
   return (
     <ScreenFrame title="Handholding Support" backBar={{ zedId, onBack: () => nav.pop() }} testID="handholding">
       {error != null ? (
@@ -104,61 +171,198 @@ export function HandholdingScreen() {
           <Text style={styles.message}>Handholding Support is not open for your unit yet. It opens for the next level once your unit is ZED certified.</Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: dimens.padding2 }}>
+        <ScrollView contentContainerStyle={styles.page}>
+          <Text style={styles.lead}>Consultancy to help your unit reach its next level. Handholding can be taken once at each certification level.</Text>
           {levels.map(l => (
             <LevelCard
               key={l.certification}
               level={l}
-              onDecide={action =>
-                l.awaitingAcceptance &&
-                nav.push('HandholdingMilestone', { certification: l.certification, name: l.name, milestone: l.awaitingAcceptance, action })
-              }
-              onPay={() => nav.push('HandholdingPayment', { certification: l.certification, name: l.name, milestone: l.nextMilestone })}
+              selected={selected?.certification === l.certification}
+              onSelect={() => setChosen(l.certification)}
+              onApply={() => (l.canPay ? pay(l) : setChosen(l.certification))}
             />
           ))}
+          {selected ? (
+            <>
+              <View style={styles.sectionRow}>
+                <Text style={styles.section}>{`${selected.name} handholding: milestones`}</Text>
+                <Pressable onPress={() => ui.showAlert(COST_NOTE)} hitSlop={8} testID="handholding-cost">
+                  <Text style={styles.sectionLink}>Cost & subsidy ⓘ</Text>
+                </Pressable>
+              </View>
+              <Milestones
+                level={selected}
+                onPay={() => pay(selected)}
+                onReport={n => void openReport(selected, n)}
+                onDecide={action =>
+                  selected.awaitingAcceptance &&
+                  nav.push('HandholdingMilestone', { certification: selected.certification, name: selected.name, milestone: selected.awaitingAcceptance, action })
+                }
+              />
+              {(selected.earlierRounds ?? 0) > 0 ? (
+                <>
+                  <Text style={[styles.section, styles.sectionAlone]}>Earlier handholding</Text>
+                  {Array.from({ length: Math.min(selected.earlierRounds ?? 0, 99) }, (_, i) => (selected.earlierRounds ?? 0) - i).map(round => (
+                    <View key={round} style={styles.earlier} testID={`handholding-${selected.certification}-round${round}`}>
+                      <Text style={styles.earlierTitle}>{`${selected.name} handholding, round ${round}`}</Text>
+                      {[1, 2, 3].map(n => (
+                        <View key={n} style={styles.reportRow}>
+                          <Text style={styles.reportName}>{`Milestone ${n} · ${milestoneTitle(n)}`}</Text>
+                          <Pressable onPress={() => void openReport(selected, n, round)} hitSlop={8} testID={`handholding-${selected.certification}-round${round}-m${n}`}>
+                            <Text style={styles.reportLink}>View report</Text>
+                          </Pressable>
+                        </View>
+                      ))}
+                    </View>
+                  ))}
+                </>
+              ) : null}
+            </>
+          ) : null}
         </ScrollView>
       )}
     </ScreenFrame>
   );
 }
 
-function LevelCard({ level, onPay, onDecide }: { level: HandholdingLevel; onPay: () => void; onDecide: (action: MilestoneAction) => void }) {
+/** A level card: logo, name, state chip, Apply or Milestones, the four steps; a closed level with its reason instead. */
+function LevelCard({ level, selected, onSelect, onApply }: { level: HandholdingLevel; selected: boolean; onSelect: () => void; onApply: () => void }) {
   const id = `handholding-${level.certification}`;
-  const allPaid = level.milestonesStarted >= 3;
+  const phase = phaseOf(level);
+  const locked = phase === 'Locked';
+  const notNeeded = locked && level.lockCode === 'certified';
+  const chip = notNeeded
+    ? { text: '🔒 NOT NEEDED', style: styles.chipLock }
+    : locked
+      ? { text: '🔒 LOCKED', style: styles.chipLock }
+      : phase === 'Completed'
+        ? { text: 'COMPLETED', style: styles.chipDone }
+        : phase === 'InProgress'
+          ? { text: 'IN PROGRESS', style: styles.chipProgress }
+          : { text: 'NOT STARTED', style: styles.chipNew };
+  // The step reached: milestones accepted so far (a milestone waiting or running is the current one).
+  const done = phase === 'Completed' ? 4 : Math.max(0, level.milestonesStarted - 1);
   return (
-    <View style={styles.card} testID={id}>
-      <Text style={styles.cardTitle}>{`${level.name} Handholding Support`}</Text>
+    <Pressable
+      onPress={locked ? undefined : onSelect}
+      style={[styles.card, selected ? styles.cardSelected : null, locked && !notNeeded ? styles.cardLocked : null]}
+      testID={id}
+      accessibilityState={{ selected, disabled: locked }}
+    >
+      <View style={styles.top}>
+        <Image source={LOGOS[level.certification] ?? images.silver} style={[styles.logo, locked ? styles.logoLocked : null]} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.for}>HANDHOLDING FOR</Text>
+          <Text style={styles.name}>{level.certification === 'ZEDX' ? 'ZED-X (Export)' : `ZED ${level.name}`}</Text>
+          <Text style={[styles.chip, chip.style]} testID={`${id}-chip`}>{chip.text}</Text>
+        </View>
+        {phase === 'NotStarted' ? (
+          <ZedButton title="Apply →" onPress={onApply} style={styles.apply} testID={`${id}-apply`} />
+        ) : !locked ? (
+          <ZedButton title="Milestones" onPress={onSelect} style={[styles.apply, styles.ghost]} textStyle={styles.ghostText} testID={`${id}-open`} />
+        ) : null}
+      </View>
+      {locked ? (
+        <Text style={styles.lockNote} testID={`${id}-lock`}>{lockReason(level)}</Text>
+      ) : (
+        <View style={styles.steps}>
+          <View style={styles.stepLine} />
+          {STEP_NAMES.map((step, i) => {
+            const on = i < done;
+            const now = !on && i === done && phase === 'InProgress';
+            return (
+              <View key={step} style={styles.step}>
+                <View style={[styles.stepDot, on ? styles.stepOn : now ? styles.stepNow : null]} />
+                <Text style={[styles.stepText, on ? styles.stepTextOn : now ? styles.stepTextNow : null]}>{step}</Text>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** The chosen level's milestones and completion, each with its state and actions. */
+function Milestones({
+  level,
+  onPay,
+  onReport,
+  onDecide,
+}: {
+  level: HandholdingLevel;
+  onPay: () => void;
+  onReport: (milestone: number) => void;
+  onDecide: (action: MilestoneAction) => void;
+}) {
+  const id = `handholding-${level.certification}`;
+  const completed = phaseOf(level) === 'Completed';
+  return (
+    <View>
       {[1, 2, 3].map(n => {
-        const paid = level.milestonesStarted >= n;
+        const started = level.milestonesStarted >= n;
         const waiting = level.awaitingAcceptance === n;
+        const accepted = completed || level.milestonesStarted > n;
+        const due = !started && n === level.nextMilestone && level.canPay;
+        const state = waiting
+          ? 'Waiting for your acceptance'
+          : accepted
+            ? 'Accepted'
+            : started
+              ? 'In progress'
+              : due
+                ? n === 1
+                  ? 'Apply and pay to start'
+                  : 'Due now'
+                : `Starts after Milestone ${n - 1}`;
+        const highlight = waiting || due;
         return (
-          <View key={n} style={styles.milestone} testID={`${id}-m${n}`}>
-            <View style={[styles.dot, paid ? styles.dotDone : n === level.nextMilestone && !allPaid ? styles.dotDue : null]}>
-              <Text style={[styles.dotText, paid || (n === level.nextMilestone && !allPaid) ? { color: colors.white } : null]}>{paid ? '✓' : n}</Text>
+          <View key={n} style={styles.ms} testID={`${id}-m${n}`}>
+            <View style={[styles.num, accepted ? styles.numDone : highlight ? styles.numDue : null]}>
+              <Text style={[styles.numText, accepted ? { color: colors.white } : highlight ? styles.dueText : null]}>{accepted ? '✓' : n}</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.milestoneTitle}>{`Milestone ${n}`}</Text>
-              <Text style={styles.milestoneText}>{milestoneTitle(n)}</Text>
-              <Text style={[styles.milestoneState, waiting ? { color: colors.couponBorder } : null]}>
-                {waiting ? 'Waiting for your acceptance' : paid ? 'Paid' : n === level.nextMilestone ? (level.canPay ? 'Due now' : 'Not open yet') : 'Not open yet'}
-              </Text>
+            <View style={[styles.mc, highlight ? styles.mcDue : null]}>
+              <View style={styles.kRow}>
+                <Text style={styles.k}>{`MILESTONE ${n}`}</Text>
+                <Text style={[styles.kState, highlight ? styles.dueText : null]}>{n === 1 && !started && !due ? 'Not started' : state}</Text>
+              </View>
+              <Text style={styles.mt}>{milestoneTitle(n)}</Text>
+              {due || waiting || accepted ? (
+                <View style={styles.mb}>
+                  {accepted || waiting ? (
+                    <ZedButton title="View report" onPress={() => onReport(n)} style={[styles.small, styles.ghost]} textStyle={styles.ghostText} testID={`${id}-m${n}-report`} />
+                  ) : null}
+                  {waiting ? (
+                    // 2026-12-16 (the user): Accept and Reject each open the OTP screen (HandholdingMilestoneScreen).
+                    <>
+                      <ZedButton title="Accept" onPress={() => onDecide('accept')} style={styles.small} testID={`${id}-accept`} />
+                      <ZedButton title="Reject" onPress={() => onDecide('reject')} style={[styles.small, styles.danger]} testID={`${id}-reject`} />
+                    </>
+                  ) : null}
+                  {due ? <ZedButton title={`Pay Milestone ${n}`} onPress={onPay} style={styles.small} testID={`${id}-pay`} /> : null}
+                </View>
+              ) : null}
             </View>
           </View>
         );
       })}
-      {level.awaitingAcceptance ? (
-        // 2026-12-16 (the user): Accept and Reject each open the OTP screen (HandholdingMilestoneScreen).
-        <View style={styles.decide}>
-          <ZedButton title={`Accept Milestone ${level.awaitingAcceptance}`} onPress={() => onDecide('accept')} style={styles.decideButton} testID={`${id}-accept`} />
-          <ZedButton title={`Reject Milestone ${level.awaitingAcceptance}`} onPress={() => onDecide('reject')} style={[styles.decideButton, styles.danger]} testID={`${id}-reject`} />
+      <View style={styles.ms} testID={`${id}-completion`}>
+        <View style={[styles.num, completed ? styles.numDone : null]}>
+          <Text style={[styles.numText, completed ? { color: colors.white } : null]}>{completed ? '✓' : 4}</Text>
         </View>
-      ) : level.canPay ? (
-        <ZedButton title={`Pay Milestone ${level.nextMilestone}`} onPress={onPay} style={{ marginTop: dimens.padding2 }} testID={`${id}-pay`} />
-      ) : (
+        <View style={styles.mc}>
+          <View style={styles.kRow}>
+            <Text style={styles.k}>COMPLETION</Text>
+            <Text style={styles.kState}>{completed ? 'Completed' : 'Not started'}</Text>
+          </View>
+          <Text style={styles.mt}>Handholding closed</Text>
+        </View>
+      </View>
+      {!level.canPay && !level.awaitingAcceptance && level.refusal && phaseOf(level) === 'InProgress' ? (
         <Text style={styles.refusal} testID={`${id}-refusal`}>
-          {allPaid ? 'All three milestones are paid.' : level.refusal ?? ''}
+          {level.refusal}
         </Text>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -290,7 +494,7 @@ export function HandholdingMilestoneScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: dimens.padding2 }} keyboardShouldPersistTaps="handled">
-          <View style={styles.card}>
+          <View style={styles.oldCard}>
             <Text style={styles.cardTitle}>{`${view.levelName ?? name} Handholding Support`}</Text>
             <Text style={styles.milestoneTitle}>{`Milestone ${milestone}: ${view.milestoneName ?? milestoneTitle(milestone)}`}</Text>
 
@@ -580,7 +784,59 @@ function Row({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   centre: { flex: 1, justifyContent: 'center', padding: dimens.padding4 },
   message: { textAlign: 'center', fontSize: dimens.textSize, color: colors.black },
-  card: { margin: dimens.padding2, padding: dimens.padding4, borderWidth: 1, borderColor: colors.green, borderRadius: dimens.padding2, backgroundColor: colors.white },
+  oldCard: { margin: dimens.padding2, padding: dimens.padding4, borderWidth: 1, borderColor: colors.green, borderRadius: dimens.padding2, backgroundColor: colors.white },
+  // 2026-12-17: the level cards and milestones (the approved design, as the web page).
+  page: { padding: dimens.padding3, backgroundColor: '#f7f7f7' },
+  lead: { fontSize: 13, color: '#5b5f62', marginHorizontal: 2, marginBottom: dimens.padding3, lineHeight: 18 },
+  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: '#d6e3e4', borderRadius: 12, padding: 12, marginBottom: 10 },
+  cardSelected: { borderWidth: 2, borderColor: colors.appColorDark },
+  cardLocked: { borderStyle: 'dashed', borderColor: '#b9c4c6', backgroundColor: '#fbfcfc' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 44, height: 44, borderRadius: 22 },
+  logoLocked: { opacity: 0.5 },
+  for: { fontSize: 11, letterSpacing: 1, color: colors.labelColor, fontWeight: 'bold' },
+  name: { fontSize: 17, fontWeight: 'bold', color: colors.textColor },
+  chip: { alignSelf: 'flex-start', fontSize: 11, fontWeight: 'bold', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 2, marginTop: 3, overflow: 'hidden' },
+  chipNew: { backgroundColor: '#eceeef', color: '#5b5f62' },
+  chipLock: { backgroundColor: '#eceeef', color: '#5b5f62' },
+  chipProgress: { backgroundColor: '#dff0f1', color: '#2b6d73' },
+  chipDone: { backgroundColor: '#e2f4e6', color: '#2e7d43' },
+  apply: { margin: 0, paddingHorizontal: 12, minHeight: 36 },
+  ghost: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.appColorDark },
+  ghostText: { color: colors.appColorDark },
+  lockNote: { marginTop: 10, backgroundColor: '#eef1f2', borderRadius: 8, padding: 10, fontSize: 13, color: '#3A3C3E', lineHeight: 18 },
+  steps: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, marginHorizontal: 4 },
+  stepLine: { position: 'absolute', top: 7, left: 14, right: 14, height: 2, backgroundColor: '#d6dcdd' },
+  step: { width: '25%', alignItems: 'center' },
+  stepDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: '#b6c0c2', backgroundColor: colors.white, marginBottom: 4 },
+  stepOn: { backgroundColor: '#2e9d58', borderColor: '#2e9d58' },
+  stepNow: { borderColor: colors.appColorDark },
+  stepText: { fontSize: 11, color: '#5b5f62' },
+  stepTextOn: { color: '#2e7d43', fontWeight: '600' },
+  stepTextNow: { color: colors.appColorDark, fontWeight: 'bold' },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginTop: 14, marginBottom: 8, marginHorizontal: 2 },
+  section: { fontSize: 15, fontWeight: 'bold', color: colors.textColor, flexShrink: 1 },
+  sectionAlone: { marginTop: 14, marginBottom: 8, marginHorizontal: 2 },
+  sectionLink: { fontSize: 13, color: colors.appColorDark, fontWeight: '600' },
+  ms: { flexDirection: 'row', gap: 10, marginBottom: 8 },
+  num: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#b6c0c2', backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  numDone: { backgroundColor: '#2e9d58', borderColor: '#2e9d58' },
+  numDue: { borderColor: '#d38a12' },
+  numText: { fontWeight: 'bold', fontSize: 12, color: '#5b5f62' },
+  dueText: { color: '#b06d00' },
+  mc: { flex: 1, backgroundColor: colors.white, borderWidth: 1, borderColor: '#e1e6e7', borderRadius: 10, padding: 10 },
+  mcDue: { backgroundColor: '#fff8ea', borderColor: '#f0d39a' },
+  kRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 },
+  k: { fontSize: 11, letterSpacing: 0.8, fontWeight: 'bold', color: colors.labelColor },
+  kState: { fontSize: 11, fontWeight: '600', color: '#5b5f62' },
+  mt: { fontSize: 14, fontWeight: 'bold', color: colors.textColor, marginTop: 3 },
+  mb: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  small: { margin: 0, paddingHorizontal: 12, minHeight: 34 },
+  earlier: { backgroundColor: colors.white, borderWidth: 1, borderColor: '#e1e6e7', borderRadius: 10, padding: 10, marginBottom: 8 },
+  earlierTitle: { fontWeight: 'bold', fontSize: 14, color: colors.textColor, marginBottom: 4 },
+  reportRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: '#eef1f2', paddingVertical: 7 },
+  reportName: { flex: 1, fontSize: 13, color: colors.textColor },
+  reportLink: { color: colors.appColorDark, fontWeight: 'bold', fontSize: 13 },
   cardTitle: { fontSize: 17, fontWeight: 'bold', color: colors.appColorDark, marginBottom: dimens.padding2 },
   milestone: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: dimens.padding1 },
   dot: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: colors.appColor, alignItems: 'center', justifyContent: 'center', marginRight: dimens.padding2 },

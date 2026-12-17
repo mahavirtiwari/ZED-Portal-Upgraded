@@ -201,7 +201,7 @@ public sealed partial class ConsultancyMobilePaymentController(
         var row = await ConsultancyPaymentController.StatusRowAsync(db, zedId, ct);
         var levels = HandholdingEligibility.Levels
             .Select(l => HandholdingEligibility.Evaluate(row, l))
-            .Where(s => s.Enabled || s.MilestonesStarted > 0)
+            // 2026-12-17 (the user: the app shows the three cards as the web page): every level, a closed one with its reason.
             .Select(s => new
             {
                 certification = s.Certification,
@@ -211,6 +211,13 @@ public sealed partial class ConsultancyMobilePaymentController(
                 canPay = s.CanPay,
                 refusal = s.Refusal,
                 awaitingAcceptance = s.AwaitingAcceptance,
+                enabled = s.Enabled,
+                phase = s.Phase,
+                lockCode = s.LockCode,
+                lockWith = s.LockWith is { } w ? HandholdingEligibility.Display(w) : null,
+                lockOpensAt = s.LockOpensAt,
+                certifiedLevel = row?.TryGetValue("CertifiedLevel", out var c) == true ? c as string : null,
+                earlierRounds = s.EarlierRounds,
             })
             .ToList();
         return LegacyJson(new { status = "1", errorMessage = (string?)null, levels });

@@ -236,6 +236,7 @@ public sealed partial class ConsultancySAController
                 resent++;
                 continue;
             }
+            await KeepEarlierRoundAsync(request.zedId, certification, ct);
             var folder = storage.Folder("SaPhotos", request.zedId, certification, "SiteTour");
             await storage.SaveBase64Async(p.photo, folder, MobileStorage.FileName(p.photoId, ".jpg"), ct);
             var name = SiteTourSections.Find(sections, p.section) is { } section
@@ -485,6 +486,7 @@ public sealed partial class ConsultancySAController
         foreach (var p in request.photos)
         {
             if (p?.photo is null) continue;
+            await KeepEarlierRoundAsync(request.zedId, certification, ct);
             var folder = storage.Folder("SaPhotos", request.zedId, certification, "BasicInfo");
             await storage.SaveBase64Async(p.photo, folder, MobileStorage.FileName(p.photoId, p.isPdf ? ".pdf" : ".jpg"), ct);
         }
@@ -524,6 +526,7 @@ public sealed partial class ConsultancySAController
         foreach (var p in evidences)
         {
             if (string.IsNullOrEmpty(p.photo)) continue;
+            await KeepEarlierRoundAsync(request.zedId, certification, ct);
             var folder = storage.Folder("SaPhotos", request.zedId, certification, section);
             await storage.SaveBase64Async(p.photo, folder, MobileStorage.FileName(p.photoId, ".jpg"), ct);
             AddPhoto(photos, p.photoId, p.name, p.timeStamp, p.latitude, p.longitude);
@@ -583,6 +586,7 @@ public sealed partial class ConsultancySAController
                 if (string.Equals(row.PhotoType?.Trim(), section, StringComparison.OrdinalIgnoreCase)) retry = true;
             }
 
+            await KeepEarlierRoundAsync(request.zedId, certification, ct);
             var folder = storage.Folder("SaPhotos", request.zedId, certification, section);
             await storage.SaveAsync(FormFile, folder, fileName, ct);
             response.fileName = fileName;
@@ -907,6 +911,7 @@ public sealed partial class ConsultancySAController
         // The old code failed on a missing or unreadable selfieMetadata (exception text).
         if (selfie is null || string.IsNullOrWhiteSpace(selfie.photoId)) return Fail(ErrorText);
 
+        await KeepEarlierRoundAsync(request.zedId, certification, ct);
         var folder = storage.Folder("Attendance", request.zedId, certification);
         await storage.SaveAsync(files, folder, MobileStorage.FileName(selfie.photoId, ".jpg"), ct);
 
@@ -1010,6 +1015,7 @@ public sealed partial class ConsultancySAController
         foreach (var p in request.assessmentPhotos ?? [])
         {
             if (string.IsNullOrEmpty(p.photo)) continue;
+            await KeepEarlierRoundAsync(request.zedId, certification, ct);
             var folder = storage.Folder("SaPhotos", request.zedId, certification);
             await storage.SaveBase64Async(p.photo, folder, MobileStorage.FileName(p.name + "_" + p.photoId, ".jpg"), ct);
             AddPhoto(photos, p.photoId, p.name, p.timeStamp, p.latitude, p.longitude);

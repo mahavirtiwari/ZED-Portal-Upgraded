@@ -16,6 +16,10 @@ public static class PortalSetup
         var services = builder.Services;
         var config = builder.Configuration;
         services.AddSingleton(new PortalHost(system));
+        // 2026-12-17: where an earlier handholding round's files are moved when it is kept aside (HandholdingRoundFiles).
+        Features.Msme.Handholding.HandholdingRoundFiles.Configure(builder.Environment.ContentRootPath,
+            config.GetSection(PortalOptions.Section)[nameof(PortalOptions.StorageRoot)] ?? new PortalOptions().StorageRoot,
+            config[Features.Consultancy.Milestones.MilestoneFiles.AppRootSetting]);
 
         var assembly = typeof(PortalSetup).Assembly;
         services.AddControllers().ConfigureApplicationPartManager(m =>

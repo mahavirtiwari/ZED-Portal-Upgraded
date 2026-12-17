@@ -340,6 +340,20 @@ export interface HandholdingLevel {
   refusal?: string | null;
   /** A milestone waiting for the unit's acceptance. */
   awaitingAcceptance?: number | null;
+  /** 2026-12-17: the unit can apply now or has a milestone running (the three cards are always listed). */
+  enabled?: boolean | null;
+  /** 2026-12-17: NotStarted, InProgress, Completed or Locked. */
+  phase?: 'NotStarted' | 'InProgress' | 'Completed' | 'Locked' | null;
+  /** 2026-12-17: why a level is closed: bronze, certified, zedx, taken (with lockWith, lockOpensAt) or busy (with lockWith). */
+  lockCode?: string | null;
+  /** The level taken (taken) or running (busy), as named. */
+  lockWith?: string | null;
+  /** taken: the certificate at which the level opens again. */
+  lockOpensAt?: string | null;
+  /** The unit's certified level (Bronze, Silver, Gold, ZEDX), else null. */
+  certifiedLevel?: string | null;
+  /** Earlier rounds of this level (Gold taken at Bronze, then again at Silver), whose reports stay readable. */
+  earlierRounds?: number | null;
 }
 
 export interface HandholdingStatusResponse extends BaseServiceResponse {
@@ -470,6 +484,15 @@ export class MsmeApi {
    */
   getCertificationStatus(certification: CertificationType) {
     return this.http.getJson<CertificationStatusResponse>(this.portalMsme + 'AppCertificationStatus?certification=' + encodeURIComponent(certification));
+  }
+
+  /**
+   * 2026-12-17: the address of a handholding milestone's report page (Msme/AppReportLink?milestone=n), signed for 10 minutes;
+   * `round`: an earlier round of the level (Gold taken at Bronze, then again at Silver).
+   */
+  getMilestoneReportLink(certification: string, milestone: number, round?: number) {
+    const q = `certification=${encodeURIComponent(certification)}&milestone=${milestone}` + (round ? `&round=${round}` : '');
+    return this.http.getJson<ReportLinkResponse>(this.portalMsme + 'AppReportLink?' + q, { keepSession: true });
   }
 
   /**

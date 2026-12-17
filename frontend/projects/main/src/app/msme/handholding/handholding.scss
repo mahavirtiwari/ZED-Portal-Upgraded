@@ -63,6 +63,12 @@
   .ms-wait svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 }
 .hh-refusal { margin: 0; padding: 0 24px 16px 70px; font-size: 13px; color: #6f8487; }
+.hh-earlier { margin: 0 24px 20px; padding: 14px 16px; border: 1px solid #dde7e8; border-radius: 10px; background: #f6fafa;
+  h4 { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #17373b; } }
+.hh-earlier-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 0; border-top: 1px solid #e3eced;
+  &:first-of-type { border-top: 0; } }
+.hh-earlier-name { font-size: 13px; font-weight: 600; color: #34494c; }
+.hh-earlier-links { display: flex; flex-wrap: wrap; gap: 6px; }
 
 // Cost and subsidy: 42px rows of 13.5px text.
 .hh-cost { margin: 0; padding: 4px 24px 0;
