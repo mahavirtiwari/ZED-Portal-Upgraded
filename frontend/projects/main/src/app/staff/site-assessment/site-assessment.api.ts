@@ -125,6 +125,14 @@ export class SiteAssessmentApi {
     return this.http.post<RejectResponse>('/api/staff/site-assessment/allotments/reject', { zedId, certification, ...rejection });
   }
 
+  /**
+   * 2026-12-17 (certification test): the agency moves an allotted visit (status 8, or 9 once the parameters are allocated) to another
+   * date, until the opening meeting. The server checks the assessors are free on the new days and mails the unit and assessors.
+   */
+  changeVisitDate(zedId: string, certification: string, assessmentDate: string, reason: string | null): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>('/api/staff/site-assessment/visit-date', { zedId, certification, assessmentDate, reason });
+  }
+
   remoteAssessments(): Observable<Row[]> {
     return this.http.get<Row[]>('/api/staff/site-assessment/remote-assessments');
   }

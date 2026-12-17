@@ -438,6 +438,80 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.Contains("AGENCY1", FakeSql.Arg(stamp, "ByName"));
     }
 
+    private void MailDetails() => _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new
+    {
+        EmailId = "unit@x.test", PUnitName = "Acme Castings", AgencyName = "Agency One", AssessorName = "Asha Assessor",
+        AssessorEmailId = "assessor@x.test",
+    }]);
+
+    /// <summary>2026-12-17 (certification test): the send back mailed nobody and kept the first submit's status date.</summary>
+    [Fact]
+    public async Task Quality_check_send_back_mails_the_assessor_the_remarks_and_restarts_the_status_date()
+    {
+        MailDetails();
+        var client = await As("AGENCY1");
+        var r = await client.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "Recheck <1.2>" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("mailed the remarks", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        var stamp = Assert.Single(CallsTo(MonitoringReviewController.RestampSql));
+        Assert.Equal((Zed, "Bronze"), (FakeSql.Arg(stamp, "ZedId"), FakeSql.Arg(stamp, "Certification")));
+        var names = _host.Sql.Calls.Select(c => c.Name).ToList();
+        Assert.True(names.IndexOf(MonitoringReviewController.RestampSql) > names.IndexOf("SP_MONITORING_SEND_BACK_TO_ASSESSOR"));
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("assessor@x.test", mail.To);
+        Assert.Contains("desktop verification sent back to you - " + Zed, mail.Subject);
+        Assert.Contains("Recheck &lt;1.2&gt;", mail.HtmlBody);
+        Assert.Contains("The assessment agency", mail.HtmlBody);
+    }
+
+    [Fact]
+    public async Task Site_quality_check_send_back_mails_the_lead_assessor()
+    {
+        MailDetails();
+        var client = await As("AGENCYSV");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Silver + "/send-back", new { remarks = "Photos" })).StatusCode);
+        Assert.Single(CallsTo(MonitoringReviewController.RestampSql));
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Contains("site assessment sent back to you", mail.Subject);
+        Assert.Contains("Photos", mail.HtmlBody);
+    }
+
+    [Fact]
+    public async Task Send_back_from_a_rejection_keeps_the_procedure_s_status_date()
+    {
+        MailDetails();
+        _records["Bronze"] = Record("Bronze", 7, 6, "AGENCY1", auto: false);
+        var agency = await As("AGENCY1");
+        Assert.Equal(HttpStatusCode.OK, (await agency.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "x" })).StatusCode);
+        Assert.Empty(CallsTo(MonitoringReviewController.RestampSql));
+        Assert.Single(_host.Email.Sent);
+    }
+
+    [Fact]
+    public async Task Send_back_without_an_assessor_e_mail_still_sends_back()
+    {
+        var client = await As("AGENCY1");
+        var r = await client.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "x" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("Sent back to the assessor.", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        Assert.Empty(_host.Email.Sent);
+    }
+
+    /// <summary>2026-12-17 (certification test): the unit heard nothing between the desktop sign-off and the visit allotment.</summary>
+    [Fact]
+    public async Task Desktop_sign_off_before_a_visit_mails_the_unit()
+    {
+        MailDetails();
+        _records["Silver"] = Record("Silver", 5, 0, "AGENCY1");
+        var client = await As("AGENCY1");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Silver + "/final-submit", new { checklist = AgencyTicks })).StatusCode);
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal("unit@x.test", mail.To);
+        Assert.StartsWith("Desktop verification completed", mail.Subject);
+        Assert.Contains("onsite assessment", mail.HtmlBody);
+        Assert.Empty(_docs.Calls);
+    }
+
     [Fact]
     public void History_names_who_acted_once()
     {

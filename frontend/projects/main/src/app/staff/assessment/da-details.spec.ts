@@ -945,6 +945,39 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('.zp-round .zp-foot input[type=button]')).toBeNull();
   });
 
+  // 2026-12-17 (certification test): the agency's review of a case with NCs was offered on the Parameters tab only.
+  it('offers the agency review on the Non-conformances tab too', async () => {
+    const review = { editRemarks: true, finalSubmit: true, sendBack: true, reject: false, any: true };
+    const ncRound = {
+      ncCount: 1, products: [], oldProducts: [], photos: [], assessorRemarks: null, options: [], subOptions: [],
+      sections: [], requirements: [], evidences: [],
+    };
+    await open(details({
+      role: 'Agency',
+      msme: { ZedId: 'ZEDMSME000001', CertificationStatus: 5, NcCount: 1, SecNcCount: 1 },
+      ncRounds: [ncRound],
+      permissions: { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review },
+    }));
+    tab('Non-conformances');
+    await settle();
+    const bar = el.querySelector<HTMLElement>('[data-nc-review]')!;
+    const labels = Array.from(bar.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input[type=button], button'))
+      .map((b) => (b instanceof HTMLInputElement ? b.value : b.textContent!.trim()));
+    expect(labels).toContain('Final Submit');
+    expect(labels).toContain('Send Back to Assessor');
+  });
+
+  it('shows no agency review on the Non-conformances tab without review actions', async () => {
+    const ncRound = {
+      ncCount: 1, products: [], oldProducts: [], photos: [], assessorRemarks: null, options: [], subOptions: [],
+      sections: [], requirements: [], evidences: [],
+    };
+    await open(details({ msme: { ...details().msme, CertificationStatus: 4, NcCount: 1, SecNcCount: 0 }, ncRounds: [ncRound] }));
+    tab('Non-conformances');
+    await settle();
+    expect(el.querySelector('[data-nc-review]')).toBeNull();
+  });
+
   it('shows the NC round raised only on App Forms fields, with its Final Submit', async () => {
     // No section in the round (SecNcCount stays 0): the round's tab still shows, as the place of its Final Submit.
     const ncRound = {

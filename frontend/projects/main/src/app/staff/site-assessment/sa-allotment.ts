@@ -7,7 +7,7 @@ import { Assessor, Row, SITE_SYSTEM, SiteAssessmentApi } from './site-assessment
 import { CoAllotmentPage } from './co-allotment';
 import { PagedView, PagerComponent } from '../pager';
 import { UnitEmailMatch } from '../unit-email-search';
-import { SaAllotDialog, SiteAllotChoice, siteRejectAsk } from './sa-allot-actions';
+import { SaAllotDialog, SiteAllotChoice, VisitDateChoice, VisitDateDialog, siteRejectAsk, visitDateText } from './sa-allot-actions';
 import { AssessmentApi, RejectionReason } from '../assessment/assessment.api';
 import { rejectionOf } from '../assessment/da-allot-actions';
 import { RowMenu, RowMenuItem } from '../row-menu';
@@ -38,7 +38,7 @@ import { PersonLink } from '../linkage/person-link';
  */
 @Component({
   selector: 'zed-staff-sa-allotment',
-  imports: [PersonLink, FormsModule, RouterLink, CoAllotmentPage, PagerComponent, PageHead, DashIcon, ListCounts, ChipFilter, RowMenu, ConfirmDialog, SaAllotDialog, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, CoAllotmentPage, PagerComponent, PageHead, DashIcon, ListCounts, ChipFilter, RowMenu, ConfirmDialog, SaAllotDialog, VisitDateDialog, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     @if (system === 'consultancy') {
@@ -103,13 +103,24 @@ import { PersonLink } from '../linkage/person-link';
                 }
               </td>
               <td>
-                @if (s['SiteAssessorId']) { <span class="chip is-good">{{ 'Allotted' | t: 'staff.saAllotment.status.allotted.chip' }}</span> }
+                @if (s['SiteAssessorId']) {
+                  <span class="chip is-good">{{ 'Allotted' | t: 'staff.saAllotment.status.allotted.chip' }}</span>
+                  <!-- 2026-12-17: the visit's date, and once the lead has allocated the parameters (status 9) that it is planned. -->
+                  @if (s['AssessmentDate']) { <span class="sub sa-date">{{ 'Visit on {date}' | t: 'staff.saAllotment.visitDate.on' : { date: dateText(s['AssessmentDate']) } }}</span> }
+                  @if (allocated(s)) { <span class="sub sa-date">{{ 'Parameters allocated' | t: 'staff.saAllotment.status.allocated.text' }}</span> }
+                }
                 @else if (s['ReasonForRejection']) { <span class="chip is-bad">{{ 'Rejected' | t: 'staff.saAllotment.status.rejected.chip' }}</span> }
                 @else { <span class="chip is-warn">{{ 'Waiting' | t: 'staff.saAllotment.status.waiting.chip' }}</span> }
               </td>
               <td class="text-end text-nowrap">
+                <!-- 2026-12-17 (certification test): the agency moves an allotted visit until its opening meeting. -->
+                @if (s['CanChangeDate']) {
+                  <button type="button" class="btn btn-primary sa-act sa-date-btn" (click)="openDate(s)">{{ 'Change date' | t: 'staff.saAllotment.changeDateButton' }}</button>
+                }
                 @if (s['SiteAssessorId']) {
-                  <button type="button" class="btn sa-act re-allot" (click)="open(s)">{{ 'Re-allot' | t: 'staff.saAllotment.reallotButton' }}</button>
+                  @if (!allocated(s)) {
+                    <button type="button" class="btn sa-act re-allot" (click)="open(s)">{{ 'Re-allot' | t: 'staff.saAllotment.reallotButton' }}</button>
+                  }
                 } @else if (!s['ReasonForRejection']) {
                   <button type="button" class="btn btn-primary sa-act" (click)="open(s)">{{ 'Accept' | t: 'staff.saAllotment.acceptButton' }}</button>
                 }
@@ -130,6 +141,10 @@ import { PersonLink } from '../linkage/person-link';
 
     @if (form(); as u) {
       <zed-sa-allot-dialog [unit]="u" [assessors]="assessors()" [busy]="busy()" [failed]="formError()" (allot)="allot($event)" (cancel)="close()" />
+    }
+
+    @if (dateFor(); as d) {
+      <zed-visit-date-dialog [unit]="d" [busy]="busy()" [failed]="formError()" (save)="changeDate($event)" (cancel)="dateFor.set(null)" />
     }
 
     @if (rejectFor(); as r) {
@@ -161,6 +176,7 @@ import { PersonLink } from '../linkage/person-link';
     .sa-act.re-allot { background: #fff1d6; border-color: #fff1d6; color: #7a4700; }
     .sa-act.re-allot:hover { background: #ffe6b5; }
     .sa-act + .sa-act { margin-left: 6px; }
+    .sa-date { display: block; margin-top: 4px; font-size: 12px; color: #5f7072; }
     .sa-act.sa-view { min-width: 0; margin-right: 6px; }
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
   `,
@@ -195,6 +211,9 @@ export class SaAllotmentPage {
   /** The unit whose Accept / Re-allot pop-up is open. */
   protected readonly form = signal<Row | null>(null);
   protected readonly rejectFor = signal<Row | null>(null);
+  /** The unit whose Change date pop-up is open. */
+  protected readonly dateFor = signal<Row | null>(null);
+  protected readonly dateText = visitDateText;
   /** The active rejection reasons, loaded when the Reject pop-up opens. */
   private readonly reasons = signal<RejectionReason[]>([]);
 
@@ -338,6 +357,34 @@ export class SaAllotmentPage {
 
   protected close(): void {
     this.form.set(null);
+  }
+
+  /** Status 9: the lead allocated the parameters (listed until the opening meeting, for Change date only). */
+  protected allocated(s: Row): boolean {
+    return Number(s['CertificationStatus']) === 9;
+  }
+
+  protected openDate(unit: Row): void {
+    this.formError.set('');
+    this.dateFor.set(unit);
+  }
+
+  protected async changeDate(choice: VisitDateChoice): Promise<void> {
+    const unit = this.dateFor();
+    if (!unit) return;
+    this.busy.set(true);
+    this.formError.set('');
+    try {
+      const res = await firstValueFrom(this.api.changeVisitDate(this.str(unit['ZedId']), this.str(unit['Certification']), choice.assessmentDate, choice.reason));
+      this.dateFor.set(null);
+      this.toast.success(t('staff.saAllotment.toast.dateChanged', '{zedId}: visit date changed', { zedId: unit['ZedId'] }), res.message || null);
+    } catch (err) {
+      this.formError.set(apiErrorMessage(err));
+      return;
+    } finally {
+      this.busy.set(false);
+    }
+    await this.load();
   }
 
   protected async allot(choice: SiteAllotChoice): Promise<void> {

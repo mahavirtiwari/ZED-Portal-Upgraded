@@ -113,6 +113,71 @@ public sealed class RowMappingDbTests
 
     private sealed class SectionRow { public long Id { get; init; } }
 
+    private sealed class AllottedProbe
+    {
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+        public string? CertificationBodyUserId { get; init; }
+        public string? SiteAssessorId { get; init; }
+    }
+
+    private sealed class BusyProbe
+    {
+        public string? Source { get; init; }
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+        public DateTime AssessmentDate { get; init; }
+        public int Days { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-17 (certification test): the agency's visit date change, its allocated visits, the send back's status date, the
+    /// assessors' busy days (on both databases) and the mail details, on main's real tables (the writes rolled back).
+    /// </summary>
+    [Fact]
+    public async Task The_visit_date_send_back_and_busy_queries_run_on_main()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        var db = new SqlExecutor(cs);
+        var visit = (await db.QuerySqlAsync<AllottedProbe>(
+            "SELECT TOP (1) ZedId, Certification, CertificationBodyUserId, SiteAssessorId FROM dbo.MsmeCertifications " +
+            "WHERE CertificationBodyUserId IS NOT NULL AND SiteAssessorId IS NOT NULL AND CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;")).FirstOrDefault();
+        if (visit is null) return;
+        var args = new { visit.ZedId, visit.Certification, UserId = visit.CertificationBodyUserId };
+        var row = Assert.Single(await db.QuerySqlAsync<Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController.VisitRow>(
+            Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController.VisitSql, args));
+        var keys = System.Text.Json.JsonSerializer.Serialize(new[] { new { z = visit.ZedId, c = visit.Certification } });
+        var dates = await db.QuerySqlAsync<Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController.VisitDateRow>(
+            Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController.VisitDatesSql, new { Units = keys, UserId = visit.CertificationBodyUserId });
+        Assert.Equal(row.CertificationStatus, Assert.Single(dates).CertificationStatus);
+        var allocated = await db.QuerySqlAsync<Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController.AllocatedVisitRow>(
+            Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController.AllocatedVisitsSql, new { UserId = visit.CertificationBodyUserId });
+        Assert.All(allocated, a => Assert.Equal(9, a.CertificationStatus));
+
+        // The date change moves only an allotted or allocated visit before its opening meeting.
+        var changed = (await db.QuerySqlAsync<int>("SET NOCOUNT ON; BEGIN TRANSACTION; " +
+            Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController.VisitDateSql + " ROLLBACK TRANSACTION;",
+            new { args.ZedId, args.Certification, args.UserId, Date = DateTime.Today.AddDays(2) })).Single();
+        Assert.Equal(row.CertificationStatus is 8 or 9 && row.OpenMeetings == 0 ? 1 : 0, changed);
+        var restamped = (await db.QuerySqlAsync<int>("SET NOCOUNT ON; BEGIN TRANSACTION; " +
+            Zed.Portal.Features.Staff.Monitoring.MonitoringReviewController.RestampSql + " SELECT @@ROWCOUNT; ROLLBACK TRANSACTION;",
+            new { args.ZedId, args.Certification })).Single();
+        Assert.InRange(restamped, 0, 1);
+
+        var busy = await db.QuerySqlAsync<BusyProbe>(ZedDatabaseNames.Map(Zed.Core.Assessment.AssessorBusyDays.Sql, prefix),
+            new { UserId = visit.SiteAssessorId, From = DateTime.Today.AddYears(-10), To = DateTime.Today.AddYears(2) });
+        Assert.All(busy, b => Assert.Contains(b.Source, new[] { "Assessment", "Surveillance" }));
+
+        var details = (await db.QueryProcMultipleAsync("SP_EMAIL_GET_DETAILS", new { visit.ZedId, visit.Certification }))[0].FirstOrDefault();
+        Assert.NotNull(details);
+        foreach (var column in new[] { "EmailId", "Address", "AgencyName", "SpocName", "AgencyEmailId", "AgencyMobileNo", "AssessorName", "AssessorEmailId",
+                     "CoAssessorUserId", "CoAssessorEmailId", "CoAssessorName" })
+            Assert.True(details!.ContainsKey(column), "SP_EMAIL_GET_DETAILS has no " + column);
+    }
+
+
     [Fact]
     public async Task The_requirements_pdf_reads_the_real_questionnaire()
     {

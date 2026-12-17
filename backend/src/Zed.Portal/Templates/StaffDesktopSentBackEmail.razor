@@ -1,0 +1,25 @@
+@* 2026-12-17 (certification test): the desktop assessor is told when the agency's quality check (or, from a rejection, the
+   Master Admin) sends the desktop verification back. It was sent back silently. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @AssessorName, <br>Greetings of the day!</p>
+    <p style="font-size: 14px; margin-bottom: 0;">@SentBy has sent the desktop verification of @Level certification of @UnitName (ZED ID @ZedId) back to you with the following remarks:</p>
+    <p style="font-size: 13px; margin-bottom: 0; padding: 10px 15px; background: #F0F0F0; white-space: pre-line;">@Remarks</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Please sign in to the portal, make the changes on the assessment page and final-submit the desktop verification again.</p>
+    <div style="text-align: center; padding: 30px 0;">
+        <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #45A5AD; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
+    </div>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string AssessorName { get; set; } = "";
+    [Parameter, EditorRequired] public string UnitName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    /// <summary>"The assessment agency" or "The Master Admin".</summary>
+    [Parameter, EditorRequired] public string SentBy { get; set; } = "";
+    [Parameter, EditorRequired] public string Remarks { get; set; } = "";
+    [Parameter, EditorRequired] public string LoginUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

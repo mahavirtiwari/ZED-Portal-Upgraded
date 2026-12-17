@@ -600,6 +600,13 @@ public sealed class SaAssessment
     public bool openMeetingSubmitted { get; set; }
     /// <summary>SA/Assessment opens it (status 8 to 12, as SA/Login).</summary>
     public bool canOpen { get; set; }
+    /// <summary>
+    /// 2026-12-17 (certification test): the visit's scheduled day (yyyy-MM-dd, the allotment's AssessmentDate), so the list can say
+    /// "Starts on …" while <see cref="canStart"/> is false. canOpen stays true before it (the lead allocates the parameters ahead).
+    /// </summary>
+    public string? startsOn { get; set; }
+    /// <summary>The punch-in and the opening meeting are accepted today: open (status 8 to 12) and the scheduled day has come.</summary>
+    public bool canStart { get; set; }
     /// <summary>"Lead" or "Co"; userType 1 / 2 as SA/Login answers it.</summary>
     public string? role { get; set; }
     public int userType { get; set; }

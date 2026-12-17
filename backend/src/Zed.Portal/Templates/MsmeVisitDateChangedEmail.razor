@@ -1,0 +1,37 @@
+@* 2026-12-17 (certification test): the agency changed the date of the unit's onsite / remote assessment after allotting it
+   (before the opening meeting). The unit is told the new date. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir, <br>Greetings of the day!</p>
+    <p style="font-size: 14px; margin-bottom: 0;">The date of the @Mode of @Level certification of @UnitName (ZED ID @ZedId) has been changed by the assessment agency.</p>
+    <table style="width: 100%; table-layout: fixed; font-size: 13px; padding: 15px; background: #F0F0F0;" cellpadding="0" cellspacing="0" border="0"><tbody bgcolor="#ffffff">
+        <tr><td style="border-bottom: 2px solid #f0f0f0; padding: 15px; width: 30%;">Earlier date</td><td style="border-bottom: 2px solid #f0f0f0; font-weight: 700;">@OldDate</td></tr>
+        <tr><td style="border-bottom: 2px solid #f0f0f0; padding: 15px; width: 30%;">New date</td><td style="border-bottom: 2px solid #f0f0f0; font-weight: 700;">@NewDate</td></tr>
+        <tr><td style="border-bottom: 2px solid #f0f0f0; padding: 15px; width: 30%;">Assessment agency</td><td style="border-bottom: 2px solid #f0f0f0; font-weight: 700;">@AgencyName</td></tr>
+        <tr><td style="border-bottom: 2px solid #f0f0f0; padding: 15px; width: 30%;">Agency SPOC</td><td style="border-bottom: 2px solid #f0f0f0; font-weight: 700;">@AgencySpoc</td></tr>
+    </tbody></table>
+    @if (!string.IsNullOrWhiteSpace(Reason))
+    {
+        <p style="font-size: 13px; margin-bottom: 0;">Reason: @Reason</p>
+    }
+    <div style="text-align: center; padding: 30px 0;">
+        <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #45A5AD; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
+    </div>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string UnitName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    /// <summary>"onsite assessment" or "remote assessment".</summary>
+    [Parameter, EditorRequired] public string Mode { get; set; } = "";
+    [Parameter, EditorRequired] public string OldDate { get; set; } = "";
+    [Parameter, EditorRequired] public string NewDate { get; set; } = "";
+    [Parameter] public string AgencyName { get; set; } = "";
+    /// <summary>The agency SPOC's name, e-mail and mobile.</summary>
+    [Parameter] public string AgencySpoc { get; set; } = "";
+    [Parameter] public string Reason { get; set; } = "";
+    [Parameter, EditorRequired] public string LoginUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

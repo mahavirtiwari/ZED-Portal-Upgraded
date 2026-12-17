@@ -220,7 +220,17 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         var surveillanceHost = HttpContext.RequestServices.GetService<PortalHost>()?.System == PortalSystem.Surveillance;
         // 2026-11-27: the case's own flow (migration 0117), else its level's, as SP_V4_DA_FINAL_SUBMIT routes it.
         if (desktop && !(surveillanceHost ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level!) : record!.DesktopOnly))
+        {
+            // 2026-12-17 (certification test): the unit is told that the desktop part is done and the visit comes next (main).
+            if (!surveillanceHost)
+            {
+                var remote = false;
+                try { remote = await CertLevels.CaseFlows.FlowAsync(db, zedId, level!, log, ct) is CertLevels.LevelFlows.DesktopRemote or CertLevels.LevelFlows.Remote; }
+                catch (Exception e) when (e is not OperationCanceledException) { log.LogWarning(e, "Flow of {ZedId} {Certification} not read; the mail names an onsite visit", zedId, level); }
+                await CaseStepEmails.Create(HttpContext.RequestServices).DesktopVerifiedAsync(zedId, level!, remote, ct);
+            }
             return new MessageResponse("Desktop verification completed.");
+        }
         // V4 levels (ZED-X): the certificate number and first surveillance date from Administration → Certification Levels.
         // 2026-11-08: also a V4 level completed at the desktop (ApplyAsync leaves Bronze, Silver and Gold alone).
         // 2026-11-14: after the legacy final submit has committed, a failure here must not end in an error page that hides the
@@ -263,19 +273,36 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
                 SendBackRemarks = remarks,
             }, ct);
             log.LogInformation("{UserId} sent {ZedId} {Certification} back to the assessor", UserId, zedId, level);
+            var fromQc = record!.Status is ReviewRules.DesktopQualityCheck or ReviewRules.SiteQualityCheck;
+            // 2026-12-17 (certification test): a quality-check send back restarts the assessor's time (the procedure sets the status
+            // date only from a rejection), so the re-review's TAT counts from the send back, not from the first submit.
+            if (fromQc) await RestampAsync(zedId, level!, ct);
             // 2026-12-01 (the user): the send back in the unit's history, with who sent it back and the remarks.
             var master = IsRole(UserRole.MasterAdmin);
             var who = CaseHistory.Who(master ? "Master Admin" : "Agency", ActorName, ActorId);
             // 2026-12-14: who sent it back, on the remarks' row the assessor's pages read (SentBackNote).
             await SentBackNote.StampAsync(db, log, commentsSince, zedId, level!, ActorId, who, ct);
             var assessor = stage == ReviewStage.Desktop ? "desktop assessor" : "site assessor";
-            var fromQc = record!.Status is ReviewRules.DesktopQualityCheck or ReviewRules.SiteQualityCheck;
             await CaseHistory.RecordAsync(db, log, since, zedId, level!, master ? CaseHistory.MasterAdminSendBack : CaseHistory.AgencySendBack,
                 (fromQc ? $"Sent back to the {assessor} from the agency's quality check by {who}."
                         : $"Sent back from the rejection to the {assessor}, into the last non-conformance round, by {who}.") + CaseHistory.Remarks(remarks),
                 CaseHistory.SendBackLines, ct);
-            return new MessageResponse("Sent back to the assessor.");
         }
+        // 2026-12-17 (certification test): the assessor is mailed the remarks (Admin → Email Templates, a template per stage).
+        var sentBy = IsRole(UserRole.MasterAdmin) ? "The Master Admin" : "The assessment agency";
+        var mailed = await CaseStepEmails.Create(HttpContext.RequestServices).SentBackAsync(zedId, level!, stage == ReviewStage.Desktop, sentBy, remarks, ct);
+        return new MessageResponse(mailed ? "Sent back to the assessor. The assessor has been mailed the remarks." : "Sent back to the assessor.");
+    }
+
+    /// <summary>The status date of a case the quality check sent back (now with its assessor: 3 / 4 desktop, 13 / 14 site).</summary>
+    internal const string RestampSql =
+        "UPDATE dbo.MsmeCertifications SET CertificationStatusDate = GETDATE() " +
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND SendBackStatus = 1 AND CertificationStatus IN (3, 4, 13, 14);";
+
+    private async Task RestampAsync(string zedId, string level, CancellationToken ct)
+    {
+        try { await db.ExecuteSqlAsync(RestampSql, new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) }, ct); }
+        catch (System.Data.Common.DbException ex) { log.LogError(ex, "Status date of {ZedId} {Level} not set at the send back", zedId, level); }
     }
 
     /// <summary>

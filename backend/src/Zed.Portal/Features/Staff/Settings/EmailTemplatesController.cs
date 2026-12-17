@@ -167,6 +167,13 @@ public sealed partial class EmailTemplatesController(
         ["StaffSchemeOnsiteQcSentBackEmail"] = MainOnly,
         ["StaffMonitoringCertificateEmail"] = [PortalSystem.Main, PortalSystem.Surveillance],
         ["StaffMonitoringRejectionEmail"] = [PortalSystem.Main, PortalSystem.Surveillance],
+        // 2026-12-17 (certification test): the send back to the assessor (main and surveillance review it the same way), the unit's
+        // desktop-verified mail and the visit date change (main).
+        ["StaffDesktopSentBackEmail"] = [PortalSystem.Main, PortalSystem.Surveillance],
+        ["StaffSiteSentBackEmail"] = [PortalSystem.Main, PortalSystem.Surveillance],
+        ["MsmeDesktopVerifiedEmail"] = MainOnly,
+        ["MsmeVisitDateChangedEmail"] = MainOnly,
+        ["StaffVisitDateChangedEmail"] = MainOnly,
         ["StaffAgencyRegisteredEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
         ["StaffAssessorRegisteredEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
         ["StaffNeftReimbursementEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
@@ -190,6 +197,11 @@ public sealed partial class EmailTemplatesController(
     {
         ["StaffBronzeAssessmentEmail"] = "Agency level allocation (a level enabled or disabled)",
         ["StaffMonitoringRejectionEmail"] = "Rejection confirmed by the agency (to the unit)",
+        ["StaffDesktopSentBackEmail"] = "Desktop verification sent back (to the desktop assessor)",
+        ["StaffSiteSentBackEmail"] = "Site assessment sent back (to the lead assessor)",
+        ["MsmeDesktopVerifiedEmail"] = "Desktop verification completed, visit next (to the unit)",
+        ["MsmeVisitDateChangedEmail"] = "Visit date changed by the agency (to the unit)",
+        ["StaffVisitDateChangedEmail"] = "Visit date changed by the agency (to the assessors)",
         ["ConsultancyNoEligibleCoEmail"] = "Handholding milestone 1: no eligible Consultant Organisation (to the ZED team)",
         ["ConsultancyMilestoneOtpEmail"] = "Handholding milestone: OTP to accept or reject (to the unit's contact e-mail)",
         ["ConsultancyMilestoneRejectedEmail"] = "Handholding milestone rejected by the unit (to the Consultant Organisation)",

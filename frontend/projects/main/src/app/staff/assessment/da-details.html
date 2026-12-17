@@ -624,6 +624,14 @@
           @if (perms().canFinalSubmit && currentRound() > 0 && ncTabs().includes(currentRound())) {
             <p class="nc-hint">{{ 'The NC {round} answers and its Final Submit are on' | t: 'staff.daDetails.nc.hint.text' : { round: currentRound() } }} <button type="button" class="uv-link" (click)="openNc('round', currentRound())">{{ 'By round · NC {round}' | t: 'staff.daDetails.nc.hint.button' : { round: currentRound() } }}</button>.</p>
           }
+          <!-- 2026-12-17 (certification test): the agency's review (Final Submit, Send Back to Assessor, Reject) on the Non-conformances
+               tab too, as on the site page's NC rounds tab (it was on the Parameters tab and the rounds' pages only). -->
+          @if (review().finalSubmit || review().sendBack || review().reject) {
+            <zed-partial-rejection-note [window]="d.partialRejection" />
+            <div class="submit-bar" data-nc-review>
+              <zed-review-actions [zedId]="d.zedId" [certification]="d.certification" stage="desktop" [actions]="review()" (done)="reviewed($event)" />
+            </div>
+          }
         }
       }
       @for (nc of ncTabs(); track nc) {

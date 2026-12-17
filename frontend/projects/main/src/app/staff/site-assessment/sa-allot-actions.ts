@@ -211,3 +211,99 @@ export class SaAllotDialog implements OnInit {
     });
   }
 }
+
+/** The new visit date asked for (yyyy-MM-dd) and the optional reason. */
+export interface VisitDateChoice {
+  assessmentDate: string;
+  reason: string | null;
+}
+
+/** The longest reason the server keeps (SiteAssessmentController.MaxVisitDateReason). */
+export const VISIT_REASON_MAX = 500;
+
+/**
+ * 2026-12-17 (certification test: "Agency can't change a visit date after allotment"): the agency's Change date of an allotted
+ * remote / onsite assessment, until the opening meeting. The current date is shown; the new one must be today or later and differ.
+ */
+@Component({
+  selector: 'zed-visit-date-dialog',
+  imports: [FormsModule, TextPipe],
+  template: `
+    @let u = unit();
+    <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="visit-date-title" (click)="cancel.emit()">
+      <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
+        <div class="modal-content sa-pop">
+          <div class="modal-header justify-content-between">
+            <div>
+              <h3 class="sa-pop-title" id="visit-date-title">{{ 'Change visit date' | t: 'staff.saAllotment.visitDate.title' }}</h3>
+              <p class="sa-pop-sub">{{ u['ZedId'] }} · {{ u['Certification'] }}@if (u['PUnitName']) { · {{ u['PUnitName'] }} }</p>
+            </div>
+            <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.saAllotment.actions.closeAria'" (click)="cancel.emit()"></button>
+          </div>
+          <div class="modal-body">
+            <p class="vd-now">{{ 'Current visit date' | t: 'staff.saAllotment.visitDate.current.label' }}: <b>{{ current() || '—' }}</b></p>
+            <div class="mb-3">
+              <label class="form-label" for="NewVisitDate">{{ 'New visit date' | t: 'staff.saAllotment.visitDate.date.label' }}<span class="req">*</span></label>
+              <input type="date" id="NewVisitDate" name="NewVisitDate" class="form-control" [min]="minDate" [(ngModel)]="assessmentDate" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="VisitDateReason">{{ 'Reason (optional)' | t: 'staff.saAllotment.visitDate.reason.label' }}</label>
+              <textarea id="VisitDateReason" name="VisitDateReason" class="form-control" rows="3" [maxlength]="reasonMax" [(ngModel)]="reason"></textarea>
+            </div>
+            <p class="vd-note">{{ 'The unit and the assessors are mailed the new date. For an onsite visit, both assessors must be free on the new days.' | t: 'staff.saAllotment.visitDate.note' }}</p>
+            @if (missing() || failed()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ missing() || failed() }}</div> }
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" (click)="cancel.emit()">{{ 'Cancel' | t: 'staff.saAllotment.actions.cancelButton' }}</button>
+            <button type="button" class="btn btn-primary vd-ok" [disabled]="busy()" (click)="submit()">{{ 'Change date' | t: 'staff.saAllotment.visitDate.saveButton' }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-backdrop show"></div>
+  `,
+  styles: `
+    .sa-pop { border: 0; border-radius: 12px; }
+    .sa-pop-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--zt-ink, #173f44); }
+    .sa-pop-sub { margin: 2px 0 0; font-size: 13px; color: #5f6f70; }
+    .vd-now { margin: 0 0 12px; font-size: 14px; }
+    .vd-note { margin: 0; font-size: 12.5px; color: #5f6f70; }
+  `,
+})
+export class VisitDateDialog {
+  readonly unit = input.required<Row>();
+  readonly busy = input(false);
+  /** The server's refusal (e.g. an assessor busy on the new days). */
+  readonly failed = input('');
+  readonly save = output<VisitDateChoice>();
+  readonly cancel = output<void>();
+
+  protected readonly minDate = todayIso();
+  protected readonly reasonMax = VISIT_REASON_MAX;
+  protected readonly missing = signal('');
+  protected readonly current = computed(() => visitDateText(this.unit()['AssessmentDate']));
+  protected assessmentDate = '';
+  protected reason = '';
+
+  protected submit(): void {
+    if (!this.assessmentDate || this.assessmentDate < this.minDate) {
+      this.missing.set(t('staff.saAllotment.visitDate.dateError', 'Please select a valid assessment date.'));
+      return;
+    }
+    if (this.assessmentDate === str(this.unit()['AssessmentDate'])) {
+      this.missing.set(t('staff.saAllotment.visitDate.sameError', 'The visit is already on this date.'));
+      return;
+    }
+    this.missing.set('');
+    this.save.emit({ assessmentDate: this.assessmentDate, reason: this.reason.trim() || null });
+  }
+}
+
+/** "2026-12-20" → "20 Dec 2026" (the list and the dialog); other text unchanged. */
+export function visitDateText(value: unknown): string {
+  const v = str(value).trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+  if (!m) return v;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${Number(m[3])} ${months[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
+}

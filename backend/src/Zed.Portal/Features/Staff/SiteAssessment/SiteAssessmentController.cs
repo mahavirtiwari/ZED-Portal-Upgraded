@@ -96,8 +96,11 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
     public async Task<ActionResult<AllotmentsResponse>> Allotments(CancellationToken ct)
     {
         var sets = await AgencyListAsync(null, null, ct);
+        // 2026-12-17 (certification test): main also lists the visits whose parameters the lead has allocated (status 9) until the
+        // opening meeting, so the agency can still change their date (the procedure lists 6 and 8 only).
+        var listed = Surveillance ? sets[0].ToList() : [.. sets[0], .. await AllocatedVisitsAsync(sets[0], ct)];
         // 2026-12-10 (the user: a sub-user saw every state): an agency's sub-user sees the units of its own states, sector and levels.
-        var scoped = await Users.ScopeFilter.ApplyAsync(HttpContext, sets[0], ct);
+        var scoped = await Users.ScopeFilter.ApplyAsync(HttpContext, listed, ct);
         if (!Surveillance)
         {
             // V4: each unit's kind (Manufacturing / Services) and each assessor's, so the page offers only those who match.
@@ -114,6 +117,14 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
             // 2026-11-14: each assessor's levels and modes; the page offers, for each unit, those ticked for its level onsite.
             var scopes = await Users.AssessorScope.ByRoleAsync(db, log, ct);
             var links = await MeetingLinksAsync(rows, ct);
+            // 2026-12-17: each allotted visit's date, and whether the agency may still change it (8 / 9, before the opening meeting).
+            var dates = await VisitDatesAsync(rows, ct);
+            foreach (var row in rows)
+            {
+                if (!dates.TryGetValue(UnitKey(row.Text("ZedId"), row.Text("Certification")), out var v)) continue;
+                row["AssessmentDate"] = v.AssessmentDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                row["CanChangeDate"] = v.CertificationStatus is 8 or 9 && v.OpenMeetings == 0 && v.AssessmentDate is not null;
+            }
             foreach (var row in rows)
             {
                 var level = row.Text("Certification").Trim();
@@ -190,6 +201,103 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
             log.LogWarning(ex, "Meeting links not read (is migration 0073 applied?)");
         }
         return result;
+    }
+
+    internal sealed class VisitDateRow
+    {
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+        public int? CertificationStatus { get; init; }
+        public DateTime? AssessmentDate { get; init; }
+        public int OpenMeetings { get; init; }
+    }
+
+    /// <summary>Main: the date, status and opening meeting of the listed units the agency has allotted.</summary>
+    internal const string VisitDatesSql = """
+        SELECT C.ZedId, C.Certification, C.CertificationStatus, C.AssessmentDate,
+               (SELECT COUNT(*) FROM dbo.Meetings M WITH (NOLOCK) WHERE M.ZedId = C.ZedId AND M.CertificationType = C.Certification AND M.MeetingType = 'Open Meeting') AS OpenMeetings
+        FROM OPENJSON(@Units) WITH (ZedId varchar(50) '$.z', Certification varchar(50) '$.c') J
+        JOIN dbo.MsmeCertifications C ON C.ZedId = J.ZedId AND C.Certification = J.Certification
+        WHERE C.CertificationBodyUserId = @UserId AND C.SiteAssessorId IS NOT NULL
+        """;
+
+    private async Task<Dictionary<string, VisitDateRow>> VisitDatesAsync(IReadOnlyList<Dictionary<string, object?>> rows, CancellationToken ct)
+    {
+        var allotted = rows.Where(r => r.Text("SiteAssessorId").Length > 0).ToList();
+        if (allotted.Count == 0) return [];
+        try
+        {
+            var keys = System.Text.Json.JsonSerializer.Serialize(allotted.Select(u => new { z = u.Text("ZedId"), c = u.Text("Certification") }));
+            return (await db.QuerySqlAsync<VisitDateRow>(VisitDatesSql, new { Units = new Dapper.DbString { Value = keys, IsAnsi = false, Length = -1 }, UserId }, ct))
+                .GroupBy(r => UnitKey(r.ZedId, r.Certification)).ToDictionary(g => g.Key, g => g.First());
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Visit dates of the agency's units not read");
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Main: the agency's visits whose parameters the lead allocated (status 9) and whose opening meeting is not held, with the
+    /// columns the list reads from SP_ASSESSMENT_ALLOT_LIST (SA branch).
+    /// </summary>
+    internal const string AllocatedVisitsSql = """
+        SELECT P.ZedId, P.Certification, M.PUnitName, M.EnterpriseName, CONCAT(M.PAddress, ', ', M.PDistrictName, ', ', M.PStateName, '-', M.PPin) AS UnitAddress,
+               M.OwnerName AS UnitSpocName, M.MobileNo AS UnitSpocMobileNo, M.EmailId AS UnitSpocEmailId,
+               P.SiteAssessorId, UD.UserName AS SaAssessorName, UC.UserName AS CoAssessorName, P.ReasonForRejection, P.CertificationStatus,
+               M.Activity, M.TwoDigitActivity, M.PStateName
+        FROM dbo.MsmeCertifications P
+        INNER JOIN dbo.Msme M ON M.ZedId = P.ZedId
+        LEFT JOIN dbo.Users UD ON UD.UserId = P.SiteAssessorId
+        LEFT JOIN dbo.Users UC ON UC.UserId = P.CoAssessorId
+        WHERE P.CertificationBodyUserId = @UserId AND P.CertificationStatus = 9 AND P.SiteAssessorId IS NOT NULL AND CHARINDEX('_', P.ZedId) = 0
+          AND NOT EXISTS (SELECT 1 FROM dbo.Meetings T WITH (NOLOCK) WHERE T.ZedId = P.ZedId AND T.CertificationType = P.Certification AND T.MeetingType = 'Open Meeting')
+        ORDER BY P.Id DESC;
+        """;
+
+    internal sealed class AllocatedVisitRow
+    {
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+        public string? PUnitName { get; init; }
+        public string? EnterpriseName { get; init; }
+        public string? UnitAddress { get; init; }
+        public string? UnitSpocName { get; init; }
+        public string? UnitSpocMobileNo { get; init; }
+        public string? UnitSpocEmailId { get; init; }
+        public string? SiteAssessorId { get; init; }
+        public string? SaAssessorName { get; init; }
+        public string? CoAssessorName { get; init; }
+        public string? ReasonForRejection { get; init; }
+        public int? CertificationStatus { get; init; }
+        public string? Activity { get; init; }
+        public string? TwoDigitActivity { get; init; }
+        public string? PStateName { get; init; }
+    }
+
+    private async Task<List<IDictionary<string, object?>>> AllocatedVisitsAsync(IReadOnlyList<IDictionary<string, object?>> listed, CancellationToken ct)
+    {
+        try
+        {
+            var have = listed.Select(r => UnitKey(r.Text("ZedId"), r.Text("Certification"))).ToHashSet();
+            return (await db.QuerySqlAsync<AllocatedVisitRow>(AllocatedVisitsSql, new { UserId = Assessment.AssessmentInput.Ansi(UserId) }, ct))
+                .Where(r => have.Add(UnitKey(r.ZedId, r.Certification)))
+                .Select(r => (IDictionary<string, object?>)new Dictionary<string, object?>
+                {
+                    ["ZedId"] = r.ZedId, ["Certification"] = r.Certification, ["PUnitName"] = r.PUnitName, ["EnterpriseName"] = r.EnterpriseName,
+                    ["UnitAddress"] = r.UnitAddress, ["UnitSpocName"] = r.UnitSpocName, ["UnitSpocMobileNo"] = r.UnitSpocMobileNo,
+                    ["UnitSpocEmailId"] = r.UnitSpocEmailId, ["SiteAssessorId"] = r.SiteAssessorId, ["SaAssessorName"] = r.SaAssessorName,
+                    ["CoAssessorName"] = r.CoAssessorName, ["ReasonForRejection"] = r.ReasonForRejection, ["CertificationStatus"] = r.CertificationStatus,
+                    ["RowNumber"] = 0, ["Activity"] = r.Activity, ["TwoDigitActivity"] = r.TwoDigitActivity, ["PStateName"] = r.PStateName,
+                })
+                .ToList();
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "The agency's allocated visits not read");
+            return [];
+        }
     }
 
     private static string UnitKey(string? zedId, string? certification) =>
@@ -315,6 +423,102 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         else if (remote) await mails.SendRemoteAllotmentAsync(zedId!, certification, meetingLink!, ct);
         else await mails.SendOnsiteAllotmentAsync(zedId!, certification, ct);
         return new MessageResponse("Unit allotted." + linkNote);
+    }
+
+    // ------------------------------------------------------------------ visit date
+
+    /// <param name="AssessmentDate">yyyy-MM-dd.</param>
+    /// <param name="Reason">Optional: why the date moves (put in the mails and the history).</param>
+    public sealed record VisitDateRequest(string? ZedId, string? Certification, string? AssessmentDate, string? Reason);
+
+    public const int MaxVisitDateReason = 500;
+
+    public const string VisitDateClosed = "The visit date can be changed only after the allotment and before the opening meeting.";
+
+    /// <summary>The agency's allotted visit of a unit (main), with its date and assessors.</summary>
+    internal const string VisitSql = """
+        SELECT TOP (1) C.CertificationStatus, C.AssessmentDate, C.ModeOfAssessment, C.SiteAssessorId, C.CoAssessorId,
+               (SELECT COUNT(*) FROM dbo.Meetings M WITH (NOLOCK) WHERE M.ZedId = C.ZedId AND M.CertificationType = C.Certification AND M.MeetingType = 'Open Meeting') AS OpenMeetings
+        FROM dbo.MsmeCertifications C
+        WHERE C.ZedId = @ZedId AND C.Certification = @Certification AND C.CertificationBodyUserId = @UserId;
+        """;
+
+    /// <summary>The new date, only while the visit is still allotted (8) or allocated (9) and its opening meeting not held.</summary>
+    internal const string VisitDateSql = """
+        UPDATE dbo.MsmeCertifications SET AssessmentDate = @Date
+        WHERE ZedId = @ZedId AND Certification = @Certification AND CertificationBodyUserId = @UserId AND CertificationStatus IN (8, 9)
+          AND SiteAssessorId IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM dbo.Meetings M WHERE M.ZedId = @ZedId AND M.CertificationType = @Certification AND M.MeetingType = 'Open Meeting');
+        SELECT @@ROWCOUNT;
+        """;
+
+    public sealed class VisitRow
+    {
+        public int? CertificationStatus { get; init; }
+        public DateTime? AssessmentDate { get; init; }
+        public string? ModeOfAssessment { get; init; }
+        public string? SiteAssessorId { get; init; }
+        public string? CoAssessorId { get; init; }
+        public int OpenMeetings { get; init; }
+    }
+
+    /// <summary>"December 20, 2026", as the allotment mails write the date (SP_EMAIL_GET_DETAILS FinalSaDate).</summary>
+    private static string MailDate(DateTime d) => d.ToString("MMMM dd, yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// 2026-12-17 (certification test: the agency could not move a visit after allotting it): the agency changes the date of an
+    /// allotted remote / onsite assessment (status 8, or 9 once the lead allocated the parameters) until the opening meeting. An
+    /// onsite visit's lead and co-assessor must be free on all the new days (one onsite assessment at a time). The new date is in
+    /// the unit's history, and the unit and both assessors are mailed (Admin → Email Templates). The ZED SA app starts the visit on
+    /// the new date (ScheduledStart).
+    /// </summary>
+    [HttpPost("visit-date")]
+    [StaffRoles(UserRole.Agency)]
+    [SubRole(SubRoles.SiteVerification)]
+    public async Task<ActionResult<MessageResponse>> ChangeVisitDate(VisitDateRequest req, CancellationToken ct)
+    {
+        if (Surveillance) return this.Problem400("The visit date of a surveillance assessment is changed by allotting it again.");
+        var zedId = req.ZedId?.Trim();
+        var certification = await CaseSiteLevelAsync(db, zedId, req.Certification, log, ct);
+        var date = IsoDate(req.AssessmentDate);
+        if (!IsId(zedId) || certification is null || date is null) return this.Problem400("Please select valid data.");
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        if (date < today || date > today.AddYears(1)) return this.Problem400("Please select a valid assessment date.");
+        var reason = string.IsNullOrWhiteSpace(req.Reason) ? null : req.Reason.Trim();
+        if (reason is { Length: > MaxVisitDateReason }) return this.Problem400($"The reason must be at most {MaxVisitDateReason} characters.");
+
+        var args = new { ZedId = Assessment.AssessmentInput.Ansi(zedId), Certification = Assessment.AssessmentInput.Ansi(certification), UserId = Assessment.AssessmentInput.Ansi(UserId) };
+        var visit = (await db.QuerySqlAsync<VisitRow>(VisitSql, args, ct)).FirstOrDefault();
+        if (visit is null) return NotFound();
+        if (visit.CertificationStatus is not (8 or 9) || string.IsNullOrWhiteSpace(visit.SiteAssessorId) || visit.OpenMeetings > 0)
+            return this.Problem400(VisitDateClosed);
+        var from = date.Value.ToDateTime(TimeOnly.MinValue);
+        if (visit.AssessmentDate?.Date == from) return this.Problem400("The visit is already on this date.");
+
+        // One onsite assessment at a time: both assessors free on every day of the visit at its new date (this visit left out).
+        var remote = string.Equals(visit.ModeOfAssessment?.Trim(), Remote.RemoteAssessmentController.RemoteMode, StringComparison.OrdinalIgnoreCase);
+        if (!remote)
+        {
+            var days = await Zed.Core.Assessment.AssessorBusyDays.DaysAsync(db, certification, false, log, ct);
+            foreach (var id in new[] { visit.SiteAssessorId, visit.CoAssessorId }.Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i!.Trim()))
+            {
+                var busy = await Zed.Core.Assessment.AssessorBusyDays.ForAsync(db, id, from, from.AddDays(days - 1),
+                    Zed.Core.Assessment.AssessorBusyDays.MainSource, zedId, certification, log, ct);
+                if (busy.Count > 0) return this.Problem400(Zed.Core.Assessment.AssessorBusyDays.AllotRefusal(id, busy[0]));
+            }
+        }
+
+        var changed = (await db.QuerySqlAsync<int>(VisitDateSql, new { args.ZedId, args.Certification, args.UserId, Date = from }, ct)).FirstOrDefault();
+        if (changed == 0) return this.Problem400(VisitDateClosed);
+        var oldDate = visit.AssessmentDate is { } old ? MailDate(old) : "not set";
+        var newDate = MailDate(from);
+        log.LogInformation("Agency {UserId} ({ActorId}) moved the visit of {ZedId} {Certification} from {Old} to {New}", UserId, ActorId, zedId, certification, oldDate, newDate);
+        await Monitoring.CaseHistory.RecordAsync(db, log, 0, zedId!, certification, Monitoring.CaseHistory.VisitDateChanged,
+            $"{(remote ? "Remote" : "Onsite")} assessment date changed from {oldDate} to {newDate} by {Monitoring.CaseHistory.Who("Agency", ActorName, ActorId)}."
+            + (reason is null ? "" : " Reason: " + string.Join(' ', reason.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim()),
+            null, ct);
+        var mailed = await Monitoring.CaseStepEmails.Create(HttpContext.RequestServices).VisitDateChangedAsync(zedId!, certification, remote, oldDate, newDate, reason, ct);
+        return new MessageResponse(mailed ? $"Visit date changed to {newDate}. The unit and the assessors have been mailed." : $"Visit date changed to {newDate}.");
     }
 
     /// <param name="ReasonId">2026-11-19: the reason the agency picks (Admin → Rejection Reasons); <paramref name="Remarks"/> optional.</param>

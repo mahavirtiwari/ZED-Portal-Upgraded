@@ -162,6 +162,70 @@ public sealed class SaWriteTests : IDisposable
         AssertNotAllotted(e, "SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR");
     }
 
+    // ---------------------------------------------------------------- 2026-12-17: parameters exempted from the site assessment
+
+    private void Exempt(int sectionId, string code) =>
+        _t.Fake.Queries[SAController.ExemptedParametersSql] = args => FakeSql.Arg(args, "ZedId") == Zed && FakeSql.Arg(args, "Level") == "Silver"
+            ? [new { SectionId = sectionId, SectionCode = code }]
+            : [];
+
+    [Fact]
+    public async Task An_exempted_parameter_is_left_out_of_the_allocation()
+    {
+        Exempt(2, "2");
+        var e = await _t.Json("/SA/SubmitAllocation", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver",
+            allocatedParameters = new object[]
+            {
+                new { parameterId = "1", parameterCode = "1", assigneeId = Co },
+                new { parameterId = "2", parameterCode = "2", assigneeId = Lead },
+            },
+        });
+        AssertOk(e);
+        var rows = AssessorTestHost.Tvp(_t.LastArgs("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR"), "AllotList")!;
+        Assert.Equal(["1"], rows.Rows.Cast<System.Data.DataRow>().Select(r => r[1]?.ToString()));
+    }
+
+    [Fact]
+    public async Task Answers_to_an_exempted_parameter_are_refused()
+    {
+        Exempt(1, "A1");
+        var e = await _t.Json("/SA/SubmitParameter", new
+        {
+            saId = Co, zedId = Zed, certificationType = "Silver",
+            allottedParameterObj = new { parameterId = "1", parameterCode = "A1", requirements = new object[] { new { id = 21, code = "R1", conformance = "True" } } },
+        });
+        AssertFail(e, string.Format(System.Globalization.CultureInfo.InvariantCulture, SAController.ExemptedParameter, "A1"));
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
+    }
+
+    [Fact]
+    public async Task The_exempted_parameters_and_the_address_read_on_a_real_database()
+    {
+        // ZED_TEST_SQL = a connection string of a migrated database (e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE); skipped without it.
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        foreach (var unit in await db.QuerySqlAsync<string>("SELECT TOP (10) ZedId FROM dbo.MsmeCertifications WHERE CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;"))
+        {
+            await db.QuerySqlAsync<SAController.ExemptedRow>(SAController.ExemptedParametersSql, new { ZedId = unit, Level = "Silver" });
+            var address = await db.QuerySqlAsync<SAController.AddressRow>(SAController.UnitAddressSql, new { ZedId = unit });
+            Assert.True(address.Count() <= 1);
+        }
+    }
+
+    [Fact]
+    public void Exempted_parameters_match_by_id_and_code_or_by_code()
+    {
+        IReadOnlyList<SAController.ExemptedRow> list = [new() { SectionId = 7, SectionCode = "A1" }];
+        Assert.True(SAController.IsExempted(list, "7", "A1"));
+        Assert.True(SAController.IsExempted(list, "7", null));
+        Assert.True(SAController.IsExempted(list, "", "a1 "));
+        Assert.False(SAController.IsExempted(list, "8", "A1"));
+        Assert.False(SAController.IsExempted(list, "7", "A2"));
+        Assert.False(SAController.IsExempted([], "7", "A1"));
+    }
+
     // ---------------------------------------------------------------- 2026-12-02: re-allocation before the opening meeting
 
     private object[] _sections = [new { SectionId = 1, SectionCode = "1", AssessorId = Lead, Answered = 0 }, new { SectionId = 2, SectionCode = "2", AssessorId = Co, Answered = 0 }];

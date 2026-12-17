@@ -212,7 +212,7 @@ public sealed partial class SAController(
                 zedId = unit.Text("ZedId"),
                 msmeName = await UnitNames.OfAsync(db, unit.Text("ZedId"), unit.Text("EnterpriseName"), ct),
                 sectorName = unit.Text("Sector"),
-                unitAddress = unit.Text("UnitAddress"),
+                unitAddress = await UnitAddressAsync(unit.Text("ZedId"), unit.Text("UnitAddress"), ct),
                 email = unit.Text("Email"),
                 phone = unit.Text("PhoneNumber"),
             },
@@ -440,11 +440,15 @@ public sealed partial class SAController(
             return NotAllotted(nameof(SubmitAllocation), request.saId, request.zedId);
 
         var list = Table("Id", "SectionId", "SectionCode", "AssessorId");
+        // 2026-12-17 (certification test): a parameter exempted from the site assessment is not assessed there, so it is left out
+        // of the allocation (an app that still sends it is not refused for it).
+        var exempted = await ExemptedParametersAsync(request.zedId, request.certificationType, ct);
         foreach (var p in request.allocatedParameters ?? [])
         {
             if (string.IsNullOrEmpty(p.assigneeId)) continue;
             if (!allotments.Any(a => Same(a.SiteAssessorId, p.assigneeId) || Same(a.CoAssessorId, p.assigneeId)))
                 return NotAllotted(nameof(SubmitAllocation), p.assigneeId, request.zedId);
+            if (IsExempted(exempted, p.parameterId, p.parameterCode)) continue;
             AddRow(list, "0", p.parameterId, p.parameterCode, p.assigneeId);
         }
         if (list.Rows.Count == 0) return EmptyList(nameof(SubmitAllocation));
@@ -459,6 +463,79 @@ public sealed partial class SAController(
         args.Add("AllotList", list.AsTableValuedParameter("DynamicSectionAllot"));
         return LegacyJson(await ExecAsync("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR", args, ct));
     });
+
+    /// <summary>The unit's plant address parts (dbo.Msme), joined as on the certificate by <see cref="JoinAddress"/>.</summary>
+    public const string UnitAddressSql =
+        "SELECT TOP (1) PAddress, PDistrictName, PStateName, PPin FROM dbo.Msme WHERE ZedId = @ZedId;";
+
+    public sealed class AddressRow
+    {
+        public string? PAddress { get; init; }
+        public string? PDistrictName { get; init; }
+        public string? PStateName { get; init; }
+        public string? PPin { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-17 (certification test: "KanpurKANPUR NAGARUTTAR PRADESH208001"): SP_APP_SA_CHECK_LOGIN joins the address parts
+    /// without separators. "…, Kanpur, KANPUR NAGAR, UTTAR PRADESH-208001", as on the certificate; empty parts left out.
+    /// </summary>
+    public static string JoinAddress(string? address, string? district, string? state, string? pin)
+    {
+        var text = string.Join(", ", new[] { address, district, state }.Select(p => p?.Trim() ?? "").Where(p => p.Length > 0));
+        var p = pin?.Trim() ?? "";
+        return p.Length == 0 ? text : text.Length == 0 ? p : $"{text}-{p}";
+    }
+
+    /// <summary>The unit's address with its separators; the procedure's text when the parts cannot be read.</summary>
+    private async Task<string> UnitAddressAsync(string zedId, string fallback, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(zedId)) return fallback;
+        try
+        {
+            var r = (await db.QuerySqlAsync<AddressRow>(UnitAddressSql, new { ZedId = Ansi(zedId.Trim()) }, ct)).FirstOrDefault();
+            return r is null ? fallback : JoinAddress(r.PAddress, r.PDistrictName, r.PStateName, r.PPin) is { Length: > 0 } joined ? joined : fallback;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Address of {ZedId} not readable; the procedure's text is sent", zedId);
+            return fallback;
+        }
+    }
+
+    /// <summary>SA/SubmitParameter: answers sent for a parameter exempted from the site assessment ({0}: its code).</summary>
+    public const string ExemptedParameter = "Parameter {0} is exempted from the site assessment, so its answers are not needed. Please open the assessment again to refresh the parameters.";
+
+    /// <summary>The unit's parameters of the level exempted from the site assessment (IsAssessmentExcempted 'Yes').</summary>
+    public const string ExemptedParametersSql =
+        "SELECT SectionId, SectionCode FROM dbo.MsmeSections WHERE ZedId = @ZedId AND SectionType = @Level AND NcCount = 0 " +
+        "AND LTRIM(RTRIM(ISNULL(IsAssessmentExcempted, ''))) = 'Yes';";
+
+    public sealed class ExemptedRow
+    {
+        public int SectionId { get; init; }
+        public string? SectionCode { get; init; }
+    }
+
+    private async Task<IReadOnlyList<ExemptedRow>> ExemptedParametersAsync(string? zedId, string? level, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(zedId) || string.IsNullOrWhiteSpace(level)) return [];
+        try
+        {
+            return (await db.QuerySqlAsync<ExemptedRow>(ExemptedParametersSql, new { ZedId = Ansi(zedId.Trim()), Level = Ansi(level.Trim()) }, ct)).ToList();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Exempted parameters of {ZedId} {Level} not readable; none assumed", zedId, level);
+            return [];
+        }
+    }
+
+    /// <summary>The parameter (by its id, else its code) is one of the exempted ones.</summary>
+    public static bool IsExempted(IReadOnlyList<ExemptedRow> exempted, string? parameterId, string? parameterCode) =>
+        exempted.Any(e => int.TryParse(parameterId?.Trim(), out var id) && id > 0
+            ? e.SectionId == id && (string.IsNullOrWhiteSpace(parameterCode) || Same(e.SectionCode, parameterCode))
+            : Same(e.SectionCode, parameterCode));
 
     public const string ReallocateAfterMeeting = "Parameters cannot be re-allocated after the opening meeting";
     public const string ReallocateAnswered = "Parameters cannot be re-allocated: answers are already synced for a parameter that would move";
@@ -762,6 +839,13 @@ public sealed partial class SAController(
         if (!st.OpenMeetingSubmitted) return Fail(OpenNotSubmitted + request.zedId);
         if (request.allottedParameterObj is not { requirements: { } requirements } parameter) return Fail(ErrorText);
         if (await RefuseCoParameterAsync(request, parameter.parameterCode, st.FinalSubmissionDone, ct) is { } others) return others;
+        // 2026-12-17 (certification test): the web ignores answers to a parameter exempted from the site assessment; the app's are refused.
+        if (IsExempted(await ExemptedParametersAsync(request.zedId, request.certificationType, ct), parameter.parameterId, parameter.parameterCode))
+        {
+            log.LogWarning("Refused SA/SubmitParameter: {SaId} answered parameter {Code} of {ZedId} {Level}, exempted from the site assessment",
+                request.saId, parameter.parameterCode, request.zedId, request.certificationType);
+            return Fail(string.Format(System.Globalization.CultureInfo.InvariantCulture, ExemptedParameter, parameter.parameterCode?.Trim()));
+        }
 
         // V4: a requirement with checkpoints is answered checkpoint by checkpoint, with the web's rules (CheckpointAnswers);
         // its conformance and remarks follow from the answers, not from the app's Yes / No.

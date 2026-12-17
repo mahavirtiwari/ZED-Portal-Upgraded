@@ -11,7 +11,9 @@ namespace Zed.Core.Assessment;
 /// assessment keeps its assessors (lead and co-assessor) busy from its assessment date for the level's man-days (Administration
 /// → Certification Levels, <c>SectionTypes.ManDays</c>; <c>SurveillanceManDays</c> for a surveillance visit; one day when not set).
 /// Counted: main's onsite site assessments (ModeOfAssessment 'Onsite Assessment', allotted to the assessor: status 8 on, not a
-/// rejected/reset copy) and the Surveillance portal's onsite visits (AssessmentVisit 'Onsite'). Not counted (the owner's choice):
+/// rejected/reset copy) and the Surveillance portal's onsite visits (AssessmentVisit 'Onsite'). 2026-12-17 (certification test: SAX1's
+/// Silver visit was done and certified the same day, yet Gold and ZED-X were refused for it): a visit whose closing meeting is in
+/// (status 13 on: submitted, NC rounds, review, certified, rejected) no longer keeps its assessors busy. Not counted (the owner's choice):
 /// remote assessments, meeting-link surveillance, incentive scheme visits, and Bronze onsite assessments ("Bronze onsite assessment
 /// can be done multiple in a day": a Bronze case blocks nobody, so several Bronze cases fit in a day; a Silver/Gold case's days
 /// still keep its assessor from starting any other case, a Bronze one included). Checked when an agency allots an onsite assessment
@@ -54,7 +56,7 @@ public static class AssessorBusyDays
             INNER JOIN ZEDCS_V2_LIVE.dbo.MsmeCertifications C ON C.Id = X.Id
             LEFT JOIN ZEDCS_V2_LIVE.dbo.SectionTypes S ON S.SectionType = C.Certification AND S.IsCertificationLevel = 1
             WHERE C.ModeOfAssessment = 'Onsite Assessment' AND C.AssessmentDate IS NOT NULL AND C.Certification <> 'Bronze'
-              AND C.CertificationStatus >= 8 AND CHARINDEX('_', C.ZedId) = 0
+              AND C.CertificationStatus BETWEEN 8 AND 12 AND CHARINDEX('_', C.ZedId) = 0
             UNION ALL
             SELECT 'Surveillance', C.ZedId, C.Certification, CAST(C.AssessmentDate AS date), ISNULL(NULLIF(S.SurveillanceManDays, 0), 1)
             FROM (SELECT Id FROM ZED_SURVEILLANCE.dbo.MsmeCertifications WHERE SiteAssessorId = @UserId
@@ -62,6 +64,7 @@ public static class AssessorBusyDays
             INNER JOIN ZED_SURVEILLANCE.dbo.MsmeCertifications C ON C.Id = X.Id
             LEFT JOIN ZEDCS_V2_LIVE.dbo.SectionTypes S ON S.SectionType = C.Certification AND S.IsCertificationLevel = 1
             WHERE C.AssessmentVisit = 'Onsite' AND C.AssessmentDate IS NOT NULL AND C.Certification <> 'Bronze' AND CHARINDEX('_', C.ZedId) = 0
+              AND ISNULL(C.CertificationStatus, 0) < 13
         ) B
         WHERE B.AssessmentDate <= @To AND DATEADD(day, B.Days - 1, B.AssessmentDate) >= @From;
         """;

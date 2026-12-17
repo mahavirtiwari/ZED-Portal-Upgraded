@@ -207,6 +207,9 @@ public sealed class SaAppTests : IDisposable
         Assert.Equal("In Progress", first.GetProperty("statusLabel").GetString());
         Assert.Equal("2026-10-01T10:00:00", first.GetProperty("assessmentDate").GetString());
         Assert.True(first.GetProperty("canOpen").GetBoolean());
+        // 2026-12-17 (certification test): the visit's start day, and whether it has come (older apps read canOpen only).
+        Assert.Equal("2026-10-01", first.GetProperty("startsOn").GetString());
+        Assert.True(first.GetProperty("canStart").GetBoolean());
         Assert.Equal("Lead", first.GetProperty("role").GetString());
         Assert.Equal(1, first.GetProperty("userType").GetInt32());
         Assert.Equal(["Lead", "Co"], first.GetProperty("team").EnumerateArray().Select(m => m.GetProperty("role").GetString()));
@@ -224,6 +227,9 @@ public sealed class SaAppTests : IDisposable
         Assert.Equal("Co", a[1].GetProperty("role").GetString());
         Assert.Equal(2, a[1].GetProperty("userType").GetInt32());
         Assert.Equal("scheduled", a[1].GetProperty("stage").GetString());
+        Assert.True(a[1].GetProperty("canOpen").GetBoolean());   // the lead may allocate the parameters before the day
+        Assert.False(a[1].GetProperty("canStart").GetBoolean());
+        Assert.Equal(_tomorrow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), a[1].GetProperty("startsOn").GetString());
         Assert.Equal("Owner Person", a[1].GetProperty("spoc").GetProperty("name").GetString());
         Assert.Equal(JsonValueKind.Null, a[1].GetProperty("spoc").GetProperty("designation").ValueKind);
         Assert.Equal("owner", a[1].GetProperty("spoc").GetProperty("source").GetString());
@@ -233,6 +239,7 @@ public sealed class SaAppTests : IDisposable
         Assert.Equal(2, a[2].GetProperty("ncRound").GetInt32());
         Assert.True(a[2].GetProperty("ncAnswered").GetBoolean());
         Assert.False(a[2].GetProperty("canOpen").GetBoolean());
+        Assert.False(a[2].GetProperty("canStart").GetBoolean());
         Assert.Equal("ZED-X", a[2].GetProperty("levelName").GetString());
         Assert.Equal("certified", a[3].GetProperty("stage").GetString());
         // Remote mode: started only once the remote assessment was joined.
@@ -359,6 +366,25 @@ public sealed class SaAppTests : IDisposable
     }
 
     // ---------------------------------------------------------------- SA/Assessment
+
+    /// <summary>2026-12-17 (certification test: "KanpurKANPUR NAGARUTTAR PRADESH208001"): the address as on the certificate.</summary>
+    [Fact]
+    public async Task The_unit_address_has_its_separators()
+    {
+        _t.Fake.Queries[SAController.UnitAddressSql] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { PAddress = "12/4 Industrial Area ", PDistrictName = "KANPUR NAGAR", PStateName = "UTTAR PRADESH", PPin = "208001" }]
+            : [];
+        var login = await _t.Json("/SA/Login", new { zedId = Zed, assessorId = Lead, password = Password, version = "1.0", deviceInfo = new { deviceId = "sa-phone" } });
+        Assert.Equal("12/4 Industrial Area, KANPUR NAGAR, UTTAR PRADESH-208001", login.GetProperty("companyProfile").GetProperty("unitAddress").GetString());
+    }
+
+    [Theory]
+    [InlineData("Plot 1", "Agra", "UP", "282001", "Plot 1, Agra, UP-282001")]
+    [InlineData("Plot 1", "", " UP ", null, "Plot 1, UP")]
+    [InlineData(null, null, null, "282001", "282001")]
+    [InlineData(null, null, null, null, "")]
+    public void Address_parts_are_joined_as_on_the_certificate(string? address, string? district, string? state, string? pin, string expected) =>
+        Assert.Equal(expected, SAController.JoinAddress(address, district, state, pin));
 
     [Fact]
     public async Task Assessment_is_the_login_answer_for_the_unit_without_the_password()

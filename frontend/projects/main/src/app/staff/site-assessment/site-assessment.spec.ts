@@ -200,6 +200,80 @@ describe('SaAllotmentPage', () => {
   });
 });
 
+// 2026-12-17 (certification test: the agency could not move an allotted visit): Change date until the opening meeting.
+describe('SaAllotmentPage visit date', () => {
+  let fixture: ComponentFixture<SaAllotmentPage>;
+  let http: HttpTestingController;
+  let el: HTMLElement;
+
+  const units = [
+    { ZedId: 'ZEDMSME000002', Certification: 'Gold', PUnitName: 'Beta', SiteAssessorId: 'ASR1', CertificationStatus: 8, AssessmentDate: '2099-01-10', CanChangeDate: true },
+    { ZedId: 'ZEDMSME000004', Certification: 'Silver', PUnitName: 'Delta', SiteAssessorId: 'ASR1', CertificationStatus: 9, AssessmentDate: '2099-01-12', CanChangeDate: true },
+    { ZedId: 'ZEDMSME000005', Certification: 'Silver', PUnitName: 'Eps', SiteAssessorId: 'ASR1', CertificationStatus: 8, AssessmentDate: '2099-01-14', CanChangeDate: false },
+  ];
+  const assessors = [{ userId: 'ASR1', userName: 'Lead One' }];
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [SaAllotmentPage],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    fixture = TestBed.createComponent(SaAllotmentPage);
+    http = TestBed.inject(HttpTestingController);
+    el = fixture.nativeElement;
+    await settle(fixture);
+    http.expectOne('/api/staff/site-assessment/allotments').flush({ units, assessors });
+    await settle(fixture);
+  });
+
+  afterEach(() => http.verify());
+
+  it('shows the visit date; Change date while it may move; no Re-allot or Accept once the parameters are allocated', () => {
+    const rows = [...el.querySelectorAll('tbody tr')];
+    expect(rows[0].textContent).toContain('Visit on 10 Jan 2099');
+    expect(rows[0].querySelector('.sa-date-btn')).not.toBeNull();
+    expect(rows[0].textContent).toContain('Re-allot');
+    expect(rows[1].textContent).toContain('Parameters allocated');
+    expect(rows[1].querySelector('.sa-date-btn')).not.toBeNull();
+    expect(rows[1].textContent).not.toContain('Re-allot');
+    expect(rows[1].textContent).not.toContain('Accept');
+    expect(rows[2].querySelector('.sa-date-btn')).toBeNull();
+  });
+
+  it('changes the date with the reason, shows a refusal, then reloads with the server message', async () => {
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
+    (el.querySelectorAll('tbody tr')[0].querySelector('.sa-date-btn') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(el.querySelector('.modal')!.textContent).toContain('10 Jan 2099');
+    // The same date is refused on the page.
+    choose(el, '#NewVisitDate', '2099-01-10');
+    await settle(fixture);
+    (el.querySelector('.modal .vd-ok') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(el.querySelector('.modal')!.textContent).toContain('The visit is already on this date.');
+    http.expectNone('/api/staff/site-assessment/visit-date');
+
+    choose(el, '#NewVisitDate', '2099-01-20');
+    choose(el, '#VisitDateReason', 'Unit closed');
+    await settle(fixture);
+    (el.querySelector('.modal .vd-ok') as HTMLButtonElement).click();
+    let req = http.expectOne('/api/staff/site-assessment/visit-date');
+    expect(req.request.body).toEqual({ zedId: 'ZEDMSME000002', certification: 'Gold', assessmentDate: '2099-01-20', reason: 'Unit closed' });
+    req.flush({ title: 'ASR1 already has the onsite assessment of ZEDMSME000777.' }, { status: 400, statusText: 'Bad Request' });
+    await settle(fixture);
+    expect(el.querySelector('.modal')!.textContent).toContain('ASR1 already has the onsite assessment of ZEDMSME000777.');
+
+    (el.querySelector('.modal .vd-ok') as HTMLButtonElement).click();
+    req = http.expectOne('/api/staff/site-assessment/visit-date');
+    req.flush({ message: 'Visit date changed to January 20, 2099. The unit and the assessors have been mailed.' });
+    await settle(fixture);
+    http.expectOne((r) => r.method === 'GET' && r.url === '/api/staff/site-assessment/allotments').flush({ units, assessors });
+    await settle(fixture);
+    expect(el.querySelector('.modal')).toBeNull();
+    expect(toast).toHaveBeenCalledWith('ZEDMSME000002: visit date changed', 'Visit date changed to January 20, 2099. The unit and the assessors have been mailed.');
+  });
+});
+
 describe('RemoteAssessmentsPage', () => {
   let fixture: ComponentFixture<RemoteAssessmentsPage>;
   let http: HttpTestingController;

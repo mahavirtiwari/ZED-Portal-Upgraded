@@ -610,6 +610,9 @@ public static class SaAppData
             ncAnswered = r.Status == 14 && r.CurrentNcStatus == 2,
             openMeetingSubmitted = r.OpenMeetingSubmitted,
             canOpen = r.Status is >= 8 and < 13,
+            // 2026-12-17: the punch-in and the opening meeting wait for the scheduled day (ScheduledStart); the app shows "Starts on".
+            startsOn = r.AssessmentDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            canStart = r.Status is >= 8 and < 13 && (r.AssessmentDate is null || r.AssessmentDate.Value.Date <= DateTime.Today),
             role = role,
             userType = role == "Lead" ? 1 : 2,
             team = Team(r),

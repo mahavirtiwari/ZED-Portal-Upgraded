@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Core.Data;
+using SAC = Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController;
 
 namespace Zed.Main.Api.Tests.Staff;
 
@@ -240,6 +241,127 @@ public sealed class SiteAssessmentTests : IDisposable
     {
         var sql = Zed.Core.Assessment.AssessorBusyDays.Sql;
         Assert.Equal(2, sql.Split("C.Certification <> 'Bronze'").Length - 1); // main and surveillance
+    }
+
+    /// <summary>2026-12-17 (certification test): an assessor whose earlier visit is done (13 and on, certified, rejected) is free.</summary>
+    [Fact]
+    public void Only_visits_not_yet_done_keep_an_assessor_busy()
+    {
+        var sql = Zed.Core.Assessment.AssessorBusyDays.Sql;
+        Assert.Contains("C.CertificationStatus BETWEEN 8 AND 12", sql);
+        Assert.Contains("ISNULL(C.CertificationStatus, 0) < 13", sql);
+        Assert.DoesNotContain("C.CertificationStatus >= 8", sql);
+    }
+
+    // ----- visit date (2026-12-17, certification test: the agency could not move an allotted visit) -----
+
+    private DateTime? _visitDate = DateTime.Today.AddDays(3);
+
+    private void Visit(int status = 8, int openMeetings = 0, string mode = "Onsite Assessment")
+    {
+        _host.Sql.Queries[SAC.VisitSql] = args => FakeSql.Arg(args, "ZedId") == "ZEDMSME000001" && FakeSql.Arg(args, "UserId") == "AGENCY1"
+            ? [new { CertificationStatus = status, AssessmentDate = _visitDate, ModeOfAssessment = mode, SiteAssessorId = "ASR1", CoAssessorId = "ASR2", OpenMeetings = openMeetings }]
+            : [];
+        _host.Sql.Queries[SAC.VisitDateSql] = _ => [1];
+    }
+
+    private static object NewDate(string date, string? reason = "Unit closed for a festival") =>
+        new { zedId = "ZEDMSME000001", certification = "Silver", assessmentDate = date, reason };
+
+    [Fact]
+    public async Task Agency_changes_an_allotted_visit_date_and_the_unit_and_assessors_are_mailed()
+    {
+        Visit(status: 9);
+        var newDay = DateTime.Today.AddDays(5);
+        var client = await SignIn("AGENCY1");
+        var r = await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date", NewDate(newDay.ToString("yyyy-MM-dd")));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var update = Assert.Single(CallsTo(SAC.VisitDateSql));
+        Assert.Equal(("ZEDMSME000001", "Silver", "AGENCY1"), (FakeSql.Arg(update, "ZedId"), FakeSql.Arg(update, "Certification"), FakeSql.Arg(update, "UserId")));
+        // Both assessors checked for the new days, this visit left out.
+        var busy = CallsTo(Zed.Core.Assessment.AssessorBusyDays.Sql).ToList();
+        Assert.Equal(["ASR1", "ASR2"], busy.Select(b => FakeSql.Arg(b, "UserId")));
+        var line = Assert.Single(CallsTo(Zed.Portal.Features.Staff.Monitoring.CaseHistory.RecordSql));
+        Assert.Equal(Zed.Portal.Features.Staff.Monitoring.CaseHistory.VisitDateChanged, FakeSql.Arg(line, "StatusType"));
+        var oldText = _visitDate!.Value.ToString("MMMM dd, yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        var newText = newDay.ToString("MMMM dd, yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Contains($"Onsite assessment date changed from {oldText} to {newText} by Agency ", FakeSql.Arg(line, "Descrip"));
+        Assert.EndsWith("Reason: Unit closed for a festival", FakeSql.Arg(line, "Descrip"));
+        var mails = _host.Email.Sent.ToList();
+        Assert.Equal(["unit@acme.test", "lead@x.test", "co@x.test"], mails.Select(m => m.To));
+        Assert.All(mails, m =>
+        {
+            Assert.Contains(newText, m.HtmlBody);
+            Assert.DoesNotContain("Secret#", m.HtmlBody);
+            Assert.EndsWith("ZEDMSME000001", m.Subject);
+        });
+    }
+
+    [Fact]
+    public async Task Visit_date_is_not_changed_after_the_opening_meeting_or_outside_8_and_9()
+    {
+        var client = await SignIn("AGENCY1");
+        var date = DateTime.Today.AddDays(5).ToString("yyyy-MM-dd");
+        Visit(openMeetings: 1);
+        var r = await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date", NewDate(date));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(Zed.Portal.Features.Staff.SiteAssessment.SiteAssessmentController.VisitDateClosed, await r.ProblemTitle());
+        Visit(status: 13);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date", NewDate(date))).StatusCode);
+        // Another agency's unit.
+        Visit();
+        var other = await SignIn("AGENCY2");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync("/api/staff/site-assessment/visit-date", NewDate(date))).StatusCode);
+        // Same date, past date.
+        Assert.Equal("The visit is already on this date.", await (await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date",
+            NewDate(_visitDate!.Value.ToString("yyyy-MM-dd")))).ProblemTitle());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date",
+            NewDate(DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd")))).StatusCode);
+        // Desktop-only sub-role.
+        var desk = await SignIn("AGENCYDA");
+        Assert.Equal(HttpStatusCode.Forbidden, (await desk.PostAsJsonAsync("/api/staff/site-assessment/visit-date", NewDate(date))).StatusCode);
+        Assert.Empty(CallsTo(SAC.VisitDateSql));
+        Assert.Empty(_host.Email.Sent);
+    }
+
+    [Fact]
+    public async Task Visit_date_is_refused_when_an_assessor_is_busy_on_the_new_days()
+    {
+        Visit();
+        _host.Sql.Queries[Zed.Core.Assessment.AssessorBusyDays.DaysSql] = _ => [2];
+        _host.Sql.Queries[Zed.Core.Assessment.AssessorBusyDays.Sql] = args => FakeSql.Arg(args, "UserId") == "ASR2"
+            ? [new { Source = "Assessment", ZedId = "ZEDMSME000777", Certification = "Gold", AssessmentDate = DateTime.Today.AddDays(6), Days = 2 }]
+            : [];
+        var client = await SignIn("AGENCY1");
+        var r = await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date", NewDate(DateTime.Today.AddDays(5).ToString("yyyy-MM-dd")));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.StartsWith("ASR2 already has the onsite assessment of ZEDMSME000777", await r.ProblemTitle());
+        Assert.Empty(CallsTo(SAC.VisitDateSql));
+
+        // A remote visit blocks nobody.
+        Visit(mode: Zed.Portal.Features.Remote.RemoteAssessmentController.RemoteMode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/staff/site-assessment/visit-date", NewDate(DateTime.Today.AddDays(5).ToString("yyyy-MM-dd")))).StatusCode);
+        Assert.Contains("Remote assessment date changed", FakeSql.Arg(Assert.Single(CallsTo(Zed.Portal.Features.Staff.Monitoring.CaseHistory.RecordSql)), "Descrip"));
+    }
+
+    [Fact]
+    public async Task Allotment_list_offers_the_date_change_for_an_allotted_visit()
+    {
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets(
+            [new { ZedId = "ZEDMSME000001", Certification = "Silver", PUnitName = "Acme Unit", UnitAddress = "Plot 4", SiteAssessorId = "ASR1", CertificationStatus = 8 }],
+            [new { UserId = "ASR1", UserName = "Lead One" }], []);
+        _host.Sql.Queries[SAC.AllocatedVisitsSql] = _ =>
+            [new { ZedId = "ZEDMSME000003", Certification = "Gold", PUnitName = "Third Unit", SiteAssessorId = "ASR1", CertificationStatus = 9 }];
+        _host.Sql.Queries[SAC.VisitDatesSql] = _ =>
+        [
+            new { ZedId = "ZEDMSME000001", Certification = "Silver", CertificationStatus = 8, AssessmentDate = (DateTime?)DateTime.Today.AddDays(3), OpenMeetings = 0 },
+            new { ZedId = "ZEDMSME000003", Certification = "Gold", CertificationStatus = 9, AssessmentDate = (DateTime?)DateTime.Today.AddDays(4), OpenMeetings = 0 },
+        ];
+        var client = await SignIn("AGENCY1");
+        var rows = (await client.GetFromJsonAsync<JsonElement>("/api/staff/site-assessment/allotments")).GetProperty("units").EnumerateArray().ToList();
+        Assert.Equal(["ZEDMSME000001", "ZEDMSME000003"], rows.Select(r => r.GetProperty("ZedId").GetString()));
+        Assert.All(rows, r => Assert.True(r.GetProperty("CanChangeDate").GetBoolean()));
+        Assert.Equal(DateTime.Today.AddDays(3).ToString("yyyy-MM-dd"), rows[0].GetProperty("AssessmentDate").GetString());
     }
 
     [Fact]

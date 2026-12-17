@@ -29,6 +29,8 @@ public static class CaseHistory
     public const string SentBackToAgency = "MasterAdmin Send back to Agency for Reallocation";
     public const string NcSteppedBack = "MasterAdmin NC Step Back";
     public const string NcClosureExtended = "MasterAdmin NC Closure Extended";
+    /// <summary>2026-12-17: the agency moved an allotted visit to another date (SiteAssessmentController.ChangeVisitDate).</summary>
+    public const string VisitDateChanged = "Agency Changed Visit Date";
 
     /// <summary>The procedures' own StatusType patterns of the lines <see cref="RecordAsync"/> completes.</summary>
     public const string SendBackLines = "%Send back to Assessor%";

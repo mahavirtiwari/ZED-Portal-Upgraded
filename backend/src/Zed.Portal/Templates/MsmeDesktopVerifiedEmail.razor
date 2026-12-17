@@ -1,0 +1,23 @@
+@* 2026-12-17 (certification test): in a Desktop + Onsite (or Desktop + Remote) flow the unit is told when the agency signs off the
+   desktop verification (status 6): the site visit is scheduled next. Nobody was mailed at this step. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir, <br>Greetings of the day!</p>
+    <p style="font-size: 14px; margin-bottom: 0;">The desktop verification of @Level certification of @UnitName (ZED ID @ZedId) has been completed by the assessment agency @AgencyName.</p>
+    <p style="font-size: 13px; margin-bottom: 0;">The @VisitKind is the next step. The agency will schedule it and you will receive a mail with the date and the assessors' details.</p>
+    <div style="text-align: center; padding: 30px 0;">
+        <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #45A5AD; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
+    </div>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string UnitName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    [Parameter] public string AgencyName { get; set; } = "";
+    /// <summary>"onsite assessment" or "remote assessment" (the case's flow).</summary>
+    [Parameter, EditorRequired] public string VisitKind { get; set; } = "";
+    [Parameter, EditorRequired] public string LoginUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

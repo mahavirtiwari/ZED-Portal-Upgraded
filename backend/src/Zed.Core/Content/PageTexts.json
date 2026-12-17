@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13414,
+  "count": 13426,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -136929,6 +136929,18 @@
       ]
     },
     {
+      "key": "staff.saAllotment.changeDateButton",
+      "standard": "Change date",
+      "kind": "button",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allotment.ts"
+      ]
+    },
+    {
       "key": "staff.saAllotment.column.action",
       "standard": "Action",
       "kind": "button",
@@ -137243,6 +137255,18 @@
       ]
     },
     {
+      "key": "staff.saAllotment.status.allocated.text",
+      "standard": "Parameters allocated",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allotment.ts"
+      ]
+    },
+    {
       "key": "staff.saAllotment.status.allotted.chip",
       "standard": "Allotted",
       "kind": "label",
@@ -137355,6 +137379,20 @@
       ]
     },
     {
+      "key": "staff.saAllotment.toast.dateChanged",
+      "standard": "{zedId}: visit date changed",
+      "kind": "message",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [
+        "zedId"
+      ],
+      "files": [
+        "staff/site-assessment/sa-allotment.ts"
+      ]
+    },
+    {
       "key": "staff.saAllotment.toast.rejected",
       "standard": "{zedId} rejected",
       "kind": "message",
@@ -137378,6 +137416,116 @@
       "placeholders": [],
       "files": [
         "staff/site-assessment/sa-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.current.label",
+      "standard": "Current visit date",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.date.label",
+      "standard": "New visit date",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.dateError",
+      "standard": "Please select a valid assessment date.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.note",
+      "standard": "The unit and the assessors are mailed the new date. For an onsite visit, both assessors must be free on the new days.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.on",
+      "standard": "Visit on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/site-assessment/sa-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.reason.label",
+      "standard": "Reason (optional)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.sameError",
+      "standard": "The visit is already on this date.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.saveButton",
+      "standard": "Change date",
+      "kind": "button",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.visitDate.title",
+      "standard": "Change visit date",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
       ]
     },
     {
