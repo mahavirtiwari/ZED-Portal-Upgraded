@@ -64,8 +64,9 @@ public sealed class ConsultancyPaymentCompletion(
             await SendConfirmationAsync(zedId, details, cc, null, ct);
 
             // Result set 5: the Consultant Organisation of the previous milestone (milestones 2 and 3 only),
-            // which the gateway procedure has just allotted to this one.
-            if (gateway && details.AgencyEmail is { Length: > 0 } agency)
+            // which the payment procedure has just allotted to this one. 2026-12-17 (handholding test): also after a zero-amount
+            // payment (paid with milestone 1, or fully subsidised), which allots the milestone the same way.
+            if (details.AgencyEmail is { Length: > 0 } agency)
             {
                 var html = await templates.RenderAsync<ConsultancyAllocationEmail>(new Dictionary<string, object?>
                 {
@@ -73,7 +74,7 @@ public sealed class ConsultancyPaymentCompletion(
                     [nameof(ConsultancyAllocationEmail.Milestone)] = milestone ?? "",
                     [nameof(ConsultancyAllocationEmail.UnitName)] = msme?.UnitName() ?? "",
                     [nameof(ConsultancyAllocationEmail.UnitAddress)] = msme?.Text("Address") ?? "",
-                    [nameof(ConsultancyAllocationEmail.LoginUrl)] = portal.Value.LegacyBaseUrl.TrimEnd('/') + "/Consultancy/User/Login",
+                    [nameof(ConsultancyAllocationEmail.LoginUrl)] = ConsultancyLoginUrl(services),
                     [nameof(ConsultancyAllocationEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
                 });
                 await email.SendAsync(new EmailMessage(agency,
@@ -117,6 +118,13 @@ public sealed class ConsultancyPaymentCompletion(
         return new(msme, payment, milestone, payment is null ? [] : ConsultancyPaymentSummary.Lines(payment),
             sets[5].FirstOrDefault()?.Text("AutoEmailForAgency"));
     }
+
+    /// <summary>
+    /// The Consultancy portal's sign-in page (its staff login, /login under the portal's address), for the Consultant
+    /// Organisation's allocation mail; the old portal's /Consultancy/User/Login no longer exists.
+    /// </summary>
+    public static string ConsultancyLoginUrl(IServiceProvider services) =>
+        ConsultancyDatabase.Portal(services).Value.PublicBaseUrl.TrimEnd('/') + "/login";
 
     /// <summary>The receipt's file name in PDFs/SA/{ZedId} ({Level}_Milestone{n}_Payment_Receipt.pdf, where GenerateReceipt wrote it).</summary>
     public static string ReceiptFileName(string certification, string? milestone) => $"{certification}_Milestone{milestone}_Payment_Receipt.pdf";
@@ -183,6 +191,19 @@ public static class ConsultancyPaymentSummary
     private static string V(IDictionary<string, object?> r, string c) =>
         r.TryGetValue(c, out var v) && v is not null and not DBNull ? Convert.ToString(v, CultureInfo.InvariantCulture) ?? "" : "";
 
+    /// <summary>
+    /// 2026-12-17 (handholding test): the Andhra Pradesh state subsidy is the state's share of what is left after the central
+    /// subsidy (MsmePaymentInfo.StateContributionAfterSubsidy, as the payment page shows it: ₹ 11,800 of a ₹ 59,000 fee at 80 %
+    /// central and 100 % state), not the state percentage of the whole fee (the procedure's StateSubsidy, ₹ 59,000). The old
+    /// StateSubsidy only for a record without the share. Null when there is none.
+    /// </summary>
+    internal static string? StateShare(IDictionary<string, object?> p)
+    {
+        if (decimal.TryParse(V(p, "StateContributionAfterSubsidy"), NumberStyles.Number, CultureInfo.InvariantCulture, out var share) && share > 0)
+            return share.ToString("0.##", CultureInfo.InvariantCulture);
+        return V(p, "StateSubsidy") is { Length: > 0 } ss && ss != "0" && V(p, "StateContributionAfterSubsidy").Length == 0 ? ss : null;
+    }
+
     public static List<SummaryLine> Lines(IDictionary<string, object?> p)
     {
         // A milestone paid at milestone 1 ("pay all at milestone 1", migration 0044): its Rs. 0 record.
@@ -193,7 +214,7 @@ public static class ConsultancyPaymentSummary
             new("Handholding Fee", "₹ " + V(p, "Total")),
             new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + V(p, "Subsidy")),
         };
-        if (V(p, "StateSubsidy") is { Length: > 0 } ss && ss != "0")
+        if (StateShare(p) is { } ss)
             lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + ss));
         lines.Add(new("Amount Payable", "₹ " + V(p, "ApplicantContributionAfterSubsidy")));
         lines.Add(new("Amount", "₹ " + V(p, "SubsidyAmount")));

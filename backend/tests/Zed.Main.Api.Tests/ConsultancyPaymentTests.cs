@@ -292,8 +292,12 @@ public sealed class ConsultancyPaymentTests : IDisposable
         Assert.False(Called("SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
 
         Assert.True(File.Exists(Path.Combine(_host.StorageRoot, "PDFs", "SA", Me, "Silver_Milestone2_Payment_Receipt.pdf")));
-        var mail = Assert.Single(_host.Email.Sent);   // no agency mail on the zero path, as before
+        var mail = Assert.Single(_host.Email.Sent, m => m.To == "pledge@acme.test");
         Assert.Equal($"ZED Handholding Support (Milestone 2) Payment Confirmation Details - {Me}", mail.Subject);
+        // 2026-12-17 (handholding test): the zero path allots milestone 2 too, so its Consultant Organisation is told, as on the gateway path.
+        var agency = Assert.Single(_host.Email.Sent, m => m.To == "agency@consultant.test");
+        Assert.StartsWith("Allocation of MSME for Handholding Support (Milestone 2)", agency.Subject);
+        Assert.Equal(2, _host.Email.Sent.Count);
         Assert.Contains("Handholding Fee", mail.HtmlBody);
         Assert.DoesNotContain("Password", mail.HtmlBody, StringComparison.OrdinalIgnoreCase);
     }
@@ -332,6 +336,25 @@ public sealed class ConsultancyPaymentTests : IDisposable
         var lines = ConsultancyPaymentSummary.Lines(new Dictionary<string, object?> { ["PaymentType"] = "PaidAtMilestone1", ["Total"] = "0.00" });
         Assert.Equal("Paid at milestone 1", lines[0].Value);
         Assert.Equal("₹ 0.00", lines[^1].Value);
+    }
+
+    [Fact]
+    public void Andhra_Pradesh_subsidy_line_is_the_state_share_after_the_central_subsidy()
+    {
+        // 2026-12-17 (handholding test, Silver Micro, AP): fee 59,000, central 80 %, state 100 % of the rest = 11,800, not 59,000.
+        Dictionary<string, object?> Row(object? share) => new()
+        {
+            ["Total"] = "59000.00", ["Subsidy"] = "47200", ["SubsidyLabel"] = "(80%)", ["StateSubsidy"] = "59000", ["StateSubsidyLabel"] = "(100%)",
+            ["StateContributionAfterSubsidy"] = share, ["ApplicantContributionAfterSubsidy"] = ".00", ["SubsidyAmount"] = ".00", ["GstAfterSubsidy"] = ".00",
+            ["TdsDeductible"] = "No",
+        };
+        var state = Assert.Single(ConsultancyPaymentSummary.Lines(Row(11800.00m)), l => l.Label.StartsWith("Andhra Pradesh"));
+        Assert.Equal(("Andhra Pradesh Govt. Subsidy (100%)", "- ₹ 11800"), (state.Label, state.Value));
+        // A state row whose share is nothing has no state line; a record without the column keeps the procedure's figure.
+        Assert.DoesNotContain(ConsultancyPaymentSummary.Lines(Row(".00")), l => l.Label.StartsWith("Andhra Pradesh"));
+        var old = Row(null);
+        old.Remove("StateContributionAfterSubsidy");
+        Assert.Equal("- ₹ 59000", Assert.Single(ConsultancyPaymentSummary.Lines(old), l => l.Label.StartsWith("Andhra Pradesh")).Value);
     }
 
     [Fact]
@@ -436,6 +459,9 @@ public sealed class ConsultancyPaymentTests : IDisposable
         var agency = Assert.Single(_host.Email.Sent, m => m.To == "agency@consultant.test");
         Assert.StartsWith("Allocation of MSME for Handholding Support (Milestone 2)", agency.Subject);
         Assert.Contains("Implementation &amp; Progress Review 1", agency.HtmlBody);
+        // The Consultancy portal's own sign-in page, not the old portal's /Consultancy/User/Login.
+        Assert.DoesNotContain("/User/Login", agency.HtmlBody);
+        Assert.Contains("/Consultancy/login", agency.HtmlBody);
         Assert.True(File.Exists(Path.Combine(_host.StorageRoot, "PDFs", "SA", Me, "Silver_Milestone2_Payment_Receipt.pdf")));
         // One Admin: the parameters not used in consultancy come out of the milestone's copy, once.
         var removed = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.Consultancy.ConsultancyParameters.RemoveSql);
@@ -784,7 +810,9 @@ public sealed class ConsultancyPaymentTests : IDisposable
         var ok = await Json(await client.PostAsync("/ConsultancyPay/SubmitZeroPaymentDetails", new FormUrlEncodedContent(AppRequest())));
         Assert.Equal("1", ok.GetProperty("status").GetString());
         Assert.Equal(Me, FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == "SP_CONSULTANCY_MSME_ZERO_PAYMENT_DETAILS").Args, "ZedId"));
-        Assert.Single(_host.Email.Sent);
+        // The unit's confirmation, and (2026-12-17) the Consultant Organisation's allocation of milestone 2.
+        Assert.Single(_host.Email.Sent, m => m.To == "pledge@acme.test");
+        Assert.Single(_host.Email.Sent, m => m.To == "agency@consultant.test");
     }
 
     [Fact]
