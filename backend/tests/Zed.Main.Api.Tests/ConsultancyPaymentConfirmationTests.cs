@@ -169,6 +169,14 @@ public sealed class ConsultancyPaymentConfirmationTests : IDisposable
         Assert.Equal("Zero amount", (await client.GetFromJsonAsync<JsonElement>($"{Api}/Silver/confirmation")).GetProperty("method").GetString());
         SetPayment(invoiceNo: null, paymentType: "PaidAtMilestone1");
         Assert.Equal("Paid at milestone 1", (await client.GetFromJsonAsync<JsonElement>($"{Api}/Silver/confirmation")).GetProperty("method").GetString());
+
+        // 2026-12-17 (handholding test): its mail does not say a payment was received.
+        WriteFile($"PDFs/SA/{Me}/Silver_Milestone2_Payment_Receipt.pdf");
+        (await client.PostAsync($"{Api}/Silver/email-copy", null)).EnsureSuccessStatusCode();
+        var mail = Assert.Single(_host.Email.Sent);
+        Assert.Equal($"ZED Handholding Support (Milestone 2) Started - Paid with Milestone 1 - {Me}", mail.Subject);
+        Assert.Contains("nothing more to pay", mail.HtmlBody);
+        Assert.DoesNotContain("We have received your payment", mail.HtmlBody);
     }
 
     [Fact]

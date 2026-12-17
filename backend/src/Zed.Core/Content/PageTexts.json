@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13408,
+  "count": 13414,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -872,6 +872,18 @@
       "placeholders": [],
       "files": [
         "case-study/case-study-labels.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.forbiddenError",
+      "standard": "This case study is not open to your login. The Admin chooses who can open case studies.",
+      "kind": "message",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-page.ts"
       ]
     },
     {
@@ -15380,8 +15392,8 @@
       ]
     },
     {
-      "key": "msme.handholding.cost.costLabel",
-      "standard": "Handholding cost",
+      "key": "msme.handholding.cost.feeAllLabel",
+      "standard": "Handholding fee (milestones 1, 2 and 3)",
       "kind": "label",
       "portal": "msme",
       "page": "handholding",
@@ -15392,9 +15404,85 @@
       ]
     },
     {
+      "key": "msme.handholding.cost.feeMilestoneLabel",
+      "standard": "Fee for milestone {number}",
+      "kind": "label",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.cost.gstNote",
+      "standard": "incl. GST",
+      "kind": "note",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.cost.milestoneLabel",
+      "standard": "Milestone {number}",
+      "kind": "label",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
       "key": "msme.handholding.cost.note",
       "standard": "You pay at the start of each milestone; the next milestone opens after you accept the previous one.",
       "kind": "note",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.cost.noteOnce",
+      "standard": "You pay once, at milestone 1, for all three milestones; the next milestone opens after you accept the previous one.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.cost.noteUnknown",
+      "standard": "The amount and when you pay are shown on the payment page; each milestone opens after you accept the previous one.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.cost.paidAtM1",
+      "standard": "Paid at milestone 1",
+      "kind": "text",
       "portal": "msme",
       "page": "handholding",
       "pageName": "Handholding",
@@ -15463,20 +15551,6 @@
       "placeholders": [],
       "files": [
         "msme/handholding/handholding.html"
-      ]
-    },
-    {
-      "key": "msme.handholding.costSub",
-      "standard": "Cost ₹ {amount}, subsidy as per MSME size.",
-      "kind": "text",
-      "portal": "msme",
-      "page": "handholding",
-      "pageName": "Handholding",
-      "placeholders": [
-        "amount"
-      ],
-      "files": [
-        "msme/handholding/handholding.ts"
       ]
     },
     {

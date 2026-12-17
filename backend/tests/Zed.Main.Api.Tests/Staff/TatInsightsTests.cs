@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Core.Http;
 using Zed.Portal.Features.Incentives;
+using Zed.Portal.Features.Staff.FinancialDashboard;
 using Zed.Portal.Features.Staff.Tat;
 using Zed.Portal.Features.Staff.TatDashboard;
 using Zed.Portal.Features.Staff.Users;
@@ -103,6 +104,15 @@ public sealed class TatInsightsTests : IDisposable
         Assert.Equal([("1", 5.0, true), ("8", 5.0, true), ("9", 10.0, false)], hh.Steps!.Select(s => (s.Key, s.Days, s.Done)));
         Assert.True(hh.Steps!.Single(s => s.Key == "1").Late);
         Assert.Equal(("CO1", Now.AddDays(-15)), (hh.AgencyId, hh.AllottedOn));
+        // 2026-12-17 (handholding test): an earlier round (GoldR1, HandholdingRounds) counts under its level, not as a level of its own.
+        var earlier = TatDashboardData.FromCase(PortalSystem.Consultancy, new TatDashboardData.CaseRow
+        {
+            Id = 5, Certification = "GoldR1", CertificationStatus = 9, NcCount = 1, CertificationStatusDate = Now.AddDays(-10), CertificationBodyUserId = "CO1",
+        }, new TatRules([new("Gold", "1", 3), new("Gold", "8", 7)], []), Now)!;
+        Assert.Equal("Gold", earlier.Level);
+        var fee = FinancialDashboardData.FromFee(FinancialDashboardSettings.FeeHandholding, new FinancialDashboardData.FeeRow
+            { Id = 9, ZedId = "ZEDM9", Level = "GoldR1", Fee = 265500m, UnitPaid = 53100m }, PortalSystem.Consultancy);
+        Assert.Equal("Gold", fee.Level);
 
         var paid = TatDashboardData.FromIncentive(new TatDashboardData.IncentiveRow
         {

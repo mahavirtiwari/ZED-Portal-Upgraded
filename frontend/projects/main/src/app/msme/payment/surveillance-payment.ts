@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { InrPipe } from '../../inr-number';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -32,7 +32,7 @@ type Step = 'disclaimer' | 'instructions' | 'payment';
  */
 @Component({
   selector: 'zed-surveillance-payment',
-  imports: [FormsModule, DecimalPipe, AlertDialog, RouterLink, ContentTextComponent, PageHead, StepTracker, PayDisclaimer, TextPipe],
+  imports: [FormsModule, InrPipe, AlertDialog, RouterLink, ContentTextComponent, PageHead, StepTracker, PayDisclaimer, TextPipe],
   templateUrl: './surveillance-payment.html',
   styleUrl: './payment-step.scss',
 })

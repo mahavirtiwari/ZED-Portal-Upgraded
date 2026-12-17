@@ -292,7 +292,9 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         var rejected = own && unit.Rejected;
         // An earlier round (GoldR1, HandholdingRounds) reads its own records and is named as its level.
         var levelName = LevelRegistry.NameOf(Zed.Core.Handholding.HandholdingRounds.LevelOf(level));
-        var existing = DocumentLevels.Level(unit.Text("LastestCertification")) is { } latest ? LevelRegistry.NameOf(latest) : unit.Text("LastestCertification");
+        // 2026-12-17: the unit's certificate when this round started (Gold at Bronze, then Gold again at Silver), else the unit's.
+        var startedAt = await HandholdingExistingLevel.ReadAsync(db, zedId, level, log, ct) ?? unit.Text("LastestCertification");
+        var existing = DocumentLevels.Level(startedAt) is { } latest ? LevelRegistry.NameOf(latest) : startedAt;
         var consultant = unit.Text("DesktopAssessorName");
         var dates = own ? MilestoneReport.Dates(unit, data.Milestone).Replace("\n", " · ", StringComparison.Ordinal) : "";
 

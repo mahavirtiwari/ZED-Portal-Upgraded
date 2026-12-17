@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
+import { InrPipe } from '../../inr-number';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -22,7 +23,7 @@ import { ConsultancyConfirmation, ConsultancyPaymentApi, milestoneTitle } from '
  */
 @Component({
   selector: 'zed-consultancy-result',
-  imports: [RouterLink, ContentTextComponent, PageHead, StepTracker, DecimalPipe, DatePipe, TextPipe],
+  imports: [RouterLink, ContentTextComponent, PageHead, StepTracker, InrPipe, DatePipe, TextPipe],
   template: `
     <div class="container form-page result-page">
       <zed-page-head [crumbs]="crumbs()" [title]="succeeded() ? ('Payment confirmation' | t: 'msme.paymentResult.title') : ('Payment failed' | t: 'msme.paymentResult.failedTitle')" [subtitle]="subtitle()">
@@ -40,7 +41,7 @@ import { ConsultancyConfirmation, ConsultancyPaymentApi, milestoneTitle } from '
                   <h2>{{ 'Payment successful' | t: 'msme.paymentResult.success.title' }}</h2>
                   @if (paidLine(); as p) { <p>{{ p.before }}<strong>{{ p.bold }}</strong>{{ p.after }}</p> }
                   @else { <p>{{ 'Your payment is successful.' | t: 'msme.handholdingResult.success.text' }}</p> }
-                  @if (conf()?.amount != null) { <p class="pr-amt">{{ '₹ {amount} received for {item}.' | t: 'msme.paymentResult.success.amountText' : { amount: (conf()!.amount | number: '1.2-2'), item: label() } }}</p> }
+                  @if (conf()?.amount != null) { <p class="pr-amt">{{ '₹ {amount} received for {item}.' | t: 'msme.paymentResult.success.amountText' : { amount: (conf()!.amount | inr), item: label() } }}</p> }
                 </div>
               </div>
               @if (conf(); as c) {
@@ -91,7 +92,7 @@ import { ConsultancyConfirmation, ConsultancyPaymentApi, milestoneTitle } from '
               <img [src]="logo()" alt="" />
               <div><b>{{ label() }}</b>@if (milestoneTitle(); as mt) { <small>{{ mt }}</small> }<span class="pr-chip">✓ {{ 'PAYMENT RECEIVED' | t: 'msme.paymentResult.rail.paymentChip' }}</span></div>
             </div>
-            @if (conf()?.amount != null) { <p class="pr-paid"><span>{{ 'Fee paid' | t: 'msme.paymentResult.rail.feeLabel' }}</span><b>₹ {{ conf()!.amount | number: '1.2-2' }}</b></p> }
+            @if (conf()?.amount != null) { <p class="pr-paid"><span>{{ 'Fee paid' | t: 'msme.paymentResult.rail.feeLabel' }}</span><b>₹ {{ conf()!.amount | inr }}</b></p> }
             <a class="btn btn-primary pr-solid pr-go" routerLink="/msme/handholding" [queryParams]="levelQuery()">{{ 'Go to Handholding support →' | t: 'msme.handholdingResult.rail.goButton' }}</a>
           </aside>
         }

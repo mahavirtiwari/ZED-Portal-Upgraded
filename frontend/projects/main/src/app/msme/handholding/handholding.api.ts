@@ -44,6 +44,22 @@ export interface HandholdingSummary {
   levels: LevelState[];
 }
 
+/**
+ * 2026-12-17 (ConsultancyPaymentController.Cost): the unit's own fee for the next payment of a level, from Admin → Payments.
+ * Schedule: EachMilestone (paid at the start of each milestone), Once (milestone 1 pays all three) or PaidAtMilestone1.
+ */
+export interface HandholdingCost {
+  certification: HandholdingLevel;
+  milestone: number;
+  schedule: 'EachMilestone' | 'Once' | 'PaidAtMilestone1';
+  /** Fee incl. GST of the payment (all three milestones when Once). */
+  fee: number | null;
+  /** What the unit pays after subsidy, incl. GST. */
+  payable: number | null;
+  /** The subsidy rate, as "(80%)". */
+  subsidyRate: string | null;
+}
+
 /** The handholding milestones, numbered 1 to 3. */
 export const MILESTONE_NUMBERS: readonly number[] = [1, 2, 3];
 
@@ -89,6 +105,11 @@ export class HandholdingApi {
 
   get(): Observable<HandholdingSummary> {
     return this.http.get<HandholdingSummary>(this.base);
+  }
+
+  /** 2026-12-17: the unit's fee for the next payment of a level (null when the level is locked or finished). */
+  cost(certification: HandholdingLevel): Observable<HandholdingCost | null> {
+    return this.http.get<HandholdingCost | null>(`/api/msme/consultancy-payments/${encodeURIComponent(certification)}/cost`);
   }
 
   /** 2026-12-16: the accept / reject screen of a milestone (waiting or not, where the OTP goes, the reasons to tick). */

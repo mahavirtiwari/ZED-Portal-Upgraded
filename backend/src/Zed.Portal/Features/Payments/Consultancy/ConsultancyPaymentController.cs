@@ -100,6 +100,34 @@ public sealed class ConsultancyPaymentController(
             ConsultancyFees.CoversAllMilestones(fees.WithoutReward), ConsultancyFees.IsPaidAtMilestone1(fees.WithoutReward)) { JoiningRewardOn = rewardOn };
     }
 
+    /// <summary>
+    /// 2026-12-17 (handholding test: the unit's "Cost and subsidy" box showed Rs. 2,00,000 from the information text and "You pay at
+    /// the start of each milestone" in every case): the unit's own fee for the next payment of a level not finished, from the same
+    /// row as the payment page (Admin → Payments, the unit's size and state, and the schedule: milestone by milestone or all at
+    /// milestone 1). <c>Schedule</c>: EachMilestone, Once (milestone 1 covers all three) or PaidAtMilestone1 (nothing more to pay).
+    /// No content when the level is locked or finished, or the fee cannot be read (the box then shows no amounts).
+    /// </summary>
+    public sealed record CostResponse(string Certification, int Milestone, string Schedule, decimal? Fee, decimal? Payable, string? SubsidyRate);
+
+    [HttpGet("{certification}/cost")]
+    public async Task<ActionResult<CostResponse>> Cost(string certification, CancellationToken ct)
+    {
+        if (HandholdingEligibility.Canonical(certification) is not { } level) return this.Problem400("Invalid certification.");
+        var state = HandholdingEligibility.Evaluate(await StatusRowAsync(db, ZedId, ct), level);
+        if (state.Phase is not ("NotStarted" or "InProgress")) return NoContent();
+        FeeOption? fee;
+        try { fee = (await ConsultancyFees.LoadAsync(db, ZedId, level, ct)).WithoutReward; }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Handholding cost not read for {ZedId}/{Level}", ZedId, level);
+            return NoContent();
+        }
+        if (fee is null) return NoContent();
+        var schedule = ConsultancyFees.CoversAllMilestones(fee) ? "Once" : ConsultancyFees.IsPaidAtMilestone1(fee) ? "PaidAtMilestone1" : "EachMilestone";
+        var rate = fee.Row.Text("SubsidyLabel").Trim();
+        return new CostResponse(level, state.NextMilestone, schedule, fee.Amount("Total"), fee.Due, rate.Length > 0 ? rate : null);
+    }
+
     // ----- Consultant Organisation (milestone 1) -----
 
     /// <summary>

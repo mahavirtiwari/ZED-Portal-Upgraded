@@ -385,7 +385,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             code = certified.Code;
             point = certified;
         }
-        var level = r.Certification?.Trim() ?? "";
+        // 2026-12-17 (handholding test): an earlier handholding round (GoldR1, HandholdingRounds) counts under its level.
+        var level = system == PortalSystem.Consultancy ? Zed.Core.Handholding.HandholdingRounds.LevelOf(r.Certification) : r.Certification?.Trim() ?? "";
         var levelName = LevelRegistry.NameOf(level) + (system == PortalSystem.Consultancy && r.NcCount is > 0 ? $" · M{r.NcCount}" : "");
         var sources = r.Sources();
         // 0167: a handholding case is judged by its milestone's own days (its NcCount), else the days for every milestone.

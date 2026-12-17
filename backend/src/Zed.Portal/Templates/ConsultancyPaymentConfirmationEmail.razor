@@ -3,7 +3,14 @@
 <EmailLayout PublicBaseUrl="@PublicBaseUrl">
     <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir,</p>
     <p style="font-size: 13px; margin-bottom: 0;">Greetings of the day!</p>
-    <p style="font-size: 13px; margin-bottom: 0;">We have received your payment for Milestone @Milestone of Handholding Support.</p>
+    @if (PaidAtMilestone1)
+    {
+        <p style="font-size: 13px; margin-bottom: 0;">Milestone @Milestone of Handholding Support has started. It was paid with Milestone 1, so there is nothing more to pay.</p>
+    }
+    else
+    {
+        <p style="font-size: 13px; margin-bottom: 0;">We have received your payment for Milestone @Milestone of Handholding Support.@(CoversAllMilestones ? " This payment covers Milestones 1, 2 and 3; Milestones 2 and 3 will have nothing more to pay." : "")</p>
+    }
     <p style="font-size: 13px; margin-bottom: 0;">Your ZED ID: <span style="font-weight:700;">@ZedId</span></p>
     <p style="font-size: 13px; margin-bottom: 0;">Payment Date: <span style="font-weight:700;">@DateTime.Now.ToString("MMMM d, yyyy")</span></p>
     <br />
@@ -38,4 +45,8 @@
     [Parameter, EditorRequired] public string Milestone { get; set; } = "";
     [Parameter] public IReadOnlyList<SummaryLine> Lines { get; set; } = [];
     [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+    /// <summary>2026-12-17: milestone 2 or 3 paid with milestone 1 (nothing received now).</summary>
+    [Parameter] public bool PaidAtMilestone1 { get; set; }
+    /// <summary>2026-12-17: milestone 1 paid for all three milestones.</summary>
+    [Parameter] public bool CoversAllMilestones { get; set; }
 }

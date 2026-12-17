@@ -547,7 +547,9 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         var assets = _storage.AssetsFolder;
         using var cover = Image(ConsultancyAssets, $"ReportCover{number}.jpg");
         using var header = Image(ConsultancyAssets, "ReportHeader.jpg");
-        using var existing = DocumentLevels.Level(unit.Text("LastestCertification")) is { } latest && File.Exists(Path.Combine(assets, $"Level{latest}.png"))
+        // 2026-12-17: the unit's certificate when this round started (HandholdingExistingLevel), else the unit's.
+        var startedAt = await HandholdingExistingLevel.ReadAsync(consultancyDb, zedId, level, log, ct) ?? unit.Text("LastestCertification");
+        using var existing = DocumentLevels.Level(startedAt) is { } latest && File.Exists(Path.Combine(assets, $"Level{latest}.png"))
             ? Image(assets, $"Level{latest}.png") : null;
         using var desired = Image(assets, $"Level{level}.png");
         using var lastPage = Image(assets, "ReportLastPage.jpg");

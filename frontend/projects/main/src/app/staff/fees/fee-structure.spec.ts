@@ -494,10 +494,10 @@ describe('FeeStructurePage on Consultancy', () => {
 
   it('shows the fees of the handholding level per milestone, Silver and Gold separately', async () => {
     expect(el.querySelector('h3')!.textContent).toContain('Handholding Fee — Silver, Milestone 1');
-    expect(el.querySelector('button[data-level="3"]')!.textContent).toContain('100,000');
+    expect(el.querySelector('button[data-level="3"]')!.textContent).toContain('1,00,000');
     // Silver milestone 1 only (not Gold's row, nor the pay-all row).
     expect(codes()).toEqual(['GEN', 'GEN', 'SC']);
-    expect(el.querySelector('[data-testid="hh-total"]')!.textContent).toContain('400,000');
+    expect(el.querySelector('[data-testid="hh-total"]')!.textContent).toContain('4,00,000');
     // The milestone fee only: its joining reward stays as stored.
     expect(el.querySelector('#fs-reward')).toBeNull();
 

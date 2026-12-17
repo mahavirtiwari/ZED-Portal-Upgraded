@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { InrPipe } from '../../inr-number';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -30,7 +30,7 @@ const TAN = /^[A-Za-z]{4}[0-9]{5}[A-Za-z]$/;
  */
 @Component({
   selector: 'zed-payment-step',
-  imports: [FormsModule, DecimalPipe, RouterLink, AlertDialog, ContentTextComponent, TextPipe],
+  imports: [FormsModule, InrPipe, RouterLink, AlertDialog, ContentTextComponent, TextPipe],
   templateUrl: './payment-step.html',
   styleUrl: './payment-step.scss',
 })

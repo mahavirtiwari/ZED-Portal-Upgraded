@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Globalization;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
@@ -106,8 +107,14 @@ public sealed class ConsultancyPaymentCompletion(
     /// milestone payment, its milestone (the unit's MileStoneNo, else the payment's MileStoneNum), its summary lines, and the
     /// Consultant Organisation of the previous milestone.
     /// </summary>
+    /// <param name="CoversAll">2026-12-17: milestone 1 paid for all three milestones (the Admin's "pay all at milestone 1").</param>
     public sealed record Details(
-        IDictionary<string, object?>? Msme, IDictionary<string, object?>? Payment, string? Milestone, List<SummaryLine> Lines, string? AgencyEmail);
+        IDictionary<string, object?>? Msme, IDictionary<string, object?>? Payment, string? Milestone, List<SummaryLine> Lines, string? AgencyEmail,
+        bool CoversAll = false)
+    {
+        /// <summary>A milestone paid with milestone 1: nothing was received for it.</summary>
+        public bool PaidAtMilestone1 => Payment?.Text("PaymentType") == "PaidAtMilestone1";
+    }
 
     public async Task<Details> LoadAsync(string zedId, string certification, CancellationToken ct)
     {
@@ -115,8 +122,37 @@ public sealed class ConsultancyPaymentCompletion(
         var msme = sets[0].FirstOrDefault();
         var payment = sets[4].FirstOrDefault();
         var milestone = msme?.Text("MileStoneNo") is { Length: > 0 } m && m != "0" ? m : payment?.Text("MileStoneNum");
-        return new(msme, payment, milestone, payment is null ? [] : ConsultancyPaymentSummary.Lines(payment),
-            sets[5].FirstOrDefault()?.Text("AutoEmailForAgency"));
+        // A state-subsidy payment (StateAssessmentFee row) is never "pay all".
+        var coversAll = milestone == "1" && payment is not null && payment.Text("StateSubsidyLabel").Length == 0
+            && await CoversAllAsync(payment.Text("PaymentRefId"), ct);
+        return new(msme, payment, milestone, payment is null ? [] : ConsultancyPaymentSummary.Lines(payment, coversAll),
+            sets[5].FirstOrDefault()?.Text("AutoEmailForAgency"), coversAll);
+    }
+
+    private sealed class PayAllRow
+    {
+        public int PayAll { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-17 (handholding test: the milestone 1 mail of a unit paying all three milestones did not say so): the fee row the
+    /// payment used (MsmePaymentInfo.PaymentRefId) is a "pay all at milestone 1" row. False when it cannot be read.
+    /// </summary>
+    private async Task<bool> CoversAllAsync(string? feeId, CancellationToken ct)
+    {
+        if (!int.TryParse(feeId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) return false;
+        try
+        {
+            var rows = await db.QuerySqlAsync<PayAllRow>(
+                "SELECT CAST(CASE WHEN PayAllAtMilestone1 = 1 THEN 1 ELSE 0 END AS int) AS PayAll " +
+                "FROM dbo.AssessmentFee WITH (NOLOCK) WHERE Id = @Id;", new { Id = id }, ct);
+            return rows.FirstOrDefault()?.PayAll == 1;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Pay-all mark of fee row {FeeId} not read", id);
+            return false;
+        }
     }
 
     /// <summary>
@@ -166,10 +202,15 @@ public sealed class ConsultancyPaymentCompletion(
             [nameof(ConsultancyPaymentConfirmationEmail.ZedId)] = zedId,
             [nameof(ConsultancyPaymentConfirmationEmail.Milestone)] = details.Milestone ?? "",
             [nameof(ConsultancyPaymentConfirmationEmail.Lines)] = details.Lines,
+            [nameof(ConsultancyPaymentConfirmationEmail.PaidAtMilestone1)] = details.PaidAtMilestone1,
+            [nameof(ConsultancyPaymentConfirmationEmail.CoversAllMilestones)] = details.CoversAll,
             [nameof(ConsultancyPaymentConfirmationEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
         });
-        await email.SendAsync(new EmailMessage(to,
-            $"ZED Handholding Support (Milestone {details.Milestone}) Payment Confirmation Details - {zedId}", html, EmailProfiles.Payment, cc, attachments), ct);
+        // 2026-12-17 (handholding test): a milestone paid with milestone 1 is not a payment received.
+        var subject = details.PaidAtMilestone1
+            ? $"ZED Handholding Support (Milestone {details.Milestone}) Started - Paid with Milestone 1 - {zedId}"
+            : $"ZED Handholding Support (Milestone {details.Milestone}) Payment Confirmation Details - {zedId}";
+        await email.SendAsync(new EmailMessage(to, subject, html, EmailProfiles.Payment, cc, attachments), ct);
         return to;
     }
 
@@ -199,38 +240,62 @@ public static class ConsultancyPaymentSummary
     /// </summary>
     internal static string? StateShare(IDictionary<string, object?> p) => PaymentSummary.StateShare(p, "StateSubsidy");
 
-    public static List<SummaryLine> Lines(IDictionary<string, object?> p)
+    /// <summary>2026-12-17 (handholding test: "₹ 265500.00"): an amount in Indian digit grouping (2,65,500.00); other text as it is.</summary>
+    internal static string Inr(string v) =>
+        decimal.TryParse(v, NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? IndianGrouping(d) : v;
+
+    internal static string IndianGrouping(decimal d)
+    {
+        var s = Math.Abs(Math.Round(d, 2, MidpointRounding.AwayFromZero)).ToString("0.00", CultureInfo.InvariantCulture);
+        var whole = s[..^3];
+        if (whole.Length > 3)
+        {
+            var head = whole[..^3];
+            var groups = new List<string>();
+            while (head.Length > 2)
+            {
+                groups.Insert(0, head[^2..]);
+                head = head[..^2];
+            }
+            if (head.Length > 0) groups.Insert(0, head);
+            whole = string.Join(",", groups) + "," + whole[^3..];
+        }
+        return (d < 0 ? "-" : "") + whole + s[^3..];
+    }
+
+    /// <param name="coversAll">2026-12-17: milestone 1 paid for all three milestones: the fee line says so.</param>
+    public static List<SummaryLine> Lines(IDictionary<string, object?> p, bool coversAll = false)
     {
         // A milestone paid at milestone 1 ("pay all at milestone 1", migration 0044): its Rs. 0 record.
         if (V(p, "PaymentType") == "PaidAtMilestone1")
             return [new("Handholding Fee", "Paid at milestone 1"), new("Net Payable Amount", "₹ 0.00", Bold: true)];
         var lines = new List<SummaryLine>
         {
-            new("Handholding Fee", "₹ " + V(p, "Total")),
-            new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + V(p, "Subsidy")),
+            new("Handholding Fee", "₹ " + Inr(V(p, "Total")), coversAll ? "(Milestones 1, 2 and 3)" : null),
+            new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + Inr(V(p, "Subsidy"))),
         };
         if (StateShare(p) is { } ss)
-            lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + ss));
-        lines.Add(new("Amount Payable", "₹ " + V(p, "ApplicantContributionAfterSubsidy")));
-        lines.Add(new("Amount", "₹ " + V(p, "SubsidyAmount")));
-        lines.Add(new("GST(18%)", "₹ " + V(p, "GstAfterSubsidy")));
+            lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + Inr(ss)));
+        lines.Add(new("Amount Payable", "₹ " + Inr(V(p, "ApplicantContributionAfterSubsidy"))));
+        lines.Add(new("Amount", "₹ " + Inr(V(p, "SubsidyAmount"))));
+        lines.Add(new("GST(18%)", "₹ " + Inr(V(p, "GstAfterSubsidy"))));
         if (V(p, "TdsDeductible") == "Yes")
         {
             var tds = V(p, "Tds");
             if (tds == "1.5")
             {
-                lines.Add(new("TDS Deducted (2%)", "₹ " + V(p, "Tds15")));
-                lines.Add(new("Net Payable Amount", "₹ " + V(p, "NetPaybleTds15"), Bold: true));
+                lines.Add(new("TDS Deducted (2%)", "₹ " + Inr(V(p, "Tds15"))));
+                lines.Add(new("Net Payable Amount", "₹ " + Inr(V(p, "NetPaybleTds15")), Bold: true));
             }
             else if (tds == "7.5")
             {
-                lines.Add(new("TDS Deducted (10%)", "₹ " + V(p, "Tds75")));
-                lines.Add(new("Net Payable Amount", "₹ " + V(p, "NetPaybleTds75"), Bold: true));
+                lines.Add(new("TDS Deducted (10%)", "₹ " + Inr(V(p, "Tds75"))));
+                lines.Add(new("Net Payable Amount", "₹ " + Inr(V(p, "NetPaybleTds75")), Bold: true));
             }
         }
         else
         {
-            lines.Add(new("Net Payable Amount", "₹ " + V(p, "ApplicantContributionAfterSubsidy"), Bold: true));
+            lines.Add(new("Net Payable Amount", "₹ " + Inr(V(p, "ApplicantContributionAfterSubsidy")), Bold: true));
         }
         return lines;
     }

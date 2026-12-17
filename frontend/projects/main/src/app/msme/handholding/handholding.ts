@@ -1,13 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
-import { ContentService, ContentTextComponent, textParts } from '../../content/content-text';
+import { ContentTextComponent } from '../../content/content-text';
 import {
   HANDHOLDING_LEVELS,
   HandholdingApi,
+  HandholdingCost,
   HandholdingLevel,
   HandholdingSummary,
   LevelState,
@@ -21,6 +22,7 @@ import {
 import { HandholdingLevelCard, LevelCardVm } from './handholding-level-card';
 import { PageHead } from '../shared/page-head';
 import { TextPipe, t } from '../../content/page-text';
+import { InrPipe } from '../../inr-number';
 import { msmeCaseStudyAvailableUrl } from '../../case-study/case-study.api';
 
 type InfoTopic = 'My' | HandholdingLevel;
@@ -59,14 +61,13 @@ const EARLIER_CASE_STUDIES = '*earlier';
 
 @Component({
   selector: 'zed-msme-handholding',
-  imports: [RouterLink, DatePipe, ContentTextComponent, PageHead, HandholdingLevelCard, TextPipe],
+  imports: [RouterLink, DatePipe, ContentTextComponent, PageHead, HandholdingLevelCard, TextPipe, InrPipe],
   templateUrl: './handholding.html',
   styleUrls: ['../shared/msme-page.scss', './handholding.scss'],
 })
 export class HandholdingPage {
   private readonly api = inject(HandholdingApi);
   private readonly router = inject(Router);
-  private readonly content = inject(ContentService);
 
   /** `?level=Silver`: open that level's milestones (the BACK of the payment page, as the old DisplayStep = 1). */
   readonly levelParam = input('', { alias: 'level' });
@@ -148,18 +149,34 @@ export class HandholdingPage {
   protected readonly status = computed<Row>(() => this.data()?.status ?? {});
 
   /**
-   * The handholding cost from the Admin's text "Handholding: information (a level)" ("The Handholding Support cost is
-   * Rs. 2,00,000/- inclusive of taxes; ..."): nothing when the text is hidden, not loaded, or names no amount.
+   * 2026-12-17 (handholding test: the box showed Rs. 2,00,000 from the information text and "You pay at the start of each
+   * milestone" also when the Admin's schedule is "pay all at milestone 1"): the unit's own fee for the selected level.
    */
+  private readonly costs = signal<Partial<Record<HandholdingLevel, HandholdingCost | null>>>({});
   protected readonly cost = computed(() => {
-    const text = this.content.text('msme.handholding.info.level');
-    if (!text?.enabled) return null;
-    const line = textParts(text.html, 'li')
-      .map((l) => l.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim())
-      .find((l) => /cost/i.test(l));
-    const amount = line?.match(/(?:Rs\.?|₹|INR)\s*([\d,]+(?:\.\d+)?)/i)?.[1];
-    return amount ? { amount, taxes: /inclusive of tax/i.test(line!) } : null;
+    const level = this.selected();
+    return level ? this.costs()[level] ?? null : null;
   });
+  private readonly loadCost = effect(() => {
+    const level = this.selected();
+    this.data();
+    if (level) void this.fetchCost(level);
+  });
+
+  private async fetchCost(level: HandholdingLevel): Promise<void> {
+    let cost: HandholdingCost | null = null;
+    try {
+      cost = (await firstValueFrom(this.api.cost(level))) ?? null;
+    } catch {
+      // No amounts: the payment page shows them.
+    }
+    this.costs.update((c) => ({ ...c, [level]: cost }));
+  }
+
+  /** The subsidy rate without its brackets ("(80%)" → "80%"). */
+  protected subsidyRate(c: HandholdingCost): string {
+    return (c.subsidyRate ?? '').replace(/[()]/g, '').trim();
+  }
 
   /** The unit's size (Micro / Small / Medium): the subsidy depends on it. */
   protected readonly size = computed(() => {
@@ -167,11 +184,7 @@ export class HandholdingPage {
     return /^(micro|small|medium)$/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
   });
 
-  protected readonly subtitle = computed(() => {
-    const cost = this.cost();
-    const sub = t('msme.handholding.sub', 'Consultancy to help you reach your target level.');
-    return cost ? `${sub} ${t('msme.handholding.costSub', 'Cost ₹ {amount}, subsidy as per MSME size.', { amount: cost.amount })}` : sub;
-  });
+  protected readonly subtitle = computed(() => t('msme.handholding.sub', 'Consultancy to help you reach your target level.'));
 
   protected readonly cards = computed<LevelCardVm[]>(() =>
     this.shownLevels().map((level) => {

@@ -87,6 +87,14 @@ describe('Handholding case study (2026-12-17)', () => {
     expect(el.querySelector('.rp-state')).not.toBeNull();
   });
 
+  it('2026-12-17: a login kept out by the Admin is told so, not shown "Forbidden"', async () => {
+    const { fixture, http, el } = await open({ zedId: 'ZEDMSME998301', level: 'Silver' });
+    http.expectOne('/api/staff/case-study/ZEDMSME998301/Silver').flush({ title: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    await settle(fixture);
+    expect(el.querySelector('.rp-state')!.textContent).toContain('not open to your login');
+    expect(el.querySelector('.rp-state')!.textContent).not.toContain('Forbidden');
+  });
+
   it('writes money in Indian grouping and changes in per cent or points', () => {
     expect(figureText(fig({ kind: 'money', before: '1,00,00,000', beforeValue: 10000000 }), 'before')).toBe('₹1,00,00,000');
     expect(figureText(fig({ kind: 'pct', after: '4.6', afterValue: 4.6 }), 'after')).toBe('4.6%');

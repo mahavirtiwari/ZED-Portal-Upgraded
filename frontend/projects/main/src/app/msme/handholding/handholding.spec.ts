@@ -2,9 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { ContentService } from '../../content/content-text';
 import { HandholdingPage } from './handholding';
-import { HandholdingSummary, LevelState } from './handholding.api';
+import { HandholdingCost, HandholdingSummary, LevelState } from './handholding.api';
 
 const API = '/api/msme/handholding';
 
@@ -42,7 +41,9 @@ describe('HandholdingPage', () => {
   const milestoneApplies = () => [...el.querySelectorAll('button.ms-apply')] as HTMLButtonElement[];
   const msTitle = () => el.querySelector('#hh-ms-title')?.textContent?.trim();
 
-  async function open(data: HandholdingSummary = summary(), levelParam?: string, caseStudy = false) {
+  const costRequests = () => http.match((q) => q.url.startsWith('/api/msme/consultancy-payments/') && q.url.endsWith('/cost'));
+
+  async function open(data: HandholdingSummary = summary(), levelParam?: string, caseStudy = false, cost: HandholdingCost | null = null) {
     fixture = TestBed.createComponent(HandholdingPage);
     if (levelParam !== undefined) fixture.componentRef.setInput('level', levelParam);
     el = fixture.nativeElement;
@@ -51,6 +52,8 @@ describe('HandholdingPage', () => {
     await settled();
     // 2026-12-17: a finished level asks whether its case study opens (Admin → Case Study Settings).
     for (const r of http.match((q) => q.url.startsWith('/api/msme/case-study/available/'))) r.flush({ available: caseStudy });
+    // 2026-12-17: the selected level's own fee (Admin → Payments) for the cost box.
+    for (const r of costRequests()) r.flush(cost);
     await settled();
   }
 
@@ -64,7 +67,10 @@ describe('HandholdingPage', () => {
     window.scrollTo = () => undefined;
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    for (const r of costRequests()) r.flush(null);
+    http.verify();
+  });
 
   it('2026-12-16: shows Silver, Gold and ZED-X; a level not open is disabled with its reason; the open one\'s milestones below', async () => {
     await open();
@@ -90,24 +96,39 @@ describe('HandholdingPage', () => {
     expect(el.textContent).not.toContain('consultant / agency');
   });
 
-  it('takes the cost from the Admin text into the subtitle and the cost card', async () => {
-    const html = '<ul><li><p>Study.</p></li><li><p>The Handholding Support cost is Rs. 2,00,000/- inclusive of taxes; subsidy as applicable.</p></li></ul>';
-    const text = vi.spyOn(TestBed.inject(ContentService), 'text').mockImplementation((key: string) =>
-      key === 'msme.handholding.info.level' ? { key, enabled: true, html } : null);
-    try {
-      await open();
-      expect(el.querySelector('.ph-sub')!.textContent).toContain('Cost ₹ 2,00,000');
-      expect(el.querySelector('.hh-cost')!.textContent).toContain('₹ 2,00,000');
-      expect(el.querySelector('.hh-cost')!.textContent).toContain('incl. taxes');
-    } finally {
-      text.mockRestore();
-    }
+  it('2026-12-17: shows the unit\'s own fee, subsidy and contribution when paid milestone by milestone', async () => {
+    await open(summary(), undefined, false, { certification: 'Silver', milestone: 1, schedule: 'EachMilestone', fee: 59000, payable: 11800, subsidyRate: '(80%)' });
+    const box = el.querySelector('.hh-cost')!.textContent!;
+    expect(box).toContain('Fee for milestone 1');
+    expect(box).toContain('₹ 59,000');
+    expect(box).toContain('80%');
+    expect(box).toContain('₹ 11,800');
+    expect(box).not.toContain('2,00,000');
+    expect(el.querySelector('.hh-cost-note')!.textContent).toContain('You pay at the start of each milestone');
+    expect(el.querySelector('.ph-sub')!.textContent!.trim()).toBe('Consultancy to help you reach your target level.');
   });
 
-  it('shows no cost line when the Admin text gives none', async () => {
+  it('2026-12-17: with "pay all at milestone 1" the box shows the fee for all three milestones, paid once', async () => {
+    await open(summary(), undefined, false, { certification: 'Silver', milestone: 1, schedule: 'Once', fee: 265500, payable: 53100, subsidyRate: '(80%)' });
+    const box = el.querySelector('.hh-cost')!.textContent!;
+    expect(box).toContain('Handholding fee (milestones 1, 2 and 3)');
+    expect(box).toContain('₹ 2,65,500');
+    expect(box).toContain('₹ 53,100');
+    expect(el.querySelector('.hh-cost-note')!.textContent).toContain('You pay once, at milestone 1, for all three milestones');
+    expect(el.querySelector('.hh-cost-note')!.textContent).not.toContain('start of each milestone');
+  });
+
+  it('2026-12-17: milestones 2 and 3 already paid at milestone 1 say so', async () => {
+    await open(summary(), undefined, false, { certification: 'Silver', milestone: 2, schedule: 'PaidAtMilestone1', fee: 0, payable: 0, subsidyRate: null });
+    expect(el.querySelector('.hh-cost')!.textContent).toContain('Paid at milestone 1');
+    expect(el.querySelector('.hh-cost')!.textContent).not.toContain('Your contribution');
+  });
+
+  it('shows no amounts when the fee cannot be read', async () => {
     await open();
-    expect(el.querySelector('.ph-sub')!.textContent!.trim()).toBe('Consultancy to help you reach your target level.');
-    expect(el.querySelector('.hh-cost')!.textContent).not.toContain('Handholding cost');
+    expect(el.querySelector('.hh-cost')!.textContent).toContain('Shown before you pay');
+    expect(el.querySelector('.hh-cost')!.textContent).not.toContain('Fee for milestone');
+    expect(el.querySelector('.hh-cost-note')!.textContent).toContain('shown on the payment page');
   });
 
   it('Apply on a level not started goes to the payment of its first milestone', async () => {

@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { InrPipe } from '../../inr-number';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AdminPortalService, PortalSwitchComponent } from '../admin-portal';
 import { FormsModule } from '@angular/forms';
@@ -133,7 +133,7 @@ interface SharePreview {
  */
 @Component({
   selector: 'zed-staff-fee-structure',
-  imports: [FormsModule, DecimalPipe, PortalSwitchComponent, TextPipe, JoiningRewardSwitchComponent],
+  imports: [FormsModule, InrPipe, PortalSwitchComponent, TextPipe, JoiningRewardSwitchComponent],
   template: `
     <div class="page-head">
       <div>
@@ -238,16 +238,16 @@ interface SharePreview {
                 [attr.data-level]="c.code" (click)="pickLevel(c.code)">
           <span class="lv-name">{{ levelName(c.code) }}</span>
           @if (c.set) {
-            <span class="lv-fee">₹ {{ c.fee | number: '1.0-2' }} <small>{{ '+ GST' | t: 'staff.feeStructure.card.gst' }}</small></span>
-            <span class="lv-line"><span>{{ 'Subsidy (General)' | t: 'staff.feeStructure.card.subsidy' }}</span><b>{{ (c.subsidy ?? 0) | number: '1.0-2' }}%</b></span>
-            <span class="lv-line lv-pays"><span>{{ 'MSME pays' | t: 'staff.feeStructure.card.pays' }}</span><b>{{ c.msmePays === null ? '—' : '₹ ' + (c.msmePays | number: '1.2-2') }}</b></span>
-            @if (c.reward !== null) { <span class="lv-reward">{{ 'Joining reward ₹ {amount}' | t: 'staff.feeStructure.card.reward' : { amount: (c.reward | number: '1.0-2') } }}</span> }
+            <span class="lv-fee">₹ {{ c.fee | inr: '1.0-2' }} <small>{{ '+ GST' | t: 'staff.feeStructure.card.gst' }}</small></span>
+            <span class="lv-line"><span>{{ 'Subsidy (General)' | t: 'staff.feeStructure.card.subsidy' }}</span><b>{{ (c.subsidy ?? 0) | inr: '1.0-2' }}%</b></span>
+            <span class="lv-line lv-pays"><span>{{ 'MSME pays' | t: 'staff.feeStructure.card.pays' }}</span><b>{{ c.msmePays === null ? '—' : '₹ ' + (c.msmePays | inr) }}</b></span>
+            @if (c.reward !== null) { <span class="lv-reward">{{ 'Joining reward ₹ {amount}' | t: 'staff.feeStructure.card.reward' : { amount: (c.reward | inr: '1.0-2') } }}</span> }
             @if (c.own) { <span class="fr-tag fr-own">{{ 'Own fee for this round' | t: 'staff.feeStructure.card.ownRound' }}</span> }
             @for (rf of c.roundFees; track rf.round) {
-              <span class="fr-tag">{{ '{round}: ₹ {fee}' | t: 'staff.feeStructure.card.roundFee' : { round: roundName(rf.round), fee: (rf.fee | number: '1.0-2') } }}</span>
+              <span class="fr-tag">{{ '{round}: ₹ {fee}' | t: 'staff.feeStructure.card.roundFee' : { round: roundName(rf.round), fee: (rf.fee | inr: '1.0-2') } }}</span>
             }
           } @else if (c.common !== null) {
-            <span class="lv-fee">₹ {{ c.common | number: '1.0-2' }} <small>{{ '+ GST' | t: 'staff.feeStructure.card.gst' }}</small></span>
+            <span class="lv-fee">₹ {{ c.common | inr: '1.0-2' }} <small>{{ '+ GST' | t: 'staff.feeStructure.card.gst' }}</small></span>
             <span class="fr-tag">{{ 'Same as every round' | t: 'staff.feeStructure.card.sameAsEvery' }}</span>
           } @else {
             <span class="lv-none">{{ 'No fee set for {type}' | t: 'staff.feeStructure.card.none' : { type: type() } }}</span>
@@ -258,7 +258,7 @@ interface SharePreview {
     @if (consultancy && levelTotal(); as t) {
       <div class="hh-total" data-testid="hh-total">
         <span>{{ '{level} handholding, all three milestones (General)' | t: 'staff.feeStructure.total.label' : { level: hhName(hhLevel()) } }}</span>
-        <span>{{ '₹ {fee} + GST' | t: 'staff.feeStructure.total.fee' : { fee: (t.fee | number: '1.0-2') } }} · <b>{{ 'MSME pays ₹ {amount}' | t: 'staff.feeStructure.total.pays' : { amount: (t.pays | number: '1.2-2') } }}</b>@if (schedule()?.payAllAtMilestone1) { <small> {{ 'at milestone 1' | t: 'staff.feeStructure.total.atMilestone1' }}</small> }</span>
+        <span>{{ '₹ {fee} + GST' | t: 'staff.feeStructure.total.fee' : { fee: (t.fee | inr: '1.0-2') } }} · <b>{{ 'MSME pays ₹ {amount}' | t: 'staff.feeStructure.total.pays' : { amount: (t.pays | inr) } }}</b>@if (schedule()?.payAllAtMilestone1) { <small> {{ 'at milestone 1' | t: 'staff.feeStructure.total.atMilestone1' }}</small> }</span>
       </div>
     }
 
@@ -277,7 +277,7 @@ interface SharePreview {
           <div>
             <label class="form-label" for="fs-fee">{{ 'Fee (before GST)' | t: 'staff.feeStructure.rates.fee.label' }}<span class="req">*</span></label>
             <input class="form-control" id="fs-fee" type="number" min="0" step="0.01" [disabled]="readOnly()" [(ngModel)]="feeInput" (ngModelChange)="feeChanged.set(true)" />
-            <small class="muted">{{ 'With GST: ₹ {amount}' | t: 'staff.feeStructure.rates.withGst' : { amount: ((feeInput ?? 0) * 1.18 | number: '1.2-2') } }}</small>
+            <small class="muted">{{ 'With GST: ₹ {amount}' | t: 'staff.feeStructure.rates.withGst' : { amount: ((feeInput ?? 0) * 1.18 | inr) } }}</small>
           </div>
           @if (f.hasCouponRows && !rejected() && !consultancy) {
             <div>
@@ -331,18 +331,18 @@ interface SharePreview {
                           : ('Since {date} · units pay as their next category' | t: 'staff.feeStructure.row.offSince.note' : { date: dmy(o.on) }) }}@if (o.reason) {<br />“{{ o.reason }}”}</small>
                       }
                     }
-                    @if (s.row.isCouponRow) { <small class="d-block reward-note">{{ 'with joining reward ₹ {amount}' | t: 'staff.feeStructure.row.reward' : { amount: (s.row.coupon | number: '1.0-2') } }}</small> }
+                    @if (s.row.isCouponRow) { <small class="d-block reward-note">{{ 'with joining reward ₹ {amount}' | t: 'staff.feeStructure.row.reward' : { amount: (s.row.coupon | inr: '1.0-2') } }}</small> }
                   </td>
                   <td class="text-end" [attr.data-label]="'Subsidy' | t: 'staff.feeStructure.column.subsidy'">
                     <span>
-                      <strong class="fs-share">{{ s.share | number: '1.0-2' }}%</strong>
-                      @if (s.additional) { <small class="d-block muted">{{ '{base}% base + {additional}% additional' | t: 'staff.feeStructure.row.shareSplit' : { base: (s.share - s.additional | number: '1.0-2'), additional: (s.additional | number: '1.0-2') } }}</small> }
+                      <strong class="fs-share">{{ s.share | inr: '1.0-2' }}%</strong>
+                      @if (s.additional) { <small class="d-block muted">{{ '{base}% base + {additional}% additional' | t: 'staff.feeStructure.row.shareSplit' : { base: (s.share - s.additional | inr: '1.0-2'), additional: (s.additional | inr: '1.0-2') } }}</small> }
                     </span>
                   </td>
-                  <td class="text-end" [attr.data-label]="'GoI share' | t: 'staff.feeStructure.column.goiShare'">₹ {{ s.goiShare | number: '1.2-2' }}</td>
-                  <td class="text-end col-pay" [attr.data-label]="'MSME share' | t: 'staff.feeStructure.column.msmeShare'"><strong>₹ {{ s.row.applicantContributionAfterSubsidy | number: '1.2-2' }}</strong></td>
-                  <td class="text-end" [attr.data-label]="gstColumn()">₹ {{ s.row.gstAfterSubsidy | number: '1.2-2' }}</td>
-                  <td class="text-end" [attr.data-label]="'MSME taxable' | t: 'staff.feeStructure.column.taxable'"><strong>₹ {{ s.row.subsidyPer | number: '1.2-2' }}</strong></td>
+                  <td class="text-end" [attr.data-label]="'GoI share' | t: 'staff.feeStructure.column.goiShare'">₹ {{ s.goiShare | inr }}</td>
+                  <td class="text-end col-pay" [attr.data-label]="'MSME share' | t: 'staff.feeStructure.column.msmeShare'"><strong>₹ {{ s.row.applicantContributionAfterSubsidy | inr }}</strong></td>
+                  <td class="text-end" [attr.data-label]="gstColumn()">₹ {{ s.row.gstAfterSubsidy | inr }}</td>
+                  <td class="text-end" [attr.data-label]="'MSME taxable' | t: 'staff.feeStructure.column.taxable'"><strong>₹ {{ s.row.subsidyPer | inr }}</strong></td>
                   <td class="fs-actions">
                     @if (!rejected() && !s.row.isCouponRow && !readOnly()) {
                       <!-- Left-aligned: Edit stays at the same place on every row, with or without Disable / Enable. -->
@@ -384,11 +384,11 @@ interface SharePreview {
                   <tr>
                     <td class="fs-code"><span class="cat-chip" [class.cat-1]="s.category === 1 || s.category === 3" [class.cat-2]="s.category === 2" [class.cat-region]="s.category >= 4">{{ s.code }}</span></td>
                     <td class="fs-cat"><strong>{{ s.name }}</strong></td>
-                    <td class="text-end" [attr.data-label]="'Fee' | t: 'staff.feeStructure.column.fee'">₹ {{ s.row.assessmentFee | number: '1.2-2' }}</td>
-                    <td class="text-end col-pay" [attr.data-label]="'MSME share' | t: 'staff.feeStructure.column.msmeShare'"><strong>₹ {{ s.row.applicantContributionAfterSubsidy | number: '1.2-2' }}</strong></td>
-                    <td class="text-end" [attr.data-label]="gstColumn()">₹ {{ s.row.gstAfterSubsidy | number: '1.2-2' }}</td>
-                    <td class="text-end col-net" [attr.data-label]="'Net after 194C' | t: 'staff.feeStructure.column.net194c'"><strong>₹ {{ s.row.netPaybleTds15 | number: '1.2-2' }}</strong></td>
-                    <td class="text-end col-net" [attr.data-label]="'Net after 194J' | t: 'staff.feeStructure.column.net194j'"><strong>₹ {{ s.row.netPaybleTds75 | number: '1.2-2' }}</strong></td>
+                    <td class="text-end" [attr.data-label]="'Fee' | t: 'staff.feeStructure.column.fee'">₹ {{ s.row.assessmentFee | inr }}</td>
+                    <td class="text-end col-pay" [attr.data-label]="'MSME share' | t: 'staff.feeStructure.column.msmeShare'"><strong>₹ {{ s.row.applicantContributionAfterSubsidy | inr }}</strong></td>
+                    <td class="text-end" [attr.data-label]="gstColumn()">₹ {{ s.row.gstAfterSubsidy | inr }}</td>
+                    <td class="text-end col-net" [attr.data-label]="'Net after 194C' | t: 'staff.feeStructure.column.net194c'"><strong>₹ {{ s.row.netPaybleTds15 | inr }}</strong></td>
+                    <td class="text-end col-net" [attr.data-label]="'Net after 194J' | t: 'staff.feeStructure.column.net194j'"><strong>₹ {{ s.row.netPaybleTds75 | inr }}</strong></td>
                   </tr>
                 }
               </tbody>
@@ -413,11 +413,11 @@ interface SharePreview {
                 <tr>
                   <td class="fs-code"><span class="cat-chip" [class.cat-1]="s.category === 1 || s.category === 3" [class.cat-2]="s.category === 2" [class.cat-region]="s.category >= 4">{{ s.code }}</span></td>
                   <td class="fs-cat">{{ s.name }}@if (s.row.isCouponRow) { <small class="d-block reward-note">{{ 'with joining reward' | t: 'staff.feeStructure.tds.reward' }}</small> }</td>
-                  <td class="text-end" [attr.data-label]="'MSME taxable' | t: 'staff.feeStructure.column.taxable'">₹ {{ s.row.subsidyPer | number: '1.2-2' }}</td>
-                  <td class="text-end" [attr.data-label]="'TDS 194C' | t: 'staff.feeStructure.column.tds194c'">₹ {{ s.row.tds15 | number: '1.2-2' }}</td>
-                  <td class="text-end col-net" [attr.data-label]="'Net after 194C' | t: 'staff.feeStructure.column.net194c'"><strong>₹ {{ s.row.netPaybleTds15 | number: '1.2-2' }}</strong></td>
-                  <td class="text-end" [attr.data-label]="'TDS 194J' | t: 'staff.feeStructure.column.tds194j'">₹ {{ s.row.tds75 | number: '1.2-2' }}</td>
-                  <td class="text-end col-net" [attr.data-label]="'Net after 194J' | t: 'staff.feeStructure.column.net194j'"><strong>₹ {{ s.row.netPaybleTds75 | number: '1.2-2' }}</strong></td>
+                  <td class="text-end" [attr.data-label]="'MSME taxable' | t: 'staff.feeStructure.column.taxable'">₹ {{ s.row.subsidyPer | inr }}</td>
+                  <td class="text-end" [attr.data-label]="'TDS 194C' | t: 'staff.feeStructure.column.tds194c'">₹ {{ s.row.tds15 | inr }}</td>
+                  <td class="text-end col-net" [attr.data-label]="'Net after 194C' | t: 'staff.feeStructure.column.net194c'"><strong>₹ {{ s.row.netPaybleTds15 | inr }}</strong></td>
+                  <td class="text-end" [attr.data-label]="'TDS 194J' | t: 'staff.feeStructure.column.tds194j'">₹ {{ s.row.tds75 | inr }}</td>
+                  <td class="text-end col-net" [attr.data-label]="'Net after 194J' | t: 'staff.feeStructure.column.net194j'"><strong>₹ {{ s.row.netPaybleTds75 | inr }}</strong></td>
                 </tr>
               }
             </tbody>
@@ -443,7 +443,7 @@ interface SharePreview {
           <div>
             <label class="form-label" for="fs-add-fee">{{ 'Fee (before GST)' | t: 'staff.feeStructure.add.fee.label' }}<span class="req">*</span></label>
             <input class="form-control" id="fs-add-fee" type="number" min="0" step="0.01" [(ngModel)]="add.fee" />
-            <small class="muted">{{ 'With GST: ₹ {amount}' | t: 'staff.feeStructure.add.withGst' : { amount: ((add.fee ?? 0) * 1.18 | number: '1.2-2') } }}</small>
+            <small class="muted">{{ 'With GST: ₹ {amount}' | t: 'staff.feeStructure.add.withGst' : { amount: ((add.fee ?? 0) * 1.18 | inr) } }}</small>
           </div>
           @if (!rejected()) {
             <div>
@@ -517,10 +517,10 @@ interface SharePreview {
                     </div>
                     <div>
                       <label class="form-label" for="fs-total">{{ 'Total' | t: 'staff.feeStructure.edit.total.label' }}</label>
-                      <input class="form-control fs-fixed fs-share" id="fs-total" readonly [value]="((e.base ?? 0) + (e.additional ?? 0) | number: '1.0-2') + '%'" />
+                      <input class="form-control fs-fixed fs-share" id="fs-total" readonly [value]="((e.base ?? 0) + (e.additional ?? 0) | inr: '1.0-2') + '%'" />
                     </div>
                   </div>
-                  <p class="muted mt-2 mb-3">{{ 'The MSME pays the remaining {percent}%.' | t: 'staff.feeStructure.edit.remaining' : { percent: (100 - (e.base ?? 0) - (e.additional ?? 0) | number: '1.0-2') } }}@if (e.category !== 0) { {{ 'The base share is changed on General.' | t: 'staff.feeStructure.edit.baseOnGeneral' }} }</p>
+                  <p class="muted mt-2 mb-3">{{ 'The MSME pays the remaining {percent}%.' | t: 'staff.feeStructure.edit.remaining' : { percent: (100 - (e.base ?? 0) - (e.additional ?? 0) | inr: '1.0-2') } }}@if (e.category !== 0) { {{ 'The base share is changed on General.' | t: 'staff.feeStructure.edit.baseOnGeneral' }} }</p>
                   <h6 class="fs-group">{{ 'Applies to' | t: 'staff.feeStructure.edit.appliesTo.title' }}</h6>
                   <label class="toggle-card" [class.active]="e.allLevels" for="fs-all">
                     <input class="form-check-input" type="checkbox" id="fs-all" [(ngModel)]="e.allLevels" />
@@ -536,15 +536,15 @@ interface SharePreview {
                       <p class="pv-warn">{{ 'The total share must be between 0 and 100%.' | t: 'staff.feeStructure.preview.rangeError' }}</p>
                     } @else {
                       <div class="pv-bar" aria-hidden="true"><span class="pv-goi" [style.width.%]="p.pct"></span><span class="pv-msme" [style.width.%]="100 - p.pct"></span></div>
-                      <div class="pv-legend"><span><i class="pv-goi"></i>{{ 'GoI {percent}%' | t: 'staff.feeStructure.preview.goi' : { percent: (p.pct | number: '1.0-2') } }}</span><span><i class="pv-msme"></i>{{ 'MSME {percent}%' | t: 'staff.feeStructure.preview.msme' : { percent: (100 - p.pct | number: '1.0-2') } }}</span></div>
+                      <div class="pv-legend"><span><i class="pv-goi"></i>{{ 'GoI {percent}%' | t: 'staff.feeStructure.preview.goi' : { percent: (p.pct | inr: '1.0-2') } }}</span><span><i class="pv-msme"></i>{{ 'MSME {percent}%' | t: 'staff.feeStructure.preview.msme' : { percent: (100 - p.pct | inr: '1.0-2') } }}</span></div>
                       <dl class="pv-numbers">
-                        <dt>{{ 'Fee (before GST)' | t: 'staff.feeStructure.preview.fee.label' }}</dt><dd>₹ {{ p.fee | number: '1.2-2' }}</dd>
-                        <dt>{{ 'GoI share' | t: 'staff.feeStructure.column.goiShare' }}</dt><dd>₹ {{ p.goi | number: '1.2-2' }}</dd>
-                        <dt>{{ 'MSME taxable' | t: 'staff.feeStructure.column.taxable' }}</dt><dd>₹ {{ p.taxable | number: '1.2-2' }}</dd>
-                        <dt>{{ gstColumn() }}</dt><dd>₹ {{ p.gst | number: '1.2-2' }}</dd>
-                        <dt class="pv-pays">{{ 'MSME share' | t: 'staff.feeStructure.column.msmeShare' }}</dt><dd class="pv-pays">₹ {{ p.pays | number: '1.2-2' }}</dd>
-                        <dt>{{ 'Net after 194C' | t: 'staff.feeStructure.column.net194c' }}</dt><dd>₹ {{ p.pays - p.tds194c | number: '1.2-2' }}</dd>
-                        <dt>{{ 'Net after 194J' | t: 'staff.feeStructure.column.net194j' }}</dt><dd>₹ {{ p.pays - p.tds194j | number: '1.2-2' }}</dd>
+                        <dt>{{ 'Fee (before GST)' | t: 'staff.feeStructure.preview.fee.label' }}</dt><dd>₹ {{ p.fee | inr }}</dd>
+                        <dt>{{ 'GoI share' | t: 'staff.feeStructure.column.goiShare' }}</dt><dd>₹ {{ p.goi | inr }}</dd>
+                        <dt>{{ 'MSME taxable' | t: 'staff.feeStructure.column.taxable' }}</dt><dd>₹ {{ p.taxable | inr }}</dd>
+                        <dt>{{ gstColumn() }}</dt><dd>₹ {{ p.gst | inr }}</dd>
+                        <dt class="pv-pays">{{ 'MSME share' | t: 'staff.feeStructure.column.msmeShare' }}</dt><dd class="pv-pays">₹ {{ p.pays | inr }}</dd>
+                        <dt>{{ 'Net after 194C' | t: 'staff.feeStructure.column.net194c' }}</dt><dd>₹ {{ p.pays - p.tds194c | inr }}</dd>
+                        <dt>{{ 'Net after 194J' | t: 'staff.feeStructure.column.net194j' }}</dt><dd>₹ {{ p.pays - p.tds194j | inr }}</dd>
                       </dl>
                     }
                     <small class="muted d-block mt-2">{{ 'A {code} unit without a joining reward. The server works out the saved amounts.' | t: 'staff.feeStructure.preview.note' : { code: e.code } }}</small>

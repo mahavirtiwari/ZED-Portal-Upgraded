@@ -123,7 +123,8 @@ public sealed class ConsultancyAuditTests : IDisposable
             new { Id = 7, ZedId = "ZEDM000005", Certification = "Bronze", Milestone = (int?)5, PaymentType = "ZeroAmount", UseCoupon = "Yes", AmountPaid = 0m, StateShare = 11800m, Total = 59000m, UnitShare = 0m },
             new { Id = 8, ZedId = "ZEDM000006", Certification = "Gold", Milestone = (int?)2, PaymentType = "PaymentGateway", UseCoupon = "No", GatewayAmount = 5900m, Total = 59000m, UnitShare = 5900m },
         ];
-        _host.Sql.Queries["SELECT P.Id, LTRIM(RTRIM(H.Certification))"] = _ => [new { Id = 7, Level = "Silver", MileStone = 1 }];
+        // 2026-12-17: the level read counts an earlier round (GoldR1) as its level (c6126ba0).
+        _host.Sql.Queries["SELECT P.Id, (CASE WHEN H.Certification"] = _ => [new { Id = 7, Level = "Silver", MileStone = 1 }];
         var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
 
         var page = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received");
@@ -177,7 +178,8 @@ public sealed class ConsultancyAuditTests : IDisposable
         var consultants = Zed.Portal.Features.Staff.Dashboard.StaffDashboardController.ConsultantMilestonesSql;
         Assert.Contains("C.NcCount > 1 OR (C.NcCount = 1 AND C.CertificationStatus = 100)", consultants);
         // A payment record with a handholding level and milestone keeps its own values; only broken ones are mapped.
-        Assert.Contains("WHERE P.Id IN @Ids AND (ISNULL(LTRIM(RTRIM(P.Certification)), '') NOT IN ('Silver', 'Gold', 'ZEDX') OR ISNULL(P.MileStoneNum, 0) NOT BETWEEN 1 AND 3)",
+        // 2026-12-17: an earlier round's label (GoldR1) is read as its level first (c6126ba0).
+        Assert.Contains("WHERE P.Id IN @Ids AND (ISNULL((CASE WHEN P.Certification LIKE 'Silver[R][0-9]%' THEN 'Silver' WHEN P.Certification LIKE 'Gold[R][0-9]%' THEN 'Gold' WHEN P.Certification LIKE 'ZEDX[R][0-9]%' THEN 'ZEDX' ELSE LTRIM(RTRIM(P.Certification)) END), '') NOT IN ('Silver', 'Gold', 'ZEDX') OR ISNULL(P.MileStoneNum, 0) NOT BETWEEN 1 AND 3)",
             Zed.Portal.Features.Staff.Dashboard.PaymentsDashboardController.HandholdingMilestoneSql);
     }
 }

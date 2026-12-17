@@ -153,14 +153,29 @@
                 <span class="hh-head-icon hh-rupee" aria-hidden="true">₹</span>
                 <h3 id="hh-cost-title">{{ 'Cost and subsidy' | t: 'msme.handholding.cost.title' }}</h3>
               </header>
+              <!-- 2026-12-17: the unit's own fee for the next payment and the Admin's schedule (ConsultancyPaymentController.Cost). -->
+              @let c = cost();
               <dl class="hh-cost">
-                @if (cost(); as c) {
-                  <div><dt>{{ 'Handholding cost' | t: 'msme.handholding.cost.costLabel' }}</dt><dd>₹ {{ c.amount }}@if (c.taxes) { <small>{{ 'incl. taxes' | t: 'msme.handholding.cost.taxesNote' }}</small> }</dd></div>
+                @if (c?.schedule === 'PaidAtMilestone1') {
+                  <div><dt>{{ 'Milestone {number}' | t: 'msme.handholding.cost.milestoneLabel' : { number: c!.milestone } }}</dt><dd class="hh-green">{{ 'Paid at milestone 1' | t: 'msme.handholding.cost.paidAtM1' }}</dd></div>
+                } @else if (c && c.fee !== null) {
+                  <div>
+                    <dt>{{ c.schedule === 'Once' ? ('Handholding fee (milestones 1, 2 and 3)' | t: 'msme.handholding.cost.feeAllLabel') : ('Fee for milestone {number}' | t: 'msme.handholding.cost.feeMilestoneLabel' : { number: c.milestone }) }}</dt>
+                    <dd>₹ {{ c.fee | inr: '1.0-2' }} <small>{{ 'incl. taxes' | t: 'msme.handholding.cost.taxesNote' }}</small></dd>
+                  </div>
                 }
-                <div><dt>{{ size() ? ('Subsidy ({size})' | t: 'msme.handholding.cost.subsidySizeLabel' : { size: size() }) : ('Subsidy' | t: 'msme.handholding.cost.subsidyLabel') }}</dt><dd class="hh-green">{{ 'As per scheme' | t: 'msme.handholding.cost.subsidyText' }}</dd></div>
-                <div><dt>{{ 'Your contribution' | t: 'msme.handholding.cost.contributionLabel' }}</dt><dd>{{ 'Shown before you pay' | t: 'msme.handholding.cost.contributionText' }}</dd></div>
+                @if (c?.schedule !== 'PaidAtMilestone1') {
+                  <div><dt>{{ size() ? ('Subsidy ({size})' | t: 'msme.handholding.cost.subsidySizeLabel' : { size: size() }) : ('Subsidy' | t: 'msme.handholding.cost.subsidyLabel') }}</dt><dd class="hh-green">{{ c && subsidyRate(c) ? subsidyRate(c) : ('As per scheme' | t: 'msme.handholding.cost.subsidyText') }}</dd></div>
+                  <div><dt>{{ 'Your contribution' | t: 'msme.handholding.cost.contributionLabel' }}</dt><dd>@if (c && c.payable !== null) { ₹ {{ c.payable | inr: '1.0-2' }} <small>{{ 'incl. GST' | t: 'msme.handholding.cost.gstNote' }}</small> } @else { {{ 'Shown before you pay' | t: 'msme.handholding.cost.contributionText' }} }</dd></div>
+                }
               </dl>
-              <p class="hh-cost-note">{{ 'You pay at the start of each milestone; the next milestone opens after you accept the previous one.' | t: 'msme.handholding.cost.note' }}</p>
+              <p class="hh-cost-note">
+                @switch (c?.schedule) {
+                  @case ('EachMilestone') { {{ 'You pay at the start of each milestone; the next milestone opens after you accept the previous one.' | t: 'msme.handholding.cost.note' }} }
+                  @case (undefined) { {{ 'The amount and when you pay are shown on the payment page; each milestone opens after you accept the previous one.' | t: 'msme.handholding.cost.noteUnknown' }} }
+                  @default { {{ 'You pay once, at milestone 1, for all three milestones; the next milestone opens after you accept the previous one.' | t: 'msme.handholding.cost.noteOnce' }} }
+                }
+              </p>
             </section>
           </aside>
         }

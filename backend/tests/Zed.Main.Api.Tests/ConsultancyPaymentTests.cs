@@ -165,6 +165,28 @@ public sealed class ConsultancyPaymentTests : IDisposable
         Assert.Equal("Silver", FakeSql.Arg(fees.Args, "Certification"));
     }
 
+    [Fact]
+    public async Task Cost_gives_the_unit_its_own_fee_and_the_Admin_schedule_without_touching_Udyam()
+    {
+        // 2026-12-17 (handholding test: the unit's cost box showed Rs. 2,00,000 and "you pay at each milestone" in every case).
+        SetFees(payable: "23600.00");
+        var client = await SignedInAsync();
+        var json = await client.GetFromJsonAsync<JsonElement>($"{Api}/Silver/cost");
+        Assert.Equal(("EachMilestone", 2), (json.GetProperty("schedule").GetString(), json.GetProperty("milestone").GetInt32()));
+        Assert.Equal((200000.00m, 23600.00m), (json.GetProperty("fee").GetDecimal(), json.GetProperty("payable").GetDecimal()));
+        Assert.Equal("(80%)", json.GetProperty("subsidyRate").GetString());
+        Assert.False(Called("SP_MSME_UPDATE_UDYAM_DETAILS"));
+
+        // "Pay all at milestone 1": milestone 2 of a unit that paid all three is nothing more to pay.
+        SetFees(payable: "0.00", payAll: true);
+        json = await client.GetFromJsonAsync<JsonElement>($"{Api}/Silver/cost");
+        Assert.Equal("PaidAtMilestone1", json.GetProperty("schedule").GetString());
+
+        // A level the unit cannot take has no cost.
+        var locked = await client.GetAsync($"{Api}/ZEDX/cost");
+        Assert.Equal(HttpStatusCode.NoContent, locked.StatusCode);
+    }
+
     [Theory]
     [InlineData(new[] { 16, 0, 0 }, 1, "Milestone 1 must be completed and accepted before Milestone 2 can be paid.")]
     [InlineData(new[] { 100, 100, 100 }, 3, "All milestones of Handholding Support for this level have been paid.")]
@@ -339,6 +361,25 @@ public sealed class ConsultancyPaymentTests : IDisposable
     }
 
     [Fact]
+    public void Handholding_receipt_amounts_use_Indian_grouping_and_a_pay_all_fee_names_its_milestones()
+    {
+        // 2026-12-17 (handholding test: "Handholding Fee ₹ 265500.00" with no word that it covers milestones 2 and 3).
+        var row = new Dictionary<string, object?>
+        {
+            ["Total"] = "265500.00", ["Subsidy"] = "212400", ["SubsidyLabel"] = "(80%)", ["ApplicantContributionAfterSubsidy"] = "53100.00",
+            ["SubsidyAmount"] = "45000.00", ["GstAfterSubsidy"] = "8100.00", ["TdsDeductible"] = "No",
+        };
+        var lines = ConsultancyPaymentSummary.Lines(row, coversAll: true);
+        Assert.Equal(("₹ 2,65,500.00", "(Milestones 1, 2 and 3)"), (lines[0].Value, lines[0].Note));
+        Assert.Equal("- ₹ 2,12,400.00", lines[1].Value);
+        Assert.Equal("₹ 53,100.00", lines[^1].Value);
+        Assert.Null(ConsultancyPaymentSummary.Lines(row)[0].Note);
+        Assert.Equal("1,23,45,678.50", ConsultancyPaymentSummary.IndianGrouping(12345678.5m));
+        Assert.Equal("999.00", ConsultancyPaymentSummary.IndianGrouping(999m));
+        Assert.Equal("-1,000.00", ConsultancyPaymentSummary.IndianGrouping(-1000m));
+    }
+
+    [Fact]
     public void Andhra_Pradesh_subsidy_line_is_the_state_share_after_the_central_subsidy()
     {
         // 2026-12-17 (handholding test, Silver Micro, AP): fee 59,000, central 80 %, state 100 % of the rest = 11,800, not 59,000.
@@ -349,12 +390,12 @@ public sealed class ConsultancyPaymentTests : IDisposable
             ["TdsDeductible"] = "No",
         };
         var state = Assert.Single(ConsultancyPaymentSummary.Lines(Row(11800.00m)), l => l.Label.StartsWith("Andhra Pradesh"));
-        Assert.Equal(("Andhra Pradesh Govt. Subsidy (100%)", "- ₹ 11800"), (state.Label, state.Value));
+        Assert.Equal(("Andhra Pradesh Govt. Subsidy (100%)", "- ₹ 11,800.00"), (state.Label, state.Value));
         // A state row whose share is nothing has no state line; a record without the column keeps the procedure's figure.
         Assert.DoesNotContain(ConsultancyPaymentSummary.Lines(Row(".00")), l => l.Label.StartsWith("Andhra Pradesh"));
         var old = Row(null);
         old.Remove("StateContributionAfterSubsidy");
-        Assert.Equal("- ₹ 59000", Assert.Single(ConsultancyPaymentSummary.Lines(old), l => l.Label.StartsWith("Andhra Pradesh")).Value);
+        Assert.Equal("- ₹ 59,000.00", Assert.Single(ConsultancyPaymentSummary.Lines(old), l => l.Label.StartsWith("Andhra Pradesh")).Value);
     }
 
     [Fact]

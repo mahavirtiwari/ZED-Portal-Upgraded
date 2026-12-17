@@ -266,7 +266,7 @@ public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCac
     {
         var state = Math.Max(0, r.StateShare);
         var govt = Math.Max(0, r.Fee - Math.Max(0, r.UnitPaid) - state);
-        return new FinEntry(module, r.Id, r.ZedId!, r.UnitName, Code(r.StateCode), Blank(r.District), Blank(r.Level), Blank(r.Size), Blank(r.Gender),
+        return new FinEntry(module, r.Id, r.ZedId!, r.UnitName, Code(r.StateCode), Blank(r.District), LevelOf(r.Level), Blank(r.Size), Blank(r.Gender),
             Blank(r.Category), null, govt, state, true, govt + state, r.PaidOn, true, true, govt + state, r.PaidOn, Milestone: r.Milestone, Source: source);
     }
 
@@ -303,11 +303,14 @@ public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCac
             var party = r.PartyId?.Trim() ?? "";
             var on = r.CountedOn!.Value;
             var paid = approved.TryGetValue((party.ToUpperInvariant(), on.Year, on.Month), out var reviewed);
-            return new FinEntry(module, r.Id, r.ZedId!, r.UnitName, Code(r.StateCode), Blank(r.District), Blank(r.Level), Blank(r.Size), Blank(r.Gender),
+            return new FinEntry(module, r.Id, r.ZedId!, r.UnitName, Code(r.StateCode), Blank(r.District), LevelOf(r.Level), Blank(r.Size), Blank(r.Gender),
                 Blank(r.Category), null, 0, 0, true, Math.Max(0, r.Rate), on, paid, paid, paid ? Math.Max(0, r.Rate) : 0, paid ? reviewed ?? on : null,
                 party, names.GetValueOrDefault(party), r.Milestone, source);
         }).ToList();
     }
 
     private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
+    /// <summary>2026-12-17 (handholding test): an earlier handholding round (GoldR1, HandholdingRounds) counts under its level.</summary>
+    internal static string? LevelOf(string? v) => Blank(Zed.Core.Handholding.HandholdingRounds.LevelOf(v));
 }

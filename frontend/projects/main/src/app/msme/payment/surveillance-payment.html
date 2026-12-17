@@ -116,14 +116,14 @@
             </div>
             <h4 class="pst-cap" id="paySummaryTitle">{{ 'Fee summary' | t: 'msme.payment.summary.heading' }}</h4>
             <div class="summary-rows">
-              <div><span>{{ 'Surveillance Assessment Fee' | t: 'msme.surveillancePayment.summary.feeLabel' }}</span><strong>₹ {{ n('Total') | number: '1.2-2' }}</strong></div>
+              <div><span>{{ 'Surveillance Assessment Fee' | t: 'msme.surveillancePayment.summary.feeLabel' }}</span><strong>₹ {{ n('Total') | inr }}</strong></div>
               @if (o.rewardAvailable || useReward()) {
                 <div class="payment-reward-block">
                   <span>{{ 'Joining Reward' | t: 'msme.payment.summary.rewardLabel' }}<small><zed-text key="msme.surveillance.payment.joiningReward.note" [inline]="true" /></small>
                     @if (useReward()) { <small class="ok">{{ 'Reward Applied' | t: 'msme.payment.summary.rewardAppliedCapsNote' }}</small> }</span>
                   <span class="reward-action">
                     @if (useReward()) {
-                      <strong>− ₹ {{ n('Coupon') | number: '1.2-2' }}</strong>
+                      <strong>− ₹ {{ n('Coupon') | inr }}</strong>
                       <button type="button" class="btn btn-link btn-sm" (click)="useReward.set(false)">{{ 'Remove' | t: 'msme.payment.summary.removeRewardButton' }}</button>
                     } @else {
                       <button type="button" class="btn btn-sm pst-apply" (click)="useReward.set(true)">{{ 'Apply reward' | t: 'msme.payment.summary.applyRewardButton' }}</button>
@@ -131,20 +131,20 @@
                   </span>
                 </div>
                 @if (useReward()) {
-                  <div><span>{{ 'Final Certification Fee' | t: 'msme.payment.summary.finalFeeLabel' }}<small>{{ 'After adjusting joining reward' | t: 'msme.payment.summary.finalFeeNote' }}</small></span><strong>₹ {{ n('TotalAfterCoupon') | number: '1.2-2' }}</strong></div>
+                  <div><span>{{ 'Final Certification Fee' | t: 'msme.payment.summary.finalFeeLabel' }}<small>{{ 'After adjusting joining reward' | t: 'msme.payment.summary.finalFeeNote' }}</small></span><strong>₹ {{ n('TotalAfterCoupon') | inr }}</strong></div>
                 }
               }
-              <div><span>{{ 'Subsidy {rate}' | t: 'msme.payment.summary.subsidyLabel' : { rate: text('SubsidyLabel') } }}</span><strong>− ₹ {{ n('Subsidy') | number: '1.2-2' }}</strong></div>
-              <div><span>{{ 'Amount before GST' | t: 'msme.payment.summary.beforeGstLabel' }}</span><strong>₹ {{ n('SubsidyAmount') | number: '1.2-2' }}</strong></div>
-              <div><span>{{ gstLabel() }}</span><strong>₹ {{ n('GstAfterSubsidy') | number: '1.2-2' }}</strong></div>
-              <div><span>{{ 'Amount payable' | t: 'msme.payment.summary.payableLabel' }}<small>{{ 'incl. GST' | t: 'msme.payment.summary.inclGstNote' }}</small></span><strong>₹ {{ n('ApplicantContributionAfterSubsidy') | number: '1.2-2' }}</strong></div>
+              <div><span>{{ 'Subsidy {rate}' | t: 'msme.payment.summary.subsidyLabel' : { rate: text('SubsidyLabel') } }}</span><strong>− ₹ {{ n('Subsidy') | inr }}</strong></div>
+              <div><span>{{ 'Amount before GST' | t: 'msme.payment.summary.beforeGstLabel' }}</span><strong>₹ {{ n('SubsidyAmount') | inr }}</strong></div>
+              <div><span>{{ gstLabel() }}</span><strong>₹ {{ n('GstAfterSubsidy') | inr }}</strong></div>
+              <div><span>{{ 'Amount payable' | t: 'msme.payment.summary.payableLabel' }}<small>{{ 'incl. GST' | t: 'msme.payment.summary.inclGstNote' }}</small></span><strong>₹ {{ n('ApplicantContributionAfterSubsidy') | inr }}</strong></div>
               @if (tdsDeductible === 'Yes' && tds) {
-                <div><span>{{ 'TDS Deducted ({rate})' | t: 'msme.payment.summary.tdsLabel' : { rate: tds === '1.5' ? '2%' : '10%' } }}</span><strong>− ₹ {{ n(tds === '1.5' ? 'Tds15' : 'Tds75') | number: '1.2-2' }}</strong></div>
+                <div><span>{{ 'TDS Deducted ({rate})' | t: 'msme.payment.summary.tdsLabel' : { rate: tds === '1.5' ? '2%' : '10%' } }}</span><strong>− ₹ {{ n(tds === '1.5' ? 'Tds15' : 'Tds75') | inr }}</strong></div>
               } @else {
                 <div><span>{{ 'TDS deducted' | t: 'msme.payment.summary.noTdsLabel' }}<small>{{ 'Not opted' | t: 'msme.payment.summary.noTdsNote' }}</small></span><strong>− ₹ 0.00</strong></div>
               }
             </div>
-            <div class="net"><span><b>{{ 'Net payable' | t: 'msme.payment.summary.netLabel' }}</b><small>{{ 'incl. GST' | t: 'msme.payment.summary.inclGstNote' }}</small></span><strong>₹ {{ netPayable() | number: '1.2-2' }}</strong></div>
+            <div class="net"><span><b>{{ 'Net payable' | t: 'msme.payment.summary.netLabel' }}</b><small>{{ 'incl. GST' | t: 'msme.payment.summary.inclGstNote' }}</small></span><strong>₹ {{ netPayable() | inr }}</strong></div>
             @if (nothingToPay()) {
               <p class="pst-zero" data-zero-payment>{{ 'Nothing to pay after the subsidy. Confirm to complete this step; no payment gateway is needed.' | t: 'msme.payment.summary.zeroNote' }}</p>
             }
@@ -188,7 +188,7 @@
       <div class="pst-handoff">
         <span class="pst-handoff-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
         <h3>{{ 'Taking you to the secure payment gateway' | t: 'msme.payment.handoff.title' }}</h3>
-        <p>{{ 'Paying' | t: 'msme.payment.handoff.payingLabel' }} <b>₹ {{ netPayable() | number: '1.2-2' }}</b></p>
+        <p>{{ 'Paying' | t: 'msme.payment.handoff.payingLabel' }} <b>₹ {{ netPayable() | inr }}</b></p>
         <p class="pst-handoff-warn">{{ 'Do not refresh this page or press Back until you see the confirmation.' | t: 'msme.payment.handoff.warnNote' }}</p>
         <div class="spinner-border" aria-hidden="true"></div>
       </div>

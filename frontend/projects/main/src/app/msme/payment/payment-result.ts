@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
+import { InrPipe } from '../../inr-number';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -23,7 +24,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
  */
 @Component({
   selector: 'zed-payment-result',
-  imports: [RouterLink, ContentTextComponent, PageHead, StepTracker, DecimalPipe, DatePipe, TextPipe],
+  imports: [RouterLink, ContentTextComponent, PageHead, StepTracker, InrPipe, DatePipe, TextPipe],
   template: `
     <div class="container form-page result-page">
       <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
@@ -40,7 +41,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
                   <span class="pr-mark ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
                   <div>
                     <h2>{{ 'Payment successful' | t: 'msme.paymentResult.success.title' }}</h2>
-                    <p>@if (conf()?.amount != null) { {{ '₹ {amount} received for {item}.' | t: 'msme.paymentResult.success.amountText' : { amount: (conf()!.amount | number: '1.2-2'), item: label() } }} }
+                    <p>@if (conf()?.amount != null) { {{ '₹ {amount} received for {item}.' | t: 'msme.paymentResult.success.amountText' : { amount: (conf()!.amount | inr), item: label() } }} }
                       @else if (surveillance()) { {{ 'Your payment towards ZED Surveillance has been successful.' | t: 'msme.paymentResult.success.surveillanceText' }} }
                       @else { {{ 'Your payment towards ZED Certification has been successful.' | t: 'msme.paymentResult.success.certificationText' }} }</p>
                   </div>
@@ -134,7 +135,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
               <img [src]="logo()" alt="" />
               <div><b>{{ label() }}</b><span class="pr-chip">✓ {{ surveillance() ? ('PAYMENT RECEIVED' | t: 'msme.paymentResult.rail.paymentChip') : ('APPLICATION RECEIVED' | t: 'msme.paymentResult.rail.applicationChip') }}</span></div>
             </div>
-            @if (conf()?.amount != null) { <p class="pr-paid"><span>{{ 'Fee paid' | t: 'msme.paymentResult.rail.feeLabel' }}</span><b>₹ {{ conf()!.amount | number: '1.2-2' }}</b></p> }
+            @if (conf()?.amount != null) { <p class="pr-paid"><span>{{ 'Fee paid' | t: 'msme.paymentResult.rail.feeLabel' }}</span><b>₹ {{ conf()!.amount | inr }}</b></p> }
             <a class="btn btn-primary pr-solid pr-go" [routerLink]="['/msme/certification', certification() + (surveillance() ? 'Surveillance' : '')]">
               {{ surveillance() ? ('Go to my {level} surveillance →' | t: 'msme.paymentResult.rail.surveillanceButton' : { level: name() }) : ('Go to my {level} application →' | t: 'msme.paymentResult.rail.applicationButton' : { level: name() }) }}</a>
           </aside>

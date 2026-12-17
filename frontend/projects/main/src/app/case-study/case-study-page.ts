@@ -212,10 +212,13 @@ export class CaseStudyPage implements OnInit {
       this.study.set(s);
       this.title.setTitle(`ZED | ${t('common.caseStudy.title', 'Handholding Case Study')}`);
     } catch (err) {
+      // 2026-12-17 (handholding test: a consultant kept out by Case Study Settings saw a bare "Forbidden").
       this.error.set(
         err instanceof HttpErrorResponse && err.status === 404
           ? t('common.caseStudy.notAvailableError', 'This case study is not available. It opens once Milestone 3 of the handholding is complete.')
-          : apiErrorMessage(err),
+          : err instanceof HttpErrorResponse && err.status === 403
+            ? t('common.caseStudy.forbiddenError', 'This case study is not open to your login. The Admin chooses who can open case studies.')
+            : apiErrorMessage(err),
       );
     } finally {
       this.loading.set(false);
