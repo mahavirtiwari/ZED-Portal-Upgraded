@@ -43,15 +43,17 @@ public static class ReviewRules
     public const int SiteQualityCheck = 15;
     public const int SiteRejected = 17;
 
-    /// <summary>NcCount of a unit the NC closure job moved to rejection (and of a rejection after 5 rounds).</summary>
+    /// <summary>The highest NcCount of a partial rejection: rows written before migration 0197 (the closure job wrote 6).</summary>
     public const int RejectedNcCount = 6;
 
     /// <summary>
     /// 2026-11-27 (workflow review): a rejection after the NC rounds. The final submits set NcCount to the level's rounds + 1
     /// (Admin → Certification Levels, 1-5 rounds: 2 to 6; migration 0086) and the closure job to 6, so a level with fewer than 5
     /// rounds was never offered Reject or Send back (both refused) and waited for the 15-day automatic rejection.
+    /// 2026-12-17 (migration 0197): a partial rejection keeps the NC round reviewed last (NC 1 for a level with one round), so
+    /// NC 1 counts too; older rows keep their rounds + 1 or 6.
     /// </summary>
-    public static bool IsRejectedRound(int? nc) => nc is >= 2 and <= RejectedNcCount;
+    public static bool IsRejectedRound(int? nc) => nc is >= 1 and <= RejectedNcCount;
 
     public static ReviewActions For(ZedUser user, CertificationRecord r, ReviewStage stage)
     {

@@ -833,6 +833,15 @@ public sealed partial class DesktopAssessmentController(
 
         /// <summary>2026-12-04: what the submit sends (counts, NC or QC) and the digest of the answers, shown by the confirm step.</summary>
         public SubmitSummary? Summary { get; init; }
+
+        /// <summary>
+        /// 2026-12-17 (certification test): the round is the level's last NC round (the procedure's extra "0" answer) and items still
+        /// do not conform: the submit sends the case to partial rejection (status 7), not to the unit.
+        /// </summary>
+        public bool PartialRejection { get; init; }
+
+        /// <summary>The round is the level's last NC round (no NC is raised after it).</summary>
+        public bool LastRound { get; init; }
     }
 
     /// <summary>Checks before the final-submit pop-up (ConfirmFinalSubmit).</summary>
@@ -854,9 +863,18 @@ public sealed partial class DesktopAssessmentController(
         };
     }
 
-    /// <summary>The summary of the round: NC when the procedure says the submit raises non-conformities, else QC (to the agency).</summary>
-    private Task<SubmitSummary> Summary(string zedId, string level, CertificationRecord record, FinalSubmitCheck check, CancellationToken ct) =>
-        SubmitSummaries.AssessmentAsync(db, zedId, level, record.Nc, site: false, check.RaisesNc ? "NC" : "QC", log, ct);
+    /// <summary>
+    /// The summary of the round: NC when the procedure says the submit raises non-conformities, Partial (2026-12-17) when the last NC
+    /// round still has them (partial rejection, with the agency's review days on main), else QC (to the agency).
+    /// </summary>
+    private async Task<SubmitSummary> Summary(string zedId, string level, CertificationRecord record, FinalSubmitCheck check, CancellationToken ct)
+    {
+        var outcome = check.RaisesNc ? "NC" : check.PartialRejection ? "Partial" : "QC";
+        var summary = await SubmitSummaries.AssessmentAsync(db, zedId, level, record.Nc, site: false, outcome, log, ct);
+        return outcome == "Partial" && host.System == PortalSystem.Main
+            ? summary with { ReviewDays = await Monitoring.PartialRejection.DaysForAsync(db, level, log, ct) }
+            : summary;
+    }
 
     /// <param name="Checklist">2026-11-17 (approved): the ids of the ticked items of the Admin's assessor final submit checklist (Desktop).</param>
     /// <param name="Digest">2026-12-04: the digest of the confirm step's summary; refused (409 "digest", with the new summary) when the answers changed since.</param>
@@ -902,6 +920,7 @@ public sealed partial class DesktopAssessmentController(
         if (unticked is not null) return this.Problem400(unticked);
 
         FinalSubmitCheck check;
+        CertificationRecord? after;
         await using (await db.LockAsync(FinalSubmitLock, ct))
         {
             if (await StillSubmittable(zedId, certification, record, ct) is { } submitted) return submitted;
@@ -913,6 +932,7 @@ public sealed partial class DesktopAssessmentController(
 
             await db.ExecuteProcAsync("SP_ASSESSMENT_DA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = remarks }, ct);
             await db.ExecuteSqlAsync(SaveEligibleSql, new { Value = AssessmentInput.Ansi(eligible), record.Id }, ct);
+            after = check.PartialRejection ? await AssessmentRecords.CertificationAsync(db, zedId, level!, ct) : null;
         }
         log.LogInformation("Assessor {UserId} final-submitted {ZedId} {Certification} (NC raised: {Nc})", UserId, zedId, level, check.RaisesNc);
         await SubmissionChecklists.TryRecordAsync(db, log, zedId, level!, SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, record.Nc,
@@ -920,6 +940,18 @@ public sealed partial class DesktopAssessmentController(
         if (check.RaisesNc)
             await DesktopAssessmentEmails.Create(HttpContext.RequestServices)
                 .SendAsync(DesktopAssessmentEmails.Kind.NcRaised, zedId, level!, null, ct);
+        // 2026-12-17 (certification test): the last NC round with items still No is a partial rejection (7), reviewed by the agency
+        // within the level's days; the agency and the unit are mailed (main), and the page says so.
+        if (after?.CertificationStatus == Monitoring.ReviewRules.DesktopRejected)
+        {
+            var round = after.Nc > 0 ? after.Nc : record.Nc;
+            if (host.System != PortalSystem.Main)
+                return new MessageResponse($"Assessment submitted. The NCs were not closed in NC {round}, the last NC round: the case is partially rejected and goes to the agency's review.");
+            var window = Monitoring.PartialRejection.Of(DateTime.Now, await Monitoring.PartialRejection.DaysForAsync(db, level!, log, ct))!;
+            await Monitoring.CaseStepEmails.Create(HttpContext.RequestServices).PartialRejectionAsync(zedId, level!, site: false, round,
+                Monitoring.CaseStepEmails.PartialReason.LastRound, window, ct);
+            return new MessageResponse(Remote.RemoteAssessmentController.PartialRejectionMessage(round, window));
+        }
         return new MessageResponse("Assessment submitted.");
     }
 
@@ -1018,7 +1050,14 @@ public sealed partial class DesktopAssessmentController(
         // desktop to exempt from, 2026-12-03), so there it does not hold the submit.
         if (!allowed && !exemptionAsked && message is not null && message.Contains("one or more Exemptions", StringComparison.OrdinalIgnoreCase))
             (allowed, message) = (true, null);
-        return new FinalSubmitCheck(allowed, allowed ? null : message ?? "Please complete the assessment before final submit.", sets[1].FirstOrDefault()?.Text("RaisedForNc") == "1");
+        // With NcCount >= the level's rounds the procedure returns an extra "0" set before the real answer (the last set): 2026-12-17,
+        // that round is the last one, and its real answer sends the case to partial rejection, not to the unit.
+        var lastRound = sets.Count > 2;
+        return new FinalSubmitCheck(allowed, allowed ? null : message ?? "Please complete the assessment before final submit.", sets[1].FirstOrDefault()?.Text("RaisedForNc") == "1")
+        {
+            LastRound = lastRound,
+            PartialRejection = lastRound && sets[^1].FirstOrDefault()?.Text("RaisedForNc") == "1",
+        };
     }
 
     /// <summary>The case's flow has a step after the desktop, so its parameters are answered Exempted Yes / No (2026-12-03).</summary>

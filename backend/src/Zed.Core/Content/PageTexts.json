@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13482,
+  "count": 13489,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -51332,6 +51332,18 @@
       ]
     },
     {
+      "key": "staff.daDetails.finalSubmit.path.agencyReview",
+      "standard": "Agency review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
       "key": "staff.daDetails.finalSubmit.path.certificate",
       "standard": "Certificate",
       "kind": "text",
@@ -51358,6 +51370,18 @@
     {
       "key": "staff.daDetails.finalSubmit.path.onsite",
       "standard": "Site assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.finalSubmit.path.partial",
+      "standard": "Partial rejection",
       "kind": "text",
       "portal": "staff",
       "page": "daDetails",
@@ -60454,6 +60478,18 @@
       ]
     },
     {
+      "key": "staff.editGuard.summary.button.partial",
+      "standard": "Submit (partial rejection)",
+      "kind": "button",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
       "key": "staff.editGuard.summary.button.qc",
       "standard": "Submit to quality check",
       "kind": "button",
@@ -60594,6 +60630,47 @@
       "page": "editGuard",
       "pageName": "Edit guard",
       "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.partial",
+      "standard": "The case goes to partial rejection and the agency reviews it.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.partialDays",
+      "standard": "The case goes to partial rejection: the agency reviews it within {days} day(s); if it does not, the case is rejected automatically.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.cards.partialGaps",
+      "standard": "{count} item(s) still do not conform after NC {round}, the last NC round.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [
+        "count",
+        "round"
+      ],
       "files": [
         "staff/submit-summary.ts"
       ]
@@ -60874,6 +60951,18 @@
     {
       "key": "staff.editGuard.summary.outcomeNc",
       "standard": "Result: non-conformities will be raised to the MSME.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/submit-summary.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.outcomePartial",
+      "standard": "Result: the last NC round is not closed; the case goes to partial rejection and the agency reviews it.",
       "kind": "text",
       "portal": "staff",
       "page": "editGuard",

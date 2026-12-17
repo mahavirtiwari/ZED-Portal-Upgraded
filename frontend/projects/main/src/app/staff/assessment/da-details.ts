@@ -1088,11 +1088,12 @@ export class DaDetailsPage {
     const d = this.data();
     if (!e || !d || !this.canFinalSubmit(e)) return;
     if (!e.remarks.trim()) return this.modalError.set(t('staff.daDetails.finalSubmit.remarksError', 'Please enter assessor final remarks.'));
-    // 2026-12-17 (certification e2e: only "Data Updated"): the toast says what the submit did, read from the reloaded case.
+    // 2026-12-17 (certification e2e: only "Data Updated"): the toast says what the submit did, read from the reloaded case;
+    // a partial rejection (7) shows the server's message with the agency's review-by and auto rejection dates.
     const reviewing = this.status() === 4;
     const ncBefore = this.ncCount();
     await this.save(this.api.finalSubmit(d.zedId, d.certification, e.remarks.trim(), e.ticked, e.eligible), () => this.finalSubmitEdit.set(null),
-      () => this.submitted(reviewing, ncBefore));
+      (message) => this.status() === 7 && message ? message : this.submitted(reviewing, ncBefore));
   }
 
   /**
@@ -1120,9 +1121,11 @@ export class DaDetailsPage {
   /** 2026-12-15 (approved design): where the case goes after this submit, this stage first. */
   protected readonly submitPath = computed<string[]>(() => {
     const s = this.editGuard.summary();
-    if (!s || (s.outcome !== 'QC' && s.outcome !== 'NC')) return [];
+    if (!s || (s.outcome !== 'QC' && s.outcome !== 'NC' && s.outcome !== 'Partial')) return [];
     const here = t('staff.daDetails.finalSubmit.path.desktop', 'Desktop verification');
     if (s.outcome === 'NC') return [here, t('staff.daDetails.finalSubmit.path.unitNc', 'The unit closes the NCs')];
+    // 2026-12-17: the last NC round with items still not conforming: partial rejection, the agency's review.
+    if (s.outcome === 'Partial') return [here, t('staff.daDetails.finalSubmit.path.partial', 'Partial rejection'), t('staff.daDetails.finalSubmit.path.agencyReview', 'Agency review')];
     const flow = text(this.msme(), 'AssessmentFlow').toLowerCase();
     const next = flow === 'desktoponsite' ? t('staff.daDetails.finalSubmit.path.onsite', 'Site assessment')
       : flow === 'desktopremote' ? t('staff.daDetails.finalSubmit.path.remote', 'Remote assessment')
@@ -1180,15 +1183,15 @@ export class DaDetailsPage {
   }
 
   /** @param done 2026-12-17: the notice after the reload (the final submit says what happened); else "Data Updated". */
-  private async save(call: Observable<{ message: string }>, close: () => void, done?: () => string): Promise<void> {
+  private async save(call: Observable<{ message: string }>, close: () => void, done?: (message?: string) => string): Promise<void> {
     this.busy.set(true);
     this.modalError.set('');
     try {
-      await firstValueFrom(call);
+      const r = await firstValueFrom(call);
       close();
       if (!done) this.notice.set({ ok: true, text: t('staff.daDetails.toast.updated', 'Data Updated') });
       await this.reload();
-      if (done) this.notice.set({ ok: true, text: done() });
+      if (done) this.notice.set({ ok: true, text: done(r?.message) });
     } catch (err) {
       this.modalError.set(apiErrorMessage(err));
     } finally {

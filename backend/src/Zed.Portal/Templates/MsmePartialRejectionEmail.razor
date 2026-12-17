@@ -1,0 +1,30 @@
+@* 2026-12-17 (certification test, Bronze ZEDMSME998371 through NC 5): the unit was not told that its case went to partial rejection
+   (status 7 desktop / 17 site). It is told why, that the agency reviews the case by a date, and when the certification is rejected
+   if it is not reviewed. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir, <br>Greetings of the day!</p>
+    <p style="font-size: 14px; margin-bottom: 0;">The @Level certification of @UnitName (ZED ID @ZedId) has been partially rejected at the @Stage: @Reason</p>
+    <p style="font-size: 13px; margin-bottom: 0;">The assessment agency @AgencyName will review the case by @ReviewBy: it may send the case back to the assessor or confirm the rejection. If it is not reviewed by then, the certification will be rejected on @RejectsOn. You will be informed of the decision.</p>
+    <div style="text-align: center; padding: 30px 0;">
+        <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #45A5AD; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
+    </div>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string UnitName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    /// <summary>"desktop verification" or "site assessment".</summary>
+    [Parameter, EditorRequired] public string Stage { get; set; } = "";
+    /// <summary>Why, as a sentence: the last NC round still not closed, or the NC closure date passed.</summary>
+    [Parameter, EditorRequired] public string Reason { get; set; } = "";
+    [Parameter] public string AgencyName { get; set; } = "";
+    /// <summary>The agency's last day to review, as "December 31, 2026".</summary>
+    [Parameter, EditorRequired] public string ReviewBy { get; set; } = "";
+    /// <summary>The day the system rejects the case when it was not reviewed.</summary>
+    [Parameter, EditorRequired] public string RejectsOn { get; set; } = "";
+    [Parameter, EditorRequired] public string LoginUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

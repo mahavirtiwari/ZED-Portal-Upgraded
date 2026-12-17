@@ -478,6 +478,42 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Contains("within a period of 30 days", mail.HtmlBody);
     }
 
+    /// <summary>
+    /// 2026-12-17 (certification test): the desktop's last NC round with items still No goes to partial rejection (7): the confirm
+    /// step and the answer say so (not "Data Updated"), and the agency and the unit are mailed instead of an NC mail.
+    /// </summary>
+    [Fact]
+    public async Task The_desktop_s_last_nc_round_with_items_still_no_is_a_partial_rejection()
+    {
+        object Nc5(int status) => new
+        {
+            ZedId = Zed, Certification = "Bronze", CertificationStatus = status, NcCount = 5, NcStatus = 2, Nc1Status = 2, Nc2Status = 2, Nc3Status = 2, Nc4Status = 2,
+            Nc5Status = 2, DesktopAssessorId = "ASSESSOR1", DesktopAccepted = true, DesktopReasonForRejection = (string?)null, CertificationBodyUserId = "AGENCY1",
+            SiteAssessorId = (string?)null, CoAssessorId = (string?)null,
+        };
+        _record = Nc5(4);
+        _host.Sql.Procs["SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets(
+            [new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }], [new { RaisedForNc = 1 }]);
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Monitoring.PartialRejection.LevelDaysSql] = _ => [new { Code = "Bronze", PartialRejectDays = (int?)7 }];
+        _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new { EmailId = "unit@x.test", EnterpriseName = "Acme", AgencyName = "Agency One", AgencyEmailId = "agency@x.test" }]);
+        _host.Sql.Procs["SP_ASSESSMENT_DA_FINAL_SUBMIT"] = _ => { _record = Nc5(7); return FakeSql.Sets(); };
+        var client = await As("ASSESSOR1");
+
+        var check = await (await client.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("raisesNc").GetBoolean());
+        Assert.Equal("Partial", check.GetProperty("summary").GetProperty("outcome").GetString());
+        Assert.Equal(7, check.GetProperty("summary").GetProperty("reviewDays").GetInt32());
+
+        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "NC 5 reviewed", eligibleForHigherLevel = "No" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var by = DateTime.Today.AddDays(7).ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.StartsWith($"Assessment submitted. The NCs were not closed in NC 5, the last NC round: the case is partially rejected. The agency reviews it by {by};",
+            (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        Assert.Equal(["agency@x.test", "unit@x.test"], _host.Email.Sent.Select(m => m.To).Order().ToArray());
+        Assert.Contains("desktop verification", _host.Email.Sent.Single(m => m.To == "unit@x.test").HtmlBody);
+        Assert.DoesNotContain(_host.Email.Sent, m => m.Subject.Contains("Non-conformance"));
+    }
+
     /// <summary>2026-11-16 (approved): the NC mail names the rounds and days the Admin set for the level (migration 0086).</summary>
     [Fact]
     public async Task The_nc_mail_names_the_levels_rounds_and_days()

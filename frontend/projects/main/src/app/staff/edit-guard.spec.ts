@@ -227,6 +227,21 @@ describe('Final submit summary cards', () => {
   it('names where the case goes on the button', () => {
     expect(submitButtonLabel({ ...base, outcome: 'NC' }, 'Submit')).toBe('Submit and raise 3 NC(s)');
     expect(submitButtonLabel(base, 'Submit')).toBe('Submit to quality check');
+    expect(submitButtonLabel({ ...base, outcome: 'Partial' }, 'Submit')).toBe('Submit (partial rejection)');
     expect(submitButtonLabel(null, 'Submit')).toBe('Submit');
+  });
+
+  // 2026-12-17 (certification test, NC 5 of Bronze ZEDMSME998371): the last NC round said "not raised to the unit ... the agency's
+  // quality check" while the case went to partial rejection.
+  it('says the last NC round goes to partial rejection, with the review days', () => {
+    const el = render({ ...base, outcome: 'Partial', round: 5, reviewDays: 15 });
+    const text = el.querySelector('[data-outcome]')!.textContent!.replace(/\s+/g, ' ');
+    expect(el.querySelector('[data-outcome]')!.getAttribute('data-outcome')).toBe('Partial');
+    expect(text).toContain('3 item(s) still do not conform after NC 5, the last NC round.');
+    expect(text).toContain('the agency reviews it within 15 day(s); if it does not, the case is rejected automatically.');
+    expect(text).not.toContain('quality check');
+    expect(render({ ...base, outcome: 'Partial', round: 5 }).querySelector('[data-outcome]')!.textContent)
+      .toContain('The case goes to partial rejection and the agency reviews it.');
+    expect(render({ ...base, outcome: 'Partial', round: 5 }, 'classic').textContent).toContain('goes to partial rejection');
   });
 });

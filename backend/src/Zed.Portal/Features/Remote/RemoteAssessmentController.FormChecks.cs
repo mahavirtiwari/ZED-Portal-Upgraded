@@ -51,6 +51,7 @@ public sealed partial class RemoteAssessmentController
         if (!check.Allowed || !SiteChecks(level)) return check;
         var (open, notValid) = await Checks.SummaryAsync(host.System, zedId, level, SiteRound(record), ct);
         if (AppFormChecks.UncheckedMessage(open) is { } message) return check with { Allowed = false, Message = message };
-        return notValid > 0 ? check with { RaisesNc = true } : check;
+        // 2026-12-17: in the last NC round a Not valid answer sends the case to partial rejection instead (no NC after it).
+        return notValid > 0 ? (check.LastRound ? check with { PartialRejection = true } : check with { RaisesNc = true }) : check;
     }
 }

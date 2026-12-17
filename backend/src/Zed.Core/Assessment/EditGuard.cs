@@ -353,8 +353,9 @@ public static class AnswerVersions
 }
 
 /// <summary>What a final submit would send: the counts the confirm step shows, the outcome and the digest of the answers.</summary>
-/// <param name="Outcome">"NC" (non-conformities raised), "QC" (to the agency's quality check), "Rejected", "CO" (handholding: to the
-/// CO's review), "Approved" (the CO's final submit).</param>
+/// <param name="Outcome">"NC" (non-conformities raised), "QC" (to the agency's quality check), "Partial" (2026-12-17: the last NC
+/// round still has items not conforming: partial rejection, the agency reviews it), "Rejected", "CO" (handholding: to the CO's
+/// review), "Approved" (the CO's final submit).</param>
 /// <param name="NonConformities">Requirements not conforming plus products and evidences not verified.</param>
 /// <param name="Round">The NC round (0 the first assessment; the milestone for handholding).</param>
 /// <param name="Digest">SHA-256 of the versions of the case's answer rows (<see cref="AnswerVersions"/>).</param>
@@ -364,7 +365,11 @@ public sealed record SubmitSummary(
     int Requirements, int Conforming, int NotConforming, int Pending,
     int CheckpointsYes, int CheckpointsPartial, int CheckpointsNo, int CheckpointsOpen,
     int ProductsNotVerified, int EvidencesNotVerified, int NonConformities,
-    string Outcome, int Round, string Digest, int Carried = 0);
+    string Outcome, int Round, string Digest, int Carried = 0)
+{
+    /// <summary>2026-12-17: with the "Partial" outcome, the days the agency has to review the partial rejection (main; null elsewhere).</summary>
+    public int? ReviewDays { get; init; }
+}
 
 public static class SubmitSummaries
 {

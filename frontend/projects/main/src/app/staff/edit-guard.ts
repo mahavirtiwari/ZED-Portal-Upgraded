@@ -30,12 +30,17 @@ export interface SubmitSummary {
   productsNotVerified: number;
   evidencesNotVerified: number;
   nonConformities: number;
-  /** NC, QC, CO (to the CO's review), Lead (a co-consultant's sections to the lead), Approved (the CO's final submit). */
+  /**
+   * NC, QC, Partial (2026-12-17: the last NC round still has items not conforming: partial rejection), CO (to the CO's review),
+   * Lead (a co-consultant's sections to the lead), Approved (the CO's final submit).
+   */
   outcome: string;
   round: number;
   digest: string;
   /** 2026-12-17: handholding milestones 2 and 3: requirements done at an earlier stage, not asked again (not in the counts above). */
   carried?: number;
+  /** 2026-12-17: with the Partial outcome, the days the agency has to review the partial rejection (main; null elsewhere). */
+  reviewDays?: number | null;
 }
 
 interface LeaseResponse { editing: boolean; token: string; heartbeatSeconds: number }

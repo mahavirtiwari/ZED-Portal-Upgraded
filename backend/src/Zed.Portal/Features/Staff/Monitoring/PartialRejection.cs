@@ -194,9 +194,15 @@ public static class PartialRejection
     {
         var db = sp.GetRequiredService<ISqlExecutor>();
         var system = sp.GetRequiredService<PortalHost>().System;
+        IReadOnlyList<PartialRejectionMails.ExpiringRow> expiring = [];
         await using (await db.LockAsync(MonitoringReviewController.DecisionLock, ct))
+        {
+            // 2026-12-17: the cases the job moves are mailed (agency and unit, main).
+            if (system == PortalSystem.Main) expiring = await PartialRejectionMails.ExpiringAsync(db, log, ct);
             await db.ExecuteProcAsync(NcExpiryProc, new { }, ct);
+        }
         if (system != PortalSystem.Main) return;
+        await PartialRejectionMails.MailMovedAsync(sp, db, expiring, log, ct);
 
         var rows = (await db.QuerySqlAsync<DueRow>(DueSql, null, ct)).ToList();
         if (rows.Count == 0) return;

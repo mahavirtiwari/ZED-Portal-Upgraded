@@ -14,6 +14,7 @@ import { flushBasicInfo } from '../case-overview/basic-compare.testing';
 import { SaDetails, SaOriginal } from './site-review.api';
 import { Checkpoint } from '../assessment/checkpoint-dialog';
 import { RemoteDetails } from '../remote/remote.api';
+import { ToastService } from '../toast';
 
 const API = '/api/staff/site-review/ZEDMSME000001/Silver';
 const FILES = API + '/files/';
@@ -1020,6 +1021,25 @@ describe('SaDetailsPage', () => {
     http.expectOne(REMOTE + '/final-submit/check').flush({ allowed: true, message: null, raisesNc: false, checklist: [] });
     await settle();
     expect(el.querySelector('.modal .submit')).not.toBeNull();
+
+    // 2026-12-17 (certification test: no message after the NC 5 submit): the server's outcome shows as soon as it answers.
+    const comments = el.querySelector<HTMLTextAreaElement>('#saFinalComments')!;
+    comments.value = 'NC 5 reviewed';
+    comments.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLInputElement>('#saFinalConfirm')!.click();
+    await settle();
+    el.querySelector<HTMLInputElement>('.modal .submit')!.click();
+    await settle();
+    const message = 'Assessment submitted. The NCs were not closed in NC 5, the last NC round: the case is partially rejected.';
+    http.expectOne(REMOTE + '/final-submit').flush({ message });
+    await settle();
+    expect(TestBed.inject(ToastService).toasts().map((x) => x.title)).toContain(message);
+    // The page reloads after the submit.
+    http.expectOne(API).flush(onsite());
+    await settle();
+    for (const r of http.match((q) => q.url === REMOTE)) r.flush(remote());
+    await settle();
+    for (const c of http.match((q) => q.url.endsWith('/form-checks'))) c.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
   });
 
   it('keeps the co-assessor read only, and the page read only when the site assessment API refuses', async () => {

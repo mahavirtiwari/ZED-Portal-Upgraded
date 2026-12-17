@@ -1,0 +1,30 @@
+@* 2026-12-17 (certification test, Bronze ZEDMSME998371 through NC 5): a case that goes to partial rejection (status 7 desktop / 17
+   site) mailed nobody, and the agency had a review window it was not told about. The allotted agency is told the reason, the
+   last day to review (send back to the assessor, or confirm the rejection) and the day the system rejects the case on its own. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @AgencyName,</p>
+    <p style="font-size: 14px; margin-bottom: 0;">The @Level certification of @UnitName (ZED ID @ZedId) has been partially rejected at the @Stage: @Reason</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Please review the case by <strong>@ReviewBy</strong>: send it back to the assessor, or confirm the rejection. If it is not reviewed by then, the certification will be rejected automatically on @RejectsOn and the unit will be informed.</p>
+    <div style="text-align: center; padding: 30px 0;">
+        <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #45A5AD; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
+    </div>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string AgencyName { get; set; } = "";
+    [Parameter, EditorRequired] public string UnitName { get; set; } = "";
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter, EditorRequired] public string Level { get; set; } = "";
+    /// <summary>"desktop verification" or "site assessment".</summary>
+    [Parameter, EditorRequired] public string Stage { get; set; } = "";
+    /// <summary>Why, as a sentence: the last NC round still not closed, or the NC closure date passed.</summary>
+    [Parameter, EditorRequired] public string Reason { get; set; } = "";
+    /// <summary>The last day to review, as "December 31, 2026".</summary>
+    [Parameter, EditorRequired] public string ReviewBy { get; set; } = "";
+    /// <summary>The day the system rejects the case when it was not reviewed.</summary>
+    [Parameter, EditorRequired] public string RejectsOn { get; set; } = "";
+    [Parameter, EditorRequired] public string LoginUrl { get; set; } = "";
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

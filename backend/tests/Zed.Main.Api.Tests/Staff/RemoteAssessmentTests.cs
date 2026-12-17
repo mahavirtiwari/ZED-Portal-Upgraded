@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -86,6 +87,7 @@ public sealed class RemoteAssessmentTests : IDisposable
     private int _onsiteNc;
     private int _onsiteNc1Status;
     private int _onsiteNc2Status;
+    private int _onsiteNc5Status;
 
     public RemoteAssessmentTests()
     {
@@ -93,7 +95,7 @@ public sealed class RemoteAssessmentTests : IDisposable
         _host.Sql.Queries[RemoteAssessmentController.RecordSql[..60]] = args => (FakeSql.Arg(args, "ZedId"), FakeSql.Arg(args, "Certification")) switch
         {
             (Zed, "Silver") => [new { Id = 5L, ZedId = Zed, Certification = "Silver", CertificationStatus = _status, NcCount = 0, SiteAssessorId = "ASSESSOR1", CoAssessorId = "ASSESSOR2", ModeOfAssessment = "Remote Assessment", JoinRoomStatus = _joinRoomStatus }],
-            ("ZEDMSME000002", "Silver") => [new { Id = 6L, ZedId = "ZEDMSME000002", Certification = "Silver", CertificationStatus = _onsiteStatus, NcCount = _onsiteNc, SiteAssessorId = "ASSESSOR1", CoAssessorId = (string?)null, ModeOfAssessment = "Onsite Assessment", Nc1Status = _onsiteNc1Status, Nc2Status = _onsiteNc2Status }],
+            ("ZEDMSME000002", "Silver") => [new { Id = 6L, ZedId = "ZEDMSME000002", Certification = "Silver", CertificationStatus = _onsiteStatus, NcCount = _onsiteNc, SiteAssessorId = "ASSESSOR1", CoAssessorId = (string?)null, ModeOfAssessment = "Onsite Assessment", Nc1Status = _onsiteNc1Status, Nc2Status = _onsiteNc2Status, Nc5Status = _onsiteNc5Status }],
             _ => [],
         };
         _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount FROM MsmeRequirements"] = args =>
@@ -866,6 +868,46 @@ public sealed class RemoteAssessmentTests : IDisposable
         var closed = await (await lead.PostAsJsonAsync(NcUnit + "/final-submit", new { checklist = AssessorTicks, comments = "NCs closed" })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Assessment submitted. The NCs are closed and the assessment goes to the agency.", closed.GetProperty("message").GetString());
         Assert.Empty(_host.Email.Sent);
+    }
+
+    /// <summary>
+    /// 2026-12-17 (certification test, NC 5 of Bronze ZEDMSME998371): the last NC round with items still No said "not raised to the
+    /// unit ... goes to the agency's quality check" and, after the submit, "the certification is rejected", and mailed nobody. It is a
+    /// partial rejection: the confirm step says so with the review days, the answer gives the dates, the agency and the unit are mailed.
+    /// </summary>
+    [Fact]
+    public async Task The_last_nc_round_with_items_still_no_is_a_partial_rejection()
+    {
+        var lead = await As("ASSESSOR1");
+        NcRound(nc1Status: 2);
+        (_onsiteNc, _onsiteNc5Status) = (5, 2);
+        // The procedure's extra "0" answer marks the last round; its real answer (the last set) says items are still No.
+        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets(
+            [new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }], [new { RaisedForNc = 1 }]);
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Monitoring.PartialRejection.LevelDaysSql] = _ => [new { Code = "Silver", PartialRejectDays = (int?)10 }];
+        _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new
+        {
+            EmailId = "owner@acme.test", PUnitName = "Acme Unit", AgencyName = "Agency A", AgencyEmailId = "agency@a.test", AssessorEmailId = "lead@a.test",
+        }]);
+
+        var check = await (await lead.PostAsJsonAsync(NcUnit + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("raisesNc").GetBoolean());
+        Assert.True(check.GetProperty("partialRejection").GetBoolean());
+        Assert.Equal("Partial", check.GetProperty("summary").GetProperty("outcome").GetString());
+        Assert.Equal(10, check.GetProperty("summary").GetProperty("reviewDays").GetInt32());
+
+        _host.Sql.Procs["SP_ASSESSMENT_RA_FINAL_SUBMIT"] = _ => { _onsiteStatus = 17; return FakeSql.Sets(); };
+        var done = await (await lead.PostAsJsonAsync(NcUnit + "/final-submit", new { checklist = AssessorTicks, comments = "NC 5 reviewed" })).Content.ReadFromJsonAsync<JsonElement>();
+        var by = DateTime.Today.AddDays(10).ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
+        var on = DateTime.Today.AddDays(11).ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
+        Assert.Equal($"Assessment submitted. The NCs were not closed in NC 5, the last NC round: the case is partially rejected. The agency reviews it by {by}; if it does not, the case is rejected on {on}.",
+            done.GetProperty("message").GetString());
+        // No NC raised: the agency (review by) and the unit are mailed, nobody else.
+        Assert.Equal(["agency@a.test", "owner@acme.test"], _host.Email.Sent.Select(m => m.To).Order().ToArray());
+        var agency = _host.Email.Sent.Single(m => m.To == "agency@a.test");
+        Assert.Equal($"Silver partial rejection: review by {by} - ZEDMSME000002", agency.Subject);
+        Assert.Contains("the non-conformities were not closed in NC 5, the last NC round.", agency.HtmlBody);
+        Assert.Contains("site assessment", agency.HtmlBody);
     }
 
     [Fact]

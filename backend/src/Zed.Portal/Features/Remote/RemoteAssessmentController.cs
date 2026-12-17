@@ -999,6 +999,15 @@ public sealed partial class RemoteAssessmentController(
 
         /// <summary>2026-12-04: what the submit sends (counts, NC or QC) and the digest of the answers, shown by the confirm step.</summary>
         public SubmitSummary? Summary { get; init; }
+
+        /// <summary>
+        /// 2026-12-17 (certification test, NC 5 of Bronze ZEDMSME998371): the round is the level's last NC round (the procedure's
+        /// extra "0" answer) and items still do not conform: the submit sends the case to partial rejection, not to the unit.
+        /// </summary>
+        public bool PartialRejection { get; init; }
+
+        /// <summary>The round is the level's last NC round (no NC is raised after it).</summary>
+        public bool LastRound { get; init; }
     }
 
     [HttpPost("final-submit/check")]
@@ -1015,9 +1024,18 @@ public sealed partial class RemoteAssessmentController(
         };
     }
 
-    /// <summary>The summary of the round: NC when the procedure's check says the submit raises non-conformities, else QC (the agency).</summary>
-    private Task<SubmitSummary> Summary(string zedId, string level, RemoteRecord record, FinalSubmitCheck check, CancellationToken ct) =>
-        SubmitSummaries.AssessmentAsync(db, zedId, level, record.NcCount ?? 0, site: true, check.RaisesNc ? "NC" : "QC", log, ct);
+    /// <summary>
+    /// The summary of the round: NC when the procedure's check says the submit raises non-conformities, Partial (2026-12-17) when
+    /// the last NC round still has them (partial rejection, with the agency's review days on main), else QC (the agency).
+    /// </summary>
+    private async Task<SubmitSummary> Summary(string zedId, string level, RemoteRecord record, FinalSubmitCheck check, CancellationToken ct)
+    {
+        var outcome = check.RaisesNc ? "NC" : check.PartialRejection ? "Partial" : "QC";
+        var summary = await SubmitSummaries.AssessmentAsync(db, zedId, level, record.NcCount ?? 0, site: true, outcome, log, ct);
+        return outcome == "Partial" && host.System == PortalSystem.Main
+            ? summary with { ReviewDays = await Staff.Monitoring.PartialRejection.DaysForAsync(db, level, log, ct) }
+            : summary;
+    }
 
     /// <summary>
     /// 2026-11-17 (approved): the assessor final submit checklist of this page: Remote, or Onsite for a unit reviewed here after the
@@ -1073,14 +1091,31 @@ public sealed partial class RemoteAssessmentController(
             "Lead assessor", null, ActorId, ActorName, ct);
         if (check.RaisesNc)
             await DesktopAssessmentEmails.Create(HttpContext.RequestServices).SendAsync(DesktopAssessmentEmails.Kind.NcRaised, zedId, level!, comments, ct);
+        // 2026-12-17 (certification test, NC 5 of Bronze ZEDMSME998371): the last round with items still No is a partial rejection
+        // (17), reviewed by the agency within the level's days, not a rejection; the agency and the unit are mailed (main).
+        if (after?.CertificationStatus == Staff.Monitoring.ReviewRules.SiteRejected)
+        {
+            var round = after.NcCount ?? record.NcCount ?? 0;
+            if (host.System != PortalSystem.Main)
+                return new MessageResponse($"Assessment submitted. The NCs were not closed in NC {round}, the last NC round: the case is partially rejected and goes to the agency's review.");
+            var window = Staff.Monitoring.PartialRejection.Of(DateTime.Now, await Staff.Monitoring.PartialRejection.DaysForAsync(db, level!, log, ct))!;
+            await Staff.Monitoring.CaseStepEmails.Create(HttpContext.RequestServices).PartialRejectionAsync(zedId, level!, site: true, round,
+                Staff.Monitoring.CaseStepEmails.PartialReason.LastRound, window, ct);
+            return new MessageResponse(PartialRejectionMessage(round, window));
+        }
         return new MessageResponse(after?.CertificationStatus switch
         {
             14 => $"Assessment submitted. NC {after.NcCount} was raised to the MSME.",
             15 => InNcRound(record) ? "Assessment submitted. The NCs are closed and the assessment goes to the agency." : "Assessment submitted.",
-            17 => "Assessment submitted. The NCs were not closed in the last NC round: the certification is rejected.",
             _ => "Assessment submitted.",
         });
     }
+
+    /// <summary>2026-12-17: the answer to a final submit that partially rejected the case (desktop and site).</summary>
+    internal static string PartialRejectionMessage(int round, Staff.Monitoring.PartialRejection.Window window) =>
+        $"Assessment submitted. The NCs were not closed in NC {round}, the last NC round: the case is partially rejected. " +
+        $"The agency reviews it by {window.ReviewBy.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)}; " +
+        $"if it does not, the case is rejected on {window.RejectsOn.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)}.";
 
     // ======================================================================== helpers
 
@@ -1471,8 +1506,15 @@ public sealed partial class RemoteAssessmentController(
             allowed = message is null;
         }
         // With NcCount >= 5 the procedure returns an extra "0" set before the real answer; the old action read the second set.
+        // 2026-12-17: that extra set marks the level's last NC round (FN_V4_NC_ROUNDS): its real answer (the last set) sends the case
+        // to partial rejection, not to the unit.
+        var lastRound = sets.Count > 2;
         return new FinalSubmitCheck(allowed, allowed ? null : message ?? "Please complete the assessment before final submit.",
-            sets[1].FirstOrDefault()?.Text("RaisedForNc") == "1");
+            sets[1].FirstOrDefault()?.Text("RaisedForNc") == "1")
+        {
+            LastRound = lastRound,
+            PartialRejection = lastRound && sets[^1].FirstOrDefault()?.Text("RaisedForNc") == "1",
+        };
     }
 
     private static string? Validation(ValidationRequest req, out string? verified, out string? remarks)

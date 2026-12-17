@@ -656,6 +656,50 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.Equal((15, 20, 15), (PartialRejection.DaysOf(null), PartialRejection.DaysOf(20), PartialRejection.DaysOf(400)));
     }
 
+    /// <summary>
+    /// 2026-12-17 (certification test: "No mail at partial rejection"): an NC past its closure date that the job moves to partial
+    /// rejection mails the agency (review by the level's days) and the unit; a case the job leaves alone is not mailed.
+    /// </summary>
+    [Fact]
+    public async Task The_sweep_mails_the_agency_and_the_unit_of_an_nc_past_its_date()
+    {
+        var ran = false;
+        _host.Sql.Queries[PartialRejectionMails.ExpiringSql] = _ => ran ? [] :
+            [new { Id = 45L, ZedId = Zed, Certification = "Silver", CertificationStatus = (int?)14, NcCount = (int?)2 },
+             new { Id = 46L, ZedId = "ZEDMSME000099", Certification = "Gold", CertificationStatus = (int?)14, NcCount = (int?)1 }];
+        _host.Sql.Procs[PartialRejection.NcExpiryProc] = _ => { ran = true; return FakeSql.Sets(); };
+        // The job moved 45 (17); 46 was answered meanwhile and stays at 14.
+        _host.Sql.Queries[PartialRejectionMails.MovedSql] = _ =>
+            [new { Id = 45L, CertificationStatus = (int?)17, CertificationStatusDate = (DateTime?)new DateTime(2027, 3, 20, 1, 0, 0) },
+             new { Id = 46L, CertificationStatus = (int?)14, CertificationStatusDate = (DateTime?)new DateTime(2027, 3, 1) }];
+        _host.Sql.Queries[PartialRejection.LevelDaysSql] = _ => [new { Code = "Silver", PartialRejectDays = (int?)10 }];
+        _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new
+        {
+            EmailId = "unit@x.test", PUnitName = "Acme Castings", AgencyName = "Agency One", AgencyEmailId = "agency@x.test",
+        }]);
+
+        await SweepAsync(new DateTime(2027, 3, 20, 10, 0, 0));
+
+        Assert.True(ran);
+        Assert.Equal(2, _host.Email.Sent.Count);
+        var agency = Assert.Single(_host.Email.Sent, m => m.To == "agency@x.test");
+        Assert.Equal($"Silver partial rejection: review by March 30, 2027 - {Zed}", agency.Subject);
+        Assert.Contains("the non-conformities of NC 2 were not answered by their closure date.", agency.HtmlBody);
+        Assert.Contains("rejected automatically on March 31, 2027", agency.HtmlBody);
+        var unit = Assert.Single(_host.Email.Sent, m => m.To == "unit@x.test");
+        Assert.StartsWith("Silver certification partially rejected", unit.Subject);
+        Assert.Contains("Agency One will review the case by March 30, 2027", unit.HtmlBody);
+    }
+
+    /// <summary>2026-12-17 (migration 0197): a partial rejection keeps its last NC round, so NC 1 to 6 (older rows) may be reviewed.</summary>
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(5, true)]
+    [InlineData(6, true)]
+    [InlineData(7, false)]
+    public void A_partial_rejection_is_reviewed_from_nc_1(int nc, bool reviewed) => Assert.Equal(reviewed, ReviewRules.IsRejectedRound(nc));
+
     private async Task SweepAsync(DateTime now)
     {
         using var scope = _app.Services.CreateScope();

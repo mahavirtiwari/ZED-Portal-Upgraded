@@ -385,10 +385,14 @@ export class SaAssessor {
       return;
     }
     let message = t('staff.remote.finalSubmit.done.message', 'Assessment submitted.');
-    const ok = await this.run(
-      this.api.finalSubmit(this.zedId(), this.certification(), f.comments.trim(), f.ticked).pipe(tap((r) => (message = r.message || message))),
+    // 2026-12-17 (certification test: no message after the NC 5 submit): the outcome is shown as soon as the server answers, before
+    // the page reloads (a submitted case may leave this component).
+    await this.run(
+      this.api.finalSubmit(this.zedId(), this.certification(), f.comments.trim(), f.ticked).pipe(tap((r) => {
+        message = r.message || message;
+        this.toast.success(message, null, 10000);
+      })),
       () => this.finalSubmit.set(null),
     );
-    if (ok) this.toast.success(message);
   }
 }

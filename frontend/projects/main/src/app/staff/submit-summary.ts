@@ -12,6 +12,8 @@ import type { SubmitSummary } from './edit-guard';
 export function submitButtonLabel(s: SubmitSummary | null, standard: string): string {
   if (s?.outcome === 'NC') return t('staff.editGuard.summary.button.raise', 'Submit and raise {count} NC(s)', { count: s.nonConformities });
   if (s?.outcome === 'QC') return t('staff.editGuard.summary.button.qc', 'Submit to quality check');
+  // 2026-12-17 (certification test, NC 5): the last NC round with items still not conforming.
+  if (s?.outcome === 'Partial') return t('staff.editGuard.summary.button.partial', 'Submit (partial rejection)');
   return standard;
 }
 
@@ -52,6 +54,16 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
                     @if (!path().length) { {{ 'The case goes to the agency\\'s quality check.' | t: 'staff.editGuard.summary.cards.qcNext' }} }
                   }
                   @case ('Rejected') { {{ 'The case is rejected.' | t: 'staff.editGuard.summary.cards.rejected' }} }
+                  <!-- 2026-12-17 (certification test, NC 5 of Bronze ZEDMSME998371): the last NC round raises no NC; the case goes to
+                       partial rejection and the agency reviews it within the level's days (Admin → Certification Levels). -->
+                  @case ('Partial') {
+                    {{ '{count} item(s) still do not conform after NC {round}, the last NC round.' | t: 'staff.editGuard.summary.cards.partialGaps' : { count: s.notConforming + basic, round: s.round } }}
+                    @if (s.reviewDays) {
+                      {{ 'The case goes to partial rejection: the agency reviews it within {days} day(s); if it does not, the case is rejected automatically.' | t: 'staff.editGuard.summary.cards.partialDays' : { days: s.reviewDays } }}
+                    } @else {
+                      {{ 'The case goes to partial rejection and the agency reviews it.' | t: 'staff.editGuard.summary.cards.partial' }}
+                    }
+                  }
                   @default { {{ 'Your answers are submitted.' | t: 'staff.editGuard.summary.cards.other' }} }
                 }
               </div>
@@ -146,6 +158,7 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
           @switch (s.outcome) {
             @case ('NC') { {{ 'Result: non-conformities will be raised to the MSME.' | t: 'staff.editGuard.summary.outcomeNc' }} }
             @case ('QC') { {{ 'Result: no non-conformity; the case goes to the quality check.' | t: 'staff.editGuard.summary.outcomeQc' }} }
+            @case ('Partial') { {{ 'Result: the last NC round is not closed; the case goes to partial rejection and the agency reviews it.' | t: 'staff.editGuard.summary.outcomePartial' }} }
             @case ('CO') { {{ 'Result: the milestone goes to the CO for review.' | t: 'staff.editGuard.summary.outcomeCo' }} }
             @case ('Lead') { {{ 'Result: your sections go to the lead consultant.' | t: 'staff.editGuard.summary.outcomeLead' }} }
             @case ('Approved') { {{ 'Result: the milestone is approved.' | t: 'staff.editGuard.summary.outcomeApproved' }} }
@@ -167,14 +180,14 @@ export function submitButtonLabel(s: SubmitSummary | null, standard: string): st
     .summary-note { font-size: 12px; color: #555; margin-top: .25rem; }
     .ss-cards { margin: 0 0 1rem; font-size: 14px; }
     .ss-outcome { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; background: #fff7e6; border: 1px solid #f0d9a6; border-radius: 12px; padding: .75rem 1rem; margin-bottom: .75rem; }
-    .ss-outcome[data-outcome='NC'], .ss-outcome[data-outcome='Rejected'] { border-color: #efc2bd; background: #fdf0ef; }
+    .ss-outcome[data-outcome='NC'], .ss-outcome[data-outcome='Rejected'], .ss-outcome[data-outcome='Partial'] { border-color: #efc2bd; background: #fdf0ef; }
     .ss-outcome-ic { width: 32px; height: 32px; border-radius: 50%; background: #f6e2b3; color: #7a4f00; display: grid; place-items: center; font-weight: 800; }
-    .ss-outcome[data-outcome='NC'] .ss-outcome-ic, .ss-outcome[data-outcome='Rejected'] .ss-outcome-ic { background: #f6d4d0; color: #8a1f15; }
+    .ss-outcome[data-outcome='NC'] .ss-outcome-ic, .ss-outcome[data-outcome='Rejected'] .ss-outcome-ic, .ss-outcome[data-outcome='Partial'] .ss-outcome-ic { background: #f6d4d0; color: #8a1f15; }
     .ss-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: #5f5130; }
     .ss-step { background: #fff; border: 1px solid #ecd9ad; border-radius: 10px; padding: 1px 9px; }
     .ss-step.now { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; font-weight: 600; }
     .ss-outcome-head { font-weight: 600; color: #5d4300; }
-    .ss-outcome[data-outcome='NC'] .ss-outcome-head, .ss-outcome[data-outcome='Rejected'] .ss-outcome-head { color: #8a1f15; }
+    .ss-outcome[data-outcome='NC'] .ss-outcome-head, .ss-outcome[data-outcome='Rejected'] .ss-outcome-head, .ss-outcome[data-outcome='Partial'] .ss-outcome-head { color: #8a1f15; }
     .ss-outcome-text { margin-top: .2rem; overflow-wrap: anywhere; }
     .ss-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin-bottom: .25rem; }
     .ss-tile { background: var(--zt-pale); border: 1px solid #e1eaea; border-radius: 12px; padding: .6rem .75rem; }

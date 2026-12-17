@@ -153,6 +153,19 @@ public sealed class RowMappingDbTests
     /// 2026-12-17 (certification test): the agency's visit date change, its allocated visits, the send back's status date, the
     /// assessors' busy days (on both databases) and the mail details, on main's real tables (the writes rolled back).
     /// </summary>
+    /// <summary>2026-12-17: the sweep's read of the NCs past their date and of the cases it moved map on main's real table.</summary>
+    [Fact]
+    public async Task The_nc_expiry_mail_queries_run_on_main()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new SqlExecutor(cs);
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.PartialRejectionMails.ExpiringRow>(Zed.Portal.Features.Staff.Monitoring.PartialRejectionMails.ExpiringSql);
+        var any = (await db.QuerySqlAsync<long>("SELECT TOP (1) CAST(Id AS bigint) FROM dbo.MsmeCertifications ORDER BY Id")).ToArray();
+        var moved = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.PartialRejectionMails.MovedRow>(
+            Zed.Portal.Features.Staff.Monitoring.PartialRejectionMails.MovedSql, new { Ids = any });
+        Assert.Equal(any.Length, moved.Count());
+    }
+
     [Fact]
     public async Task The_visit_date_send_back_and_busy_queries_run_on_main()
     {

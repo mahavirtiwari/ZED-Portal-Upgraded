@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
@@ -15,7 +16,9 @@ namespace Zed.Portal.Features.Staff.Monitoring;
 /// (<see cref="StaffDesktopSentBackEmail"/>) or the lead site assessor (<see cref="StaffSiteSentBackEmail"/>), with the remarks;</item>
 /// <item>the agency's desktop sign-off of a case with a visit after it (status 6): the unit (<see cref="MsmeDesktopVerifiedEmail"/>);</item>
 /// <item>the agency's change of an allotted visit's date: the unit (<see cref="MsmeVisitDateChangedEmail"/>) and the lead and
-/// co-assessor (<see cref="StaffVisitDateChangedEmail"/>).</item>
+/// co-assessor (<see cref="StaffVisitDateChangedEmail"/>);</item>
+/// <item>a partial rejection (status 7 / 17: the last NC round still not closed, or the NC closure date passed): the agency, with
+/// the review window (<see cref="StaffPartialRejectionEmail"/>), and the unit (<see cref="MsmePartialRejectionEmail"/>).</item>
 /// </list>
 /// The addresses come from SP_EMAIL_GET_DETAILS (as the allotment mails): the unit's EmailId, the agency, and the assessor of the
 /// case's stage (the desktop assessor up to status 6, the lead site assessor after it) and the co-assessor. The step is saved
@@ -181,6 +184,94 @@ public sealed class CaseStepEmails(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.LogWarning(ex, "Visit date mails of {ZedId} {Level} failed", zedId, level);
+            return false;
+        }
+    }
+
+    /// <summary>Why a case went to partial rejection (the mails' reason sentence).</summary>
+    public enum PartialReason
+    {
+        /// <summary>The assessor's final submit of the level's last NC round with items still not conforming.</summary>
+        LastRound,
+        /// <summary>The NC closure job: the unit did not answer the NC by its closure date.</summary>
+        NcDateExpired,
+    }
+
+    /// <summary>The reason sentence of the partial rejection mails.</summary>
+    public static string ReasonText(PartialReason reason, int round) => reason == PartialReason.LastRound
+        ? $"the non-conformities were not closed in NC {round}, the last NC round."
+        : $"the non-conformities of NC {round} were not answered by their closure date.";
+
+    /// <summary>
+    /// 2026-12-17: a case went to partial rejection (main): the allotted agency (review by <see cref="PartialRejection.Window.ReviewBy"/>)
+    /// and the unit. True when at least one mail was sent.
+    /// </summary>
+    public async Task<bool> PartialRejectionAsync(string zedId, string level, bool site, int round, PartialReason reason,
+        PartialRejection.Window window, CancellationToken ct)
+    {
+        try
+        {
+            var row = await DetailsAsync(zedId, level, ct);
+            if (row is null)
+            {
+                log.LogWarning("No e-mail details for {ZedId} {Level}; the partial rejection mails are not sent", zedId, level);
+                return false;
+            }
+            var stage = site ? "site assessment" : "desktop verification";
+            var unit = Or(row.UnitName(), zedId);
+            var levelName = LevelRegistry.NameOf(level);
+            var reviewBy = window.ReviewBy.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
+            var rejectsOn = window.RejectsOn.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture);
+            var why = ReasonText(reason, round);
+            var sent = false;
+
+            var agencyTo = row.Text("AgencyEmailId").Trim();
+            if (agencyTo.Length > 0)
+            {
+                var html = await templates.RenderAsync<StaffPartialRejectionEmail>(new Dictionary<string, object?>
+                {
+                    [nameof(StaffPartialRejectionEmail.AgencyName)] = Or(row.Text("AgencyName"), "Assessment Agency"),
+                    [nameof(StaffPartialRejectionEmail.UnitName)] = unit,
+                    [nameof(StaffPartialRejectionEmail.ZedId)] = zedId,
+                    [nameof(StaffPartialRejectionEmail.Level)] = levelName,
+                    [nameof(StaffPartialRejectionEmail.Stage)] = stage,
+                    [nameof(StaffPartialRejectionEmail.Reason)] = why,
+                    [nameof(StaffPartialRejectionEmail.ReviewBy)] = reviewBy,
+                    [nameof(StaffPartialRejectionEmail.RejectsOn)] = rejectsOn,
+                    [nameof(StaffPartialRejectionEmail.LoginUrl)] = StaffLogin,
+                    [nameof(StaffPartialRejectionEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
+                });
+                await email.SendAsync(new EmailMessage(agencyTo, $"{levelName} partial rejection: review by {reviewBy} - {zedId}",
+                    html, EmailProfiles.Certification, null, null), ct);
+                sent = true;
+            }
+            else log.LogWarning("No agency e-mail for {ZedId} {Level}; the partial rejection mail to the agency is not sent", zedId, level);
+
+            var unitTo = row.Text("EmailId").Trim();
+            if (unitTo.Length > 0)
+            {
+                var html = await templates.RenderAsync<MsmePartialRejectionEmail>(new Dictionary<string, object?>
+                {
+                    [nameof(MsmePartialRejectionEmail.UnitName)] = unit,
+                    [nameof(MsmePartialRejectionEmail.ZedId)] = zedId,
+                    [nameof(MsmePartialRejectionEmail.Level)] = levelName,
+                    [nameof(MsmePartialRejectionEmail.Stage)] = stage,
+                    [nameof(MsmePartialRejectionEmail.Reason)] = why,
+                    [nameof(MsmePartialRejectionEmail.AgencyName)] = row.Text("AgencyName"),
+                    [nameof(MsmePartialRejectionEmail.ReviewBy)] = reviewBy,
+                    [nameof(MsmePartialRejectionEmail.RejectsOn)] = rejectsOn,
+                    [nameof(MsmePartialRejectionEmail.LoginUrl)] = CertificationCompletion.MsmeLoginUrl(portal.Value, host),
+                    [nameof(MsmePartialRejectionEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
+                });
+                await email.SendAsync(new EmailMessage(unitTo, $"{levelName} certification partially rejected under {Scheme} - {zedId}",
+                    html, EmailProfiles.Certification, null, null), ct);
+                sent = true;
+            }
+            return sent;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Partial rejection mails of {ZedId} {Level} failed", zedId, level);
             return false;
         }
     }
