@@ -11,6 +11,9 @@
 --      contribution = Total, TDS 2% / 10% of the fee; FeeCalculator in AssessmentFeesController).
 --   2. SP_MSME_GET_PAYMENT_DETAILS: the rejected branch without a Rejected row offers the full-fee twin of the unit's own row
 --      (its subsidy category's, else General's), and no joining reward row.
+--   2b. (2026-12-17, renewal) The same for a recertification (renewal) of a level with neither a Recertification nor a Rejected
+--      fee in force (it was stuck at the same message): the full fee of the unit's own enterprise type. A second pass (marker
+--      "V4 0195 renewal"), so a database that has the first edit gets it too.
 --   3. The procedures that read the charged row back by PaymentRefId read the view, so the checkout amount, the gateway
 --      response and the payment record (MsmePaymentInfo: 0% subsidy, the full fee) follow the twin: SP_MSME_PAYMENT_BASIC_DETAILS,
 --      SP_MSME_PAYMENT_GATEWAY_DETAILS, SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS(_WITH_INFO), SP_MSME_ZERO_PAYMENT_DETAILS.
@@ -175,6 +178,25 @@ EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_MSME_PAYMENT_GATEWAY_DETAILS', @Marke
 EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS', @Marker = N'V4 0195', @Optional = 1;
 EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO', @Marker = N'V4 0195', @Optional = 1;
 EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_MSME_ZERO_PAYMENT_DETAILS', @Marker = N'V4 0195';
+GO
+
+-- 2b. Renewal (recertification), no Recertification and no Rejected fee in force: the full fee of the unit's own row.
+DELETE #V4_EDITS;
+INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
+(N'dbo.SP_MSME_GET_PAYMENT_DETAILS', 1,
+ N'ELSE IF (@IsRecertification = 1 AND @Certification=@RecertificationLevel)',
+ N'ELSE IF (@IsRecertification = 1 AND @Certification=@RecertificationLevel) AND NOT EXISTS (SELECT 1 FROM AssessmentFee WHERE CAST(GETDATE() AS date) BETWEEN ISNULL(EffectiveFrom, ''19000101'') AND ISNULL(EffectiveTo, ''99991231'') AND EnterpriseTypee IN (''RECERTIFICATION'', ''REJECTED'') AND Certification = @Certification AND Coupon IS NULL)
+	BEGIN
+		/* V4 0195 renewal: no Recertification or Rejected fee in force: the level''s full fee for the unit''s own enterprise type (0% subsidy, no joining reward). */
+		SELECT TOP (0) *, ''No'' IsEligibleStateSubsidy, @PanNo UdyamPanNo, 0 Subsidy, ''(0%)'' SubsidyLabel FROM dbo.V4_FEE_ROWS;
+		SELECT TOP (1) *, ''No'' IsEligibleStateSubsidy, @PanNo UdyamPanNo, 0 Subsidy, ''(0%)'' SubsidyLabel FROM dbo.V4_FEE_ROWS
+		WHERE Id < 0 AND CAST(GETDATE() AS date) BETWEEN ISNULL(EffectiveFrom, ''19000101'') AND ISNULL(EffectiveTo, ''99991231'')
+			AND EnterpriseTypee = @EnterpriseTypee AND Certification = @Certification
+		ORDER BY CASE WHEN SpecialCategory = @SpecialCategory THEN 0 WHEN SpecialCategory = 0 THEN 1 ELSE 2 END, Id DESC;
+	END
+	ELSE IF (@IsRecertification = 1 AND @Certification=@RecertificationLevel)', 1);
+GO
+EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_MSME_GET_PAYMENT_DETAILS', @Marker = N'V4 0195 renewal';
 GO
 DROP PROCEDURE #V4_EDIT_PROCEDURE;
 DROP TABLE #V4_EDITS;

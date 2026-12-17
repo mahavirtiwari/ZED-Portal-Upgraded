@@ -440,7 +440,7 @@ $Migrations = @(
     @{ File = '0193_handholding_sync_check.sql'; Dbs = @($Cons); Markers = @('DEF:dbo.SP_SA_APP_CHECK_STATUS:V4 0193', 'DEF:dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT:V4 0193 HAP') }
     # 2026-12-17: an agency's / assessor's dashboard counts its own cases only (tiles), and its cards count as the Master Admin's.
     @{ File = '0194_dashboard_own_cases.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_V4_DASHBOARD_ANALYTICS:V4 0194') }
-    @{ File = '0195_rejected_unit_full_fee.sql'; Dbs = @($Main); Markers = @('DEF:dbo.V4_FEE_ROWS:V4 0195', 'DEF:dbo.SP_MSME_GET_PAYMENT_DETAILS:V4 0195', 'DEF:dbo.SP_MSME_PAYMENT_BASIC_DETAILS:V4 0195', 'DEF:dbo.SP_MSME_PAYMENT_GATEWAY_DETAILS:V4 0195', 'DEF:dbo.SP_MSME_ZERO_PAYMENT_DETAILS:V4 0195') }
+    @{ File = '0195_rejected_unit_full_fee.sql'; Dbs = @($Main); Markers = @('DEF:dbo.V4_FEE_ROWS:V4 0195', 'DEF:dbo.SP_MSME_GET_PAYMENT_DETAILS:V4 0195', 'DEF:dbo.SP_MSME_GET_PAYMENT_DETAILS:V4 0195 renewal', 'DEF:dbo.SP_MSME_PAYMENT_BASIC_DETAILS:V4 0195', 'DEF:dbo.SP_MSME_PAYMENT_GATEWAY_DETAILS:V4 0195', 'DEF:dbo.SP_MSME_ZERO_PAYMENT_DETAILS:V4 0195') }
     # 2026-12-17: a certified level ends every lower level's certificate (ZED-X as Silver / Gold), main and surveillance.
     @{ File = '0196_zedx_upgrades_lower_levels.sql'; Dbs = @($Main); Markers = @('P:dbo.SP_V4_UPGRADE_LOWER_LEVELS', 'DEF:dbo.SP_V4_DA_FINAL_SUBMIT:V4 0196', 'DEF:dbo.SP_V4_RA_FINAL_SUBMIT:V4 0196') }
     # 2026-12-17: a partial rejection keeps its last NC round (no "NC 6"): the final submits, the NC closure job, the send back from NC 1.
