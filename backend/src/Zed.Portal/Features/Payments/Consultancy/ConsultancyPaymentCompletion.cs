@@ -197,12 +197,7 @@ public static class ConsultancyPaymentSummary
     /// central and 100 % state), not the state percentage of the whole fee (the procedure's StateSubsidy, ₹ 59,000). The old
     /// StateSubsidy only for a record without the share. Null when there is none.
     /// </summary>
-    internal static string? StateShare(IDictionary<string, object?> p)
-    {
-        if (decimal.TryParse(V(p, "StateContributionAfterSubsidy"), NumberStyles.Number, CultureInfo.InvariantCulture, out var share) && share > 0)
-            return share.ToString("0.##", CultureInfo.InvariantCulture);
-        return V(p, "StateSubsidy") is { Length: > 0 } ss && ss != "0" && V(p, "StateContributionAfterSubsidy").Length == 0 ? ss : null;
-    }
+    internal static string? StateShare(IDictionary<string, object?> p) => PaymentSummary.StateShare(p, "StateSubsidy");
 
     public static List<SummaryLine> Lines(IDictionary<string, object?> p)
     {

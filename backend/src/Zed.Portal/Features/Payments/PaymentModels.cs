@@ -226,6 +226,20 @@ public static class PaymentSummary
     private static string V(IDictionary<string, object?> r, string c) =>
         r.TryGetValue(c, out var v) && v is not null and not DBNull ? Convert.ToString(v, CultureInfo.InvariantCulture) ?? "" : "";
 
+    /// <summary>
+    /// 2026-12-17 (the handholding test found it on the handholding receipt; the same here): the Andhra Pradesh state subsidy is the
+    /// state's share of what is left after the central subsidy, as the payment page, the reports and the dashboards show it
+    /// (MsmePaymentInfo.StateContributionAfterSubsidy), not SP_MSME_GET_DETAILS's state percentage of the whole fee (StateSubsidy, or
+    /// StateSubsidyCoupon of the fee after the joining reward), which overstated it. The procedure's figure (<paramref name="fallback"/>)
+    /// only for a record without the share. Null when there is none.
+    /// </summary>
+    internal static string? StateShare(IDictionary<string, object?> p, string fallback)
+    {
+        if (decimal.TryParse(V(p, "StateContributionAfterSubsidy"), NumberStyles.Number, CultureInfo.InvariantCulture, out var share) && share > 0)
+            return share.ToString("0.##", CultureInfo.InvariantCulture);
+        return V(p, fallback) is { Length: > 0 } old && old != "0" && V(p, "StateContributionAfterSubsidy").Length == 0 ? old : null;
+    }
+
     public static List<SummaryLine> Lines(IDictionary<string, object?> p)
     {
         var lines = new List<SummaryLine> { new("Certification Fee", "₹ " + V(p, "Total")) };
@@ -234,14 +248,14 @@ public static class PaymentSummary
             lines.Add(new("Joining Reward", "- ₹ " + V(p, "Coupon")));
             lines.Add(new("Final Certification Fee", "₹ " + V(p, "TotalAfterCoupon"), "(After adjusting joining reward)"));
             lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + V(p, "SubsidyCoupon"), "(On final certification fee)"));
-            if (V(p, "StateSubsidyCoupon") is { Length: > 0 } sc && sc != "0")
+            if (StateShare(p, "StateSubsidyCoupon") is { } sc)
                 lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + sc, "(On final certification fee)"));
         }
         else
         {
             lines.Add(new("Final Certification Fee", "₹ " + V(p, "Total")));
             lines.Add(new("Subsidy " + V(p, "SubsidyLabel"), "- ₹ " + V(p, "Subsidy")));
-            if (V(p, "StateSubsidy") is { Length: > 0 } ss && ss != "0")
+            if (StateShare(p, "StateSubsidy") is { } ss)
                 lines.Add(new("Andhra Pradesh Govt. Subsidy " + V(p, "StateSubsidyLabel"), "- ₹ " + ss));
         }
         lines.Add(new("Amount Payable", "₹ " + V(p, "ApplicantContributionAfterSubsidy")));

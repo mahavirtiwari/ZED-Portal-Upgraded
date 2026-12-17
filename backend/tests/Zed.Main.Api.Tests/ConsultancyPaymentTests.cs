@@ -358,6 +358,30 @@ public sealed class ConsultancyPaymentTests : IDisposable
     }
 
     [Fact]
+    public void Certification_receipt_shows_the_Andhra_Pradesh_share_after_the_central_subsidy_with_or_without_the_joining_reward()
+    {
+        // 2026-12-17: the certification receipt and mail had the same overstatement (the state percentage of the whole fee).
+        // Fee 59,000, central 80 %, state 100 % of the rest: 11,800 as the payment page shows; with the reward, the stored share too.
+        Dictionary<string, object?> Row(string coupon, object? share) => new()
+        {
+            ["Total"] = "59000.00", ["UseCoupon"] = coupon, ["Coupon"] = "5000", ["TotalAfterCoupon"] = "54000.00",
+            ["Subsidy"] = "47200", ["SubsidyCoupon"] = "43200", ["SubsidyLabel"] = "(80%)",
+            ["StateSubsidy"] = "59000", ["StateSubsidyCoupon"] = "54000", ["StateSubsidyLabel"] = "(100%)",
+            ["StateContributionAfterSubsidy"] = share, ["ApplicantContributionAfterSubsidy"] = ".00", ["SubsidyAmount"] = ".00",
+            ["GstAfterSubsidy"] = ".00", ["TdsDeductible"] = "No",
+        };
+        string? State(Dictionary<string, object?> row) =>
+            PaymentSummary.Lines(row).SingleOrDefault(l => l.Label.StartsWith("Andhra Pradesh"))?.Value;
+        Assert.Equal("- ₹ 11800", State(Row("No", 11800.00m)));
+        Assert.Equal("- ₹ 10800", State(Row("Yes", 10800.00m)));
+        Assert.Null(State(Row("No", ".00")));
+        // A record without the column keeps the procedure's figure.
+        var old = Row("Yes", null);
+        old.Remove("StateContributionAfterSubsidy");
+        Assert.Equal("- ₹ 54000", State(old));
+    }
+
+    [Fact]
     public async Task Zero_payment_the_procedure_did_not_record_is_not_reported_as_paid()
     {
         SetFees(payable: "0.00", stateLabel: "(20%)");
