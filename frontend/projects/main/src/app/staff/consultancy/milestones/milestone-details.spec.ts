@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '@zed/shared';
 import { carriedCheckpoint, carriedRequirement, MilestoneDetailsPage } from './milestone-details';
 import { MilestoneDetails } from './milestones.api';
 
@@ -110,7 +111,39 @@ describe('MilestoneDetailsPage', () => {
     for (const r of http.match((q) => q.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
     for (const r of http.match((req) => req.url.endsWith('/lease') || req.url.endsWith('/final-submit/summary'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
+    // 2026-12-17: whether this sign-in may open handholding case studies.
+    for (const r of http.match('/api/staff/case-study/available')) r.flush({ available: false });
+    // A page opened by a signed-in CO also asks for the unit's quality observations (not part of these tests).
+    for (const r of http.match((q) => q.url.startsWith('/api/staff/quality-observations/'))) r.flush(null, { status: 404, statusText: 'Not Found' });
     http.verify();
+  });
+
+  // 2026-12-17: the handholding case study once Milestone 3 is complete, for a sign-in Admin lets open it (the CO, the admins).
+  /** A page opened by a CO: it asks whether case studies open for this sign-in. */
+  function asCo() {
+    fixture.destroy();
+    TestBed.inject(AuthService).setUser({ userId: 'ZEDCO0001', userName: 'CO One', roleId: 2, role: 'Agency', subRoles: [] });
+    fixture = TestBed.createComponent(MilestoneDetailsPage);
+    el = fixture.nativeElement;
+  }
+
+  it('offers the case study once Milestone 3 is complete', async () => {
+    asCo();
+    http.expectOne('/api/staff/case-study/available').flush({ available: true });
+    const rows = [1, 2].map((n) => ({ NcCount: n, CertificationStatus: 100, PUnitName: 'ACME', CertificationBodyUserId: 'ZEDCO0001', AgencyName: 'CO One' }));
+    await open(details({ milestone: 3, status: 16, milestones: [...rows, { ...rows[0], NcCount: 3, CertificationStatus: 16 }] }));
+    const link = el.querySelector('[data-case-study]') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/staff/report/case-study/Silver/ZEDMSME000836');
+    expect(link.target).toBe('_blank');
+  });
+
+  it('has no case study before Milestone 3 is complete, nor on a consultant\'s page (which does not ask)', async () => {
+    asCo();
+    http.expectOne('/api/staff/case-study/available').flush({ available: true });
+    await open(details({ milestones: [{ NcCount: 3, CertificationStatus: 15, PUnitName: 'ACME' }] }));
+    expect(el.querySelector('[data-case-study]')).toBeNull();
+    // The beforeEach page has no CO signed in: no question asked.
+    expect(http.match('/api/staff/case-study/available').length).toBe(0);
   });
 
   it('shows the milestone and only authorised photo addresses', async () => {

@@ -1,5 +1,5 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AttendanceBoard, faceMismatchCount } from '../../attendance-board';
@@ -9,6 +9,8 @@ import { AuthService as QoAuth } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../../content/content-text';
 import { num, text } from '../../assessment/assessment-shared';
+import { apiBasePath } from '../../../api-base';
+import { STAFF_CASE_STUDY_AVAILABLE_URL, staffCaseStudyPage } from '../../../case-study/case-study.api';
 import { isZedId } from '../../assessment/assessment.api';
 import { UNIT_VIEW_STYLES } from '../../assessment/da-details.layout';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, checkpointsOf } from '../../assessment/checkpoint-dialog';
@@ -267,6 +269,7 @@ export class MilestoneDetailsPage {
   readonly certification = input.required<string>();
 
   private readonly api = inject(MilestonesApi);
+  private readonly http = inject(HttpClient);
   protected readonly t = text;
   /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
   protected readonly no = paramNo;
@@ -492,7 +495,30 @@ export class MilestoneDetailsPage {
       const level = this.level();
       untracked(() => void this.load(zedId, level, true));
     });
+    void this.loadCaseStudy();
   }
+
+  /** 2026-12-17: this sign-in may open handholding case studies (the case's CO, Master/Super Admin; main's Admin → Case Study Settings). */
+  private readonly caseStudyOn = signal(false);
+
+  private async loadCaseStudy(): Promise<void> {
+    // Only the CO (2) and the Master/Super Admin (7, 10) may open one: a consultant's page does not ask.
+    if (![2, 7, 10].includes(this.qoAuth.currentUser()?.roleId ?? 0)) return;
+    try {
+      this.caseStudyOn.set((await firstValueFrom(this.http.get<{ available: boolean }>(STAFF_CASE_STUDY_AVAILABLE_URL)))?.available === true);
+    } catch {
+      this.caseStudyOn.set(false);
+    }
+  }
+
+  /** The case study's page once Milestone 3 is complete (waiting for the unit's acceptance, or accepted), as on the Completed list. */
+  protected readonly caseStudyHref = computed(() => {
+    const level = this.level();
+    const m3 = this.milestoneRows().find((m) => num(m, 'NcCount') === 3);
+    const status = num(m3, 'CertificationStatus');
+    if (!this.caseStudyOn() || !level || !m3 || (status !== 16 && status !== 100)) return null;
+    return apiBasePath() + '/' + staffCaseStudyPage(this.zedId(), level);
+  });
 
   // ------------------------------------------------------------------ view helpers
 

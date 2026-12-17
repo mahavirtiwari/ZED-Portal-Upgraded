@@ -16,6 +16,10 @@
   }
   <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.milestoneDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.milestoneDetails.refreshButton' }}</button>
+  @if (caseStudyHref(); as href) {
+    <!-- 2026-12-17: the handholding case study (Milestone 1 against Milestone 3) once Milestone 3 is complete, in a new tab. -->
+    <a class="btn btn-primary" data-case-study [href]="href" target="_blank" rel="noopener"><zed-dash-icon name="file" [size]="16" /> {{ 'Case study' | t: 'staff.milestoneDetails.caseStudyButton' }}</a>
+  }
 </zed-case-header>
 <!-- 2026-12-04: one editing window per case (staff/edit-guard.ts). -->
 <zed-edit-lease-banner [guard]="editGuard.guard()" />
