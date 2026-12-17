@@ -77,13 +77,16 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         if (scoped.Limited)
             foreach (var column in columns.Where(c => !ConsultancyMasterAdminColumns.Contains(c)))
                 result[column] = scoped.Figures?.StatusCards.GetValueOrDefault(column) ?? 0;
-        // 2026-12-17 (end-to-end test: the agency's summary had no ZED-X): SP_DASHBOARD_GET_DETAILS has Bronze, Silver and Gold
-        // only; ZED-X and the levels the Admin added come from the dashboard's own figures (the same login, scope and cache).
+        // 2026-12-17 (end-to-end test: the agency's summary had no ZED-X, and its Bronze / Silver / Gold counted an NC raised case
+        // as pending too): on main every level card comes from the dashboard's own figures (the same login, scope and cache as
+        // the Dashboard page): Bronze, Silver, Gold, ZED-X and the levels the Admin added. SP_DASHBOARD_GET_DETAILS gives only
+        // the Financial Assistance columns now (and the cards, should the figures be refused).
         if (host.System == PortalSystem.Main)
         {
             var figures = scoped.Limited ? scoped.Figures : await UnfilteredFiguresAsync(ct);
-            foreach (var column in StatusCardColumns.Where(c => !columns.Contains(c)))
-                result[column] = figures?.StatusCards.GetValueOrDefault(column) ?? 0;
+            foreach (var column in StatusCardColumns)
+                if (figures is not null) result[column] = figures.StatusCards.GetValueOrDefault(column) ?? 0;
+                else result.TryAdd(column, 0);
             foreach (var l in figures?.OtherLevels ?? [])
             {
                 result[$"{l.Code}Total"] = l.Total;
@@ -100,8 +103,14 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
     private async Task<AnalyticsResponse?> UnfilteredFiguresAsync(CancellationToken ct)
     {
         var cache = HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
-        return (await Analytics("registered", null, null, null, null, null, null, null, null, cache, ct)).Value;
+        return (await Analytics(FiguresView, null, null, null, null, null, null, null, null, cache, ct)).Value;
     }
+
+    /// <summary>
+    /// The dashboard tab the summary's figures are read with: without dates both count the same cards, but a Dashboard Admin
+    /// may have been given only one of the two tabs (2026-12-17).
+    /// </summary>
+    private string FiguresView => DashboardScreens.Has(CurrentUser, host.System, "dash-registered") ? "registered" : "certified";
 
     private static string StateMasterCode(string code) => Masters.StateMaster.Code(code);
 
@@ -119,7 +128,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
             && scope.StateCodes.All(c => string.Equals(StateMasterCode(c), StateMasterCode(bound), StringComparison.OrdinalIgnoreCase))))
             return (false, null);
         var cache = HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
-        var figures = await Analytics("registered", state, null, null, gender, size, socialCategory, null, null, cache, ct);
+        var figures = await Analytics(FiguresView, state, null, null, gender, size, socialCategory, null, null, cache, ct);
         return (true, figures.Value);
     }
 
