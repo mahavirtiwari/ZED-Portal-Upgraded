@@ -113,7 +113,12 @@ GO
 INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
 (N'dbo.SP_MONITORING_SEND_BACK_TO_ASSESSOR', 1,
  N'WHEN @NcNumber BETWEEN 2 AND 6 AND @CertiStatus IN (7, 17) THEN 1',
- N'WHEN @NcNumber BETWEEN 1 AND 6 AND @CertiStatus IN (7, 17) THEN 1   -- V4 0197 last round: a partial rejection is sent back from NC 1 on', 1);
+ N'WHEN @NcNumber BETWEEN 1 AND 6 AND @CertiStatus IN (7, 17) THEN 1   -- V4 0197 last round: a partial rejection is sent back from NC 1 on', -1),
+-- 2026-12-17 (fresh-database check): without fix main/07 (deploys run -SkipFixes) the procedure has no state check, and its ELSE
+-- already sends a partial rejection back from any round. Edit 1 is then absent; this comment only carries the marker.
+(N'dbo.SP_MONITORING_SEND_BACK_TO_ASSESSOR', 2,
+ N'---THIS BLOCK IS TO CHECK AND UPDATE FROM QC TO ASSESSOR-------',
+ N'---THIS BLOCK IS TO CHECK AND UPDATE FROM QC TO ASSESSOR-------   -- V4 0197 last round: a partial rejection is sent back from NC 1 on', 1);
 GO
 EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_MONITORING_SEND_BACK_TO_ASSESSOR', @Marker = N'V4 0197 last round';
 GO
