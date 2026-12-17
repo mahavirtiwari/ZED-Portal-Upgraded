@@ -185,6 +185,19 @@ public sealed class RowMappingDbTests
     }
 
 
+    /// <summary>2026-12-17: My Documents' rejected applications (MsmeDocumentDates.RejectedSql) map onto their row type.</summary>
+    [Fact]
+    public async Task My_documents_reads_the_rejected_applications()
+    {
+        if (Db() is not { } db) return;
+        foreach (var zedId in (await SomeZedIdsAsync(db)).Take(5))
+            await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeDocumentDates.RejectedRow>(Zed.Portal.Features.Msme.MsmeDocumentDates.RejectedSql,
+                new { ZedId = zedId, Kept = zedId + "[_]%" });
+        var rows = await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeDocumentDates.RejectedRow>(
+            Zed.Portal.Features.Msme.MsmeDocumentDates.RejectedSql.Replace("WHERE (ZedId = @ZedId OR ZedId LIKE @Kept) AND", "WHERE", StringComparison.Ordinal), new { });
+        Assert.All(rows, r => Assert.False(string.IsNullOrEmpty(r.RecordId)));
+    }
+
     [Fact]
     public async Task The_requirements_pdf_reads_the_real_questionnaire()
     {

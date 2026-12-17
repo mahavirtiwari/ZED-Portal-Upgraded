@@ -191,6 +191,23 @@ describe('DocumentsPage', () => {
     expect(titles()).toEqual(['Pledge Certificate', 'Bronze Certificate', 'Bronze Assessment Report']);
   });
 
+  it('lists each rejected application\'s report, by its record, after the certified ones (2026-12-17)', async () => {
+    http.expectOne('/api/msme/documents').flush({
+      Guidelines: [],
+      Certificates: [{ Pledge: null, Bronze: null, Silver: null, Gold: null }],
+      Invoices: [],
+      Rejected: [{ RecordId: 'ZEDMSME998371_D_47', Level: 'Bronze', RejectedOn: '2026-12-17' }],
+    } satisfies MyDocuments);
+    await settle();
+
+    const row = rows().find((r) => r.href?.includes('record='));
+    expect(row).toEqual({ text: 'Bronze Assessment Report', href: '/msme/report/assessment/Bronze?record=ZEDMSME998371_D_47', target: '_blank' });
+    const card = [...el.querySelectorAll('.doc-row')].find((c) => c.querySelector('a')?.getAttribute('href')?.includes('record='))!;
+    expect(card.textContent).toContain('Application not certified (rejected)');
+    expect(card.textContent).toContain('Rejected 17 Dec 2026');
+    expect(chips()).toContain('Reports 1');
+  });
+
   it('writes dates as d MMM yyyy and the ZedId level as ZED ID', () => {
     http.expectOne('/api/msme/documents').flush({ Guidelines: [], Certificates: [], Invoices: [] });
     expect(shortDate('2026-11-13')).toBe('13 Nov 2026');

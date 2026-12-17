@@ -26,7 +26,7 @@
     <section aria-labelledby="certTitle">
       <h3 id="certTitle" class="dhead">{{ 'Certificates & reports' | t: 'msme.documents.certificates.title' }}</h3>
       <div class="dgrid">
-        @for (c of shownCards(); track c.label) {
+        @for (c of shownCards(); track c.label + '|' + c.url) {
           <article class="dcard doc-row" [class]="'t-' + c.tone">
             @if (c.valid) {
               <span class="dvalid"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" /></svg>{{ 'Valid' | t: 'msme.documents.card.validLabel' }}</span>

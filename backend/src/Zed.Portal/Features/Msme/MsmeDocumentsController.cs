@@ -50,6 +50,7 @@ public sealed class MsmeDocumentsController(
             ["PledgeOn"] = MsmeDocumentDates.IsoDate(pledged?.DateOfPledge),
         }];
         result["Certified"] = await MsmeDocumentDates.CertifiedAsync(db, ZedId, log, ct);
+        result["Rejected"] = await MsmeDocumentDates.RejectedAsync(db, ZedId, log, ct);
         return result;
     }
 }
@@ -103,6 +104,41 @@ public static class MsmeDocumentDates
                 ["ValidTill"] = Iso(on.AddMonths(months)),
             };
         }).ToList();
+    }
+
+    /// <summary>
+    /// 2026-12-17 (e2e: a Bronze case rejected after its NC rounds): the unit's rejected applications (status 99), the live record
+    /// and the ones kept aside when the unit applied again (ZEDMSME…_D_n), newest first. Each has its report page
+    /// (/msme/report/assessment/{level}?record=…), which the rejection mail links to; My Documents lists them.
+    /// </summary>
+    internal const string RejectedSql =
+        "SELECT ZedId AS RecordId, Certification, CertificationStatusDate AS RejectedOn FROM dbo.MsmeCertifications " +
+        "WHERE (ZedId = @ZedId OR ZedId LIKE @Kept) AND CertificationStatus = 99 ORDER BY CertificationStatusDate DESC, ZedId DESC;";
+
+    public sealed record RejectedRow(string? RecordId, string? Certification, DateTime? RejectedOn);
+
+    /// <summary>{ RecordId, Level, RejectedOn (yyyy-MM-dd or null) } per rejected application; none when the table cannot be read.</summary>
+    public static async Task<IReadOnlyList<IDictionary<string, object?>>> RejectedAsync(ISqlExecutor db, string zedId, ILogger log, CancellationToken ct)
+    {
+        IReadOnlyList<RejectedRow> rows;
+        try
+        {
+            rows = await db.QuerySqlAsync<RejectedRow>(RejectedSql,
+                new { ZedId = zedId, Kept = zedId + "[_]%" }, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "My Documents: the rejected applications of {ZedId} were not read", zedId);
+            return [];
+        }
+        return rows.Where(r => !string.IsNullOrWhiteSpace(r.RecordId) && !string.IsNullOrWhiteSpace(r.Certification)
+                && string.Equals(Staff.Assessment.AssessmentInput.BaseZedId(r.RecordId!.Trim()), zedId, StringComparison.OrdinalIgnoreCase))
+            .Select(r => (IDictionary<string, object?>)new Dictionary<string, object?>
+            {
+                ["RecordId"] = r.RecordId!.Trim(),
+                ["Level"] = r.Certification!.Trim(),
+                ["RejectedOn"] = r.RejectedOn is { } on ? Iso(on.Date) : null,
+            }).ToList();
     }
 
     /// <summary>"January 1, 2026" (the procedures' FORMAT 'MMMM d, yyyy') as 2026-01-01; null when it is not such a date.</summary>

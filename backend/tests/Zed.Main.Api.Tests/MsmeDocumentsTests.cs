@@ -141,6 +141,28 @@ public sealed class MsmeDocumentsTests : IDisposable
         Assert.Equal(iso, MsmeDocumentDates.IsoDate(text));
 
     [Fact]
+    public async Task Documents_list_each_rejected_application_s_report_record()
+    {
+        // 2026-12-17 (e2e): the rejected Bronze case kept aside as ..._D_47 had no report in My Documents.
+        _host.Sql.Queries[MsmeDocumentDates.RejectedSql] = _ =>
+        [
+            new { RecordId = Me + "_D_47", Certification = "Bronze", RejectedOn = (DateTime?)new DateTime(2026, 12, 17, 13, 16, 0) },
+            new { RecordId = Other + "_D_9", Certification = "Bronze", RejectedOn = (DateTime?)null },   // never another unit's
+        ];
+        var client = await SignInAsync();
+
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/documents");
+
+        var call = Assert.Single(_host.Sql.Calls, c => c.Name == MsmeDocumentDates.RejectedSql);
+        Assert.Equal(Me, FakeSql.Arg(call.Args, "ZedId"));
+        Assert.Equal(Me + "[_]%", FakeSql.Arg(call.Args, "Kept"));
+        var rejected = Assert.Single(json.GetProperty("Rejected").EnumerateArray());
+        Assert.Equal(Me + "_D_47", rejected.GetProperty("RecordId").GetString());
+        Assert.Equal("Bronze", rejected.GetProperty("Level").GetString());
+        Assert.Equal("2026-12-17", rejected.GetProperty("RejectedOn").GetString());
+    }
+
+    [Fact]
     public async Task A_listed_file_missing_from_storage_has_no_link()
     {
         // The test server had the guideline rows but not their files: the link opened a 404 page.

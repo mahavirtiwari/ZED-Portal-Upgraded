@@ -48,6 +48,14 @@ export interface CertifiedLevel {
   ValidTill: string;
 }
 
+/** 2026-12-17: a rejected application (the live record or one kept aside as ZEDMSME…_D_n); its report page is ?record=RecordId. */
+export interface RejectedApplication {
+  RecordId: string;
+  Level: string;
+  /** yyyy-MM-dd; null when not known. */
+  RejectedOn: string | null;
+}
+
 export interface MyDocuments {
   Guidelines: Guideline[];
   Certificates: CertificateLinks[];
@@ -55,6 +63,8 @@ export interface MyDocuments {
   /** 2026-11-18 (the user's applicant designs): the dates under the cards; absent from older answers. */
   Unit?: DocumentsUnit[];
   Certified?: CertifiedLevel[];
+  /** 2026-12-17: each rejected application's report, newest first; absent from older answers. */
+  Rejected?: RejectedApplication[];
 }
 
 /** Client for api/msme/documents (Zed.Main.Api MsmeDocumentsController). */

@@ -92,7 +92,17 @@ export class DocumentsPage {
       label: t('msme.documents.pledge.title', 'Pledge Certificate'), url: '/msme/pledge-certificate', detail: t('msme.documents.pledge.note', 'Certificate of the ZED Pledge'),
       meta: pledgeOn ? t('msme.documents.pledge.issuedNote', 'Issued {date}', { date: pledgeOn }) : '', tone: 'pledge',
     }];
-    if (!c) return items;
+    // 2026-12-17 (e2e): each rejected application's report (the rejection mail links to it), after the certified ones.
+    const rejected: CertificateItem[] = (d?.Rejected ?? []).filter((r) => !!r.RecordId && !!r.Level).map((r) => {
+      const on = shortDate(r.RejectedOn);
+      return {
+        label: t('msme.documents.card.reportTitle', '{level} Assessment Report', { level: documentLevelName(r.Level) }),
+        url: reportRoute({ kind: 'assessment', level: r.Level, record: r.RecordId }), report: true,
+        detail: t('msme.documents.card.rejectedReportNote', 'Application not certified (rejected)'),
+        meta: on ? t('msme.documents.card.rejectedOnNote', 'Rejected {date}', { date: on }) : '', tone: this.tone(r.Level),
+      };
+    });
+    if (!c) return [...items, ...rejected];
     const today = todayIso();
     const add = (code: string, url: string) => {
       const tone = this.tone(code);
@@ -117,7 +127,7 @@ export class DocumentsPage {
     for (const [code, url] of Object.entries(c)) {
       if (url && typeof url === 'string' && url.includes('/') && !['Pledge', 'Bronze', 'Silver', 'Gold'].includes(code)) add(code, url);
     }
-    return items;
+    return [...items, ...rejected];
   });
 
   /** The next level the unit can apply for (Bronze → Silver → Gold → ZED-X), for the locked card; null at the top. */

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13426,
+  "count": 13428,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -11819,6 +11819,32 @@
       "placeholders": [
         "date"
       ],
+      "files": [
+        "msme/documents/documents.ts"
+      ]
+    },
+    {
+      "key": "msme.documents.card.rejectedOnNote",
+      "standard": "Rejected {date}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "msme/documents/documents.ts"
+      ]
+    },
+    {
+      "key": "msme.documents.card.rejectedReportNote",
+      "standard": "Application not certified (rejected)",
+      "kind": "note",
+      "portal": "msme",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [],
       "files": [
         "msme/documents/documents.ts"
       ]
