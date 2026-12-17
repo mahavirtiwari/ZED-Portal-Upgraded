@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13472,
+  "count": 13482,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -4973,6 +4973,18 @@
       ]
     },
     {
+      "key": "common.report.v3.j.partial",
+      "standard": "Partially rejected",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
       "key": "common.report.v3.j.rejected",
       "standard": "Rejected",
       "kind": "text",
@@ -5059,6 +5071,18 @@
     {
       "key": "common.report.v3.legendNo",
       "standard": "does not meet",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.legendNotConformed",
+      "standard": "Not conformed",
       "kind": "text",
       "portal": "common",
       "page": "report",
@@ -5231,6 +5255,18 @@
     {
       "key": "common.report.v3.ncSub",
       "standard": "Raised during the assessment and how the unit closed them",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncSubRejected",
+      "standard": "Raised during the assessment; the application was rejected before they were closed",
       "kind": "text",
       "portal": "common",
       "page": "report",
@@ -5515,6 +5551,99 @@
       "key": "common.report.v3.rawPercent",
       "standard": "% imported",
       "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.rej.agency",
+      "standard": "The assessment agency confirmed the rejection.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.rej.notAnswered",
+      "standard": "The unit did not answer NC round {round} in time.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.rej.notAnsweredBy",
+      "standard": "The unit did not answer NC round {round} by {date}.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "round",
+        "date"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.rej.notReviewed",
+      "standard": "The assessment agency did not review the partial rejection in time, so the application was rejected.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.rej.notReviewedDays",
+      "standard": "The assessment agency did not review the partial rejection within {days} days, so the application was rejected.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.rej.stillOpen",
+      "standard": "Non-conformances were still open after NC round {round}, the last round allowed.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.rej.title",
+      "standard": "Reason for rejection",
+      "kind": "heading",
       "portal": "common",
       "page": "report",
       "pageName": "Report",

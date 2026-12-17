@@ -39,7 +39,8 @@
   .t-n { background: #fdeced; color: #b8323c; border-color: #f3c3c6; }
   .t-p { background: #fdf5e4; color: #a86d12; border-color: #efd8a8; }
   .t-x { background: #f0f3f4; color: var(--rv-muted); border-color: #dbe2e5; }
-  .rv-rems { display: grid; gap: 2mm; margin-top: 2mm; }
+  // 2026-12-17 (e2e): the final remarks stay together (one block was left alone on a page).
+  .rv-rems { display: grid; gap: 2mm; margin-top: 2mm; break-inside: avoid; page-break-inside: avoid; }
   .rv-rbox { background: #f3f7f8; border-left: 2.2pt solid #45a5ad; border-radius: 0 1.5mm 1.5mm 0; padding: 1.8mm 3mm; font-size: 8.8pt; break-inside: avoid; white-space: pre-line;
     small { display: block; font-size: 6.8pt; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--rv-teal-m); margin-bottom: .4mm; white-space: normal; } }
   .rv-pts { margin: .6mm 0 0; padding-left: 4.5mm; white-space: normal; li + li { margin-top: .5mm; } }
@@ -108,6 +109,12 @@
   div.rv-hero-medal { font-size: 9pt; }
   .rv-hero-t { small { font-size: 6.8pt; letter-spacing: 1px; text-transform: uppercase; color: #7a888e; } b { display: block; font-size: 14pt; color: var(--rv-dark); line-height: 1.2; } p { margin: 1mm 0 2.5mm; font-size: 8pt; color: #5d6b72; } }
   .rv-hero-rej .rv-hero-t b { color: #b8323c; }
+  // 2026-12-17 (e2e): a rejected report is no certificate: the level's mark greyed, the ring neutral, the reason in the card.
+  .rv-mark-off { filter: grayscale(1); opacity: .4; }
+  .rv-hero-rej .rv-donut-fg { stroke: #8a979d; }
+  .rv-hero-why { margin: 1mm 0 0; padding: 2mm 3mm; border: .6pt solid #efc9cc; border-radius: 1.5mm; background: #fdf2f2; font-size: 8.4pt; color: #6b2a30;
+    small { display: block; font-size: 6.8pt; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: #b8323c; margin-bottom: .5mm; }
+    span { display: block; } span + span { margin-top: .6mm; } }
   .rv-hero-draft .rv-hero-t b { color: #a86d12; }
   .rv-hero-m { display: flex; flex-wrap: wrap; gap: 2mm 5mm; font-size: 8.8pt; font-weight: 600; color: var(--rv-dark); small { display: block; font-size: 6.8pt; letter-spacing: .8px; text-transform: uppercase; color: #7a888e; font-weight: 400; } }
   .rv-hero-d { text-align: center; small { display: block; font-size: 7pt; color: var(--rv-muted); line-height: 1.25; } }
@@ -115,9 +122,11 @@
   .rv-donut-bg { fill: none; stroke: #e7eef0; stroke-width: 3.6; }
   .rv-donut-fg { fill: none; stroke: #2e8b57; stroke-width: 3.6; stroke-linecap: round; }
   .rv-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-top: 3.5mm; break-inside: avoid;
-    > div { border-top: 2pt solid var(--rv-teal); background: #f6f9fa; padding: 2.5mm 3.5mm; border-radius: 0 0 1.5mm 1.5mm; }
+    // 2026-12-17: a thin full border and a tint, no coloured top stripe (no card accent lines).
+    > div { border: .6pt solid #d6e3e6; background: #f6f9fa; padding: 2.5mm 3.5mm; border-radius: 1.5mm; }
     b { display: block; font-size: 17pt; line-height: 1.1; color: var(--rv-dark); } small { font-size: 7.8pt; color: var(--rv-muted); }
-    .rv-k-g { border-color: #2e8b57; b { color: #23774a; } } .rv-k-r { border-color: #c8414b; b { color: #b8323c; } } .rv-k-a { border-color: #d69a2d; b { color: #a86d12; } } }
+    .rv-k-g { border-color: #bfe0cc; background: #f1f9f4; b { color: #23774a; } } .rv-k-r { border-color: #efc9cc; background: #fdf4f4; b { color: #b8323c; } }
+    .rv-k-a { border-color: #efd8a8; background: #fdf8ee; b { color: #a86d12; } } }
   .rv-journey { list-style: none; margin: 0; padding: 0; display: flex; break-inside: avoid;
     li { flex: 1; position: relative; padding: 5.5mm 2mm 0 0; font-size: 8pt; min-width: 0; }
     li i { position: absolute; top: 0; left: 0; width: 3.6mm; height: 3.6mm; border-radius: 50%; background: #fff; border: 1.4pt solid var(--rv-teal); z-index: 1; }

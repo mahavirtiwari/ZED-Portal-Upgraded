@@ -197,6 +197,43 @@ public sealed class RowMappingDbTests
     }
 
 
+    /// <summary>
+    /// 2026-12-17 (e2e findings 8, 9, 12): a rejected copy's report page on the real tables: the lead's final remark (AssessorComments),
+    /// the reason (MsmeHistory), the partial rejection in the journey. Any rejected Bronze copy; the e2e's two where they exist.
+    /// </summary>
+    [Fact]
+    public async Task A_rejected_copy_s_report_reads_its_reason_and_final_remarks()
+    {
+        if (Db() is not { } db) return;
+        foreach (var id in await db.QuerySqlAsync<string>(
+            "SELECT TOP (5) ZedId FROM dbo.MsmeCertifications WHERE CertificationStatus = 99 AND CHARINDEX('_', ZedId) > 0 AND Certification = 'Bronze' ORDER BY Id DESC;"))
+        {
+            await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPageRejection.HistoryRow>(Zed.Portal.Features.Documents.ReportPageRejection.HistorySql,
+                new { ZedId = id, Certification = "Bronze" });
+            await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPageRejection.ClosureRow>(Zed.Portal.Features.Documents.ReportPageRejection.ClosureSql,
+                new { ZedId = id, Certification = "Bronze" });
+        }
+        var options = Microsoft.Extensions.Options.Options.Create(new Zed.Core.Http.PortalOptions());
+        var pages = new Zed.Portal.Features.Documents.ReportPages(new TestWebHost(Path.GetTempPath()), options,
+            new Zed.Portal.Features.Documents.ReportLinks(Microsoft.AspNetCore.DataProtection.DataProtectionProvider.Create("t"), options),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Portal.Features.Documents.ReportPages>.Instance);
+        foreach (var (id, cause) in new[] { ("ZEDMSME998371_D_48", "notAnswered"), ("ZEDMSME998371_D_47", "stillOpen") })
+        {
+            if ((await db.QuerySqlAsync<string>("SELECT ZedId FROM dbo.MsmeCertifications WHERE ZedId = @Id AND CertificationStatus = 99;", new { Id = id })).Count == 0) continue;
+            var page = await pages.AssessmentAsync(db, id, "Bronze", surveillance: false, draft: false, default);
+            Assert.True(page.Rejected);
+            Assert.Equal((cause, "system"), (page.Rejection!.Cause, page.Rejection.Decision));
+            Assert.Contains(page.Steps!, s => s.Kind == "partial" && s.Date.Length > 0);
+            Assert.All(page.Steps!.Where(s => s.Kind == "nc"), s => Assert.NotEqual("", s.Date));
+            Assert.NotEqual("", Assert.Single(page.FinalRemarks!, f => f.Step == "Onsite").Text);
+            Assert.Contains(page.Facts, f => f.Label == "Not conformed");
+            var last = page.NcRounds[^1].Items;
+            Assert.All(last, i => Assert.Equal("n", i.Tone));
+            if (cause == "notAnswered") Assert.All(last, i => Assert.StartsWith("Not answered by ", i.Status));
+            else Assert.All(page.NcRounds.SelectMany(n => n.Items), i => Assert.NotEqual("", i.Remarks));
+        }
+    }
+
     /// <summary>2026-12-17: My Documents' rejected applications (MsmeDocumentDates.RejectedSql) map onto their row type.</summary>
     [Fact]
     public async Task My_documents_reads_the_rejected_applications()

@@ -6,7 +6,14 @@
     <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir,</p>
     <p style="font-size: 13px; margin-bottom: 0;">Greetings of the day!</p>
     <p style="font-size: 13px; margin-bottom: 0;">This is with reference to your application for Certification under "MSME Sustainable (ZED) Certification" Scheme.</p>
-    <p style="font-size: 13px; margin-bottom: 0;">After review of your documents and information uploaded and assessment of responses uploaded against all the Non-conformances raised, it may be noted that your unit does not conform to the requirements of the ZED Certification level applied for. Hence your application stand rejected.</p>
+    @if (string.IsNullOrWhiteSpace(Reason))
+    {
+        <p style="font-size: 13px; margin-bottom: 0;">After review of your documents and information uploaded and assessment of responses uploaded against all the Non-conformances raised, it may be noted that your unit does not conform to the requirements of the ZED Certification level applied for. Hence your application stand rejected.</p>
+    }
+    else
+    {
+        <p style="font-size: 13px; margin-bottom: 0;">Your unit does not conform to the requirements of the ZED Certification level applied for, and your application stands rejected. Reason: @Reason</p>
+    }
     <p style="font-size: 13px; margin-bottom: 0;">In order to apply again, you may login with your existing login credentials and pay the relevant fee as applicable for the certification level applied for.</p>
     @if (ReportAttached)
     {
@@ -57,6 +64,11 @@
     [Parameter] public bool ReportAttached { get; set; }
     /// <summary>2026-11-15: the report page on the ZED portal (sign-in needed), linked instead of attaching a PDF.</summary>
     [Parameter] public string? ReportUrl { get; set; }
+    /// <summary>
+    /// 2026-12-17 (e2e: the mail spoke of responses to every NC when the unit never replied): why the case was rejected, in words
+    /// (<see cref="Zed.Portal.Features.Documents.ReportPageRejection.Sentence"/>); empty when not known (the old paragraph then).
+    /// </summary>
+    [Parameter] public string? Reason { get; set; }
     [Parameter, EditorRequired] public string ZedId { get; set; } = "";
     [Parameter, EditorRequired] public string Certification { get; set; } = "";
     [Parameter] public string? EnterpriseName { get; set; }

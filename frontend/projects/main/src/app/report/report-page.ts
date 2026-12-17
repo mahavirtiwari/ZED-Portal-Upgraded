@@ -218,11 +218,34 @@ export class ReportPageView implements OnInit, OnDestroy {
       case 'Onsite': return t('common.report.v3.j.onsite', 'Onsite assessment');
       case 'nc': return t('common.report.v3.j.nc', 'NC round {no}', { no: j.round });
       case 'certified': return t('common.report.v3.j.certified', 'Certified');
+      case 'partial': return t('common.report.v3.j.partial', 'Partially rejected');
       case 'rejected': return t('common.report.v3.j.rejected', 'Rejected');
       case 'surveillance': return t('common.report.v3.j.surveillance', 'Surveillance completed');
       case 'draft': return t('common.report.v3.j.draft', 'Final submit (pending)');
       default: return j.kind;
     }
+  }
+
+  /** 2026-12-17 (e2e): why a rejected case was rejected, in the summary card; [] when not known. */
+  protected rejectionReasons(r: ReportPage): string[] {
+    const x = r.rejection;
+    if (!r.rejected || !x) return [];
+    const out: string[] = [];
+    if (x.cause === 'notAnswered') {
+      out.push(x.answerBy
+        ? t('common.report.v3.rej.notAnsweredBy', 'The unit did not answer NC round {round} by {date}.', { round: x.round, date: x.answerBy })
+        : t('common.report.v3.rej.notAnswered', 'The unit did not answer NC round {round} in time.', { round: x.round }));
+    } else if (x.cause === 'stillOpen') {
+      out.push(t('common.report.v3.rej.stillOpen', 'Non-conformances were still open after NC round {round}, the last round allowed.', { round: x.round }));
+    }
+    if (x.decision === 'system') {
+      out.push(x.reviewDays > 0
+        ? t('common.report.v3.rej.notReviewedDays', 'The assessment agency did not review the partial rejection within {days} days, so the application was rejected.', { days: x.reviewDays })
+        : t('common.report.v3.rej.notReviewed', 'The assessment agency did not review the partial rejection in time, so the application was rejected.'));
+    } else if (x.decision === 'agency') {
+      out.push(t('common.report.v3.rej.agency', 'The assessment agency confirmed the rejection.'));
+    }
+    return out;
   }
 
   /** Share of the assessed requirements that conformed (the summary's ring). */

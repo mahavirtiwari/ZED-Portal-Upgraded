@@ -31,7 +31,7 @@ public sealed record ReportPageView(
     IReadOnlyList<string> Disclaimer, ReportPageVerify? Verify, string? StoredPdf, ReportPageRow? Dated = null,
     ReportPageFlow? Flow = null, ReportPageProfile? Profile = null, IReadOnlyList<ReportPageBasic>? BasicInfo = null,
     IReadOnlyList<ReportPageJourneyStep>? Steps = null, IReadOnlyList<ReportPageRow>? Team = null, IReadOnlyList<ReportPageRemark>? FinalRemarks = null,
-    ReportPageCertificate? Certificate = null)
+    ReportPageCertificate? Certificate = null, ReportPageRejection? Rejection = null)
 {
     /// <summary>An earlier milestone's stored PDF (the page shows a note and opens the file).</summary>
     public static ReportPageView Stored(string zedId, string level, int milestone, string pdfUrl) =>
@@ -164,10 +164,10 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         var assessed = data.Sections.Where(s => !s.Exempted).SelectMany(s => s.Requirements).ToList();
         var conformed = assessed.Count(r => Is(Final(r), "Yes"));
         var ncs = assessed.Count(r => Is(Final(r), "No"));
-        var sectionResults = data.Sections.Select(s => new ReportPageSectionResult(s.Number, s.Name,
-            s.Requirements.Count(r => Is(Final(r), "Yes")), s.Requirements.Count, s.Exempted)).ToList();
 
         // ----- non-conformance rounds
+        // 2026-12-17 (e2e): why a rejected case was rejected (its history), for the summary, the journey and the NC statuses.
+        var rejection = rejected ? await ReportPageRejection.LoadAsync(db, recordId, level, _log, ct) : null;
         var rounds = data.NcRounds.Select(n => new ReportPageNcRound(n.Round,
             n.Products.Select(p => Product(p, Photo)).ToList(),
             n.Sections.SelectMany(s => s.Requirements.Select(r =>
@@ -176,9 +176,13 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
                 // (SaConformance, SaAssessorRemarks: "Still open"); Conformance / AssessorRemarks stay empty, so every round read
                 // "Pending" with no review. The case's own step first, then the other.
                 var (conformance, review) = NcReview(r, visit is not null);
-                var (status, tone) = Is(conformance, "Yes") ? ("Closed", "y") : Is(conformance, "No") ? ("Not closed", "n")
-                    : conformance.Length > 0 ? (conformance, "x") : ("Pending", "x");
                 var response = caseRows.Requirement(s.Code, r.RequirementCode, n.Round)?.Text("MsmeRemarks").Trim() is { Length: > 0 } m ? m : r.Row.Text("MsmeRemarks").Trim();
+                var (status, tone) = Is(conformance, "Yes") ? ("Closed", "y") : Is(conformance, "No") ? ("Not closed", "n")
+                    : conformance.Length > 0 ? (conformance, "x")
+                    // A rejected case's item left without a review: the round the unit never answered, else still open.
+                    : rejection is { Cause: "notAnswered" } rj && n.Round == rj.Round && response.Length == 0
+                        ? (rj.AnswerBy.Length > 0 ? $"Not answered by {rj.AnswerBy}" : "Not answered", "n")
+                    : rejected ? ("Not closed", "n") : ("Pending", "x");
                 return new ReportPageNcItem(r.Number, RequirementText(r), review, status, tone, response.Length > 0 ? response : null);
             })).ToList())).ToList();
         // NCs raised on App Forms answers ("Validation required" fields, migration 0080), in their rounds: a round raised only by
@@ -196,6 +200,16 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         }
         var lastRound = rounds.LastOrDefault();
         var ncClosed = certified && lastRound is not null && lastRound.Items.Count > 0 && lastRound.Items.All(i => i.Tone == "y");
+
+        // 2026-12-17 (e2e): a rejected case counts as conformed what conformed at first or was closed in a round; the rest
+        // (open at its last round) as not conformed. Other cases: the answers of the step the case closed at.
+        var open = rejected && rounds.Count > 0
+            ? rounds.SelectMany(n => n.Items).GroupBy(i => i.Code).Where(g => g.Last().Tone != "y").Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : null;
+        bool Conforms(ReportRequirement r) => open is null ? Is(Final(r), "Yes") : !open.Contains(r.Number);
+        if (open is not null) conformed = assessed.Count(Conforms);
+        var sectionResults = data.Sections.Select(s => new ReportPageSectionResult(s.Number, s.Name,
+            s.Requirements.Count(Conforms), s.Requirements.Count, s.Exempted)).ToList();
 
         // ----- summary
         var date = unit.Text("AssessmentDate");
@@ -218,7 +232,9 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         [
             new(assessed.Count.ToString(CultureInfo.InvariantCulture), surveillance ? "Requirements checked" : "Requirements assessed"),
             new(conformed.ToString(CultureInfo.InvariantCulture), surveillance ? "Still conforming" : "Conformed", "g"),
-            new((ncs + formNcs.Count(f => f.Round == 1)).ToString(CultureInfo.InvariantCulture), "NCs raised", "r"),
+            open is not null
+                ? new((assessed.Count - conformed).ToString(CultureInfo.InvariantCulture), "Not conformed", "r")
+                : new((ncs + formNcs.Count(f => f.Round == 1)).ToString(CultureInfo.InvariantCulture), "NCs raised", "r"),
             surveillance && hasRound
                 ? new($"Round {surveillanceNo}", "Surveillance", "a")
                 : new(rounds.Count.ToString(CultureInfo.InvariantCulture), "NC rounds", "a"),
@@ -268,10 +284,11 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
             await BasicInfoAsync(db, recordId, level, surveillance, caseRows, visit is not null, ct),
             Journey(caseRows, flow, rounds.Count, ncClosed,
                 draft ? "draft" : rejected ? "rejected" : surveillance ? "surveillance" : "certified",
-                draft ? "" : date, certificateNo, draft ? "p" : rejected ? "n" : "y", unit.Text("DesktopAssessorName")),
+                draft ? "" : date, certificateNo, draft ? "p" : rejected ? "n" : "y", unit.Text("DesktopAssessorName"), rejection),
             Team(caseRows, flow, certificate?.Row.Text("AssessmentAgency") ?? "", unit.Text("DesktopAssessorName"), Value(verified, "FirstSurveDueDate") ?? ""),
             FinalRemarks(caseRows, flow, unit.Text("AssessorRemarks").Trim()),
-            certified ? new ReportPageCertificate(certificateNo, date, Value(verified, "DateOfExpiry") ?? "", Value(verified, "FirstSurveDueDate") ?? "") : null);
+            certified ? new ReportPageCertificate(certificateNo, date, Value(verified, "DateOfExpiry") ?? "", Value(verified, "FirstSurveDueDate") ?? "") : null,
+            rejection);
     }
 
     // ------------------------------------------------------------------ handholding milestone

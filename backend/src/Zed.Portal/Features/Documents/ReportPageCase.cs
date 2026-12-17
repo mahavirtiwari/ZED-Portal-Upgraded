@@ -48,6 +48,12 @@ internal sealed record ReportCase(
 
     public string Text(string column) => Certification?.Text(column).Trim() ?? "";
 
+    /// <summary>
+    /// 2026-12-17 (e2e, rejected Bronze): the assessors' final-submit remarks as dbo.AssessorComments keeps them (NcCount 0: DA the
+    /// desktop's AssessorRemarks, SA the lead's SaAssessorRemarks), for a case row without them (a rejected copy has none).
+    /// </summary>
+    public (string Desktop, string Visit) Comments { get; init; } = ("", "");
+
     /// <summary>The requirement row of the first assessment (NcCount 0) with this MsmeRequirements.Id.</summary>
     public IDictionary<string, object?>? Requirement(long id) =>
         id <= 0 ? null : Requirements.FirstOrDefault(r => r.Text("Id") == id.ToString(CultureInfo.InvariantCulture));
@@ -84,6 +90,11 @@ public sealed partial class ReportPages
         "SELECT Id, SectionCode, RequirementCode, NcCount, Conformance, AssessorRemarks, SaConformance, SaAssessorRemarks, MsmeRemarks " +
         "FROM dbo.MsmeRequirements WHERE ZedId = @ZedId AND SectionType = @Certification;";
 
+    /// <summary>The final-submit remarks of the first assessment (NcCount 0), newest first (<see cref="ReportCase.Comments"/>).</summary>
+    internal const string CommentsSql =
+        "SELECT AssessmentType, AssessorRemarks, SaAssessorRemarks FROM dbo.AssessorComments " +
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = 0 AND AssessmentType IN ('DA', 'SA') ORDER BY Id DESC;";
+
     private async Task<ReportCase> CaseAsync(ISqlExecutor db, string recordId, string level, CancellationToken ct)
     {
         var args = new { ZedId = AssessmentInput.Ansi(recordId, 100), Certification = AssessmentInput.Ansi(level) };
@@ -100,7 +111,11 @@ public sealed partial class ReportPages
                 return [];
             }
         }
-        return new ReportCase((await Rows(CaseSql, args)).FirstOrDefault(), (await Rows(UnitSql, unitArgs)).FirstOrDefault(), await Rows(RequirementsSql, args));
+        var comments = await Rows(CommentsSql, args);
+        string Comment(string type, string column) =>
+            comments.Where(r => r.Text("AssessmentType").Trim() == type).Select(r => r.Text(column).Trim()).FirstOrDefault(t => t.Length > 0) ?? "";
+        return new ReportCase((await Rows(CaseSql, args)).FirstOrDefault(), (await Rows(UnitSql, unitArgs)).FirstOrDefault(), await Rows(RequirementsSql, args))
+            { Comments = (Comment("DA", "AssessorRemarks"), Comment("SA", "SaAssessorRemarks")) };
     }
 
     /// <summary>A Dapper row (or a test double's JSON object) as a dictionary.</summary>
@@ -257,7 +272,7 @@ public sealed partial class ReportPages
     }
 
     internal static IReadOnlyList<ReportPageJourneyStep> Journey(ReportCase c, ReportPageFlow flow, int ncRounds, bool ncClosed, string resultKind,
-        string resultDate, string resultWho, string resultTone, string desktopName)
+        string resultDate, string resultWho, string resultTone, string desktopName, ReportPageRejection? rejection = null)
     {
         var steps = new List<ReportPageJourneyStep>();
         if (Date(c, "EvidenceSubmissionDate") is { Length: > 0 } submitted) steps.Add(new("submitted", submitted, ""));
@@ -268,8 +283,12 @@ public sealed partial class ReportPages
                     c.Text("V4DesktopName") is { Length: > 0 } n ? n : desktopName)
                 : new(s, Date(c, "AssessmentDate"), c.Text("V4SiteName")));
         }
+        // 2026-12-17 (e2e): a rejected case's rounds with their raise dates (its history), the last one not closed, then the
+        // partial rejection with its date before the rejection.
         for (var n = 1; n <= ncRounds; n++)
-            steps.Add(new("nc", "", "", n, n < ncRounds || ncClosed ? "y" : "p"));
+            steps.Add(new("nc", rejection?.RaisedOn.GetValueOrDefault(n) ?? "", "", n,
+                n < ncRounds || ncClosed ? "y" : rejection is not null ? "n" : "p"));
+        if (rejection is { PartialOn.Length: > 0 }) steps.Add(new("partial", rejection.PartialOn, "", 0, "n"));
         steps.Add(new(resultKind, resultDate, resultWho, 0, resultTone));
         return steps;
     }
@@ -292,8 +311,11 @@ public sealed partial class ReportPages
     internal static IReadOnlyList<ReportPageRemark> FinalRemarks(ReportCase c, ReportPageFlow flow, string bronzeRemarks)
     {
         if (c.Certification is null && bronzeRemarks.Length == 0) return [];
-        return flow.Steps.Select(s => new ReportPageRemark(s,
-            s == StepDesktop ? (c.Text("AssessorRemarks") is { Length: > 0 } d ? d : bronzeRemarks) : c.Text("SaAssessorRemarks"))).ToList();
+        // The case row first, then the final submit's own comment (a rejected copy's row has no SaAssessorRemarks, 2026-12-17).
+        static string First(params string[] texts) => texts.FirstOrDefault(t => t.Length > 0) ?? "";
+        return flow.Steps.Select(s => new ReportPageRemark(s, s == StepDesktop
+            ? First(c.Text("AssessorRemarks"), bronzeRemarks, c.Comments.Desktop)
+            : First(c.Text("SaAssessorRemarks"), c.Comments.Visit))).ToList();
     }
 
     /// <summary>The checkpoint's note: the assessor's remark on it, else the actions they chose (the last step that answered it).</summary>

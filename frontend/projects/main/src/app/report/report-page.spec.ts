@@ -199,6 +199,34 @@ describe('Report page', () => {
     http.verify();
   });
 
+  it('says why a rejected case was rejected and does not look like a certificate (2026-12-17)', async () => {
+    const { fixture, http, el } = await open({ kind: 'assessment', level: 'Bronze', record: 'ZEDMSME998371_D_48' });
+    http.expectOne('/api/msme/certification-documents/Bronze/report/page?record=ZEDMSME998371_D_48').flush({
+      ...base, level: 'Bronze', levelName: 'Bronze', rejected: true, badge: '/Images/bronze.png', verify: null,
+      result: { tone: 'rej', heading: 'Rejected: ZED Bronze', detail: 'Rejected on December 17, 2026' },
+      steps: [
+        { kind: 'nc', date: 'December 17, 2026', who: '', round: 1, tone: 'n' },
+        { kind: 'partial', date: 'December 17, 2026', who: '', round: 0, tone: 'n' },
+        { kind: 'rejected', date: 'December 17, 2026', who: '', round: 0, tone: 'n' },
+      ],
+      ncRounds: [{ round: 1, products: [], items: [{ code: '2.1', requirement: 'Calibration of measuring instruments', remarks: '', status: 'Not answered by December 16, 2026', tone: 'n' }] }],
+      ncClosed: false,
+      rejection: { cause: 'notAnswered', round: 1, answerBy: 'December 16, 2026', partialOn: 'December 17, 2026', decision: 'system', reviewDays: 15, rejectedOn: 'December 17, 2026' },
+    });
+    await settle(fixture);
+    const why = el.querySelector('.rv-hero-why')!.textContent!;
+    expect(why).toContain('The unit did not answer NC round 1 by December 16, 2026.');
+    expect(why).toContain('did not review the partial rejection within 15 days');
+    expect([...el.querySelectorAll('.rv-journey b')].map((b) => b.textContent!.trim())).toEqual(['NC round 1', 'Partially rejected', 'Rejected']);
+    // The level's mark greyed on the cover and the summary; the legend and the NC section say what failed.
+    expect(el.querySelectorAll('.rv-mark-off').length).toBe(2);
+    expect(el.querySelector('.rv-legend')!.textContent).toContain('Not conformed');
+    expect(el.querySelector('.rv-legend')!.textContent).not.toContain('at first');
+    expect(el.querySelector('#rv-nc')!.textContent).toContain('the application was rejected before they were closed');
+    expect(el.querySelector('.rv-nci .rv-pill')!.textContent).toContain('Not answered by December 16, 2026');
+    http.verify();
+  });
+
   it('shows a desktop-only case with one answer column, no assessor comparison and no site assessors', async () => {
     const { fixture, http, el } = await open({ kind: 'assessment', level: 'Bronze' });
     http.expectOne('/api/msme/certification-documents/Bronze/report/page').flush({

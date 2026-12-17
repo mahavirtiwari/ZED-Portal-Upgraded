@@ -434,6 +434,30 @@ public sealed class ReportPagesTests : IDisposable
         Assert.DoesNotContain("ORDER BY", Zed.Portal.Features.Staff.Assessment.AssessmentRecords.CertificationSql);   // main: one row per level
     }
 
+    [Fact]
+    public void A_rejected_case_s_reason_comes_from_its_history()
+    {
+        // 2026-12-17 (e2e: ZEDMSME998371_D_48): NC 1 not answered by its date, then the system's rejection after the review days.
+        static ReportPageRejection.HistoryRow H(long id, string type, string text, int day) => new(id, type, text, new DateTime(2026, 12, day, 13, 0, 0));
+        var notAnswered = ReportPageRejection.From(
+        [
+            H(1, "Nc1Raised", "NC 1 Raised On December 1, 2026", 1),
+            H(2, ReportPageRejection.AutoRejectedType, "Auto Rejected On December 16, 2026", 16),
+            H(3, "Unit Rejected due to NCs", "Rejected by the system at the site assessment: the partial rejection was not reviewed within 15 days.", 31),
+        ], new DateTime(2026, 12, 15, 18, 0, 0));
+        Assert.Equal(("notAnswered", 1, "December 15, 2026", "December 16, 2026", "system", 15, "December 31, 2026"),
+            (notAnswered.Cause, notAnswered.Round, notAnswered.AnswerBy, notAnswered.PartialOn, notAnswered.Decision, notAnswered.ReviewDays, notAnswered.RejectedOn));
+        Assert.Equal("December 1, 2026", notAnswered.RaisedOn[1]);
+        Assert.Equal("The reply to non-conformance round 1 was not submitted by December 15, 2026. "
+            + "The assessment agency did not review the partial rejection within 15 days, so the application was rejected.", notAnswered.Sentence());
+
+        // Still open after the last round: the procedures always write "NC 5"; the round is the last one raised.
+        var open = ReportPageRejection.From([H(1, "Nc1Raised", "", 1), H(2, "Nc3Raised", "", 3), H(3, "Assessor Rejected in NC 5", "", 4)], null);
+        Assert.Equal(("stillOpen", 3, "", ""), (open.Cause, open.Round, open.AnswerBy, open.Decision));
+        Assert.Equal("Non-conformances were still open after round 3, the last round allowed.", open.Sentence());
+        Assert.Equal("", ReportPageRejection.Unknown.Sentence());
+    }
+
     [Theory]
     [InlineData(true, "No", "Still open")]       // Desktop + Onsite: the onsite lead's review of the round (rejected Bronze, 2026-12-17)
     [InlineData(false, "Yes", "Calibrated.")]    // desktop only: the desktop assessor's

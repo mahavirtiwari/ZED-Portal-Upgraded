@@ -59,6 +59,14 @@ export interface ReportProfile { activity: string; enterpriseType: string; nic: 
 export interface ReportBasic { label: string; unit: string; assessor: string | null }
 /** kind: submitted, Desktop, Remote, Onsite, nc (round), certified, rejected, surveillance, draft. */
 export interface ReportJourneyStep { kind: string; date: string; who: string; round: number; tone: string }
+/**
+ * 2026-12-17 (e2e): why a rejected case was rejected (its history). cause: 'notAnswered' (NC round `round` not answered by
+ * `answerBy`) or 'stillOpen' (open after the last round `round`); decision: 'system' (not reviewed within `reviewDays`) or
+ * 'agency'; '' when not known.
+ */
+export interface ReportRejection {
+  cause: string; round: number; answerBy: string; partialOn: string; decision: string; reviewDays: number; rejectedOn: string;
+}
 export interface ReportRemark { step: ReportStepName; text: string }
 export interface ReportCertificate { number: string; date: string; validTill: string; surveillanceDue: string }
 
@@ -105,6 +113,7 @@ export interface ReportPage {
   team?: ReportRow[] | null;
   finalRemarks?: ReportRemark[] | null;
   certificate?: ReportCertificate | null;
+  rejection?: ReportRejection | null;
 }
 
 /** Where a report opens: the MSME's own (/msme/report/...) or a record staff may see (/staff/report/.../{zedId}). */

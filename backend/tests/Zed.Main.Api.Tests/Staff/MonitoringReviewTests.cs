@@ -549,6 +549,13 @@ public sealed class MonitoringReviewTests : IDisposable
     public async Task Agency_rejects_a_failed_unit_archives_it_and_tells_the_msme()
     {
         _records["Bronze"] = Record("Bronze", 7, 6, "AGENCY1", auto: true);
+        // 2026-12-17 (e2e): the history of the archived copy says why (open after the last round, the agency confirmed).
+        _host.Sql.Queries[global::Zed.Portal.Features.Documents.ReportPageRejection.HistorySql] = _ =>
+        [
+            new { Id = 1L, StatusType = "Nc2Raised", Descrip = "NC 2 Raised", CreatedDate = (DateTime?)new DateTime(2026, 12, 10) },
+            new { Id = 2L, StatusType = "Assessor Rejected in NC 5", Descrip = "Assessor Rejected On December 12, 2026", CreatedDate = (DateTime?)new DateTime(2026, 12, 12) },
+            new { Id = 3L, StatusType = CaseHistory.Rejected, Descrip = "Rejection confirmed by Agency A1 at the site assessment", CreatedDate = (DateTime?)new DateTime(2026, 12, 13) },
+        ];
         var client = await As("AGENCY1");
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Bronze + "/reject", new { confirmed = false })).StatusCode);
         Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
@@ -573,6 +580,11 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.DoesNotContain(_docs.Calls, c => c.Kind == "report");
         Assert.Null(mail.Attachments);
         Assert.Contains($"/msme/report/assessment/Bronze?record={Zed}_D_45", mail.HtmlBody);
+        // 2026-12-17 (e2e): the reason, read under the archived copy, instead of "responses uploaded against all the Non-conformances".
+        var history = Assert.Single(CallsTo(global::Zed.Portal.Features.Documents.ReportPageRejection.HistorySql));
+        Assert.Equal($"{Zed}_D_45", FakeSql.Arg(history, "ZedId"));
+        Assert.Contains("Reason: Non-conformances were still open after round 2, the last round allowed. The assessment agency confirmed the rejection.", mail.HtmlBody);
+        Assert.DoesNotContain("assessment of responses uploaded", mail.HtmlBody);
     }
 
     /// <summary>

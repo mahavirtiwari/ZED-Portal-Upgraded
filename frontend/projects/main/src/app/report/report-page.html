@@ -141,6 +141,9 @@
               <b>{{ r.result?.heading }}</b>
               @if (!r.draft && !r.rejected) { <p>{{ 'Awarded to the applicant MSME after fulfilling all requirements of this Certification Level as laid down in the MSME sustainable (ZED) Certification Scheme Guidelines of Ministry of MSME' | t: 'common.report.v3.awarded' }}</p> }
               @else if (r.result?.detail) { <p>{{ r.result?.detail }}</p> }
+              @if (rejectionReasons(r); as why) {
+                @if (why.length) { <div class="rv-hero-why"><small>{{ 'Reason for rejection' | t: 'common.report.v3.rej.title' }}</small>@for (w of why; track $index) { <span>{{ w }}</span> }</div> }
+              }
               @if (r.certificate; as c) {
                 <div class="rv-hero-m">
                   @if (c.number) { <span><small>{{ 'Certificate' | t: 'common.report.v3.certificate' }}</small>{{ c.number }}</span> }
@@ -182,7 +185,7 @@
                   }
                 </div>
               }
-              <div class="rv-legend"><span><i class="g"></i>{{ 'Conformed' | t: 'common.report.v3.legendConformed' }}</span><span><i class="r"></i>{{ 'Not conformed at first' | t: 'common.report.v3.legendNc' }}</span></div>
+              <div class="rv-legend"><span><i class="g"></i>{{ 'Conformed' | t: 'common.report.v3.legendConformed' }}</span><span><i class="r"></i>@if (r.rejected) { {{ 'Not conformed' | t: 'common.report.v3.legendNotConformed' }} } @else { {{ 'Not conformed at first' | t: 'common.report.v3.legendNc' }} }</span></div>
             </div>
           }
           @if (teamOf(r, true).length) {
@@ -323,7 +326,7 @@
         <!-- ====================================================== non-conformances (only when the case had rounds) -->
         @if (r.ncRounds.length) {
           <section class="rv-page" id="rv-nc">
-            <ng-container *ngTemplateOutlet="opener; context: { title: ('Non-conformances' | t: 'common.report.v3.ncTitle'), sub: ('Raised during the assessment and how the unit closed them' | t: 'common.report.v3.ncSub') }" />
+            <ng-container *ngTemplateOutlet="opener; context: { title: ('Non-conformances' | t: 'common.report.v3.ncTitle'), sub: (r.rejected ? ('Raised during the assessment; the application was rejected before they were closed' | t: 'common.report.v3.ncSubRejected') : ('Raised during the assessment and how the unit closed them' | t: 'common.report.v3.ncSub')) }" />
             @for (n of r.ncRounds; track n.round) {
               <article class="rv-ncr">
                 <header><b>{{ 'NC round {no}' | t: 'common.report.v3.ncRound' : { no: n.round } }}</b><span>@if (n.items.length + n.products.length === 1) { {{ '1 item' | t: 'common.report.v3.ncOne' }} } @else { {{ '{count} items' | t: 'common.report.v3.ncCount' : { count: n.items.length + n.products.length } }} }</span></header>
@@ -333,7 +336,7 @@
                     <div class="rv-nci-g">
                       @if (ncFinding(r, n.round, i.code); as finding) { <div class="rv-rbox rv-warn"><small>{{ 'Non-conformance raised' | t: 'common.report.v3.ncRaised' }}</small><ng-container *ngTemplateOutlet="remarkText; context: { $implicit: finding }" /></div> }
                       @if (i.unitResponse) { <div class="rv-rbox"><small>{{ 'Unit’s corrective action' | t: 'common.report.v3.ncUnit' }}</small>{{ i.unitResponse }}</div> }
-                      @if (i.remarks) { <div class="rv-rbox rv-ok"><small>{{ 'Assessor’s review' | t: 'common.report.v3.ncReview' }}</small>{{ i.remarks }}</div> }
+                      @if (i.remarks) { <div [class]="'rv-rbox ' + (i.tone === 'y' ? 'rv-ok' : 'rv-warn')"><small>{{ 'Assessor’s review' | t: 'common.report.v3.ncReview' }}</small>{{ i.remarks }}</div> }
                     </div>
                   </div>
                 }
@@ -638,8 +641,8 @@
 
 <!-- v3: the level's medal (the server's artwork; a drawn medal when none). -->
 <ng-template #medalTpl let-r let-cls="cls">
-  @if (r.badge) { <img [class]="cls" [src]="r.badge" [alt]="r.levelName" /> }
-  @else { <div [class]="medal(r.level) + ' ' + cls">{{ r.levelName | uppercase }}</div> }
+  @if (r.badge) { <img [class]="cls + (r.rejected ? ' rv-mark-off' : '')" [src]="r.badge" [alt]="r.levelName" /> }
+  @else { <div [class]="medal(r.level) + ' ' + cls + (r.rejected ? ' rv-mark-off' : '')">{{ r.levelName | uppercase }}</div> }
 </ng-template>
 
 <!-- v3: a product card (photo, exported, the verification of the step the case closed at, the assessor's remark). -->

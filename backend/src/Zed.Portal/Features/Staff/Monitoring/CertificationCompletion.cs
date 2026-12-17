@@ -183,10 +183,14 @@ public sealed class CertificationCompletion(
             var reportUrl = AssessmentInput.IsId(rejected) && rejected.Contains('_')
                 ? MsmeReportUrl(portal.Value, host, ReportKind, certification, "record=" + Uri.EscapeDataString(rejected))
                 : null;
+            // 2026-12-17 (e2e): why, from the case's history (renamed with the case): not answered in time, open after the last
+            // round, not reviewed by the agency in time, or the agency's confirmation.
+            var reason = (await Documents.ReportPageRejection.LoadAsync(db, rejected.Contains('_') ? rejected : zedId, certification, log, ct)).Sentence();
             var html = await templates.RenderAsync<StaffMonitoringRejectionEmail>(EmailTemplateVariants.Rejection(bySystem), new Dictionary<string, object?>
             {
                 [nameof(StaffMonitoringRejectionEmail.ReportAttached)] = false,
                 [nameof(StaffMonitoringRejectionEmail.ReportUrl)] = reportUrl,
+                [nameof(StaffMonitoringRejectionEmail.Reason)] = reason,
                 [nameof(StaffMonitoringRejectionEmail.ZedId)] = zedId,
                 [nameof(StaffMonitoringRejectionEmail.Certification)] = Zed.Core.Data.LevelRegistry.NameOf(certification),
                 [nameof(StaffMonitoringRejectionEmail.EnterpriseName)] = row!.UnitName(),
