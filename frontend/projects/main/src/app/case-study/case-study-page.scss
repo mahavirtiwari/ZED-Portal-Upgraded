@@ -52,7 +52,9 @@
   .cs-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
   .cs-tile { border: 1px solid var(--rp-line); border-radius: 8px; padding: 10px 10px 8px; text-align: center; break-inside: avoid; }
   .cs-k { font-size: 11px; color: var(--rp-muted); min-height: 32px; }
-  .cs-v { font-size: 13px; color: var(--rp-muted); margin: 2px 0; span, b { white-space: nowrap; } b { font-size: 19px; color: var(--rp-ink); } }
+  // Wraps at the arrow, never inside a value (Angular drops the space between the two, so a flex row, not inline text).
+  .cs-v { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 4px; font-size: 13px; color: var(--rp-muted); margin: 2px 0;
+    span, b { white-space: nowrap; } b { font-size: 19px; color: var(--rp-ink); } }
   .cs-v.cs-long b { font-size: 16px; }
   .cs-chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
   .cs-good { background: #e9f6ee; color: #23774a; }

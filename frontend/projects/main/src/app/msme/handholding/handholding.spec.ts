@@ -234,6 +234,15 @@ describe('HandholdingPage', () => {
     ]);
   });
 
+  it('2026-12-17: an earlier round has its case study when Admin lets units open case studies', async () => {
+    await open(summary({ EnableSilver: 0, EnableGold: 1, CertifiedLevel: 'Silver' },
+      [level('Silver', { enabled: false, canPay: false, lockCode: 'certified' }), level('Gold', { earlierRounds: 1 }), level('ZEDX', { enabled: false, canPay: false, lockCode: 'zedx' })]),
+      undefined, true);
+    const study = el.querySelector('[data-earlier-rounds] [data-earlier-case-study]') as HTMLAnchorElement;
+    expect(study.getAttribute('href')).toBe('/msme/report/case-study/Gold?round=1');
+    expect(study.target).toBe('_blank');
+  });
+
   it('2026-12-16: a level finished earlier stays open for its reports and final report', async () => {
     await open(summary({ EnableSilver: 0, EnableGold: 1, CertifiedLevel: 'Silver', SilverStatus: 4, SilverStatusOfNc: 3, SilverStatusOfNc1: 1, SilverStatusOfNc2: 1, SilverStatusOfNc3: 1,
       MilestoneCompletionStatus1: 100, MilestoneCompletionStatus2: 100, MilestoneCompletionStatus3: 100 },

@@ -29,6 +29,13 @@ internal static class CaseStudyAccess
     public static string? Level(string? level) =>
         DocumentLevels.Level(level) is { } l && l == level && LevelRegistry.HandholdingLevel(l) is not null ? l : null;
 
+    /// <summary>
+    /// The case's stored level: the live round's, or with ?round=n an earlier round kept aside under its label (GoldR1,
+    /// <see cref="Zed.Core.Handholding.HandholdingRounds"/>); null for a round out of range.
+    /// </summary>
+    public static string? Stored(string level, int? round) =>
+        round is < 0 or > 99 ? null : Zed.Core.Handholding.HandholdingRounds.Stored(level, round);
+
     /// <summary>The case study of ZED_CONSULTANT <paramref name="consultancyDb"/> (this host's, or main's read-only connection).</summary>
     public static async Task<ActionResult<CaseStudyView>> BuildAsync(ControllerBase c, ReportPages pages, ISqlExecutor consultancyDb, bool ownDb,
         string zedId, string level, CaseStudyOptions options, bool preview, CancellationToken ct)
@@ -67,9 +74,9 @@ internal static class CaseStudyAccess
 public sealed class MsmeCaseStudyController(IMainSettings settings, ReportPages pages) : MsmeApiController
 {
     [HttpGet("{level}")]
-    public async Task<ActionResult<CaseStudyView>> Get(string level, CancellationToken ct)
+    public async Task<ActionResult<CaseStudyView>> Get(string level, int? round, CancellationToken ct)
     {
-        if (CaseStudyAccess.Level(level) is not { } l) return this.Problem400("Invalid level.");
+        if (CaseStudyAccess.Level(level) is null || CaseStudyAccess.Stored(level, round) is not { } l) return this.Problem400("Invalid level.");
         var options = await CaseStudySettings.LoadAsync(settings, ct);
         if (!options.Unit) return NotFound();
         if (SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Consultancy) is not { } consultancyDb) return NotFound();
@@ -80,9 +87,9 @@ public sealed class MsmeCaseStudyController(IMainSettings settings, ReportPages 
 
     /// <summary>GET api/msme/case-study/available/{level}: whether the unit may open its case study now (the handholding page's button).</summary>
     [HttpGet("available/{level}")]
-    public async Task<ActionResult<AvailableResponse>> Available(string level, CancellationToken ct)
+    public async Task<ActionResult<AvailableResponse>> Available(string level, int? round, CancellationToken ct)
     {
-        if (CaseStudyAccess.Level(level) is not { } l) return this.Problem400("Invalid level.");
+        if (CaseStudyAccess.Level(level) is null || CaseStudyAccess.Stored(level, round) is not { } l) return this.Problem400("Invalid level.");
         var options = await CaseStudySettings.LoadAsync(settings, ct);
         if (!options.Unit || SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Consultancy) is not { } consultancyDb) return new AvailableResponse(false);
         return new AvailableResponse(CaseStudyAccess.IsReady(await AssessmentRecords.CertificationAsync(consultancyDb, ZedId, l, ct), unit: true));
@@ -107,9 +114,10 @@ public sealed class StaffCaseStudyController(ISqlExecutor db, PortalHost host, I
     public async Task<AvailableResponse> Available(CancellationToken ct) => new(Allowed(await CaseStudySettings.LoadAsync(settings, ct)));
 
     [HttpGet("{zedId}/{level}")]
-    public async Task<ActionResult<CaseStudyView>> Get(string zedId, string level, CancellationToken ct)
+    public async Task<ActionResult<CaseStudyView>> Get(string zedId, string level, int? round, CancellationToken ct)
     {
-        if (!AssessmentInput.IsId(zedId) || CaseStudyAccess.Level(level) is not { } l) return this.Problem400("Invalid request.");
+        if (!AssessmentInput.IsId(zedId) || CaseStudyAccess.Level(level) is null || CaseStudyAccess.Stored(level, round) is not { } l)
+            return this.Problem400("Invalid request.");
         var options = await CaseStudySettings.LoadAsync(settings, ct);
         if (!Allowed(options)) return NotFound();
         var (consultancyDb, own) = CaseStudyAccess.Database(this, host, db);
@@ -214,7 +222,9 @@ public sealed class CaseStudySettingsController(IPortalSettings settings, Report
                 log.LogWarning(ex, "Case study preview: the latest completed case could not be read");
                 return NotFound();
             }
-            if (row?.ZedId is not { Length: > 0 } id || CaseStudyAccess.Level(row.Certification?.Trim()) is not { } l)
+            // The newest completed case, an earlier round's (GoldR1) included.
+            var stored = row?.Certification?.Trim();
+            if (row?.ZedId is not { Length: > 0 } id || CaseStudyAccess.Level(Zed.Core.Handholding.HandholdingRounds.LevelOf(stored)) is null || stored is not { } l)
                 return this.Problem400("No handholding case has completed Milestone 3 yet.");
             (zedId, level) = (id.Trim(), l);
         }

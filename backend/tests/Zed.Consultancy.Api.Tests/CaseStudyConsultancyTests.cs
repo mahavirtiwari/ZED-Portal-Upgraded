@@ -105,6 +105,18 @@ public sealed class CaseStudyConsultancyTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await co.GetAsync($"/api/staff/case-study/{Me}/Silver")).StatusCode);
     }
 
+    /// <summary>2026-12-17: ?round=n opens an earlier round of the level, kept aside under its label (SilverR1, HandholdingRounds).</summary>
+    [Fact]
+    public async Task An_earlier_round_is_read_under_its_label()
+    {
+        var co = await SignIn("CO1");
+        Assert.Equal(HttpStatusCode.NotFound, (await co.GetAsync($"/api/staff/case-study/{Me}/Silver?round=1")).StatusCode);
+        var asked = _host.Sql.Calls.Last(c => c.Name.StartsWith("SELECT TOP 1 ZedId, Certification, CertificationStatus", StringComparison.Ordinal));
+        Assert.Equal("SilverR1", FakeSql.Arg(asked.Args, "Certification"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await co.GetAsync($"/api/staff/case-study/{Me}/Silver?round=100")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await co.GetAsync($"/api/staff/case-study/{Me}/SilverR1")).StatusCode);
+    }
+
     [Fact]
     public async Task Admin_decides_whether_cos_and_admins_open_case_studies()
     {

@@ -54,6 +54,9 @@ interface MilestoneRow {
  * 2026-11-17 (the user's design): one card per level open to the unit with a four-point tracker; the selected level
  * (outlined) shows its milestones below on the same page; the cost and subsidy in the right column.
  */
+/** caseStudies' entry for the earlier rounds' case studies (2026-12-17). */
+const EARLIER_CASE_STUDIES = '*earlier';
+
 @Component({
   selector: 'zed-msme-handholding',
   imports: [RouterLink, DatePipe, ContentTextComponent, PageHead, HandholdingLevelCard, TextPipe],
@@ -260,8 +263,20 @@ export class HandholdingPage {
         // No button: the case study is optional.
       }
     }
+    // Earlier rounds are kept aside only once accepted at Milestone 3: one answer covers them all (Admin lets units open it).
+    const earlier = this.levels.find((l) => (this.state(l)?.earlierRounds ?? 0) > 0);
+    if (earlier) {
+      try {
+        const r = await firstValueFrom(this.http.get<{ available: boolean }>(msmeCaseStudyAvailableUrl(earlier, 1)));
+        if (r?.available) open.add(EARLIER_CASE_STUDIES);
+      } catch {
+        // No links: the case study is optional.
+      }
+    }
     this.caseStudies.set(open);
   }
+
+  protected readonly earlierCaseStudies = computed(() => this.caseStudies().has(EARLIER_CASE_STUDIES));
 
   /**
    * The level whose milestones open below: once, the level of the query parameter if it is shown; otherwise (and when

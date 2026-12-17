@@ -40,6 +40,8 @@ interface Section { id: string; no: string; label: string }
 export class CaseStudyPage implements OnInit {
   readonly level = input('', { transform: orEmpty });
   readonly zedId = input('', { transform: orEmpty });
+  /** ?round=n: an earlier round of the level (the handholding page's "Earlier handholding"). */
+  readonly round = input(0, { transform: (v: string | number | null | undefined) => Math.max(0, Math.trunc(Number(v) || 0)) });
   /** The preview route (route data). */
   readonly preview = input(false);
 
@@ -205,7 +207,7 @@ export class CaseStudyPage implements OnInit {
           this.error.set(t('common.caseStudy.addressError', 'This case study address is not valid.'));
           return;
         }
-        s = await firstValueFrom(this.http.get<CaseStudy>(zedId ? staffCaseStudyUrl(zedId, level) : msmeCaseStudyUrl(level)));
+        s = await firstValueFrom(this.http.get<CaseStudy>(zedId ? staffCaseStudyUrl(zedId, level, this.round()) : msmeCaseStudyUrl(level, this.round())));
       }
       this.study.set(s);
       this.title.setTitle(`ZED | ${t('common.caseStudy.title', 'Handholding Case Study')}`);

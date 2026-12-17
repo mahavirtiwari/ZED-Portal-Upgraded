@@ -53,9 +53,13 @@ export interface CaseStudy {
 /** The draft settings the Admin page hands to the preview tab (localStorage: the tab is opened before the call). */
 export const CASE_STUDY_PREVIEW_KEY = 'zed.caseStudy.preview';
 
-export const msmeCaseStudyUrl = (level: string) => `/api/msme/case-study/${encodeURIComponent(level)}`;
-export const msmeCaseStudyAvailableUrl = (level: string) => `/api/msme/case-study/available/${encodeURIComponent(level)}`;
-export const staffCaseStudyUrl = (zedId: string, level: string) => `/api/staff/case-study/${encodeURIComponent(zedId)}/${encodeURIComponent(level)}`;
+/** ?round=n: an earlier handholding round of the level (GoldR1 …, kept aside when the unit took the level again). */
+const roundQuery = (round?: number | null) => (round ? `?round=${round}` : '');
+export const msmeCaseStudyUrl = (level: string, round?: number | null) => `/api/msme/case-study/${encodeURIComponent(level)}${roundQuery(round)}`;
+export const msmeCaseStudyAvailableUrl = (level: string, round?: number | null) =>
+  `/api/msme/case-study/available/${encodeURIComponent(level)}${roundQuery(round)}`;
+export const staffCaseStudyUrl = (zedId: string, level: string, round?: number | null) =>
+  `/api/staff/case-study/${encodeURIComponent(zedId)}/${encodeURIComponent(level)}${roundQuery(round)}`;
 export const STAFF_CASE_STUDY_AVAILABLE_URL = '/api/staff/case-study/available';
 export const CASE_STUDY_SETTINGS_URL = '/api/staff/settings/case-study';
 export const CASE_STUDY_PREVIEW_URL = '/api/staff/settings/case-study/preview';

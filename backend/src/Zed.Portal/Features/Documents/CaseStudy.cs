@@ -196,7 +196,8 @@ public sealed partial class ReportPages
     }
 
     /// <summary>
-    /// The case study of a handholding case (ZED_CONSULTANT <paramref name="db"/>; the level as the case record names it).
+    /// The case study of a handholding case (ZED_CONSULTANT <paramref name="db"/>; the level as the case record names it: the live
+    /// round's level, or an earlier round's label such as GoldR1, <see cref="Zed.Core.Handholding.HandholdingRounds"/>).
     /// </summary>
     /// <param name="tourSettings">The Consultancy portal's settings (its Admin → Site Tour Sections).</param>
     /// <param name="fileRoots">Where the consultant app's files are (<see cref="MilestoneFiles.Roots"/>).</param>
@@ -205,12 +206,14 @@ public sealed partial class ReportPages
         IReadOnlyList<(string Root, bool AppLayout)> fileRoots, string publicBaseUrl, bool preview, CancellationToken ct)
     {
         var args = new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) };
+        // The records are read under the stored value; the level's name, numbers and medal are the plain level's.
+        var plain = Zed.Core.Handholding.HandholdingRounds.LevelOf(level);
 
         // ----- the unit and the requirements (milestone 1's report sets: the baseline, the plan and both progress reviews)
         var sets = await DocumentRenderer.MilestoneSetsAsync(db, zedId, level, 1, ct);
         var unitRow = sets[0].FirstOrDefault() ?? (await DocumentRenderer.MilestoneSetsAsync(db, zedId, level, null, ct))[0].FirstOrDefault()
             ?? throw new DocumentNotAvailableException("No case data.");
-        var data = MilestoneReportData.Parse(sets, unitRow, "1", await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct));
+        var data = MilestoneReportData.Parse(sets, unitRow, "1", await ParameterNumbers.LoadAsync(db, "dbo", plain, log, ct));
         var unit = data.Unit;
 
         var milestones = (await db.QuerySqlAsync<MilestoneRow>(MilestonesSql, args, ct)).ToList();
@@ -252,8 +255,7 @@ public sealed partial class ReportPages
         var photoRows = needPhotos ? (await db.QuerySqlAsync<PhotoRow>(PhotosSql, args, ct)).ToList() : [];
         CaseStudyPhoto? Photo(PhotoRow p)
         {
-            var relative = FileOf(zedId, level, p, ".jpg");
-            if (relative is null || MilestoneFiles.Find(fileRoots, relative, zedId) is null) return null;
+            if (Located(zedId, level, p, ".jpg", fileRoots) is not { } relative) return null;
             var taken = p.TimeStamp?.Trim() is { Length: > 0 } ts ? ts : p.CreatedDate?.ToString("d MMM yyyy, h:mm tt", CultureInfo.InvariantCulture) ?? "";
             return new CaseStudyPhoto(links.File(zedId, relative), taken, p.Latitude?.Trim() ?? "", p.Longitude?.Trim() ?? "");
         }
@@ -294,7 +296,7 @@ public sealed partial class ReportPages
         var caseUnit = new CaseStudyUnit(unit.Name, unit.Place.Trim(' ', ','), unit.Text("UdyogAadharNo").Trim(), unit.Text("EnterpriseTypee").Trim(),
             sector, organisation, Day(Row(1)?.BdsFromDate ?? milestones.FirstOrDefault()?.BdsFromDate), steps[^1].Date);
 
-        return new CaseStudyView(AssessmentInput.BaseZedId(zedId), level, LevelRegistry.NameOf(level), FileName(zedId, level, "Handholding Case Study"), preview,
+        return new CaseStudyView(AssessmentInput.BaseZedId(zedId), plain, LevelRegistry.NameOf(plain), FileName(zedId, level, "Handholding Case Study"), preview,
             caseUnit, new CaseStudyShow(options.Results, options.Journey, options.Photos, options.Technology, options.Owner, options.Team),
             headlines, groups, journey, inPlace, photos, owner, team, steps);
     }
@@ -416,6 +418,18 @@ public sealed partial class ReportPages
     // ------------------------------------------------------------------ photos
 
     /// <summary>The consultant app's file of a photo row: consultancymobileapi/SaPhotos/{ZedId}/{Level}/{PhotoType}/{PhotoId}{.ext}.</summary>
+    /// <summary>
+    /// The app file of a photo row that exists: an earlier round's (GoldR1) under its label's folder first, then under the plain
+    /// level's while its files are not moved yet (<see cref="Zed.Core.Handholding.HandholdingRounds.EarlierPaths"/>).
+    /// </summary>
+    private static string? Located(string zedId, string stored, PhotoRow p, string ext, IReadOnlyList<(string Root, bool AppLayout)> fileRoots)
+    {
+        if (FileOf(zedId, Zed.Core.Handholding.HandholdingRounds.LevelOf(stored), p, ext) is not { } relative) return null;
+        return Zed.Core.Handholding.HandholdingRounds.EarlierPaths([relative], AssessmentInput.BaseZedId(zedId), stored)
+            .OfType<string>().Select(MilestoneFiles.Normalise).OfType<string>()
+            .FirstOrDefault(c => MilestoneFiles.Find(fileRoots, c, zedId) is not null);
+    }
+
     internal static string? FileOf(string zedId, string level, PhotoRow p, string defaultExtension)
     {
         var id = p.PhotoId?.Trim();
@@ -515,7 +529,7 @@ public sealed partial class ReportPages
         var videoRow = rows.LastOrDefault(r => r.PhotoType == "OwnerVideo" && r.NcCount == MilestoneOwnerVideo.Milestone);
         var photoRow = rows.LastOrDefault(r => r.PhotoType == "OwnerPhoto" && r.NcCount == MilestoneOwnerVideo.Milestone);
         string? Existing(PhotoRow? p, string ext) =>
-            p is not null && FileOf(zedId, level, p, ext) is { } rel && MilestoneFiles.Find(fileRoots, rel, zedId) is not null ? rel : null;
+            p is null ? null : Located(zedId, level, p, ext, fileRoots);
         var video = Existing(videoRow, ".mp4");
         var photo = Existing(photoRow, ".jpg");
         var name = row?.OwnerName?.Trim() ?? "";

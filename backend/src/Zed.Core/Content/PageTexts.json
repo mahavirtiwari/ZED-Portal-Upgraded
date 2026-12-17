@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13397,
+  "count": 13398,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -15561,6 +15561,18 @@
       "placeholders": [
         "level"
       ],
+      "files": [
+        "msme/handholding/handholding.html"
+      ]
+    },
+    {
+      "key": "msme.handholding.earlier.caseStudy",
+      "standard": "Case study",
+      "kind": "button",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
       "files": [
         "msme/handholding/handholding.html"
       ]

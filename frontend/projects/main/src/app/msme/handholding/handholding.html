@@ -133,6 +133,9 @@
                         @for (n of [1, 2, 3]; track n) {
                           <a class="btn btn-outline-primary btn-sm" [routerLink]="'/msme/report/milestone/' + level" [queryParams]="{ milestone: n, round: r }" target="_blank" rel="noopener">{{ 'Milestone {n} report' | t: 'msme.handholding.earlier.report' : { n: n } }}</a>
                         }
+                        @if (earlierCaseStudies()) {
+                          <a class="btn btn-outline-primary btn-sm" data-earlier-case-study [routerLink]="'/msme/report/case-study/' + level" [queryParams]="{ round: r }" target="_blank" rel="noopener">{{ 'Case study' | t: 'msme.handholding.earlier.caseStudy' }}</a>
+                        }
                       </span>
                     </div>
                   }
