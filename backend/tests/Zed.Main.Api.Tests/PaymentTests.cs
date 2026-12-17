@@ -261,6 +261,90 @@ public sealed class PaymentTests : IDisposable
         Assert.Equal(expected, Zed.Portal.Features.Payments.Certifications.Highest(certified));
     }
 
+    private void FourLevels() =>
+        _host.Sql.Queries[Zed.Portal.Features.CertLevels.CertificationLevels.Sql] = _ =>
+            new[] { "Bronze", "Silver", "Gold", "ZEDX" }.Select((c, i) => new Zed.Portal.Features.CertLevels.CertificationLevel(c, c == "ZEDX" ? "ZED-X" : c, (i + 1) * 10,
+                null, null, null, true, c == "Bronze" ? "Desktop" : "Site", 36, true, 15, "{DDMMYYYY}_{ZEDNO}", null, null, null)).ToArray();
+
+    private void Statuses(int bronze, int silver, int gold) =>
+        _host.Sql.Procs["SP_MSME_GET_DETAILS"] = _ => FakeSql.Sets(
+            [new { ZedId = Me, PledgeEmailId = "pledge@acme.test", EnterpriseName = "Acme" }],
+            [new { UdyogAadharNo = "UDYAM-UP-29-0003915", MobileNo = "9999999999", EnterpriseTypee = "Micro" }],
+            [new { BronzeStatus = bronze, SilverStatus = silver, GoldStatus = gold }]);
+
+    /// <summary>
+    /// 2026-12-17 (ZEDCS review, reproduced locally): Gold-certified ZEDMSME998351 kept its old Silver record (16, UPGRADED),
+    /// so BlockedBy skipped Silver ("already applied") and the gateway checkout went through. Now refused at the fee step and
+    /// at checkout, also while its Gold is renewed (the Gold certificate kept as ZEDMSME998351_R_44, the new Gold case at 1).
+    /// </summary>
+    [Fact]
+    public async Task A_gold_certified_unit_with_its_old_silver_record_cannot_pay_silver()
+    {
+        FourLevels();
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.ValidCertificatesSql] = _ =>
+            [new { Certification = "Silver", CertificationStatus = 16, DaCertificateNo = (string?)null, CertificationPhase = "UPGRADED" },
+             new { Certification = "Gold", CertificationStatus = 16, DaCertificateNo = (string?)null, CertificationPhase = "ACTIVE" }];
+        Statuses(0, 16, 1);
+        var client = await SignedInAsync();
+
+        const string refused = "Silver certification cannot be applied for: your unit is certified at Gold.";
+        Assert.Equal(refused, await (await client.GetAsync("/api/msme/payments/Silver/options")).ProblemTitle());
+        Assert.Equal(refused, await (await client.PostAsJsonAsync("/api/msme/payments/Silver/checkout", Choices())).ProblemTitle());
+        Assert.Equal(refused, await (await client.PostAsJsonAsync("/api/msme/payments/Silver/checkout", Choices(reward: true))).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name is "SP_MSME_ZERO_PAYMENT_DETAILS" or "SP_MSME_PAYMENT_BASIC_DETAILS");
+    }
+
+    /// <summary>
+    /// 2026-12-17: a level the unit holds is renewed, not applied for again: refused while its certificate stands, open once its
+    /// renewal is (MsmeBasicInformation.ReCertification = 1 for the level). Expired: open again (the query leaves it out).
+    /// </summary>
+    [Fact]
+    public async Task A_held_level_is_paid_again_only_for_its_renewal()
+    {
+        FourLevels();
+        object[] certificates = [new { Certification = "Silver", CertificationStatus = 16, DaCertificateNo = (string?)null, CertificationPhase = "ACTIVE" }];
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.ValidCertificatesSql] = _ => certificates;
+        var renewal = 0;
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.RenewalOpenSql] = args =>
+            FakeSql.Arg(args, "Level") == "Silver" ? [renewal] : [0];
+        Statuses(0, 16, 0);
+        var client = await SignedInAsync();
+
+        var r = await client.PostAsJsonAsync("/api/msme/payments/Silver/checkout", Choices());
+        Assert.Equal(Zed.Portal.Features.Payments.Certifications.AlreadyCertifiedMessage("Silver"), await r.ProblemTitle());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/msme/payments/Silver/options")).StatusCode);
+        // Gold, above it, stays open.
+        Assert.Equal("Gold", (await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/Gold/options")).GetProperty("certification").GetString());
+
+        renewal = 1;
+        Assert.Equal("Silver", (await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/Silver/options")).GetProperty("certification").GetString());
+
+        renewal = 0;
+        certificates = [];
+        Assert.NotEqual(Zed.Portal.Features.Payments.Certifications.AlreadyCertifiedMessage("Silver"),
+            await (await client.GetAsync("/api/msme/payments/Silver/options")).ProblemTitle());
+    }
+
+    /// <summary>
+    /// 2026-12-17 (renewal review): an open ZED-X renewal is paid through the gateway though ZED-X has its row and payment (the
+    /// already-paid check counts them); at zero amount it is still refused (the zero procedure has no renewal step).
+    /// </summary>
+    [Fact]
+    public async Task An_open_zedx_renewal_passes_the_already_paid_check_at_the_gateway()
+    {
+        FourLevels();
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.PaidSql("ZEDX")] = _ => [1];
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.ValidCertificatesSql] = _ =>
+            [new { Certification = "ZEDX", CertificationStatus = 16, DaCertificateNo = (string?)null, CertificationPhase = "ACTIVE" }];
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.RenewalOpenSql] = args => FakeSql.Arg(args, "Level") == "ZEDX" ? [1] : [0];
+        var client = await SignedInAsync();
+
+        var gateway = await client.PostAsJsonAsync("/api/msme/payments/ZEDX/checkout", Choices());
+        Assert.DoesNotContain("already done", await gateway.Content.ReadAsStringAsync());
+        var zero = await client.PostAsJsonAsync("/api/msme/payments/ZEDX/checkout", Choices(reward: true));
+        Assert.Equal("Payment is already done for this certification.", await zero.ProblemTitle());
+    }
+
     [Fact]
     public async Task Zedx_and_the_other_levels_are_not_applied_for_while_one_of_them_is_in_progress()
     {

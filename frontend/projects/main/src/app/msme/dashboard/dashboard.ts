@@ -481,8 +481,24 @@ export class DashboardPage {
   protected readonly refreshedText = computed(() =>
     t('msme.dashboard.refreshed', 'Last refreshed on {date}', { date: formatDate(this.refreshedAt(), 'd MMM y, hh:mm a', 'en-US') }));
 
-  /** The highest level the unit is certified at (the last certified one in the Admin's order). */
-  protected readonly currentLevel = computed<Level | null>(() => this.levels().filter((l) => this.certified(l)).pop() ?? null);
+  /**
+   * 2026-12-17 (renewal): the level's certificate stands: certified by its own record, or the unit's highest valid certificate
+   * (the server's certifiedAt, which also counts the copy kept while the level is renewed: the new case runs, the old
+   * certificate holds until it expires or the renewal certifies).
+   */
+  protected held(level: Level): boolean {
+    return this.certified(level) || this.data()?.certifiedAt?.trim().toLowerCase() === level.toLowerCase();
+  }
+
+  /** The highest level the unit is certified at (the last held one in the Admin's order). */
+  protected readonly currentLevel = computed<Level | null>(() => this.levels().filter((l) => this.held(l)).pop() ?? null);
+
+  /** 2026-12-17: the last day of the level's certificate (its certification day + the level's validity − 1 day), or null. */
+  protected validTill(level: Level): Date | null {
+    const on = this.certifiedOn(level);
+    const pl = this.publicLevels().find((p) => p.code === level);
+    return on && pl ? addDays(addMonths(on, pl.validityMonths), -1) : null;
+  }
 
   /** A surveillance round open for the level (an explicit, non-zero {Code}DashboardSurStatus). */
   private surveillanceOpen(level: Level): boolean {
@@ -492,7 +508,7 @@ export class DashboardPage {
 
   /** 2026-11-18 (the user's applicant designs): the day the unit was certified at the level (the server's certifiedOn), or null. */
   protected certifiedOn(level: Level): Date | null {
-    if (!this.certified(level)) return null;
+    if (!this.held(level)) return null;
     const dates = this.data()?.certifiedOn ?? {};
     const key = Object.keys(dates).find((k) => k === level) ?? Object.keys(dates).find((k) => k.toLowerCase() === level.toLowerCase());
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec((key && dates[key]) || '');
@@ -706,6 +722,16 @@ export class DashboardPage {
           : n.kind === 'entry' ? t('msme.dashboard.nextSteps.entry.title', 'Continue {level} certification', { level: name })
             : t('msme.dashboard.nextSteps.wait.title', '{level} certification under assessment', { level: name }),
         text: n.text, action: t('msme.dashboard.nextSteps.detailsButton', 'View details'), link: n.link });
+    }
+    // 2026-12-17 (renewal review): the renewal open for a level (6 months before its certificate ends), with that day.
+    for (const level of this.levels().filter((l) => this.reCertificationVisible(l))) {
+      const name = this.levelName(level);
+      const by = this.validTill(level);
+      out.push({ key: `renew-${level}`, icon: 'clock', tone: 'plain', logo: this.levelLogo(level),
+        title: by ? t('msme.dashboard.nextSteps.renew.title', 'Renew your {level} certificate by {date}', { level: name, date: formatDate(by, 'd MMM y', 'en-US') })
+          : t('msme.dashboard.nextSteps.renew.titleNoDate', 'Renew your {level} certificate', { level: name }),
+        text: t('msme.dashboard.nextSteps.renew.text', 'Its renewal is open. Pay the renewal fee to start the assessment again; your certificate stays valid meanwhile.'),
+        action: t('msme.dashboard.nextSteps.renew.button', 'Renew {level}', { level: name }), apply: level });
     }
     for (const level of this.levels().filter((l) => this.certified(l) && this.surveillanceOpen(l))) {
       const paid = this.surveillancePaid(level);

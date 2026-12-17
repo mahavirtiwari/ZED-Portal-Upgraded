@@ -41,7 +41,7 @@ describe('DocumentsPage', () => {
 
   afterEach(() => http.verify());
 
-  it('lists guidelines, the highest certificate and invoices with links to the files API', async () => {
+  it('lists guidelines, every certificate held and invoices with links to the files API', async () => {
     const docs: MyDocuments = {
       Guidelines: [
         { DocumentName: 'ZED Guidelines', DocumentPath: '/api/msme/files/Uploads/Documents/Guide.pdf' },
@@ -70,6 +70,9 @@ describe('DocumentsPage', () => {
       { text: 'Silver Certificate', href: '/api/msme/files/Certificates/SA/ZEDMSME000001/Silver.pdf', target: '_blank' },
       // 2026-11-15: the level's report page beside its certificate.
       { text: 'Silver Assessment Report', href: '/msme/report/assessment/Silver', target: '_blank' },
+      // 2026-12-17 (the user: a lower certificate's data stays once a higher level is certified): Bronze is kept.
+      { text: 'Bronze Certificate', href: '/api/msme/files/Certificates/DA/ZEDMSME000001/Bronze.pdf', target: '_blank' },
+      { text: 'Bronze Assessment Report', href: '/msme/report/assessment/Bronze', target: '_blank' },
       { text: 'HANDHOLDING - Silver milestone 2 Invoice', href: '/api/msme/files/ReceiptInvoice/I1_ZEDMSME000001_Invoice.pdf', target: '_blank' },
       { text: 'ZED - Bronze Assessment Receipt', href: null, target: null },
       // 2026-11-14 (approved design): the guidelines last.
@@ -133,6 +136,25 @@ describe('DocumentsPage', () => {
     await settle();
     expect(rows()).toEqual([]);
     expect(el.querySelector('.dempty')!.textContent).toContain('No documents match');
+  });
+
+  it('marks a lower certificate as upgraded and opens a renewed level\'s report from its kept record', async () => {
+    http.expectOne('/api/msme/documents').flush({
+      Guidelines: [],
+      Unit: [{ ZedId: 'ZEDMSME000001', PledgeOn: null }],
+      Certificates: [{ Pledge: null, Bronze: null, Silver: '/api/msme/files/Certificates/SA/ZEDMSME000001/Silver.pdf', Gold: '/api/msme/files/Certificates/SA/ZEDMSME000001/Gold.pdf' }],
+      Invoices: [],
+      Certified: [
+        { Level: 'Silver', CertifiedOn: '2026-11-17', ValidTill: '2029-11-16', RecordId: 'ZEDMSME000001', Phase: 'UPGRADED' },
+        { Level: 'Gold', CertifiedOn: '2024-05-17', ValidTill: '2027-05-16', RecordId: 'ZEDMSME000001_R_44', Phase: 'ACTIVE' },
+      ],
+    } satisfies MyDocuments);
+    await settle();
+
+    expect(titles()).toEqual(['Pledge Certificate', 'Gold Certificate', 'Gold Assessment Report', 'Silver Certificate', 'Silver Assessment Report']);
+    expect(rows().find((r) => r.text === 'Gold Assessment Report')?.href).toBe('/msme/report/assessment/Gold?record=ZEDMSME000001_R_44');
+    expect(rows().find((r) => r.text === 'Silver Assessment Report')?.href).toBe('/msme/report/assessment/Silver');
+    expect(el.textContent).toContain('Upgraded to Gold');
   });
 
   it('offers no locked card once Gold and ZED-X are held', async () => {

@@ -46,6 +46,13 @@ export interface CertifiedLevel {
   Level: string;
   CertifiedOn: string;
   ValidTill: string;
+  /**
+   * 2026-12-17: the record the certificate belongs to: the unit's ZED ID, or the copy kept while the level is renewed
+   * (ZEDMSME…_R_n, the report page's ?record=). Missing from an older server.
+   */
+  RecordId?: string;
+  /** 2026-12-17: the certificate's phase (ACTIVE, CERTIFIED, UPGRADED when a higher level was certified since, EXPIRED, …). */
+  Phase?: string | null;
 }
 
 /** 2026-12-17: a rejected application (the live record or one kept aside as ZEDMSME…_D_n); its report page is ?record=RecordId. */

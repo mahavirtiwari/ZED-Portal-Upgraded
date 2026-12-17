@@ -236,11 +236,13 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
     /// <summary>
     /// The certification rows at a certified status and the date of that status; a later row of the same level wins. Which
     /// of them are certified: <see cref="Documents.DocumentLevels.IsCertifiedRecord"/> (16, or 6 with its desktop certificate),
-    /// whatever the level (2026-11-30: Bronze with a visit is certified at 16, a Desktop-only Silver at 6).
+    /// whatever the level (2026-11-30: Bronze with a visit is certified at 16, a Desktop-only Silver at 6). 2026-12-17 (renewal):
+    /// also the copy kept while the level is renewed ("{ZedId}_R_{Id}", an older Id: a newer certified row still wins).
     /// </summary>
     internal const string CertifiedOnSql =
         "SELECT Certification AS Level, CertificationStatus AS Status, CertificationStatusDate AS At, DaCertificateNo, CertificationPhase " +
-        "FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND CertificationStatus IN (6, 16) AND CertificationStatusDate IS NOT NULL ORDER BY Id;";
+        "FROM dbo.MsmeCertifications WHERE (ZedId = @ZedId OR ZedId LIKE @ZedId + '[_]R[_]%') AND CertificationStatus IN (6, 16) " +
+        "AND CertificationStatusDate IS NOT NULL ORDER BY Id;";
 
     public sealed record DesktopPathRow(string? Level, bool DesktopPath);
 

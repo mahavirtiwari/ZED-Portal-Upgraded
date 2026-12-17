@@ -55,6 +55,16 @@ BEGIN
     DECLARE @LastCase datetime = (SELECT MAX(CreatedDate) FROM dbo.MsmeCertifications
                                   WHERE ZedId LIKE @ZedId + '[_][DR][_]%' AND Certification = @Certification);
     IF @LastCase IS NOT NULL AND @LastCase >= @PaidOn RETURN;
+    -- Never below a certificate the unit holds (the user, 2026-12-17: no lower level after a higher certificate; the portal
+    -- refuses the payment, this keeps an old app or a late gateway answer from opening the case): a certified row of a
+    -- higher level, the unit's own or the copy kept while it is renewed (ZedId_R_n), not expired or withdrawn.
+    DECLARE @Rank int = (SELECT ISNULL(OrderNo, 0) FROM dbo.SectionTypes WHERE SectionType = @Certification);
+    IF EXISTS (SELECT 1 FROM dbo.MsmeCertifications H
+               JOIN dbo.SectionTypes T ON T.SectionType = LTRIM(RTRIM(H.Certification)) AND T.IsCertificationLevel = 1
+               WHERE (H.ZedId = @ZedId OR H.ZedId LIKE @ZedId + '[_]R[_]%') AND ISNULL(T.OrderNo, 0) > @Rank
+                 AND (H.CertificationStatus = 16 OR (H.CertificationStatus = 6 AND (H.DaCertificateNo IS NOT NULL OR ISNULL(H.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))))
+                 AND ISNULL(LTRIM(RTRIM(H.CertificationPhase)), '') NOT IN ('EXPIRED', 'WITHDRAWN'))
+        RETURN;
 
     BEGIN TRANSACTION;
     IF NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications WITH (UPDLOCK, HOLDLOCK) WHERE ZedId = @ZedId AND Certification = @Certification)

@@ -299,8 +299,9 @@ public sealed partial class MobilePaymentController(
         zedId = zedId?.Trim();
         if (string.IsNullOrEmpty(zedId) || await LevelAsync(m, certification, ct, zedId) is not { } cert)
             return LegacyContent(LegacyResults.DataSetJson(NoFees, FeeSetNames));
-        // 2026-12-17: no fee for a level below the unit's highest valid certificate (the payment itself is refused in PrepareAsync).
-        if (!m.Surveillance && await Certifications.HigherCertificateAsync(db, zedId, cert, ct) is not null)
+        // 2026-12-17: no fee for a level below the unit's highest valid certificate, or one it holds without an open renewal
+        // (the payment itself is refused in PrepareAsync).
+        if (!m.Surveillance && await Certifications.ClosedByCertificateAsync(db, zedId, cert, ct) is not null)
             return LegacyContent(LegacyResults.DataSetJson(NoFees, FeeSetNames));
         var sets = await db.QueryProcMultipleAsync(m.FeeProc, new { ZedId = zedId, Certification = cert }, ct);
         return LegacyContent(LegacyResults.DataSetJson(WithRewardSwitch(sets, await RewardOnAsync(m, ct)), FeeListNames));
@@ -382,7 +383,9 @@ public sealed partial class MobilePaymentController(
 
         // A level already paid or applied for, as the web checkout: ZED-X on both paths (no procedure refuses it), the
         // others on the zero path (the zero procedure's own condition).
-        if (!m.Surveillance && (fee.Due <= 0 || Certifications.IsV4(cert)) && await Certifications.AlreadyPaidAsync(db, zedId, cert, log, ct))
+        // 2026-12-17: an open renewal of a V4 level goes through the gateway as a new payment (as the web checkout).
+        if (!m.Surveillance && (fee.Due <= 0 || Certifications.IsV4(cert) && !await Certifications.RenewalOpenAsync(db, zedId, cert, ct))
+            && await Certifications.AlreadyPaidAsync(db, zedId, cert, log, ct))
             return (null, "Payment is already done for this certification.");
 
         // Last, as it asks Protean: the GSTIN must be verified, as in the web checkout's GSTIN step.

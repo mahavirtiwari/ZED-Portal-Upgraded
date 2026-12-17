@@ -70,7 +70,7 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         sql.Queries[SchemeEligibility.ArchivedSql] = _ => _archived;
         sql.Queries["SELECT DashboardCard AS Card, ActivatesAfter"] = _ => _cards;
         sql.Queries["SELECT TOP 1 M.EnterpriseType"] = _ => [new { EnterpriseType = "Micro", TwoDigitActivity = "24", RegisteredOn = new DateTime(2025, 1, 1) }];
-        sql.Queries["SELECT Certification, CAST(CASE"] = _ => _certs;
+        sql.Queries[SchemeEligibility.CertifiedSql] = _ => _certs;
         sql.Queries["SELECT TOP 1 CAST(Id AS varchar(20)) AS Ref"] = _ => _handholding is null ? [] : [_handholding];
         sql.Queries["SELECT TechnologyCode AS Code"] = args => FakeSql.Arg(args, "Sector") == "24"
             ? [new { Code = "T1", Name = "Solar rooftop", Description = "PV" }, new { Code = "T2", Name = "LED lighting", Description = (string?)null }]

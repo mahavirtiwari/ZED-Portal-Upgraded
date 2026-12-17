@@ -528,6 +528,24 @@ describe('DashboardPage', () => {
     expect(keys()).toEqual(['msme.certification.payment.disclaimer', 'msme.certification.payment.disclaimer.closing']);
   });
 
+  it('asks to renew a level by its last valid day, and keeps the renewed certificate as the current level (2026-12-17)', async () => {
+    const levels = ['Bronze', 'Silver', 'Gold', 'ZEDX'].map((code) => ({ code, name: code === 'ZEDX' ? 'ZED-X' : code, description: null, comment: null,
+      logoUrl: null, assessmentMode: 'Site', validityMonths: 36, fee: null }));
+    const titles = () => [...el.querySelectorAll('.ns-card h3')].map((h) => h.textContent!.trim());
+    // Gold certified 17 May 2024 and its renewal open (6 months before 16 May 2027).
+    await render({ SilverStatus: 16, GoldStatus: 16 }, { IsSilverPaymentDone: 1, IsGoldPaymentDone: 1 }, 1, undefined, levels,
+      { ReCertificationLevel: 'Gold' }, {}, { Silver: '2023-11-17', Gold: '2024-05-17' }, NO_SCHEMES, { certifiedAt: 'Gold' });
+    expect(titles()).toContain('Renew your Gold certificate by 16 May 2027');
+    fixture.destroy();
+
+    // Renewal paid: the new Gold case runs (1), the kept certificate (certifiedAt) is still the unit's level until it ends.
+    await render({ SilverStatus: 16, GoldStatus: 1 }, { IsSilverPaymentDone: 1, IsGoldPaymentDone: 1 }, 2, undefined, levels,
+      { ReCertificationLevel: 'Gold' }, {}, { Silver: '2023-11-17', Gold: '2024-05-17' }, NO_SCHEMES, { certifiedAt: 'Gold' });
+    expect(titles().some((x) => x.startsWith('Renew your'))).toBe(false);
+    expect(titles()).not.toContain('Avail your Silver incentives');
+    expect(el.querySelector('.uc-facts .uc-level')!.textContent!.trim()).toBe('Gold');
+  });
+
   it('offers Bronze re-certification to every unit it is enabled for', async () => {
     await render({ BronzeStatus: 6 }, {}, 1, undefined, [], { ReCertificationLevel: 'Bronze' });
     expect(card('bronze').textContent).toContain('Re-certification');

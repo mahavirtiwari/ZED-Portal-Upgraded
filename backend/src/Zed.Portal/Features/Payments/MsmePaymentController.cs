@@ -222,7 +222,10 @@ public sealed class MsmePaymentController(
             return this.Problem400(FeeOption.Unreadable);
         }
         // A level already paid or applied for: the zero procedure re-records ZED-X (any V4 level), and no procedure refuses its order.
-        if ((due <= 0 || Certifications.IsV4(cert)) && await Certifications.AlreadyPaidAsync(db, ZedId, cert, log, ct))
+        // 2026-12-17: an open renewal of a V4 level is a new payment through the gateway (its procedure resets the level); a zero
+        // amount renewal is still refused (the zero procedure has no renewal step).
+        if ((due <= 0 || Certifications.IsV4(cert) && !await Certifications.RenewalOpenAsync(db, ZedId, cert, ct))
+            && await Certifications.AlreadyPaidAsync(db, ZedId, cert, log, ct))
             return this.Problem400("Payment is already done for this certification.");
 
         // Nothing to pay after subsidy/reward (the old page's condition).

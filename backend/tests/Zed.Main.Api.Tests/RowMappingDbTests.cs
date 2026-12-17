@@ -319,6 +319,37 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>
+    /// 2026-12-17 (renewal: the certificate kept as ZedId_R_n stands while the level is renewed): the reads that count it map onto
+    /// their row types on main: My Documents' certified levels and renewed certificates, the incentive certificates, the renewal
+    /// gate. 998351 (Gold renewed, its certificate kept as ZEDMSME998351_R_44) shows Gold from the kept record while the seed stands.
+    /// </summary>
+    [Fact]
+    public async Task The_renewal_copy_reads_as_the_units_certificate_on_main()
+    {
+        if (Db() is not { } db) return;
+        foreach (var zedId in (await SomeZedIdsAsync(db)).Take(5).Append("ZEDMSME998351"))
+        {
+            await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeDocumentDates.CertifiedRow>(Zed.Portal.Features.Msme.MsmeDocumentDates.CertifiedSql, new { ZedId = zedId });
+            await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeMyDocuments.V4Certificate>(Zed.Portal.Features.Msme.MsmeMyDocuments.RenewedCertificatesSql, new { ZedId = zedId });
+            await db.QuerySqlAsync<Zed.Portal.Features.Incentives.SchemeEligibility.CertifiedRow>(Zed.Portal.Features.Incentives.SchemeEligibility.CertifiedSql, new { ZedId = zedId });
+            foreach (var level in new[] { "Bronze", "Silver", "Gold", "ZEDX" })
+                await db.QuerySqlAsync<int>(Zed.Portal.Features.Payments.Certifications.RenewalOpenSql, new { ZedId = zedId, Level = level });
+        }
+        var kept = await db.QuerySqlAsync<string>("SELECT ZedId FROM dbo.MsmeCertifications WHERE ZedId LIKE 'ZEDMSME998351[_]R[_]%' AND Certification = 'Gold' AND CertificationStatus = 16;", new { });
+        var own = await db.QuerySqlAsync<int>("SELECT 1 FROM dbo.MsmeCertifications WHERE ZedId = 'ZEDMSME998351' AND Certification = 'Gold' AND CertificationStatus = 16;", new { });
+        if (kept.Count > 0 && own.Count == 0)
+        {
+            var dates = await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeDocumentDates.CertifiedRow>(Zed.Portal.Features.Msme.MsmeDocumentDates.CertifiedSql, new { ZedId = "ZEDMSME998351" });
+            Assert.Contains(dates, d => d.Certification == "Gold" && kept.Contains(d.RecordId));
+            Assert.Contains(await db.QuerySqlAsync<Zed.Portal.Features.Msme.MsmeMyDocuments.V4Certificate>(Zed.Portal.Features.Msme.MsmeMyDocuments.RenewedCertificatesSql,
+                new { ZedId = "ZEDMSME998351" }), c => c.Certification == "Gold");
+            Assert.Contains(await db.QuerySqlAsync<Zed.Portal.Features.Incentives.SchemeEligibility.CertifiedRow>(Zed.Portal.Features.Incentives.SchemeEligibility.CertifiedSql,
+                new { ZedId = "ZEDMSME998351" }), c => c.Certification == "Gold");
+            Assert.Equal("Gold", await Zed.Portal.Features.Payments.Certifications.HighestCertificateAsync(db, "ZEDMSME998351", default));
+        }
+    }
+
     /// <summary>2026-12-17: the web entry's stage (with "basic information saved") reads on main for every level.</summary>
     [Fact]
     public async Task The_entry_stage_reads_basic_info_saved_on_main()

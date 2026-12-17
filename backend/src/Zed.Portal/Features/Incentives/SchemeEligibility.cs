@@ -40,10 +40,16 @@ public static class SchemeEligibility
     /// <summary>The phases that hold an application in progress (the Master Admin then resumes or rejects it).</summary>
     public static readonly IReadOnlySet<string> HoldPhases = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "WITHDRAWN", "SUSPENDED" };
 
+    /// <remarks>
+    /// 2026-12-17 (renewal): while a level is renewed its certificate is kept as "{ZedId}_R_{Id}" and still stands (until it
+    /// expires or the renewal certifies), so that copy counts when the unit has no certified row of the level of its own.
+    /// </remarks>
     internal const string CertifiedSql =
-        "SELECT Certification, CAST(CASE WHEN CertificationStatus = 16 THEN SaCertificateNo ELSE DaCertificateNo END AS varchar(100)) AS CertNo, " +
-        "CertificationStatusDate AS CertifiedOn, CertificationPhase AS Phase FROM dbo.MsmeCertifications WHERE ZedId = @ZedId " +
-        "AND ((CertificationStatus = 6 AND DaCertificateNo IS NOT NULL) OR (CertificationStatus = 16 AND SaCertificateNo IS NOT NULL));";
+        "SELECT C.Certification, CAST(CASE WHEN C.CertificationStatus = 16 THEN C.SaCertificateNo ELSE C.DaCertificateNo END AS varchar(100)) AS CertNo, " +
+        "C.CertificationStatusDate AS CertifiedOn, C.CertificationPhase AS Phase FROM dbo.MsmeCertifications C " +
+        "WHERE (C.ZedId = @ZedId OR (C.ZedId LIKE @ZedId + '[_]R[_]%' AND NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications O WHERE O.ZedId = @ZedId " +
+        "AND O.Certification = C.Certification AND ((O.CertificationStatus = 6 AND O.DaCertificateNo IS NOT NULL) OR (O.CertificationStatus = 16 AND O.SaCertificateNo IS NOT NULL))))) " +
+        "AND ((C.CertificationStatus = 6 AND C.DaCertificateNo IS NOT NULL) OR (C.CertificationStatus = 16 AND C.SaCertificateNo IS NOT NULL));";
 
     /// <summary>The unit's earlier certificates, kept under "{ZedId}_R_{Id}" at a re-certification (SP_RESET_FOR_RE_CERTIFICATION).</summary>
     internal const string ArchivedSql =

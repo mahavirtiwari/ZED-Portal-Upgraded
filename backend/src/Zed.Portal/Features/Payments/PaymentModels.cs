@@ -122,8 +122,9 @@ public static partial class Certifications
     public static async Task<string?> OtherLevelInProgressAsync(ISqlExecutor db, string zedId, string cert, ILogger log, CancellationToken ct)
     {
         // 2026-12-17 (the user: "if higher level certification rewarded to any MSME or applicant, he cannot go to the lower
-        // certification"): first, a level below the unit's highest valid certificate.
-        if (await HigherCertificateAsync(db, zedId, cert, ct) is { } higher) return CertifiedHigherMessage(cert, higher);
+        // certification"): first, a level below the unit's highest valid certificate, or one it holds already (BlockedBy skips a
+        // level with a record of its own, and the checkout refused it only at zero amount or for a V4 level).
+        if (await ClosedByCertificateAsync(db, zedId, cert, ct) is { } closed) return closed;
         var sets = await db.QueryProcMultipleAsync("SP_MSME_GET_DETAILS", new { ZedId = zedId, CertificationType = (string?)null }, ct);
         var row = sets[2].FirstOrDefault();
         var statuses = Paid.ToDictionary(l => l, l => int.TryParse(row?.Text(l + "Status"), out var s) ? s : 0);
@@ -175,12 +176,37 @@ public static partial class Certifications
         Highest(await db.QuerySqlAsync<CertifiedLevel>(ValidCertificatesSql,
             new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 } }, ct));
 
+    /// <summary>2026-12-17: the unit's renewal of the level is open (SP_JOB_ENABLE_FOR_RE_CERTIFICATION; 2 once it is paid).</summary>
+    public const string RenewalOpenSql =
+        "SELECT COUNT(*) FROM dbo.MsmeBasicInformation WHERE ZedId = @ZedId AND ReCertification = 1 AND LTRIM(RTRIM(ReCertificationLevel)) = @Level;";
+
     /// <summary>
-    /// 2026-12-17: the unit's highest valid certificate when it is above <paramref name="cert"/> (no lower level may be applied
-    /// for once a higher one is certified); null otherwise. Applying for the same level again (re-certification) is not refused here.
+    /// 2026-12-17 (the user: no lower level after a higher certificate; a level the unit holds is renewed, not applied for
+    /// again): why the unit's certificates close <paramref name="cert"/>, or null. A level below the highest valid certificate
+    /// (<see cref="ValidCertificatesSql"/>); the level itself while its certificate stands, unless its renewal is open. An expired,
+    /// withdrawn or rejected level (only ZedId_D_n copies) stays open.
     /// </summary>
-    public static async Task<string?> HigherCertificateAsync(ISqlExecutor db, string zedId, string cert, CancellationToken ct) =>
-        await HighestCertificateAsync(db, zedId, ct) is { } highest && Rank(highest) > Rank(cert) ? highest : null;
+    public static async Task<string?> ClosedByCertificateAsync(ISqlExecutor db, string zedId, string cert, CancellationToken ct)
+    {
+        var rows = await db.QuerySqlAsync<CertifiedLevel>(ValidCertificatesSql,
+            new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 } }, ct);
+        if (Highest(rows) is not { } highest) return null;
+        if (Rank(highest) > Rank(cert)) return CertifiedHigherMessage(cert, highest);
+        if (!string.Equals(highest, LevelRegistry.Canonical(cert) ?? cert, StringComparison.OrdinalIgnoreCase)) return null;
+        return await RenewalOpenAsync(db, zedId, cert, ct) ? null : AlreadyCertifiedMessage(cert);
+    }
+
+    /// <summary>
+    /// 2026-12-17: the renewal of the level is open and not paid yet (<see cref="RenewalOpenSql"/>). Its gateway payment is a new
+    /// one: the payment procedure keeps the earlier case aside (SP_RESET_FOR_RE_CERTIFICATION) and the level starts again.
+    /// </summary>
+    public static async Task<bool> RenewalOpenAsync(ISqlExecutor db, string zedId, string cert, CancellationToken ct) =>
+        (await db.QuerySqlAsync<int>(RenewalOpenSql,
+            new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 }, Level = new Dapper.DbString { Value = cert, IsAnsi = true, Length = 100 } }, ct))
+        .FirstOrDefault() > 0;
+
+    public static string AlreadyCertifiedMessage(string cert) =>
+        $"{LevelName(cert)} certification cannot be applied for: your unit is already certified at {LevelName(cert)}. It can be renewed once its renewal opens.";
 
     public static string CertifiedHigherMessage(string cert, string higher) =>
         $"{LevelName(cert)} certification cannot be applied for: your unit is certified at {LevelName(higher)}.";

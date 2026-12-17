@@ -86,7 +86,7 @@ export class DocumentsPage {
   protected readonly guidelines = computed(() => (this.docs()?.Guidelines ?? []).filter((g) => !!g.VideoUrl || !!g.DocumentPath));
   protected readonly invoices = computed(() => this.docs()?.Invoices ?? []);
 
-  /** Pledge always; only the highest of Bronze/Silver/Gold; ZED-X. (MSME KAWACH's WASH and webinar certificates were removed.) */
+  /** Pledge always; every Bronze/Silver/Gold held, a lower one marked upgraded; ZED-X. (MSME KAWACH's WASH and webinar certificates were removed.) */
   protected readonly certificates = computed<CertificateItem[]>(() => {
     const d = this.docs();
     const c = d?.Certificates?.[0];
@@ -110,12 +110,12 @@ export class DocumentsPage {
     if (!c) return [...items, ...rejected];
     const today = todayIso();
     // 2026-12-17 (the user's rule): once a higher level is certified, no lower level's certificate is active. Its card,
-    // report and file stay; it shows UPGRADED and "Upgraded to <level>" instead of VALID and its validity.
+    // report and file stay (every certificate held is listed); it shows UPGRADED and "Upgraded to <level>" instead of VALID.
     const held: [string, string][] = [];
     if (c.Gold) held.push(['Gold', c.Gold]);
-    else if (c.Silver) held.push(['Silver', c.Silver]);
-    else if (c.Bronze) held.push(['Bronze', c.Bronze]);
-    // ZED-X and the levels the Admin added (2026-11-08): a separate track each, besides the highest of Bronze/Silver/Gold.
+    if (c.Silver) held.push(['Silver', c.Silver]);
+    if (c.Bronze) held.push(['Bronze', c.Bronze]);
+    // ZED-X and the levels the Admin added (2026-11-08): a separate track each, besides Bronze/Silver/Gold.
     // 2026-12-13 (code review): only a file link; the procedure's own ZedId column (the unit's ZED ID, no path) is not a certificate.
     for (const [code, url] of Object.entries(c)) {
       if (url && typeof url === 'string' && url.includes('/') && !['Pledge', 'Bronze', 'Silver', 'Gold'].includes(code)) held.push([code, url]);
@@ -137,8 +137,10 @@ export class DocumentsPage {
       items.push({ label: t('msme.documents.card.certificateTitle', '{level} Certificate', { level: label }), url,
         detail: t('msme.documents.card.certificateNote', 'ZED certification certificate'), meta,
         valid: !upgraded && !!validTill && dates!.ValidTill >= today, upgraded, tone });
+      // 2026-12-17 (renewal): the copy kept while the level is renewed has its report under its own record.
+      const record = dates?.RecordId && unit?.ZedId && dates.RecordId.toLowerCase() !== unit.ZedId.toLowerCase() ? dates.RecordId : undefined;
       items.push({
-        label: t('msme.documents.card.reportTitle', '{level} Assessment Report', { level: label }), url: reportRoute({ kind: 'assessment', level: code }), report: true,
+        label: t('msme.documents.card.reportTitle', '{level} Assessment Report', { level: label }), url: reportRoute({ kind: 'assessment', level: code, record }), report: true,
         detail: levelMode(code) === 'Desktop' ? t('msme.documents.card.desktopReportNote', 'Desktop verification report') : t('msme.documents.card.reportNote', 'Assessment report'),
         meta: certified ? t('msme.documents.card.generatedNote', 'Generated {date}', { date: certified }) : '', tone,
       });

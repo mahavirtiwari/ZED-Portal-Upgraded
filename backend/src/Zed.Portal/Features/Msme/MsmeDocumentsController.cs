@@ -40,6 +40,7 @@ public sealed class MsmeDocumentsController(
             sets = MsmeMyDocuments.PledgeOnly(ZedId);
         }
         await MsmeMyDocuments.AddV4LevelsAsync(db, sets, ZedId, ct);
+        await MsmeMyDocuments.AddRenewedLevelsAsync(db, sets, ZedId, ct);
         var result = MsmeMyDocuments.ToClient(MsmeGuidelines.ForMsme(sets, await access.AllAsync(ct)), ZedId,
             path => MsmeFilePaths.Find(root, path) is not null);
 
@@ -89,12 +90,23 @@ public static class MsmeDocumentDates
     /// The latest certified record of each level (the rule of <see cref="Documents.DocumentLevels.IsCertifiedRecord"/>: 16, or 6
     /// with its desktop number or a certification phase).
     /// </summary>
-    internal const string CertifiedSql =
-        "SELECT Certification, MAX(CertificationStatusDate) AS CertifiedOn FROM dbo.MsmeCertifications WHERE ZedId = @ZedId " +
-        "AND CertificationStatusDate IS NOT NULL AND (CertificationStatus = 16 OR (CertificationStatus = 6 AND (DaCertificateNo IS NOT NULL " +
-        "OR ISNULL(CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED')))) GROUP BY Certification;";
+    /// <remarks>
+    /// 2026-12-17 (renewal: the certificate is kept as "{ZedId}_R_{Id}" while the level is renewed, and still stands): that copy
+    /// too, so the level keeps its certificate and report until the renewal certifies (a later date wins). RecordId: the row's ZED
+    /// ID (the report page's ?record=); Phase: ACTIVE, UPGRADED (a higher level certified since), EXPIRED, ...
+    /// </remarks>
+    internal const string CertifiedSql = """
+        SELECT c.Certification, c.CertificationStatusDate AS CertifiedOn, c.ZedId AS RecordId, c.CertificationPhase AS Phase
+        FROM (SELECT C.Certification, C.CertificationStatusDate, C.ZedId, C.CertificationPhase,
+                     ROW_NUMBER() OVER (PARTITION BY C.Certification ORDER BY C.CertificationStatusDate DESC, C.Id DESC) AS Rn
+              FROM dbo.MsmeCertifications C
+              WHERE (C.ZedId = @ZedId OR C.ZedId LIKE @ZedId + '[_]R[_]%') AND C.CertificationStatusDate IS NOT NULL
+                AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (C.DaCertificateNo IS NOT NULL
+                     OR ISNULL(C.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))))) c
+        WHERE c.Rn = 1;
+        """;
 
-    public sealed record CertifiedRow(string? Certification, DateTime? CertifiedOn);
+    public sealed record CertifiedRow(string? Certification, DateTime? CertifiedOn, string? RecordId = null, string? Phase = null);
 
     /// <summary>{ Level, CertifiedOn, ValidTill } (yyyy-MM-dd) per certified level; none when the table cannot be read.</summary>
     public static async Task<IReadOnlyList<IDictionary<string, object?>>> CertifiedAsync(ISqlExecutor db, string zedId, ILogger log, CancellationToken ct)
@@ -123,6 +135,8 @@ public static class MsmeDocumentDates
                 ["Level"] = code,
                 ["CertifiedOn"] = Iso(on),
                 ["ValidTill"] = Iso(on.AddMonths(months)),
+                ["RecordId"] = string.IsNullOrWhiteSpace(r.RecordId) ? zedId : r.RecordId.Trim(),
+                ["Phase"] = string.IsNullOrWhiteSpace(r.Phase) ? null : r.Phase.Trim().ToUpperInvariant(),
             };
         }).ToList();
     }
@@ -240,6 +254,39 @@ public static class MsmeMyDocuments
         foreach (var level in Zed.Core.Data.LevelRegistry.V4Codes)
             row[level] = certified.FirstOrDefault(c => string.Equals(c.Certification?.Trim(), level, StringComparison.OrdinalIgnoreCase)) is { } c
                 ? Documents.DocumentLevels.CertificatePath(zedId, level, c.AtDesktop) : null;
+    }
+
+    /// <summary>
+    /// 2026-12-17 (renewal): the levels whose certificate is the copy kept while they are renewed ("{ZedId}_R_{Id}"; the unit has
+    /// no certified row of the level of its own), at the level's own path (the file is not moved): the procedure lists the
+    /// unit's own rows only.
+    /// </summary>
+    internal const string RenewedCertificatesSql = """
+        SELECT C.Certification, CAST(CASE WHEN C.CertificationStatus = 6 THEN 1 ELSE 0 END AS bit) AS AtDesktop
+        FROM dbo.MsmeCertifications C
+        WHERE C.ZedId LIKE @ZedId + '[_]R[_]%'
+          AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (C.DaCertificateNo IS NOT NULL OR ISNULL(C.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))))
+          AND NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications O WHERE O.ZedId = @ZedId AND O.Certification = C.Certification
+                          AND (O.CertificationStatus = 16 OR (O.CertificationStatus = 6 AND (O.DaCertificateNo IS NOT NULL OR ISNULL(O.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED')))))
+        ORDER BY C.Id;
+        """;
+
+    /// <summary>Fills the certificate column of each level held only by its renewal copy (<see cref="RenewedCertificatesSql"/>).</summary>
+    public static async Task AddRenewedLevelsAsync(ISqlExecutor db, ResultSets sets, string zedId, CancellationToken ct)
+    {
+        if (sets[1].FirstOrDefault() is not { } row) return;
+        IReadOnlyList<V4Certificate> renewed;
+        try
+        {
+            renewed = await db.QuerySqlAsync<V4Certificate>(RenewedCertificatesSql, new { ZedId = zedId }, ct);
+        }
+        catch (System.Data.Common.DbException)
+        {
+            return;
+        }
+        foreach (var r in renewed)
+            if (Zed.Core.Data.LevelRegistry.Canonical(r.Certification?.Trim()) is { } level && string.IsNullOrWhiteSpace(row.Text(level)))
+                row[level] = Documents.DocumentLevels.CertificatePath(zedId, level, r.AtDesktop);
     }
 
     /// <summary>The files the procedure lists for this ZED ID that pass the path checks (pass sets already through <see cref="MsmeGuidelines.ForMsme"/>).</summary>

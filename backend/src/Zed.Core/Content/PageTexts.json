@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13524,
+  "count": 13528,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -10902,6 +10902,61 @@
       "key": "msme.dashboard.nextSteps.partial.title",
       "standard": "{level} application partially rejected",
       "kind": "heading",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.nextSteps.renew.button",
+      "standard": "Renew {level}",
+      "kind": "button",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.nextSteps.renew.text",
+      "standard": "Its renewal is open. Pay the renewal fee to start the assessment again; your certificate stays valid meanwhile.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.nextSteps.renew.title",
+      "standard": "Renew your {level} certificate by {date}",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "level",
+        "date"
+      ],
+      "files": [
+        "msme/dashboard/dashboard.ts"
+      ]
+    },
+    {
+      "key": "msme.dashboard.nextSteps.renew.titleNoDate",
+      "standard": "Renew your {level} certificate",
+      "kind": "text",
       "portal": "msme",
       "page": "dashboard",
       "pageName": "Dashboard",
