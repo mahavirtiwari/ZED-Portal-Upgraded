@@ -71,6 +71,32 @@ public sealed class SiteAssessmentSystemSwitchTests : IDisposable
         Assert.All(_host.Email.Sent, m => Assert.StartsWith("Allocation of Remote Assessment", m.Subject));
     }
 
+    /// <summary>2026-12-17 (end-to-end test): an agency without a SPOC name gets no empty "Agency SPOC Name" row in the unit's mail.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("  ", false)]
+    [InlineData("Asha Rao", true)]
+    public async Task The_units_mail_names_the_agency_spoc_only_when_known(string? spoc, bool shown)
+    {
+        _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new
+        {
+            EmailId = "unit@x.test", AgencyName = "Agency One", SpocName = spoc, AgencyEmailId = "agency@x.test", AgencyMobileNo = "9876543210",
+            FinalSaDate = "18-12-2026", AssessorEmailId = "lead@x.test", AssessorUserId = "ASR1", PUnitName = "Acme",
+        }]);
+        var client = await SiteAssessmentTestUsers.SignInAsync(_host, "AGENCY1");
+        var r = await client.PostAsJsonAsync("/api/staff/site-assessment/allotments", new
+        {
+            zedId = "ZEDMSME000001", certification = "Silver", siteAssessorId = "ASR1", coAssessorId = (string?)null,
+            assessmentDate = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd"), modeOfAssessment = "Onsite Assessment",
+        });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var unit = Assert.Single(_host.Email.Sent, m => m.To == "unit@x.test");
+        Assert.Contains("Agency One", unit.HtmlBody);
+        Assert.Contains("agency@x.test", unit.HtmlBody);
+        Assert.Equal(shown, unit.HtmlBody.Contains("Agency SPOC Name"));
+        if (shown) Assert.Contains("Asha Rao", unit.HtmlBody);
+    }
+
     [Fact]
     public async Task Main_list_keeps_its_columns()
     {

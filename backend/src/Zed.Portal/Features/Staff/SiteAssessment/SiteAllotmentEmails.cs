@@ -187,7 +187,9 @@ public sealed class SiteAllotmentEmails(
             : "The Date of Remote assessment is finalized. The details of the Agency allocated to your Unit are as follows:");
         Table(sb, [
             ("Registered Assessment Agency", row.Text("AgencyName")),
-            ("Agency SPOC Name", row.Text("SpocName")),
+            // 2026-12-17 (end-to-end test): an agency without a SPOC name (Users.SpocName, the only contact name its profile
+            // has; UserName is the agency's name, in the row above) got an empty row; the row is left out instead.
+            .. (string.IsNullOrWhiteSpace(row.Text("SpocName")) ? Array.Empty<(string, string?)>() : [("Agency SPOC Name", row.Text("SpocName").Trim())]),
             ("Agency SPOC Email ID", row.Text("AgencyEmailId")),
             ("Agency SPOC Mobile No", row.Text("AgencyMobileNo")),
             ("Final Assessment Date", row.Text("FinalSaDate")),
