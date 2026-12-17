@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13521,
+  "count": 13523,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -12115,6 +12115,32 @@
       "key": "msme.documents.card.reportTitle",
       "standard": "{level} Assessment Report",
       "kind": "heading",
+      "portal": "msme",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/documents/documents.ts"
+      ]
+    },
+    {
+      "key": "msme.documents.card.upgradedLabel",
+      "standard": "Upgraded",
+      "kind": "label",
+      "portal": "msme",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [],
+      "files": [
+        "msme/documents/documents.html"
+      ]
+    },
+    {
+      "key": "msme.documents.card.upgradedNote",
+      "standard": "Upgraded to {level}",
+      "kind": "note",
       "portal": "msme",
       "page": "documents",
       "pageName": "Documents",

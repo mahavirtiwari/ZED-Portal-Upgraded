@@ -22,6 +22,8 @@ interface CertificateItem {
   meta: string;
   /** 2026-11-18: a certificate within its validity (the green VALID badge). */
   valid?: boolean;
+  /** 2026-12-17: a lower level's certificate once a higher level is certified (the grey UPGRADED badge, never VALID). */
+  upgraded?: boolean;
   tone: Tone;
 }
 
@@ -50,6 +52,9 @@ export function documentLevelName(code: string): string {
   const name = levelName(code);
   return /^zed[\s_-]*id$/i.test(name.trim()) ? 'ZED ID' : name;
 }
+
+/** A level's place in the Admin's order (Bronze 10 ... ZED-X 40); null for a code that is not a level. */
+const levelOrder = (code: string): number | null => allLevels().find((l) => l.code.toLowerCase() === code.toLowerCase())?.orderNo ?? null;
 
 /** The ZED ID level (the Admin's "ZedId"): its certificate's third line is the unit's ZED ID. */
 const isZedIdLevel = (code: string): boolean => /^zed[\s_-]*id$/i.test(code.trim());
@@ -104,29 +109,38 @@ export class DocumentsPage {
     });
     if (!c) return [...items, ...rejected];
     const today = todayIso();
+    // 2026-12-17 (the user's rule): once a higher level is certified, no lower level's certificate is active. Its card,
+    // report and file stay; it shows UPGRADED and "Upgraded to <level>" instead of VALID and its validity.
+    const held: [string, string][] = [];
+    if (c.Gold) held.push(['Gold', c.Gold]);
+    else if (c.Silver) held.push(['Silver', c.Silver]);
+    else if (c.Bronze) held.push(['Bronze', c.Bronze]);
+    // ZED-X and the levels the Admin added (2026-11-08): a separate track each, besides the highest of Bronze/Silver/Gold.
+    // 2026-12-13 (code review): only a file link; the procedure's own ZedId column (the unit's ZED ID, no path) is not a certificate.
+    for (const [code, url] of Object.entries(c)) {
+      if (url && typeof url === 'string' && url.includes('/') && !['Pledge', 'Bronze', 'Silver', 'Gold'].includes(code)) held.push([code, url]);
+    }
+    const top = held.reduce<string | null>((a, [code]) => (levelOrder(code) ?? -1) > (a ? levelOrder(a) ?? -1 : -1) ? code : a, null);
     const add = (code: string, url: string) => {
       const tone = this.tone(code);
       const label = documentLevelName(code);
       const dates: CertifiedLevel | undefined = (d?.Certified ?? []).find((x) => x.Level?.toLowerCase() === code.toLowerCase());
       const validTill = shortDate(dates?.ValidTill);
       const certified = shortDate(dates?.CertifiedOn);
-      const meta = isZedIdLevel(code) && unit?.ZedId ? unit.ZedId : validTill ? t('msme.documents.card.validTillNote', 'Valid till {date}', { date: validTill }) : '';
+      const order = levelOrder(code);
+      const upgraded = !!top && top !== code && order !== null && order < (levelOrder(top) ?? -1);
+      const meta = upgraded ? t('msme.documents.card.upgradedNote', 'Upgraded to {level}', { level: documentLevelName(top!) })
+        : isZedIdLevel(code) && unit?.ZedId ? unit.ZedId : validTill ? t('msme.documents.card.validTillNote', 'Valid till {date}', { date: validTill }) : '';
       items.push({ label: t('msme.documents.card.certificateTitle', '{level} Certificate', { level: label }), url,
-        detail: t('msme.documents.card.certificateNote', 'ZED certification certificate'), meta, valid: !!validTill && dates!.ValidTill >= today, tone });
+        detail: t('msme.documents.card.certificateNote', 'ZED certification certificate'), meta,
+        valid: !upgraded && !!validTill && dates!.ValidTill >= today, upgraded, tone });
       items.push({
         label: t('msme.documents.card.reportTitle', '{level} Assessment Report', { level: label }), url: reportRoute({ kind: 'assessment', level: code }), report: true,
         detail: levelMode(code) === 'Desktop' ? t('msme.documents.card.desktopReportNote', 'Desktop verification report') : t('msme.documents.card.reportNote', 'Assessment report'),
         meta: certified ? t('msme.documents.card.generatedNote', 'Generated {date}', { date: certified }) : '', tone,
       });
     };
-    if (c.Gold) add('Gold', c.Gold);
-    else if (c.Silver) add('Silver', c.Silver);
-    else if (c.Bronze) add('Bronze', c.Bronze);
-    // ZED-X and the levels the Admin added (2026-11-08): a separate track each, besides the highest of Bronze/Silver/Gold.
-    // 2026-12-13 (code review): only a file link; the procedure's own ZedId column (the unit's ZED ID, no path) is not a certificate.
-    for (const [code, url] of Object.entries(c)) {
-      if (url && typeof url === 'string' && url.includes('/') && !['Pledge', 'Bronze', 'Silver', 'Gold'].includes(code)) add(code, url);
-    }
+    for (const [code, url] of held) add(code, url);
     return [...items, ...rejected];
   });
 
@@ -135,8 +149,9 @@ export class DocumentsPage {
     const d = this.docs();
     if (!d) return null;
     const c = d.Certificates?.[0];
-    const held = c?.Gold ? 'Gold' : c?.Silver ? 'Silver' : c?.Bronze ? 'Bronze' : null;
-    const code = held === null ? 'Bronze' : held === 'Bronze' ? 'Silver' : held === 'Silver' ? 'Gold' : c?.['ZEDX'] ? null : 'ZEDX';
+    // 2026-12-17 (the user's rule): the level after the highest held one, ZED-X included; nothing lower (ZED-X held: none).
+    const held = c?.['ZEDX'] ? 'ZEDX' : c?.Gold ? 'Gold' : c?.Silver ? 'Silver' : c?.Bronze ? 'Bronze' : null;
+    const code = held === null ? 'Bronze' : held === 'Bronze' ? 'Silver' : held === 'Silver' ? 'Gold' : held === 'Gold' ? 'ZEDX' : null;
     if (!code || allLevels().find((l) => l.code === code)?.isEnabled === false) return null;
     return { code, after: levelName(code) };
   });

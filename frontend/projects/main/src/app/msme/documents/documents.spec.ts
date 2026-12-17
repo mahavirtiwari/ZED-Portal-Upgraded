@@ -148,6 +148,27 @@ describe('DocumentsPage', () => {
     expect(locked()).toBeNull();
   });
 
+  it('marks a lower certificate UPGRADED once ZED-X is held, keeps its card and report, and offers no lower level (2026-12-17)', async () => {
+    http.expectOne('/api/msme/documents').flush({
+      Guidelines: [],
+      Certificates: [{ Pledge: null, Bronze: '/api/msme/files/Certifications/DA/ZEDM000006/Bronze.pdf', Silver: null, Gold: null, ZEDX: '/api/msme/files/Certificates/SA/ZEDM000006/ZEDX.pdf' }],
+      Invoices: [],
+      Certified: [
+        { Level: 'Bronze', CertifiedOn: '2026-11-17', ValidTill: '2999-11-17' },
+        { Level: 'ZEDX', CertifiedOn: '2026-12-17', ValidTill: '2999-12-17' },
+      ],
+    } satisfies MyDocuments);
+    await settle();
+
+    expect(titles()).toEqual(['Pledge Certificate', 'Bronze Certificate', 'Bronze Assessment Report', 'ZED-X Certificate', 'ZED-X Assessment Report']);
+    const cards = [...el.querySelectorAll('.dcard.doc-row')];
+    expect(cards[1].querySelector('.dmeta')!.textContent!.trim()).toBe('Upgraded to ZED-X');
+    expect(cards[1].querySelector('.dupg')!.textContent!.trim()).toBe('Upgraded');
+    expect(cards.map((c) => !!c.querySelector('.dvalid:not(.dupg)'))).toEqual([false, false, false, true, false]);
+    expect(cards[1].querySelector('a')!.getAttribute('href')).toContain('Bronze.pdf');
+    expect(locked()).toBeNull();
+  });
+
   it('shows the issue, validity and generated dates, the VALID badge and "ZED ID" for the Admin’s ZedId level', async () => {
     // 2026-11-18 (the user's applicant designs): the third line of each card and the VALID badge of a certificate in validity.
     http.expectOne('/api/msme/documents').flush({
