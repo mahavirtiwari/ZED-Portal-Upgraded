@@ -62,18 +62,27 @@ public sealed record AssessmentReportData(
 {
     public const int MaxNcRounds = 5;
 
-    public bool Bronze => Unit.Level == "Bronze";
+    /// <summary>
+    /// The report holds the desktop answers (MsmeProducts, the MSME's photos): before 2026-12-18 "Bronze" by name; now the case's
+    /// own flow (V4DesktopOnly, migration 0220: Desktop only), so a Bronze case with a visit reports its visit. A surveillance
+    /// procedure without that column keeps the old rule.
+    /// </summary>
+    public bool Desktop => DesktopOf(Unit.Row);
 
-    /// <summary>Opportunities for Improvement are a row of each section of a main Silver/Gold report.</summary>
-    public bool Ofi => !Bronze && !Surveillance;
+    /// <summary>Opportunities for Improvement are a row of each section of a main report with a visit.</summary>
+    public bool Ofi => !Desktop && !Surveillance;
+
+    internal static bool DesktopOf(IDictionary<string, object?> row) =>
+        row.TryGetValue("V4DesktopOnly", out var v) && v is not null && v is not DBNull
+            ? v is bool b ? b : Convert.ToInt32(v, CultureInfo.InvariantCulture) == 1
+            : row.Text("Certification") == "Bronze";
 
     /// <param name="numbers">2026-12-03: the level's "Shown as" numbers (migration 0126); null = every parameter shown as its code.</param>
     public static AssessmentReportData Parse(ResultSets sets, bool surveillance, ParameterNumbers.Map? numbers = null)
     {
         var row = sets[0].FirstOrDefault() ?? throw new DocumentNotAvailableException("No report data.");
         var unit = new ReportUnit(row);
-        var level = unit.Level;
-        var bronze = level == "Bronze";
+        var bronze = DesktopOf(row);
         var location = sets[9].FirstOrDefault();
         var app = surveillance ? "surveillancemobileapi" : "mobileapi";
         var photoBase = row.Text("PhotosPath").Length > 0 ? $"{app}/CertifiedPhotos" : $"{app}/Photos";

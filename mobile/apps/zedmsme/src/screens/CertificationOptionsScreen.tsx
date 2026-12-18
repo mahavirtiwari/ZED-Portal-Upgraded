@@ -30,6 +30,7 @@ import {
   isSurveillanceNcActive,
   parsedSurveillanceDate,
   certificationLabel,
+  caseFlowOf,
   isDesktopLevel,
   isLegacyLevel,
   Status,
@@ -115,7 +116,7 @@ export function CertificationOptionsScreen() {
             showTitle={false}
             image={image}
             action="gone"
-            state={{ ...certificationCardState(details, isDesktopLevel(type, status), false, publicLevel(app.levels, type)?.assessmentFlow), overlay: false }}
+            state={{ ...certificationCardState(details, isDesktopLevel(type, status), false, caseFlowOf(status, type, publicLevel(app.levels, type)?.assessmentFlow)), overlay: false }}
             testID="options-card"
           />
           <ClickableOption

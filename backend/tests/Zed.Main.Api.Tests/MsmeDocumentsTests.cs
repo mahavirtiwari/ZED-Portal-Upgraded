@@ -112,8 +112,8 @@ public sealed class MsmeDocumentsTests : IDisposable
         // 2026-11-18 (the user's applicant designs): "Issued ...", "Valid till ...", "Generated ..." under the cards.
         _host.Sql.Queries[MsmeDocumentDates.CertifiedSql] = _ =>
         [
-            new { Certification = "Bronze", CertifiedOn = new DateTime(2026, 11, 13, 15, 20, 0) },
-            new { Certification = "ZEDX", CertifiedOn = (DateTime?)null },
+            new { Certification = "Bronze", CertifiedOn = new DateTime(2026, 11, 13, 15, 20, 0), RecordStatus = (int?)16 },
+            new { Certification = "ZEDX", CertifiedOn = (DateTime?)null, RecordStatus = (int?)null },
         ];
         var client = await SignInAsync();
 
@@ -130,6 +130,8 @@ public sealed class MsmeDocumentsTests : IDisposable
         Assert.Equal("2026-11-13", bronze.GetProperty("CertifiedOn").GetString());
         // The level's validity (36 months unless the Admin set another).
         Assert.Equal("2029-11-13", bronze.GetProperty("ValidTill").GetString());
+        // 2026-12-18: certified at its visit (16), so its report card is the assessment report, not "Desktop verification".
+        Assert.False(bronze.GetProperty("Desktop").GetBoolean());
     }
 
     [Fact]

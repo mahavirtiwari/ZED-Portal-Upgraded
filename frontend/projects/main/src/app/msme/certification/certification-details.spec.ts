@@ -197,6 +197,15 @@ describe('CertificationDetailsPage', () => {
     expect(el.querySelector('zed-step-tracker .st-now .st-note')!.textContent).toContain('20 Dec 2026');
   });
 
+  it("offers a Bronze case's own site visit, and none to a Silver case taken as Desktop only (2026-12-18)", async () => {
+    // The user: "Whatever admin login said, you have to follow that" (the case keeps the flow it was taken with).
+    await open('Bronze', {
+      ...details('Bronze', { ApplicationReceived: 'Received', DesktopVerification: 'Completed', ScheduledOn: 'Scheduled on Dec 20, 2026' }, { BronzeStatus: 3 }),
+      flow: 'DesktopOnsite',
+    });
+    expect(link('View onsite/remote assessment information')!.getAttribute('href')).toContain('/Bronze');
+  });
+
   it('links the certificate and report of this portal and the incentives once certified', async () => {
     await open('Silver', details('Silver', {
       ApplicationReceived: 'Received',

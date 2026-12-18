@@ -1278,9 +1278,10 @@ describe('SaDetailsPage', () => {
     }
   });
 
-  it('does not call the API for Bronze or a malformed ZED ID', async () => {
+  it('does not call the API for an unknown level or a malformed ZED ID', async () => {
+    // 2026-12-18: Bronze is not refused here any more (a Bronze case with a visit has one); the server decides by the case.
     fixture.componentRef.setInput('zedId', 'ZEDMSME000001');
-    fixture.componentRef.setInput('certification', 'Bronze');
+    fixture.componentRef.setInput('certification', 'Platinum');
     await settle();
     for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: '' });
     http.expectNone((r) => r.url.startsWith('/api/staff/site-review'));

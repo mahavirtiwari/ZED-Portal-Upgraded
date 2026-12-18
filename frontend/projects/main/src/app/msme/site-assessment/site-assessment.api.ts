@@ -117,8 +117,11 @@ export function canonicalSiteAssessment(value: string | null | undefined): strin
   const known = SITE_ASSESSMENT_TYPES.find((t) => t.toLowerCase() === v);
   if (known) return known;
   const split = splitCertification(value);
-  if (!split || levelMode(split.level) !== 'Site') return null;
-  return split.suffix === '' || split.suffix === 'Surveillance' ? split.level + split.suffix : null;
+  if (!split) return null;
+  // 2026-12-18 (the user: "whatever Admin said"): a level's own case page for every level, Bronze too; the server opens it only
+  // when the case's flow has a visit (MsmeSiteAssessmentController), whatever the level's flow is today.
+  if (split.suffix === '') return split.level;
+  return split.suffix === 'Surveillance' && levelMode(split.level) === 'Site' ? split.level + split.suffix : null;
 }
 
 /** Client for api/msme/site-assessment (Zed.Main.Api MsmeSiteAssessmentController). */

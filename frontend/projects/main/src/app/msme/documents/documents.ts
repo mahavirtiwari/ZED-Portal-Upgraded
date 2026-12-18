@@ -148,7 +148,7 @@ export class DocumentsPage {
       const record = dates?.RecordId && unit?.ZedId && dates.RecordId.toLowerCase() !== unit.ZedId.toLowerCase() ? dates.RecordId : undefined;
       items.push({
         label: t('msme.documents.card.reportTitle', '{level} Assessment Report', { level: label }), url: reportRoute({ kind: 'assessment', level: code, record }), report: true,
-        detail: levelMode(code) === 'Desktop' ? t('msme.documents.card.desktopReportNote', 'Desktop verification report') : t('msme.documents.card.reportNote', 'Assessment report'),
+        detail: (dates?.Desktop ?? levelMode(code) === 'Desktop') ? t('msme.documents.card.desktopReportNote', 'Desktop verification report') : t('msme.documents.card.reportNote', 'Assessment report'),
         meta: certified ? t('msme.documents.card.generatedNote', 'Generated {date}', { date: certified }) : '', tone,
       });
     };

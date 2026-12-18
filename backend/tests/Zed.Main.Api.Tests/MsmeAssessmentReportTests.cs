@@ -293,6 +293,24 @@ public sealed class MsmeAssessmentReportTests : IDisposable
             json.GetProperty("rounds")[0].GetProperty("productPhotos")[0].GetProperty("FileUrl").GetString());
     }
 
+    [Theory]
+    [InlineData("Bronze", "DesktopOnsite", "sa")]
+    [InlineData("Bronze", "Remote", "sa")]
+    [InlineData("Silver", "Desktop", "da")]
+    [InlineData("Bronze", "Desktop", "da")]
+    public async Task Non_conformances_page_follows_the_cases_own_flow(string level, string flow, string variant)
+    {
+        // 2026-12-18 (the user: "Whatever admin login said, you have to follow that"): a Bronze case with a visit raises its NCs
+        // at the visit (site page, the visit's photos); a Silver case taken as Desktop only at the desktop.
+        _host.Sql.Queries[Zed.Portal.Features.CertLevels.CaseFlows.ReadSql] = _ => [new { AssessmentFlow = flow }];
+        var client = await SignInAsync();
+
+        var json = await client.GetFromJsonAsync<JsonElement>($"/api/msme/assessment/{level}/non-conformances");
+
+        Assert.Equal(variant, json.GetProperty("variant").GetString());
+        Assert.Equal(variant == "sa", _host.Sql.Calls.Any(c => c.Name == MsmeAssessment.SiteProcedure));
+    }
+
     [Fact]
     public async Task Nc_count_is_limited_to_five_rounds()
     {

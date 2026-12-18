@@ -215,9 +215,10 @@ public sealed class AttentionTests : IDisposable
         Assert.All(_host.Sql.Calls.Where(c => c.Name is "SP_ASSESSMENT_ALLOT_LIST" or "SP_MONITORING_GET_LIST"), c => Assert.Equal("AGENCY1", FakeSql.Arg(c.Args, "UserId")));
     }
 
-    private static object Partial(string zedId, string level, int status, int nc, DateTime on, bool auto = false, string agency = "AGENCY1") =>
+    private static object Partial(string zedId, string level, int status, int nc, DateTime on, bool auto = false, string agency = "AGENCY1",
+        string flow = "DesktopOnsite") =>
         new { Id = (long)zedId.GetHashCode(), ZedId = zedId, Certification = level, CertificationStatus = (int?)status, CertificationStatusDate = (DateTime?)on,
-              NcCount = (int?)nc, IsAutoReject = (bool?)auto, CertificationBodyUserId = agency, AssessmentFlow = "DesktopOnsite" };
+              NcCount = (int?)nc, IsAutoReject = (bool?)auto, CertificationBodyUserId = agency, AssessmentFlow = flow };
 
     /// <summary>
     /// 2026-12-17 (end-to-end test): a partial rejection (7 / 17) waiting for the agency's Send back or Reject is its own tile,
@@ -231,9 +232,11 @@ public sealed class AttentionTests : IDisposable
         _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.PartialRejection.ReviewSql] = args => FakeSql.Arg(args, "AgencyId") is { } agency
             ?
             [
-                Partial("ZEDP1", "Bronze", 7, 6, today.AddDays(-3), agency: agency),     // desktop, last round: Bronze's 5 days → review by today + 2
+                // desktop, last round: Bronze's 5 days → review by today + 2 (2026-12-18: a Desktop only case; one with a visit is at 17)
+                Partial("ZEDP1", "Bronze", 7, 6, today.AddDays(-3), agency: agency, flow: "Desktop"),
                 Partial("ZEDP2", "Silver", 17, 3, today.AddDays(-10), agency: agency),   // site, after its rounds: 15 days → today + 5
-                Partial("ZEDP3", "Silver", 17, 1, today.AddDays(-1), agency: agency),    // not a rejected round: nothing to act on
+                // not a rejected round (no NC count; since migration 0197 NC 1 is one): nothing to act on
+                Partial("ZEDP3", "Silver", 17, 0, today.AddDays(-1), agency: agency),
             ]
             : [];
         _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.PartialRejection.LevelDaysSql] = _ =>

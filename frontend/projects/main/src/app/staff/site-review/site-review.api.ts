@@ -193,8 +193,8 @@ export const SITE_LEVELS = ['Silver', 'Gold', 'ZEDX'] as const;
 
 export function siteLevel(value: string | null | undefined): string | null {
   const v = (value ?? '').toLowerCase();
-  return SITE_LEVELS.find((l) => l.toLowerCase() === v)
-    ?? canonicalLevelCode(value, (l) => l.assessmentMode === 'Site');
+  // 2026-12-18 (the user: "whatever Admin said"): any level; the server opens the case only when its own flow has a visit.
+  return SITE_LEVELS.find((l) => l.toLowerCase() === v) ?? canonicalLevelCode(value);
 }
 
 /** Client for api/staff/site-review (Zed.Main.Api Features/Staff/SiteReview). */

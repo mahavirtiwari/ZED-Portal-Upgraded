@@ -117,6 +117,13 @@ public class CertificationDetails
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? assessmentMode { get; set; }
 
+    /// <summary>
+    /// 2026-12-18: the case's own flow (Desktop, Remote, Onsite, DesktopRemote, DesktopOnsite; CaseFlowAppStatus), so the card
+    /// lists the case's steps; left out before the case has one (the app then uses the level's flow).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? assessmentFlow { get; set; }
+
     public string? nc1StatusText { get; set; }
     public string? nc2StatusText { get; set; }
     public string? nc3StatusText { get; set; }

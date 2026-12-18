@@ -57,7 +57,6 @@ public static class ReviewRules
 
     public static ReviewActions For(ZedUser user, CertificationRecord r, ReviewStage stage)
     {
-        var bronze = string.Equals(r.Certification, "Bronze", StringComparison.OrdinalIgnoreCase);
         // 2026-11-08: a V4 level assessed at the desktop only has no site stage either.
         // 2026-11-27: the case's own flow (taken at its final submit, migration 0117), else its level's.
         var desktopOnly = r.DesktopOnly;
@@ -71,7 +70,9 @@ public static class ReviewRules
             if (r.Status == DesktopQualityCheck)
                 return agency ? new ReviewActions(true, true, true, false) : ReviewActions.None;
             // 2026-11-15: every desktop-only level (Silver / Gold too) can be rejected at the desktop, as Bronze always could.
-            if (r.Status == DesktopRejected && (bronze || desktopOnly) && IsRejectedRound(r.Nc))
+            // 2026-12-18 (the user: "whatever admin login said"): by the case's flow only, Bronze included (a Bronze case with a
+            // visit is rejected at the visit, 17; old Bronze cases had their flow stored as Desktop by migration 0117).
+            if (r.Status == DesktopRejected && desktopOnly && IsRejectedRound(r.Nc))
                 return new ReviewActions(false, false, (agency && !auto) || (master && auto), agency);
             return ReviewActions.None;
         }

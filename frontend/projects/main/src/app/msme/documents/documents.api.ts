@@ -58,6 +58,8 @@ export interface CertifiedLevel {
    * ValidTill, EXPIRED after it, SUSPENDED / WITHDRAWN by its phase. Missing from an older server.
    */
   Status?: string | null;
+  /** 2026-12-18: certified at the desktop (its case was Desktop only), else at its visit. Missing from an older server. */
+  Desktop?: boolean;
 }
 
 /** 2026-12-17: a rejected application (the live record or one kept aside as ZEDMSME…_D_n); its report page is ?record=RecordId. */

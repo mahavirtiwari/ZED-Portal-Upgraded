@@ -96,8 +96,9 @@ public static class MsmeDocumentDates
     /// ID (the report page's ?record=); Phase: ACTIVE, UPGRADED (a higher level certified since), EXPIRED, ...
     /// </remarks>
     internal const string CertifiedSql = """
-        SELECT c.Certification, c.CertificationStatusDate AS CertifiedOn, c.ZedId AS RecordId, c.CertificationPhase AS Phase
-        FROM (SELECT C.Certification, C.CertificationStatusDate, C.ZedId, C.CertificationPhase,
+        SELECT c.Certification, c.CertificationStatusDate AS CertifiedOn, c.ZedId AS RecordId, c.CertificationPhase AS Phase,
+               c.CertificationStatus AS RecordStatus
+        FROM (SELECT C.Certification, C.CertificationStatusDate, C.ZedId, C.CertificationPhase, C.CertificationStatus,
                      ROW_NUMBER() OVER (PARTITION BY C.Certification ORDER BY C.CertificationStatusDate DESC, C.Id DESC) AS Rn
               FROM dbo.MsmeCertifications C
               WHERE (C.ZedId = @ZedId OR C.ZedId LIKE @ZedId + '[_]R[_]%') AND C.CertificationStatusDate IS NOT NULL
@@ -106,9 +107,13 @@ public static class MsmeDocumentDates
         WHERE c.Rn = 1;
         """;
 
-    public sealed record CertifiedRow(string? Certification, DateTime? CertifiedOn, string? RecordId = null, string? Phase = null);
+    public sealed record CertifiedRow(string? Certification, DateTime? CertifiedOn, string? RecordId = null, string? Phase = null,
+        int? RecordStatus = null);
 
-    /// <summary>{ Level, CertifiedOn, ValidTill, RecordId, Phase, Status } (dates yyyy-MM-dd) per certified level; none when the table cannot be read.</summary>
+    /// <summary>
+    /// { Level, CertifiedOn, ValidTill, RecordId, Phase, Status, Desktop } (dates yyyy-MM-dd) per certified level; none when the
+    /// table cannot be read. Desktop: certified at the desktop (its case was Desktop only: status 6), else at its visit (16).
+    /// </summary>
     public static async Task<IReadOnlyList<IDictionary<string, object?>>> CertifiedAsync(ISqlExecutor db, string zedId, ILogger log, CancellationToken ct)
     {
         IReadOnlyList<CertifiedRow> rows;
@@ -140,6 +145,8 @@ public static class MsmeDocumentDates
                 // 2026-12-18 (Admin review V1): ACTIVE / EXPIRED / SUSPENDED / WITHDRAWN / UPGRADED by the one validity rule
                 // (Documents.CertificateValidity: the ValidTill date, the phase for suspended and withdrawn).
                 ["Status"] = Documents.CertificateValidity.Status(r.Phase, on.AddMonths(months), DateTime.Today),
+                // 2026-12-18 (the user: "whatever admin login said"): the report card's wording by the case, not the level's mode.
+                ["Desktop"] = r.RecordStatus == 6,
             };
         }).ToList();
     }

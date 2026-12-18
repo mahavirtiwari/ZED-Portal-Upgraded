@@ -263,6 +263,23 @@ describe('DocumentsPage', () => {
     expect(cards[1].querySelector('a')!.classList).toContain('btn-primary');
   });
 
+  it('words each report by its own case: a Bronze certified at its visit is an assessment report, a Silver taken as Desktop only a desktop one (2026-12-18)', async () => {
+    http.expectOne('/api/msme/documents').flush({
+      Guidelines: [],
+      Certificates: [{ Pledge: null, Bronze: '/api/msme/files/Certificates/SA/ZEDM000007/Bronze.pdf', Silver: '/api/msme/files/Certificates/DA/ZEDM000007/Silver.pdf', Gold: null }],
+      Invoices: [],
+      Certified: [
+        { Level: 'Bronze', CertifiedOn: '2026-11-17', ValidTill: '2999-11-17', Desktop: false },
+        { Level: 'Silver', CertifiedOn: '2026-12-17', ValidTill: '2999-12-17', Desktop: true },
+      ],
+    } satisfies MyDocuments);
+    await settle();
+
+    const report = (level: string) => [...el.querySelectorAll('.dcard.doc-row')].find((c) => c.textContent!.includes(`${level} Assessment Report`))!;
+    expect(report('Bronze').querySelector('p')!.textContent!.trim()).toBe('Assessment report');
+    expect(report('Silver').querySelector('p')!.textContent!.trim()).toBe('Desktop verification report');
+  });
+
   it('shows no card for the procedure\'s own ZedId column (the unit\'s ZED ID, not a file)', async () => {
     // 2026-12-13 (code review): SP_MSME_GET_MY_DOCUMENTS always returns "ZedId" = the unit's ZED ID in the certificates row.
     http.expectOne('/api/msme/documents').flush({

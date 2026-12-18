@@ -144,6 +144,7 @@ public sealed partial class MsmeController(
         if (zedId.Length > 0 && response.MsmeDetails.msmeStatus is { } loginStatus)
         {
             await BronzeVisitAppStatus.ApplyAsync(db, zedId, loginStatus, withRemote: false, log, ct);
+            await CaseFlowAppStatus.ApplyAsync(db, zedId, loginStatus, log, ct);   // 2026-12-18: each card lists its case's steps
             await ApplyUsedRewardAsync(db, zedId, loginStatus, log, ct);
         }
 

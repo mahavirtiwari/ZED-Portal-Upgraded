@@ -332,6 +332,29 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
     }
 
     [Fact]
+    public async Task GetMsmeStatus_gives_each_level_its_cases_own_flow()
+    {
+        // 2026-12-18 (the user: "Whatever admin login said, you have to follow that"): the card lists the case's steps.
+        Host.Sql.Procs["SP_APP_MSME_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["BronzeStatus"] = 2, ["SilverStatus"] = 4, ["GoldStatus"] = 0,
+        }]);
+        Host.Sql.Queries["SELECT f.Certification, f.AssessmentFlow FROM ("] = _ =>
+        [
+            new { Certification = "Bronze", AssessmentFlow = "DesktopOnsite" },
+            new { Certification = "Silver", AssessmentFlow = "desktop" },
+            new { Certification = "Gold", AssessmentFlow = (string?)null },
+        ];
+        var e = await Post("/Msme/GetMsmeStatus", Json($$"""{"userName":"{{ZedId}}","version":"1.0.0"}"""));
+
+        Assert.Equal("DesktopOnsite", e.GetProperty("bronze").GetProperty("assessmentFlow").GetString());
+        Assert.Equal("Desktop", e.GetProperty("silver").GetProperty("assessmentFlow").GetString());
+        Assert.False(e.GetProperty("gold").TryGetProperty("assessmentFlow", out _));
+        // The scale stays the procedure's.
+        Assert.Equal(4, e.GetProperty("silver").GetProperty("status").GetInt32());
+    }
+
+    [Fact]
     public async Task GetMsmeStatus_says_invalid_ZED_ID_when_the_unit_does_not_exist()
     {
         Host.Sql.Procs["SP_APP_MSME_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?> { ["BronzeStatus"] = DBNull.Value }]);

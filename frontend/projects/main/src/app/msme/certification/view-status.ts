@@ -92,7 +92,8 @@ export class ViewStatusPage {
   private readonly options = computed(() => {
     const c = this.type() ?? 'Bronze';
     const code = certificationLevel(c).toLowerCase();
-    return progressOptions(c, this.levels.levels()?.find((l) => l.code.toLowerCase() === code)?.assessmentFlow);
+    // 2026-12-18 (the user: "whatever Admin said"): the case's own flow first; the level's only when the case has none.
+    return progressOptions(c, this.data()?.flow ?? this.levels.levels()?.find((l) => l.code.toLowerCase() === code)?.assessmentFlow);
   });
   protected readonly progress = computed(() => progressSteps(this.data()?.status ?? {}, this.options()));
   protected readonly timeline = computed(() => timelineItems(this.data()?.status ?? {}, this.options()));

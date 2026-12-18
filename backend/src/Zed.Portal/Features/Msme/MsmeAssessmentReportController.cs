@@ -90,7 +90,7 @@ public sealed class MsmeAssessmentReportController(
             });
         }
 
-        var variant = MsmeAssessment.Variant(type);
+        var variant = await MsmeAssessment.VariantAsync(db, ZedId, type, log, ct);
         List<Dictionary<string, object?>> saEvidence = [];
         if (variant == MsmeAssessment.SiteVariant)
         {
@@ -224,8 +224,17 @@ public static class MsmeAssessment
         return type.Length > 0;
     }
 
-    /// <summary>Bronze used NonConformances.cshtml, Silver and Gold NonConformancesSa.cshtml.</summary>
+    /// <summary>Bronze used NonConformances.cshtml, Silver and Gold NonConformancesSa.cshtml (still so for a surveillance).</summary>
     public static string Variant(string type) => type.StartsWith("Bronze", StringComparison.Ordinal) ? DesktopVariant : SiteVariant;
+
+    /// <summary>
+    /// 2026-12-18 (the user: "whatever Admin said … if desktop plus on-site, desktop plus on-site"): a level's page by its case's own
+    /// flow (migration 0117), Bronze included: Desktop only gets the desktop page, a flow with a visit the site page and its photos.
+    /// A surveillance keeps <see cref="Variant(string)"/>.
+    /// </summary>
+    public static async Task<string> VariantAsync(ISqlExecutor db, string zedId, string type, ILogger log, CancellationToken ct) =>
+        type.EndsWith("Surveillance", StringComparison.Ordinal) ? Variant(type)
+        : await CertLevels.CaseFlows.IsDesktopAsync(db, zedId, type, log, ct) ? DesktopVariant : SiteVariant;
 
     public static string RoundSource(int n) => "nc" + n.ToString(CultureInfo.InvariantCulture);
 
@@ -351,7 +360,7 @@ public static class MsmeAssessment
         }
         if (source == SiteSource)
         {
-            if (Variant(type) != SiteVariant) return null;
+            if (await VariantAsync(db, zedId, type, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct) != SiteVariant) return null;
             SiteEvidencePhotos(await LoadSiteAsync(db, zedId, roleId, type, ct), links);
             return links.Paths;
         }

@@ -29,6 +29,7 @@ import { openDocument } from '../components/documents';
 import { SyncAllButton } from '../components/SyncAllButton';
 import {
   certificationDetailsOf,
+  caseFlowOf,
   isDesktopLevel,
   certifiedStatus,
   isLegacyLevel,
@@ -123,7 +124,8 @@ export function MyCertificationsScreen() {
       ui.hideLoading();
     }
     if (isSuccess(r) && r.steps)
-      setStatusOf({ level, status: certificationStatus(level, r.steps, isDesktopLevel(level, status), publicLevel(app.levels, level)?.assessmentFlow) });
+      setStatusOf({ level, status: certificationStatus(level, r.steps, isDesktopLevel(level, status) || caseFlowOf(status, level) === 'Desktop',
+        caseFlowOf(status, level, publicLevel(app.levels, level)?.assessmentFlow)) });
     else ui.toast(errorOf(r), { long: true });
   };
   useFocusEffect(
@@ -146,7 +148,7 @@ export function MyCertificationsScreen() {
             // ZED-X (and a level the Admin added) may have no details yet (left out by servers that cannot read it): greyed out
             // all the same when it cannot be applied for. A desktop level the Admin added has Bronze's steps.
             const state = certificationCardState(details, isDesktopLevel(level.type, status), (details != null || !isLegacyLevel(level.type)) && action === 'none',
-              publicLevel(app.levels, level.type)?.assessmentFlow);
+              caseFlowOf(status, level.type, publicLevel(app.levels, level.type)?.assessmentFlow));
             return (
               <CertificationCard
                 key={level.type}

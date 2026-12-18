@@ -130,7 +130,10 @@ describe('SiteAssessmentPage', () => {
   it('knows the certification types the page opens with', () => {
     expect(canonicalSiteAssessment('goldmilestone3')).toBe('GoldMilestone3');
     expect(canonicalSiteAssessment('SILVERSURVEILLANCE')).toBe('SilverSurveillance');
-    expect(canonicalSiteAssessment('Bronze')).toBeNull();
+    // 2026-12-18 (the user: "whatever admin login said"): any level's own visit opens; the server answers by the case's flow.
+    expect(canonicalSiteAssessment('Bronze')).toBe('Bronze');
+    // A surveillance visit stays a site level's.
+    expect(canonicalSiteAssessment('BronzeSurveillance')).toBeNull();
     setAllLevels([{ code: 'Bronze', name: 'Bronze', isEnabled: true, assessmentMode: 'Site', logoUrl: null, orderNo: 10 }]);
     try {
       expect(canonicalSiteAssessment('bronze')).toBe('Bronze');
@@ -304,7 +307,7 @@ describe('SiteAssessmentPage', () => {
   });
 
   it('rejects an unknown certification without calling the API', async () => {
-    fixture.componentRef.setInput('certification', 'Bronze');
+    fixture.componentRef.setInput('certification', 'Platinum');
     await settle();
     expect(text()).toContain('Invalid certification.');
     http.expectNone((r) => r.url.startsWith('/api/msme/site-assessment'));

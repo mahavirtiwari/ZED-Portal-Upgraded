@@ -377,6 +377,11 @@ export type CertificationDetails = {
    * a visit is "Site": Silver's statuses, 4 certified). Not sent by older servers (Bronze then stays Desktop).
    */
   assessmentMode?: string | null;
+  /**
+   * 2026-12-18 (the user: "whatever admin login said"): the case's own flow (Desktop, Remote, Onsite, DesktopRemote,
+   * DesktopOnsite), taken from Admin when it was submitted. Not sent before the case has one, or by older servers.
+   */
+  assessmentFlow?: string | null;
 };
 
 export type MsmeStatus = BaseServiceResponse & {
@@ -429,6 +434,10 @@ export function associatedIdOf(user: LoginResponse | null): string | null {
   if (!user) return null;
   return String(user.MsmeDetails?.MsmeId ?? 'null') + String(user.MsmeDetails?.ZedId ?? 'null');
 }
+
+/** 2026-12-18: the steps a level's card and status list show: its case's flow, else the level's (Admin) flow. */
+export const caseFlowOf = (status: MsmeStatus | null | undefined, type: CertificationType, levelFlow?: string | null): string | null =>
+  certificationDetailsOf(status, type)?.assessmentFlow ?? levelFlow ?? null;
 
 export function certificationDetailsOf(status: MsmeStatus | null | undefined, type: CertificationType): CertificationDetails | null {
   if (!status) return null;

@@ -234,12 +234,14 @@ export function timelineItems(status: Row, o: ProgressOptions): TimelineItem[] {
   const milestone: [string, string] = [t('msme.certification.timeline.milestone', 'Milestone {milestone}', { milestone: o.milestone }), `Milestone ${o.milestone}`];
   let list: TimelineItem[];
   switch (o.kind) {
+    // 2026-12-18 (the user: "whatever Admin said"): Bronze by its case's flow too (its desktop line may be either history entry).
     case 'bronze':
-      list = [...received, ...info, ...e('BronzeDesktopVerification', desktop), ...ncPart, ...certified];
+    case 'silverGold': {
+      const desk = o.kind === 'bronze' ? [...e('BronzeDesktopVerification', desktop)] : [];
+      const desktopLine = o.hasDesktop ? (desk.length ? desk : e('DesktopVerification', desktop)) : [];
+      list = [...received, ...info, ...desktopLine, ...(o.hasSite ? e('ScheduledOn', [o.siteTitle, o.siteTitle]) : []), ...ncPart, ...certified];
       break;
-    case 'silverGold':
-      list = [...received, ...info, ...(o.hasDesktop ? e('DesktopVerification', desktop) : []), ...e('ScheduledOn', [o.siteTitle, o.siteTitle]), ...ncPart, ...certified];
-      break;
+    }
     case 'surveillance':
       list = [...received, ...e('ScheduledOn', [t('msme.certification.timeline.surveillance', 'Surveillance assessment'), 'Surveillance assessment']), ...ncPart, ...certified];
       break;

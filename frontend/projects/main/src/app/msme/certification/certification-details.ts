@@ -21,7 +21,7 @@ import {
 import { BOLD, boldParts } from '../shared/bold-parts';
 import { PageHead, Crumb } from '../shared/page-head';
 import { StepTracker } from '../shared/step-tracker';
-import { PublicLevels, allLevels, levelLogo, levelMode, levelName } from '../shared/levels';
+import { PublicLevels, allLevels, levelLogo, levelName } from '../shared/levels';
 import { isWebEntryLevel } from '../entry/entry.api';
 import { reportRoute } from '../../report/report.api';
 
@@ -305,15 +305,14 @@ export class CertificationDetailsPage {
 
     switch (this.kind()) {
       case 'bronze':
-        list.push({ icon: 'basicInfo', label: basicInfo, enabled: this.num(this.cert(), 'BronzeStatus') > 1, route: basicInfoRoute });
-        if (ncRaised) list.push(nc);
-        break;
       case 'silverGold':
-        list.push(this.webEntry()
+        list.push(this.kind() === 'bronze'
+          ? { icon: 'basicInfo', label: basicInfo, enabled: this.num(this.cert(), 'BronzeStatus') > 1, route: basicInfoRoute }
+          : this.webEntry()
           ? { icon: 'basicInfo', label: basicInfo, enabled: this.num(this.cert(), `${type}Status`) >= 1, route: basicInfoRoute }
           : { icon: 'basicInfo', label: basicInfo, enabled: has('DesktopVerification'), route: basicInfoRoute });
-        // A level the Admin added with desktop assessment only has no site visit (2026-11-08).
-        if (levelMode(this.level()) !== 'Desktop') {
+        // 2026-12-18 (the user: "whatever Admin said"): the site visit by the case's own flow, Bronze too; Desktop only has none.
+        if (this.options().hasSite) {
           list.push({ icon: 'basicInfo', label: siteInfo, enabled: has('ScheduledOn'), route: siteRoute, site: true });
         }
         if (ncRaised) list.push(nc);

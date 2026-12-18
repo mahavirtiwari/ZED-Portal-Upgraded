@@ -71,9 +71,13 @@ export function certificationCardState(
   // 2026-11-14: a level without a desktop step shows no desktop dot, and its site step from the final submit on.
   const desktop = hasDesktopStep(flow);
   const site = siteStepName(flow);
+  // 2026-12-18: a case taken as Desktop only (a Silver / Gold on the site scale: 4 certified) has no visit dot.
+  const visit = flow !== 'Desktop';
   if (!desktop) s.two = null;
+  if (!visit) s.three = null;
   if (details.status === 4 || isCompletedAndDisabled(details)) {
-    s.one = s.three = s.four = 'completed';
+    s.one = s.four = 'completed';
+    if (visit) s.three = 'completed';
     if (desktop) s.two = 'completed';
     s.statusText = 'Completed';
     s.overlay = isCompletedAndDisabled(details);
