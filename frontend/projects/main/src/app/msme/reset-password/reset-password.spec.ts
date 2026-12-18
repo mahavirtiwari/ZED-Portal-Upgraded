@@ -35,7 +35,6 @@ describe('ResetPasswordPage (MSME)', () => {
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
     await settle(fixture);
-    http.match('/api/msme/auth/banner').forEach((r) => r.flush({ imageUrl: null }));
   }
 
   it('checks the link, then sets the password with the token in the body', async () => {

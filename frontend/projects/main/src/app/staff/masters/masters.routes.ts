@@ -35,12 +35,6 @@ const ALL_MASTERS_ROUTES: Routes = [
     loadComponent: () => import('./technology-form').then((m) => m.TechnologyFormPage),
   },
   { path: 'documents', title: 'ZED | Documents', canActivate: [admin], loadComponent: () => import('./documents').then((m) => m.DocumentsAdminPage) },
-  {
-    path: 'page-settings',
-    title: 'ZED | Home Page Settings',
-    canActivate: [admin],
-    loadComponent: () => import('./page-settings').then((m) => m.PageSettingsPage),
-  },
   { path: 'parameters', pathMatch: 'full', redirectTo: 'parameters/Bronze' },
   // The menu's name for the parameters (Questionnaire), typed as an address.
   { path: 'questionnaire', pathMatch: 'full', redirectTo: 'parameters/Bronze' },
@@ -64,5 +58,5 @@ export const MASTERS_ROUTES: Routes =
   PORTAL_SYSTEM === 'main'
     ? ALL_MASTERS_ROUTES
     : ALL_MASTERS_ROUTES.filter(
-        (r) => !(PORTAL_SYSTEM === 'surveillance' ? /^(categories|technologies|documents|page-settings|regions|lgd)/ : /^(categories|technologies|regions|lgd)/).test(r.path ?? ''),
+        (r) => !(PORTAL_SYSTEM === 'surveillance' ? /^(categories|technologies|documents|regions|lgd)/ : /^(categories|technologies|regions|lgd)/).test(r.path ?? ''),
       );

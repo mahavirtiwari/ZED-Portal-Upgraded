@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace Zed.Portal.Features.Staff.Masters;
 
 /// <summary>
-/// Checks and stores files uploaded by the Admin (guideline documents, home page banner). The legacy
+/// Checks and stores files uploaded by the Admin (guideline documents). The legacy
 /// uploads trusted the browser: the banner upload accepted any file (saved as .png), the section-image
 /// upload took the folder from the request, and the save actions stored whatever path the page posted.
 /// Here the type is checked by extension, declared content type and file signature, the size is
@@ -38,11 +38,7 @@ public static class MasterUploads
         new(".png", ["image/png"], Png),
     ];
 
-    /// <summary>The page told admins "Valid Image Type (.png)" and the server saved every banner as .png.</summary>
-    public static readonly FileType[] BannerTypes = [new(".png", ["image/png"], Png)];
-
     public const long DocumentMaxBytes = 5 * 1024 * 1024;
-    public const long BannerMaxBytes = 3 * 1024 * 1024;
 
     /// <summary>The matching type, or an error message for the user.</summary>
     public static async Task<(FileType? Type, string? Error)> CheckAsync(IFormFile? file, FileType[] allowed, long maxBytes, CancellationToken ct)

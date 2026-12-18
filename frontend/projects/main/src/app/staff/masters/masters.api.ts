@@ -80,15 +80,6 @@ export interface DocumentUpdate {
   roles: string[];
 }
 
-export interface PageSettings {
-  hasBanner: boolean;
-  fileName: string | null;
-  updatedOn: string | null;
-  imageUrl: string | null;
-  /** 2026-11-19: a banner is recorded but its file is not on the server (upload it again). */
-  fileMissing?: boolean;
-}
-
 export interface ParameterLevel {
   code: string;
   name: string;
@@ -190,16 +181,6 @@ export class MastersApi {
 
   deleteDocument(id: number, portal?: AdminPortal): Observable<MessageResponse> {
     return this.http.delete<MessageResponse>(`${this.base}/documents/${id}`, { context: on(portal) });
-  }
-
-  pageSettings(): Observable<PageSettings> {
-    return this.http.get<PageSettings>(`${this.base}/page-settings`);
-  }
-
-  saveBanner(file: File): Observable<MessageResponse> {
-    const form = new FormData();
-    form.append('file', file, file.name);
-    return this.http.post<MessageResponse>(`${this.base}/page-settings/banner`, form);
   }
 
   parameters(sectionType: string): Observable<Parameter[]> {

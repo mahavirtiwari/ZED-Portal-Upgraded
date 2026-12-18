@@ -56,7 +56,6 @@ public sealed class MastersTests : IDisposable
     [InlineData("/api/staff/masters/categories")]
     [InlineData("/api/staff/masters/technologies")]
     [InlineData("/api/staff/masters/documents")]
-    [InlineData("/api/staff/masters/page-settings")]
     [InlineData("/api/staff/masters/parameters/Bronze")]
     public async Task Anonymous_gets_401_and_other_roles_403(string url)
     {
@@ -77,7 +76,6 @@ public sealed class MastersTests : IDisposable
         var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/staff/masters/categories", new { code = "C2", name = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsync("/api/staff/masters/documents", Upload(PdfBytes, "a.pdf", "application/pdf"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsync("/api/staff/masters/page-settings/banner", Upload(PngBytes, "b.png", "image/png", null))).StatusCode);
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("SP_MASTER_INSERT", StringComparison.Ordinal));
     }
 
@@ -314,92 +312,16 @@ public sealed class MastersTests : IDisposable
     }
 
     [Fact]
-    public async Task Page_settings_say_when_the_recorded_banner_file_is_missing()
+    public async Task The_home_page_banner_is_gone_and_its_rows_are_kept()
     {
-        // 2026-11-19 (admin audit): the page said "No banner saved" yet listed Banner_20260820121144.png and its date, because
-        // the record points to a file that is not in the storage root. The API now says so (fileMissing).
-        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        _host.Sql.Procs["SP_MASTER_GET_HOME_PAGE_SETTINGS"] = _ => FakeSql.Sets();
-        var none = await client.GetFromJsonAsync<JsonElement>("/api/staff/masters/page-settings");
-        Assert.False(none.GetProperty("hasBanner").GetBoolean());
-        Assert.False(none.GetProperty("fileMissing").GetBoolean());
-        Assert.Equal(JsonValueKind.Null, none.GetProperty("fileName").ValueKind);
-
-        _host.Sql.Procs["SP_MASTER_GET_HOME_PAGE_SETTINGS"] = _ => FakeSql.Sets([new
-        {
-            FileName = "HomePageBanner", FilePath = "https://loginzed.msme.gov.in/Images/HomePage/Banner_20260820121144.png", CreatedDate = new DateTime(2026, 8, 20, 12, 11, 0),
-        }]);
-        var missing = await client.GetFromJsonAsync<JsonElement>("/api/staff/masters/page-settings");
-        Assert.False(missing.GetProperty("hasBanner").GetBoolean());
-        Assert.True(missing.GetProperty("fileMissing").GetBoolean());
-        Assert.Equal("Banner_20260820121144.png", missing.GetProperty("fileName").GetString());
-        Assert.Equal(JsonValueKind.Null, missing.GetProperty("imageUrl").ValueKind);
-
-        // Uploaded again: the file is there, nothing is missing.
-        (await client.PostAsync("/api/staff/masters/page-settings/banner", Upload(PngBytes, "x.png", "image/png", null))).EnsureSuccessStatusCode();
-        var stored = FakeSql.Arg(Call("SP_MASTER_INSERT_HOME_PAGE_SETTINGS").Args, "FilePath")!;
-        _host.Sql.Procs["SP_MASTER_GET_HOME_PAGE_SETTINGS"] = _ => FakeSql.Sets([new { FileName = "HomePageBanner", FilePath = "https://loginzed.msme.gov.in/" + stored.Replace('\\', '/'), CreatedDate = new DateTime(2026, 11, 19, 10, 0, 0) }]);
-        var shown = await client.GetFromJsonAsync<JsonElement>("/api/staff/masters/page-settings");
-        Assert.True(shown.GetProperty("hasBanner").GetBoolean());
-        Assert.False(shown.GetProperty("fileMissing").GetBoolean());
-    }
-
-    [Fact]
-    public async Task A_banner_the_database_refuses_is_not_kept()
-    {
-        _host.Sql.Procs["SP_MASTER_INSERT_HOME_PAGE_SETTINGS"] = _ => throw new BannerDbException("Could not find stored procedure.");
-        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        var r = await client.PostAsync("/api/staff/masters/page-settings/banner", Upload(PngBytes, "x.png", "image/png", null));
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-        Assert.StartsWith("The banner could not be saved", await r.ProblemTitle());
-        var folder = Path.Combine(_host.StorageRoot, "Images", "HomePage");
-        Assert.True(!Directory.Exists(folder) || Directory.GetFiles(folder).Length == 0);
-    }
-
-    private sealed class BannerDbException(string message) : System.Data.Common.DbException(message);
-
-    [Fact]
-    public async Task Banner_must_be_a_real_png_and_is_stored_under_images_homepage()
-    {
-        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        var jpg = await client.PostAsync("/api/staff/masters/page-settings/banner", Upload([0xFF, 0xD8, 0xFF, 0xE0], "b.jpg", "image/jpeg", null));
-        Assert.Equal(HttpStatusCode.BadRequest, jpg.StatusCode);
-        var fake = await client.PostAsync("/api/staff/masters/page-settings/banner", Upload(PdfBytes, "b.png", "image/png", null));
-        Assert.Equal(HttpStatusCode.BadRequest, fake.StatusCode);
-
-        var ok = await client.PostAsync("/api/staff/masters/page-settings/banner", Upload(PngBytes, "x.png", "image/png", null));
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-        // 2026-12-13 (Admin audit follow-up C5): it said "Document saved.".
-        Assert.Equal("Banner saved.", (await ok.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
-        var insert = Call("SP_MASTER_INSERT_HOME_PAGE_SETTINGS");
-        Assert.Equal("HomePageBanner", FakeSql.Arg(insert.Args, "FileName"));
-        var stored = FakeSql.Arg(insert.Args, "FilePath")!;
-        Assert.Matches(@"^Images\\HomePage\\Banner_\d{14}_[0-9a-f]{8}\.png$", stored);
-
-        _host.Sql.Procs["SP_MASTER_GET_HOME_PAGE_SETTINGS"] = _ => FakeSql.Sets([new
-        {
-            FileName = "HomePageBanner", FilePath = "https://loginzed.msme.gov.in/" + stored.Replace('\\', '/'), CreatedDate = new DateTime(2026, 10, 1, 9, 30, 0),
-        }]);
-        var settings = await client.GetFromJsonAsync<JsonElement>("/api/staff/masters/page-settings");
-        Assert.True(settings.GetProperty("hasBanner").GetBoolean());
-        var image = await client.GetAsync(settings.GetProperty("imageUrl").GetString());
-        Assert.Equal(HttpStatusCode.OK, image.StatusCode);
-        Assert.Equal("image/png", image.Content.Headers.ContentType?.MediaType);
-
-        // The public login page gets the same file from the storage root, not the old site's URL (not served by V4).
-        var anonymous = _host.CreateClient();
-        var banner = (await anonymous.GetFromJsonAsync<JsonElement>("/api/msme/auth/banner")).GetProperty("imageUrl").GetString()!;
-        Assert.StartsWith("/api/msme/auth/banner/image?v=Banner_", banner);
-        var publicImage = await anonymous.GetAsync(banner);
-        Assert.Equal(HttpStatusCode.OK, publicImage.StatusCode);
-        Assert.Equal("image/png", publicImage.Content.Headers.ContentType?.MediaType);
-
-        // A recorded banner whose file is not in the storage root (only on the old site): no URL, the page's default shows.
-        _host.Sql.Procs["SP_MASTER_GET_HOME_PAGE_SETTINGS"] = _ => FakeSql.Sets([new
-        {
-            FileName = "HomePageBanner", FilePath = "https://zedstaging.qcin.org/Images/HomePage/Banner_20260820121144.png", CreatedDate = new DateTime(2026, 8, 20),
-        }]);
-        Assert.Equal(JsonValueKind.Null, (await anonymous.GetFromJsonAsync<JsonElement>("/api/msme/auth/banner")).GetProperty("imageUrl").ValueKind);
+        // 2026-12-18 (the user: "It is not required"): no banner page, upload or public image any more; nothing writes or
+        // deletes the stored banner rows (SP_MASTER_*_HOME_PAGE_SETTINGS are not called).
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/staff/masters/page-settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync("/api/staff/masters/page-settings/banner", Upload(PngBytes, "b.png", "image/png", null))).StatusCode);
+        var anonymous = await _host.CreateBrowserAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/api/msme/auth/banner")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("/api/msme/auth/banner/image")).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("HOME_PAGE_SETTINGS", StringComparison.Ordinal));
     }
 }

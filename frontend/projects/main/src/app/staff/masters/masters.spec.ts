@@ -7,7 +7,6 @@ import { of } from 'rxjs';
 import { ADMIN_PORTAL, AdminPortalService } from '../admin-portal';
 import { CodeNamesPage } from './code-names';
 import { DocumentsAdminPage } from './documents';
-import { PageSettingsPage } from './page-settings';
 import { ParametersPage } from './parameters';
 import { ConfirmService } from '../confirm-dialog';
 
@@ -446,92 +445,6 @@ describe('DocumentsAdminPage', () => {
     await settle(fixture);
     expect(el.querySelector('[role=dialog] .alert-danger')!.textContent).toContain('Document name required.');
     http.verify();
-  });
-});
-
-describe('PageSettingsPage', () => {
-  it('shows the current banner and only uploads PNG files', async () => {
-    const { fixture, http, el } = await setup(PageSettingsPage);
-    http.expectOne('/api/staff/masters/page-settings').flush({ hasBanner: true, fileName: 'Banner_1.png', updatedOn: '01-10-2026 09:30', imageUrl: '/api/staff/masters/page-settings/banner?v=1' });
-    await settle(fixture);
-    expect(el.querySelector('img')!.getAttribute('src')).toBe('/api/staff/masters/page-settings/banner?v=1');
-    const meta = el.querySelector('.img-meta')!.textContent!.replace(/\s+/g, ' ');
-    expect(meta).toContain('Home (login) page');
-    expect(meta).toContain('Banner_1.png');
-    expect(meta).toContain('01-10-2026 09:30');
-    expect(el.querySelector('#ps-upload-h')!.textContent).toBe('Replace the banner');
-
-    const input = el.querySelector('#fileControl') as HTMLInputElement;
-    chooseFile(input, new File(['x'], 'banner.jpg', { type: 'image/jpeg' }));
-    await settle(fixture);
-    expect(el.querySelector('.alert-danger')!.textContent).toContain('Please upload valid document.');
-
-    chooseFile(input, new File(['png'], 'banner.png', { type: 'image/png' }));
-    await settle(fixture);
-    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
-    await settle(fixture);
-    const req = http.expectOne('/api/staff/masters/page-settings/banner');
-    expect(((req.request.body as FormData).get('file') as File).name).toBe('banner.png');
-    req.flush({ message: 'Banner saved. The home page shows it from now on.' });
-    await settle(fixture);
-    http.expectOne('/api/staff/masters/page-settings').flush({ hasBanner: true, fileName: 'Banner_2.png', updatedOn: null, imageUrl: '/api/staff/masters/page-settings/banner?v=2' });
-    http.verify();
-  });
-
-  it('says the saved banner file is missing instead of "No banner saved" with a file and date (2026-11-19)', async () => {
-    const { fixture, http, el } = await setup(PageSettingsPage);
-    http.expectOne('/api/staff/masters/page-settings').flush({
-      hasBanner: false, fileName: 'Banner_20260820121144.png', updatedOn: '20-08-2026 12:11', imageUrl: null, fileMissing: true,
-    });
-    await settle(fixture);
-    expect(el.querySelector('.img-empty')!.textContent).toContain('The saved banner file is missing — upload it again.');
-    expect(el.querySelector('.img-empty')!.textContent).not.toContain('No banner saved');
-    expect(el.querySelector('.img-card-head .status-badge')!.textContent!.trim()).toBe('File missing');
-    const meta = el.querySelector('.img-meta')!.textContent!.replace(/\s+/g, ' ');
-    expect(meta).toContain('Banner_20260820121144.png (missing)');
-    expect(meta).toContain('20-08-2026 12:11');
-    expect(el.querySelector('#ps-upload-h')!.textContent).toBe('Upload the banner again');
-    http.verify();
-  });
-
-  it('lists no file or date when no banner is recorded', async () => {
-    const { fixture, http, el } = await setup(PageSettingsPage);
-    // An older server: a file name without a banner and without fileMissing is not shown as if saved.
-    http.expectOne('/api/staff/masters/page-settings').flush({ hasBanner: false, fileName: 'Banner_1.png', updatedOn: '20-08-2026 12:11', imageUrl: null });
-    await settle(fixture);
-    expect(el.querySelector('.img-empty')!.textContent).toContain('No banner saved');
-    const meta = el.querySelector('.img-meta')!.textContent!;
-    expect(meta).not.toContain('Banner_1.png');
-    expect(meta).not.toContain('20-08-2026');
-    http.verify();
-  });
-
-  it('previews the chosen image beside the current one and Cancel drops it', async () => {
-    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
-    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:preview'), revokeObjectURL: vi.fn() });
-    try {
-      const { fixture, http, el } = await setup(PageSettingsPage);
-      http.expectOne('/api/staff/masters/page-settings').flush({ hasBanner: false, fileName: null, updatedOn: null, imageUrl: null });
-      await settle(fixture);
-      expect(el.querySelector('.img-empty')!.textContent).toContain('No banner saved');
-      expect(el.querySelector('#ps-upload-h')!.textContent).toBe('Add a banner');
-
-      chooseFile(el.querySelector('#fileControl') as HTMLInputElement, new File(['png'], 'new.png', { type: 'image/png' }));
-      await settle(fixture);
-      expect(el.querySelector('img[alt="Selected banner (not saved yet)"]')!.getAttribute('src')).toBe('blob:preview');
-      expect(el.querySelector('.picked-name')!.textContent).toContain('new.png');
-      expect(el.textContent).toContain('Not saved yet');
-
-      ([...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Cancel') as HTMLButtonElement).click();
-      await settle(fixture);
-      expect(el.querySelector('img')).toBeNull();
-      (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
-      await settle(fixture);
-      expect(el.querySelector('.alert-danger')!.textContent).toContain('Please enter valid data.');
-      http.verify();
-    } finally {
-      Object.assign(URL, { createObjectURL: original.create, revokeObjectURL: original.revoke });
-    }
   });
 });
 

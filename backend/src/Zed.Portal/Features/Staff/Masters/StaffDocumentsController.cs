@@ -11,14 +11,13 @@ using Zed.Portal.Features.Msme;
 namespace Zed.Portal.Features.Staff.Masters;
 
 /// <summary>
-/// Admin uploads: guideline documents (port of MyDocumentsController) and the home page banner
-/// (HomeController.PageSettings / Upload / SaveHomepageImage). Files are stored in the legacy
-/// folders under <see cref="PortalOptions.StorageRoot"/> — <c>Uploads/Documents/</c> (MSMEs download
-/// them through api/msme/files) and <c>Images/HomePage/</c>.
+/// Admin uploads: guideline documents (port of MyDocumentsController). Files are stored in the legacy
+/// folder <c>Uploads/Documents/</c> under <see cref="PortalOptions.StorageRoot"/> (MSMEs download
+/// them through api/msme/files). 2026-12-18 (the user: "It is not required"): the home page banner page
+/// (HomeController.PageSettings) is removed; its stored rows and files are kept, nothing reads them.
 /// <para>
-/// Legacy holes closed: Home/Upload and Home/SaveHomepageImage had no sign-in check (anyone could
-/// replace the login banner, with any file or any URL); the save actions stored the path posted by
-/// the browser. Upload and save are now one request and the path is chosen by the server.
+/// Legacy hole closed: the save action stored the path posted by the browser. Upload and save are now one
+/// request and the path is chosen by the server.
 /// </para>
 /// <para>
 /// V4 (Documents/Videos, as the LEAN portal): a document has a description, can be a video link instead of a file, and
@@ -39,8 +38,6 @@ public sealed class StaffDocumentsController(
     ILogger<StaffDocumentsController> log) : StaffApiController
 {
     public const string DocumentsFolder = "Uploads/Documents";
-    public const string BannerFolder = "Images/HomePage";
-    public const string BannerSetting = "HomePageBanner";
 
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
 
@@ -201,82 +198,12 @@ public sealed class StaffDocumentsController(
         return path is null ? NotFound() : Serve(path, inline: MsmeFilePaths.IsInline(path));
     }
 
-    /// <param name="FileMissing">
-    /// 2026-11-19 (admin audit: "No banner saved" shown with a file and date): a banner is recorded but its file is not in the
-    /// storage root, so the page asks for it to be uploaded again instead of contradicting itself.
-    /// </param>
-    public sealed record PageSettingsResponse(bool HasBanner, string? FileName, string? UpdatedOn, string? ImageUrl, bool FileMissing = false);
-
-    /// <summary>Current home page banner (SP_MASTER_GET_HOME_PAGE_SETTINGS 'HomePageBanner').</summary>
-    // The home page banner and page settings: main and consultancy only (Surveillance has no public pages).
-    [SystemOnly(PortalSystem.Main, PortalSystem.Consultancy)]
-    [HttpGet("page-settings")]
-    public async Task<PageSettingsResponse> PageSettings(CancellationToken ct)
-    {
-        var row = await CurrentBannerAsync(ct);
-        var path = BannerPath(row?.Text("FilePath"));
-        var stored = path is not null && System.IO.File.Exists(MsmeFilePaths.Resolve(StorageRoot, path) ?? "");
-        var updated = row?.TryGetValue("CreatedDate", out var d) == true && d is DateTime dt ? dt.ToString("dd-MM-yyyy HH:mm") : null;
-        return new PageSettingsResponse(stored, path is null ? null : Path.GetFileName(path), updated,
-            stored ? "/api/staff/masters/page-settings/banner?v=" + Uri.EscapeDataString(Path.GetFileNameWithoutExtension(path!)) : null,
-            FileMissing: path is not null && !stored);
-    }
-
-    // The home page banner and page settings: main and consultancy only (Surveillance has no public pages).
-    [SystemOnly(PortalSystem.Main, PortalSystem.Consultancy)]
-    [HttpGet("page-settings/banner")]
-    public async Task<IActionResult> Banner(CancellationToken ct)
-    {
-        var path = BannerPath((await CurrentBannerAsync(ct))?.Text("FilePath"));
-        return path is null ? NotFound() : Serve(path, inline: true);
-    }
-
-    /// <summary>Replaces the banner: the PNG is stored as Images/HomePage/Banner_{time}_{random}.png and recorded (SP_MASTER_INSERT_HOME_PAGE_SETTINGS).</summary>
-    // The home page banner and page settings: main and consultancy only (Surveillance has no public pages).
-    [SystemOnly(PortalSystem.Main, PortalSystem.Consultancy)]
-    [HttpPost("page-settings/banner")]
-    [RequestSizeLimit(MasterUploads.BannerMaxBytes + 64 * 1024)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MasterUploads.BannerMaxBytes + 64 * 1024)]
-    public async Task<ActionResult<MessageResponse>> SaveBanner(IFormFile? file, CancellationToken ct)
-    {
-        var (type, error) = await MasterUploads.CheckAsync(file, MasterUploads.BannerTypes, MasterUploads.BannerMaxBytes, ct);
-        if (error is not null) return this.Problem400(error);
-
-        var fileName = MasterUploads.NewFileName("Banner", type!.Extension);
-        var stored = await MasterUploads.SaveAsync(file!, StorageRoot, BannerFolder, fileName, ct);
-        // The procedure prefixes https://loginzed.msme.gov.in/ and turns '\' into '/'.
-        try
-        {
-            await db.ExecuteProcAsync("SP_MASTER_INSERT_HOME_PAGE_SETTINGS",
-                new { FileName = BannerSetting, FilePath = BannerFolder.Replace('/', '\\') + "\\" + fileName }, ct);
-        }
-        catch (System.Data.Common.DbException ex)
-        {
-            // 2026-12-13 (Admin audit follow-up C5): the stored file is removed; the page keeps showing the banner it had.
-            log.LogError(ex, "Home page banner {FileName} not saved", fileName);
-            try { System.IO.File.Delete(stored); } catch (IOException) { }
-            return this.Problem400("The banner could not be saved (database error); the home page keeps its banner. Please try again.");
-        }
-        log.LogInformation("Home page banner {FileName} saved by {Actor}", fileName, UserId);
-        // 2026-12-13 (Admin audit follow-up C5): it said "Document saved.".
-        // Admin review (2026-12-18): the login page of the 2026-11-17 design shows no banner, so the message no longer says it does.
-        return new MessageResponse("Banner saved.");
-    }
-
     private async Task<IDictionary<string, object?>?> FindDocumentAsync(int id, CancellationToken ct) =>
         (await db.QueryProcMultipleAsync("SP_MASTER_GET_MY_DOCUMENTS", null, ct))[0].FirstOrDefault(r => r.Text("Id") == id.ToString());
-
-    private async Task<IDictionary<string, object?>?> CurrentBannerAsync(CancellationToken ct) =>
-        (await db.QueryProcMultipleAsync("SP_MASTER_GET_HOME_PAGE_SETTINGS", new { FileName = BannerSetting }, ct))[0].FirstOrDefault();
 
     /// <summary>A stored DocumentPath as a relative path, only when it lies in a guideline folder.</summary>
     internal static string? DocumentPath(string value) =>
         MsmeFilePaths.FromLegacy(value) is { } p && MsmeFilePaths.IsPublicFolder(p) ? p : null;
-
-    /// <summary>A stored banner FilePath (legacy full URL or relative) as a relative path under Images/HomePage, or null.</summary>
-    public static string? BannerPath(string? value) =>
-        MsmeFilePaths.FromLegacy(value) is { } p && p.StartsWith(BannerFolder + "/", StringComparison.OrdinalIgnoreCase) &&
-        MsmeFilePaths.IsInline(p) ? p : null;
 
     private IActionResult Serve(string relative, bool inline)
     {

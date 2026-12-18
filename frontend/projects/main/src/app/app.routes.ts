@@ -449,7 +449,6 @@ const MAIN_ROUTES: Routes = [
   { path: 'User/Assessors', redirectTo: 'staff/users/my-assessors' },
   { path: 'User/Assessor', redirectTo: 'staff/users/my-assessors' },
   { path: 'User/Assessor/:id', redirectTo: 'staff/users/assessors/:id' },
-  { path: 'Home/PageSettings', redirectTo: 'staff/masters/page-settings' },
   { path: 'MyDocuments/Index', redirectTo: 'staff/masters/documents' },
   { path: 'Sector/List', redirectTo: 'staff/masters/sectors' },
   { path: 'Category/List', redirectTo: 'staff/masters/categories' },
@@ -701,7 +700,6 @@ const SYSTEM_LEGACY_PATHS: Record<string, string> = {
   'neft/index': '/staff/neft/new',
   'neft/newtransactions': '/staff/neft/new',
   'neft/approvedtransactions': '/staff/neft/approved',
-  'home/pagesettings': '/staff/masters/page-settings',
   'mydocuments/index': '/staff/masters/documents',
   'sector/list': '/staff/masters/sectors',
   ...(PORTAL_SYSTEM === 'consultancy'

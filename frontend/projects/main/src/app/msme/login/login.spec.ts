@@ -61,7 +61,7 @@ describe('LoginPage', () => {
 
   it('shows Apnaenge ZED! and the four benefits of ZED (2026-11-16, option A), each an Admin text', () => {
     expect(el.querySelector('[data-apnaenge]')!.textContent).toContain('Apnaenge ZED!');
-    expect([...el.querySelectorAll('.ml-benefits strong')].map((s) => s.textContent!.trim())).toEqual(['Up to 80% subsidy', '₹10,000 joining reward', 'Handholding', 'Incentives']);
+    expect([...el.querySelectorAll('.ml-benefits strong')].map((s) => s.textContent!.trim())).toEqual(['Up to 80% subsidy', 'Joining reward', 'Handholding', 'Incentives']);
     expect(el.querySelector('[data-key="msme.login.hero.benefit4.text"]')).not.toBeNull();
   });
 

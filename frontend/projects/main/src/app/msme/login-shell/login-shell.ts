@@ -6,7 +6,6 @@ import { ContentTextComponent } from '../../content/content-text';
 import { ApnaengeBanner } from './apnaenge-banner';
 import { TextPipe } from '../../content/page-text';
 
-/** The live portal's banner (Banner_20220428033601.png, resized); no longer shown on the login pages since 2026-11-14. */
 /** 2026-11-17 (the design): the bar colour of each level by code. */
 const LEVEL_COLOURS: Readonly<Record<string, string>> = { BRONZE: '#b0683a', SILVER: '#9aa3a8', GOLD: '#d4a12a', ZEDX: '#3d8fa6' };
 
@@ -22,8 +21,6 @@ export function loginLevels(list: readonly { code: string; name: string }[]) {
   }));
   return { steps: shown.filter((l) => l.code.toUpperCase() !== 'ZEDX'), export: shown.filter((l) => l.code.toUpperCase() === 'ZEDX') };
 }
-
-export const DEFAULT_BANNER = '/Images/HomePage/default-banner.webp';
 
 /**
  * Frame of the MSME login pages (login, forgot password, reset password).

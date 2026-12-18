@@ -407,7 +407,6 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Email Templates', route: '/staff/settings/email-templates', roles: [R.Admin], menu: 'Content & Messages' },
   // 2026-11-15: the logos and colour themes of each portal and app (main portal only).
   { label: 'Branding', route: '/staff/settings/branding', roles: [R.Admin], menu: 'Content & Messages' },
-  { label: 'Upload Image', legacyPath: '/Home/PageSettings', route: '/staff/masters/page-settings', roles: [R.Admin], menu: 'Content & Messages' },
   { label: 'Documents/Videos', legacyPath: '/MyDocuments/Index', route: '/staff/masters/documents', roles: [R.Admin], menu: 'Content & Messages' },
   // New in V4: where "Contact ZED" goes (the ZED website's contact page).
   { label: 'Links', route: '/staff/settings/links', roles: [R.Admin], menu: 'Content & Messages' },
@@ -470,7 +469,6 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   // Admin: as the live layout; its Incentives drop-down is not ported (ZED_CONSULTANT incentives are not served here).
   // 2026-11-14 (approved frame A): every Admin screen as tiles in groups, with a search (the staff home page).
   { label: 'All settings', route: '/staff/administration', roles: [R.Admin] },
-  { label: 'Upload Image', route: '/staff/masters/page-settings', roles: [R.Admin], menu: 'Master' },
   { label: 'Documents/Videos', route: '/staff/masters/documents', roles: [R.Admin], menu: 'Master' },
   { label: 'Sectors', route: '/staff/masters/sectors', roles: [R.Admin], menu: 'Master' },
   { label: 'Payments', route: '/staff/fees', roles: [R.Admin], menu: 'Master' },
@@ -715,7 +713,6 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'NEFT: Approved Transactions': () => t('staff.menu.item.neftApprovedTransactionsLabel', 'NEFT: Approved Transactions'),
   'NEFT: Rejected Transactions': () => t('staff.menu.item.neftRejectedTransactionsLabel', 'NEFT: Rejected Transactions'),
   'All settings': () => t('staff.menu.item.allSettingsLabel', 'All settings'),
-  'Upload Image': () => t('staff.menu.item.uploadImageLabel', 'Upload Image'),
   'Documents/Videos': () => t('staff.menu.item.documentsVideosLabel', 'Documents/Videos'),
   'Sectors': () => t('staff.menu.item.sectorsLabel', 'Sectors'),
   'Payments': () => t('staff.menu.item.paymentsLabel', 'Payments'),

@@ -103,7 +103,7 @@ describe('staff menu', () => {
 
     it('has no categories, technologies masters or legacy links', () => {
       const admin = c(StaffRole.Admin, []);
-      expect(admin).toEqual(['All settings', 'Upload Image', 'Documents/Videos', 'Sectors', 'Payments', 'User Management', 'Captcha Settings', 'Email Settings', 'Professional Verification', 'Email Templates', 'Server Logs', 'Texts', 'App Forms']);
+      expect(admin).toEqual(['All settings', 'Documents/Videos', 'Sectors', 'Payments', 'User Management', 'Captcha Settings', 'Email Settings', 'Professional Verification', 'Email Templates', 'Server Logs', 'Texts', 'App Forms']);
       expect(menuFor(StaffRole.MasterAdmin, [], 'consultancy').every((i) => i.route && !i.legacyPath)).toBe(true);
     });
 
@@ -206,7 +206,7 @@ describe('staff menu', () => {
       expect(menuFor(StaffRole.Agency, ['SiteVerification'], 'main').some((i) => i.label === 'Quality Observations' && !i.menu)).toBe(true);
       // 2026-12-08 (approved Admin menu regroup): six drop-downs; "All settings" is the bar's search box.
       expect(bar(StaffRole.Admin, 'main')).toEqual([
-        'Dashboards (11)', 'Admin Assessment (14)', 'Fees & Finance (5)', 'Incentives & TU (8)', 'Content & Messages (6)', 'Users & System (8)',
+        'Dashboards (11)', 'Admin Assessment (15)', 'Fees & Finance (5)', 'Incentives & TU (8)', 'Content & Messages (5)', 'Users & System (8)',
       ]);
       const sections = (menu: string) => {
         const e = menuEntries(menuFor(StaffRole.Admin, [], 'main')).find((x) => 'group' in x && x.group === menu);
@@ -219,20 +219,20 @@ describe('staff menu', () => {
       ]);
       expect(sections('Admin Assessment')).toEqual([
         'Levels and questions: Certification Levels, Bronze, Silver, Gold, ZED-X, ESG Checklist, Sectors',
-        'Workflow rules: Submission Checklists, Observation Reasons, Rejection Reasons, Milestone Rejection Reasons, Site Tour Sections, App Forms, Face Check',
+        'Workflow rules: Submission Checklists, Observation Reasons, Rejection Reasons, Milestone Rejection Reasons, Case Study Settings, Site Tour Sections, App Forms, Face Check',
       ]);
       expect(sections('Fees & Finance')).toEqual(['-: Payments, Expenditure Rates, Financial dashboard settings, Payment Gateway and Invoices, Subsidy Regions']);
       expect(sections('Incentives & TU')).toEqual([
         'Incentives: Incentive Schemes, Ministry of MSME, State Government, Financial Institution, Others, Main Dashboard Cards',
         'Technology Upgradation: Categories, Technologies',
       ]);
-      expect(sections('Content & Messages')).toEqual(['-: Texts, Email Templates, Branding, Upload Image, Documents/Videos, Links']);
+      expect(sections('Content & Messages')).toEqual(['-: Texts, Email Templates, Branding, Documents/Videos, Links']);
       expect(sections('Users & System')).toEqual([
         'Users: User Management, Professional Verification',
         'System: Email Settings, Captcha Settings, API Integrations, LG Directory, Maintenance mode, Server Logs',
       ]);
       expect(menuGroupText('Admin Assessment')).toBe('Assessment');
-      expect(bar(StaffRole.Admin, 'consultancy')).toEqual(['All settings', 'Master (4)', 'User Management', 'Administration (7)']);
+      expect(bar(StaffRole.Admin, 'consultancy')).toEqual(['All settings', 'Master (3)', 'User Management', 'Administration (7)']);
       expect(bar(StaffRole.Admin, 'surveillance')).toEqual(['All settings', 'Master (2)', 'Questionnaire (5)', 'User Management', 'Administration (10)']);
       // The incentives in four groups, a page each (the state is chosen on the State Government page), and the MSME dashboard's cards.
       expect(menuFor(StaffRole.Admin, [], 'main').filter((i) => i.group === 'Incentives').map((i) => `${i.label} ${i.route}`)).toEqual([

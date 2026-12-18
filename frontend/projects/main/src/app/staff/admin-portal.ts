@@ -20,11 +20,6 @@ export const PORTAL_API_BASE: Record<AdminPortal, string> = { main: '', consulta
 
 export const ALL_PORTALS: readonly AdminPortal[] = ['main', 'consultancy', 'surveillance'];
 /**
- * The portals that have the home page banner (Upload Image). 2026-11-08: main only (the Consultancy build has no MSME login
- * page, so its banner was shown nowhere).
- */
-export const BANNER_PORTALS: readonly AdminPortal[] = ['main'];
-/**
  * The portals with their own questionnaire (parameters, requirements, checkpoints): ZED Certification, Consultancy (2026-11-23,
  * migration 0113: its own copy, edited separately) and Surveillance.
  */
@@ -74,7 +69,6 @@ export const SWITCHED_APIS: readonly { prefix: string; portals: readonly AdminPo
   ['questionnaire', QUESTIONNAIRE_PORTALS],
   ['accounts', ALL_PORTALS],
   ['fees', ALL_PORTALS],
-  ['masters/page-settings', BANNER_PORTALS],
   // One NEFT Admin (2026-11-07): financial assistance on main, Technology Upgradation on the Consultancy portal.
   ['neft', NEFT_PORTALS],
   ['consultancy/tu', ['consultancy']],
