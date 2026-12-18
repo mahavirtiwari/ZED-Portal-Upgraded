@@ -23,8 +23,8 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
 
 /**
  * Desktop assessor: records with an open non-conformance round (DA status 4, site assessment status 14).
- * Port of Views/Assessment/NonConfirmances.cshtml (Assessment/GetList 'NC'). Bronze records open the
- * desktop assessment page; Silver/Gold the site assessment page of the current portal. The old page also
+ * Port of Views/Assessment/NonConfirmances.cshtml (Assessment/GetList 'NC'). A desktop NC round (status 4) opens the
+ * desktop assessment page; a site one (14) the site assessment page of the current portal (2026-12-18: by the stage, not the level). The old page also
  * showed Accept/Reject buttons here, but records in this list are always accepted already, so they are omitted.
  * <p>2026-11-17 (approved staff redesign, "same look"): the page head, the counts as tiles that filter the list, the mode as
  * chips, the API's filters in one bar, the SPOC's mobile and e-mail (in full since 2026-11-18, the user), Assess on the row
@@ -172,7 +172,9 @@ export class NonConformancesPage {
     const id = text(s, 'ZedId');
     const level = text(s, 'Certification');
     if (num(s, 'CertificationStatus') === 14 && flag(s, 'SiteNcLink')) return ['/staff/remote', id, level];
-    return ['/staff/assessment', level === 'Bronze' ? 'da-details' : 'sa-details', id, level];
+    // 2026-12-18 (Admin review): by the round's stage, not the level's name: a site NC round (14) on the site page, a desktop one
+    // (4) on the desktop page, whatever the level (a Bronze Desktop+Onsite case has a visit; a Silver Desktop one has none).
+    return ['/staff/assessment', num(s, 'CertificationStatus') === 14 ? 'sa-details' : 'da-details', id, level];
   }
 
   /** As the old page's chip: Remote / Onsite, none for Desktop; '' for another value. */

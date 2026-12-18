@@ -117,6 +117,7 @@ export function sectionId(title: string, taken: readonly string[]): string {
         <span class="info-dot" aria-hidden="true">i</span>
         @if (!d.customised) { <span class="standard-note">{{ 'Standard sections (not changed yet).' | t: 'staff.siteTour.standardNote' }}</span> }
         {{ 'A change reaches the app when an assessment is next opened.' | t: 'staff.siteTour.syncNote' }}
+        {{ 'A unit whose level and NIC sector no section is in use for gets the ten standard sections.' | t: 'staff.siteTour.fallbackNote' }}
       </p>
       <div class="table-responsive">
         <table class="table table-zed sections-table">

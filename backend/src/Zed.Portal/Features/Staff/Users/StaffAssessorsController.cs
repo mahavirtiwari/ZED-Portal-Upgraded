@@ -193,10 +193,14 @@ public sealed class StaffAssessorsController(
         return (await UserBlockHistory.ListAsync(db, a.UserId, log, ct, UserBlockHistory.Allotments.Assessor)).ToList();
     }
 
-    /// <summary>Assessments allotted to the assessor that are not certified yet (Bronze below 6, Silver / Gold / ZED-X below 16).</summary>
+    /// <summary>
+    /// Assessments allotted to the assessor that are not certified yet (main): a case certified at the desktop below 6, one with a
+    /// visit below 16, by the case's own flow (migration 0117; else its level's flow in Admin), never by the level's name
+    /// (2026-12-18, Admin review: production's Bronze is Desktop+Onsite, so its open visits were not counted).
+    /// </summary>
     internal const string OpenAssessmentsSql =
         "SELECT COUNT(*) FROM dbo.MsmeCertifications WHERE (DesktopAssessorId = @UserId OR SiteAssessorId = @UserId) AND CertificationStatus > 0 " +
-        "AND ((Certification = 'Bronze' AND CertificationStatus < 6) OR (Certification <> 'Bronze' AND CertificationStatus < 16));";
+        "AND CertificationStatus < CASE WHEN dbo.FN_V4_FLOW_DESKTOP(AssessmentFlow, Certification) = 1 THEN 6 ELSE 16 END;";
 
     /// <summary>
     /// 2026-11-21 (Consultancy audit: main's statuses were used on the Consultancy database): a consultant's open cases are the

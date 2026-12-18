@@ -74,8 +74,16 @@ public static partial class SiteTourSections
     public static Task SaveAsync(IPortalSettings settings, IReadOnlyList<SiteTourSection> sections, string userId, CancellationToken ct) =>
         settings.SetAsync(Key, JsonSerializer.Serialize(sections.Select(Clean), Json), userId, ct);
 
-    /// <summary>The sections asked of the unit, in order.</summary>
-    public static IReadOnlyList<SiteTourSection> For(IReadOnlyList<SiteTourSection> all, AppFormUnit unit) => all.Where(s => s.AppliesTo(unit)).ToList();
+    /// <summary>
+    /// The sections asked of the unit, in order. 2026-12-18 (Admin review): when none of the Admin's sections is in force
+    /// for the unit's level and NIC sector (e.g. every section tied to Bronze and the unit is at Silver), the built-in
+    /// <see cref="Defaults"/>, the list the apps show when the server answers none, so the app and the server agree.
+    /// </summary>
+    public static IReadOnlyList<SiteTourSection> For(IReadOnlyList<SiteTourSection> all, AppFormUnit unit)
+    {
+        var mine = all.Where(s => s.AppliesTo(unit)).ToList();
+        return mine.Count > 0 ? mine : Defaults.Where(s => s.AppliesTo(unit)).ToList();
+    }
 
     /// <summary>The first problem of a list the Admin saves, or null.</summary>
     public static string? Problem(IReadOnlyList<SiteTourSection>? sections)

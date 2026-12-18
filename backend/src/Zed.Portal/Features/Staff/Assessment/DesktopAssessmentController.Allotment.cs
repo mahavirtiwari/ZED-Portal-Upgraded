@@ -68,8 +68,13 @@ public sealed partial class DesktopAssessmentController
     {
         if (user.RoleId != (int)UserRole.Agency || !record.CanView(user)) return null;
         return (user.HasSubRole(SubRoles.DesktopVerification) ? await DesktopAllotmentAsync(zedId, level, record, ct) : null)
-               ?? (user.HasSubRole(SubRoles.SiteVerification) && level != "Bronze" ? await SiteAllotmentAsync(zedId, level, record, ct) : null);
+               // 2026-12-18 (Admin review): by the case's own flow, not the level's name: a Bronze Desktop+Onsite case is in the site
+               // allotment list at 6 like any level with a visit. Surveillance keeps its rule (Bronze surveillance runs in the app).
+               ?? (user.HasSubRole(SubRoles.SiteVerification) && HasSiteStage(level, record) ? await SiteAllotmentAsync(zedId, level, record, ct) : null);
     }
+
+    private bool HasSiteStage(string level, CertificationRecord record) =>
+        host.System == PortalSystem.Surveillance ? level != "Bronze" : !record.DesktopOnly;
 
     private async Task<AgencyAllotment?> DesktopAllotmentAsync(string zedId, string level, CertificationRecord record, CancellationToken ct)
     {

@@ -642,8 +642,9 @@ export class MonitoringPage {
   protected canSendBack(r: Row): boolean {
     if (!this.main) return false;
     const cs = this.num(r, 'CertificationStatus');
-    // With every level listed, the row's own level decides (never Bronze), as with one level chosen.
-    return ((this.status() === 2 && cs === 8) || (this.status() === 3 && cs === 9)) && text(r, 'Certification') !== 'Bronze';
+    // 2026-12-18 (Admin review): a case at 8 / 9 is at its visit whatever its level (Bronze Desktop+Onsite too); the server
+    // checks the case's own flow (CaseSiteLevelAsync).
+    return (this.status() === 2 && cs === 8) || (this.status() === 3 && cs === 9);
   }
 
   protected profileLink(r: Row): string {

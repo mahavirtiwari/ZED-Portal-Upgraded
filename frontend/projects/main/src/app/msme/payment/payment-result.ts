@@ -7,7 +7,7 @@ import { PortalLinksService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
-import { isLegacyLevel, levelLogo, levelName } from '../shared/levels';
+import { levelLogo, levelName } from '../shared/levels';
 import { BOLD, boldParts } from '../shared/bold-parts';
 import { PageHead } from '../shared/page-head';
 import { StepTracker, TrackerStep } from '../shared/step-tracker';
@@ -309,7 +309,7 @@ export class PaymentResultPage {
   protected readonly mailError = signal('');
   protected readonly checking = signal(false);
   protected readonly checkNote = signal('');
-  /** A level with a site visit (Silver, Gold; the Admin's levels by their assessment mode). */
+  /** A level with a site visit (every level by its assessment mode in Admin → Certification Levels). */
   protected readonly siteVisit = signal(true);
 
   constructor() {
@@ -324,9 +324,13 @@ export class PaymentResultPage {
       const cert = this.certification();
       if (!cert || this.surveillance()) return;
       untracked(() => {
-        if (isLegacyLevel(cert)) this.siteVisit.set(cert !== 'Bronze');
-        else firstValueFrom(this.http.get<{ code: string; assessmentMode: string }[]>('/api/public/levels'))
-          .then((l) => this.siteVisit.set(l.find((x) => x.code === cert)?.assessmentMode !== 'Desktop')).catch(() => undefined);
+        // 2026-12-18 (Admin review): every level by its flow in Admin (Bronze may have a visit), not by its name. Paid
+        // now, the case takes its flow at the documents' final submit: the level's flow is the one it will get.
+        firstValueFrom(this.http.get<{ code: string; assessmentMode: string; assessmentFlow?: string | null }[]>('/api/public/levels'))
+          .then((l) => {
+            const level = l.find((x) => x.code === cert);
+            if (level) this.siteVisit.set((level.assessmentFlow || level.assessmentMode) !== 'Desktop');
+          }).catch(() => undefined);
       });
     });
   }

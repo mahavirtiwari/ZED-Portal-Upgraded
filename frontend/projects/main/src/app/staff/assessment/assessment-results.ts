@@ -5,7 +5,7 @@ import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { StaffRole } from '../staff-menu';
-import { ASSESSMENT_SYSTEM, STATES, caseAssessors, milestoneReportUrl, num, reportPageHref, text, useLegacyPortal } from './assessment-shared';
+import { ASSESSMENT_SYSTEM, STATES, caseAssessors, flag, milestoneReportUrl, num, reportPageHref, text, useLegacyPortal } from './assessment-shared';
 import { PagerComponent, ServerPager } from '../pager';
 import { AssessmentApi, ResultCounts, ResultsFilter, Row } from './assessment.api';
 import { apiBasePath, withApiBase } from '../../api-base';
@@ -347,7 +347,7 @@ const EXPORT_LIMIT = 10_000;
                   @if (!surveillance) {
                     <td class="text-nowrap">
                       @if (col(s, 'FirstSurveDueDate')) {
-                        @if (col(s, 'Certification') !== 'Bronze') { <small class="sub">{{ 'Surveillance 1' | t: 'staff.assessmentResults.row.surveillance1Label' }}</small> }
+                        <small class="sub">{{ 'Surveillance 1' | t: 'staff.assessmentResults.row.surveillance1Label' }}</small>
                         {{ shortDate(col(s, 'FirstSurveDueDate')) || col(s, 'FirstSurveDueDate') }}
                         @if (dueFlag(s); as f) { <span class="chip" [class]="'chip ' + f.cls">{{ f.label }}</span> }
                       }
@@ -760,9 +760,19 @@ export class AssessmentResultsPage {
    * only on Bronze, which is certified at the desktop; a Silver or Gold record's final status comes after the site assessment).
    */
   protected assessedOn(s: Row, part: 'desk' | 'site'): string {
-    const done = part === 'desk' ? text(s, 'DesktopVerificationCompleted') || (text(s, 'Certification') === 'Bronze' ? text(s, 'CompletedOn') : '') : text(s, 'CompletedOn');
+    const desktopOnly = this.desktopOnly(s);
+    const done = part === 'desk' ? text(s, 'DesktopVerificationCompleted') || (desktopOnly ? text(s, 'CompletedOn') : '') : text(s, 'CompletedOn');
     if (done) return done;
-    return part === 'site' || text(s, 'Certification') === 'Bronze' ? text(s, 'CertificationStatusDate') : '';
+    return part === 'site' || desktopOnly ? text(s, 'CertificationStatusDate') : '';
+  }
+
+  /**
+   * 2026-12-18 (Admin review): the case is assessed at the desktop only, by its own flow (main's rows carry DesktopOnly, from
+   * the case's stored flow or its level's flow in Admin), never by the level's name: a Bronze Desktop+Onsite case has a visit.
+   * Rows without the flag (the other portals) keep the old rule.
+   */
+  protected desktopOnly(s: Row): boolean {
+    return s['DesktopOnly'] !== undefined && s['DesktopOnly'] !== null ? flag(s, 'DesktopOnly') : text(s, 'Certification') === 'Bronze';
   }
 
   /** Where a menu item goes (the old buttons' links). */
@@ -780,8 +790,8 @@ export class AssessmentResultsPage {
       case 'details': {
         let page: string;
         if (!this.completed()) {
-          // The rejected copy of the record (RejectedZedId), Bronze at the desktop, the others on site.
-          return `/staff/assessment/${cert === 'Bronze' ? 'da-details' : 'sa-details'}/${encodeURIComponent(text(s, 'RejectedZedId') || zedId)}/${encodeURIComponent(cert)}`;
+          // The rejected copy of the record (RejectedZedId): a desktop-only case at the desktop, the others on site.
+          return `/staff/assessment/${this.desktopOnly(s) ? 'da-details' : 'sa-details'}/${encodeURIComponent(text(s, 'RejectedZedId') || zedId)}/${encodeURIComponent(cert)}`;
         }
         if (this.isMasterAdmin()) page = cs >= 9 ? 'sa-details' : 'da-details';
         else if (this.isAssessor()) page = 'da-details';

@@ -227,6 +227,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             var pageRows = mine.Skip((page - 1) * size2).Take(size2)
                 .Select((x, i) => AssessorListRow(x.Row, x.As, (page - 1) * size2 + i + 1, me)).ToList();
             await AddAssessorDates(pageRows, ct);
+            await AddDesktopOnlyAsync(pageRows, ct);
             return new PageResponse(pageRows, mine.Count, page, size2);
         }
 
@@ -236,7 +237,11 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         // 2026-12-15: and the date range (the procedure has no dates).
         if (host.System != PortalSystem.Main || (text is not null && UnitEmailSearch.IsEmail(by)) || ag is not null || range.Set ||
             (await HttpContext.LoginScopeAsync(ct)).IsLimited)
-            return await FromMonitoringList(status, s, c, z, g, text is null ? null : by ?? "Zed Id", text, page, size2, ct, milestone, ag, range);
+        {
+            var listed = await FromMonitoringList(status, s, c, z, g, text is null ? null : by ?? "Zed Id", text, page, size2, ct, milestone, ag, range);
+            if (host.System == PortalSystem.Main) await AddDesktopOnlyAsync(listed.Rows, ct);
+            return listed;
+        }
 
         var sets = await db.QueryProcMultipleAsync("SP_MONITORING_GET_LIST_PAGINATION", new
         {
@@ -255,7 +260,42 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
 
         var total = sets[1].FirstOrDefault() is { } t && int.TryParse(t.Text("TotalCounts"), out var n) ? n : 0;
         var rows = Pick(sets[0], WithReason(Fields));
+        await AddDesktopOnlyAsync(rows, ct);
         return new PageResponse(rows, total, page, size2);
+    }
+
+    /// <summary>The flow of each listed record (main): the record's own ZED ID (a rejected copy's RejectedZedId) and level.</summary>
+    internal const string FlowsSql = "SELECT ZedId, Certification, AssessmentFlow FROM dbo.MsmeCertifications WHERE ZedId IN @ZedIds;";
+
+    public sealed record FlowRow(string? ZedId, string? Certification, string? AssessmentFlow);
+
+    /// <summary>
+    /// 2026-12-18 (Admin review): "DesktopOnly" on each row of main, from the case's own flow (migration 0117; else its level's
+    /// flow in Admin), so the page opens the desktop or the site details page by the case's flow, not by the level's name (a
+    /// Bronze Desktop+Onsite case has a visit). Before 0117 (no column) the rows stay as they are and the page keeps its rule.
+    /// </summary>
+    private async Task AddDesktopOnlyAsync(IReadOnlyList<Dictionary<string, object?>> rows, CancellationToken ct)
+    {
+        static string Key(Dictionary<string, object?> r) => (r.Text("RejectedZedId") is { Length: > 0 } own ? own : r.Text("ZedId")).Trim();
+        var ids = rows.Select(Key).Where(id => id.Length is > 0 and <= 60).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (ids.Length == 0) return;
+        var flows = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var chunk in ids.Chunk(1000))
+                foreach (var f in await db.QuerySqlAsync<FlowRow>(FlowsSql, new { ZedIds = chunk }, ct))
+                    flows[$"{f.ZedId?.Trim()}|{f.Certification?.Trim()}"] = f.AssessmentFlow;
+        }
+        catch (System.Data.Common.DbException)
+        {
+            return;
+        }
+        foreach (var r in rows)
+        {
+            var level = r.Text("Certification").Trim();
+            if (level.Length == 0) continue;
+            r["DesktopOnly"] = CertLevels.CaseFlows.IsDesktop(flows.GetValueOrDefault($"{Key(r)}|{level}"), level);
+        }
     }
 
     /// <summary>The assessor's own Completed list (main, not limited to a login scope; the other portals keep theirs).</summary>
