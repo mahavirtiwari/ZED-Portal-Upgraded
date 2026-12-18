@@ -81,6 +81,8 @@ describe('server content (Content/Texts, Forms/Definition)', () => {
     const { app, server, loginDb } = await signedInApp();
     await app.refreshServerContent();
     expect(server.requests.map(r => r.url).sort()).toEqual([
+      // 2026-12-18: the values of the texts' {{placeholders}} (parameters, fee, reward), from the Admin's settings.
+      'http://10.0.2.2:5106/Msme/AppTextValues',
       // New in V4: the enabled levels (ZED-X's card), from the portal.
       'http://10.0.2.2:5106/api/public/levels',
       'http://10.0.2.2:5106/mobileapi/Content/Texts',

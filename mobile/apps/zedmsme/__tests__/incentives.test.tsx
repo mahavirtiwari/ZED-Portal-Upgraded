@@ -327,7 +327,9 @@ describe('My Incentives: the Admin cards (Main Dashboard Cards, 2026-11-08)', ()
       'incentive-graded-5',
     ]);
     const shown = strings(r);
-    expect(shown).toEqual(expect.arrayContaining(['Joining Reward', 'Rs. 10,000/-', 'Financial Assistance', 'Handholding Support', 'Technology Upgradation']));
+    expect(shown).toEqual(expect.arrayContaining(['Joining Reward', 'Financial Assistance', 'Handholding Support', 'Technology Upgradation']));
+    // 2026-12-18: no fixed amount in the fallback (the Admin's reward and grading may differ).
+    expect(shown).not.toContain('Rs. 10,000/-');
   });
 
   it('keeps the last answer on the phone and shows it when the portal cannot be reached', async () => {

@@ -10,6 +10,13 @@ export interface TextValues {
   levels: Record<string, Record<string, string>>;
 }
 
+/** Shown before the values arrive or when the server has none: plain words instead of an empty gap. */
+export const TEXT_VALUE_DEFAULTS: Readonly<Record<string, string>> = {
+  Parameters: 'the listed',
+  Fee: 'as shown at payment',
+  RewardAmount: 'as shown at payment',
+};
+
 /**
  * 2026-12-18 (Admin review): the texts that used to carry fixed numbers ("This level has 5 parameters", "Rs. 10,000/-",
  * "Bronze level applicants will receive certification after this step") now carry {{placeholders}} the server fills from
@@ -38,15 +45,14 @@ export class TextValuesService {
 
   /** The values for every text. */
   common(): Record<string, string> {
-    return this.values()?.common ?? {};
+    return { ...TEXT_VALUE_DEFAULTS, ...(this.values()?.common ?? {}) };
   }
 
   /** The values of a level's texts (with the common ones). */
   level(code: string): Record<string, string> {
     const v = this.values();
-    if (!v) return {};
-    const own = Object.entries(v.levels ?? {}).find(([k]) => k.toLowerCase() === code.toLowerCase())?.[1] ?? {};
-    return { ...v.common, ...own };
+    const own = Object.entries(v?.levels ?? {}).find(([k]) => k.toLowerCase() === code.toLowerCase())?.[1] ?? {};
+    return { ...TEXT_VALUE_DEFAULTS, ...(v?.common ?? {}), ...own };
   }
 
   private fetch(url: string): Promise<void> {

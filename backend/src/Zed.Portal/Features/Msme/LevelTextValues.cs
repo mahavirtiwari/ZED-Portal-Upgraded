@@ -20,7 +20,8 @@ namespace Zed.Portal.Features.Msme;
 /// <item><c>DesktopCertified</c>: "Bronze level applicants will receive certification after this step." for the levels whose flow
 /// is Desktop only (Certification Levels), else empty. <c>VisitNote</c>: which levels have a remote or onsite assessment.</item>
 /// <item><c>RewardAmount</c>: the joining reward: what the unit got when it used it, else the largest reward set for the enabled
-/// levels (Master → Payments, Coupon); "Rs. 5,000/-", or <see cref="RewardUnknown"/> when none is set or the reward is off.</item>
+/// levels (Master → Payments, Coupon); "Rs. 5,000/-", "Nil" when every row's reward is 0 (production since 2026-12), or
+/// <see cref="RewardUnknown"/> when no row is set or the reward is off.</item>
 /// </list>
 /// </summary>
 public static class LevelTextValues
@@ -60,7 +61,7 @@ public static class LevelTextValues
         SELECT MAX(f.Coupon) AS Amount
         FROM dbo.AssessmentFee f
         JOIN dbo.SectionTypes s ON s.SectionType = f.Certification AND s.IsCertificationLevel = 1 AND ISNULL(s.IsEnabled, 0) = 1
-        WHERE f.Coupon > 0 AND ISNULL(f.IsActive, 1) = 1
+        WHERE f.Coupon IS NOT NULL AND ISNULL(f.IsActive, 1) = 1
           AND f.EnterpriseTypee NOT IN ('REJECTED', 'RECERTIFICATION')
           AND (@EnterpriseType IS NULL OR f.EnterpriseTypee = @EnterpriseType)
           AND CAST(GETDATE() AS date) BETWEEN ISNULL(f.EffectiveFrom, '19000101') AND ISNULL(f.EffectiveTo, '99991231');
@@ -154,7 +155,7 @@ public static class LevelTextValues
         if (!await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct)) return RewardUnknown;
         var type = string.IsNullOrWhiteSpace(enterpriseType) ? null : enterpriseType.Trim();
         var max = await TryAsync(log, "reward", () => db.QuerySqlAsync<AmountRow>(RewardSql, new { EnterpriseType = type }, ct), r => r.FirstOrDefault()?.Amount);
-        return max is > 0 ? Rupees(max.Value) : RewardUnknown;
+        return max is { } amount ? Rupees(amount) : RewardUnknown;
     }
 
     /// <summary>The amount the unit got as joining reward, or null (dashboard pop-up: the procedure says a fixed 10000).</summary>

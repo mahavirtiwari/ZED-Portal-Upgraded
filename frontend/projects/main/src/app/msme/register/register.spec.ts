@@ -236,6 +236,8 @@ describe('RegisterPage', () => {
 
   afterEach(() => {
     answerCaptchaConfig();
+    // 2026-12-18: the texts' values (parameters, reward) are asked once; none are needed by these checks.
+    http?.match((r) => r.url.endsWith('/text-values')).forEach((r) => r.flush({ common: {}, levels: {} }));
     http.verify();
   });
 });

@@ -21,6 +21,13 @@ import {
 } from '@zed/shared';
 import { MsmeApi, type PublicIncentiveCards, type PublicLevel, type TextValues } from '../api';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
+
+/** Shown before the values arrive (offline, first start) or when the portal has none: plain words instead of a gap. */
+export const TEXT_VALUE_DEFAULTS: Readonly<Record<string, string>> = {
+  Parameters: 'the listed',
+  Fee: 'as shown at payment',
+  RewardAmount: 'as shown at payment',
+};
 import type { SchemesDashboard } from '../incentiveSchemes';
 import { BUILT_IN_BASIC_INFO, BUILT_IN_REMOTE_ASSESSMENT, MSME_BASIC_INFO, MSME_REMOTE_ASSESSMENT } from '../forms';
 import { associatedIdOf, normalizeLoginResponse, type LoginResponse } from '../models';
@@ -237,14 +244,14 @@ export class MsmeApp {
 
   /** The values for every text. */
   commonTextValues(): Record<string, string> {
-    return this._textValues?.common ?? {};
+    return { ...TEXT_VALUE_DEFAULTS, ...(this._textValues?.common ?? {}) };
   }
 
   /** The values of a level's texts (Parameters, Fee), with the common ones. */
   levelTextValues(code: string): Record<string, string> {
     const v = this._textValues;
     const own = Object.entries(v?.levels ?? {}).find(([k]) => k.toLowerCase() === code.toLowerCase())?.[1] ?? {};
-    return { ...(v?.common ?? {}), ...own };
+    return { ...TEXT_VALUE_DEFAULTS, ...(v?.common ?? {}), ...own };
   }
 
   /** The signed-in unit's values, else the general ones; a failure keeps the last answer without a message. */

@@ -70,6 +70,8 @@ describe('DashboardPage', () => {
 
   afterEach(() => {
     // 2026-12-16 (the user: "remove the bottom feedback section"): no feedback request; any would fail verify().
+    // 2026-12-18: the texts' values (parameters, fee, reward) are asked once; none are needed by these checks.
+    http?.match((r) => r.url.endsWith('/text-values')).forEach((r) => r.flush({ common: {}, levels: {} }));
     http.verify();
   });
 

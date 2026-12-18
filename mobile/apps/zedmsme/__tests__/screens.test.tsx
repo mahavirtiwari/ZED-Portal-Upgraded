@@ -527,7 +527,8 @@ describe('ZED MSME applicant screens', () => {
     // The info icon on a level's strip opens its info (showCertificationInfo).
     await press(r, 'silver-card-info');
     expect(byTestId(r, 'certification-info')).toHaveLength(1);
-    expect(texts(r)).toContain('This level has 14 parameters, which need to be conformed to, for achieving a Certification.');
+    // 2026-12-18: the count comes from the portal (Msme/AppTextValues); before it arrives, plain words, never a fixed number.
+    expect(texts(r)).toContain('This level has the listed parameters, which need to be conformed to, for achieving a Certification.');
   });
 
   it('My Documents lists the guidelines and certificates and downloads one with the sign-in token', async () => {
