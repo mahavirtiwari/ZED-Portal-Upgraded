@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13533,
+  "count": 13564,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30124,9 +30124,73 @@
       ]
     },
     {
+      "key": "public.verify.certificateSection",
+      "standard": "Certificate",
+      "kind": "heading",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.certificateTitle",
+      "standard": "{level} Certificate",
+      "kind": "heading",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
       "key": "public.verify.certificationDateLabel",
       "standard": "Date of Certification",
       "kind": "label",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.checkedOn",
+      "standard": "Checked on {date} against the records of the ZED portal.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.errorTitle",
+      "standard": "This certificate could not be verified",
+      "kind": "heading",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.eyebrow",
+      "standard": "Certificate verification",
+      "kind": "note",
       "portal": "public",
       "page": "verify",
       "pageName": "Verify",
@@ -30148,6 +30212,134 @@
       ]
     },
     {
+      "key": "public.verify.levelLabel",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.active",
+      "standard": "This certificate is valid up to {date}.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.activeNoDate",
+      "standard": "This certificate is valid.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.expired",
+      "standard": "This certificate expired on {date}.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.expiredNoDate",
+      "standard": "This certificate has expired.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.other",
+      "standard": "Status recorded on the portal: {status}.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "status"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.suspended",
+      "standard": "This certificate is suspended and is not valid until the suspension is lifted.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.upgraded",
+      "standard": "The unit has moved up to {level} certification; this certificate was replaced.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.upgradedNoLevel",
+      "standard": "The unit has moved up to a higher level; this certificate was replaced.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.line.withdrawn",
+      "standard": "This certificate has been withdrawn and is no longer valid.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
       "key": "public.verify.ministryLogoAlt",
       "standard": "Ministry of MSME",
       "kind": "tooltip",
@@ -30155,6 +30347,48 @@
       "page": "verify",
       "pageName": "Verify",
       "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.note.renewed",
+      "standard": "Renewed: certificate No. {number} was issued on {date}.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "number",
+        "date"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.note.renewing",
+      "standard": "The renewal of this certificate is in progress.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.note.upgradedOn",
+      "standard": "{level} certified on {date}.",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "level",
+        "date"
+      ],
       "files": [
         "verify/verify.ts"
       ]
@@ -30172,99 +30406,255 @@
       ]
     },
     {
-      "key": "public.verify.statusLabel",
-      "standard": "Certification Status",
-      "kind": "label",
-      "portal": "public",
-      "page": "verify",
-      "pageName": "Verify",
-      "placeholders": [],
-      "files": [
-        "verify/verify.ts"
-      ]
-    },
-    {
-      "key": "public.verify.surveillance1DoneLabel",
-      "standard": "Surveillance 1 completed on",
-      "kind": "label",
-      "portal": "public",
-      "page": "verify",
-      "pageName": "Verify",
-      "placeholders": [],
-      "files": [
-        "verify/verify.ts"
-      ]
-    },
-    {
-      "key": "public.verify.surveillance1DueLabel",
-      "standard": "Surveillance 1 Due Date",
-      "kind": "label",
-      "portal": "public",
-      "page": "verify",
-      "pageName": "Verify",
-      "placeholders": [],
-      "files": [
-        "verify/verify.ts"
-      ]
-    },
-    {
-      "key": "public.verify.surveillance2DoneLabel",
-      "standard": "Surveillance 2 completed on",
-      "kind": "label",
-      "portal": "public",
-      "page": "verify",
-      "pageName": "Verify",
-      "placeholders": [],
-      "files": [
-        "verify/verify.ts"
-      ]
-    },
-    {
-      "key": "public.verify.surveillance2DueLabel",
-      "standard": "Surveillance 2 Due Date",
-      "kind": "label",
-      "portal": "public",
-      "page": "verify",
-      "pageName": "Verify",
-      "placeholders": [],
-      "files": [
-        "verify/verify.ts"
-      ]
-    },
-    {
-      "key": "public.verify.surveillanceDoneLabel",
-      "standard": "Surveillance completed on",
-      "kind": "label",
-      "portal": "public",
-      "page": "verify",
-      "pageName": "Verify",
-      "placeholders": [],
-      "files": [
-        "verify/verify.ts"
-      ]
-    },
-    {
-      "key": "public.verify.surveillanceDueLabel",
-      "standard": "Surveillance Due Date",
-      "kind": "label",
-      "portal": "public",
-      "page": "verify",
-      "pageName": "Verify",
-      "placeholders": [],
-      "files": [
-        "verify/verify.ts"
-      ]
-    },
-    {
-      "key": "public.verify.title",
-      "standard": "{level} Certification Details",
+      "key": "public.verify.pledgeSection",
+      "standard": "Pledge",
       "kind": "heading",
       "portal": "public",
       "page": "verify",
       "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.pledgeTitle",
+      "standard": "ZED Pledge",
+      "kind": "heading",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.printButton",
+      "standard": "Print",
+      "kind": "button",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.reason.notRecorded",
+      "standard": "The reason is not recorded on the portal. Please contact the ZED team.",
+      "kind": "text",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.reason.suspendedOn",
+      "standard": "Suspended on {date}",
+      "kind": "text",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
       "placeholders": [
-        "level"
+        "date"
       ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.reason.suspendedRound",
+      "standard": "Surveillance {round} was not applied for by its due date.",
+      "kind": "text",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.reason.suspendedTitle",
+      "standard": "Reason for suspension",
+      "kind": "heading",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.reason.withdrawnOn",
+      "standard": "Withdrawn on {date}",
+      "kind": "text",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.reason.withdrawnRound",
+      "standard": "Surveillance {round} was not completed after the suspension.",
+      "kind": "text",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.reason.withdrawnTitle",
+      "standard": "Reason for withdrawal",
+      "kind": "heading",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.scheme",
+      "standard": "Zero Defect Zero Effect (ZED) Certification, Ministry of MSME",
+      "kind": "note",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.status.active",
+      "standard": "Active",
+      "kind": "label",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.status.expired",
+      "standard": "Expired",
+      "kind": "label",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.status.suspended",
+      "standard": "Suspended",
+      "kind": "label",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.status.upgraded",
+      "standard": "Upgraded",
+      "kind": "label",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.status.withdrawn",
+      "standard": "Withdrawn",
+      "kind": "label",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.surveillanceDone",
+      "standard": "Completed on {date}",
+      "kind": "text",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.surveillanceDue",
+      "standard": "Due by {date}",
+      "kind": "text",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.surveillanceRound",
+      "standard": "Surveillance {round}",
+      "kind": "text",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
+      "key": "public.verify.surveillanceSection",
+      "standard": "Surveillance",
+      "kind": "heading",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
       "files": [
         "verify/verify.ts"
       ]
@@ -30294,8 +30684,20 @@
       ]
     },
     {
+      "key": "public.verify.unitSection",
+      "standard": "Unit",
+      "kind": "heading",
+      "portal": "public",
+      "page": "verify",
+      "pageName": "Verify",
+      "placeholders": [],
+      "files": [
+        "verify/verify.ts"
+      ]
+    },
+    {
       "key": "public.verify.validUptoLabel",
-      "standard": "Certificate Valid upto",
+      "standard": "Valid up to",
       "kind": "label",
       "portal": "public",
       "page": "verify",

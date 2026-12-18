@@ -69,6 +69,26 @@ public sealed class RowMappingDbTests
         });
     }
 
+    /// <summary>2026-12-18 (QR verification page): the record, its phase reason (migration 0208), mails and level records.</summary>
+    [Fact]
+    public async Task The_verification_facts_read_on_main()
+    {
+        if (Db() is not { } db) return;
+        var ansi = (string v) => new Dapper.DbString { Value = v, IsAnsi = true, Length = 50 };
+        var code = (await db.QuerySqlAsync<string>("SELECT TOP (1) QrCodeSeqNo FROM dbo.MsmeCertifications WHERE QrCodeSeqNo IS NOT NULL AND CertificationStatus IN (6, 16) ORDER BY Id DESC;")).FirstOrDefault() ?? "NONE";
+        var levels = await db.QuerySqlAsync<string>(Zed.Portal.Features.Documents.VerifyController.LevelsOfCodeSql, new { Code = ansi(code) });
+        var level = levels.FirstOrDefault() ?? "Bronze";
+        var record = (await db.QuerySqlAsync<Zed.Portal.Features.Documents.VerifyController.RecordRow>(
+            Zed.Portal.Features.Documents.VerifyController.RecordSql, new { Code = ansi(code), Certification = ansi(level) })).FirstOrDefault();
+        var zedId = record?.ZedId?.Trim() ?? "NONE";
+        await db.QuerySqlAsync<Zed.Portal.Features.Documents.VerifyController.ReasonRow>(Zed.Portal.Features.Documents.VerifyController.ReasonSql,
+            new { ZedId = ansi(zedId), Certification = ansi(level), Phase = ansi("SUSPENDED") });
+        await db.QuerySqlAsync<Zed.Portal.Features.Documents.VerifyController.MailRow>(Zed.Portal.Features.Documents.VerifyController.MailSql,
+            new { ZedId = ansi(zedId), Certification = ansi(level), Type1 = ansi("SUSPENSION"), Type2 = ansi("SUSPENDED") });
+        await db.QuerySqlAsync<Zed.Portal.Features.Documents.VerifyController.LevelRecordRow>(Zed.Portal.Features.Documents.VerifyController.LevelRecordsSql,
+            new { Unit = ansi(zedId.Split('_')[0]), Kept = ansi(zedId.Split('_')[0] + "[_]R[_]%"), Certification = ansi(level) });
+    }
+
     /// <summary>2026-12-15 (the user): the partial rejections due for the system's rejection, and a case's partial rejection date.</summary>
     [Fact]
     public async Task The_partial_rejection_rows_read_on_main()

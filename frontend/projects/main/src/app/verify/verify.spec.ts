@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -40,59 +41,113 @@ describe('VerifyPage', () => {
     await settle(fixture);
   }
 
-  it('shows a Bronze certificate with its surveillance due date', async () => {
-    await open('BC', 'P12abcd', {
-      certification: 'Bronze',
-      details: {
-        EnterpriseName: 'ACME UNIT 1', UdyogAadharNo: 'UDYAM-UP-29-0003915', Address: 'Plot 4, Kanpur', DateOfCertification: 'October 21, 2026',
-        DateOfExpiry: 'October 21, 2029', CertificateNo: '21102026_1234', CertificationPhase: 'ACTIVE', FirstSurveDueDate: 'January 14, 2028',
-        SurveillanceCompletionDate: null, OldSurveillanceDate: null,
-      },
-    });
-    expect(text()).toContain('Bronze Certification Details');
-    expect(text()).toContain('Unit Name: ACME UNIT 1');
-    expect(text()).toContain('Certificate Valid upto: October 21, 2029');
-    expect(text()).toContain('Surveillance Due Date: January 14, 2028');
+  /** "label: value" of each fact. */
+  const facts = () => Array.from(el.querySelectorAll('.fact')).map((f) => `${f.querySelector('dt')!.textContent!.trim()}: ${f.querySelector('dd')!.textContent!.trim()}`);
+  const rounds = () => Array.from(el.querySelectorAll('.round')).map((r) => `${r.querySelector('.round-name')!.textContent!.trim()} ${r.querySelector('.round-chip')!.textContent!.trim()}`);
+
+  const bronze: VerifyResponse = {
+    certification: 'Bronze',
+    details: {
+      EnterpriseName: 'ACME UNIT 1', UdyogAadharNo: 'UDYAM-UP-29-0003915', Address: 'Plot 4, Kanpur', DateOfCertification: 'December 16, 2026',
+      DateOfExpiry: 'December 16, 2031', CertificateNo: '16122026_M000041', CertificationPhase: 'ACTIVE', FirstSurveDueDate: 'January 16, 2027',
+      SurveillanceCompletionDate: null, OldSurveillanceDate: null,
+    },
+    certifiedOn: '2026-12-16', validUpto: '2031-12-16', status: { code: 'ACTIVE' },
+    surveillance: [{ round: 1, due: '2027-01-16', completedOn: null }, { round: 2, due: '2028-09-16', completedOn: null }],
+  };
+
+  it('shows an active certificate: green badge, unit, certificate and every surveillance round of the schedule', async () => {
+    await open('BC', 'P12abcd', bronze);
+    expect(el.querySelector('.cert-title')!.textContent).toContain('Bronze Certificate');
+    expect(el.querySelector('.pill-active')!.textContent).toContain('Active');
+    expect(text()).toContain('This certificate is valid up to 16 December 2031.');
+    expect(facts()).toEqual(expect.arrayContaining(['Unit Name: ACME UNIT 1', 'Udyam Registration No.: UDYAM-UP-29-0003915',
+      'Certificate No.: 16122026_M000041', 'Date of Certification: 16 December 2026', 'Valid up to: 16 December 2031']));
+    expect(rounds()).toEqual(['Surveillance 1 Due by 16 January 2027', 'Surveillance 2 Due by 16 September 2028']);
+    expect(el.querySelector('.reason')).toBeNull();
+    expect(text()).not.toContain('MobileNo');
   });
 
-  it('shows both surveillance rounds of a Gold certificate', async () => {
+  it('shows a suspension with its reason and day', async () => {
+    await open('sc', 'P13abcd', { ...bronze, certification: 'Silver',
+      status: { code: 'SUSPENDED', since: '2028-05-16', reason: 'Surveillance 1 was due by 16 April 2028 and was not applied for.' } });
+    expect(el.querySelector('.pill-suspended')!.textContent).toContain('Suspended');
+    expect(el.querySelector('.reason-title')!.textContent).toContain('Reason for suspension');
+    expect(el.querySelector('.reason-text')!.textContent).toContain('Surveillance 1 was due by 16 April 2028 and was not applied for.');
+    expect(el.querySelector('.reason-on')!.textContent).toContain('Suspended on 16 May 2028');
+    expect(rounds().length).toBe(2);
+  });
+
+  it('shows a withdrawal with its reason, and only the surveillance done', async () => {
+    await open('gc', 'P14wxyz', { ...bronze, certification: 'Gold',
+      status: { code: 'WITHDRAWN', since: '2028-07-20', reason: 'The surveillance assessment was rejected: its non-conformities were not closed in time.' },
+      surveillance: [{ round: 1, due: '2027-01-16', completedOn: '2027-01-10' }, { round: 2, due: '2028-09-16', completedOn: null }] });
+    expect(el.querySelector('.pill-withdrawn')!.textContent).toContain('Withdrawn');
+    expect(el.querySelector('.reason-title')!.textContent).toContain('Reason for withdrawal');
+    expect(el.querySelector('.reason-on')!.textContent).toContain('Withdrawn on 20 July 2028');
+    expect(rounds()).toEqual(['Surveillance 1 Completed on 10 January 2027']);
+  });
+
+  it('words a suspension known only from its mail, and one without any record', async () => {
+    await open('bc', 'P12abcd', { ...bronze, status: { code: 'SUSPENDED', since: '2028-05-16', round: 2 } });
+    expect(el.querySelector('.reason-text')!.textContent).toContain('Surveillance 2 was not applied for by its due date.');
+    await open('bc', 'P12abce', { ...bronze, status: { code: 'WITHDRAWN' } });
+    expect(el.querySelector('.reason-text')!.textContent).toContain('The reason is not recorded on the portal.');
+    expect(el.querySelector('.reason-on')).toBeNull();
+  });
+
+  it('shows an expired certificate in grey without surveillance to come', async () => {
+    await open('bc', 'P12abcd', { ...bronze, status: { code: 'EXPIRED', since: '2031-12-16' } });
+    expect(el.querySelector('.pill-expired')!.textContent).toContain('Expired');
+    expect(text()).toContain('This certificate expired on 16 December 2031.');
+    expect(el.querySelector('.rounds')).toBeNull();
+  });
+
+  it('shows an upgraded certificate and a renewed one', async () => {
+    await open('sc', 'P13abcd', { ...bronze, certification: 'Silver', status: { code: 'UPGRADED', since: '2027-11-02', upgradedTo: 'Gold' } });
+    expect(el.querySelector('.pill-upgraded')!.textContent).toContain('Upgraded');
+    expect(text()).toContain('The unit has moved up to Gold certification');
+    expect(el.querySelector('.info-note')!.textContent).toContain('Gold certified on 2 November 2027.');
+    await open('gc', 'P14wxyz', { ...bronze, certification: 'Gold', renewal: { certified: true, certificateNo: '02112029_9', certifiedOn: '2029-11-02' } });
+    expect(el.querySelector('.info-note')!.textContent).toContain('Renewed: certificate No. 02112029_9 was issued on 2 November 2029.');
+  });
+
+  it('reads an older answer (the procedure row only)', async () => {
     await open('gc', 'P14wxyz', {
       certification: 'Gold',
-      details: { EnterpriseName: 'ACME', SurveillanceCompletionDate: 'May 1, 2026', OldSurveillanceDate: 'May 1, 2025', FirstSurveDueDate: null },
+      details: { EnterpriseName: 'ACME', CertificationPhase: 'ACTIVE', DateOfExpiry: 'May 1, 2027', SurveillanceCompletionDate: 'May 1, 2026', OldSurveillanceDate: 'May 1, 2025' },
     });
-    expect(text()).toContain('Surveillance 1 completed on: May 1, 2025');
-    expect(text()).toContain('Surveillance 2 completed on: May 1, 2026');
-    expect(text()).not.toContain('Surveillance 2 Due Date');
-  });
-
-  it('shows the second surveillance due date once surveillance 1 is completed', async () => {
-    await open('sc', 'P13abcd', {
-      certification: 'Silver',
-      details: { EnterpriseName: 'ACME', SurveillanceCompletionDate: 'April 2, 2027', OldSurveillanceDate: null, FirstSurveDueDate: 'April 10, 2027',
-        SecondSurveDueDate: 'April 10, 2028' },
-    });
-    expect(text()).toContain('Surveillance 1 completed on: April 2, 2027');
-    expect(text()).toContain('Surveillance 2 Due Date: April 10, 2028');
+    expect(el.querySelector('.pill-active')).toBeTruthy();
+    expect(rounds()).toEqual(['Surveillance 1 Completed on May 1, 2025', 'Surveillance 2 Completed on May 1, 2026']);
+    expect(facts()).toContain('Valid up to: May 1, 2027');
   });
 
   it('shows a pledge certificate', async () => {
     await open('pc', 'Q1', { certification: 'Pledge', details: { EnterpriseName: 'ACME', DateOfPledge: 'May 1, 2024', CertificateNo: 'P-1' } });
-    expect(text()).toContain('Pledge Certification Details');
-    expect(text()).toContain('Date of Pledge: May 1, 2024');
-    expect(text()).not.toContain('Certificate Valid upto');
+    expect(el.querySelector('.cert-title')!.textContent).toContain('ZED Pledge');
+    expect(facts()).toContain('Date of Pledge: May 1, 2024');
+    expect(el.querySelector('.badge-pill')).toBeNull();
+    expect(text()).not.toContain('Valid up to');
+  });
+
+  it('prints the page', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    await open('BC', 'P12abcd', bronze);
+    (el.querySelector('.card-foot button') as HTMLButtonElement).click();
+    expect(print).toHaveBeenCalled();
   });
 
   it('refuses a malformed link without calling the API', async () => {
     await open('qc', 'P12abcd');
     await open('bc', "P1'--");
-    expect(el.querySelector('.alert-danger')!.textContent).toContain('Invalid verification link.');
+    expect(el.querySelector('.notice')!.textContent).toContain('Invalid verification link.');
   });
 
   it('shows the message for an unknown code', async () => {
     await open('sc', 'nope');
     http.expectOne('/api/verify/sc/nope').flush({ title: 'No certificate was found for this code.' }, { status: 404, statusText: 'Not Found' });
     await settle(fixture);
-    expect(el.querySelector('.alert-danger')!.textContent).toContain('No certificate was found for this code.');
+    expect(el.querySelector('.notice')!.textContent).toContain('No certificate was found for this code.');
   });
 });
 
