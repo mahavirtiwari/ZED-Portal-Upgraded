@@ -10,7 +10,7 @@ import { textsOf } from '../src/content/texts';
 import { openAssessment, signIn } from '../src/flows/login';
 import { saveOpenMeetingOffline } from '../src/flows/submissions';
 import { bulletsOf, bulletText, initialChecks, listedProblem } from '../src/listedEvidence';
-import { decodeTourComment, encodeTourComment, sectionsOf, tourCounts, tourShortfall, withSection } from '../src/siteTour';
+import { decodeTourComment, encodeTourComment, sectionsOf, siteTourAsked, tourCounts, tourShortfall, withSection } from '../src/siteTour';
 import { counts, formatRange, levelFilters, matches, progressOf, scheduledAhead, type AssessmentSummary } from '../src/portfolio';
 import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
@@ -323,15 +323,20 @@ describe('site tour sections', () => {
   });
   const photo = (comment: string | null, id = 'p') => ({ photoId: id, type: 2, comment });
 
-  it('takes the unit sections from the server, else the standard ten', () => {
+  it('takes the unit sections from the server only: none = no site tour (2026-12-18)', () => {
     expect(admin.map(s => s.key)).toEqual(['gate', 'forge']);
-    expect(sectionsOf(null)).toHaveLength(10);
-    expect(sectionsOf({ siteTourSections: [] })[0]!.title).toBe('Unit Entrance & Signage');
+    expect(sectionsOf(null)).toEqual([]);
+    expect(sectionsOf({ siteTourSections: [] })).toEqual([]);
+    expect(siteTourAsked({ siteTourSections: [] })).toBe(false);
+    expect(siteTourAsked({ siteTourSections: null })).toBe(false);
+    expect(siteTourAsked({ siteTourSections: [{ id: 'gate', no: 1, title: 'Gate', hint: '', min: 1, max: 2, uploaded: 0 }] })).toBe(true);
+    // No section short: the closing meeting goes ahead.
+    expect(tourShortfall(standardT, [], {})).toBeNull();
   });
 
   it('sends a known section as the photo section (its key) and the remark alone; anything else unchanged', () => {
     expect(withSection(photo('[Forge shop] furnace 2'), admin)).toMatchObject({ section: 'forge', comment: 'furnace 2' });
-    expect(withSection(photo('[Utilities] DG set'), sectionsOf(null))).toMatchObject({ section: 'utilities', comment: 'DG set' });
+    expect(withSection(photo('[Utilities] DG set'), sectionsOf(null))).toEqual(photo('[Utilities] DG set'));
     expect(withSection(photo('[Utilities] DG set'), admin)).toEqual(photo('[Utilities] DG set'));
     expect(withSection(photo(null), admin)).toEqual(photo(null));
   });

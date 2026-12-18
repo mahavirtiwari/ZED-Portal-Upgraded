@@ -24,7 +24,7 @@ import {
 } from '../models';
 import { syncNow as sendQueued } from '../sync/queue';
 import { milestoneLabel } from '../portfolio';
-import { sectionsOf, tourCounts, tourMissingMessage } from '../siteTour';
+import { sectionsOf, siteTourAsked, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { useSubmissionSuccess } from './FinalCommentsScreen';
 
@@ -125,7 +125,8 @@ export function SubmitParametersScreen() {
     if (await app.store.meeting(app.userId, true)) rows.push({ kind: 'openMeeting' });
     if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie' });
     const tour = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
-    if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour' });
+    // 2026-12-18: not offered at a site tour milestone whose unit has no site tour (siteTourAsked; the server refuses it).
+    if (tour.length > 0 && !d.isSiteTourSubmitted && (!isSiteTourMilestone(d) || siteTourAsked(d))) rows.push({ kind: 'siteTour' });
     setTourPhotos(tour.length);
     // 2026-12-01: milestone 3's Owner Video Byte once attached.
     if (d.ownerVideo?.status === Status.COMPLETED && !d.isOwnerVideoSubmitted) rows.push({ kind: 'ownerVideo' });

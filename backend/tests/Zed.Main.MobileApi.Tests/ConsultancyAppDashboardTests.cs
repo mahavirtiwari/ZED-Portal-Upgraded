@@ -781,4 +781,27 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
         _t.Fake.Queries[ConsultancySAController.HasOwnerVideoSql] = _ => [1];
         Assert.Equal("1", (await _t.Json("/SA/SubmitEndAssessment", close)).GetProperty("status").GetString());
     }
+
+    [Theory]
+    [InlineData("Silver", 1)]
+    [InlineData("Gold", 1)]
+    [InlineData("ZEDX", 3)]
+    public async Task A_level_without_site_tour_sections_closes_its_milestone_without_a_site_tour(string level, int milestone)
+    {
+        // 2026-12-18 (the user): no section ticked for the level = no site tour at milestones 1 and 3; the closing meeting needs none.
+        _t.Fake.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => SaWriteTests.ProductionSiteTourSetting();
+        _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ => [];
+        _t.Fake.Queries[ConsultancySAController.HasOwnerVideoSql] = _ => [1];
+        _t.Sql.Allot(Zed, level, "Lead", Lead);
+        _t.Sql.Allot(Zed, level, "Co", Co);
+        _milestone = milestone;
+        OpenSiteTour();
+        AssertFail(await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Lead, zedId = Zed, certificationType = level, siteTourPhotos = new[] { TourPhoto("t1", "entrance", "gate") },
+            siteTour = new[] { new { photoId = "t1", section = "entrance" } },
+        }), SAController.SiteTourNotRequired);
+        Assert.Equal("1", (await _t.Json("/SA/SubmitEndAssessment", new { saId = Lead, zedId = Zed, certificationType = level, userType = 1, endComment = "done" }))
+            .GetProperty("status").GetString());
+    }
 }

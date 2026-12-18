@@ -7,7 +7,7 @@ import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
 import { EVIDENCE_SITE_TOUR, type AssessmentDetails } from '../src/models';
-import { decodeTourComment, encodeTourComment, sectionsOf, tourCounts, withSection } from '../src/siteTour';
+import { decodeTourComment, encodeTourComment, sectionsOf, siteTourAsked, tourCounts, withSection } from '../src/siteTour';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
@@ -22,19 +22,20 @@ describe('site tour sections', () => {
   const admin = sectionsOf({ siteTourSections: SECTIONS });
   const photo = (comment: string | null, id = 'p') => ({ photoId: id, type: 2, comment });
 
-  it('takes the unit sections from the server, else the standard ten', () => {
+  it('takes the unit sections from the server only: none = no site tour (2026-12-18)', () => {
     expect(admin.map(s => s.key)).toEqual(['gate', 'forge']);
     expect(admin[0]).toEqual({ key: 'gate', title: 'Gate', hint: 'Name board', min: 1, max: 2, uploaded: 1 });
-    expect(sectionsOf(null)).toHaveLength(10);
-    expect(sectionsOf(loginAnswer())).toHaveLength(10);
-    expect(sectionsOf({ siteTourSections: [] })[0]!.title).toBe('Unit Entrance & Signage');
+    expect(sectionsOf(null)).toEqual([]);
+    expect(sectionsOf({ siteTourSections: [] })).toEqual([]);
+    expect(siteTourAsked({ siteTourSections: [] })).toBe(false);
+    expect(siteTourAsked({ siteTourSections: SECTIONS })).toBe(true);
     // The overall limit of the site tour is the sum of the sections' maxima.
     expect(admin.reduce((n, s) => n + s.max, 0)).toBe(5);
   });
 
   it('sends a known section as the photo section (its key) and the remark alone; anything else unchanged', () => {
     expect(withSection(photo('[Forge shop] furnace 2'), admin)).toMatchObject({ section: 'forge', comment: 'furnace 2' });
-    expect(withSection(photo('[Utilities] DG set'), sectionsOf(null))).toMatchObject({ section: 'utilities', comment: 'DG set' });
+    expect(withSection(photo('[Utilities] DG set'), sectionsOf(null))).toEqual(photo('[Utilities] DG set'));
     expect(withSection(photo('[Utilities] DG set'), admin)).toEqual(photo('[Utilities] DG set'));
     expect(withSection(photo(null), admin)).toEqual(photo(null));
   });

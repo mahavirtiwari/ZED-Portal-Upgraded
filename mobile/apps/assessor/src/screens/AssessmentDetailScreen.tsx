@@ -7,7 +7,7 @@ import { isAttendanceTakenToday, isLoggedOutToday, latestEntry } from '../attend
 import { clearMeetingDraft, newAssessmentRequest, sitePhotosDone } from '../flows/submissions';
 import { areAllParametersCompletedOrSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, IN_PROGRESS, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED } from '../models';
 import { formatDate, formatRange, labelOf, progressOf, scheduledAhead, softToneOf, toneOf } from '../portfolio';
-import { sectionsOf, takesSiteTour, tourCounts, tourShortfall } from '../siteTour';
+import { sectionsOf, siteTourAsked, takesSiteTour, tourCounts, tourShortfall } from '../siteTour';
 import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, levelOf, ListRow, Page, ProgressBar, SectionLabel, Strip, useBottomInset, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { openMap } from './assessmentActions';
 import { SubmitButton } from './MeetingScreens';
@@ -118,7 +118,11 @@ export function AssessmentDetailScreen() {
 
   // 2026-12-03: the site tour is the lead's only (takesSiteTour); a co-assessor is told so.
   const tourByMe = takesSiteTour(d);
-  const siteTour = tourByMe
+  // 2026-12-18: a level the Admin ticked no site tour section for has no site tour (siteTourAsked); its closing meeting goes ahead.
+  const tourAsked = siteTourAsked(d);
+  const siteTour = !tourAsked
+    ? () => ui.toast(t('workspace.siteTourNotRequired'))
+    : tourByMe
     ? step(() => {
         if (d.isOpenMeetingSubmitted) nav.push('SiteTour');
         else ui.toast(t('workspace.openMeetingForTour'));
@@ -312,9 +316,17 @@ export function AssessmentDetailScreen() {
             icon="image"
             title={t('workspace.siteTour.title')}
             subtitle={t('workspace.siteTour.subtitle')}
-            badge={tourByMe && d.isSiteTourSubmitted ? done : null}
-            locked={!tourByMe ? t('workspace.lock.leadOnly') : d.isSiteTourSubmitted ? null : allocationLock ?? scheduleLock ?? meetingLock}
-            onPress={tourByMe && d.isSiteTourSubmitted ? undefined : held(siteTour)}
+            badge={tourAsked && tourByMe && d.isSiteTourSubmitted ? done : null}
+            locked={
+              !tourAsked
+                ? t('workspace.lock.siteTourNotRequired')
+                : !tourByMe
+                  ? t('workspace.lock.leadOnly')
+                  : d.isSiteTourSubmitted
+                    ? null
+                    : allocationLock ?? scheduleLock ?? meetingLock
+            }
+            onPress={tourAsked && tourByMe && d.isSiteTourSubmitted ? undefined : held(siteTour)}
             testID="option-site-tour"
           />
           {lead ? (

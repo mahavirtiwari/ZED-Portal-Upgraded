@@ -1673,6 +1673,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.workspace.lock.sitePhotos": "Locked · finish Site Photos",
   // Case: workspace: site tour row: lock note (co-assessor; the lead takes the site tour) (Main)
   "app.assessor.workspace.lock.leadOnly": "Lead Assessor only",
+  // Case: workspace: site tour row: note when the unit's level has no site tour sections (Admin → Site Tour Sections, 2026-12-18) (Main)
+  "app.assessor.workspace.lock.siteTourNotRequired": "Not required for this level",
   // Case: workspace: lock note (parameters not complete) (Main)
   "app.assessor.workspace.lock.completeParameters": "Locked · complete all parameters",
   // Case: workspace: before the SA date (alert) (Main)
@@ -1689,6 +1691,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.workspace.openMeetingForTour": "Please open the meeting to start site tour",
   // Case: workspace: site tour tapped by a co-assessor (toast) (Main)
   "app.assessor.workspace.siteTourLeadOnly": "The site tour is taken by the Lead Assessor only",
+  // Case: workspace: site tour tapped when the unit's level has no site tour sections (toast, 2026-12-18) (Main)
+  "app.assessor.workspace.siteTourNotRequired": "No site tour is needed for this unit's level. You can go on to the closing meeting without it.",
   // Case: workspace: opening meeting without site photos (toast) (Main)
   "app.assessor.workspace.sitePhotosNeeded": "Please capture 2 site exterior photos",
   // Case: workspace: checklist before the opening meeting (toast) (Main)

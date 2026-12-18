@@ -75,15 +75,10 @@ public static partial class SiteTourSections
         settings.SetAsync(Key, JsonSerializer.Serialize(sections.Select(Clean), Json), userId, ct);
 
     /// <summary>
-    /// The sections asked of the unit, in order. 2026-12-18 (Admin review): when none of the Admin's sections is in force
-    /// for the unit's level and NIC sector (e.g. every section tied to Bronze and the unit is at Silver), the built-in
-    /// <see cref="Defaults"/>, the list the apps show when the server answers none, so the app and the server agree.
+    /// The sections asked of the unit, in order. 2026-12-18 (the user): none (no active section ticked for its level or NIC
+    /// sector) = the unit has no site tour: the apps offer none, SA/SubmitSiteTour refuses one and the closing meeting needs none.
     /// </summary>
-    public static IReadOnlyList<SiteTourSection> For(IReadOnlyList<SiteTourSection> all, AppFormUnit unit)
-    {
-        var mine = all.Where(s => s.AppliesTo(unit)).ToList();
-        return mine.Count > 0 ? mine : Defaults.Where(s => s.AppliesTo(unit)).ToList();
-    }
+    public static IReadOnlyList<SiteTourSection> For(IReadOnlyList<SiteTourSection> all, AppFormUnit unit) => all.Where(s => s.AppliesTo(unit)).ToList();
 
     /// <summary>The first problem of a list the Admin saves, or null.</summary>
     public static string? Problem(IReadOnlyList<SiteTourSection>? sections)

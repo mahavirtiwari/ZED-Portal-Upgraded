@@ -19,7 +19,7 @@ import {
   syncSelfie,
 } from '../flows/submissions';
 import { areAllParametersSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED, type AllottedParameters, type AssessmentDetails, type ServiceResponse } from '../models';
-import { sectionsOf, takesSiteTour, tourCounts, tourMissingMessage } from '../siteTour';
+import { sectionsOf, siteTourAsked, takesSiteTour, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { useSubmissionSuccess } from './FinalCommentsScreen';
 import { TickBox } from './ParametersScreens';
@@ -56,8 +56,9 @@ export function SubmitParametersScreen() {
     if (await app.store.meeting(app.userId, true)) rows.push({ kind: 'openMeeting', title: t('sync.row.openingMeeting') });
     if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie', title: t('sync.row.selfie') });
     // 2026-12-03: the site tour is the lead's only; site tour photos a co-assessor's phone kept from before are not offered
-    // (the server refuses them), so they never hold up the parameters.
-    const tour = takesSiteTour(d) ? await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR) : [];
+    // (the server refuses them), so they never hold up the parameters. 2026-12-18: nor any when the unit's level has no site
+    // tour (siteTourAsked).
+    const tour = takesSiteTour(d) && siteTourAsked(d) ? await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR) : [];
     if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour', title: t('sync.row.siteTour') });
     if (basicInfoPending(d)) rows.push({ kind: 'basicInfo', title: t('sync.row.basicInfo') });
     setPending(rows);

@@ -6,8 +6,7 @@ import type { AssessmentDetails, PhotoInformation } from './models';
 /**
  * The site tour sections of the unit (Admin → Site Tour Sections, answered with the unit as `siteTourSections`): the
  * photos are filed under them, each needs at least `min` photos (checked before the closing meeting) and takes at most
- * `max`; `uploaded` is what the team had sent when the assessment was opened. An older server answers none: the standard
- * ten sections of the redesign (the server's defaults).
+ * `max`; `uploaded` is what the team had sent when the assessment was opened. None: no site tour for the unit (siteTourAsked).
  */
 export type TourSection = { key: string; title: string; hint: string; min: number; max: number; uploaded: number };
 
@@ -17,23 +16,16 @@ export type TourSection = { key: string; title: string; hint: string; min: numbe
  */
 export const takesSiteTour = (d: Pick<AssessmentDetails, 'userType'>) => d.userType === 1;
 
-/** The server's standard sections (Zed.Core.Assessment.SiteTourSections.Defaults). */
-export const STANDARD_SECTIONS: readonly TourSection[] = [
-  { key: 'entrance', title: 'Unit Entrance & Signage', hint: 'Gate, unit name board, premises', min: 1, max: 2, uploaded: 0 },
-  { key: 'inward', title: 'Raw Material Inward & Store', hint: 'Receipt, GRN area, RM racks', min: 2, max: 3, uploaded: 0 },
-  { key: 'production', title: 'Production / Machine Shop', hint: 'Process lines, machines, operators', min: 3, max: 5, uploaded: 0 },
-  { key: 'inprocess', title: 'In-process Inspection', hint: 'Gauges, check points, control charts', min: 2, max: 3, uploaded: 0 },
-  { key: 'assembly', title: 'Assembly & Packing', hint: 'Assembly bay, packing, labelling', min: 2, max: 3, uploaded: 0 },
-  { key: 'fgstore', title: 'Finished Goods Store', hint: 'FG racks, identification, FIFO', min: 2, max: 3, uploaded: 0 },
-  { key: 'dispatch', title: 'Dispatch / Outward', hint: 'Loading bay, dispatch register', min: 1, max: 2, uploaded: 0 },
-  { key: 'utilities', title: 'Utilities', hint: 'Power, compressor, boiler, DG set', min: 2, max: 3, uploaded: 0 },
-  { key: 'safety', title: 'Safety & Fire', hint: 'PPE, extinguishers, assembly point', min: 2, max: 3, uploaded: 0 },
-  { key: 'environment', title: 'Environment & Housekeeping', hint: 'Scrap yard, effluent, waste, 5S', min: 2, max: 3, uploaded: 0 },
-];
+/**
+ * 2026-12-18: whether the unit is asked a site tour at all. The server's list is the only source (the app keeps no sections of
+ * its own): a level the Admin ticked no section for (Admin → Site Tour Sections) has none, and then no site tour; its closing
+ * meeting goes ahead without one (the server's check finds no section short).
+ */
+export const siteTourAsked = (d: Pick<AssessmentDetails, 'siteTourSections'> | null | undefined) => sectionsOf(d).length > 0;
 
 export function sectionsOf(d: Pick<AssessmentDetails, 'siteTourSections'> | null | undefined): TourSection[] {
   const list = d?.siteTourSections;
-  if (!list?.length) return STANDARD_SECTIONS.map(s => ({ ...s }));
+  if (!list?.length) return [];
   return list.map(s => ({
     key: s.id ?? s.title ?? '',
     title: s.title ?? '',

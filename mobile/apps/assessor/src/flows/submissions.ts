@@ -175,10 +175,10 @@ export async function submitSiteTour(app: SaApp, photos: PhotoInformation[]): Pr
 function addUploaded(app: SaApp, photos: PhotoInformation[]) {
   const d = app.details;
   if (!d || !photos.length) return;
+  // The server's sections only (2026-12-18: the app keeps none of its own).
+  const list = d.siteTourSections;
+  if (!list?.length) return;
   const sections = sectionsOf(d);
-  const list = d.siteTourSections?.length
-    ? d.siteTourSections
-    : (d.siteTourSections = sections.map(s => ({ id: s.key, title: s.title, hint: s.hint, min: s.min, max: s.max, uploaded: s.uploaded })));
   for (const p of photos) {
     const { section } = decodeTourComment(sections, p.comment);
     const info = section ? list.find(s => (s.id ?? s.title ?? '') === section) : undefined;

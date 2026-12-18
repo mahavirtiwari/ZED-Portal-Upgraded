@@ -1,4 +1,5 @@
 import { isAttendanceDoneToday, isLoggedInToday } from './attendance';
+import { siteTourAsked } from './siteTour';
 import {
   basicInfoStringStatus,
   COMPLETED_TEXT,
@@ -87,8 +88,8 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
     out.push({ id: 'open-meeting', label: 'Opening Meeting', mandatory: true, ...done(opened) });
   }
   // 2026-12-01: milestones 1 and 3 have the site tour.
-  // 2026-12-01: the lead's only (milestones 1 and 3).
-  if (isSiteTourMilestone(d) && lead) out.push({ id: 'site-tour', label: 'Site Tour', mandatory: true, ...done(!!d.isSiteTourSubmitted) });
+  // 2026-12-01: the lead's only (milestones 1 and 3). 2026-12-18: not when the unit's level has no site tour sections (siteTourAsked).
+  if (isSiteTourMilestone(d) && lead && siteTourAsked(d)) out.push({ id: 'site-tour', label: 'Site Tour', mandatory: true, ...done(!!d.isSiteTourSubmitted) });
   if (m1 && lead) out.push({ id: 'training-on-zed', label: 'Training on ZED', mandatory: true, status: stringStatus(d.zedTrainingInfo) });
   // 2026-12-04 (the user): Basic Information above the Baseline Diagnostic Study.
   if (lead && !m4 && !m2) out.push({ id: 'basic-info', label: 'Basic Information', mandatory: true, status: basicInfoStringStatus(d.saBasicInformation) });

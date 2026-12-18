@@ -855,4 +855,18 @@ public sealed class SaAppTests : IDisposable
         var e = await _t.Json("/SA/SubmitSiteTour", new { saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t9", "gold", "x") } });
         Assert.Equal(SAController.UnknownSiteTourSection, e.GetProperty("errorMessage").GetString());
     }
+
+    [Theory]
+    [InlineData("Bronze", 3)]
+    [InlineData("Silver", 0)]
+    [InlineData("Gold", 0)]
+    [InlineData("ZEDX", 0)]
+    public void Production_site_tour_setting_gives_bronze_its_three_sections_and_other_levels_none(string level, int count)
+    {
+        // 2026-12-18 (the user): the server's list is the app's only one; none = the level has no site tour (no built-in fallback).
+        var all = SiteTourSections.Defaults.Select((s, i) => i < 3 ? s with { Levels = ["Bronze"] } : s with { Active = false }).ToList();
+        var list = SiteTourSections.For(all, new global::Zed.Core.Forms.AppFormUnit(level, "24"));
+        Assert.Equal(count, list.Count);
+        if (count > 0) Assert.Equal(new[] { "entrance", "inward", "production" }, list.Select(s => s.Id).ToArray());
+    }
 }

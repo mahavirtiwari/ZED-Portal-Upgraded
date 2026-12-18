@@ -1043,4 +1043,56 @@ public sealed class SaWriteTests : IDisposable
         AssertFail(body, "An error has occurred, please try again later.");
         Assert.DoesNotContain("stored procedure", body.GetRawText());
     }
+
+    /// <summary>
+    /// Production's Admin → Site Tour Sections (2026-12-18): entrance, inward and production in use, ticked for Bronze only; the
+    /// other seven switched off.
+    /// </summary>
+    internal static object[] ProductionSiteTourSetting() =>
+    [
+        new
+        {
+            SettingKey = SiteTourSections.Key,
+            SettingValue = JsonSerializer.Serialize(
+                SiteTourSections.Defaults.Select((s, i) => i < 3 ? s with { Levels = ["Bronze"] } : s with { Active = false }).ToList(),
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+        },
+    ];
+
+    [Theory]
+    [InlineData("Silver")]
+    [InlineData("Gold")]
+    [InlineData("ZEDX")]
+    public async Task A_level_without_site_tour_sections_closes_without_a_site_tour(string level)
+    {
+        // 2026-12-18 (the user): no section ticked for the level = no site tour; the closing meeting needs none.
+        _t.Sql.Allot(Zed, level, Lead, Co);
+        _t.Fake.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => ProductionSiteTourSetting();
+        _flags["FinalSubmissionDone"] = true;
+        _tour = [];
+        AssertFail(await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Lead, zedId = Zed, certificationType = level, siteTourPhotos = new[] { Photo("t1") }, siteTour = new[] { new { photoId = "t1", section = "entrance" } },
+        }), SAController.SiteTourNotRequired);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = level, endComment = "closed",
+            assessmentPhotos = new[] { Photo("c1", "Closing") }, endParticipants = new[] { new { name = "B", designation = "CEO" } },
+        }));
+        Assert.Equal("Close Meeting", AssessorTestHost.Arg(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "PhotoType"));
+    }
+
+    [Fact]
+    public async Task Bronze_still_needs_its_three_production_sections()
+    {
+        _t.Sql.Allot(Zed, "Bronze", Lead, Co);
+        _t.Fake.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => ProductionSiteTourSetting();
+        _flags["FinalSubmissionDone"] = true;
+        _tour = [new { PhotoId = "a", Name = "1. Unit Entrance & Signage" }];
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { userType = 1, saId = Lead, zedId = Zed, certificationType = "Bronze", endComment = "x" }),
+            "Site Tour: \"Raw Material Inward & Store\" needs at least 2 photos (0 uploaded). Please capture and sync them before the closing meeting.");
+        _tour = FullTour().Take(1 + 2 + 3).ToList();
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { userType = 1, saId = Lead, zedId = Zed, certificationType = "Bronze", endComment = "x" }));
+    }
 }

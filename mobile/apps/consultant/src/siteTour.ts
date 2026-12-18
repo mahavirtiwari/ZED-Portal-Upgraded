@@ -12,24 +12,9 @@ export type SiteTourSectionInfo = { id?: string | null; no?: number; title?: str
 /**
  * The site tour sections of the unit (Admin → Site Tour Sections, answered with the unit as `siteTourSections`): the
  * photos are filed under them, each needs at least `min` photos (checked before the closing meeting) and takes at most
- * `max`; `uploaded` is what the team had sent when the assessment was opened. An older server answers none: the standard
- * ten sections of the redesign (the server's defaults).
+ * `max`; `uploaded` is what the team had sent when the assessment was opened. None: no site tour for the unit (siteTourAsked).
  */
 export type TourSection = { key: string; title: string; hint: string; min: number; max: number; uploaded: number };
-
-/** The server's standard sections (Zed.Core.Assessment.SiteTourSections.Defaults). */
-export const STANDARD_SECTIONS: readonly TourSection[] = [
-  { key: 'entrance', title: 'Unit Entrance & Signage', hint: 'Gate, unit name board, premises', min: 1, max: 2, uploaded: 0 },
-  { key: 'inward', title: 'Raw Material Inward & Store', hint: 'Receipt, GRN area, RM racks', min: 2, max: 3, uploaded: 0 },
-  { key: 'production', title: 'Production / Machine Shop', hint: 'Process lines, machines, operators', min: 3, max: 5, uploaded: 0 },
-  { key: 'inprocess', title: 'In-process Inspection', hint: 'Gauges, check points, control charts', min: 2, max: 3, uploaded: 0 },
-  { key: 'assembly', title: 'Assembly & Packing', hint: 'Assembly bay, packing, labelling', min: 2, max: 3, uploaded: 0 },
-  { key: 'fgstore', title: 'Finished Goods Store', hint: 'FG racks, identification, FIFO', min: 2, max: 3, uploaded: 0 },
-  { key: 'dispatch', title: 'Dispatch / Outward', hint: 'Loading bay, dispatch register', min: 1, max: 2, uploaded: 0 },
-  { key: 'utilities', title: 'Utilities', hint: 'Power, compressor, boiler, DG set', min: 2, max: 3, uploaded: 0 },
-  { key: 'safety', title: 'Safety & Fire', hint: 'PPE, extinguishers, assembly point', min: 2, max: 3, uploaded: 0 },
-  { key: 'environment', title: 'Environment & Housekeeping', hint: 'Scrap yard, effluent, waste, 5S', min: 2, max: 3, uploaded: 0 },
-];
 
 type TourSource = { siteTourSections?: SiteTourSectionInfo[] | null; siteTourRedo?: boolean; isSiteTourSubmitted?: boolean };
 
@@ -39,10 +24,17 @@ type TourSource = { siteTourSections?: SiteTourSectionInfo[] | null; siteTourRed
  */
 const redoing = (d: TourSource | null | undefined) => !!d?.siteTourRedo && !d.isSiteTourSubmitted;
 
+/**
+ * 2026-12-18: whether the unit is asked a site tour at all. The server's list is the only source (the app keeps no sections of
+ * its own): a level the Admin ticked no section for (Admin → Site Tour Sections) has none, and then no site tour step; the
+ * closing meeting goes ahead without one (the server's check finds no section short).
+ */
+export const siteTourAsked = (d: AssessmentDetails | TourSource | null | undefined) => sectionsOf(d).length > 0;
+
 export function sectionsOf(d: AssessmentDetails | TourSource | null | undefined): TourSection[] {
   const src = d as TourSource | null | undefined;
   const list = src?.siteTourSections;
-  if (!list?.length) return STANDARD_SECTIONS.map(s => ({ ...s }));
+  if (!list?.length) return [];
   const redo = redoing(src);
   return list.map(s => ({
     key: s.id ?? s.title ?? '',
@@ -61,10 +53,9 @@ export function sectionsOf(d: AssessmentDetails | TourSource | null | undefined)
 export function afterTourSent(d: TourSource, photos: readonly PhotoInformation[]): void {
   if (!photos.length && !redoing(d)) return;
   const redo = redoing(d);
-  // The standard sections (an older server sent none) are kept with their counts too, as ZED SA does.
-  const list = d.siteTourSections?.length
-    ? d.siteTourSections
-    : (d.siteTourSections = sectionsOf(null).map(s => ({ id: s.key, title: s.title, hint: s.hint, min: s.min, max: s.max, uploaded: 0, mine: 0 })));
+  // The server's sections only (2026-12-18: the app keeps none of its own).
+  const list = d.siteTourSections;
+  if (!list?.length) return;
   const sections = sectionsOf({ siteTourSections: list });
   const sent: Record<string, number> = {};
   for (const p of photos) {

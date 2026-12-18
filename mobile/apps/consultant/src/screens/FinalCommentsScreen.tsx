@@ -5,7 +5,8 @@ import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
 import { openPairToday } from '../attendance';
-import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, isFourthMilestone, isLead, type SubmitAssessmentRequest } from '../models';
+import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, isFourthMilestone, isLead, isSiteTourMilestone, type SubmitAssessmentRequest } from '../models';
+import { siteTourAsked } from '../siteTour';
 import { C, CharCounter, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
 import { showFailureWithRetry, shownError } from './common';
 import { base64Uri, BulletComments, Footer, geoText, ParticipantRow, SubmitButton, useBulletComment } from './MeetingScreens';
@@ -66,7 +67,9 @@ export function FinalCommentsScreen() {
   const leave = (message: string) => ui.alert(null, message, [{ text: t('common.ok'), onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
 
   const submitData = async (): Promise<void> => {
-    if (!d.isSiteTourSubmitted && (await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR)).length > 0) {
+    // 2026-12-18: photos kept on the phone do not hold up a milestone whose unit has no site tour (siteTourAsked).
+    const tourWanted = !isSiteTourMilestone(d) || siteTourAsked(d);
+    if (tourWanted && !d.isSiteTourSubmitted && (await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR)).length > 0) {
       return leave(t('finalComments.syncSiteTourFirst'));
     }
     const offline = async () => {

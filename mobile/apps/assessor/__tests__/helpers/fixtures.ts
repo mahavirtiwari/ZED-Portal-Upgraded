@@ -16,6 +16,11 @@ export function loginAnswer(over: Partial<AssessmentDetails> = {}): AssessmentDe
     isSiteTourSubmitted: false,
     isBasicInfoSubmitted: false,
     allowFinalSubmit: false,
+    // The server's site tour sections of the unit (2026-12-18: the app has no list of its own; none = no site tour).
+    siteTourSections: [
+      { id: 'entrance', no: 1, title: 'Unit Entrance & Signage', hint: 'Gate, unit name board, premises', min: 1, max: 2, uploaded: 0 },
+      { id: 'inward', no: 2, title: 'Raw Material Inward & Store', hint: 'Receipt, GRN area, RM racks', min: 2, max: 3, uploaded: 0 },
+    ],
     companyProfile: {
       saDate: '10/24/2026 09:00:00 AM',
       zedId: ZED_ID,

@@ -186,6 +186,12 @@ public sealed partial class ConsultancySAController
         var milestone = await CurrentMilestoneAsync(zedId, certification, ct) ?? 0;
         var fullTour = IsSiteTourMilestone(milestone);
         var sections = fullTour || tour.Any(p => !string.IsNullOrWhiteSpace(p.Section)) ? await UnitSiteTourSectionsAsync(zedId, certification, ct) : [];
+        // 2026-12-18 (the user): at a site tour milestone, no section for the unit's level = no site tour (the app offers none).
+        if (fullTour && sections.Count == 0)
+        {
+            log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} ({Level}) has no site tour sections; refused", zedId, certification);
+            return Fail(SAController.SiteTourNotRequired);
+        }
         foreach (var p in tour)
             if (!string.IsNullOrWhiteSpace(p.Section) && SiteTourSections.Find(sections, p.Section) is null)
                 return Fail(SAController.UnknownSiteTourSection);

@@ -792,6 +792,12 @@ public sealed partial class SAController(
         var sections = await UnitSiteTourSectionsAsync(request.zedId!, request.certificationType!, ct);
         var sent = (request.siteTourPhotos ?? []).Where(p => !string.IsNullOrEmpty(p.photo)).ToList();
         var tour = SiteTourOf(sent.Select(p => (p.photoId, p.section)), request.siteTour?.Select(p => (p.photoId, p.section)));
+        // 2026-12-18 (the user): no section for the unit's level = no site tour (the apps then offer none).
+        if (sections.Count == 0)
+        {
+            log.LogInformation("SA/SubmitSiteTour: {ZedId} ({Level}) has no site tour sections; refused", request.zedId, request.certificationType);
+            return Fail(SiteTourNotRequired);
+        }
         foreach (var p in tour)
             if (!string.IsNullOrWhiteSpace(p.Section) && SiteTourSections.Find(sections, p.Section) is null)
                 return Fail(UnknownSiteTourSection);
@@ -955,6 +961,13 @@ public sealed partial class SAController(
 
     /// <summary>SA/SubmitParameter: a requirement with listed evidences sent without their checks (an older app).</summary>
     public const string EvidenceNeedUpdate = "Please update the ZED SA app to answer the evidences listed for this requirement.";
+
+    /// <summary>
+    /// 2026-12-18 (the user): SA/SubmitSiteTour for a unit whose level the Admin ticked no site tour section for (Admin → Site
+    /// Tour Sections): it has no site tour, and its closing meeting goes ahead without one.
+    /// </summary>
+    public const string SiteTourNotRequired =
+        "No site tour is needed for this unit's level. Please open the assessment again (sign in again if needed) and go on to the closing meeting.";
 
     /// <summary>SA/SubmitSiteTour: a photo's section is not one of the unit's (<see cref="SiteTourSections"/>).</summary>
     /// 2026-11-08: worded for the usual cause, a section the Admin changed after the app read the sections.
