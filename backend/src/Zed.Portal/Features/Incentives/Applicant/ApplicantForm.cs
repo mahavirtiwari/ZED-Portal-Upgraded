@@ -201,8 +201,11 @@ public static class ApplicantForm
     /// once per application with NoRepeat), its fields, its copies and the section's document rules. <paramref name="index"/> is
     /// its place in the section (repeated picks are looked for in the other items).
     /// </summary>
+    /// <param name="skipUnanswered">A correction (Admin review 2026-12-18): a field the stored answers do not have (the Admin added it
+    /// after the submission) is left empty, not refused; the unit may change only the answers marked "Not valid", so it could not fill
+    /// it, and the sweep rejected the application for "Correction not received in time".</param>
     public static (FormItem? Item, string? Problem) Item(SchemeForm form, FormSection s, FormItem input, FormAnswers answers, int index,
-        Context ctx, IReadOnlyList<PickEntry>? picks)
+        Context ctx, IReadOnlyList<PickEntry>? picks, bool skipUnanswered = false)
     {
         string? pick = null, pickName = null;
         if (s.Pick is { } p)
@@ -229,6 +232,11 @@ public static class ApplicantForm
         var values = new Dictionary<string, string?>();
         foreach (var f in s.Fields.Where(f => f.Type != "copy"))
         {
+            if (skipUnanswered && !input.Values.ContainsKey(f.Key))
+            {
+                values[f.Key] = null;
+                continue;
+            }
             var (v, problem) = Field(f, input.Values.GetValueOrDefault(f.Key), ctx);
             if (problem is not null) return (null, problem);
             values[f.Key] = v;
@@ -280,7 +288,9 @@ public static class ApplicantForm
     /// its minimum and maximum), every item valid again (dates against today and the window), copies brought up to date. Picks are
     /// not looked up again (a technology the Admin later deactivates stays). Returns the answers to store or the first problem.
     /// </summary>
-    public static (FormAnswers? Answers, string? Problem) Check(SchemeForm form, FormAnswers answers, Context ctx)
+    /// <param name="correction">A correction of a submitted application: sections and fields added to the scheme after the submission
+    /// are not asked for (see <see cref="Item"/>).</param>
+    public static (FormAnswers? Answers, string? Problem) Check(SchemeForm form, FormAnswers answers, Context ctx, bool correction = false)
     {
         var result = new Dictionary<string, List<FormItem>>();
         // Plain sections first: the copies of the "Add more" items read them.
@@ -290,21 +300,23 @@ public static class ApplicantForm
             var items = answers.Sections.GetValueOrDefault(s.Key) ?? [];
             if (!s.Repeating)
             {
+                if (items.Count == 0 && correction && !answers.Sections.ContainsKey(s.Key)) continue;
                 if (items.Count == 0) return (null, $"Please fill in the section \"{s.Title}\".");
-                var (item, problem) = Item(form, s, items[0], current, 0, ctx, null);
+                var (item, problem) = Item(form, s, items[0], current, 0, ctx, null, correction);
                 if (problem is not null) return (null, $"{s.Title}: {problem}");
                 result[s.Key] = [item!];
                 current.Sections[s.Key] = [item!];
                 continue;
             }
             var saved = items.Where(i => i.Saved).ToList();
+            if (saved.Count == 0 && correction && !answers.Sections.ContainsKey(s.Key)) continue;
             if (saved.Count < s.MinItems) return (null, $"\"{s.Title}\": please add at least {s.MinItems}.");
             if (saved.Count > s.MaxItems) return (null, $"\"{s.Title}\": at most {s.MaxItems}.");
             var list = new List<FormItem>();
             current.Sections[s.Key] = saved;
             for (var i = 0; i < saved.Count; i++)
             {
-                var (item, problem) = Item(form, s, saved[i], current, i, ctx, null);
+                var (item, problem) = Item(form, s, saved[i], current, i, ctx, null, correction);
                 if (problem is not null) return (null, $"{s.Title} {i + 1}: {problem}");
                 list.Add(item!);
             }

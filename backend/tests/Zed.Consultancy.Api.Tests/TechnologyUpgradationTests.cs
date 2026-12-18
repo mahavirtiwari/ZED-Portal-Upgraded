@@ -548,4 +548,21 @@ public sealed class TechnologyRecommendationTests : IDisposable
         Assert.Contains("in progress", await busy.ProblemTitle() ?? "");
         Assert.Empty(Inserts);
     }
+    [Fact]
+    public async Task No_recommendation_while_the_admin_opened_technology_upgradation_without_one()
+    {
+        // Admin review (2026-12-18): Admin → Schemes, Technology Upgradation without the recommendation (a direct scheme).
+        _host.Sql.Queries["SELECT TOP 1 CAST(RecommendationRequired"] = _ => [new { RecommendationRequired = false, DirectSchemeCode = "TU_DIRECT" }];
+        var cc = await TuTestUsers.SignInAsync(_host, "CC1");
+        var page = await cc.GetFromJsonAsync<JsonElement>($"{Base}/{Zed}/Silver");
+        Assert.False(page.GetProperty("canRecommend").GetBoolean());
+        Assert.Contains("no recommendation is needed", page.GetProperty("message").GetString());
+        var r = await cc.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { codes = new[] { "1" }, confirmed = true });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Empty(Inserts);
+
+        // Switched back to "after the recommendation": open again.
+        _host.Sql.Queries["SELECT TOP 1 CAST(RecommendationRequired"] = _ => [new { RecommendationRequired = true, DirectSchemeCode = "TU_DIRECT" }];
+        Assert.True((await cc.GetFromJsonAsync<JsonElement>($"{Base}/{Zed}/Silver")).GetProperty("canRecommend").GetBoolean());
+    }
 }

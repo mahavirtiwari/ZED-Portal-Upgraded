@@ -477,7 +477,7 @@ public sealed class SchemeApplicantService(
                 answers.Sections[BankSection] = [new FormItem { Values = new() { [ChequeField] = ListValue(req.Cheque) }, Saved = true }];
             }
 
-            var (clean, problem) = Check(c.Def.Form, answers, ctx);
+            var (clean, problem) = Check(c.Def.Form, answers, ctx, correction: true);
             if (problem is not null) return Fail(problem);
             // 2026-12-13 (code review): a corrected amount changes the stored claim and eligible amounts too, as at the submission
             // (the grade stored then); the dashboards, the mails and the page read them.

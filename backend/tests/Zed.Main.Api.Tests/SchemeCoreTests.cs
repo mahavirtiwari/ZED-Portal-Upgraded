@@ -251,7 +251,10 @@ public sealed class SchemeCoreTests
     [Fact]
     public void Grading_must_cover_every_activation_level_or_size()
     {
-        var fa = SchemeTemplates.FinancialAssistance();
+        // The template grades ZED-X too (2026-12-18); without its row a ZED-X activation is refused.
+        var template = SchemeTemplates.FinancialAssistance();
+        Assert.Null(SchemeRules.Problem(template, Levels));
+        var fa = template with { Grading = template.Grading with { Rows = [.. template.Grading.Rows.Where(r => r.Key != "ZEDX")] } };
         var withZedX = fa with { Activation = new() { Mode = SchemeRules.Levels, Levels = ["Bronze", "Silver", "Gold", "ZEDX"] } };
         Assert.Contains("ZED-X", SchemeRules.Problem(withZedX, Levels));
         Assert.Null(SchemeRules.Problem(withZedX with { Grading = withZedX.Grading with { Rows = [.. withZedX.Grading.Rows, new("All", 50, 10000)] } }, Levels));
@@ -387,6 +390,31 @@ public sealed class SchemeCoreTests
         var s = tu.Form.Sections[0];
         var bad = tu with { Form = tu.Form with { Sections = [s with { Fields = [.. s.Fields, new FormField { Key = "z", Label = "Z", Type = "text", CheckStage = "site" }] }] } };
         Assert.Contains("desktop, onsite or both", SchemeRules.Problem(bad, Levels));
+    }
+
+    [Fact]
+    public void A_correction_does_not_ask_for_fields_the_admin_added_after_the_submission()
+    {
+        // Admin review (2026-12-18): a required field added later blocked the correction, and the sweep then rejected the case.
+        var form = new SchemeForm
+        {
+            Sections =
+            [
+                new() { Key = "a", Title = "A", Fields = [new FormField { Key = "name", Label = "Name", Type = "text", MaxLength = 50 },
+                    new FormField { Key = "added", Label = "Added later", Type = "text", MaxLength = 50 }] },
+                new() { Key = "b", Title = "B", Fields = [new FormField { Key = "x", Label = "X", Type = "text", MaxLength = 50 }] },
+            ],
+        };
+        var stored = new FormAnswers { Sections = new() { ["a"] = [new FormItem { Saved = true, Values = new() { ["name"] = "Acme" } }] } };
+        var ctx = new Zed.Portal.Features.Incentives.Applicant.ApplicantForm.Context(DateOnly.FromDateTime(DateTime.Today), null, _ => true);
+        var check = Zed.Portal.Features.Incentives.Applicant.ApplicantForm.Check;
+        Assert.NotNull(check(form, stored, ctx, false).Problem);
+        var (answers, problem) = check(form, stored, ctx, true);
+        Assert.Null(problem);
+        Assert.Equal("Acme", answers!.Sections["a"][0].Values["name"]);
+        // An answer the unit gave is still checked.
+        stored.Sections["a"][0].Values["added"] = "";
+        Assert.NotNull(check(form, stored, ctx, true).Problem);
     }
 
     [Fact]

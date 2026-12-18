@@ -202,7 +202,7 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
     /// <param name="BaseShare">General: the subsidy every unit of the type gets (%); the other categories keep their additional share on top.</param>
     /// <param name="AdditionalShare">A special category: the share on top of the base (%).</param>
     /// <param name="Certification">The level, or on Consultancy the milestone, whose share changes.</param>
-    /// <param name="AllLevels">The same shares for every level (Bronze, Silver, Gold, ZED-X), or on Consultancy every milestone.</param>
+    /// <param name="AllLevels">The same shares for Bronze, Silver and Gold (not ZED-X or an added level), or on Consultancy every milestone.</param>
     /// <param name="Level">Consultancy: the handholding level whose share changes (null: Silver and Gold alike).</param>
     public sealed record SubsidyRequest(string? Certification, int? Category, decimal? BaseShare, decimal? AdditionalShare, bool AllLevels, string? Level = null);
 
@@ -859,7 +859,9 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
             else if (milestones.FirstOrDefault(m => string.Equals(m, req.Certification?.Trim(), StringComparison.OrdinalIgnoreCase)) is { } one) groups = [one];
             else return (null, "Please select a valid milestone.");
         }
-        else if (req.AllLevels) groups = Levels.Where(l => current.Any(r => Same(r.Certification, l))).ToArray();
+        // Admin review F5 (2026-12-18): "Apply to Bronze, Silver and Gold" changes those three only; ZED-X and the levels the
+        // Admin added keep their own shares (they were overwritten too).
+        else if (req.AllLevels) groups = Zed.Core.Data.LevelRegistry.Legacy.Where(l => current.Any(r => Same(r.Certification, l))).ToArray();
         else if (Canonical(req.Certification, Levels) is { } one && current.Any(r => Same(r.Certification, one))) groups = [one];
         else return (null, "Please select a valid certification level.");
 
@@ -1150,6 +1152,13 @@ public static class FeeCalculator
             {
                 Coupon = Round(c), TotalAfterCoupon = Round(totalAfter), GstAfterCoupon = Round(gstAfter), AssessmentFeeAfterCoupon = Round(feeAfter),
             };
+        }
+        else if (row.AssessmentFeeAfterCoupon is not null || row.GstAfterCoupon is not null || row.TotalAfterCoupon is not null)
+        {
+            // Admin review N4 (2026-12-18): a row without a reward to take off (no coupon, or a Rejected / Recertification row) kept
+            // the "after coupon" amounts of an older fee (11,800 / 1,06,200 while the fee was 0 / 50,000), which the receipt and the
+            // renewal options read: they follow the fee now.
+            updated = updated with { AssessmentFeeAfterCoupon = Round(fee), GstAfterCoupon = Round(gst), TotalAfterCoupon = Round(total) };
         }
 
         var applicantFee = subsidyBase * share;

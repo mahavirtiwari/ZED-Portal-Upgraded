@@ -24,7 +24,7 @@ public sealed class SchemesAdminController(SchemeStore store, ILogger<SchemesAdm
     public const string TuCard = SchemeStore.TuCard;
 
     /// <summary>The levels a blank scheme opens after.</summary>
-    public static readonly IReadOnlyList<string> DefaultLevels = ["Bronze", "Silver", "Gold"];
+    public static readonly IReadOnlyList<string> DefaultLevels = ["Bronze", "Silver", "Gold", "ZEDX"];
 
     private const string MigrationMessage = "The schemes could not be saved. Please ask the administrator to apply database migration 0105.";
 

@@ -196,7 +196,7 @@ public sealed class SchemesAdminTests : IDisposable
         Seed(SchemeTemplates.TechnologyUpgradation());
         var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var body = await client.GetFromJsonAsync<JsonElement>($"{Url}/cards");
-        Assert.Equal(["Bronze", "Silver", "Gold"], body.GetProperty("financialAssistance").GetProperty("activatesAfter").EnumerateArray().Select(l => l.GetString()));
+        Assert.Equal(["Bronze", "Silver", "Gold", "ZEDX"], body.GetProperty("financialAssistance").GetProperty("activatesAfter").EnumerateArray().Select(l => l.GetString()));
         var tu = body.GetProperty("technologyUpgradation");
         Assert.True(tu.GetProperty("recommendationRequired").GetBoolean());
         Assert.Equal(SchemeTemplates.DirectTuCode, Assert.Single(tu.GetProperty("schemes").EnumerateArray()).GetProperty("code").GetString());
@@ -234,7 +234,8 @@ public sealed class SchemesAdminTests : IDisposable
         await client.GetFromJsonAsync<JsonElement>($"{Url}/cards");
         var r = await client.PutAsJsonAsync($"{Url}/cards", new { financialAssistance = new { activatesAfter = new[] { "Bronze", "ZEDX" } }, technologyUpgradation = new { recommendationRequired = true } });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Contains("grading added for ZED-X", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        // 2026-12-18 (Admin review): the scheme's defaults already grade ZED-X, so nothing is added.
+        Assert.Equal("Card settings saved.", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
         var fa = SchemeRules.Parse(_rows[SchemeTemplates.FaCode].Json)!;
         Assert.Equal(["Bronze", "ZEDX"], fa.Activation.Levels);
         Assert.Contains(fa.Grading.Rows, g => g.Key == "ZEDX" && g.SharePercent == 75 && g.MaxAmount == 50000);

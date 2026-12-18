@@ -86,11 +86,13 @@ public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCac
         "WHERE (F.SchemeCode IS NOT NULL OR F.CertificationType IN ('Bronze', 'Silver', 'Gold')) " +
         "AND (F.VerificationStatus IN (4, 6) OR F.SchemeStatus IN ('Approved', 'Paid')) AND ISNULL(F.SchemeStatus, '') <> 'Rejected';";
 
-    /// <summary>ZED_CONSULTANT's technology upgradation claims once approved by the CO (VerificationStatus 4; reimbursed 6).</summary>
+    /// <summary>ZED_CONSULTANT's technology upgradation claims once approved by the CO (VerificationStatus 4; reimbursed 6). Sanctioned
+    /// is the eligible subsidy (EligibleAmount, capped), not the purchases (TotalPaidAfterQc: 5,00,000 of purchases showed as
+    /// 5,00,000 sanctioned instead of 3,00,000; Admin review 2026-12-18); the purchases only for a row without it.</summary>
     public static readonly string TuSql =
         "SELECT CAST(F.Id AS bigint) AS Id, LTRIM(RTRIM(F.ZedId)) AS ZedId, CAST(NULL AS varchar(50)) AS SchemeCode, LTRIM(RTRIM(F.CertificationType)) AS Level, " +
         "CAST(NULL AS varchar(30)) AS SchemeStatus, CAST(F.VerificationStatus AS int) AS VerificationStatus, " +
-        "CAST(COALESCE(F.TotalPaidAfterQc, TRY_CAST(REPLACE(F.EligibleAmount, ',', '') AS decimal(18, 2)), 0) AS decimal(18, 2)) AS Approved, " +
+        "CAST(COALESCE(TRY_CAST(REPLACE(F.EligibleAmount, ',', '') AS decimal(18, 2)), F.TotalPaidAfterQc, 0) AS decimal(18, 2)) AS Approved, " +
         "CAST(F.ApproverAmount AS decimal(18, 2)) AS PaidAmount, F.ApproverReferenceNo AS Reference, CAST(F.ApproverDateOfReceiptOfPayment AS datetime) AS PaidDate, " +
         "COALESCE(F.ApproveOrRejectDate, F.FinancialStatusDate, F.CreatedDate) AS SanctionedOn, " + UnitColumns + " " +
         "FROM dbo.FinancialAssistance F WITH (NOLOCK)" + Joins("F") + " WHERE F.VerificationStatus IN (4, 6);";

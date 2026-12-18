@@ -206,6 +206,12 @@ public sealed partial class NeftController(
                 if (approved is >= 0 && amount > approved)
                     return this.Problem400($"The amount cannot be more than the amount approved by the agency (Rs. {approved.Value.ToString("0.##", CultureInfo.InvariantCulture)}).");
             }
+            else if (SchemeRows.Decimal(row, "EligibleAmount") is > 0 and var eligible && amount > eligible)
+            {
+                // Admin review (2026-12-18): an old Financial Assistance / Technology Upgradation row was capped only by the unit's
+                // invoice (an invoice of 1,00,000 with 50,000 eligible could be paid 1,00,000); it is paid at most its eligible amount.
+                return this.Problem400($"The amount cannot be more than the eligible amount (Rs. {eligible.ToString("0.##", CultureInfo.InvariantCulture)}).");
+            }
             var paid = SchemeRows.Decimal(row, "AmountPaid");
             if (paid is > 0 && amount > paid)
                 return this.Problem400($"The amount cannot be more than the amount paid by the unit (Rs. {paid.Value.ToString("0.##", CultureInfo.InvariantCulture)}).");

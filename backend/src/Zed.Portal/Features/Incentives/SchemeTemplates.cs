@@ -57,8 +57,9 @@ public static class SchemeTemplates
         Name = "Financial Assistance",
         TemplateVersion = Version,
         Card = new() { Title = "Financial Assistance", Highlight = "75% of Subsidy (Max. Rs. 50,000/-)", Details = "For System Certification or Product Certification or Product Testing", Icon = "rupee" },
-        Activation = new() { Mode = SchemeRules.Levels, Levels = ["Bronze", "Silver", "Gold"] },
-        Grading = new() { Mode = SchemeRules.ByLevel, Rows = [new("Bronze", 75, 50000), new("Silver", 75, 50000), new("Gold", 75, 50000)] },
+        // Admin review (2026-12-18): ZED-X certified units are eligible too (the defaults left them out).
+        Activation = new() { Mode = SchemeRules.Levels, Levels = ["Bronze", "Silver", "Gold", "ZEDX"] },
+        Grading = new() { Mode = SchemeRules.ByLevel, Rows = [new("Bronze", 75, 50000), new("Silver", 75, 50000), new("Gold", 75, 50000), new("ZEDX", 75, 50000)] },
         Disclaimer = FaDisclaimer,
         Instructions = FaInstructions,
         Declaration = DeclarationText,
@@ -107,7 +108,7 @@ public static class SchemeTemplates
         Name = "Technology Upgradation (direct)",
         TemplateVersion = Version,
         Card = new() { Title = "Technology Upgradation", Highlight = "Support of upto Rs. 3,00,000/-", Details = "for moving towards Zero Effect Solutions", Icon = "zap" },
-        Activation = new() { Mode = SchemeRules.Levels, Levels = ["Bronze", "Silver", "Gold"] },
+        Activation = new() { Mode = SchemeRules.Levels, Levels = ["Bronze", "Silver", "Gold", "ZEDX"] },
         // The user (2026-11-20): without the consultant's recommendation the share is set by enterprise size, with a cap.
         Grading = new() { Mode = SchemeRules.BySize, Rows = [new("Micro", 80, 300000), new("Small", 60, 300000), new("Medium", 50, 300000)] },
         Disclaimer = TuDisclaimer,

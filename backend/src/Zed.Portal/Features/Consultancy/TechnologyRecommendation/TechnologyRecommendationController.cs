@@ -49,6 +49,39 @@ public sealed class TechnologyRecommendationController(ISqlExecutor db, ILogger<
         public string? CertificationBodyUserId { get; set; }
     }
 
+    /// <summary>
+    /// The Technology Upgradation card's switch on main (Admin → Schemes → cards; migration 0105): RecommendationRequired 0 with a
+    /// direct scheme = units apply without a recommendation (Admin review 2026-12-18: the lead consultant could still recommend,
+    /// and the procedure mailed the unit to apply for a claim main then refused). No row, null or 1: after the recommendation.
+    /// </summary>
+    public const string TuSwitchSql =
+        "SELECT TOP 1 CAST(RecommendationRequired AS bit) AS RecommendationRequired, DirectSchemeCode " +
+        "FROM ZEDCS_V2_LIVE.dbo.Incentives WHERE DashboardCard = 'TECHNOLOGY_UPGRADATION';";
+
+    public sealed class TuSwitchRow
+    {
+        public bool? RecommendationRequired { get; set; }
+        public string? DirectSchemeCode { get; set; }
+    }
+
+    public const string NotNeededMessage =
+        "Technology Upgradation is open to units without a recommendation at present, so no recommendation is needed.";
+
+    /// <summary>True when the Admin opened Technology Upgradation without the consultant's recommendation.</summary>
+    private async Task<bool> RecommendationOffAsync(CancellationToken ct)
+    {
+        try
+        {
+            var row = (await db.QuerySqlAsync<TuSwitchRow>(TuSwitchSql, null, ct)).FirstOrDefault();
+            return row is { RecommendationRequired: false } && !string.IsNullOrWhiteSpace(row.DirectSchemeCode);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Technology Upgradation switch not readable; recommendations stay open");
+            return false;
+        }
+    }
+
     public sealed record TechnologyDto(string Code, string Name, string? Description, bool Selected);
 
     public sealed record PageResponse(
@@ -64,6 +97,7 @@ public sealed class TechnologyRecommendationController(ISqlExecutor db, ILogger<
         var (list, inProgress) = await ListAsync(m, ct);
         var recommended = m.TuStatus is > 0 || list.Any(t => t.Selected);
         var (can, message) = CanRecommend(m, recommended, inProgress);
+        if (can && await RecommendationOffAsync(ct)) (can, message) = (false, NotNeededMessage);
         // Before the recommendation only the lead consultant sees the list (the procedure returns it to others once TuStatus is 1).
         var shown = recommended ? list.Where(t => t.Selected).ToList() : can || IsLead(m) ? list : [];
         return new PageResponse(m.ZedId ?? zedId, m.Certification ?? level, recommended, can, message, MaxSelection, shown);
@@ -87,6 +121,7 @@ public sealed class TechnologyRecommendationController(ISqlExecutor db, ILogger<
             var (list, inProgress) = await ListAsync(m, ct);
             var (can, message) = CanRecommend(m, m.TuStatus is > 0 || list.Any(t => t.Selected), inProgress);
             if (!can) return this.Problem400(message ?? "Technologies cannot be recommended for this unit.");
+            if (await RecommendationOffAsync(ct)) return this.Problem400(NotNeededMessage);
             var offered = list.ToDictionary(t => t.Code, StringComparer.OrdinalIgnoreCase);
             if (codes.Any(c => !offered.ContainsKey(c))) return this.Problem400("Please select valid technologies.");
             var selected = string.Join(',', codes.Select(c => offered[c].Code));

@@ -248,6 +248,18 @@ public sealed class FeesTests : IDisposable
         Assert.Equal(["1:70", "2:70", "3:70", "4:90"], ShareUpdates().Select(u => $"{FakeSql.Arg(u.Args, "Id")}:{Share(u.Args)}").Order());
     }
 
+    [Fact]
+    public void Apply_to_Bronze_Silver_and_Gold_leaves_ZED_X_and_added_levels_alone()
+    {
+        static FeeRow R(int id, string level) => new(id, "Micro", level, 0, true, 80m, 10000m, 1800m, 11800m,
+            null, null, null, null, null, null, null, null, null, null, null);
+        var rows = new[] { R(1, "Bronze"), R(2, "Silver"), R(3, "Gold"), R(4, "ZEDX"), R(5, "TITANIUM") };
+        var (result, error) = AssessmentFeesController.ApplySubsidy(rows,
+            new AssessmentFeesController.SubsidyRequest(null, 0, 70m, null, AllLevels: true));
+        Assert.Null(error);
+        Assert.Equal([70m, 70m, 70m, 80m, 80m], result!.Select(r => r.SubsidyPercentage!.Value));
+    }
+
     [Theory]
     [InlineData("""{"certification":"Bronze","category":9,"additionalShare":5}""", "category")]
     [InlineData("""{"certification":"Bronze","category":1}""", "additional share")]

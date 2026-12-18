@@ -244,4 +244,17 @@ public sealed class NeftTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Empty(Updates);
     }
+
+    [Fact]
+    public async Task An_old_row_is_paid_at_most_its_eligible_amount()
+    {
+        // Admin review (2026-12-18): an invoice of 50,000 with 30,000 eligible could be paid 40,000.
+        _rows.Single(r => (int)r["TransactionId"]! == 11)["EligibleAmount"] = "30000.00";
+        var up = await SignIn("SC_UP");
+        var r = await up.PostAsJsonAsync("/api/staff/neft/transactions/11/approve", Approval("ZEDMSME000011", amount: "40000"));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("eligible amount", await r.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Empty(Updates);
+        Assert.Equal(HttpStatusCode.OK, (await up.PostAsJsonAsync("/api/staff/neft/transactions/11/approve", Approval("ZEDMSME000011", amount: "30000"))).StatusCode);
+    }
 }

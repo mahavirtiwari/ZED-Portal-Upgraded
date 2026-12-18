@@ -146,9 +146,10 @@ public static class MisMeasures
 
     private const string Paid = "(F.VerificationStatus = 6 AND (F.SchemeCode IS NOT NULL OR F.CertificationType IN ('Bronze', 'Silver', 'Gold')))";
 
+    // Admin review (2026-12-18): an old Financial Assistance row has only EligibleAmount; it counted 0 sanctioned.
     private static string Sanctions(bool amount) => Wrap(
         "SELECT " + Base("F.ZedId") + " AS BaseId, COALESCE(F.DecidedOn, CAST(F.ApproverDateOfReceiptOfPayment AS datetime), F.CreatedDate) AS EventOn, " +
-        (amount ? "CAST(ISNULL(F.ApprovedAmount, ISNULL(F.ApproverAmount, 0)) AS decimal(18, 2))" : One) + " AS Value " +
+        (amount ? "CAST(COALESCE(F.ApprovedAmount, TRY_CAST(REPLACE(F.EligibleAmount, ',', '') AS decimal(18, 2)), F.ApproverAmount, 0) AS decimal(18, 2))" : One) + " AS Value " +
         "FROM dbo.FinancialAssistance F WITH (NOLOCK) WHERE F.ZedId IS NOT NULL AND " + Sanctioned);
 
     /// <summary>
@@ -156,7 +157,7 @@ public static class MisMeasures
     /// amount, as <see cref="Sanctions"/>) that were not paid by then (as <see cref="Payments"/>).
     /// </summary>
     private static readonly string IncentivePending = Wrap(
-        "SELECT " + Base("F.ZedId") + " AS BaseId, S.MonthStart AS EventOn, CAST(ISNULL(F.ApprovedAmount, ISNULL(F.ApproverAmount, 0)) AS decimal(18, 2)) AS Value " +
+        "SELECT " + Base("F.ZedId") + " AS BaseId, S.MonthStart AS EventOn, CAST(COALESCE(F.ApprovedAmount, TRY_CAST(REPLACE(F.EligibleAmount, ',', '') AS decimal(18, 2)), F.ApproverAmount, 0) AS decimal(18, 2)) AS Value " +
         "FROM dbo.FinancialAssistance F WITH (NOLOCK) CROSS JOIN " + MonthSeries + " WHERE F.ZedId IS NOT NULL AND " + Sanctioned +
         " AND COALESCE(F.DecidedOn, CAST(F.ApproverDateOfReceiptOfPayment AS datetime), F.CreatedDate) < DATEADD(month, 1, S.MonthStart)" +
         " AND NOT (" + Paid + " AND COALESCE(CAST(F.ApproverDateOfReceiptOfPayment AS datetime), F.DecidedOn, F.CreatedDate) < DATEADD(month, 1, S.MonthStart))");
