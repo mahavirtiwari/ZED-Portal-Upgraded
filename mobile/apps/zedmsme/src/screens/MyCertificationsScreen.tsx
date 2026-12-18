@@ -42,29 +42,14 @@ import { addedLevels, levelDisplayName, publicLevel, showZedx, v4LevelImage, zed
 import { DarkHeading } from '../ui/legacy';
 import { refreshStatus, useCertificationClick } from './DashboardScreen';
 
-/** showCertificationInfo: the level's two lines (donottranslate.xml bronze_info_one ... gold_info_two); ZED-X's from the Admin. */
-const LEVEL_INFO: Record<Exclude<BuiltInLevel, 'ZEDX'>, { title: string; lines: [string, string] }> = {
-  Bronze: {
-    title: 'Bronze Certification',
-    lines: [
-      'This level has 5 parameters, which need to be conformed to, for achieving a Certification.',
-      'The certification cost is Rs. 10,000/- inclusive of taxes, subsidy, as applicable.',
-    ],
-  },
-  Silver: {
-    title: 'Silver Certification',
-    lines: [
-      'This level has 14 parameters, which need to be conformed to, for achieving a Certification.',
-      'The certification cost is Rs. 40,000/- inclusive of taxes; subsidy, as applicable.',
-    ],
-  },
-  Gold: {
-    title: 'Gold Certification',
-    lines: [
-      'This level has 20 parameters, which need to be conformed to, for achieving a Certification.',
-      'The certification cost is Rs. 90,000/- inclusive of taxes; subsidy, as applicable.',
-    ],
-  },
+/**
+ * showCertificationInfo: the level's title; its lines are the Admin text app.msme.dashboard.levelInfo.* with {{Parameters}}
+ * and {{Fee}} from the Admin's questionnaire and fees (2026-12-18: no fixed counts or fees here). ZED-X's from the Admin.
+ */
+const LEVEL_INFO: Record<Exclude<BuiltInLevel, 'ZEDX'>, { title: string; lines: string[] }> = {
+  Bronze: { title: 'Bronze Certification', lines: [] },
+  Silver: { title: 'Silver Certification', lines: [] },
+  Gold: { title: 'Gold Certification', lines: [] },
 };
 
 /** ZED-X's title strip: the web's ZED-X panel colour (the app colour itself is unchanged); the levels the Admin added too. */
@@ -218,7 +203,8 @@ function CertificationInfoDialog({
   name?: string | null;
   onClose: () => void;
 }) {
-  const adminText = useAppText(`app.msme.dashboard.levelInfo.${type.toLowerCase()}`);
+  const app = useMsme();
+  const adminText = useAppText(`app.msme.dashboard.levelInfo.${type.toLowerCase()}`, app.levelTextValues(type));
   const { title, lines: builtInLines } = levelInfo(type, zedx, name);
   const lines = !isLegacyLevel(type) ? builtInLines : adminText ? textLines(adminText.html) : [];
   return (

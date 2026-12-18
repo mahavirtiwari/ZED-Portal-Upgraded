@@ -38,7 +38,8 @@ export function DashboardScreen() {
   const openDrawer = useOpenDrawer('dashboard');
   const started = useRef(false);
   const details = app.user?.MsmeDetails;
-  const steps = useAppText('app.msme.dashboard.certificationSteps');
+  // 2026-12-18: {{DesktopCertified}} / {{VisitNote}} from the levels' flows (Certification Levels).
+  const steps = useAppText('app.msme.dashboard.certificationSteps', app.commonTextValues());
   const certificationsInfo = useAppText('app.msme.dashboard.info.myCertifications');
   const incentivesInfo = useAppText('app.msme.dashboard.info.myIncentives');
   const stepItems = steps ? parseSteps(steps.html) : [];

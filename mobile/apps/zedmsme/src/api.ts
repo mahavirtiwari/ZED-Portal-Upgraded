@@ -171,6 +171,12 @@ export type PaymentHashResponse = BaseServiceResponse & {
 
 export type ParametersResponse = BaseServiceResponse & { parameters?: Element[] | null };
 /** Msme/AppCertificationStatus: the status page's fields (SP_MSME_GET_DETAILS), null when a step is not reached. */
+/**
+ * 2026-12-18 (Admin review): the values of the {{placeholders}} in the Admin texts, from the Admin's settings: `common`
+ * (DesktopCertified, VisitNote, RewardAmount) and per level code (Level, Parameters, the unit's Fee once signed in).
+ */
+export type TextValues = { common?: Record<string, string> | null; levels?: Record<string, Record<string, string>> | null };
+export type TextValuesResponse = BaseServiceResponse & TextValues;
 export type CertificationStatusResponse = BaseServiceResponse & { certification?: string; steps?: Record<string, string | null> };
 export type RemoteAssessmentStatusResponse = BaseServiceResponse & { assementDate?: string | null; allowCalling?: boolean };
 /**
@@ -421,6 +427,16 @@ export class MsmeApi {
   /** New in V4 (docs/mobile/ZEDX-MSME-APP.md): the levels the Admin has enabled, with name, description and logo. */
   getPublicLevels() {
     return this.http.getJson<PublicLevel[]>(this.site + 'api/public/levels');
+  }
+
+  /** 2026-12-18: the values of the texts' {{placeholders}} before sign-in (portal api/public/text-values). */
+  getPublicTextValues() {
+    return this.http.getJson<TextValues>(this.site + 'api/public/text-values');
+  }
+
+  /** 2026-12-18: the signed-in unit's values of the texts' {{placeholders}} (Msme/AppTextValues on the portal). */
+  getTextValues() {
+    return this.http.getJson<TextValuesResponse>(this.portalMsme + 'AppTextValues', { keepSession: true });
   }
 
   /** New in V4: the incentive cards the Admin manages (Admin → Incentives → Main Dashboard Cards), no sign-in. */

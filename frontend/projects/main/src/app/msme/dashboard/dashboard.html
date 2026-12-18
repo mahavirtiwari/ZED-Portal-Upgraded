@@ -176,9 +176,9 @@
             @case ('info') {
               <div class="dp-text">
                 @switch (m.topic) {
-                  @case ('Bronze') { <zed-text key="msme.dashboard.levelInfo.bronze" /> }
-                  @case ('Silver') { <zed-text key="msme.dashboard.levelInfo.silver" /> }
-                  @case ('Gold') { <zed-text key="msme.dashboard.levelInfo.gold" /> }
+                  @case ('Bronze') { <zed-text key="msme.dashboard.levelInfo.bronze" [values]="textValues.level('Bronze')" /> }
+                  @case ('Silver') { <zed-text key="msme.dashboard.levelInfo.silver" [values]="textValues.level('Silver')" /> }
+                  @case ('Gold') { <zed-text key="msme.dashboard.levelInfo.gold" [values]="textValues.level('Gold')" /> }
                   @case ('My') { <zed-text key="msme.dashboard.info.myCertifications" /> }
                   @case ('MyIncentives') { <zed-text key="msme.dashboard.info.myIncentives" /> }
                   <!-- ZED-X and the levels the Admin added: the information text the Admin wrote. -->
@@ -194,7 +194,7 @@
                   <div><small>{{ 'Certification level' | t: 'msme.dashboard.popup.certificationLevelLabel' }}</small><span class="dp-level dp-level-{{ (msme()['LatestCertification'] || '').toString().toLowerCase() }}">{{ msme()['LatestCertification'] }}</span></div>
                 </div>
               } @else {
-                <div class="dp-text"><zed-text key="msme.dashboard.joiningReward.availInfo" /></div>
+                <div class="dp-text"><zed-text key="msme.dashboard.joiningReward.availInfo" [values]="textValues.common()" /></div>
               }
             }
             @case ('fa') {
@@ -207,7 +207,7 @@
                   <div><dt>{{ 'Certification category' | t: 'msme.dashboard.popup.categoryLabel' }}</dt><dd>{{ cert()['FaCertificationCategory'] }}</dd></div>
                 </dl>
               } @else {
-                <div class="dp-amount"><span class="dp-icon" aria-hidden="true">₹</span><div><small>{{ '75% subsidy' | t: 'msme.dashboard.popup.faSubsidyLabel' }}</small><b>{{ 'Up to ₹ 50,000' | t: 'msme.dashboard.popup.faAmount' }}</b></div></div>
+                @if (card('FINANCIAL_ASSISTANCE')?.highlight; as h) { <div class="dp-amount"><span class="dp-icon" aria-hidden="true">₹</span><div><small>{{ 'Benefit' | t: 'msme.dashboard.popup.benefitLabel' }}</small><b>{{ h }}</b></div></div> }
                 <p class="dp-note">{{ 'For system certification, product certification or product testing.' | t: 'msme.dashboard.popup.faNote' }}</p>
               }
             }
@@ -224,7 +224,7 @@
                   <ul class="dp-list">@for (t of technologies(); track $index) { <li>{{ t }}</li> }</ul>
                 }
               } @else {
-                <div class="dp-amount"><span class="dp-icon" aria-hidden="true">₹</span><div><small>{{ 'Support' | t: 'msme.dashboard.popup.tuSupportLabel' }}</small><b>{{ 'Up to ₹ 3,00,000' | t: 'msme.dashboard.popup.tuAmount' }}</b></div></div>
+                @if (card('TECHNOLOGY_UPGRADATION')?.highlight; as h) { <div class="dp-amount"><span class="dp-icon" aria-hidden="true">₹</span><div><small>{{ 'Support' | t: 'msme.dashboard.popup.tuSupportLabel' }}</small><b>{{ h }}</b></div></div> }
                 <p class="dp-note">{{ 'For moving towards Zero Effect Solutions.' | t: 'msme.dashboard.popup.tuNote' }}</p>
               }
             }

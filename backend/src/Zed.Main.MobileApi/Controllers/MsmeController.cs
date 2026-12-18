@@ -142,7 +142,10 @@ public sealed partial class MsmeController(
         };
         // 2026-11-15: a Bronze with a visit shows the visit's steps (Silver's scale; Login has no remote fields).
         if (zedId.Length > 0 && response.MsmeDetails.msmeStatus is { } loginStatus)
+        {
             await BronzeVisitAppStatus.ApplyAsync(db, zedId, loginStatus, withRemote: false, log, ct);
+            await ApplyUsedRewardAsync(db, zedId, loginStatus, log, ct);
+        }
 
         await devices.RememberAsync(MobileApps.Msme, zedId.Length > 0 ? zedId : userName, request.deviceInfo, ClientIp, request.version, ct);
         // The store app has no source and never sends it back: the MSME app stays in Monitor (docs/MOBILE-API.md).
@@ -175,6 +178,27 @@ public sealed partial class MsmeController(
         // The new token expires when the old one does: renewing only re-signs it (with the database-held key), so a token
         // cannot be kept alive by renewing it again and again.
         return LegacyJson(new { status = "1", appToken = await tokens.IssueAsync(MobileApps.Msme, t.User, t.Unit, ct, notAfter: t.ExpiresAt) });
+    }
+
+    internal const string UsedRewardSql =
+        "SELECT TOP 1 CAST(Coupon AS decimal(10, 2)) FROM dbo.MsmePaymentInfo WHERE ZedId = @ZedId AND UseCoupon = 'Yes' ORDER BY CreatedDate DESC;";
+
+    /// <summary>
+    /// 2026-12-18 (Admin review N14): the login and status procedures answer a fixed joiningRewardAmount of 10000; the app shows
+    /// the reward the unit really got (the Coupon of the payment it used the reward on), none when it has not used it.
+    /// </summary>
+    internal static async Task ApplyUsedRewardAsync(ISqlExecutor db, string? zedId, MsmeStatus status, ILogger log, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(zedId)) return;
+        try
+        {
+            var used = (await db.QuerySqlAsync<decimal?>(UsedRewardSql, new { ZedId = zedId }, ct)).FirstOrDefault();
+            status.joiningRewardAmount = used is > 0 ? used.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : null;
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Joining reward of {ZedId} not readable", zedId);
+        }
     }
 
     /// <summary>The button states the app shows (fourth result set of the login procedure, and GetMsmeStatus).</summary>

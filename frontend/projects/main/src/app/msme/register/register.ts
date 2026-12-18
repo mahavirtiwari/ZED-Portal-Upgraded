@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService, PortalLinksService, Recaptcha, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ContentService, ContentTextComponent, textParts } from '../../content/content-text';
+import { TextValuesService } from '../../content/text-values';
 import { TextPipe, t } from '../../content/page-text';
 import { ContactPerson, LookupResponse, RegistrationApi, SubmitResponse, UdyamRow } from './registration.api';
 import { PublicLayout } from '../public-layout/public-layout';
@@ -34,6 +35,8 @@ export class RegisterPage {
   private readonly auth = inject(AuthService);
   private readonly captcha = viewChild(Recaptcha);
   private readonly content = inject(ContentService);
+  /** 2026-12-18: {{RewardAmount}} of the success text (Master → Payments). */
+  protected readonly textValues = inject(TextValuesService);
 
   protected readonly step = signal<Step>('welcome');
   protected readonly stepNumber = computed(() => STEP_NUMBER[this.step()]);
@@ -137,6 +140,7 @@ export class RegisterPage {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stopResendTimer());
+    this.textValues.loadPublic();
   }
 
   protected go(step: Step): void {

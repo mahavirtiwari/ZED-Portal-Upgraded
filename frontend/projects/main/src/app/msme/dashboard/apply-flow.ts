@@ -1,6 +1,7 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ContentTextComponent } from '../../content/content-text';
+import { TextValuesService } from '../../content/text-values';
 import { PaymentBilling, PaymentStep } from '../payment/payment-step';
 import { PageHead } from '../shared/page-head';
 import { StepTracker, TrackerStep } from '../shared/step-tracker';
@@ -59,7 +60,7 @@ export interface ApplyLevelVm {
               <!-- Points 5–6 are not shown for a re-certification: the last point is then number 5. -->
               <zed-text key="msme.certification.payment.disclaimer" [required]="true" />
               @if (!v.reCertification) {
-                <zed-text key="msme.certification.payment.disclaimer.firstCertification" />
+                <zed-text key="msme.certification.payment.disclaimer.firstCertification" [values]="textValues.common()" />
                 <zed-text key="msme.certification.payment.disclaimer.closing" [values]="{ Number: 7 }" />
               } @else {
                 <zed-text key="msme.certification.payment.disclaimer.closing" [values]="{ Number: 5 }" />
@@ -190,6 +191,8 @@ export class ApplyFlow {
 
   /** The explicit consent to the disclaimer. */
   protected readonly consent = signal(false);
+  /** 2026-12-18: {{RewardAmount}} of the disclaimer (the dashboard loads the unit's values). */
+  protected readonly textValues = inject(TextValuesService);
 
   protected readonly crumbs = computed(() => [{ label: t('msme.apply.crumb.home', 'Home') }, { label: t('msme.apply.crumb.certifications', 'Certifications') },
     { label: this.vm().name }, { label: t('msme.apply.crumb.apply', 'Apply') }]);

@@ -673,7 +673,7 @@ function Pledge({ onShown }: { onShown: () => void }) {
 
 /** fragment_registration_success: the illustration, then the Admin's text (paragraphs bold, items as bullets). */
 function Success({ onLogin }: { onLogin: () => void }) {
-  const success = useAppText('app.msme.registration.success');
+  const success = useAppText('app.msme.registration.success', useMsme().commonTextValues());
   const blocks = success ? parseSimpleHtml(success.html) : [];
   return (
     <View testID="registration-success">

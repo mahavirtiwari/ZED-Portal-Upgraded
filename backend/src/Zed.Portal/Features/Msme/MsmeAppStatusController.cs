@@ -14,10 +14,25 @@ namespace Zed.Portal.Features.Msme;
 /// <see cref="MsmeAppFilesController"/>, and only the status fields of that page are answered.
 /// </para>
 /// </summary>
-public sealed class MsmeAppStatusController(ISqlExecutor db, AppTokens tokens) : LegacyMobileController
+public sealed class MsmeAppStatusController(ISqlExecutor db, AppTokens tokens, IPortalSettings settings, ILogger<MsmeAppStatusController> log)
+    : LegacyMobileController
 {
     /// <summary>The levels whose cards have VIEW DETAILS.</summary>
     private static string[] Levels => [.. Zed.Core.Data.LevelRegistry.Codes];
+
+    /// <summary>
+    /// 2026-12-18: <c>GET /Msme/AppTextValues</c>: the values of the {{placeholders}} in the app's texts (My Certifications level
+    /// information, the certification steps, the joining reward) for the signed-in unit, as the web dashboard's
+    /// (<see cref="LevelTextValues"/>): <c>{status: "1", common: {...}, levels: {Bronze: {Parameters, Fee, Level}, ...}}</c>.
+    /// </summary>
+    [HttpGet("/Msme/AppTextValues")]
+    public async Task<IActionResult> AppTextValues(CancellationToken ct)
+    {
+        var (unit, check) = await MsmeAppToken.UnitAsync(Request, tokens, ct);
+        if (unit is not { } zedId) return MsmeAppToken.Refused(this, check);
+        var values = await LevelTextValues.BuildAsync(db, settings, log, zedId, ct);
+        return LegacyJson(new { status = "1", common = values.Common, levels = values.Levels });
+    }
 
     [HttpGet("/Msme/AppCertificationStatus")]
     public async Task<IActionResult> AppCertificationStatus(string? certification, CancellationToken ct)

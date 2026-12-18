@@ -1,4 +1,4 @@
-using System.Data.Common;
+﻿using System.Data.Common;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
@@ -132,6 +132,12 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             Pick(msme, MsmeFields),
             Pick(sets[1].FirstOrDefault(), BasicInfoFields),
             Pick(sets[2].FirstOrDefault(), StatusFields));
+        // 2026-12-18 (Admin review N14): SP_MSME_GET_DETAILS answers a fixed JoiningRewardAmount of 10000; the pop-up shows
+        // the reward the unit really got (the Coupon of the payment it used the reward on).
+        if (await LevelTextValues.UsedRewardAsync(db, log, ZedId, ct) is { } reward)
+            response.Msme["JoiningRewardAmount"] = reward;
+        else if (response.Msme.ContainsKey("JoiningRewardAmount"))
+            response.Msme["JoiningRewardAmount"] = null;
         // ZED-X (migrations 0028 / 0029) and, since 2026-11-08, every V4 level: SP_MSME_GET_DETAILS knows the three levels
         // only. Its status as the procedure gives the others: the certification row's status once there is one, else the
         // payment flag (0 / 1); keys named as the three's (Is{Code}PaymentDone, {Code}Status, ...), and the list Levels.
@@ -428,13 +434,21 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
     }
 
     /// <summary>
+    /// GET api/msme/dashboard/text-values (2026-12-18): the values of the {{placeholders}} in the dashboard texts (the level
+    /// information, the certification steps, the joining reward), from the Admin's settings and this unit (<see cref="LevelTextValues"/>).
+    /// </summary>
+    [HttpGet("text-values")]
+    public Task<LevelTextValues.Values> TextValues(CancellationToken ct) => LevelTextValues.BuildAsync(db, settings, log, ZedId, ct);
+
+    /// <summary>
     /// GET api/msme/dashboard/incentives — the cards of "My Incentives" the Admin manages. Before migration 0026 (or on an
     /// error) the lists are empty and the dashboard shows its built-in cards as they were.
     /// </summary>
     [HttpGet("incentives")]
     public async Task<IncentiveCardsResponse> Incentives(CancellationToken ct)
     {
-        var all = WithJoiningRewardSwitch(await IncentiveCardsAsync(db, log, ct), await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct));
+        var all = WithJoiningRewardSwitch(await Zed.Portal.Features.Incentives.CardAmounts.ApplyAsync(await IncentiveCardsAsync(db, log, ct), db, settings, log, ct),
+            await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct));
         // 2026-11-16 (the user): an incentive for Manufacturing or Services only is not shown to an MSME of the other activity.
         var activity = await ActivityAsync(db, ZedId, log, ct);
         return all with { Incentives = all.Incentives.Where(c => IncentiveMasterController.AppliesToActivity(c.ApplicableActivity, activity)).ToList() };
@@ -507,6 +521,21 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
 /// highlights, show / hide and dashboard incentives). Public: the Admin publishes them for every MSME, and the app reads them
 /// before and without a session, keeping the last answer offline.
 /// </summary>
+/// <summary>
+/// GET api/public/text-values (2026-12-18): the values of the {{placeholders}} in the texts of the pages before sign-in
+/// (registration, payment disclaimer, the app's dashboard before its unit values arrive): without a unit's own values.
+/// </summary>
+[ApiController]
+[Microsoft.AspNetCore.Authorization.AllowAnonymous]
+[Route("api/public/text-values")]
+[Zed.Core.Http.PortalSystems(Zed.Core.Http.PortalSystem.Main)]
+public sealed class PublicTextValuesController(ISqlExecutor db, IPortalSettings settings, ILogger<PublicTextValuesController> log) : ControllerBase
+{
+    [HttpGet]
+    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
+    public Task<LevelTextValues.Values> Get(CancellationToken ct) => LevelTextValues.BuildAsync(db, settings, log, null, ct);
+}
+
 [ApiController]
 [Microsoft.AspNetCore.Authorization.AllowAnonymous]
 [Route("api/public/incentive-cards")]
@@ -517,6 +546,7 @@ public sealed class PublicIncentiveCardsController(ISqlExecutor db, IPortalSetti
     [HttpGet]
     [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
     public async Task<MsmeDashboardController.IncentiveCardsResponse> Get(CancellationToken ct) =>
-        MsmeDashboardController.WithJoiningRewardSwitch(await MsmeDashboardController.IncentiveCardsAsync(db, log, ct),
+        MsmeDashboardController.WithJoiningRewardSwitch(
+            await Zed.Portal.Features.Incentives.CardAmounts.ApplyAsync(await MsmeDashboardController.IncentiveCardsAsync(db, log, ct), db, settings, log, ct),
             await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct));
 }

@@ -133,7 +133,7 @@ export class LoginShell {
   /** 2026-11-16 (approved option A; 2026-11-17 the design's wording): the defaults until the Admin changes them (Administration → Texts, "MSME: Registration"). */
   protected readonly benefits = [
     { title: 'Up to 80% subsidy', text: 'On certification cost: micro 80%, small 60%, medium 50%' },
-    { title: '₹10,000 joining reward', text: 'On Bronze certification' },
+    { title: 'Joining reward', text: 'Once, on any certification level' },
     { title: 'Handholding', text: 'Expert support to reach the next level' },
     { title: 'Incentives', text: 'Technology upgradation, state and bank benefits' },
   ];

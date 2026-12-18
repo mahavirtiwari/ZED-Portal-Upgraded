@@ -309,7 +309,7 @@
             <a class="btn btn-outline-primary reg-dl" routerLink="/msme/pledge-certificate">{{ 'Pledge certificate' | t: 'public.register.done.certificateButton' }}</a>
             <a class="btn btn-primary reg-next" routerLink="/msme/dashboard">{{ 'Go to dashboard' | t: 'public.register.done.dashboardButton' }}</a>
           </div>
-          <zed-text key="msme.registration.success" box="reg-done-next" />
+          <zed-text key="msme.registration.success" box="reg-done-next" [values]="textValues.common()" />
         </section>
 
         <!-- The ZED MSME app (owner 2026-12-03: "enhance the UI"): a teal head with a phone icon and the Admin note, three

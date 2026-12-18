@@ -19,7 +19,7 @@ import {
   type Environment,
   type SqlDb,
 } from '@zed/shared';
-import { MsmeApi, type PublicIncentiveCards, type PublicLevel } from '../api';
+import { MsmeApi, type PublicIncentiveCards, type PublicLevel, type TextValues } from '../api';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import type { SchemesDashboard } from '../incentiveSchemes';
 import { BUILT_IN_BASIC_INFO, BUILT_IN_REMOTE_ASSESSMENT, MSME_BASIC_INFO, MSME_REMOTE_ASSESSMENT } from '../forms';
@@ -92,6 +92,7 @@ export class MsmeApp {
    * application); null until the portal has answered since the sign-in (My Incentives then shows the cards as before).
    */
   private _incentiveSchemes: SchemesDashboard | null = null;
+  private _textValues: TextValues | null = null;
   /**
    * 2026-12-01: the portal refused the sign-in token for the scheme tiles even after renewing it once (My Incentives then says
    * so and keeps the cards; the user is not signed out). Cleared by the next answer and at sign-out.
@@ -229,6 +230,36 @@ export class MsmeApp {
     return this._levels;
   }
 
+  /** 2026-12-18: the values of the texts' {{placeholders}} (the unit's after sign-in, else the general ones); null until known. */
+  get textValues(): TextValues | null {
+    return this._textValues;
+  }
+
+  /** The values for every text. */
+  commonTextValues(): Record<string, string> {
+    return this._textValues?.common ?? {};
+  }
+
+  /** The values of a level's texts (Parameters, Fee), with the common ones. */
+  levelTextValues(code: string): Record<string, string> {
+    const v = this._textValues;
+    const own = Object.entries(v?.levels ?? {}).find(([k]) => k.toLowerCase() === code.toLowerCase())?.[1] ?? {};
+    return { ...(v?.common ?? {}), ...own };
+  }
+
+  /** The signed-in unit's values, else the general ones; a failure keeps the last answer without a message. */
+  async refreshTextValues(): Promise<void> {
+    try {
+      const unit = this.user ? await this.api.getTextValues().catch(() => null) : null;
+      const values = unit && String(unit.status) === '1' ? unit : await this.api.getPublicTextValues();
+      if (!values || typeof values !== 'object') return;
+      this._textValues = { common: values.common ?? {}, levels: values.levels ?? {} };
+      this.touch();
+    } catch {
+      // offline or an older portal: the texts show their placeholders empty
+    }
+  }
+
   /** The enabled levels from the server; a failure keeps the last answer without a message. */
   async refreshLevels(): Promise<void> {
     try {
@@ -252,6 +283,7 @@ export class MsmeApp {
       this.forms.refresh(MSME_BASIC_INFO, () => this.api.getFormDefinition(MSME_BASIC_INFO)),
       this.forms.refresh(MSME_REMOTE_ASSESSMENT, () => this.api.getFormDefinition(MSME_REMOTE_ASSESSMENT)),
       this.refreshLevels(),
+      this.refreshTextValues(),
     ]);
   }
 

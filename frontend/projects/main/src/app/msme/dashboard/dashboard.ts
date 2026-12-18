@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClientConfigService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { ContentService, ContentTextComponent } from '../../content/content-text';
+import { TextValuesService } from '../../content/text-values';
 import { TextPipe, t } from '../../content/page-text';
 import { PaymentBilling } from '../payment/payment-step';
 import { ApplyFlow, ApplyLevelVm, ApplyStep } from './apply-flow';
@@ -134,10 +135,11 @@ export interface IncentiveCard {
 /** The built-in cards' wording before V4 (until the server answers, or before migration 0026). */
 const BUILT_IN_DEFAULTS: Record<string, BuiltInCard> = Object.fromEntries(
   ([
-    ['JOINING_REWARD', 'Joining Reward', 'Rs. 10,000/-', 'Limited purpose reward, linked with ZED Certification Levels'],
-    ['FINANCIAL_ASSISTANCE', 'Financial Assistance', '75% of Subsidy (Max. Rs. 50,000/-)', 'For System Certification or Product Certification or Product Testing'],
+    // 2026-12-18 (Admin review): no fixed amounts; the server's cards carry them from the Admin's settings (CardAmounts).
+    ['JOINING_REWARD', 'Joining Reward', '', 'Limited purpose reward, linked with ZED Certification Levels'],
+    ['FINANCIAL_ASSISTANCE', 'Financial Assistance', '', 'For System Certification or Product Certification or Product Testing'],
     ['HANDHOLDING', 'Handholding Support', 'Cost: Rs. 2,00,000/- (Subsidy as per MSME size)', 'for improving systems and processes'],
-    ['TECHNOLOGY_UPGRADATION', 'Technology Upgradation', 'Support of upto Rs. 3,00,000/-', 'for moving towards Zero Effect Solutions'],
+    ['TECHNOLOGY_UPGRADATION', 'Technology Upgradation', '', 'for moving towards Zero Effect Solutions'],
   ] as const).map(([card, title, highlight, details]) => [card, { card, title, highlight, details, active: true }]),
 );
 
@@ -190,6 +192,8 @@ const DESKTOP_STEPS: StepRule[] = [
 export class DashboardPage {
   /** Links to pages outside the portal, as the Admin set them (Admin → Links). */
   private readonly http = inject(HttpClient);
+  /** 2026-12-18: the values of the level texts' {{Parameters}} / {{Fee}} (the Admin's questionnaire and fees). */
+  protected readonly textValues = inject(TextValuesService);
   /** The disclaimer and instructions must be shown before ACCEPT & PROCEED. */
   protected readonly textsLoaded = inject(ContentService).loaded;
 
@@ -302,6 +306,7 @@ export class DashboardPage {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.followAddress(q.get('apply'), q.get('step')));
     inject(ClientConfigService).get().then((c) => this.legacyUrl.set(c.legacyPortalUrl)).catch(() => undefined);
     void this.load();
+    this.textValues.loadUnit();
     void this.loadIncentiveCards();
     firstValueFrom(this.http.get<SchemesDashboard>('/api/msme/incentive-schemes')).then((s) => this.schemes.set(s)).catch(() => undefined);
     firstValueFrom(this.http.get<PublicLevel[]>('/api/public/levels')).then((l) => this.publicLevels.set(l)).catch(() => undefined)

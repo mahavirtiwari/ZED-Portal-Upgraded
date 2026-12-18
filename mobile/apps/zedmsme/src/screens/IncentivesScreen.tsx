@@ -41,9 +41,9 @@ const GRADED: Graded[] = [
   {
     code: 'TECHNOLOGY_UPGRADATION',
     title: 'Technology Upgradation',
-    detail: 'Support of up to Rs. 3,00,000/- for moving towards Zero Effect Solutions',
+    detail: 'For moving towards Zero Effect Solutions',
     logo: images.technology_logo,
-    blue: 31,
+    blue: 0,
   },
   { code: null, title: 'Ministry of MSME', detail: 'Incentives by MoMSME through its schemes, for ZED Certified MSMEs', logo: images.msme_logo, blue: 0 },
   { code: null, title: 'States/UTs', detail: 'Incentives by States/UTs for ZED Certified MSMEs', logo: images.state_uts_logo, blue: 0 },
@@ -63,8 +63,9 @@ const GRADED: Graded[] = [
   },
 ];
 
-const JOINING_REWARD_TEXT = 'Rs. 10,000/- Limited purpose reward, linked with ZED Certification Levels';
-const FINANCIAL_ASSISTANCE_TEXT = '75% of Subsidy (Max. Rs. 50,000/-) For System Certification or Product Certification of Product Testing';
+// 2026-12-18 (Admin review): no fixed amounts; the server's card (Admin → Main Dashboard Cards) carries the Admin's amounts.
+const JOINING_REWARD_TEXT = 'Limited purpose reward, linked with ZED Certification Levels';
+const FINANCIAL_ASSISTANCE_TEXT = 'For System Certification or Product Certification or Product Testing';
 
 /** getForegroundColorSpan: the first `n` characters in the coupon blue. */
 const highlighted = (text: string, n: number) =>
@@ -174,8 +175,8 @@ export function IncentivesScreen() {
   /** An application made before the framework, still in progress: it continues on the portal (no screen of its own here). */
   const legacy = (title: string) => ui.alert(title, t('list.legacyInProgress'), [{ text: 'OK' }]);
   const cards = app.incentiveCards;
-  const reward = builtInCard(cards, 'JOINING_REWARD', 'Joining Reward', JOINING_REWARD_TEXT, 12);
-  const assistance = builtInCard(cards, 'FINANCIAL_ASSISTANCE', 'Financial Assistance', FINANCIAL_ASSISTANCE_TEXT, 34);
+  const reward = builtInCard(cards, 'JOINING_REWARD', 'Joining Reward', JOINING_REWARD_TEXT, 0);
+  const assistance = builtInCard(cards, 'FINANCIAL_ASSISTANCE', 'Financial Assistance', FINANCIAL_ASSISTANCE_TEXT, 0);
 
   const joiningReward = () => {
     const message = status?.isCouponUsed

@@ -194,7 +194,7 @@ export function PaymentScreen() {
       {loadError != null ? (
         <FeeError message={loadError} onBack={() => nav.pop()} onRetry={() => void loadFee()} />
       ) : response == null ? null : page === 0 ? (
-        <TextPage title="Disclaimer" textKey="app.msme.certification.payment.disclaimer" onBack={onBack} onProceed={() => setPage(1)} />
+        <TextPage title="Disclaimer" textKey="app.msme.certification.payment.disclaimer" fields={app.commonTextValues()} onBack={onBack} onProceed={() => setPage(1)} />
       ) : page === 1 ? (
         <TextPage title="Instructions" textKey="app.msme.certification.payment.instructions" onBack={onBack} onProceed={() => setPage(2)} />
       ) : page === 2 ? (
@@ -224,8 +224,21 @@ export function FeeError({ message, onBack, onRetry }: { message: string; onBack
   );
 }
 
-export function TextPage({ title, textKey, onBack, onProceed }: { title: string; textKey: string; onBack: () => void; onProceed: () => void }) {
-  const text = useAppText(textKey);
+export function TextPage({
+  title,
+  textKey,
+  fields,
+  onBack,
+  onProceed,
+}: {
+  title: string;
+  textKey: string;
+  /** 2026-12-18: the text's {{placeholders}} (e.g. RewardAmount). */
+  fields?: Record<string, string>;
+  onBack: () => void;
+  onProceed: () => void;
+}) {
+  const text = useAppText(textKey, fields);
   return (
     <View style={{ flex: 1 }}>
       <ScrollView>

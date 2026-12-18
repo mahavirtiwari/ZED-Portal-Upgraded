@@ -142,6 +142,7 @@ public sealed partial class MsmeController
         await PartialRejectionAppStatus.ApplyAsync(db, userName, row, log, ct);
         var status = StatusFrom(row);
         status.status = "1";
+        await ApplyUsedRewardAsync(db, userName, status, log, ct);
         foreach (var (level, details) in new[] { ("Bronze", status.bronze!), ("Silver", status.silver!), ("Gold", status.gold!) })
         {
             details.remoteStatus = row.Text(level + "RemoteStatus");

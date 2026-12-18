@@ -34,10 +34,10 @@ public static partial class ContentCatalogue
             """),
         Web("msme.certification.payment.disclaimer.firstCertification", "Certification payment: disclaimer, points of a first certification", CertificationPayment, Main, """
             <ol start="5">
-              <li>The “Joining Reward” (Rs. 10,000/-) will be unlocked only once and can be applied for any Certification Level. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li>
+              <li>The “Joining Reward” ({{RewardAmount}}) will be unlocked only once and can be applied for any Certification Level. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li>
               <li>The final payment being made is only the “beneficiary contribution”; the subsidies applicable for this Certification Level is pre-applied.</li>
             </ol>
-            """),
+            """, "RewardAmount"),
         // {{Number}}: 7, or 5 for a re-certification (without the points of a first certification).
         Web("msme.certification.payment.disclaimer.closing", "Certification payment: disclaimer, last point", CertificationPayment, Main, """
             <ol start="{{Number}}">
@@ -198,8 +198,8 @@ public static partial class ContentCatalogue
         Web("msme.login.hero.benefitsHeading", "Login: left side, heading of the benefits", Registration, Main, "Benefits of ZED"),
         Web("msme.login.hero.benefit1.title", "Login: left side, benefit 1 title", Registration, Main, "Up to 80% subsidy"),
         Web("msme.login.hero.benefit1.text", "Login: left side, benefit 1 text", Registration, Main, "On certification cost: micro 80%, small 60%, medium 50%"),
-        Web("msme.login.hero.benefit2.title", "Login: left side, benefit 2 title", Registration, Main, "₹10,000 joining reward"),
-        Web("msme.login.hero.benefit2.text", "Login: left side, benefit 2 text", Registration, Main, "On Bronze certification"),
+        Web("msme.login.hero.benefit2.title", "Login: left side, benefit 2 title", Registration, Main, "Joining reward"),
+        Web("msme.login.hero.benefit2.text", "Login: left side, benefit 2 text", Registration, Main, "Once, on any certification level"),
         Web("msme.login.hero.benefit3.title", "Login: left side, benefit 3 title", Registration, Main, "Handholding"),
         Web("msme.login.hero.benefit3.text", "Login: left side, benefit 3 text", Registration, Main, "Expert support to reach the next level"),
         Web("msme.login.hero.benefit4.title", "Login: left side, benefit 4 title", Registration, Main, "Incentives"),
@@ -249,7 +249,7 @@ public static partial class ContentCatalogue
         Web("msme.registration.success", "Registration: success", Registration, Main, """
             <strong>Congratulations! You can now avail:</strong>
             <ul>
-              <li>Joining reward of Rs. 10,000/- for ZED Certification.</li>
+              <li>Joining reward ({{RewardAmount}}) for ZED Certification.</li>
             </ul>
             <strong>What next?</strong>
             <ul>
@@ -257,30 +257,36 @@ public static partial class ContentCatalogue
               <li>If you did not receive any email, please check in Spam/Junk folder.</li>
               <li>Use the received ZED ID and Password to login again.</li>
             </ul>
-            """),
+            """, "RewardAmount"),
 
         // msme/dashboard
         Web("msme.dashboard.mobileAppHint", "Dashboard: mobile app hint", Dashboard, Main, """
             <p>You can now start the <strong>"Bronze/Silver/Gold certification"</strong> from the ZED MSME Mobile Application</p>
             """),
+        // 2026-12-18 (Admin review): {{Parameters}} the parameters a new Bronze application is asked (Questionnaire, the unit's
+        // NIC sector); {{Fee}} the unit's Bronze fee with GST before subsidy (Master → Payments), "Rs. 50,000/-" or "Nil".
         Web("msme.dashboard.levelInfo.bronze", "Dashboard: Bronze information", Dashboard, Main, """
             <ul>
-              <li><p>This level has 5 parameters, which need to be conformed to, for achieving a Certification.</p></li>
-              <li><p>The certification cost is Rs. 10,000/- inclusive of taxes; subsidy, as applicable.</p></li>
+              <li><p>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</p></li>
+              <li><p>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</p></li>
             </ul>
-            """),
+            """, "Parameters", "Fee"),
+        // 2026-12-18 (Admin review): {{Parameters}} the parameters a new Silver application is asked (Questionnaire, the unit's
+        // NIC sector); {{Fee}} the unit's Silver fee with GST before subsidy (Master → Payments), "Rs. 50,000/-" or "Nil".
         Web("msme.dashboard.levelInfo.silver", "Dashboard: Silver information", Dashboard, Main, """
             <ul>
-              <li><p>This level has 14 parameters, which need to be conformed to, for achieving a Certification.</p></li>
-              <li><p>The certification cost is Rs. 40,000/- inclusive of taxes; subsidy, as applicable.</p></li>
+              <li><p>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</p></li>
+              <li><p>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</p></li>
             </ul>
-            """),
+            """, "Parameters", "Fee"),
+        // 2026-12-18 (Admin review): {{Parameters}} the parameters a new Gold application is asked (Questionnaire, the unit's
+        // NIC sector); {{Fee}} the unit's Gold fee with GST before subsidy (Master → Payments), "Rs. 50,000/-" or "Nil".
         Web("msme.dashboard.levelInfo.gold", "Dashboard: Gold information", Dashboard, Main, """
             <ul>
-              <li><p>This level has 20 parameters, which need to be conformed to, for achieving a Certification.</p></li>
-              <li><p>The certification cost is Rs. 90,000/- inclusive of taxes; subsidy, as applicable.</p></li>
+              <li><p>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</p></li>
+              <li><p>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</p></li>
             </ul>
-            """),
+            """, "Parameters", "Fee"),
         Web("msme.dashboard.info.myCertifications", "Dashboard: My Certifications information", Dashboard, Main, """
             <ul>
               <li><p>Please read the complete instructions and requirements before applying for any Certification Level. These are available under "My Documents".</p></li>
@@ -302,12 +308,14 @@ public static partial class ContentCatalogue
             """),
         Web("msme.dashboard.certificationSteps.2", "Dashboard: certification steps, 2", Dashboard, Main, """
             <h4>Desktop Verification</h4>
-            <p>Desktop verification of documents uploaded. Bronze level applicants will receive certification after this step.</p>
-            """),
+            <p>Desktop verification of documents uploaded. {{DesktopCertified}}</p>
+            """, "DesktopCertified"),
+        // 2026-12-18: {{DesktopCertified}} names the levels whose flow is Desktop only (Certification Levels), empty when none;
+        // {{VisitNote}} the levels with a remote or onsite assessment.
         Web("msme.dashboard.certificationSteps.3", "Dashboard: certification steps, 3", Dashboard, Main, """
             <h4>Remote/Onsite Assessment</h4>
-            <p>Applicable only for Silver and Gold Certification</p>
-            """),
+            <p>{{VisitNote}}</p>
+            """, "VisitNote"),
         Web("msme.dashboard.certificationSteps.4", "Dashboard: certification steps, 4", Dashboard, Main, """
             <h4>Certification</h4>
             <p>After conforming to relevant requirements, download your Certificate and Report from your dashboard.</p>

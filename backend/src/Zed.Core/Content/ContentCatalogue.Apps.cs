@@ -19,11 +19,11 @@ public static partial class ContentCatalogue
               <li>The applicant has read and understood the requirements of the Certification Level for which the payment is being made and take full responsibility for any non-conformities that may occur during the Certification process.</li>
               <li>The amount once remitted is non-refundable, non-adjustable &amp; non-transferable irrespective of the outcome of the Certification process.</li>
               <li>Submission of relevant documents/evidences/responses in a timely manner is essential and non-conformance to timelines may result in forfeiture of any amount paid.</li>
-              <li>The “Joining Reward” (Rs. 10,000/-) will be unlocked only once and can be applied for any Certification Level. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li>
+              <li>The “Joining Reward” ({{RewardAmount}}) will be unlocked only once and can be applied for any Certification Level. Once availed, the Joining Reward cannot be reverted, reinstated or reused in any manner.</li>
               <li>The final payment being made is only the “beneficiary contribution”; the subsidies applicable for this Certification Level is pre-applied.</li>
               <li>Mere submission of relevant payment does not guarantee a Certification. The Certification will only be accorded after completion of due process and closure of all non-conformities, if any, within the stipulated time.</li>
             </ol>
-            """),
+            """, "RewardAmount"),
         App("app.msme.certification.payment.instructions", "Certification payment: instructions", MsmeApp, MainAndSurveillance, """
             <ol>
               <li>After making the payment, the applicant MSME would need to submit necessary information/documents on the “Basic Information &amp; Document Upload” section.</li>
@@ -129,7 +129,7 @@ public static partial class ContentCatalogue
         App("app.msme.registration.success", "Registration: success", MsmeApp, Main, """
             <p>Congratulations! You can now avail:</p>
             <ul>
-              <li>Joining reward of Rs. 10,000/- for ZED Certification</li>
+              <li>Joining reward ({{RewardAmount}}) for ZED Certification</li>
             </ul>
             <p>What next?</p>
             <ul>
@@ -137,36 +137,36 @@ public static partial class ContentCatalogue
               <li>If you did not receive any email, please check in Spam/Junk folder.</li>
               <li>Use the received ZED ID and Password to login again.</li>
             </ul>
-            """),
+            """, "RewardAmount"),
 
         // MSME app: dashboard
         App("app.msme.dashboard.certificationSteps", "Dashboard: ZED certification steps", MsmeApp, Main, """
             <ol>
               <li><b>Basic Information &amp; Document Upload</b><br>Provide Processes &amp; Systems information</li>
-              <li><b>Desktop Verification</b><br>Desktop verification of documents uploaded. Bronze level applicants will receive certification after this step.</li>
-              <li><b>Remote/Onsite Assessment</b><br>Applicable only for Silver &amp; Gold Certification.</li>
+              <li><b>Desktop Verification</b><br>Desktop verification of documents uploaded. {{DesktopCertified}}</li>
+              <li><b>Remote/Onsite Assessment</b><br>{{VisitNote}}</li>
               <li><b>Certification</b><br>After conforming to relevant requirements, download your Certificate and Report from your dashboard.</li>
               <li><b>Avail Incentives</b><br>Various incentives will be unlocked and available under "My Incentives"</li>
             </ol>
-            """),
+            """, "DesktopCertified", "VisitNote"),
         App("app.msme.dashboard.levelInfo.bronze", "My Certifications: Bronze level information", MsmeApp, Main, """
             <ul>
-              <li>This level has 5 parameters, which need to be conformed to, for achieving a Certification.</li>
-              <li>The certification cost is Rs. 10,000/- inclusive of taxes, subsidy, as applicable.</li>
+              <li>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</li>
+              <li>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</li>
             </ul>
-            """),
+            """, "Parameters", "Fee"),
         App("app.msme.dashboard.levelInfo.silver", "My Certifications: Silver level information", MsmeApp, Main, """
             <ul>
-              <li>This level has 14 parameters, which need to be conformed to, for achieving a Certification.</li>
-              <li>The certification cost is Rs. 40,000/- inclusive of taxes; subsidy, as applicable.</li>
+              <li>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</li>
+              <li>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</li>
             </ul>
-            """),
+            """, "Parameters", "Fee"),
         App("app.msme.dashboard.levelInfo.gold", "My Certifications: Gold level information", MsmeApp, Main, """
             <ul>
-              <li>This level has 20 parameters, which need to be conformed to, for achieving a Certification.</li>
-              <li>The certification cost is Rs. 90,000/- inclusive of taxes; subsidy, as applicable.</li>
+              <li>This level has {{Parameters}} parameters, which need to be conformed to, for achieving a Certification.</li>
+              <li>The certification cost is {{Fee}} inclusive of taxes; subsidy, as applicable.</li>
             </ul>
-            """),
+            """, "Parameters", "Fee"),
         App("app.msme.dashboard.info.myCertifications", "Dashboard: My Certifications information", MsmeApp, Main,
             "<p>Please read the complete instructions and requirements before applying for any Certification Level. These are available under \"My Documents\".</p>"),
         App("app.msme.dashboard.info.myIncentives", "Dashboard: My Incentives information", MsmeApp, Main,

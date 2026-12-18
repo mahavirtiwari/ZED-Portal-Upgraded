@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { PortalLinksService } from '@zed/shared';
 import { ContentTextComponent } from '../../content/content-text';
+import { TextValuesService } from '../../content/text-values';
 import { TextPipe } from '../../content/page-text';
 import { DashIcon } from './dash-icon';
 
@@ -23,7 +24,7 @@ import { DashIcon } from './dash-icon';
         @for (s of steps; track $index) {
           <li>
             <span class="step-num">{{ $index + 1 }}</span>
-            <div class="step-details"><zed-text [key]="s" /></div>
+            <div class="step-details"><zed-text [key]="s" [values]="textValues.common()" /></div>
           </li>
         }
       </ol>
@@ -104,6 +105,8 @@ import { DashIcon } from './dash-icon';
 })
 export class DashExtras {
   protected readonly links = inject(PortalLinksService);
+  /** 2026-12-18: {{DesktopCertified}} / {{VisitNote}} of the steps, from the levels' flows (Certification Levels). */
+  protected readonly textValues = inject(TextValuesService);
   /** The keys of the steps' texts (Admin → Texts). */
   protected readonly steps = [1, 2, 3, 4, 5].map((n) => `msme.dashboard.certificationSteps.${n}`);
 }
