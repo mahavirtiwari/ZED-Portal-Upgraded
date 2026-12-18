@@ -632,7 +632,9 @@ export class DashboardPage {
     const base = (key: string, icon: string, b: BuiltInCard) => ({ key, icon, title: b.title, highlight: b.highlight, details: b.details, note: null });
     const benefits = this.is(this.basic(), 'IsEligibleForBenefits', 1);
 
-    const joining = this.card('JOINING_REWARD');
+    // 2026-12-18 (user: "I have disabled this joining reward … why you are showing every time?"): the card shows only while both
+    // the card (Admin, My Incentives cards) and the reward itself (Master → Payments, ZED Certification) are on.
+    const joining = this.data()?.joiningRewardOn === false ? null : this.card('JOINING_REWARD');
     if (joining) {
       const used = this.is(this.msme(), 'IsCouponUsed', 1);
       tiles.push({ ...base('joining', 'award', joining), state: used ? 'availed' : 'open', action: { label: used ? details : avail }, modal: { kind: 'joining' } });

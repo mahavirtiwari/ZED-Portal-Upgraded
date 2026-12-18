@@ -463,6 +463,16 @@ describe('DashboardPage', () => {
     expect(rail.textContent).not.toContain('Joining Reward');
   });
 
+  it('hides the Joining Reward card while the reward is switched off in Payments, even with its card active (2026-12-18)', async () => {
+    const incentives = { builtIn: [{ card: 'JOINING_REWARD', title: 'Joining Reward', highlight: 'Rs. 10,000/-', details: 'D', active: true }], incentives: [] };
+    await render({}, {}, 0, incentives, [], {}, { Gold: 21240 }, undefined, NO_SCHEMES, { joiningRewardOn: false });
+    expect([...el.querySelectorAll('.inc-card')].some((c) => c.textContent!.includes('Joining Reward'))).toBe(false);
+    await render({}, {}, 0, { ...incentives, builtIn: [{ ...incentives.builtIn[0], active: false }] }, [], {}, { Gold: 21240 }, undefined, NO_SCHEMES);
+    expect([...el.querySelectorAll('.inc-card')].some((c) => c.textContent!.includes('Joining Reward'))).toBe(false);
+    await render({}, {}, 0, incentives, [], {}, { Gold: 21240 }, undefined, NO_SCHEMES);
+    expect([...el.querySelectorAll('.inc-card')].some((c) => c.textContent!.includes('Joining Reward'))).toBe(true);
+  });
+
   it('keeps the joining reward key point while it is on', async () => {
     await render({}, {}, 0, undefined, [], {}, { Gold: 21240 });
     (card('gold').querySelector('.apply-btn') as HTMLElement).click();
