@@ -515,7 +515,7 @@ const API = '/api/staff/settings/levels';
                             <label for="lv-pr-days">{{ 'Days to review a partial rejection' | t: 'staff.levels.edit.nc.partialRejectDays.label' }}<span class="req">*</span></label>
                             <input id="lv-pr-days" name="partialRejectDays" type="number" min="1" [max]="ncMaxDays" class="form-control lv-short" [(ngModel)]="e.partialRejectDays" />
                           </div>
-                          <small class="muted d-block">{{ 'If the agency neither confirms the rejection nor sends the case back in these days, the system rejects the case and mails the assessment report to the unit.' | t: 'staff.levels.edit.nc.partialRejectDays.note' }}</small>
+                          <small class="muted d-block">{{ 'Certification cases: if the agency neither confirms the rejection nor sends the case back in these days, the main portal rejects the case and mails the assessment report to the unit. Surveillance cases do not use these days.' | t: 'staff.levels.edit.nc.partialRejectDays.mainNote' }}</small>
                         </div>
                         <!-- 2026-11-18 (migration 0101): man-days of the site assessment and the surveillance visit (monitoring's "submission pending"). -->
                         <span class="label-like top">{{ 'Man-days' | t: 'staff.levels.edit.manDays.label' }}</span>
@@ -526,7 +526,7 @@ const API = '/api/staff/settings/levels';
                             <label for="lv-surv-man-days">{{ 'Surveillance' | t: 'staff.levels.edit.manDays.surveillance.label' }}</label>
                             <input id="lv-surv-man-days" name="surveillanceManDays" type="number" min="1" max="30" class="form-control lv-short" [placeholder]="'Not set' | t: 'staff.levels.edit.manDays.surveillance.placeholder'" [(ngModel)]="e.surveillanceManDays" />
                           </div>
-                          <small class="muted d-block">{{ 'Days a site visit takes (1 to 30). A visit still not submitted through the mobile app this many days after it started shows as "Submission pending through mobile app" in monitoring. Blank = not set.' | t: 'staff.levels.edit.manDays.note' }}</small>
+                          <small class="muted d-block">{{ 'Days a site visit takes (1 to 30). From the assessment date the assessor is busy for these days: no other onsite assessment can be allotted to them or started in ZED SA (Bronze, remote and scheme visits excepted). A visit still not submitted through the mobile app this many days after it started shows as "Submission pending through mobile app" in monitoring. Blank = not set.' | t: 'staff.levels.edit.manDays.busyNote' }}</small>
                         </div>
                         <label for="lv-validity">{{ 'Valid for (months)' | t: 'staff.levels.edit.validity.label' }}<span class="req">*</span></label>
                         <div class="lv-surv">
@@ -535,21 +535,19 @@ const API = '/api/staff/settings/levels';
                         </div>
                         <label for="lv-format">{{ 'Certificate number' | t: 'staff.levels.edit.format.label' }}<span class="req">*</span></label>
                         <div>
-                          <input id="lv-format" name="certNoFormat" class="form-control lv-mono" maxlength="100" [(ngModel)]="e.certNoFormat" />
+                          <input id="lv-format" name="certNoFormat" class="form-control lv-mono" maxlength="50" [(ngModel)]="e.certNoFormat" />
                           <small class="muted d-block">{{ 'e.g.' | t: 'staff.levels.edit.format.example' }} <code>{{ preview(e.certNoFormat, e.code, null) }}</code></small>
-                          @if (builtIn(e.code)) {
-                            <!-- 2026-11-08: the legacy procedures number Bronze, Silver and Gold certificates and set their first surveillance. -->
-                            <small class="lv-builtin d-block" data-builtin-note>{{ 'Bronze, Silver and Gold certificates keep the number the certification gives them (date_ZED number); these formats are for ZED-X and the levels you add. The first surveillance of every level follows the months set on this page.' | t: 'staff.levels.edit.format.builtInNote' }}</small>
-                          }
+                          <!-- 2026-12-18 (Admin review): every level's certificates get the format, Bronze, Silver and Gold too. -->
+                          <small class="muted d-block" data-format-note>{{ 'Every certificate of this level gets this number when it is certified. A number another certificate already has (a renewal under a format without a date) gets -2, -3 … so that it stays unique. At most 50 characters.' | t: 'staff.levels.edit.format.allLevelsNote' }}</small>
                         </div>
                         <label for="lv-format-m">{{ 'Manufacturing units' | t: 'staff.levels.edit.format.manufacturing.label' }}</label>
                         <div>
-                          <input id="lv-format-m" name="certNoFormatManufacturing" class="form-control lv-mono" maxlength="100" [placeholder]="'Same as above' | t: 'staff.levels.edit.format.manufacturing.placeholder'" [(ngModel)]="e.certNoFormatManufacturing" />
+                          <input id="lv-format-m" name="certNoFormatManufacturing" class="form-control lv-mono" maxlength="50" [placeholder]="'Same as above' | t: 'staff.levels.edit.format.manufacturing.placeholder'" [(ngModel)]="e.certNoFormatManufacturing" />
                           @if (e.certNoFormatManufacturing.trim()) { <small class="muted d-block">{{ 'e.g.' | t: 'staff.levels.edit.format.example' }} <code>{{ preview(e.certNoFormatManufacturing, e.code, 'Manufacturing') }}</code></small> }
                         </div>
                         <label for="lv-format-s">{{ 'Services units' | t: 'staff.levels.edit.format.services.label' }}</label>
                         <div>
-                          <input id="lv-format-s" name="certNoFormatService" class="form-control lv-mono" maxlength="100" [placeholder]="'Same as above' | t: 'staff.levels.edit.format.services.placeholder'" [(ngModel)]="e.certNoFormatService" />
+                          <input id="lv-format-s" name="certNoFormatService" class="form-control lv-mono" maxlength="50" [placeholder]="'Same as above' | t: 'staff.levels.edit.format.services.placeholder'" [(ngModel)]="e.certNoFormatService" />
                           @if (e.certNoFormatService.trim()) { <small class="muted d-block">{{ 'e.g.' | t: 'staff.levels.edit.format.example' }} <code>{{ preview(e.certNoFormatService, e.code, 'Services') }}</code></small> }
                         </div>
                         <span class="label-like top">{{ 'Parts' | t: 'staff.levels.edit.parts.label' }}</span>
@@ -699,7 +697,6 @@ const API = '/api/staff/settings/levels';
   // The readiness checklist's and the pop-up's rules are in their own files (the per-file style budget).
   styleUrls: ['./certification-levels-checklist.scss', './certification-levels-dialog.scss'],
   styles: `
-    .lv-builtin { margin-top: 4px; font-size: 12px; color: #8a6100; background: #fff4d6; border-radius: 6px; padding: 4px 8px; }
     .page-head { align-items: center; }
     .lv-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #5f6f70; font-size: 14px; margin: -4px 0 14px; }
     .lv-summary strong { color: var(--zt-ink); }
@@ -855,9 +852,6 @@ export class CertificationLevelsPage {
     this.artwork.set(null);
   }
 
-  protected builtIn(code: string | null | undefined): boolean {
-    return code === 'Bronze' || code === 'Silver' || code === 'Gold';
-  }
   private readonly portals = inject(AdminPortalService);
   private readonly confirms = inject(ConfirmService);
   /** 2026-11-19 (admin audit): the saved message as a toast at the bottom, where Update was clicked (the top alert was out of view). */
@@ -1108,7 +1102,7 @@ export class CertificationLevelsPage {
   protected async toggle(l: CertificationLevel): Promise<void> {
     if (l.isEnabled && !(await this.confirms.ask({
       title: t('staff.levels.disable.confirm.title', 'Disable {name}?', { name: l.name }),
-      message: t('staff.levels.disable.confirm.message', 'MSMEs will no longer see it or apply for it.'),
+      message: t('staff.levels.disable.confirm.renewalMessage', 'MSMEs will no longer see it or apply for it. Units already certified at it cannot renew it, and their dashboard no longer shows its card and valid-till date. Their certificates stay valid and their surveillance can still be paid.'),
       confirmLabel: t('staff.levels.disable.confirm.button', 'Disable'), danger: true,
     }))) return;
     this.busy.set(true);
@@ -1180,6 +1174,15 @@ export class CertificationLevelsPage {
           : kind === 'manufacturing'
             ? t('staff.levels.error.formatIdManufacturing', 'Manufacturing: The format must include {zedId} or {zedNo}, so that every certificate gets its own number.', parts)
             : t('staff.levels.error.formatIdServices', 'Services: The format must include {zedId} or {zedNo}, so that every certificate gets its own number.', parts);
+      }
+      // As CertificateNumbers.LongestNumber on the server: the longest ZED ID / level code, plus the repeat suffix (-99).
+      const longest = v.replace('{DDMMYYYY}', '99999999').replace('{YYYY}', '9999').replace('{YY}', '99').replace('{MM}', '99').replace('{DD}', '99')
+        .replace('{ZEDID}', '9'.repeat(19)).replace('{ZEDNO}', '9'.repeat(12)).replace('{LEVEL}', '9'.repeat(20)).replace('{CAT}', '9').length + 3;
+      if (longest > 50) {
+        const fields = { longest };
+        return kind === 'general' ? t('staff.levels.error.formatLength', 'A certificate number can have at most 50 characters, and this format can make one of up to {longest}. Please shorten it.', fields)
+          : kind === 'manufacturing' ? t('staff.levels.error.formatLengthManufacturing', 'Manufacturing: a certificate number can have at most 50 characters, and this format can make one of up to {longest}. Please shorten it.', fields)
+            : t('staff.levels.error.formatLengthServices', 'Services: a certificate number can have at most 50 characters, and this format can make one of up to {longest}. Please shorten it.', fields);
       }
       const unknown = (v.match(/\{[A-Z]+\}/g) ?? []).find((p) => !this.tokens().includes(p));
       if (unknown) {

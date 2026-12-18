@@ -179,15 +179,32 @@ public static partial class CertificateNumbers
     {
         var f = format?.Trim() ?? "";
         if (f.Length == 0) return required ? "Please enter the certificate number format." : null;
-        if (f.Length > 100) return "The certificate number format can be up to 100 characters.";
+        if (f.Length > MaxLength) return $"The certificate number format can be up to {MaxLength} characters.";
         foreach (Match m in TokenPattern().Matches(f))
             if (!Tokens.Contains(m.Value)) return $"{m.Value} is not a known part. Use {string.Join(", ", Tokens)}.";
         if (!Literal().IsMatch(TokenPattern().Replace(f, "")))
             return "Besides the parts in braces, the format can only have letters, digits and _ - / .";
         if (!f.Contains("{ZEDID}") && !f.Contains("{ZEDNO}"))
             return "The format must include {ZEDID} or {ZEDNO}, so that every certificate gets its own number.";
+        // 2026-12-18 (Admin review): the number is stored in a 50-character column (DaCertificateNo / SaCertificateNo); it
+        // used to be cut there without a word.
+        if (LongestNumber(f) is var longest && longest > MaxLength)
+            return $"A certificate number can have at most {MaxLength} characters, and this format can make one of up to {longest} " +
+                   "(the longest ZED ID, level code and the number added when it repeats counted). Please shorten it.";
         return null;
     }
+
+    /// <summary>DaCertificateNo / SaCertificateNo are varchar(50).</summary>
+    public const int MaxLength = 50;
+
+    /// <summary>What a repeated number gets so that it stays unique ("-2" to "-99"), e.g. a renewal under a format without a date.</summary>
+    public const int RepeatSuffixLength = 3;
+
+    /// <summary>The longest number a format can make: the longest value of each part (an old ZED ID ZEDMSME + 12 digits, a 20-letter level code), plus the repeat suffix.</summary>
+    public static int LongestNumber(string format) =>
+        format.Replace("{DDMMYYYY}", new string('9', 8)).Replace("{YYYY}", "9999").Replace("{YY}", "99").Replace("{MM}", "99").Replace("{DD}", "99")
+            .Replace("{ZEDID}", new string('9', 19)).Replace("{ZEDNO}", new string('9', 12)).Replace("{LEVEL}", new string('9', 20)).Replace("{CAT}", "9")
+            .Length + RepeatSuffixLength;
 
     public static string Format(string format, DateTime date, string zedId, string level, string? category)
     {

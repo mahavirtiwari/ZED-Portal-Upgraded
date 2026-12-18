@@ -455,7 +455,9 @@ export const allLevelCodes = (status: MsmeStatus | null | undefined): Certificat
  */
 export function isDesktopLevel(type: CertificationType, status: MsmeStatus | null | undefined, modeHint?: string | null): boolean {
   if (sameLevel(type, 'Bronze')) return String(status?.bronze?.assessmentMode ?? '').toLowerCase() !== 'site';
-  if (isLegacyLevel(type) || sameLevel(type, 'ZEDX')) return false;
+  // 2026-12-18 (Admin review, F3): ZED-X by its case's own flow (the server's zedx.assessmentMode), like Bronze.
+  if (sameLevel(type, 'ZEDX')) return String(status?.zedx?.assessmentMode ?? '').toLowerCase() === 'desktop';
+  if (isLegacyLevel(type)) return false;
   const mode = (status?.levels ?? []).find(l => sameLevel(l.code, type))?.assessmentMode ?? modeHint;
   return String(mode ?? '').toLowerCase() === 'desktop';
 }
@@ -535,7 +537,7 @@ export const isAnyCertificationCompleted = (s: MsmeStatus) =>
   s.bronze?.status === certifiedStatus('Bronze', s) ||
   s.silver?.status === 4 ||
   s.gold?.status === 4 ||
-  s.zedx?.status === 4 ||
+  s.zedx?.status === certifiedStatus('ZEDX', s) ||
   addedLevelCodes(s).some(code => certificationDetailsOf(s, code)?.status === certifiedStatus(code, s));
 
 export const anyActiveNc = (c: CertificationDetails) =>

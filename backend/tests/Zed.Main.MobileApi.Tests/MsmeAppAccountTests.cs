@@ -387,7 +387,7 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
             [new Dictionary<string, object?> { ["ZedId"] = ZedId, ["Pledge"] = "https://x/Pledge.pdf", ["Bronze"] = null }],
             [],
             []);
-        Host.Sql.Queries["SELECT CASE WHEN c.CertificationStatus > 15"] = _ => [new
+        Host.Sql.Queries["SELECT CASE WHEN dbo.FN_V4_FLOW_DESKTOP(c.AssessmentFlow, 'ZEDX')"] = _ => [new
         {
             ZEDXStatus = 4, ZEDXStatusOfNc = 0, ZEDXStatusOfNc1 = 0, ZEDXStatusOfNc2 = 0, ZEDXStatusOfNc3 = 0, ZEDXStatusOfNc4 = 0,
             ZEDXStatusOfNc5 = 0, ZEDXSelfieStatus = 0, ZEDXCertificatePath = $"Certificates/SA/{ZedId}/ZEDX.pdf",
@@ -404,7 +404,7 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
         {
             ["BronzeStatus"] = 0, ["SilverStatus"] = 0, ["GoldStatus"] = 0,
         }]);
-        Host.Sql.Queries["SELECT CASE WHEN c.CertificationStatus > 15"] = _ => [new
+        Host.Sql.Queries["SELECT CASE WHEN dbo.FN_V4_FLOW_DESKTOP(c.AssessmentFlow, 'ZEDX')"] = _ => [new
         {
             ZEDXStatus = 2, ZEDXStatusOfNc = 0, ZEDXStatusOfNc1 = 0, ZEDXStatusOfNc2 = 0, ZEDXStatusOfNc3 = 0, ZEDXStatusOfNc4 = 0,
             ZEDXStatusOfNc5 = 0, ZEDXSelfieStatus = 0,
@@ -414,6 +414,28 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
         // Not certified: no certificate (the legacy JSON writes a missing text as "").
         var certificate = e.GetProperty("zedx").GetProperty("certificate");
         Assert.True(certificate.ValueKind == JsonValueKind.Null || certificate.GetString() == "");
+    }
+
+    [Fact]
+    public async Task GetMsmeStatus_gives_a_ZED_X_desktop_case_its_own_mode_and_desktop_scale()
+    {
+        // 2026-12-18 (Admin review, F3): by the case's flow, not ZED-X's fixed Gold scale.
+        Host.Sql.Procs["SP_APP_MSME_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["BronzeStatus"] = 0, ["SilverStatus"] = 0, ["GoldStatus"] = 0,
+        }]);
+        Host.Sql.Queries["SELECT CASE WHEN dbo.FN_V4_FLOW_DESKTOP(c.AssessmentFlow, 'ZEDX')"] = _ => [new
+        {
+            ZEDXStatus = 3, ZEDXStatusOfNc = 0, ZEDXStatusOfNc1 = 0, ZEDXStatusOfNc2 = 0, ZEDXStatusOfNc3 = 0, ZEDXStatusOfNc4 = 0,
+            ZEDXStatusOfNc5 = 0, ZEDXSelfieStatus = 0, ZEDXCertificatePath = $"Certificates/DA/{ZedId}/ZEDX.pdf", ZEDXAssessmentMode = "Desktop",
+        }];
+        var zedx = (await Post("/Msme/GetMsmeStatus", Json($$"""{"userName":"{{ZedId}}","version":"1.0.0"}"""))).GetProperty("zedx");
+        Assert.Equal("Desktop", zedx.GetProperty("assessmentMode").GetString());
+        Assert.Equal(3, zedx.GetProperty("status").GetInt32());
+        Assert.Equal($"Certificates/DA/{ZedId}/ZEDX.pdf", zedx.GetProperty("certificate").GetString());
+        var sql = Host.Sql.Calls.Select(c => c.Name).Single(q => q.Contains("AS ZEDXStatus"));
+        Assert.Contains("'Certificates/DA/' + m.ZedId + '/ZEDX.pdf'", sql);
+        Assert.Contains("AS ZEDXAssessmentMode", sql);
     }
 
     [Fact]

@@ -171,7 +171,7 @@ interface SharePreview {
     @if (noRejectedFee().length) {
       <p class="fs-note" role="note" data-no-rejected-fee>
         <strong>{{ noRejectedFeeNames() }}:</strong>
-        {{ 'No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy.' | t: 'staff.feeStructure.noRejectedFee.note' }}
+        {{ 'No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy. A rejected ZED-X or added-level application counts only when it was paid through the payment gateway; otherwise the unit pays the usual fee with subsidy.' | t: 'staff.feeStructure.noRejectedFee.noteGateway' }}
       </p>
     }
 
@@ -928,7 +928,7 @@ export class FeeStructurePage {
     if (this.type() === 'Recertification') {
       return t('staff.feeStructure.rates.recertification.note', 'Units re-certifying a level pay this full fee: no subsidy and no joining reward. It is separate from the fee for applying again after a rejection.');
     }
-    if (this.rejected()) return t('staff.feeStructure.rates.rejected.note', 'Units whose certification was rejected pay the full fee again: no subsidy and no joining reward.');
+    if (this.rejected()) return t('staff.feeStructure.rates.rejected.noteGateway', 'Units whose certification was rejected pay this full fee again: no subsidy and no joining reward. A rejected ZED-X or added-level application counts only when it was paid through the payment gateway; otherwise the unit pays the usual fee with subsidy.');
     if (this.consultancy) {
       return t('staff.feeStructure.rates.handholding.note',
         'The fee of {level} handholding for this milestone ({others} have their own). GST and TDS apply to the MSME share only; the joining reward is kept.',

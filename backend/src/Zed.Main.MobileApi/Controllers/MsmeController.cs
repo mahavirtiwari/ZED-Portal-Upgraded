@@ -216,7 +216,8 @@ public sealed partial class MsmeController(
         // V4: ZED-X, once its columns are in the row (GetMsmeStatus adds them; left out for the apps that do not know it).
         ZEDXStatus = st.ContainsKey("ZEDXStatus") ? st.Int("ZEDXStatus") : null,
         ZEDXStatusOfNc = st.ContainsKey("ZEDXStatus") ? st.Int("ZEDXStatusOfNc") : null,
-        zedx = st.ContainsKey("ZEDXStatus") ? Level(st, "ZEDX") : null,
+        // 2026-12-18 (Admin review, F3): with the case's mode, so a ZED-X Desktop case reads as desktop in the app.
+        zedx = st.ContainsKey("ZEDXStatus") ? WithMode(Level(st, "ZEDX"), st.Text("ZEDXAssessmentMode")) : null,
         levels = LevelRegistry.All.Where(l => !LevelRegistry.IsLegacy(l.Code) && st.ContainsKey(l.Code + "Status"))
             .Select(l => AppLevel(st, l)).ToList() is { Count: > 0 } v4 ? v4 : null,
         financialAssistanceStatus = st.Int("FinancialAssistanceStatus"),
@@ -231,12 +232,19 @@ public sealed partial class MsmeController(
         var d = Level(st, level.Code);
         return new AppLevelStatus
         {
-            code = level.Code, name = level.Name, assessmentMode = level.AssessmentMode,
+            // 2026-12-18 (Admin review, F3): the case's own mode (ZedXAppStatus.LevelSql), else the level's.
+            code = level.Code, name = level.Name, assessmentMode = st.Text(level.Code + "AssessmentMode") is { Length: > 0 } mode ? mode : level.AssessmentMode,
             status = d.status, ncStatus = d.ncStatus, nc1Status = d.nc1Status, nc2Status = d.nc2Status, nc3Status = d.nc3Status,
             nc4Status = d.nc4Status, nc5Status = d.nc5Status, nc1StatusText = d.nc1StatusText, nc2StatusText = d.nc2StatusText,
             nc3StatusText = d.nc3StatusText, nc4StatusText = d.nc4StatusText, nc5StatusText = d.nc5StatusText,
             certificate = d.certificate, report = d.report, incentives = d.incentives,
         };
+    }
+
+    private static CertificationDetails WithMode(CertificationDetails d, string? mode)
+    {
+        if (!string.IsNullOrEmpty(mode)) d.assessmentMode = mode;
+        return d;
     }
 
     private static CertificationDetails Level(IDictionary<string, object?> st, string level) => new()

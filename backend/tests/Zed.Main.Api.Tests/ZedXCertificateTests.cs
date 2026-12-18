@@ -147,11 +147,43 @@ public sealed class ZedXCertificateTests : IDisposable
         Assert.Equal(certified.AddMonths(18).ToString(), FakeSql.Arg(update, "FirstSurveDueDate"));
         Assert.Equal("29102026_000001", FakeSql.Arg(update, "ProcedureNo"));
 
-        // A number given earlier is kept; Gold keeps the procedure's.
+        // A number given earlier is kept.
         _host.Sql.Queries[LevelCertification.RowSql] = _ => [new { SaCertificateNo = "ZEDX/M/2026/000001", CertificationStatusDate = certified }];
         Assert.Equal("ZEDX/M/2026/000001", await LevelCertification.ApplyAsync(_host.Sql, Me, "ZEDX", NullLogger.Instance, default));
-        Assert.Null(await LevelCertification.ApplyAsync(_host.Sql, Me, "Gold", NullLogger.Instance, default));
         Assert.Single(_host.Sql.Calls, c => c.Name == LevelCertification.UpdateSql);
+    }
+
+    [Fact]
+    public async Task Bronze_gets_the_admins_format_too_and_a_repeated_number_stays_unique()
+    {
+        // 2026-12-18 (Admin review, F1/F2): every level, a new ZED ID's procedure number (ddMMyyyy_M000123) recognised, and a
+        // number another certificate holds (a renewal under a format without a date) gets "-2".
+        var certified = new DateTime(2026, 12, 18, 11, 0, 0);
+        _host.Sql.Queries[CertificationLevels.Sql] = _ => [new
+        {
+            Code = "Bronze", Name = "Bronze", OrderNo = 10, Description = (string?)null, Comment = (string?)null, LogoPath = (string?)null, IsEnabled = true,
+            AssessmentMode = "Site", ValidityMonths = 60, SurveillanceEnabled = true, FirstSurveillanceMonths = 1,
+            CertNoFormat = "BRZ-{ZEDNO}", CertNoFormatManufacturing = (string?)null, CertNoFormatService = (string?)null, Fee = 0m,
+        }];
+        _host.Sql.Queries[LevelCertification.RowSql] = _ => [new { SaCertificateNo = "18122026_M000123", CertificationStatusDate = certified }];
+        _host.Sql.Queries[LevelCertification.DesktopRowSql] = _ => [new { SaCertificateNo = "18122026_M000123", CertificationStatusDate = certified }];
+        _host.Sql.Queries[LevelCertification.TakenSql] = a => [FakeSql.Arg(a, "No") == "BRZ-000001" ? 1 : 0];
+
+        var number = await LevelCertification.ApplyAsync(_host.Sql, Me, "Bronze", NullLogger.Instance, default);
+        Assert.Equal("BRZ-000001-2", number);
+        var update = Assert.Single(_host.Sql.Calls, c => c.Name == LevelCertification.UpdateSql || c.Name == LevelCertification.DesktopUpdateSql).Args;
+        Assert.Equal("BRZ-000001-2", FakeSql.Arg(update, "CertificateNo"));
+        Assert.Equal("18122026_M000123", FakeSql.Arg(update, "ProcedureNo"));
+        Assert.Matches(LevelCertification.ProcedureNumber(), "18122026_000001");
+        Assert.DoesNotMatch(LevelCertification.ProcedureNumber(), "BRZ-000001");
+    }
+
+    [Fact]
+    public void A_format_that_can_make_a_number_longer_than_the_column_is_refused()
+    {
+        Assert.Null(CertificateNumbers.Problem("ZEDX/{CAT}/{YYYY}/{ZEDNO}"));
+        Assert.Contains("at most 50 characters", CertificateNumbers.Problem("{LEVEL}-{ZEDID}-{DDMMYYYY}"));
+        Assert.Equal(50, CertificateNumbers.MaxLength);
     }
 
     [Fact]

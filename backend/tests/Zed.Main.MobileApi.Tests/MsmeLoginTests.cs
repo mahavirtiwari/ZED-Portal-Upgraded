@@ -40,7 +40,7 @@ public sealed class MsmeLoginTests : IDisposable
     [Fact]
     public async Task Login_adds_ZED_X_to_the_button_states_when_it_can_be_read()
     {
-        _host.Sql.Queries["SELECT CASE WHEN c.CertificationStatus > 15"] = _ => [new
+        _host.Sql.Queries["SELECT CASE WHEN dbo.FN_V4_FLOW_DESKTOP(c.AssessmentFlow, 'ZEDX')"] = _ => [new
         {
             ZEDXStatus = 4, ZEDXStatusOfNc = 1, ZEDXStatusOfNc1 = 2, ZEDXStatusOfNc2 = 0, ZEDXStatusOfNc3 = 0, ZEDXStatusOfNc4 = 0,
             ZEDXStatusOfNc5 = 0, ZEDXSelfieStatus = 1, Nc1StatusTextZEDX = "NC answered", Nc2StatusTextZEDX = (string?)null,
