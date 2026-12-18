@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13496,
+  "count": 13509,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -16252,6 +16252,18 @@
       "placeholders": [
         "level"
       ],
+      "files": [
+        "msme/handholding/handholding.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.levelCard.locked.closed",
+      "standard": "This level is not open for applications at present.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
       "files": [
         "msme/handholding/handholding.ts"
       ]
@@ -74206,8 +74218,8 @@
       ]
     },
     {
-      "key": "staff.feeStructure.noRejectedFee.note",
-      "standard": "No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy.",
+      "key": "staff.feeStructure.noRejectedFee.noteGateway",
+      "standard": "No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy. A rejected ZED-X or added-level application counts only when it was paid through the payment gateway; otherwise the unit pays the usual fee with subsidy.",
       "kind": "note",
       "portal": "staff",
       "page": "feeStructure",
@@ -74464,9 +74476,9 @@
       ]
     },
     {
-      "key": "staff.feeStructure.rates.rejected.note",
-      "standard": "Units whose certification was rejected pay the full fee again: no subsidy and no joining reward.",
-      "kind": "note",
+      "key": "staff.feeStructure.rates.rejected.noteGateway",
+      "standard": "Units whose certification was rejected pay this full fee again: no subsidy and no joining reward. A rejected ZED-X or added-level application counts only when it was paid through the payment gateway; otherwise the unit pays the usual fee with subsidy.",
+      "kind": "text",
       "portal": "staff",
       "page": "feeStructure",
       "pageName": "Fee structure",
@@ -90920,6 +90932,30 @@
       ]
     },
     {
+      "key": "staff.levels.checklist.surveillanceFee.hint",
+      "standard": "missing",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.checklist.surveillanceFee.text",
+      "standard": "Surveillance fee in Master → Payments of the surveillance portal",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
       "key": "staff.levels.checklist.title",
       "standard": "Ready to switch on",
       "kind": "heading",
@@ -91440,8 +91476,8 @@
       ]
     },
     {
-      "key": "staff.levels.disable.confirm.message",
-      "standard": "MSMEs will no longer see it or apply for it.",
+      "key": "staff.levels.disable.confirm.renewalMessage",
+      "standard": "MSMEs will no longer see it or apply for it. Units already certified at it cannot renew it, and their dashboard no longer shows its card and valid-till date. Their certificates stay valid and their surveillance can still be paid.",
       "kind": "message",
       "portal": "staff",
       "page": "levels",
@@ -91766,8 +91802,8 @@
       ]
     },
     {
-      "key": "staff.levels.edit.format.builtInNote",
-      "standard": "Bronze, Silver and Gold certificates keep the number the certification gives them (date_ZED number); these formats are for ZED-X and the levels you add. The first surveillance of every level follows the months set on this page.",
+      "key": "staff.levels.edit.format.allLevelsNote",
+      "standard": "Every certificate of this level gets this number when it is certified. A number another certificate already has (a renewal under a format without a date) gets -2, -3 … so that it stays unique. At most 50 characters.",
       "kind": "note",
       "portal": "staff",
       "page": "levels",
@@ -91946,9 +91982,9 @@
       ]
     },
     {
-      "key": "staff.levels.edit.manDays.label",
-      "standard": "Man-days",
-      "kind": "label",
+      "key": "staff.levels.edit.manDays.busyNote",
+      "standard": "Days a site visit takes (1 to 30). From the assessment date the assessor is busy for these days: no other onsite assessment can be allotted to them or started in ZED SA (Bronze, remote and scheme visits excepted). A visit still not submitted through the mobile app this many days after it started shows as \"Submission pending through mobile app\" in monitoring. Blank = not set.",
+      "kind": "note",
       "portal": "staff",
       "page": "levels",
       "pageName": "Levels",
@@ -91958,9 +91994,9 @@
       ]
     },
     {
-      "key": "staff.levels.edit.manDays.note",
-      "standard": "Days a site visit takes (1 to 30). A visit still not submitted through the mobile app this many days after it started shows as \"Submission pending through mobile app\" in monitoring. Blank = not set.",
-      "kind": "note",
+      "key": "staff.levels.edit.manDays.label",
+      "standard": "Man-days",
+      "kind": "label",
       "portal": "staff",
       "page": "levels",
       "pageName": "Levels",
@@ -92056,8 +92092,8 @@
       ]
     },
     {
-      "key": "staff.levels.edit.nc.partialRejectDays.note",
-      "standard": "If the agency neither confirms the rejection nor sends the case back in these days, the system rejects the case and mails the assessment report to the unit.",
+      "key": "staff.levels.edit.nc.partialRejectDays.mainNote",
+      "standard": "Certification cases: if the agency neither confirms the rejection nor sends the case back in these days, the main portal rejects the case and mails the assessment report to the unit. Surveillance cases do not use these days.",
       "kind": "note",
       "portal": "staff",
       "page": "levels",
@@ -92155,6 +92191,42 @@
       "key": "staff.levels.edit.openTo.services",
       "standard": "Services units only",
       "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.order.label",
+      "standard": "Order",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.order.note",
+      "standard": "A higher number is a higher level (Bronze 10, Silver 20, Gold 30, ZED-X 40). Every list, the next level offered, the levels a certified unit can still apply for and handholding follow this order. Each level needs its own number.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.order.placeholder",
+      "standard": "After the highest",
+      "kind": "placeholder",
       "portal": "staff",
       "page": "levels",
       "pageName": "Levels",
@@ -92624,6 +92696,48 @@
       ]
     },
     {
+      "key": "staff.levels.error.formatLength",
+      "standard": "A certificate number can have at most 50 characters, and this format can make one of up to {longest}. Please shorten it.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "longest"
+      ],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.error.formatLengthManufacturing",
+      "standard": "Manufacturing: a certificate number can have at most 50 characters, and this format can make one of up to {longest}. Please shorten it.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "longest"
+      ],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.error.formatLengthServices",
+      "standard": "Services: a certificate number can have at most 50 characters, and this format can make one of up to {longest}. Please shorten it.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "longest"
+      ],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
       "key": "staff.levels.error.formatPart",
       "standard": "{part} is not a known part.",
       "kind": "message",
@@ -92756,6 +92870,30 @@
     {
       "key": "staff.levels.error.notice",
       "standard": "The notice must go 0 to 24 months before the due date.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.error.order",
+      "standard": "The order must be 1 to 9999.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.error.orderTaken",
+      "standard": "Another level has this order already. Please choose another number.",
       "kind": "message",
       "portal": "staff",
       "page": "levels",
@@ -93293,6 +93431,18 @@
     {
       "key": "staff.levels.missing.questionnaire",
       "standard": "the questionnaire",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.missing.surveillanceFee",
+      "standard": "the surveillance fee in Master → Payments of the surveillance portal",
       "kind": "text",
       "portal": "staff",
       "page": "levels",
@@ -148233,6 +148383,18 @@
       "key": "staff.siteTour.loadError",
       "standard": "The site tour sections could not be loaded",
       "kind": "message",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.noSectionsNote",
+      "standard": "A unit whose level and NIC sector no section is in use for has no site tour: the apps skip it and the closing meeting goes ahead.",
+      "kind": "note",
       "portal": "staff",
       "page": "siteTour",
       "pageName": "Site tour",
