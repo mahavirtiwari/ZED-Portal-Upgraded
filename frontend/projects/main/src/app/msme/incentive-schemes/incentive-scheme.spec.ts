@@ -151,11 +151,11 @@ describe('IncentiveSchemePage', () => {
     expect(save.request.body.values.amount_paid).toBe('240000');
     save.flush(page({ answers: { sections: { technologies: [item('T1', '240000')] } } }));
     await settle();
-    // Saved: a row of the entries' table, and the entry under its section in the side pane.
+    // Saved: a row of the entries' table; the side pane lists sections only.
     const row = el.querySelector('.isw-body .isr-table tbody tr')!.textContent!;
     expect(row).toContain('Solar rooftop');
     expect(row).toContain('2,40,000.00');
-    expect(el.querySelector('.isw-items')!.textContent).toContain('Solar rooftop');
+    expect(el.querySelector('.isw-nav')!.textContent).not.toContain('Solar rooftop');
     button('isAddMore').click();
     await settle();
     expect([...(el.querySelector('#isPick') as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['-Select-', 'LED lighting']);

@@ -22,8 +22,8 @@
       }
 
       @case ('form') {
-        <!-- 2026-12-16 (FA flow review: "too much scrolling … sections on the left as a side pane"): one screen: the sections on the
-             left (saved entries under their section, "+ Add"), the open section on the right in a panel the height of the screen. -->
+        <!-- 2026-12-16 (FA flow review: "too much scrolling … sections on the left as a side pane"): the sections on the left, the open
+             section on the right. 2026-12-18: no entries or "+ Add" under a section in the pane: the section's own table has them. -->
         <div class="isw">
           <nav class="fa-card isw-nav" [class.is-open]="navOpen()" [attr.aria-label]="'Application sections' | t: 'msme.incentiveScheme.trackerAria'">
             <button type="button" class="isw-nav-head" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()">
@@ -39,18 +39,6 @@
                       @if (x.section?.repeating) { <small>{{ '{n} of up to {max}' | t: 'msme.incentiveScheme.items.count' : { n: items(x.section!).length, max: x.section!.maxItems } }}</small> }
                     </span>
                   </button>
-                  @if (x.section?.repeating && !locked(i)) {
-                    @let xs = x.section!;
-                    <ul class="isw-items">
-                      @for (item of items(xs); track $index; let n = $index) {
-                        <li><button type="button" class="isw-item" [class.is-on]="i === stepIndex() && editor()?.index === n" [disabled]="busy()" (click)="editItem(i, xs, n)">
-                          <span>{{ n + 1 }}.</span> {{ heading(xs, item).title || ('Item' | t: 'msme.incentiveScheme.items.item') }}</button></li>
-                      }
-                      @if (items(xs).length < xs.maxItems) {
-                        <li><button type="button" class="isw-add" [disabled]="busy()" (click)="addItem(i, xs)">{{ '+ Add' | t: 'msme.incentiveScheme.nav.add' }}</button></li>
-                      }
-                    </ul>
-                  }
                 </li>
               }
             </ol>
@@ -434,10 +422,10 @@
                   </td>
                 }
                 @if (edit) {
-                  <td class="isr-act">
-                    <button type="button" class="is-sm" (click)="openItem(sec, i)">{{ 'Edit' | t: 'msme.incentiveScheme.items.editButton' }}</button>
-                    @if (sec.repeating) { <button type="button" class="is-sm is-danger" (click)="removeItem(sec, i)">{{ 'Remove' | t: 'msme.incentiveScheme.items.removeButton' }}</button> }
-                  </td>
+                  <td class="isr-act"><div class="isr-btns">
+                    <button type="button" class="isr-btn" (click)="openItem(sec, i)">{{ 'Edit' | t: 'msme.incentiveScheme.items.editButton' }}</button>
+                    @if (sec.repeating) { <button type="button" class="isr-btn is-danger" (click)="removeItem(sec, i)">{{ 'Remove' | t: 'msme.incentiveScheme.items.removeButton' }}</button> }
+                  </div></td>
                 }
               </tr>
               @for (f of longFields(sec, item); track f.key) {

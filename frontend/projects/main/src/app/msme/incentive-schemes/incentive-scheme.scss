@@ -45,13 +45,6 @@
   border: 2px solid #c9d6d7; color: #6f8487; background: #fff; }
 .is-done .isp-dot { border-color: #2e9e5b; color: #fff; background: #2e9e5b; }
 .is-now:not(.is-done) .isp-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); }
-.isw-items { list-style: none; margin: 2px 0 6px 44px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.isw-item, .isw-add { width: 100%; padding: 5px 8px; border: 0; border-radius: 7px; background: none; text-align: left; font-size: 12.5px;
-  font-weight: 600; color: #3b4b4c; overflow-wrap: anywhere; cursor: pointer; }
-.isw-item span { color: #6f8487; }
-.isw-item:hover, .isw-item.is-on { background: var(--zt-tint-2); color: var(--zt-dark); }
-.isw-add { color: var(--zt-dark); font-weight: 800; }
-.isw-add:hover { background: var(--zt-tint); }
 .isw-claim { margin: auto 10px 10px; padding: 12px 14px; border: 1px solid #dde7e8; border-radius: 12px; background: #f8fbfb; }
 .isw-claim .fa-card-head { min-height: 0; padding: 0 0 8px; border: 0; }
 .isw-claim .fa-card-head h3 { font-size: 14px; }

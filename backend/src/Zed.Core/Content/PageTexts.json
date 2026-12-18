@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13535,
+  "count": 13533,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -18301,18 +18301,6 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.items.item",
-      "standard": "Item",
-      "kind": "button",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
-      ]
-    },
-    {
       "key": "msme.incentiveScheme.items.pickLabel",
       "standard": "Choose",
       "kind": "label",
@@ -18470,18 +18458,6 @@
       "placeholders": [],
       "files": [
         "msme/incentive-schemes/incentive-schemes.api.ts"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.nav.add",
-      "standard": "+ Add",
-      "kind": "button",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/incentive-scheme.html"
       ]
     },
     {

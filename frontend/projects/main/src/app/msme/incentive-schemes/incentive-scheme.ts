@@ -325,18 +325,6 @@ export class IncentiveSchemePage {
     this.navOpen.set(false);
   }
 
-  /** The side pane's "+ Add": the section, with a new item open. */
-  protected async addItem(i: number, s: FormSection): Promise<void> {
-    await this.go(i);
-    if (this.stepIndex() === i && !this.editor() && this.items(s).length < s.maxItems) this.openItem(s, this.items(s).length);
-  }
-
-  /** The side pane's saved item: the section with that item open. */
-  protected async editItem(i: number, s: FormSection, index: number): Promise<void> {
-    await this.go(i);
-    if (this.stepIndex() === i) this.openItem(s, index);
-  }
-
   protected back(): void {
     void this.go(this.stepIndex() - 1);
   }
