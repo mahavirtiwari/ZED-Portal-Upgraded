@@ -294,7 +294,8 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
 
     /// <summary>
     /// The dates of the new design (dd/MM/yyyy), as the MSME dashboard shows them: valid up to the issue date + the level's
-    /// validity (Administration → Certification Levels) − 1 day; the 1st and 2nd surveillance when the level's schedule has
+    /// validity (Administration → Certification Levels), not the day before (2026-12-18, as the QR page, My Documents and the
+    /// dashboard give it); the 1st and 2nd surveillance when the level's schedule has
     /// them (issue + the first due months, then + the interval). Empty when the issue date cannot be read.
     /// </summary>
     internal static (string IssuedOn, string Surveillance1, string Surveillance2, string ValidUntil) NewDesignDates(string issued, CertificationLevel? settings)
@@ -310,7 +311,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
             first = on.AddMonths(s.FirstDueMonths);
             if (s.Count >= 2 && s.IntervalMonths > 0) second = on.AddMonths(s.FirstDueMonths + s.IntervalMonths);
         }
-        return (Day(on), Day(first), Day(second), Day(on.AddMonths(months).AddDays(-1)));
+        return (Day(on), Day(first), Day(second), Day(on.AddMonths(months)));
     }
 
     private static int ValidityMonths(CertificationLevel? settings) => settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths;

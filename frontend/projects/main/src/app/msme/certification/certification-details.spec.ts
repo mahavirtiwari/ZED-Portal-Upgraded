@@ -249,7 +249,7 @@ describe('CertificationDetailsPage', () => {
       GetCertified: 'Certificate & Report generated on November 14, 2026',
     }, { BronzeStatus: 6 }), validity: { validityMonths: 60, surveillanceMonths: [18, 36] } };
     await open('Bronze', data);
-    expect(facts().slice(0, 2)).toEqual(['Certified on: 14 Nov 2026', 'Valid till: 13 Nov 2031']);
+    expect(facts().slice(0, 2)).toEqual(['Certified on: 14 Nov 2026', 'Valid till: 14 Nov 2031']);
     expect(facts().some((f) => f.startsWith('Applied on'))).toBe(false);
     // The first visit month not yet past (18 months after 14 Nov 2026), until it has passed.
     if (new Date() < new Date(2028, 5, 1)) expect(facts()[2]).toBe('Next surveillance: May 2028');
@@ -262,7 +262,7 @@ describe('CertificationDetailsPage', () => {
     ]);
     await open('Silver', details('Silver', { GetCertified: 'Certificate & Report generated on June 1, 2024' }));
     // Both visits (Sep 2025, Sep 2026) are past: no next surveillance.
-    expect(facts()).toEqual(['Certified on: 1 Jun 2024', 'Valid till: 31 May 2027']);
+    expect(facts()).toEqual(['Certified on: 1 Jun 2024', 'Valid till: 1 Jun 2027']);
 
     await open('Gold', details('Gold', { GetCertified: 'Certificate & Report generated on June 1, 2024' }));
     expect(facts()).toEqual(['Certified on: 1 Jun 2024']);

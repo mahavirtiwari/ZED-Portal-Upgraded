@@ -35,10 +35,12 @@ export function addMonths(date: Date, months: number): Date {
   return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), last));
 }
 
-/** The last day of validity: the certification date plus the validity, less one day (14 Nov 2026 + 60 months → 13 Nov 2031). */
+/**
+ * The last day of validity: the certification date plus the validity (14 Nov 2026 + 60 months → 14 Nov 2031); 2026-12-18 not the
+ * day before, as the certificate, the QR page, My Documents and the dashboard give it.
+ */
 export function validTill(certified: Date, validityMonths: number): Date {
-  const end = addMonths(certified, validityMonths);
-  return new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+  return addMonths(certified, validityMonths);
 }
 
 /**
@@ -54,7 +56,7 @@ export function nextSurveillance(certified: Date, months: readonly number[], tod
     .find((d) => d.getFullYear() * 12 + d.getMonth() >= now) ?? null;
 }
 
-/** "13 Nov 2031". */
+/** "14 Nov 2031". */
 export function shortDate(date: Date): string {
   return `${date.getDate()} ${SHORT[date.getMonth()]} ${date.getFullYear()}`;
 }

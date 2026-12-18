@@ -58,9 +58,9 @@ public sealed class NewCertificateDesignTests : IDisposable
     {
         var silver = new CertificationLevel("Silver", "Silver", 20, null, null, null, true, "Site", 60, true, 24, "{DDMMYYYY}_{ZEDNO}", null, null, null,
             SurveillanceCount: 2, SurveillanceIntervalMonths: 24);
-        Assert.Equal(("27/06/2026", "27/06/2028", "27/06/2030", "26/06/2031"), DocumentRenderer.NewDesignDates("June 27, 2026", silver));
+        Assert.Equal(("27/06/2026", "27/06/2028", "27/06/2030", "27/06/2031"), DocumentRenderer.NewDesignDates("June 27, 2026", silver));
         // One surveillance: the 2nd is a dash; no surveillance: both; nothing readable: all empty.
-        Assert.Equal(("27/06/2026", "27/06/2028", "—", "26/06/2029"), DocumentRenderer.NewDesignDates("June 27, 2026", silver with { ValidityMonths = 36, SurveillanceCount = 1 }));
+        Assert.Equal(("27/06/2026", "27/06/2028", "—", "27/06/2029"), DocumentRenderer.NewDesignDates("June 27, 2026", silver with { ValidityMonths = 36, SurveillanceCount = 1 }));
         Assert.Equal("—", DocumentRenderer.NewDesignDates("June 27, 2026", silver with { SurveillanceEnabled = false }).Surveillance1);
         Assert.Equal(("", "", "", ""), DocumentRenderer.NewDesignDates("", silver));
         Assert.Equal(("Manufacturing", "Service", ""), (DocumentRenderer.CategoryText("Manufacturing"), DocumentRenderer.CategoryText("Services"), DocumentRenderer.CategoryText(null)));

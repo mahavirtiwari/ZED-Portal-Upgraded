@@ -18,9 +18,9 @@ describe('certification dates', () => {
   });
 
   it('is valid till the day before the validity ends', () => {
-    expect(shortDate(validTill(nov14, 60))).toBe('13 Nov 2031');
-    expect(shortDate(validTill(new Date(2024, 5, 1), 36))).toBe('31 May 2027');
-    expect(shortDate(validTill(new Date(2024, 0, 1), 12))).toBe('31 Dec 2024');
+    expect(shortDate(validTill(nov14, 60))).toBe('14 Nov 2031');
+    expect(shortDate(validTill(new Date(2024, 5, 1), 36))).toBe('1 Jun 2027');
+    expect(shortDate(validTill(new Date(2024, 0, 1), 12))).toBe('1 Jan 2025');
   });
 
   it('gives the first surveillance month not yet past', () => {
