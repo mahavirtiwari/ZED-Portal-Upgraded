@@ -339,9 +339,17 @@ public sealed partial class MobilePaymentController(
 
         if (m.Surveillance)
         {
-            var details = await db.QueryProcMultipleAsync("SP_MSME_GET_DETAILS", new { ZedId = zedId, CertificationType = (string?)null }, ct);
-            if (details[0].FirstOrDefault()?.Text(cert + "DashboardSurStatus") != "1" || !await SurveillancePaymentOpenAsync(zedId, cert, ct))
-                return (null, NotEligible);
+            // 2026-12-18 (Admin review S8): a V4 level (ZED-X, an added level) as on the web: its round from the schedule.
+            if (LevelSurveillance.IsV4(cert))
+            {
+                if (!LevelSurveillance.PaymentOpen(await LevelSurveillance.StatusAsync(db, zedId, cert, log, ct))) return (null, NotEligible);
+            }
+            else
+            {
+                var details = await db.QueryProcMultipleAsync("SP_MSME_GET_DETAILS", new { ZedId = zedId, CertificationType = (string?)null }, ct);
+                if (details[0].FirstOrDefault()?.Text(cert + "DashboardSurStatus") != "1" || !await SurveillancePaymentOpenAsync(zedId, cert, ct))
+                    return (null, NotEligible);
+            }
         }
         else if (await Certifications.OtherLevelInProgressAsync(db, zedId, cert, log, ct) is { } blocked)
         {
@@ -439,9 +447,9 @@ public sealed partial class MobilePaymentController(
     private static partial Regex OrderIdPattern();
 
     /// <summary>Certification: the levels open for applying (ZED-X once enabled; 2026-12-03: open to the unit's sector);
-    /// surveillance: Bronze, Silver, Gold.</summary>
+    /// surveillance: every certification level (2026-12-18, Admin review S8: ZED-X and added levels too, as on the web).</summary>
     private Task<string?> LevelAsync(MobileModule m, string? value, CancellationToken ct, string? zedId = null) =>
-        m.Surveillance ? Task.FromResult(Certifications.Canonical(value)) : Certifications.OpenForApplyingAsync(db, value, log, ct, zedId);
+        m.Surveillance ? Task.FromResult(Certifications.CanonicalSurveillance(value)) : Certifications.OpenForApplyingAsync(db, value, log, ct, zedId);
 
     private sealed record MobileModule(string Name, string FeeProc, string BasicProc, string ZeroProc, string Orders, bool Surveillance);
 

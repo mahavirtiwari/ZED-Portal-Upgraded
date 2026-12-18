@@ -47,7 +47,7 @@ const STATUS_HINTS: Record<string, readonly string[]> = {
   consultancy: ['Payment Pending By MSME', 'Payment Done By MSME', 'Consultant Allocated', 'Consultancy Planned', 'Consultancy in progress',
     'Submitted By Consultant', 'In Quality Check', 'Applicant Accepted the Milestone', 'Consultancy Completed', 'Not Started', 'In Progress',
     'Completed', 'Blocked', 'Active', 'Success', 'Failed'],
-  surveillance: ['Payment Pending By MSME', 'Payment Received', '1st Surveillance', '2nd Surveillance', 'Surveillance Planned',
+  surveillance: ['Payment Pending By MSME', 'Payment Received', '1st Surveillance', '2nd Surveillance', '3rd Surveillance', '4th Surveillance', '5th Surveillance', 'Surveillance Planned',
     'Surveillance in progress', 'NC raised in Surveillance', 'Quality Check', 'Surveillance Completed', 'Certified', 'Partially Rejected',
     'Rejected', 'Success', 'Failed'],
 };

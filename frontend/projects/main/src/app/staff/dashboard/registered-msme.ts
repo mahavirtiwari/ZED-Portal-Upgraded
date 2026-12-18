@@ -44,9 +44,7 @@ import { EMAIL_SEARCH_BY, canSearchByEmail, emailSearchOption } from '../unit-em
     .rm-note { color: #6f8487; font-size: 12px; }
     .zed-card { margin-bottom: 14px; }
     .status-badge.wrap { display: inline-block; min-width: 110px; }
-    .rm-date-edit { display: grid; gap: 6px; min-width: 160px; }
-    .rm-date-actions { display: flex; gap: 6px; justify-content: center; }
-    .rm-date-link { padding: 0; font-size: 12px; }
+    .rm-date-note { display: block; font-size: 11px; }
     tr.rm-dup > td { background: #fff4f2; }
     /* 2026-12-16: a light tint, not a coloured stripe on the left (no accent lines). */ tr.rm-dup > td { background: #fdf3f1; }
     .rm-dup-tag { display: inline-block; margin-top: 6px; border-radius: 10px; padding: 2px 9px; font-size: 11px; font-weight: 700; background: #fde3e1; color: #8f1f15; white-space: normal; }
@@ -270,40 +268,6 @@ export class RegisteredMsmePage {
     this.disabling.set(row);
   }
 
-  /** 2026-12-05 ("Rule date + edit screen"): the row whose surveillance date is being edited in its cell, and the date typed. */
-  protected readonly editingDate = signal<Row | null>(null);
-  protected dateValue = '';
-  protected readonly dateError = signal('');
-
-  /** Edit surveillance date: main, a Dashboard Admin with "Can make changes", a certificate that has a due date. */
-  protected canEditDate(row: Row): boolean {
-    return this.main && this.isSuperAdmin() && !!text(row, 'FirstSurveDueDate') && !this.isDisabled(row);
-  }
-
-  protected openDateEdit(row: Row): void {
-    const shown = new Date(text(row, 'FirstSurveDueDate'));
-    this.dateValue = Number.isNaN(shown.getTime()) ? '' : isoDate(shown);
-    this.dateError.set('');
-    this.editingDate.set(row);
-  }
-
-  protected async saveDate(): Promise<void> {
-    const row = this.editingDate();
-    if (!row || !this.dateValue) return;
-    this.saving.set(true);
-    this.dateError.set('');
-    try {
-      const r = await firstValueFrom(this.api.surveillanceDate(text(row, 'ZedId'), text(row, 'Certification'), this.dateValue));
-      this.rows.update((list) => list.map((x) => (x === row ? { ...x, FirstSurveDueDate: r.firstSurveDueDate } : x)));
-      this.editingDate.set(null);
-      this.message.set(r.message);
-    } catch (err) {
-      this.dateError.set(apiErrorMessage(err));
-    } finally {
-      this.saving.set(false);
-    }
-  }
-
   protected async submitDisable(): Promise<void> {
     const row = this.disabling();
     if (!row || !this.disableRemarks.trim()) return;
@@ -319,9 +283,4 @@ export class RegisteredMsmePage {
       this.saving.set(false);
     }
   }
-}
-
-/** A local date as yyyy-MM-dd (the date input's value). */
-function isoDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

@@ -36,7 +36,13 @@ public static class PartialRejection
 
     public sealed record LevelDaysRow(string? Code, int? PartialRejectDays);
 
-    internal const string LevelDaysSql = "SELECT SectionType AS Code, PartialRejectDays FROM dbo.SectionTypes WHERE IsCertificationLevel = 1;";
+    /// <summary>2026-12-18 (Admin review): on the Surveillance host, whose own SectionTypes has no PartialRejectDays, main's (where
+    /// the Admin sets them): a surveillance partial rejection waited for the agency forever. Each read is dynamic, so the other
+    /// database is compiled only where it is read.</summary>
+    internal const string LevelDaysSql =
+        "IF COL_LENGTH('dbo.SectionTypes', 'PartialRejectDays') IS NOT NULL " +
+        "EXEC sp_executesql N'SELECT SectionType AS Code, PartialRejectDays FROM dbo.SectionTypes WHERE IsCertificationLevel = 1;' " +
+        "ELSE EXEC sp_executesql N'SELECT SectionType AS Code, PartialRejectDays FROM ZEDCS_V2_LIVE.dbo.SectionTypes WHERE IsCertificationLevel = 1;';";
     internal const string SaveDaysSql = "UPDATE dbo.SectionTypes SET PartialRejectDays = @Days WHERE SectionType = @Code AND IsCertificationLevel = 1;";
     public const string NotSaved = " The days to review a partial rejection could not be saved: please ask the administrator to apply database migration 0171.";
 
@@ -193,7 +199,8 @@ public static class PartialRejection
 
     /// <summary>
     /// One sweep: the NCs past their date go to partial rejection (main and Surveillance, as the old AutoReject job ran it on both),
-    /// then, on main, the partial rejections not reviewed in time are rejected (the old job ran on main only).
+    /// then the partial rejections not reviewed in the level's days are rejected (2026-12-18, Admin review: Surveillance too, with
+    /// main's days; the mails of the moved cases stay main's).
     /// </summary>
     public static async Task RunAsync(IServiceProvider sp, DateTime now, ILogger log, CancellationToken ct)
     {
@@ -206,8 +213,8 @@ public static class PartialRejection
             if (system == PortalSystem.Main) expiring = await PartialRejectionMails.ExpiringAsync(db, log, ct);
             await db.ExecuteProcAsync(NcExpiryProc, new { }, ct);
         }
-        if (system != PortalSystem.Main) return;
-        await PartialRejectionMails.MailMovedAsync(sp, db, expiring, log, ct);
+        if (system == PortalSystem.Main) await PartialRejectionMails.MailMovedAsync(sp, db, expiring, log, ct);
+        else if (system != PortalSystem.Surveillance) return;
 
         var rows = (await db.QuerySqlAsync<DueRow>(DueSql, null, ct)).ToList();
         if (rows.Count == 0) return;

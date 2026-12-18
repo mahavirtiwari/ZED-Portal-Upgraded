@@ -306,12 +306,17 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         static string Day(DateTime? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
         var months = settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths;
         DateTime? first = null, second = null;
+        var later = "";
         if (settings is { SurveillanceEnabled: true } && settings.Schedule is var s && s.FirstDueMonths > 0)
         {
             first = on.AddMonths(s.FirstDueMonths);
             if (s.Count >= 2 && s.IntervalMonths > 0) second = on.AddMonths(s.FirstDueMonths + s.IntervalMonths);
+            // 2026-12-18 (Admin review S7): the artwork has two surveillance lines; rounds 3 to 5 (Admin's count) follow the
+            // second one's date, each with its number.
+            for (var r = 3; s.IntervalMonths > 0 && r <= Math.Min(s.Count, 5); r++)
+                later += $"  |  {r}: {Day(on.AddMonths(s.FirstDueMonths + (r - 1) * s.IntervalMonths))}";
         }
-        return (Day(on), Day(first), Day(second), Day(on.AddMonths(months)));
+        return (Day(on), Day(first), Day(second) + later, Day(on.AddMonths(months)));
     }
 
     private static int ValidityMonths(CertificationLevel? settings) => settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths;

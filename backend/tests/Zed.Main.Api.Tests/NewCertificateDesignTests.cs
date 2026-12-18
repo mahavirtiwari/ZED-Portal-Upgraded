@@ -63,6 +63,9 @@ public sealed class NewCertificateDesignTests : IDisposable
         Assert.Equal(("27/06/2026", "27/06/2028", "—", "27/06/2029"), DocumentRenderer.NewDesignDates("June 27, 2026", silver with { ValidityMonths = 36, SurveillanceCount = 1 }));
         Assert.Equal("—", DocumentRenderer.NewDesignDates("June 27, 2026", silver with { SurveillanceEnabled = false }).Surveillance1);
         Assert.Equal(("", "", "", ""), DocumentRenderer.NewDesignDates("", silver));
+        // 2026-12-18 (S7): rounds 3 to 5 follow the second line's date with their numbers (Admin's first 20, every 20, 4 rounds).
+        Assert.Equal("27/02/2030  |  3: 27/10/2031  |  4: 27/06/2033",
+            DocumentRenderer.NewDesignDates("June 27, 2026", silver with { SurveillanceCount = 4, SurveillanceIntervalMonths = 20 }).Surveillance2);
         Assert.Equal(("Manufacturing", "Service", ""), (DocumentRenderer.CategoryText("Manufacturing"), DocumentRenderer.CategoryText("Services"), DocumentRenderer.CategoryText(null)));
     }
 
