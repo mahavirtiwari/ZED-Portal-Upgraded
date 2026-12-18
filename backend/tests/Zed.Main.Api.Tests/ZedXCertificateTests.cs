@@ -231,4 +231,20 @@ public sealed class ZedXCertificateTests : IDisposable
         _host.Sql.Queries[MsmeMyDocuments.V4CertificatesSql] = _ => [];
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/msme/files/Certificates/SA/{Me}/ZEDX.pdf")).StatusCode);
     }
+
+    [Fact]
+    public async Task A_level_the_admin_added_without_a_picture_gets_a_blank_badge_not_an_error()
+    {
+        // 2026-12-18 (Admin review): an added level with no logo and no LevelX.png of its own made the report a 500.
+        _host.Sql.Queries[CertificationLevels.Sql] = _ => [new
+        {
+            Code = "EXPORT2", Name = "Export Plus", OrderNo = 50, Description = (string?)null, Comment = (string?)null, LogoPath = (string?)null, IsEnabled = true,
+            AssessmentMode = "Site", ValidityMonths = 36, SurveillanceEnabled = false, FirstSurveillanceMonths = (int?)null,
+            CertNoFormat = "{DDMMYYYY}_{ZEDNO}", CertNoFormatManufacturing = (string?)null, CertNoFormatService = (string?)null, Fee = (decimal?)null,
+        }];
+        var renderer = new DocumentRenderer(_host.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(),
+            _host.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Zed.Core.Http.PortalOptions>>(), NullLogger.Instance);
+        using var badge = await renderer.BadgeAsync(_host.Sql, "EXPORT2", default);
+        Assert.Equal((1, 1), (badge.Width, badge.Height));
+    }
 }
