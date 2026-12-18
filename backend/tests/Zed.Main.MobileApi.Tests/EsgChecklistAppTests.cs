@@ -15,7 +15,7 @@ public sealed class FakeEsgChecklistStore : IEsgChecklistStore
     public Task ResetAsync(CancellationToken ct = default) => throw new NotSupportedException();
 }
 
-/// <summary>GetEsgChecklist serves the Admin's checklist (Admin → ESG Checklist) ahead of the old file and the standard one.</summary>
+/// <summary>GetEsgChecklist serves the Admin's checklist (Admin → ESG Checklist), else the standard one.</summary>
 public sealed class EsgChecklistAppTests : IDisposable
 {
     private readonly MobileTestHost _host = new();

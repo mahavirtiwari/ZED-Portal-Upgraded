@@ -60,13 +60,21 @@ public static class TatAgencyBands
     }
 
     /// <summary>The Admin's bands (the defaults for a limit never saved or not readable). Never fails.</summary>
-    public static async Task<Bands> ReadAsync(IPortalSettings settings, CancellationToken ct)
+    public static Task<Bands> ReadAsync(IPortalSettings settings, CancellationToken ct) => ReadAsync(key => settings.GetAsync(key, ct));
+
+    /// <summary>
+    /// 2026-12-18 (settings review): the bands the Admin saved on the main portal (Administration → TAT), on every portal: the
+    /// Consultancy and Surveillance TAT dashboards used the defaults (they read their own database, where nothing is saved).
+    /// </summary>
+    public static Task<Bands> ReadAsync(Zed.Core.Maintenance.IMainSettings main, CancellationToken ct) => ReadAsync(key => main.GetAsync(key, ct));
+
+    private static async Task<Bands> ReadAsync(Func<string, Task<string?>> get)
     {
         async Task<int?> Read(string key)
         {
             try
             {
-                return int.TryParse(await settings.GetAsync(key, ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null;
+                return int.TryParse(await get(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : null;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

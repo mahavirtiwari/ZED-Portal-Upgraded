@@ -1005,7 +1005,7 @@ export class AllotPage {
     return { days, label: dayCount(days) };
   }
 
-  /** "Re-allot" as the old RE-ALLOT button: rejected, 72 hours without an answer, given to an agency (Consultancy: or a consultant). */
+  /** "Re-allot" as the old RE-ALLOT button: rejected, no answer within the level's acceptance window, given to an agency (Consultancy: or a consultant). */
   protected reAllot(s: Row): boolean {
     return !!(text(s, 'ReasonForRejection') || text(s, 'TimeDuration') || text(s, 'CertificationBodyUserId') ||
       (this.consultancy && text(s, 'DesktopAssessorId')));

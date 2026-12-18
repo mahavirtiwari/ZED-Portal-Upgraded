@@ -74,16 +74,23 @@ public sealed class DesktopAssessmentEmails(
             var surveillance = host.System == PortalSystem.Surveillance;
             if (host.System == PortalSystem.Consultancy)
             {
-                if (kind == Kind.AllottedToAgency) await ConsultancyAllottedAsync(row, zedId, cc, ct);
+                if (kind == Kind.AllottedToAgency) await ConsultancyAllottedAsync(row, zedId, certification, cc, ct);
                 else log.LogWarning("{Kind} mail is not used on the consultancy portal ({ZedId})", kind, zedId);
                 return;
             }
             switch (kind)
             {
                 case Kind.AllottedToAgency:
+                    // 2026-12-18 (settings review): the level's acceptance window (Admin -> TAT -> Agency acceptance), not "48 hrs".
+                    var days = await AgencyAcceptance.WindowDaysAsync(db, certification, ct);
                     await SendAsync(kind, zedId, certification, row.Text("AgencyEmailId"),
                         surveillance ? $"Allocation of MSME for ZED Surveillance Assessment under {Scheme} - {zedId}" : $"Allocation of MSME for Assessment under {Scheme} - {zedId}",
-                        AgencyAllotted(row, zedId, certification), surveillance ? cc : null, ct);
+                        AgencyAllotted(row, zedId, certification, days), surveillance ? cc : null, ct,
+                        new Dictionary<string, object?>
+                        {
+                            ["ZedId"] = zedId, ["Certification"] = Zed.Core.Data.LevelRegistry.NameOf(certification), ["UnitName"] = row.UnitName(),
+                            ["Days"] = days,
+                        });
                     break;
                 case Kind.AllottedToAssessor:
                     await SendAsync(kind, zedId, certification, row.Text("AssessorEmailId"),
@@ -260,7 +267,7 @@ public sealed class DesktopAssessmentEmails(
     }
 
     /// <summary>Consultancy: the Consultant Organisation is told of the milestone allotted to it.</summary>
-    private async Task ConsultancyAllottedAsync(IDictionary<string, object?> row, string zedId, IReadOnlyList<string>? cc, CancellationToken ct)
+    private async Task ConsultancyAllottedAsync(IDictionary<string, object?> row, string zedId, string certification, IReadOnlyList<string>? cc, CancellationToken ct)
     {
         var to = row.Text("AgencyEmailId");
         if (string.IsNullOrWhiteSpace(to)) return;
@@ -268,6 +275,8 @@ public sealed class DesktopAssessmentEmails(
         var html = await templates.RenderAsync<ConsultancyAllocationEmail>(new Dictionary<string, object?>
         {
             [nameof(ConsultancyAllocationEmail.ZedId)] = zedId,
+            // 2026-12-18 (settings review): the organisation's acceptance window of the level, not "48 hrs".
+            [nameof(ConsultancyAllocationEmail.Days)] = await AgencyAcceptance.WindowDaysAsync(db, certification, ct),
             [nameof(ConsultancyAllocationEmail.Milestone)] = milestone,
             [nameof(ConsultancyAllocationEmail.UnitName)] = row.UnitName(),
             [nameof(ConsultancyAllocationEmail.UnitAddress)] = row.Text("Address"),
@@ -281,7 +290,10 @@ public sealed class DesktopAssessmentEmails(
     private string StaffLogin => portal.Value.PublicBaseUrl.TrimEnd('/') + "/login";
     private string MsmeLogin => portal.Value.PublicBaseUrl.TrimEnd('/') + "/msme/login";
 
-    private string AgencyAllotted(IDictionary<string, object?> row, string zedId, string certification)
+    /// <summary>All allotment placeholders of "Assessment allotted to the agency" (Admin -> Email Templates).</summary>
+    public static readonly string[] AllottedToAgencyPlaceholders = ["ZedId", "Certification", "UnitName", "Days"];
+
+    private string AgencyAllotted(IDictionary<string, object?> row, string zedId, string certification, int days)
     {
         var sb = new StringBuilder();
         P(sb, "Dear Madam/Sir,");
@@ -292,7 +304,7 @@ public sealed class DesktopAssessmentEmails(
             ("Unit Name", row.UnitName()),
             ("Unit Address", row.Text("Address")),
             ("Mode of Assessment", Zed.Core.Data.LevelRegistry.IsDesktop(certification) ? "Desktop Verification" : "Desktop or/and Remote/Site Verification"));
-        P(sb, "Please log-in to your account in order to Accept or Reject this allocation within 48 hrs.");
+        P(sb, $"Please log-in to your account in order to Accept or Reject this allocation within {AgencyAcceptance.DaysText(days)}.");
         Button(sb, StaffLogin, "Click here to Login");
         P(sb, "In case of any query, please mail us at: zed.support@qcin.org. Please mention your Agency ID in all your correspondence.");
         Closing(sb);
@@ -311,7 +323,8 @@ public sealed class DesktopAssessmentEmails(
             ("Unit Address", row.Text("Address")),
             ("Mode of Assessment", "Desktop Verification"),
             ("Assessor ID", row.Text("AssessorUserId")));
-        P(sb, "Please log-in to your account to Accept or Reject this allocation within 48 hrs. Sign in with your Assessor ID and your existing ZED password; " +
+        // 2026-12-18 (settings review): no fixed "within 48 hrs" (no rule holds the assessor to it).
+        P(sb, "Please log-in to your account to Accept or Reject this allocation. Sign in with your Assessor ID and your existing ZED password; " +
               "if you do not remember it, use \"Forgot Password\" on the login page.");
         Button(sb, StaffLogin, "Click here to Login");
         Closing(sb);

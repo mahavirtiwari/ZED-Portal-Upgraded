@@ -34,8 +34,27 @@ public static class MonitoringInsights
     /// <summary>Monitoring stages (the list's @Status): scheduled, in progress, NC, quality check, rejected.</summary>
     public static readonly int[] StageStatuses = [2, 3, 4, 5, 7];
 
-    /// <summary>The certification statuses the stages cover (any portal).</summary>
+    /// <summary>The certification statuses the stages cover (any portal; main also 6 waiting for the site allotment, <see cref="Waiting"/>).</summary>
     private static readonly int[] Covered = [1, 2, 3, 4, 5, 7, 8, 9, 13, 14, 15, 17];
+
+    /// <summary>
+    /// 2026-12-18 (settings review: Monitoring never timed the wait before acceptance nor status 6): the status of a case allotted to an
+    /// agency whose desktop assessor has not accepted it yet (main 2, Surveillance 1; the monitoring procedures list accepted cases
+    /// only); null on Consultancy.
+    /// </summary>
+    public static int? WaitingStatus(PortalSystem system) => system switch
+    {
+        PortalSystem.Main => 2,
+        PortalSystem.Surveillance => 1,
+        _ => null,
+    };
+
+    /// <summary>
+    /// A case the monitoring procedure does not list, timed in the "not started" stage (2): allotted and not accepted yet, or on
+    /// main at status 6 without a certificate (desktop done, the site allotment awaited; 6 with DaCertificateNo is certified).
+    /// </summary>
+    public static bool Waiting(PortalSystem system, Fact f) =>
+        (WaitingStatus(system) is { } w && f.Status == w && !f.DesktopAccepted) || (system == PortalSystem.Main && f.Status == 6);
 
     /// <summary>One case as the portal records it (MsmeCertifications, its MsmeHistory lines, the app's meetings).</summary>
     public sealed class Fact
@@ -112,6 +131,11 @@ public static class MonitoringInsights
         var history = string.Join(", ", HistoryColumns.Select(c => $"MAX(CASE WHEN StatusType = '{c}' THEN CreatedDate END) AS {c}"));
         var selfie = system == PortalSystem.Surveillance ? "C.IsSelfieSynced" : "CAST(NULL AS int)";
         var accepted = system == PortalSystem.Surveillance ? "(C.DesktopAccepted = 1 OR C.CertificationStatus = 17)" : "C.DesktopAccepted = 1";
+        // 2026-12-18: also the allotted cases not accepted yet, and main's status 6 without a certificate (Waiting).
+        if (WaitingStatus(system) is { } w)
+            accepted = $"({accepted} OR (C.CertificationStatus = {w} AND ISNULL(C.DesktopAccepted, 0) = 0 AND C.CertificationBodyUserId IS NOT NULL)" +
+                (system == PortalSystem.Main ? " OR (C.CertificationStatus = 6 AND C.DaCertificateNo IS NULL)" : "") + ")";
+        var statuses = system == PortalSystem.Main ? [.. Covered, 6] : Covered;
         return FactsPrefix + $"""
              C.AssessmentDate, C.ModeOfAssessment, C.JoinRoomStatus,
                CAST(ISNULL(C.DesktopAccepted, 0) AS bit) AS DesktopAccepted, {selfie} AS IsSelfieSynced, C.NcCount, C.CertificationBodyUserId,
@@ -122,7 +146,7 @@ public static class MonitoringInsights
             OUTER APPLY (SELECT MAX(CASE WHEN MeetingType = 'Open Meeting' THEN CreatedDate END) AS OpenMeetingOn,
                                 MAX(CASE WHEN MeetingType = 'Close Meeting' THEN CreatedDate END) AS CloseMeetingOn
                          FROM dbo.Meetings WITH (NOLOCK) WHERE ZedId = C.ZedId AND CertificationType = C.Certification) MT
-            WHERE C.CertificationStatus IN ({string.Join(", ", Covered)}) AND C.Certification IN @Levels
+            WHERE C.CertificationStatus IN ({string.Join(", ", statuses)}) AND C.Certification IN @Levels
               AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) AND {accepted};
             """;
     }
@@ -156,12 +180,14 @@ public static class MonitoringInsights
         if (system == PortalSystem.Surveillance)
         {
             var selfie = (f.IsSelfieSynced ?? 0) == 1;
-            if ((s == 1 && f.DesktopAccepted) || s == 8 || (s == 9 && f.NotRemote && !selfie) || (s == 9 && f.Remote && join == 0)) return 2;
+            // 2026-12-18: an allotted case not accepted yet (status 1) is timed here too (Waiting).
+            if (s == 1 || s == 8 || (s == 9 && f.NotRemote && !selfie) || (s == 9 && f.Remote && join == 0)) return 2;
             if (s is 2 or 3 or 13 || (s == 9 && f.NotRemote && selfie) || (s == 9 && f.Remote && join == 1)) return 3;
         }
         else
         {
-            if (s is 2 or 8 || (s == 9 && f.Remote && join == 0)) return 2;
+            // 2026-12-18: 6 waiting for the site allotment (Waiting).
+            if (s is 2 or 6 or 8 || (s == 9 && f.Remote && join == 0)) return 2;
             if (s is 3 or 13 || (s == 9 && (f.NotRemote || (f.Remote && join == 1)))) return 3;
         }
         return s switch { 4 or 14 => 4, 5 or 15 => 5, 7 or 17 => 7, _ => null };
@@ -169,7 +195,7 @@ public static class MonitoringInsights
 
     /// <summary>Desktop assessment (below 8) or Site assessment; the milestone ("m1"...) on the Consultancy portal.</summary>
     public static string TrackOf(PortalSystem system, int status, int? milestone) =>
-        system == PortalSystem.Consultancy ? $"m{Math.Max(1, milestone ?? 1)}" : status < 8 ? Desktop : Site;
+        system == PortalSystem.Consultancy ? $"m{Math.Max(1, milestone ?? 1)}" : status < 8 && status != 6 ? Desktop : Site;
 
     /// <summary>The date the page's date range filters on, by stage (see the class summary).</summary>
     public static DateTime? StageDate(PortalSystem system, int stage, Fact f)
@@ -178,6 +204,7 @@ public static class MonitoringInsights
         return stage switch
         {
             2 when system == PortalSystem.Consultancy => f.CoAlloted ?? f.CertificationStatusDate,
+            2 when system == PortalSystem.Main && f.Status == 6 => f.CertificationStatusDate,
             2 => site ? f.ScheduledOn ?? f.CertificationStatusDate : f.DocVerifiAllot ?? f.DesktopAcceptOrRejectDate ?? f.CertificationStatusDate,
             3 => site ? f.AssessmentDate ?? f.CertificationStatusDate : f.CertificationStatusDate,
             _ => f.CertificationStatusDate,
@@ -308,6 +335,76 @@ public static class MonitoringInsights
             .ThenBy(x => x.i).Select(x => x.r).ToList();
 
     public static string Key(string? zedId, string? level) => $"{zedId?.Trim()}|{level?.Trim()}".ToUpperInvariant();
+
+    /// <summary>
+    /// 2026-12-18: the list columns of the <see cref="Waiting"/> cases (the monitoring procedure's names, its unit address and SPOC), by
+    /// MsmeCertifications.Id; AwaitingAcceptance 1 for a case not accepted yet.
+    /// </summary>
+    public const string WaitingRowsSql = """
+        SELECT C.Id, C.ZedId, C.Certification, C.CertificationStatus, C.CertificationBodyUserId, U.UserName AS AgencyName, C.ModeOfAssessment,
+               C.DesktopAssessorId, DA.UserName AS DesktopAssessorName, C.SiteAssessorId, C.CoAssessorId, C.NcCount,
+               M.PUnitName, CONCAT(M.PAddress, ', ', M.PDistrictName, ', ', M.PStateName, ', ', M.PPin) AS UnitAddress,
+               M.OwnerName AS UnitSpocName, M.MobileNo AS UnitSpocMobileNo, M.EmailId AS UnitSpocEmailId,
+               CAST(CASE WHEN ISNULL(C.DesktopAccepted, 0) = 0 THEN 1 ELSE 0 END AS bit) AS AwaitingAcceptance
+        FROM dbo.MsmeCertifications C WITH (NOLOCK)
+        LEFT JOIN dbo.Msme M WITH (NOLOCK) ON M.ZedId = C.ZedId
+        LEFT JOIN dbo.Users U WITH (NOLOCK) ON U.UserId = C.CertificationBodyUserId AND U.RoleId = 2
+        LEFT JOIN dbo.Users DA WITH (NOLOCK) ON DA.UserId = C.DesktopAssessorId AND DA.RoleId = 3
+        WHERE C.Id IN @Ids;
+        """;
+
+    public sealed class WaitingRow
+    {
+        public int Id { get; init; }
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+        public int? CertificationStatus { get; init; }
+        public string? CertificationBodyUserId { get; init; }
+        public string? AgencyName { get; init; }
+        public string? ModeOfAssessment { get; init; }
+        public string? DesktopAssessorId { get; init; }
+        public string? DesktopAssessorName { get; init; }
+        public string? SiteAssessorId { get; init; }
+        public string? CoAssessorId { get; init; }
+        public int? NcCount { get; init; }
+        public string? PUnitName { get; init; }
+        public string? UnitAddress { get; init; }
+        public string? UnitSpocName { get; init; }
+        public string? UnitSpocMobileNo { get; init; }
+        public string? UnitSpocEmailId { get; init; }
+        public bool AwaitingAcceptance { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-18: list rows of the <see cref="Waiting"/> cases the procedure's <paramref name="rows"/> do not have (matched by Id, else
+    /// ZED ID and level), in the procedure's column names; none when not readable.
+    /// </summary>
+    public static async Task<IReadOnlyList<IDictionary<string, object?>>> WaitingRowsAsync(ISqlExecutor db, PortalSystem system,
+        IReadOnlyList<Fact> facts, IEnumerable<IDictionary<string, object?>> rows, ILogger log, CancellationToken ct)
+    {
+        var listed = rows.Select(r => Key(r.TryGetValue("ZedId", out var z) ? z?.ToString() : null, r.TryGetValue("Certification", out var c) ? c?.ToString() : null))
+            .ToHashSet();
+        var ids = facts.Where(f => f.Id > 0 && Waiting(system, f) && !listed.Contains(Key(f.ZedId, f.Certification))).Select(f => f.Id).Distinct().ToList();
+        if (ids.Count == 0) return [];
+        try
+        {
+            return (await db.QuerySqlAsync<WaitingRow>(WaitingRowsSql, new { Ids = ids }, ct)).DistinctBy(r => r.Id)
+                .Select(r => (IDictionary<string, object?>)new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["Id"] = r.Id, ["ZedId"] = r.ZedId?.Trim(), ["Certification"] = r.Certification?.Trim(), ["CertificationStatus"] = r.CertificationStatus,
+                    ["CertificationBodyUserId"] = r.CertificationBodyUserId?.Trim(), ["AgencyName"] = r.AgencyName, ["ModeOfAssessment"] = r.ModeOfAssessment,
+                    ["DesktopAssessorId"] = r.DesktopAssessorId, ["DesktopAssessorName"] = r.DesktopAssessorName, ["SiteAssessorId"] = r.SiteAssessorId,
+                    ["CoAssessorId"] = r.CoAssessorId, ["NcCount"] = r.NcCount, ["PUnitName"] = r.PUnitName, ["UnitAddress"] = r.UnitAddress,
+                    ["UnitSpocName"] = r.UnitSpocName, ["UnitSpocMobileNo"] = r.UnitSpocMobileNo, ["UnitSpocEmailId"] = r.UnitSpocEmailId,
+                    ["AwaitingAcceptance"] = r.AwaitingAcceptance && r.CertificationStatus != 6,
+                }).ToList();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Monitoring: the cases waiting for acceptance or the site allotment not readable");
+            return [];
+        }
+    }
 
     private static string? Iso(DateTime? d) => d?.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
 

@@ -37,7 +37,7 @@ public sealed partial class EmailTemplatesController(
             "SP_JOB_TO_SEND_APPLY_FOR_SECOND_SURVEILLANCE_MAIL_manually", "SP_JOB_TO_SEND_APPLY_FOR_SURVEILLANCE_MAIL",
             "SP_JOB_TO_SEND_APPLY_FOR_SURVEILLANCE_MAIL_REM1", "SP_JOB_TO_SEND_APPLY_FOR_SURVEILLANCE_MAIL_REM2",
             "SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_RECERTIFICATION", "SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_SUSPENSION",
-            "SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_WITHDRAW", "SP_SEND_MAIL_AUTO_ALLOT_AGENCY", "SP_SEND_MAIL_AUTO_ALLOT_AGENCY_ROUND_ROBIN",
+            "SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_WITHDRAW", "SP_SEND_MAIL_AUTO_ALLOT_AGENCY",   // 2026-12-18 (0251): SP_SEND_MAIL_AUTO_ALLOT_AGENCY_ROUND_ROBIN left out: the portal sends that mail (AllotmentMails, DesktopAssessment.AllottedToAgency)
             "SP_SEND_MAIL_STATUS_COUNTS_AGENCY",   // 2026-12-15: SP_SEND_MAIL_AUTO_REJECT_NC_FROM_PARTIAL_REJECTION left out: the portal sends that mail (StaffMonitoringRejectionEmail.System)
             "SP_V4_LEVEL_SURVEILLANCE_SCHEDULE",
         ],
@@ -58,7 +58,7 @@ public sealed partial class EmailTemplatesController(
     /// </summary>
     private static readonly (string Key, string Name, string Group, PortalSystem[] Systems, string[] Placeholders)[] OtherMails =
     [
-        (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.AllottedToAgency), "Assessment allotted to the agency", Staff, [PortalSystem.Main, PortalSystem.Surveillance], ["ZedId", "Certification"]),
+        (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.AllottedToAgency), "Assessment allotted to the agency", Staff, [PortalSystem.Main, PortalSystem.Surveillance], DesktopAssessmentEmails.AllottedToAgencyPlaceholders),
         (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.AllottedToAssessor), "Desktop verification allotted to the assessor", Staff, [PortalSystem.Main, PortalSystem.Surveillance], ["ZedId", "Certification"]),
         (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.RejectedByAgency), "Allotment rejected by the agency", Staff, [PortalSystem.Main, PortalSystem.Surveillance], ["ZedId", "Certification"]),
         (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.RejectedByAssessor), "Desktop verification rejected by the assessor", Staff, [PortalSystem.Main, PortalSystem.Surveillance], ["ZedId", "Certification"]),

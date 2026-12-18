@@ -111,6 +111,27 @@ public static class DashboardTypeAccess
         ];
     }
 
+    /// <summary>The logins (RoleId) of a panel type: whose sessions end when it loses a dashboard.</summary>
+    public static IReadOnlyList<int> RolesOf(string type) => type switch
+    {
+        MasterAdmin or IncentivesMasterAdmin => [(int)UserRole.MasterAdmin],
+        DashboardAdmin => [(int)UserRole.SuperAdmin],
+        Ministry => [(int)UserRole.Ministry],
+        Dfo => [(int)UserRole.StateCoordinator],
+        RC.AssessmentAgency or RC.IncentiveAgency or RC.ConsultantOrganisation => [(int)UserRole.Agency],
+        RC.Assessor or RC.VerificationOfficer or RC.Consultant => [(int)UserRole.DesktopAssessor],
+        _ => [],
+    };
+
+    /// <summary>
+    /// 2026-12-18 (settings review: an untick reached a signed-in login only after it signed out): the logins (RoleId) of the types
+    /// that lost a dashboard or one of its options between <paramref name="before"/> and <paramref name="after"/>.
+    /// </summary>
+    public static IReadOnlyList<int> RolesLosing(PortalSystem system, Ticks before, Ticks after) =>
+        RowsOf(system).Where(r => r.Cells.Any(c => before.Has(r.Type, c.Dashboard)
+                && (!after.Has(r.Type, c.Dashboard) || before.Options(r.Type, c.Dashboard).Except(after.Options(r.Type, c.Dashboard), StringComparer.OrdinalIgnoreCase).Any())))
+            .SelectMany(r => RolesOf(r.Type)).Distinct().ToList();
+
     public static IReadOnlyList<string> DashboardsOf(PortalSystem system) => system == PortalSystem.Main ? Dashboards : [Tat, Financial, Mis];
 
     // ---- the stored value ----
@@ -165,7 +186,8 @@ public static class DashboardTypeAccess
     }
 
     /// <summary>
-    /// The portal's ticks, read live (a change applies to the APIs at once, to the menus at the next sign-in). Never set: the start
+    /// The portal's ticks, read live (copied into the sign-in cookie; 2026-12-18: a removed tick ends the sessions of the login types
+    /// that lost it, <see cref="RolesLosing"/>, so it applies at once; an added one at the next sign-in). Never set: the start
     /// (<see cref="StartAsync"/>), stored so it stays as it was on the day of the change. Never fails (no ticks on a database error).
     /// 2026-12-13 (code review): the start is stored only when the row itself is read and is not there. The settings' cached read
     /// gives nothing when dbo.V4Settings could not be read, and that must not put the start over the Admin's saved ticks; nor is a

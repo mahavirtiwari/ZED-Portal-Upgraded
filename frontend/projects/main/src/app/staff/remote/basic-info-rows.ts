@@ -31,7 +31,7 @@ const MULTI = ['checkboxes', 'multiselect'];
 /** The page before the API sent basicFields: the standard form as the catalogue words it. */
 export const DEFAULT_BASIC_FIELDS: BasicField[] = [
   { key: SELFIE, label: 'Representative Selfie', type: 'photo', editable: false },
-  { key: SITE_EXTERIOR, label: 'Site Exterior Photos (max. 2 photos)', type: 'photo', editable: false },
+  { key: SITE_EXTERIOR, label: 'Site Exterior Photos', type: 'photo', editable: false },
   { key: 'auditsConducted', label: 'Whether 3rd Party Financial Audits are conducted?', type: 'yesno', da: 'AuditsConducted', sa: 'SaAuditsConducted', editable: true },
   { key: PRODUCTS, label: 'Products', type: 'rows', editable: false },
   { key: 'domesticCustomers', label: 'Key Domestic Customers', type: 'text', da: 'DomesticCustomers', sa: 'SaDomesticCustomers', editable: true },

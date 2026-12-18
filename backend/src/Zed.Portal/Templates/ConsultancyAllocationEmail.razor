@@ -24,7 +24,7 @@
             </tr>
         </tbody>
     </table>
-    <span style="font-size: 13px; margin-bottom: 0;">Please log-in to your account in order to <strong>Accept or Reject</strong> this allocation within 48 hrs.</span>
+    <span style="font-size: 13px; margin-bottom: 0;">Please log-in to your account in order to <strong>Accept or Reject</strong> this allocation within @(Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.DaysText(Days)).</span>
     <div style="text-align: center; padding: 30px 0;">
         <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; line-height: 42px; color: #ffffff; background-color: #555555; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
     </div>
@@ -38,6 +38,8 @@
     [Parameter, EditorRequired] public string Milestone { get; set; } = "";
     [Parameter] public string UnitName { get; set; } = "";
     [Parameter] public string UnitAddress { get; set; } = "";
+    /// <summary>2026-12-18: the organisation's acceptance window of the level (Admin -> TAT -> Agency acceptance).</summary>
+    [Parameter] public int Days { get; set; } = Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.DefaultDays;
     /// <summary>Consultancy portal sign-in page (the consultancy system is not migrated yet).</summary>
     [Parameter, EditorRequired] public string LoginUrl { get; set; } = "";
     [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";

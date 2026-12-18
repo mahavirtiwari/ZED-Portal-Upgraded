@@ -145,8 +145,8 @@ public sealed partial class SurveillanceController
     }
 
     /// <summary>
-    /// The ESG checklist form, any verb as before: the Surveillance Admin's (Admin → ESG Checklist), else the old
-    /// App_Data/EnvironmentalChecklist.json (not in the surveillance source), else the standard one.
+    /// The ESG checklist form, any verb as before: the Surveillance Admin's (Admin → ESG Checklist), else the standard one
+    /// (2026-12-18: no App_Data/EnvironmentalChecklist.json file any more).
     /// 2026-12-04: the Admin's disabled questions are left out; with <paramref name="zedId"/> and
     /// <paramref name="certificationType"/> also those limited to other levels, sectors or NIC sectors (<see cref="EsgUnit"/>).
     /// </summary>
@@ -154,9 +154,7 @@ public sealed partial class SurveillanceController
     public async Task<IActionResult> GetEsgChecklist(string? zedId, string? certificationType, CancellationToken ct)
     {
         var unit = await EsgUnit.OfRequestAsync(db, zedId, certificationType, log, ct);
-        var json = await HttpContext.RequestServices.GetRequiredService<EsgChecklists>().SavedAppJsonAsync(unit, ct);
-        var path = Path.Combine(Storage.Root, "App_Data", "EnvironmentalChecklist.json");
-        json ??= System.IO.File.Exists(path) ? await System.IO.File.ReadAllTextAsync(path, ct) : EsgChecklistJson.Text;
+        var json = await HttpContext.RequestServices.GetRequiredService<EsgChecklists>().AppJsonAsync(unit, ct);
         return LegacyContent(json, "application/json");
     }
 

@@ -75,9 +75,22 @@ public static partial class RejectionReasons
 
     /// <summary>The saved reasons in their order, or the system's defaults (also when the saved text cannot be read).</summary>
     public static async Task<IReadOnlyList<RejectionReason>> LoadAsync(IPortalSettings settings, CancellationToken ct,
-        PortalSystem system = PortalSystem.Main)
+        PortalSystem system = PortalSystem.Main, Zed.Core.Maintenance.IMainSettings? main = null)
     {
-        return Parse(await settings.GetAsync(Key, ct), system);
+        return Parse(await SavedAsync(settings, ct, system, main), system);
+    }
+
+    /// <summary>
+    /// The saved list's JSON: the portal's own, or (2026-12-18, settings review: production's list was saved on main only) on the
+    /// Surveillance portal main's while Surveillance has none of its own (the same agencies' rejections). Consultancy keeps its own
+    /// list (<see cref="ConsultancyDefaults"/>: a Consultant Organisation's reasons).
+    /// </summary>
+    public static async Task<string?> SavedAsync(IPortalSettings settings, CancellationToken ct,
+        PortalSystem system = PortalSystem.Main, Zed.Core.Maintenance.IMainSettings? main = null)
+    {
+        var own = await settings.GetAsync(Key, ct);
+        if (!string.IsNullOrWhiteSpace(own) || system != PortalSystem.Surveillance || main is null) return own;
+        return await main.GetAsync(Key, ct);
     }
 
     /// <summary>A saved list's JSON as reasons, or the system's defaults (none saved, or not readable).</summary>

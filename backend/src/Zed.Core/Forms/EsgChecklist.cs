@@ -374,17 +374,16 @@ public sealed class EsgChecklists(IEsgChecklistStore store, ILogger<EsgChecklist
         return new EffectiveEsgChecklist(EsgChecklistFormat.Standard, false, EsgChecklistFormat.StandardVersion, null, null);
     }
 
-    /// <summary>The apps' JSON of the Admin's checklist, or null when there is none (the standard one or the old file applies).</summary>
-    public Task<string?> SavedAppJsonAsync(CancellationToken ct = default) => SavedAppJsonAsync(null, ct);
-
     /// <summary>
-    /// The same for one unit (2026-12-04): only the enabled questions of its level, sector and NIC sector
-    /// (<see cref="EsgChecklistDefinition.For"/>); no unit: every enabled question. The disabled ones are never served.
+    /// 2026-12-18 (settings review: "file fallback"): the checklist an app gets for one unit: the Admin's, else the standard one (the
+    /// same the Admin page shows), never the old App_Data/EnvironmentalChecklist.json file. For one unit (2026-12-04) only the
+    /// enabled questions of its level, sector and NIC sector (<see cref="EsgChecklistDefinition.For"/>); no unit: every enabled
+    /// question. The disabled ones are never served.
     /// </summary>
-    public async Task<string?> SavedAppJsonAsync(EsgUnit? unit, CancellationToken ct = default)
+    public async Task<string> AppJsonAsync(EsgUnit? unit, CancellationToken ct = default)
     {
         var c = await GetAsync(ct);
-        return c.Customised ? EsgChecklistFormat.ToAppJson(c.Definition.For(unit), c.Version) : null;
+        return EsgChecklistFormat.ToAppJson(c.Definition.For(unit), c.Version);
     }
 
     /// <summary>The version the apps see: changes with every save, so an app holding an older form can tell.</summary>

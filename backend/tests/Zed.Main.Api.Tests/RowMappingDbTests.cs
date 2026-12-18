@@ -1741,4 +1741,48 @@ public sealed class RowMappingDbTests
         public string? MainReason { get; init; }
         public string? CopyPeriod { get; init; }
     }
+
+    /// <summary>
+    /// 2026-12-18 (Admin settings review): the rows the new reads take, on main and Surveillance (and the window on Consultancy):
+    /// Monitoring's facts and waiting rows, a level's acceptance days (0250) and the allotment-mail sweep's claim (0251, main;
+    /// inside a transaction that is rolled back).
+    /// </summary>
+    [Fact]
+    public async Task The_settings_review_reads_map_on_each_portal_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        foreach (var (logical, system) in new[] { ("ZEDCS_V2_LIVE", Zed.Core.Http.PortalSystem.Main), ("ZED_SURVEILLANCE", Zed.Core.Http.PortalSystem.Surveillance),
+                     ("ZED_CONSULTANT", Zed.Core.Http.PortalSystem.Consultancy) })
+        {
+            var db = new SqlExecutor(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + logical }.ConnectionString);
+            var days = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.LevelWindowRow>(
+                Zed.Portal.Features.Staff.Assessment.AgencyAcceptance.LevelWindowSql, new { Level = "Silver" });
+            Assert.InRange(Assert.Single(days).Days ?? 0, 1, 30);
+            if (system == Zed.Core.Http.PortalSystem.Consultancy) continue;
+            var levels = new[] { "Bronze", "Silver", "Gold", "ZEDX" };
+            var facts = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.MonitoringInsights.Fact>(
+                Zed.Portal.Features.Staff.Monitoring.MonitoringInsights.FactsSql(system), new { Levels = levels, AgencyId = (string?)null });
+            var ids = (await db.QuerySqlAsync<IdOnly>("SELECT TOP (20) Id FROM dbo.MsmeCertifications ORDER BY Id DESC;")).Select(r => r.Id).ToArray();
+            var waiting = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Monitoring.MonitoringInsights.WaitingRow>(
+                Zed.Portal.Features.Staff.Monitoring.MonitoringInsights.WaitingRowsSql, new { Ids = ids.Length == 0 ? [0] : ids });
+            Assert.True(waiting.Count <= ids.Length && facts is not null);
+        }
+        var mainDb = new SqlExecutor(cs);
+        IReadOnlyList<Zed.Portal.Features.Staff.Assessment.AllotmentMails.PendingRow>? claimed = null;
+        await Assert.ThrowsAsync<RollBack>(() => mainDb.InTransactionAsync<int>(async tx =>
+        {
+            await tx.ExecuteSqlAsync(
+                "INSERT dbo.AgencyAllotmentHistory (AgencyId, ZedId, CertificationType, AllotType, CreatedDate, MailPending) VALUES ('AGENCYT', 'ZEDTEST0251', 'Silver', 'Auto', GETDATE(), 1);");
+            claimed = await tx.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.AllotmentMails.PendingRow>(
+                Zed.Portal.Features.Staff.Assessment.AllotmentMails.ClaimSql);
+            throw new RollBack();
+        }));
+        Assert.Contains(claimed!, r => r.ZedId == "ZEDTEST0251" && r.AgencyId == "AGENCYT" && r.Certification == "Silver");
+    }
+
+    private sealed record IdOnly(int Id);
+
+    private sealed class RollBack : Exception;
 }

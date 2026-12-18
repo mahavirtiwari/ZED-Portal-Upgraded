@@ -361,7 +361,7 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
     /// <summary>
     /// 2026-11-27 (the owner, workflow review: "only stuck cases"): main's allot list row the Master Admin may act on. A unit without an
     /// agency, always; one with an agency only when it is stuck: rejected by the agency or its desktop assessor, or flagged by the
-    /// procedure (TimeDuration 'Reallot': no desktop assessor accepted it within 72 hours). A desktop assessment in progress and on time
+    /// procedure (TimeDuration 'Reallot': no desktop assessor accepted it within the level's acceptance window, 0250; 72 hours before). A desktop assessment in progress and on time
     /// is no longer listed nor re-allotted (re-allotting sent it back to 2 and removed its assessor). The units waiting at their agency
     /// after the desktop stage come from SiteRejections, as before.
     /// <para>2026-11-30 (the owner, zedv3 ZEDM000024: auto-allotted at its documents' submit, it was on no Master Admin page): a case

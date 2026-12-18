@@ -254,7 +254,7 @@ public sealed class AppFormsTests : IDisposable
         Assert.Equal([Msme, AppFormCatalogue.AssessorBasicInfo], info.Forms.Select(f => f.Form));
         var msme = info.Forms[0];
         Assert.Equal("Basic Information", msme.Section);
-        Assert.Equal("Site Exterior Photos (max. 2 photos)", msme.Fields[0].Label);
+        Assert.Equal("Site Exterior Photos", msme.Fields[0].Label);
         Assert.Equal("Main buyers in India", msme.Fields.Single(f => f.Key == "domesticCustomers").Label);
         Assert.DoesNotContain(msme.Fields, f => f.Key == "outsourcedProcesses");
         Assert.Equal(new AppFieldCondition("rawMaterialImported", "Yes"), msme.Fields.Single(f => f.Key == "rawMaterialsList").When);
@@ -383,7 +383,7 @@ public sealed class AppFormsTests : IDisposable
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", validationRequired = true }),
             "A photo field cannot be \"Validation required\".");
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", whenField = "siteExteriorPhotos", whenEquals = "Yes" }),
-            "\"Site Exterior Photos (max. 2 photos)\" is not a Yes / No or choice question.");
+            "\"Site Exterior Photos\" is not a Yes / No or choice question.");
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", whenField = "auditsConducted", whenEquals = "Maybe" }),
             "Please choose the answer of \"Whether 3rd Party Financial Audits are conducted?\" it is asked for.");
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", whenField = "nope", whenEquals = "Yes" }),
@@ -432,7 +432,7 @@ public sealed class AppFormsTests : IDisposable
         Assert.Equal((2, 5), (site.MaxItems, site.MaxItemsLimit));
 
         await AssertProblem(await admin.PutAsJsonAsync($"{Url}/{Msme}/fields", new { key = "siteExteriorPhotos", label = site.Label, required = true, maxItems = 6 }),
-            "Site Exterior Photos (max. 2 photos) takes 1 to 5 photos.");
+            "Site Exterior Photos takes 1 to 5 photos.");
         Assert.Equal(HttpStatusCode.OK,
             (await admin.PutAsJsonAsync($"{Url}/{Msme}/fields", new { key = "siteExteriorPhotos", label = "Site Exterior Photos", required = true, maxItems = 4 })).StatusCode);
         Assert.Contains(("siteExteriorPhotos", "4"), Photos());

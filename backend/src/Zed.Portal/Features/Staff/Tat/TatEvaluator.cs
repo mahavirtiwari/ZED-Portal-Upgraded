@@ -168,8 +168,10 @@ public static class TatEvaluator
         }
         if (system != PortalSystem.Consultancy && Source("Nc1Raised") is { } nc)
         {
+            // 2026-12-18 (settings review): a case in the site part (8 on) counts its NC as the site's (14) even without a schedule
+            // line: the Desktop + Onsite / Remote flows raise NCs at the site only, and their TAT page has no "4".
             var scheduled = Source("ScheduledOn");
-            reached[scheduled is { } s && nc >= s ? "14" : "4"] = nc;
+            reached[(scheduled is { } s && nc >= s) || status >= 8 ? "14" : "4"] = nc;
         }
 
         var code = status.ToString(CultureInfo.InvariantCulture);

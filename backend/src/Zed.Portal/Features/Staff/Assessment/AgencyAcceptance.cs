@@ -291,6 +291,34 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
 
     public static int DaysOf(int? stored) => stored is >= 1 and <= MaxDays ? stored.Value : DefaultDays;
 
+    internal const string LevelWindowSql = "SELECT dbo.FN_V4_AGENCY_ACCEPT_DAYS(@Level) AS Days;";
+
+    public sealed class LevelWindowRow
+    {
+        public int? Days { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-18 (settings review): the acceptance window of one level on the database of <paramref name="db"/> (main and Surveillance:
+    /// SectionTypes.AgencyAcceptDays, Consultancy: V4Settings; migration 0250's FN_V4_AGENCY_ACCEPT_DAYS, which the Allot list's
+    /// "Reallot" rows use too): the days the allotment mails give. <see cref="DefaultDays"/> when unreadable.
+    /// </summary>
+    public static async Task<int> WindowDaysAsync(ISqlExecutor db, string? certification, CancellationToken ct)
+    {
+        var level = LevelRegistry.Canonical(certification) ?? certification?.Trim() ?? "";
+        try
+        {
+            return DaysOf((await db.QuerySqlAsync<LevelWindowRow>(LevelWindowSql, new { Level = AssessmentInput.Ansi(level, 50) }, ct)).FirstOrDefault()?.Days);
+        }
+        catch (DbException)
+        {
+            return DefaultDays;
+        }
+    }
+
+    /// <summary>"1 day", "3 days".</summary>
+    public static string DaysText(int days) => days == 1 ? "1 day" : $"{days.ToString(CultureInfo.InvariantCulture)} days";
+
     /// <summary>
     /// 2026-12-13 (Admin audit follow-up): every level's window (null = the default) and the automatic switch (null = unchanged) in
     /// one transaction: all saved or none (it stopped at the first failure, earlier levels saved, the switch not). Returns the level

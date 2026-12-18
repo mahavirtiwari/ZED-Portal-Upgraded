@@ -24,7 +24,7 @@ namespace Zed.Portal.Features.Staff.TatDashboard;
 // 2026-12-06 (Consultancy Master Admin audit): on the Consultancy portal too, for its Master Admin (handholding only, TatDashboardData);
 // the same day (Surveillance audit) on the Surveillance portal, its surveillance cases.
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
-public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboardData data, IPortalSettings settings, PortalHost host,
+public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboardData data, Zed.Core.Maintenance.IMainSettings mainSettings, PortalHost host,
     ILogger<TatDashboardController> log)
     : StaffApiController
 {
@@ -74,7 +74,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         var set = await data.GetAsync(fresh, ct);
         var hide = TatDashboardAccess.HidesNames(CurrentUser);
         var summary = TatDashboardSummary.Build(set, f with { ScopeStates = scope, Reach = reach.Cases }, hide, set.GeneratedAt);
-        var bands = await TatAgencyBands.ReadAsync(settings, ct);
+        var bands = await TatAgencyBands.ReadAsync(mainSettings, ct);
         var insights = TatDashboardInsights.Build(set, f with { ScopeStates = scope, Reach = reach.Cases }, bands, hide, set.GeneratedAt);
         return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope, Mine(), reach.Cases), ScopeNames(scope), hide, set.Unavailable, insights);
     }
@@ -100,7 +100,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         var scope = await ScopeAsync(ct);
         var set = await data.GetAsync(false, ct);
         var hide = TatDashboardAccess.HidesNames(CurrentUser);
-        var bands = await TatAgencyBands.ReadAsync(settings, ct);
+        var bands = await TatAgencyBands.ReadAsync(mainSettings, ct);
         return new StageResponse(TatDashboardInsights.Stage(set, f with { ScopeStates = scope, Reach = reach.Cases }, bands, hide, sm, Blank(stageKind)!, key), hide);
     }
 

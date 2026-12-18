@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Forms;
 using Zed.Core.Mobile;
 using Zed.Main.MobileApi.Controllers;
 
@@ -131,17 +132,19 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
     }
 
     [Fact]
-    public async Task GetEsgChecklist_returns_the_checklist_json_and_prefers_the_old_sites_copy()
+    public async Task GetEsgChecklist_returns_the_standard_checklist_and_ignores_the_old_sites_file()
     {
         var r = await Client.GetAsync("/Msme/GetEsgChecklist");
         Assert.Equal("application/json", r.Content.Headers.ContentType!.MediaType);
         var e = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
         Assert.Equal("ESG check list", e.GetProperty("sections")[0].GetProperty("section_title").GetString());
+        Assert.Equal(EsgChecklistFormat.StandardVersion, e.GetProperty("version").GetString());
 
+        // 2026-12-18 (settings review): the old App_Data file is not served any more (the Admin page's standard checklist is).
         Directory.CreateDirectory(StoragePath("App_Data"));
         await File.WriteAllTextAsync(StoragePath("App_Data", "EnvironmentalChecklist.json"), """{"version":"9.9"}""");
         var r2 = await Client.PostAsync("/Msme/GetEsgChecklist", null);
-        Assert.Equal("9.9", JsonDocument.Parse(await r2.Content.ReadAsStringAsync()).RootElement.GetProperty("version").GetString());
+        Assert.Equal(EsgChecklistFormat.StandardVersion, JsonDocument.Parse(await r2.Content.ReadAsStringAsync()).RootElement.GetProperty("version").GetString());
     }
 
     private static MultipartFormDataContent EvidenceForm(string photoJson, string evidenceId = "1.2", bool isFirst = true, bool isLast = true,

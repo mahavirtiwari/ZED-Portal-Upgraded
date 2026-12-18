@@ -3,7 +3,7 @@ namespace Zed.Core.Forms;
 /// <summary>
 /// The standard ESG checklist: a copy of the old services site's App_Data/EnvironmentalChecklist.json, which
 /// GetEsgChecklist returned as is. The Admin's version (Admin → ESG Checklist, <see cref="EsgChecklists"/>) takes
-/// precedence, then a file at {Mobile:StorageRoot}/App_Data/EnvironmentalChecklist.json (the old site's copy).
+/// precedence (2026-12-18: the old site's App_Data file is not read any more).
 /// </summary>
 public static class EsgChecklistJson
 {

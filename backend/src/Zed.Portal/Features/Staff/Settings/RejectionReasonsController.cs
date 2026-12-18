@@ -23,8 +23,9 @@ public sealed class RejectionReasonsController(IPortalSettings settings, PortalH
 
     [HttpGet]
     public async Task<ReasonsResponse> Get(CancellationToken ct) =>
-        new(await RejectionReasons.LoadAsync(settings, ct, host.System), RejectionReasons.Actions,
-            !string.IsNullOrWhiteSpace(await settings.GetAsync(RejectionReasons.Key, ct)));
+        // The list in force: on Surveillance main's while it has none of its own (2026-12-18); "Customised" = saved for this portal.
+        new(await RejectionReasons.LoadAsync(settings, ct, host.System, HttpContext.RequestServices.GetService<Zed.Core.Maintenance.IMainSettings>()),
+            RejectionReasons.Actions, !string.IsNullOrWhiteSpace(await settings.GetAsync(RejectionReasons.Key, ct)));
 
     [HttpPut]
     public async Task<ActionResult<MessageResponse>> Save(ReasonsRequest req, CancellationToken ct)

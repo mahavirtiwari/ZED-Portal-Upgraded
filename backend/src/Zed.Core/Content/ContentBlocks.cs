@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Zed.Core.Data;
 using Zed.Core.Email;
@@ -35,7 +36,13 @@ public interface IContentBlockStore
     Task ResetAsync(string key, CancellationToken ct = default);
 }
 
-public sealed class SqlContentBlockStore(ISqlExecutor db, ILogger<SqlContentBlockStore> log) : IContentBlockStore
+/// <remarks>
+/// 2026-12-18 (settings review: "Main edits stay on main"): on the Consultancy and Surveillance portals a text the portal has not
+/// changed itself shows main's version (the Admin edits every portal's wording on the main portal; production's were saved on
+/// main only). The portal's own row wins; Reset removes only the portal's own row (it then shows main's again).
+/// </remarks>
+public sealed class SqlContentBlockStore(ISqlExecutor db, PortalHost host, IConfiguration config,
+    ILogger<SqlContentBlockStore> log) : IContentBlockStore
 {
     internal const string SelectSql = "SELECT BlockKey, Enabled, BodyHtml, UpdatedBy, UpdatedOn FROM dbo.V4ContentBlocks;";
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
@@ -45,7 +52,7 @@ public sealed class SqlContentBlockStore(ISqlExecutor db, ILogger<SqlContentBloc
     public async Task<IReadOnlyDictionary<string, ContentBlockOverride>> AllAsync(CancellationToken ct = default)
     {
         if (cached is { } c && c.Until > DateTime.UtcNow) return c.Rows;
-        IReadOnlyDictionary<string, ContentBlockOverride> rows;
+        Dictionary<string, ContentBlockOverride> rows;
         try
         {
             rows = (await db.QuerySqlAsync<ContentBlockOverride>(SelectSql, null, ct)).ToDictionary(r => r.BlockKey, StringComparer.OrdinalIgnoreCase);
@@ -53,10 +60,26 @@ public sealed class SqlContentBlockStore(ISqlExecutor db, ILogger<SqlContentBloc
         catch (SqlException ex)
         {
             log.LogWarning(ex, "Could not read dbo.V4ContentBlocks (is migration 0016 applied?); the standard texts are shown.");
-            rows = new Dictionary<string, ContentBlockOverride>();
+            rows = new Dictionary<string, ContentBlockOverride>(StringComparer.OrdinalIgnoreCase);
         }
+        foreach (var m in await MainRowsAsync(ct)) rows.TryAdd(m.BlockKey, m);
         cached = new Cached(rows, DateTime.UtcNow + Lifetime);
         return rows;
+    }
+
+    /// <summary>Main's saved texts on the Consultancy and Surveillance portals (none on main, or when main is not reachable).</summary>
+    private async Task<IReadOnlyList<ContentBlockOverride>> MainRowsAsync(CancellationToken ct)
+    {
+        if (host.System == PortalSystem.Main || config.GetConnectionString(ZedDatabases.Main) is not { Length: > 0 } cs) return [];
+        try
+        {
+            return await new SqlExecutor(cs).QuerySqlAsync<ContentBlockOverride>(SelectSql, null, ct);
+        }
+        catch (SqlException ex)
+        {
+            log.LogWarning(ex, "Could not read the main portal's texts; this portal's own and the standard texts are shown.");
+            return [];
+        }
     }
 
     public async Task SaveAsync(string key, bool enabled, string? bodyHtml, string userId, CancellationToken ct = default)

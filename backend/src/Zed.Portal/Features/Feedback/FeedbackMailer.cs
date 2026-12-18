@@ -28,12 +28,13 @@ public sealed class FeedbackMailer(
     public const string UnitSql = "SELECT TOP (1) COALESCE(NULLIF(LTRIM(RTRIM(PUnitName)), ''), EnterpriseName) AS UnitName, EmailId, MobileNo, StateName FROM dbo.Msme WHERE ZedId = @ZedId;";
 
     /// <summary>
-    /// Items of steps that are on whose request mail has not gone out (recorded in the last three days); 2026-12-09 (migration 0153):
-    /// not of a form whose request e-mail the Admin switched off.
+    /// Items of steps that are on whose request mail has not gone out; 2026-12-09 (migration 0153): not of a form whose request e-mail
+    /// the Admin switched off. 2026-12-18 (settings review): recorded within the Admin's link days (@Days, Feedback → link days; a fixed
+    /// 3 days before, so an item missed longer was never mailed).
     /// </summary>
     public const string UnmailedSql =
         "SELECT TOP (200) " + FeedbackStore.DueColumns + " FROM dbo.FeedbackDue d JOIN dbo.FeedbackSteps s ON s.StepKey = d.StepKey AND s.Enabled = 1 AND s.SendMail = 1 " +
-        "WHERE d.MailedOn IS NULL AND d.Status = 'Pending' AND d.CreatedOn >= DATEADD(day, -3, SYSUTCDATETIME()) ORDER BY d.Id;";
+        "WHERE d.MailedOn IS NULL AND d.Status = 'Pending' AND d.CreatedOn >= DATEADD(day, -@Days, SYSUTCDATETIME()) ORDER BY d.Id;";
 
     public const string MarkMailedSql = "UPDATE dbo.FeedbackDue SET MailedOn = SYSUTCDATETIME() WHERE Id = @Id AND MailedOn IS NULL;";
 
@@ -43,10 +44,10 @@ public sealed class FeedbackMailer(
     /// <summary>Sends the request mail of every item still waiting for it; the number sent.</summary>
     public async Task<int> SendRequestsAsync(CancellationToken ct)
     {
-        var due = await db.QuerySqlAsync<FeedbackDueRow>(UnmailedSql, null, ct);
+        var days = FeedbackLinks.Days(await settings.GetAsync(FeedbackLinks.DaysSetting, ct));
+        var due = await db.QuerySqlAsync<FeedbackDueRow>(UnmailedSql, new { Days = days }, ct);
         if (due.Count == 0) return 0;
         var steps = (await new FeedbackStore(db).StepsAsync(ct)).ToDictionary(s => s.StepKey, StringComparer.Ordinal);
-        var days = FeedbackLinks.Days(await settings.GetAsync(FeedbackLinks.DaysSetting, ct));
         var sent = 0;
         foreach (var d in due)
         {

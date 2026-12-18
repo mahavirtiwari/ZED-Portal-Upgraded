@@ -54,9 +54,10 @@ public static partial class ObservationReasons
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The saved reasons in their order, or the defaults (also when the saved text cannot be read).</summary>
-    public static async Task<IReadOnlyList<ObservationReason>> LoadAsync(IPortalSettings settings, bool handholding, CancellationToken ct)
+    public static async Task<IReadOnlyList<ObservationReason>> LoadAsync(IPortalSettings settings, bool handholding, CancellationToken ct,
+        Zed.Core.Maintenance.IMainSettings? main = null)
     {
-        var text = await settings.GetAsync(Key, ct);
+        var text = await SavedAsync(settings, handholding, ct, main);
         if (string.IsNullOrWhiteSpace(text)) return DefaultsFor(handholding);
         try
         {
@@ -67,6 +68,19 @@ public static partial class ObservationReasons
         {
             return DefaultsFor(handholding);
         }
+    }
+
+    /// <summary>
+    /// The saved list's JSON: the portal's own, or (2026-12-18, settings review: production's list was saved on main only) main's
+    /// while a portal of assessment observations (Surveillance) has none of its own. The handholding list (Consultancy) is its own.
+    /// <paramref name="main"/> null: the portal's own only.
+    /// </summary>
+    public static async Task<string?> SavedAsync(IPortalSettings settings, bool handholding, CancellationToken ct,
+        Zed.Core.Maintenance.IMainSettings? main = null)
+    {
+        var own = await settings.GetAsync(Key, ct);
+        if (!string.IsNullOrWhiteSpace(own) || handholding || main is null) return own;
+        return await main.GetAsync(Key, ct);
     }
 
     public static Task SaveAsync(IPortalSettings settings, IReadOnlyList<ObservationReason> reasons, string userId, CancellationToken ct) =>

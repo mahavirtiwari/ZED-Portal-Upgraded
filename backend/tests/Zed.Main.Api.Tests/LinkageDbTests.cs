@@ -146,7 +146,8 @@ public sealed class LinkageDbTests
     }
 
     private static StaffLinkageController Controller(SqlExecutor db, PortalSystem system) =>
-        new(db, new PortalHost(system), new Zed.Core.Content.SqlContentBlockStore(db, NullLogger<Zed.Core.Content.SqlContentBlockStore>.Instance),
+        new(db, new PortalHost(system), new Zed.Core.Content.SqlContentBlockStore(db, new PortalHost(system),
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build(), NullLogger<Zed.Core.Content.SqlContentBlockStore>.Instance),
             NullLogger<StaffLinkageController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },

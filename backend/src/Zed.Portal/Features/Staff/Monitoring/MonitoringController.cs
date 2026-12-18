@@ -102,6 +102,8 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
         "Track", "StageDate", "Step", "SubmissionPending", "TatDue", "TatLateHours", "TatBucket", "TatLabel", "TatRule", "TatRuleStatus",
         // 2026-12-04: the applicant's response to the open NC (MonitoringInsights.NcResponse).
         "NcResponse", "NcResponseOn",
+        // 2026-12-18: a case listed in "not started" whose desktop assessor has not accepted it yet (MonitoringInsights.WaitingRowsAsync).
+        "AwaitingAcceptance",
     ];
 
     /// <param name="Stages">2026-11-18: each stage's cases per sub-section and how many are delayed (null when not readable).</param>
@@ -152,11 +154,14 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.C
             PortalSystem.Surveillance => SurveillanceFields,
             _ => Fields,
         };
-        var scoped = await ScopeFilter.ApplyAsync(HttpContext, rows, ct);
-
         // 2026-11-18: sub-sections, stage dates, app steps, man-days and TAT from the portal's records, scoped as the list.
         var scopeLevels = allLevels ? await PortalLevelsAsync(ct) : [level!];
         var facts = await MonitoringInsights.FactsAsync(db, host.System, scopeLevels, IsRole(UserRole.Agency) ? UserId : null, log, ct);
+        // 2026-12-18 (settings review): the "not started" stage also lists (and times) the cases the procedure leaves out: allotted and
+        // not accepted yet, and on main desktop-approved cases waiting for the site allotment (status 6).
+        if (facts is not null && status is null or 2)
+            rows.AddRange(await MonitoringInsights.WaitingRowsAsync(db, host.System, facts, rows, log, ct));
+        var scoped = await ScopeFilter.ApplyAsync(HttpContext, rows, ct);
         var rules = await TatStore.RulesAsync(db, log, ct);
         var manDays = await LevelManDays.ForMonitoringAsync(db, host.System, log, ct);
         var now = DateTime.Now;

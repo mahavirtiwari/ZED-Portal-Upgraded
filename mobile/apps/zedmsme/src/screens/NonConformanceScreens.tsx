@@ -33,6 +33,7 @@ import {
 import { icons } from '../assets/icons';
 import { useMsme } from '../app/context';
 import { useScreenCapture } from '../components/capture';
+import { MSME_BASIC_INFO } from '../forms';
 import { OptionsList } from '../components/OptionsList';
 import { NcHelpCheckpoints, NcHelpHeader, useNcHelp, useNcHelpActions } from '../components/NcHelp';
 import {
@@ -403,6 +404,8 @@ export function NcSitePhotosScreen() {
   const ui = useUi();
   const capturer = useScreenCapture('toast');
   const nc = details?.activeNcDetails;
+  // 2026-12-18 (settings review): the Admin's limit of the Site Exterior Photos (App Forms, 1-5), as on Basic Information; 2 before.
+  const sitePhotosField = app.forms.get(MSME_BASIC_INFO).fields.find(f => f.key === 'siteExteriorPhotos');
   const [remarks, setRemarks] = useState(nc?.msmeRemarksSitePhoto ?? '');
   const [error, setError] = useState<string | undefined>();
   const [, rerender] = useState(0);
@@ -428,9 +431,9 @@ export function NcSitePhotosScreen() {
       <StaticText label="Assessor Remarks" value={nc.assessorRemarksSite ?? ''} onViewMore={t => ui.alert('Assessor Remarks', t, [{ text: 'OK' }], false)} />
       <TextField label="MSME Remarks" value={remarks} onChange={v => (setRemarks(v), setError(undefined))} multiline error={error} testID="nc-remarks" />
       <PhotosField
-        label="Site Exterior Photos"
+        label={sitePhotosField?.label ?? 'Site Exterior Photos'}
         photos={nc.siteExteriorPhotoData ?? []}
-        maxPhotos={2}
+        maxPhotos={sitePhotosField?.maxItems ?? 2}
         onChange={list => {
           nc.siteExteriorPhotoData = list;
           rerender(x => x + 1);

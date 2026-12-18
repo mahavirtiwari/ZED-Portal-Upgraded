@@ -95,8 +95,16 @@ public sealed class DashboardAccessController(IPortalSettings settings, PortalHo
     public async Task<ActionResult<AccessResponse>> Save(SaveRequest req, CancellationToken ct)
     {
         if (FromRequest(host.System, req.Types ?? [], out var problem) is not { } ticks) return this.Problem400(problem!);
+        var before = await ReadAsync(HttpContext.RequestServices, host.System, log, ct);
         await settings.SetAsync(Setting, ticks.Store(), ActorId, ct);
         log.LogInformation("Dashboards of {System} user types set by {UserId}: {Value}", host.System, ActorId, ticks.Store());
+        // 2026-12-18 (settings review): the ticks are in the sign-in cookie; the logins of a type that lost a dashboard are signed out,
+        // so the untick applies at once (a new tick shows at the next sign-in).
+        if (RolesLosing(host.System, before, ticks) is { Count: > 0 } losing)
+        {
+            await Zed.Core.Security.SessionStamps.EndRoleSessionsAsync(HttpContext.RequestServices.GetRequiredService<ISqlExecutor>(), losing, log, ct);
+            log.LogInformation("Sessions of roles {Roles} ended: a dashboard was unticked", string.Join(",", losing));
+        }
         return View(host.System, ticks);
     }
 }

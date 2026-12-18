@@ -36,7 +36,7 @@ export const BUILT_IN_BASIC_INFO: FormDefinition = {
   sections: [{ key: 'basic', label: 'Basic Information of Unit' }],
   fields: [
     field('assessorSelfie', 'Assessor Selfie (max. 1 photo)', 'photo', 10, { maxItems: 1 }),
-    field('siteExteriorPhotos', 'Site Exterior Photos (max. 2 photos)', 'photo', 20, { maxItems: 2 }),
+    field('siteExteriorPhotos', 'Site Exterior Photos', 'photo', 20, { maxItems: 2 }),
     field('auditsConducted', 'Whether 3rd Party Financial Audits are conducted?', 'yesno', 30),
     field('productDetailsList', 'Products', 'rows', 40, {
       columns: [

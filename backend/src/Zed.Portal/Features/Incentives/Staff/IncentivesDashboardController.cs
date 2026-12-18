@@ -90,7 +90,9 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
         (int)UserRole.Ministry or (int)UserRole.StateCoordinator => !user.IsSubUser && user.HasSubRole(DashboardTypeAccess.IncentivesSubRole),
         // 2026-12-13 (code review): the Incentives Master Admin and its Operation Admins only, not the main Master Admin.
         (int)UserRole.MasterAdmin => IncentivesAdmins.Is(user),
-        _ => true,
+        // 2026-12-18 (settings review): an incentive verification agency only (its kind's sub-role, at sign-in), not every agency login.
+        (int)UserRole.Agency => user.HasSubRole(Agencies.IncentiveAgencies.DesktopSubRole) || user.HasSubRole(Agencies.IncentiveAgencies.OnsiteSubRole),
+        _ => false,
     };
 
     /// <summary>The signed-in incentive verification agency's kind ("Desktop" / "Onsite"); null for a Master Admin, "" for another agency.</summary>

@@ -38,7 +38,7 @@ one of the host's: `{ "status": "0", "errorMessage": "Unknown form." }`.
   "numbered": false,
   "sections": [ { "key": "basic", "label": "Basic Information" } ],
   "fields": [
-    { "key": "siteExteriorPhotos", "label": "Site Exterior Photos (max. 2 photos)", "type": "photo", "required": true,
+    { "key": "siteExteriorPhotos", "label": "Site Exterior Photos", "type": "photo", "required": true,
       "custom": false, "section": "basic", "order": 20, "maxItems": 2 },
     { "key": "auditsConducted", "label": "Whether 3rd Party Financial Audits are conducted?", "type": "yesno",
       "required": true, "custom": false, "section": "basic", "order": 30 },

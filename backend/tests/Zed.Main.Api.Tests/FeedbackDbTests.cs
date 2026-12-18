@@ -60,7 +60,7 @@ public sealed class FeedbackDbTests
         var pending = (await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.PendingSql, new { ZedId = zedId }, tx)).ToList();
         Assert.Contains(pending, p => p.Id == dueId);
         Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.DueSql, new { Id = dueId }, tx));
-        Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackMailer.UnmailedSql, transaction: tx), d => d.Id == dueId);
+        Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackMailer.UnmailedSql, new { Days = 3 }, transaction: tx), d => d.Id == dueId);
         await conn.ExecuteAsync(FeedbackMailer.MarkMailedSql, new { Id = dueId }, tx);
         // The step forms (0152 seeds each step's from its question and reason ticks) and an answer of the form.
         var fields = (await conn.QueryAsync<FeedbackFieldRow>(FeedbackForms.FieldsSql, transaction: tx)).ToList();

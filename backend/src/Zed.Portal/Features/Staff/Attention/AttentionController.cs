@@ -112,7 +112,7 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
             {
                 items.Add(new Item("allot", "Units awaiting allotment", rows.Count(r => Empty(r, "CertificationBodyUserId")),
                     Allot, Query("type", "ALLOT"), "warn", "people"));
-                // RE-ALLOT rows the agency rejected or left for 72 hours (the page's red rows).
+                // RE-ALLOT rows the agency rejected or left longer than the level's acceptance window (0250; the page's red rows).
                 items.Add(new Item("reallot", "Rejected, to re-allot",
                     rows.Count(r => !Empty(r, "CertificationBodyUserId") && (!Empty(r, "ReasonForRejection") || !Empty(r, "TimeDuration"))),
                     Allot, Query("type", "REALLOT"), "warn", "refresh"));

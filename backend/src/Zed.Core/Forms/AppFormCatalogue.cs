@@ -117,7 +117,8 @@ public static class AppFormCatalogue
             [new(Basic, "Basic Information")],
             [
                 new("assessorSelfie", "Assessor Selfie", AppFieldTypes.Photo, true, Basic, 10) { MaxItems = 1, Systems = [PortalSystem.Surveillance] },
-                new("siteExteriorPhotos", "Site Exterior Photos (max. 2 photos)", AppFieldTypes.Photo, true, Basic, 20) { MaxItems = 2, MaxItemsLimit = AppFieldTypes.MaxPhotos },
+                // 2026-12-18 (settings review): no "(max. 2 photos)" in the wording: the Admin sets the limit (1-5), the app stops there.
+                new("siteExteriorPhotos", "Site Exterior Photos", AppFieldTypes.Photo, true, Basic, 20) { MaxItems = 2, MaxItemsLimit = AppFieldTypes.MaxPhotos },
                 .. UnitQuestions(30),
             ]) { Validated = [PortalSystem.Main] },
         // Site assessment app (ZED_SA_Studio): the same questions without the photos, numbered 1-10.

@@ -77,7 +77,7 @@ public sealed class QualityObservationsController(
         var agency = RoleId == (int)UserRole.Agency && Same(record!.CertificationBodyUserId, UserId)
             && await ScopeFilter.AllowsAsync(HttpContext, zedId, level, ct);
         var reasons = IsMaster
-            ? (await ObservationReasons.LoadAsync(settings, Milestones, ct)).Where(r => r.Active).Select(r => new ReasonOption(r.Id, r.Text, r.Severity)).ToList()
+            ? (await ObservationReasons.LoadAsync(settings, Milestones, ct, HttpContext.RequestServices.GetService<Zed.Core.Maintenance.IMainSettings>())).Where(r => r.Active).Select(r => new ReasonOption(r.Id, r.Text, r.Severity)).ToList()
             : [];
         return new UnitView(IsMaster, agency, IsMaster, items) { Reasons = reasons };
     }
@@ -91,7 +91,7 @@ public sealed class QualityObservationsController(
         var text = AssessmentInput.Text(req.Text);
         if (text is null) return this.Problem400("Please write the observation.");
         if (text.Length > QualityObservations.MaxText) return this.Problem400($"The observation can be up to {QualityObservations.MaxText} characters.");
-        if (ObservationReasons.Find(await ObservationReasons.LoadAsync(settings, Milestones, ct), req.Category) is not { } reason)
+        if (ObservationReasons.Find(await ObservationReasons.LoadAsync(settings, Milestones, ct, HttpContext.RequestServices.GetService<Zed.Core.Maintenance.IMainSettings>()), req.Category) is not { } reason)
             return this.Problem400("Please choose the reason.");
         var (category, severity) = (reason.Text, reason.Severity);
         if (Pick(req.About, QualityObservations.Abouts) is not { } about) return this.Problem400("Please choose whom the observation is about.");

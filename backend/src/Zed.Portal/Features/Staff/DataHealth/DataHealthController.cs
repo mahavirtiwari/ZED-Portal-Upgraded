@@ -288,17 +288,23 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
 
     /// <summary>
     /// The enabled levels with a timed status (not final) that has no days in Administration → TAT (main's assessment TAT). A desktop
-    /// level is asked only for the statuses before or in the desktop track.
+    /// level is asked only for the statuses before or in the desktop track. 2026-12-18 (settings review): only the statuses of the level's
+    /// flow, as the TAT page lists them (CaseStatusNames.CodesOf; no "4 Desktop NC" in a Desktop + Onsite flow).
     /// </summary>
     private async Task<Check> TatAsync(CancellationToken ct)
     {
         var rules = await TatStore.StatusDaysAsync(db, log, ct);
+        var flows = await Zed.Portal.Features.CertLevels.LevelFlows.StoredAsync(db, log, ct);
         var items = new List<Item>();
         foreach (var level in LevelRegistry.All.Where(l => l.IsEnabled).OrderBy(l => l.OrderNo))
         {
             var desktop = LevelRegistry.IsDesktop(level.Code);
+            var flow = Zed.Portal.Features.CertLevels.LevelFlows.FlowOf(flows.GetValueOrDefault(level.Code)?.AssessmentFlow,
+                level.AssessmentMode);
+            var codes = CaseStatusNames.CodesOf(flow).Select(c => c.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
             var missing = TatCatalog.TimedStatuses(PortalSystem.Main)
                 .Where(p => !desktop || p.Track is null || p.Track == TatCatalog.Desktop)
+                .Where(p => !p.IsStatus || codes.Contains(p.Code))
                 .Where(p => !rules.Any(r => string.Equals(r.Certification, level.Code, StringComparison.OrdinalIgnoreCase) && r.StatusCode == p.Code))
                 .OrderBy(p => p.Order).ToList();
             if (missing.Count == 0) continue;

@@ -69,6 +69,32 @@ public static class SessionStamps
         "EXEC ZED_SURVEILLANCE.sys.sp_executesql N'UPDATE dbo.Users SET SessionStamp = @Stamp WHERE CreatedBy = @UserId AND RoleId = 3;', " +
         "N'@UserId varchar(50), @Stamp uniqueidentifier', @UserId = @UserId, @Stamp = @Stamp;";
 
+    /// <summary>
+    /// 2026-12-18 (settings review): a new stamp for every login of the given roles (<c>{0}</c>: the role numbers, written in by
+    /// <see cref="EndRoleSessionsAsync"/> from ints only).
+    /// </summary>
+    public const string BumpRolesSql =
+        "IF COL_LENGTH('dbo.Users', 'SessionStamp') IS NOT NULL " +
+        "EXEC sp_executesql N'UPDATE dbo.Users SET SessionStamp = NEWID() WHERE RoleId IN ({0});';";
+
+    /// <summary>
+    /// Ends the web sessions of every login of <paramref name="roles"/> in <paramref name="db"/> (a portal-wide access change, such as
+    /// the Admin's dashboard ticks per login type). Never throws for a database error (the change is saved): logged.
+    /// </summary>
+    public static async Task EndRoleSessionsAsync(ISqlExecutor db, IReadOnlyCollection<int> roles, ILogger log, CancellationToken ct)
+    {
+        if (roles.Count == 0) return;
+        try
+        {
+            await db.ExecuteSqlAsync(string.Format(System.Globalization.CultureInfo.InvariantCulture, BumpRolesSql,
+                string.Join(", ", roles.Distinct().Order())), null, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogError(ex, "The sessions of roles {Roles} could not be ended (session stamps not changed)", string.Join(",", roles));
+        }
+    }
+
     /// <summary>The user's stamp in <paramref name="db"/>: "" when NULL, without a row, or before migration 0040.</summary>
     public static async Task<string> ReadAsync(ISqlExecutor db, string userId, CancellationToken ct)
     {

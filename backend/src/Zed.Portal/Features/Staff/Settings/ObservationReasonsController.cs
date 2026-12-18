@@ -44,7 +44,9 @@ public sealed class ObservationReasonsController(IPortalSettings settings, ISqlE
         {
             log.LogWarning(ex, "Quality observations not readable (is migration 0088 applied?)");
         }
-        return new ReasonsResponse(await ObservationReasons.LoadAsync(settings, Handholding, ct), QualityObservations.Severities, used,
+        // The list in force: on Surveillance main's while it has none of its own (2026-12-18); "Customised" = saved for this portal.
+        return new ReasonsResponse(await ObservationReasons.LoadAsync(settings, Handholding, ct,
+                HttpContext.RequestServices.GetService<Zed.Core.Maintenance.IMainSettings>()), QualityObservations.Severities, used,
             !string.IsNullOrWhiteSpace(await settings.GetAsync(ObservationReasons.Key, ct)), Handholding);
     }
 
