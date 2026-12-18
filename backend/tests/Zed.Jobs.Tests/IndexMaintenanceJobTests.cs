@@ -20,8 +20,10 @@ public sealed class IndexMaintenanceJobTests
         Assert.All(job.Steps, s => { Assert.Equal("SP_V4_INDEX_MAINTENANCE", s.Procedure); Assert.True(s.ContinueOnFailure); });
         Assert.Equal(["Sunday"], job.DaysOfWeek);
         Assert.Equal(["05:00"], job.DailyAt);
-        // The converted Agent jobs stay off in the repository; only the built-in maintenance job is on.
-        Assert.All(options.Schedules, j => Assert.False(j.Enabled));
+        // The converted Agent jobs stay off in the repository, except the certificate expiry and renewal mails
+        // (on since 2026-12-18: zedv3 is production).
+        Assert.Equal(["AutoMail_Recertification", "Certificate_Expiry"], options.Schedules.Where(j => j.Enabled).Select(j => j.Name).Order());
+        Assert.All(options.Schedules.Where(j => j.Enabled), j => Assert.Empty(JobSchedule.Validate(j)));
     }
 
     [Fact]

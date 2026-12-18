@@ -645,6 +645,17 @@ try {
             if ($keep.Count -gt 0) {
                 Copy-Item (Join-Path $jobsPackage 'appsettings.json') (Join-Path $JobsDir 'appsettings.package.json') -Force
                 Write-Ok "kept the server's Zed.Jobs settings; the repository's are in appsettings.package.json (compare for new jobs)"
+                # Jobs that must run in production (on in the repository since 2026-12-18): warn when the kept settings have them off.
+                try {
+                    $serverJobs = @((Get-Content (Join-Path $JobsDir 'appsettings.json') -Raw | ConvertFrom-Json).Jobs.Schedules)
+                    foreach ($name in 'Certificate_Expiry', 'AutoMail_Recertification') {
+                        $job = $serverJobs | Where-Object { $_.Name -eq $name } | Select-Object -First 1
+                        if (-not $job -or -not $job.Enabled) {
+                            Write-Host "   WARN Zed.Jobs: '$name' is off or missing in the server's appsettings.json: set ""Enabled"": true (copy the entry from appsettings.package.json), keep the old SQL Agent job off, then restart $JobsService" -ForegroundColor Yellow
+                        }
+                    }
+                }
+                catch { Write-Host "   WARN Zed.Jobs: could not read the server's appsettings.json to check the expiry and renewal jobs: $($_.Exception.Message)" -ForegroundColor Yellow }
             }
             Start-Service $JobsService
             Write-Ok "started $JobsService"

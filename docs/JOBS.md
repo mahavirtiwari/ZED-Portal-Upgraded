@@ -113,16 +113,16 @@ mailing procedures. A procedure the script skips (no `CREATE` at the start) must
 
 The export (`sp_add_job` script of the production instance, 16 jobs) is converted into `Jobs:Schedules`, one entry
 per Agent job with the same name, steps in the same order, the same "quit on failure" and the same retries. All
-entries are **off** in the repository: enable each on the server copy at the moment its Agent job is switched off. An update with `Update-ZedFromGit.ps1 -IncludeJobs` keeps the server copy's `appsettings*.json`; the repository's `appsettings.json` is put beside it as `appsettings.package.json`, to compare for new entries.
+entries are **off** in the repository except Certificate_Expiry and AutoMail_Recertification (on since 2026-12-18): enable each on the server copy at the moment its Agent job is switched off. An update with `Update-ZedFromGit.ps1 -IncludeJobs` keeps the server copy's `appsettings*.json`; the repository's `appsettings.json` is put beside it as `appsettings.package.json`, to compare for new entries.
 `Zed.Jobs --check` against the local copies: all 14 converted jobs OK.
 
 | Agent job (entry) | Time | Steps (database.procedure) |
 |---|---|---|
-| AutoMail_Recertification | 23:20 | Main.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_RECERTIFICATION |
+| AutoMail_Recertification (**on** in the repository since 2026-12-18; must run in production) | 23:20 | Main.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_RECERTIFICATION: renewal mails 6 months before the level's validity ends |
 | AutoReject | 00:00 | Main.SP_ASSESSMENT_DA_AUTO_REJECT (2 retries, 30 min) > Surveillance.SP_ASSESSMENT_DA_AUTO_REJECT. Both name the levels: ZED-X is rejected past its NC closure date (14 → 17) as Gold only after the fix scripts `main/14_zedx_levels` and `surveillance/08_zedx_levels`; the 15-day final rejection after that (ZED_Auto_Reject_Expired_NC) takes any level. |
 | AutoSuspendingSilverGold | 01:30 | Main.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_SUSPENSION > Main.SP_JOB_TO_SEND_AUTO_MAIL_FOR_CERTIFICATE_WITHDRAW. **Replaced by the V4 "Level surveillance schedule" (0037): do not enable.** |
 | Bronze_Surveillance_Job | 02:00 | Surveillance.SP_JOB_FOR_INSERT_BRONZE_SURVEILLANCE_DATA > Main.SP_JOB_TO_SEND_APPLY_FOR_BRONZE_SURVEILLANCE_MAIL > \_REM1 > \_REM2. **Replaced by the V4 "Level surveillance schedule" (0037): do not enable.** |
-| Certificate_Expiry | 02:15 | Main.SP_JOB_TO_UPDATE_3YEARS_COMPLETED_TO_EXPIRED |
+| Certificate_Expiry (**on** in the repository since 2026-12-18; must run in production) | 02:15 | Main.SP_JOB_TO_UPDATE_3YEARS_COMPLETED_TO_EXPIRED: EXPIRED by date when the level's validity is over, and clears EXPIRED flags of an older rule (migration 0230). Every update keeps the server's settings and warns when either of these two is off there |
 | DailyRunWebSiteCounts | every 15 min, 06:00–22:00 | Main.SP_DAILY_RUN_WEB_SITE_COUNTS |
 | Deactivating Joining Reward | 00:00 | Main.SP_MSME_DEACTIVATE_JOINING_REWARD (2 retries, 30 min) |
 | LatestCertificationUpdate | 23:00 | Main.SP_JOB_FOR_UPDATE_LATEST_CERTIFICATION |
