@@ -99,11 +99,13 @@ public static class MisMeasures
 
     private const string Zero = "CAST(0 AS decimal(18, 2))";
 
-    /// <summary>The days from the application (the record's CreatedDate) to the certificate, per Silver / Gold / ZED-X certificate.</summary>
+    /// <summary>The days from the application (the record's CreatedDate) to the certificate, per certificate of every level
+    /// (2026-12-18, Admin review F14: Bronze and the levels the Admin added too; it read Silver / Gold / ZED-X only).</summary>
     private static readonly string CertificateDays = Wrap(
         "SELECT " + Base("C.ZedId") + " AS BaseId, C.CertificationStatusDate AS EventOn, " +
         "CAST(CASE WHEN C.CertificationStatusDate > C.CreatedDate THEN DATEDIFF(day, C.CreatedDate, C.CertificationStatusDate) ELSE 0 END AS decimal(18, 2)) AS Value, " +
-        One + " AS Base FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.CreatedDate IS NOT NULL AND " + Certified("'Silver', 'Gold', 'ZEDX'"), withBase: true);
+        One + " AS Base FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.CreatedDate IS NOT NULL AND " +
+        Certified("SELECT S.SectionType FROM dbo.SectionTypes S WHERE S.IsCertificationLevel = 1"), withBase: true);
 
     /// <summary>Bronze certificates (value) over Bronze pledges (base), by their own dates.</summary>
     private static readonly string BronzeConversion = Wrap(
@@ -236,7 +238,28 @@ public static class MisMeasures
         }
     }
 
-    public static readonly IReadOnlyList<MisMeasure> All =
+    /// <summary>
+    /// Every measure: the fixed ones, with "{level} certificates issued" of each level the Admin added after ZED-X's
+    /// (2026-12-18, Admin review F14: the list named Bronze / Silver / Gold / ZED-X only).
+    /// </summary>
+    public static IReadOnlyList<MisMeasure> All
+    {
+        get
+        {
+            var added = Data.LevelRegistry.All
+                .Where(l => !Data.LevelRegistry.IsLegacy(l.Code) && !string.Equals(l.Code, Data.LevelRegistry.ZedX, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(l => l.OrderNo)
+                .Select(l => new MisMeasure($"certificates-{l.Code.ToLowerInvariant()}", $"{l.Name} certificates issued", Count,
+                    CertificatesText(l.Name), [new(MisDatabase.Main, Certificates(l.Code))]))
+                .ToList();
+            if (added.Count == 0) return Fixed;
+            var list = Fixed.ToList();
+            list.InsertRange(list.FindIndex(m => m.Code == "certificates-zedx") + 1, added);
+            return list;
+        }
+    }
+
+    private static readonly IReadOnlyList<MisMeasure> Fixed =
     [
         new("registrations", "MSME registrations", Count,
             "Units registered (dbo.Msme, one per ZED ID, by its registration date CreatedDate; the three test units left out).",
@@ -289,7 +312,7 @@ public static class MisMeasures
             "that closed within the end-to-end TAT of the Admin's TAT settings, as a percentage of those with such a TAT. Counted by the portal, never frozen.",
             [], MisAggregation.Ratio, 100),
         new("certificate-days", "Average days from application to certificate", Days,
-            "Silver, Gold and ZED-X certificates issued (as the certificates issued): the days from the application date to the certification status date, averaged.",
+            "Certificates issued of every level (as the certificates issued): the days from the application date to the certification status date, averaged.",
             [new(MisDatabase.Main, CertificateDays)], MisAggregation.Ratio, 1),
         new("bronze-conversion", "Bronze conversion", Percent,
             "Bronze certificates issued as a percentage of Bronze pledges taken in the same months.",

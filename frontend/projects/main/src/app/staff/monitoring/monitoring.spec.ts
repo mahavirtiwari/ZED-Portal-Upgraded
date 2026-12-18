@@ -288,7 +288,8 @@ describe('MonitoringPage', () => {
     expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('Invalid Details.');
   });
 
-  it('offers send back to agency on scheduled units only, never for Bronze', async () => {
+  // 2026-12-18 (Admin review): Bronze too when its case has a visit (production: every level Desktop+Onsite).
+  it('offers send back to agency on scheduled units only, Bronze with a visit too', async () => {
     await setup();
     listRequest().flush({ units: [], counts, canManage: true });
     await settle();
@@ -307,7 +308,7 @@ describe('MonitoringPage', () => {
     const rows = el.querySelectorAll('tbody tr');
     expect(await openMenu(rows[0])).toContain('Send back to agency');
     expect(await openMenu(rows[1])).not.toContain('Send back to agency');
-    expect(await openMenu(rows[2])).not.toContain('Send back to agency');
+    expect(await openMenu(rows[2])).toContain('Send back to agency');
   });
 
   it('option A: the row shows district and state; a click on the row opens the case panel with the contact in full (2026-12-08)', async () => {

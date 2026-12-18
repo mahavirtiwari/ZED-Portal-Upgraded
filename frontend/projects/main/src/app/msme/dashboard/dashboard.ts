@@ -10,7 +10,7 @@ import { TextValuesService } from '../../content/text-values';
 import { TextPipe, t } from '../../content/page-text';
 import { PaymentBilling } from '../payment/payment-step';
 import { ApplyFlow, ApplyLevelVm, ApplyStep } from './apply-flow';
-import { allLevels, isLegacyLevel, levelLogo, levelName } from '../shared/levels';
+import { allLevels, isLegacyLevel, levelCodes, levelLogo, levelName } from '../shared/levels';
 import { PageHead } from '../shared/page-head';
 import { DashExtras } from './dash-extras';
 import { DashIcon } from './dash-icon';
@@ -279,7 +279,8 @@ export class DashboardPage {
   protected readonly schemes = signal<SchemesDashboard | null>(null);
 
   /** True once any level is certified; unlocks most incentives. */
-  protected readonly anyCertified = computed(() => ['Bronze', 'Silver', 'Gold', 'ZEDX'].some((l) => this.certified(l)));
+  /** 2026-12-18 (Admin review, F15): every level the Admin has, added ones included. */
+  protected readonly anyCertified = computed(() => levelCodes().some((l) => this.certified(l)));
 
   /** 2026-11-17: /msme/dashboard?apply=Silver opens the apply flow of that level (when it may be applied for). */
   private readonly route = inject(ActivatedRoute);

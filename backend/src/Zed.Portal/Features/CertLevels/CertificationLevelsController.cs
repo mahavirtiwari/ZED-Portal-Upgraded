@@ -57,7 +57,10 @@ public sealed partial class CertificationLevelsController(
     /// <param name="Columns">The level's columns exist (Msme.Is{Code}PaymentDone, IsSur{Code}PaymentDone, Users.Allow{Code}Assessments,
     /// ReasonForBlock{Code}; ZED_SURVEILLANCE Msme.Is{Code}PaymentDone).</param>
     /// <param name="ColumnsMessage">Why <paramref name="Columns"/> is false.</param>
-    public sealed record LevelReadiness(bool Questionnaire, int ParameterCount, bool Fees, bool Artwork, bool Agencies, bool Columns, string? ColumnsMessage)
+    /// <param name="SurveillanceFee">2026-12-18 (Admin review): a level with surveillance has its surveillance fee (the surveillance
+    /// portal's Master → Payments, ZED_SURVEILLANCE AssessmentFee); without it a certified unit cannot pay its surveillance.</param>
+    public sealed record LevelReadiness(bool Questionnaire, int ParameterCount, bool Fees, bool Artwork, bool Agencies, bool Columns, string? ColumnsMessage,
+        bool SurveillanceFee = true)
     {
         public static LevelReadiness Complete(int parameterCount) => new(true, parameterCount, true, true, true, true, null);
 
@@ -67,6 +70,7 @@ public sealed partial class CertificationLevelsController(
             var missing = new List<string>();
             if (!Questionnaire) missing.Add("its questionnaire (Questionnaire menu)");
             if (!Fees) missing.Add("its Micro, Small and Medium fees (Master → Payments)");
+            if (!SurveillanceFee) missing.Add("its surveillance fee (Master → Payments of the surveillance portal)");
             if (!Artwork) missing.Add("its certificate and report artwork");
             if (!Columns) missing.Add("its database columns (" + (ColumnsMessage ?? ColumnsPending) + ")");
             return missing;
@@ -159,6 +163,9 @@ public sealed partial class CertificationLevelsController(
 
     internal const string SurveillanceColumnsSql = "SELECT CASE WHEN COL_LENGTH('dbo.Msme', @Pay) IS NULL THEN 0 ELSE 1 END;";
 
+    /// <summary>The level's surveillance fee rows (the surveillance portal's AssessmentFee).</summary>
+    internal const string SurveillanceFeeSql = "SELECT COUNT(*) FROM ZED_SURVEILLANCE.dbo.AssessmentFee WHERE LTRIM(RTRIM(Certification)) = @Code;";
+
     private async Task<LevelReadiness> ReadinessAsync(CertificationLevel l, IReadOnlyList<LevelFee> fees, IReadOnlyList<CountRow> parameters, CancellationToken ct,
         string? flow = null)
     {
@@ -178,7 +185,17 @@ public sealed partial class CertificationLevelsController(
             }
             catch (DbException ex) { log.LogWarning(ex, "Agencies of level {Code} not counted", l.Code); }
         }
-        return new LevelReadiness(count > 0, count, hasFees, artwork, agencies, columns, columns ? null : ColumnsPending);
+        var surveillanceFee = !l.SurveillanceEnabled;
+        if (!surveillanceFee)
+        {
+            try
+            {
+                var sql = host.System == PortalSystem.Surveillance ? SurveillanceFeeSql.Replace("ZED_SURVEILLANCE.dbo.", "dbo.") : SurveillanceFeeSql;
+                surveillanceFee = (await db.QuerySqlAsync<int>(sql, new { l.Code }, ct)).FirstOrDefault() > 0;
+            }
+            catch (DbException ex) { log.LogWarning(ex, "Surveillance fee of level {Code} not checked", l.Code); }
+        }
+        return new LevelReadiness(count > 0, count, hasFees, artwork, agencies, columns, columns ? null : ColumnsPending, surveillanceFee);
     }
 
     private async Task<bool> ColumnsExistAsync(string code, CancellationToken ct)
@@ -246,7 +263,28 @@ public sealed partial class CertificationLevelsController(
         int? SurveillanceReminderEveryMonths = null, int? SurveillanceSuspendAfterMonths = null, int? SurveillanceWithdrawAfterDays = null,
         bool? SurveillanceAutoApply = null, int? SurveillanceSuspendRounds = null,
         string? AssessmentFlow = null, string? SurveillanceMode = null, int? NcRounds = null, int? NcDays = null,
-        int? ManDays = null, int? SurveillanceManDays = null, string? OpenTo = null, int? PartialRejectDays = null);
+        int? ManDays = null, int? SurveillanceManDays = null, string? OpenTo = null, int? PartialRejectDays = null, int? OrderNo = null);
+
+    /// <summary>
+    /// 2026-12-18 (Admin review): the level's place in the order (dbo.SectionTypes.OrderNo: a higher number is a higher level;
+    /// the upgrade and lower-level rules and every list follow it). Main's row, then the surveillance database's copy.
+    /// </summary>
+    internal const string OrderSql =
+        "UPDATE dbo.SectionTypes SET OrderNo = @OrderNo WHERE SectionType = @Code AND IsCertificationLevel = 1; " +
+        "IF DB_NAME() <> PARSENAME('ZED_SURVEILLANCE.dbo.x', 3) AND OBJECT_ID('ZED_SURVEILLANCE.dbo.SectionTypes') IS NOT NULL " +
+        "EXEC ZED_SURVEILLANCE.sys.sp_executesql N'UPDATE dbo.SectionTypes SET OrderNo = @OrderNo WHERE SectionType = @Code AND IsCertificationLevel = 1;', " +
+        "N'@OrderNo int, @Code varchar(50)', @OrderNo = @OrderNo, @Code = @Code;";
+
+    public const int MaxOrderNo = 9999;
+
+    /// <summary>Null when the order can be saved: 1 to 9999 and no other level's.</summary>
+    internal static string? OrderProblem(int? orderNo, string code, IEnumerable<CertificationLevel> levels)
+    {
+        if (orderNo is null) return null;
+        if (orderNo is < 1 or > MaxOrderNo) return $"The order must be 1 to {MaxOrderNo}.";
+        return levels.FirstOrDefault(l => l.OrderNo == orderNo && !string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase)) is { } other
+            ? $"{other.Name} has this order already. Please choose another number." : null;
+    }
 
     /// <summary>The request with the old AssessmentMode set from the chosen flow (2026-11-14), and why the flow cannot be saved.</summary>
     private static (LevelRequest Request, string? Problem) WithFlow(LevelRequest req, string code) =>
@@ -348,7 +386,7 @@ public sealed partial class CertificationLevelsController(
         "ValidityMonths, SurveillanceEnabled, FirstSurveillanceMonths, CertNoFormat, CertNoFormatManufacturing, CertNoFormatService, Fee, UpdatedBy, UpdatedOn, " +
         "SurveillanceCount, SurveillanceIntervalMonths, SurveillanceNoticeMonths, SurveillanceReminders, SurveillanceReminderEveryMonths, " +
         "SurveillanceSuspendAfterMonths, SurveillanceWithdrawAfterDays, SurveillanceAutoApply, SurveillanceSuspendRounds) " +
-        "SELECT @Code, ISNULL(MAX(CASE WHEN IsCertificationLevel = 1 THEN OrderNo END), 0) + 10, @Name, @Description, @Comment, @IsEnabled, 1, @AssessmentMode, " +
+        "SELECT @Code, ISNULL(@OrderNo, ISNULL(MAX(CASE WHEN IsCertificationLevel = 1 THEN OrderNo END), 0) + 10), @Name, @Description, @Comment, @IsEnabled, 1, @AssessmentMode, " +
         "@ValidityMonths, @SurveillanceEnabled, @FirstSurveillanceMonths, @CertNoFormat, @CertNoFormatManufacturing, @CertNoFormatService, @Fee, " +
         "@UpdatedBy, SYSUTCDATETIME(), @SurveillanceCount, @SurveillanceIntervalMonths, @SurveillanceNoticeMonths, @SurveillanceReminders, " +
         "@SurveillanceReminderEveryMonths, @SurveillanceSuspendAfterMonths, @SurveillanceWithdrawAfterDays, @SurveillanceAutoApply, @SurveillanceSuspendRounds " +
@@ -364,6 +402,8 @@ public sealed partial class CertificationLevelsController(
         if (req.IsEnabled && !level.IsEnabled && await NotReadyAsync(level, ct) is { } notReady) return this.Problem400(notReady);
         var (changeNote, changeProblem) = await FlowChangeAsync(level, req, ct);
         if (changeProblem is not null) return this.Problem400(changeProblem);
+        var reorder = req.OrderNo is { } order && order != level.OrderNo;
+        if (reorder && OrderProblem(req.OrderNo, level.Code, await CertificationLevels.AllAsync(db, log, ct)) is { } orderProblem) return this.Problem400(orderProblem);
         // 2026-12-13 (Admin audit follow-up P2-1): the level's row, flow, NC rounds and days, man-days and Open to are saved together
         // or not at all; a part that failed showed "saved" with the rest kept, and the Surveillance copy was then saved as well.
         try
@@ -371,6 +411,7 @@ public sealed partial class CertificationLevelsController(
             await db.InTransactionAsync(async tx =>
             {
                 await tx.ExecuteSqlAsync(UpdateSql, Args(level.Code, req), ct);
+                if (reorder) await tx.ExecuteSqlAsync(OrderSql, new { Code = level.Code, req.OrderNo }, ct);
                 if (await SaveFlowAsync(tx, level.Code, req, ct) is { Length: > 0 } partNote) throw new LevelPartNotSaved(partNote);
             }, ct);
         }
@@ -432,6 +473,7 @@ public sealed partial class CertificationLevelsController(
         if (ReferenceEquals(all, CertificationLevels.BuiltIn)) return Unavailable();
         if (all.Any(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase) || string.Equals(l.Name, req.Name!.Trim(), StringComparison.OrdinalIgnoreCase)))
             return this.Problem400("A level with this code or name already exists.");
+        if (OrderProblem(req.OrderNo, code, all) is { } orderProblem) return this.Problem400(orderProblem);
         if (!await RunAsync(InsertSql, Args(code, req with { IsEnabled = false }), ct)) return Unavailable();
         log.LogWarning("Certification level {Code} added by {Actor}", code, UserId);
         var columns = await AddColumnsAsync(code, ct);
@@ -655,6 +697,7 @@ public sealed partial class CertificationLevelsController(
         SurveillanceSuspendAfterMonths = schedule?.SuspendAfterMonths, SurveillanceWithdrawAfterDays = schedule?.WithdrawAfterDays,
         SurveillanceAutoApply = schedule is null ? (bool?)null : r.SurveillanceAutoApply == true && AutoApplies(code, r.AssessmentMode),
         SurveillanceSuspendRounds = schedule is null ? null : r.SurveillanceSuspendRounds,
+        r.OrderNo,
         };
     }
 

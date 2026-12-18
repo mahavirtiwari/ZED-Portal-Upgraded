@@ -98,8 +98,8 @@ export function analyticsWords(system: PortalSystem): AnalyticsWords {
           t('staff.dashboard.analytics.kpi.goldLabel', 'Gold certified'),
           t('staff.dashboard.analytics.kpi.zedxLabel', 'ZED-X certified'),
         ],
-        // 2026-11-08: ZED-X too (the figures count its certifications); the page lists every level (levelCodes()).
-        certifications: [...CERTIFICATIONS, 'ZEDX'],
+        // 2026-11-08: ZED-X too; 2026-12-18 (Admin review, F15): every level of the Admin's (levelCodes()).
+        certifications: levelCodes(),
         certLabel: t('staff.dashboard.analytics.certificationLabel', 'Certification'),
         completed: t('staff.dashboard.analytics.certifiedLabel', 'Certified'),
         completedShort: t('staff.dashboard.analytics.certifiedShortLabel', 'Certified'),

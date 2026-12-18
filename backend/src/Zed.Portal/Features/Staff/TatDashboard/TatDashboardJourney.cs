@@ -156,10 +156,10 @@ public static class TatDashboardJourney
     /// <summary>2026-12-15 (approved Assessment mock-up): the certification levels with cases, in the levels' order.</summary>
     public static IReadOnlyList<LevelRow> Levels(IReadOnlyList<TatDashboardCase> cases, DateTime now)
     {
-        string[] order = ["BRONZE", "SILVER", "GOLD", "ZEDX"];
+        // 2026-12-18 (Admin review, F15): the Admin's level order (it was Bronze, Silver, Gold, ZED-X, then the rest by name).
         return cases.Where(c => c.Module == TatDashboardData.Assessment && c.Level.Trim().Length > 0)
             .GroupBy(c => c.Level.Trim().ToUpperInvariant())
-            .OrderBy(g => Array.IndexOf(order, g.Key) is var i and >= 0 ? i : order.Length).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .OrderBy(g => Zed.Core.Data.LevelRegistry.Find(g.Key)?.OrderNo ?? int.MaxValue).ThenBy(g => g.Key, StringComparer.Ordinal)
             .Select(g =>
             {
                 var r = Group(TatDashboardData.Assessment, g.ToList(), now);

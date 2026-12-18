@@ -679,13 +679,14 @@ describe('assessment list pages', () => {
     expect(el.querySelectorAll('tbody tr[data-zed]').length).toBe(1);
   });
 
-  it('Non-Conformances: Bronze opens here, Silver/Gold on the current portal; filters reload', async () => {
+  // 2026-12-18 (Admin review): by the round's stage (4 desktop, 14 site), not the level's name.
+  it('Non-Conformances: a desktop round opens the desktop page, a site round the site page, whatever the level; filters reload', async () => {
     const fixture = await create(NonConformancesPage);
     const el: HTMLElement = fixture.nativeElement;
     http.expectOne((r) => r.url === '/api/staff/assessment/non-conformances').flush({
       rows: [
         { ZedId: 'ZEDMSME000001', Certification: 'Bronze', DesktopAccepted: true, NcStatus: 2, CertificationStatus: 4, RowNumber: 1 },
-        { ZedId: 'ZEDMSME000002', Certification: 'Silver', DesktopAccepted: true, ModeOfAssessment: 'Onsite Assessment', RowNumber: 2 },
+        { ZedId: 'ZEDMSME000002', Certification: 'Silver', DesktopAccepted: true, ModeOfAssessment: 'Onsite Assessment', CertificationStatus: 14, RowNumber: 2 },
         // 2026-12-01: a round raised at the remote assessment opens the site assessment page for its site assessor.
         { ZedId: 'ZEDMSME000003', Certification: 'Bronze', DesktopAccepted: true, ModeOfAssessment: 'Remote Assessment', CertificationStatus: 14, SiteNcLink: true, RowNumber: 3 },
         { ZedId: 'ZEDMSME000004', Certification: 'Bronze', DesktopAccepted: true, ModeOfAssessment: 'Remote Assessment', CertificationStatus: 14, SiteNcLink: false, RowNumber: 4 },
@@ -695,7 +696,7 @@ describe('assessment list pages', () => {
     expect(el.querySelector('a[href="/staff/assessment/da-details/ZEDMSME000001/Bronze"]')).toBeTruthy();
     expect(el.querySelector('a[href="/staff/assessment/sa-details/ZEDMSME000002/Silver"]')).toBeTruthy();
     expect(el.querySelector('a[href="/staff/remote/ZEDMSME000003/Bronze"]')).toBeTruthy();
-    expect(el.querySelector('a[href="/staff/assessment/da-details/ZEDMSME000004/Bronze"]')).toBeTruthy();
+    expect(el.querySelector('a[href="/staff/assessment/sa-details/ZEDMSME000004/Bronze"]')).toBeTruthy();
     expect(el.querySelector('tr.table-danger')).toBeTruthy();
     expect(el.textContent).toContain('Onsite');
 

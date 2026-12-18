@@ -82,6 +82,8 @@ export interface LevelReadiness {
   /** The level's database columns exist (created when it was added, or by the next update). */
   columns: boolean;
   columnsMessage: string | null;
+  /** 2026-12-18 (Admin review): a level with surveillance has its surveillance fee (an older server sends none). */
+  surveillanceFee?: boolean;
 }
 
 interface LevelItem {
@@ -190,6 +192,8 @@ interface LevelForm {
   surveillanceManDays: number | null;
   /** '' = both, 'Manufacturing' or 'Services'. */
   openTo: string;
+  /** 2026-12-18 (Admin review): the level's place in the order (a higher number is a higher level); null for a new level = after the highest. */
+  orderNo: number | null;
   validityMonths: number | null;
   surveillanceEnabled: boolean;
   firstSurveillanceMonths: number | null;
@@ -318,7 +322,7 @@ const API = '/api/staff/settings/levels';
           @if (checklist(i); as r) {
             <!-- 2026-11-08: what a level the Admin added still needs before it can be switched on. -->
             <section class="lv-ready" [attr.aria-label]="'What {name} needs' | t: 'staff.levels.checklist.aria' : { name: l.name }" data-checklist>
-              <div class="lv-ready-head"><span>{{ 'Ready to switch on' | t: 'staff.levels.checklist.title' }}</span><span class="lv-ready-count">{{ '{done} of {total}' | t: 'staff.levels.checklist.count' : { done: doneCount(r), total: 6 } }}</span></div>
+              <div class="lv-ready-head"><span>{{ 'Ready to switch on' | t: 'staff.levels.checklist.title' }}</span><span class="lv-ready-count">{{ '{done} of {total}' | t: 'staff.levels.checklist.count' : { done: doneCount(r, l), total: totalCount(r, l) } }}</span></div>
               <ul>
                 <li class="ok" data-check="settings">
                   <span class="ck" aria-hidden="true">✓</span>
@@ -351,6 +355,13 @@ const API = '/api/staff/settings/levels';
                     }
                   </span>
                 </li>
+                @if (l.surveillanceEnabled && r.surveillanceFee !== undefined) {
+                  <!-- 2026-12-18 (Admin review): without it a certified unit cannot pay its surveillance. -->
+                  <li [class.ok]="r.surveillanceFee !== false" data-check="surveillance-fee">
+                    <span class="ck" aria-hidden="true">{{ r.surveillanceFee !== false ? '✓' : '!' }}</span>
+                    <span class="ck-text">{{ 'Surveillance fee in Master → Payments of the surveillance portal' | t: 'staff.levels.checklist.surveillanceFee.text' }} @if (r.surveillanceFee === false) { <em class="ck-hint">{{ 'missing' | t: 'staff.levels.checklist.surveillanceFee.hint' }}</em> }</span>
+                  </li>
+                }
                 <li [class.ok]="r.agencies" data-check="agencies">
                   <span class="ck" aria-hidden="true">{{ r.agencies ? '✓' : '!' }}</span>
                   <span class="ck-text">{{ 'Agencies allowed (Agency level allocation)' | t: 'staff.levels.checklist.agencies.text' }} @if (!r.agencies) { <em class="ck-hint">{{ 'none yet' | t: 'staff.levels.checklist.agencies.hint' }}</em> }</span>
@@ -527,6 +538,11 @@ const API = '/api/staff/settings/levels';
                             <input id="lv-surv-man-days" name="surveillanceManDays" type="number" min="1" max="30" class="form-control lv-short" [placeholder]="'Not set' | t: 'staff.levels.edit.manDays.surveillance.placeholder'" [(ngModel)]="e.surveillanceManDays" />
                           </div>
                           <small class="muted d-block">{{ 'Days a site visit takes (1 to 30). From the assessment date the assessor is busy for these days: no other onsite assessment can be allotted to them or started in ZED SA (Bronze, remote and scheme visits excepted). A visit still not submitted through the mobile app this many days after it started shows as "Submission pending through mobile app" in monitoring. Blank = not set.' | t: 'staff.levels.edit.manDays.busyNote' }}</small>
+                        </div>
+                        <label for="lv-order">{{ 'Order' | t: 'staff.levels.edit.order.label' }}</label>
+                        <div>
+                          <input id="lv-order" name="orderNo" type="number" min="1" max="9999" class="form-control lv-short" [placeholder]="'After the highest' | t: 'staff.levels.edit.order.placeholder'" [(ngModel)]="e.orderNo" />
+                          <small class="muted d-block">{{ 'A higher number is a higher level (Bronze 10, Silver 20, Gold 30, ZED-X 40). Every list, the next level offered, the levels a certified unit can still apply for and handholding follow this order. Each level needs its own number.' | t: 'staff.levels.edit.order.note' }}</small>
                         </div>
                         <label for="lv-validity">{{ 'Valid for (months)' | t: 'staff.levels.edit.validity.label' }}<span class="req">*</span></label>
                         <div class="lv-surv">
@@ -776,8 +792,17 @@ export class CertificationLevelsPage {
     return i.readiness && !BUILT_IN_LEVELS.includes(i.level.code.toLowerCase()) ? i.readiness : null;
   }
 
-  protected doneCount(r: LevelReadiness): number {
-    return 1 + [r.questionnaire, r.fees, r.artwork, r.agencies, r.columns].filter(Boolean).length;
+  protected doneCount(r: LevelReadiness, l: CertificationLevel): number {
+    return 1 + [r.questionnaire, r.fees, r.artwork, r.agencies, r.columns].filter(Boolean).length + (this.asksSurveillanceFee(r, l) && r.surveillanceFee ? 1 : 0);
+  }
+
+  /** The checklist's items: six, and the surveillance fee for a level with surveillance (2026-12-18; an older server sends none). */
+  protected totalCount(r: LevelReadiness, l: CertificationLevel): number {
+    return this.asksSurveillanceFee(r, l) ? 7 : 6;
+  }
+
+  private asksSurveillanceFee(r: LevelReadiness, l: CertificationLevel): boolean {
+    return l.surveillanceEnabled && r.surveillanceFee !== undefined;
   }
 
   /** What the server wants before it enables the level (CertificationLevelsController: questionnaire, fees, artwork, columns). */
@@ -787,6 +812,7 @@ export class CertificationLevelsPage {
     return [
       !r.questionnaire && t('staff.levels.missing.questionnaire', 'the questionnaire'),
       !r.fees && t('staff.levels.missing.fees', 'the fees in Master → Payments'),
+      i.level.surveillanceEnabled && r.surveillanceFee === false && t('staff.levels.missing.surveillanceFee', 'the surveillance fee in Master → Payments of the surveillance portal'),
       !r.artwork && t('staff.levels.missing.artwork', 'the certificate and report artwork'),
       !r.columns && t('staff.levels.missing.columns', 'the database columns ({reason})',
         { reason: r.columnsMessage || t('staff.levels.missing.columnsReason', 'ready after the next update') }),
@@ -961,7 +987,7 @@ export class CertificationLevelsPage {
       code: '', isNew: true, name: '', description: '', comment: '', isEnabled: false, assessmentMode: 'Site',
       assessmentFlow: 'DesktopOnsite', surveillanceMode: 'Remote', availableFlows: ['Desktop', 'DesktopOnsite'], availableSurveillanceModes: ['Remote'],
       ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), partialRejectDays: PARTIAL_REJECT_DAYS, manDays: null, surveillanceManDays: null, openTo: '',
-      validityMonths: 36,
+      orderNo: null, validityMonths: 36,
       surveillanceEnabled: true, certNoFormat: '{DDMMYYYY}_{ZEDNO}', certNoFormatManufacturing: '', certNoFormatService: '', fee: null,
       ...DEFAULT_SCHEDULE, surveillanceAutoApply: false, surveillanceSuspendRounds: null, surveillanceScheduleFrom: null,
     });
@@ -1008,7 +1034,7 @@ export class CertificationLevelsPage {
     this.editError.set('');
     this.editing.set({
       code: l.code, isNew: false, name: l.name, description: l.description ?? '', comment: l.comment ?? '', isEnabled: l.isEnabled,
-      assessmentMode: l.assessmentMode, validityMonths: l.validityMonths, surveillanceEnabled: l.surveillanceEnabled,
+      assessmentMode: l.assessmentMode, orderNo: l.orderNo, validityMonths: l.validityMonths, surveillanceEnabled: l.surveillanceEnabled,
       assessmentFlow: i.assessmentFlow ?? (l.assessmentMode === 'Desktop' ? 'Desktop' : 'DesktopOnsite'), surveillanceMode: i.surveillanceMode ?? 'Remote',
       availableFlows: levelFlowsFor(l.code, i.availableFlows ?? ['Desktop', 'DesktopOnsite']), availableSurveillanceModes: i.availableSurveillanceModes ?? ['Remote'],
       ncRounds: i.ncRounds ?? NC_MAX_ROUNDS,
@@ -1048,7 +1074,7 @@ export class CertificationLevelsPage {
     this.error.set('');
     const body = {
       code: e.isNew ? e.code.trim() : undefined, name: e.name.trim(), description: e.description, comment: e.comment, isEnabled: e.isEnabled,
-      assessmentMode: e.assessmentMode, validityMonths: e.validityMonths, surveillanceEnabled: e.surveillanceEnabled,
+      assessmentMode: e.assessmentMode, orderNo: e.orderNo || null, validityMonths: e.validityMonths, surveillanceEnabled: e.surveillanceEnabled,
       assessmentFlow: e.assessmentFlow, surveillanceMode: e.surveillanceMode, ncRounds: e.ncRounds, ncDays: e.ncDays,
       partialRejectDays: e.partialRejectDays,
       // 0 clears a man-days value (null would keep the stored one).
@@ -1148,6 +1174,10 @@ export class CertificationLevelsPage {
   private check(e: LevelForm): string {
     if (e.isNew && !/^[A-Za-z][A-Za-z0-9]{1,19}$/.test(e.code.trim())) return t('staff.levels.error.code', 'The code must be 2 to 20 letters and digits, starting with a letter (e.g. ZEDX).');
     if (!e.name.trim()) return t('staff.levels.error.name', "Please enter the level's name.");
+    if (e.orderNo != null && (!Number.isInteger(e.orderNo) || e.orderNo < 1 || e.orderNo > 9999)) return t('staff.levels.error.order', 'The order must be 1 to 9999.');
+    const stored = this.levels().find((x) => x.level.code.toLowerCase() === e.code.trim().toLowerCase())?.level.orderNo;
+    if (e.orderNo != null && e.orderNo !== stored && this.levels().some((x) => x.level.orderNo === e.orderNo && x.level.code.toLowerCase() !== e.code.trim().toLowerCase()))
+      return t('staff.levels.error.orderTaken', 'Another level has this order already. Please choose another number.');
     if (!e.validityMonths || e.validityMonths < 1 || e.validityMonths > 120) return t('staff.levels.error.validity', 'The validity must be 1 to 120 months.');
     if (!Number.isInteger(e.ncRounds) || e.ncRounds! < 1 || e.ncRounds! > NC_MAX_ROUNDS) return t('staff.levels.error.ncRounds', 'NC rounds must be 1 to {max}.', { max: NC_MAX_ROUNDS });
     if (!Number.isInteger(e.ncDays) || e.ncDays! < 1 || e.ncDays! > NC_MAX_DAYS) return t('staff.levels.error.ncDays', 'Days to close NCs must be 1 to {max}.', { max: NC_MAX_DAYS });

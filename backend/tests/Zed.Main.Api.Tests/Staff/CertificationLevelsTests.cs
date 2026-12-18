@@ -372,6 +372,29 @@ public sealed class CertificationLevelsTests : IDisposable
         levels = (await admin.GetFromJsonAsync<JsonElement>(Url)).GetProperty("levels");
         Assert.Equal(30, levels[1].GetProperty("partialRejectDays").GetInt32());
     }
+    /// <summary>2026-12-18 (Admin review): the level order is the Admin's to set (an added level outranked ZED-X and Gold).</summary>
+    [Fact]
+    public async Task A_level_saves_its_order_each_level_its_own()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Dictionary<string, object?> Body(int? order) => new()
+        {
+            ["name"] = "ZED-X", ["isEnabled"] = true, ["assessmentMode"] = "Site", ["validityMonths"] = 36, ["surveillanceEnabled"] = false,
+            ["certNoFormat"] = "ZX/{YYYY}/{ZEDNO}", ["fee"] = 75000, ["orderNo"] = order,
+        };
+        Assert.Equal("Gold has this order already. Please choose another number.", await (await admin.PutAsJsonAsync($"{Url}/zedx", Body(30))).ProblemTitle());
+        Assert.Equal("The order must be 1 to 9999.", await (await admin.PutAsJsonAsync($"{Url}/zedx", Body(0))).ProblemTitle());
+        // Left out or unchanged: not written.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/zedx", Body(null))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/zedx", Body(40))).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == CertificationLevelsController.OrderSql);
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/zedx", Body(45))).StatusCode);
+        var saved = Assert.Single(_host.Sql.Calls, c => c.Name == CertificationLevelsController.OrderSql).Args;
+        Assert.Equal(("ZEDX", "45"), (FakeSql.Arg(saved, "Code"), FakeSql.Arg(saved, "OrderNo")));
+        Assert.Contains("ZED_SURVEILLANCE.dbo.SectionTypes", CertificationLevelsController.OrderSql);
+    }
+
     /// <summary>2026-11-18: the Admin sets each level's man-days for the site assessment and the surveillance visit (migration 0101).</summary>
     [Fact]
     public async Task A_level_saves_its_man_days_and_the_list_shows_them()

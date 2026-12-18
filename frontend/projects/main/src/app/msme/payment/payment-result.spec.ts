@@ -9,8 +9,18 @@ describe('PaymentResultPage (2026-11-17 confirmation design)', () => {
   let http: HttpTestingController;
   let el: HTMLElement;
 
+  /** The Admin's levels (2026-12-18: production's flows, Bronze with an onsite visit too). */
+  const PRODUCTION_LEVELS = [
+    { code: 'Bronze', name: 'Bronze', assessmentMode: 'Site', assessmentFlow: 'DesktopOnsite' },
+    { code: 'Silver', name: 'Silver', assessmentMode: 'Site', assessmentFlow: 'DesktopOnsite' },
+    { code: 'Gold', name: 'Gold', assessmentMode: 'Site', assessmentFlow: 'DesktopOnsite' },
+  ];
+  let levels = PRODUCTION_LEVELS;
+  beforeEach(() => (levels = PRODUCTION_LEVELS));
+
   async function settle() {
     fixture.detectChanges();
+    for (const r of http.match('/api/public/levels')) r.flush(levels);
     await new Promise((r) => setTimeout(r));
     await fixture.whenStable();
     fixture.detectChanges();
@@ -123,5 +133,18 @@ describe('PaymentResultPage (2026-11-17 confirmation design)', () => {
     expect(el.textContent).toContain('Card declined');
     expect(button('Try again').getAttribute('href')).toBe('/msme/dashboard?apply=Silver');
     expect(button('Contact helpdesk').getAttribute('href')).toBe('/msme/contact');
+  });
+  it('gives Bronze the site visit when its flow in Admin has one, and none when it is Desktop (2026-12-18, Admin review)', async () => {
+    await render({ status: 'success', certification: 'Bronze' });
+    http.expectOne('/api/msme/payments/Bronze/confirmation').flush(confirmation({ certification: 'Bronze' }));
+    await settle();
+    expect([...el.querySelectorAll('.pr-next b')].map((b) => b.textContent)).toContain('Site visit and certification');
+
+    TestBed.resetTestingModule();
+    levels = levels.map((l) => (l.code === 'Bronze' ? { ...l, assessmentMode: 'Desktop', assessmentFlow: 'Desktop' } : l));
+    await render({ status: 'success', certification: 'Bronze' });
+    http.expectOne('/api/msme/payments/Bronze/confirmation').flush(confirmation({ certification: 'Bronze' }));
+    await settle();
+    expect([...el.querySelectorAll('.pr-next b')].map((b) => b.textContent)).not.toContain('Site visit and certification');
   });
 });

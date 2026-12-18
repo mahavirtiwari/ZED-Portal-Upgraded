@@ -405,6 +405,9 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         if (!surveillance || !File.Exists(templatePath))
             templatePath = LevelArtwork.CertificateTemplate(_storage.Root, _storage.AssetsFolder, level, desktop) ?? Path.Combine(_storage.AssetsFolder, template);
         if (!surveillance && design is { } own) templatePath = own.Path;
+        // 2026-12-18 (Admin review): a level the Admin added whose artwork is not uploaded has no certificate yet (it gave a 500).
+        if (!File.Exists(templatePath))
+            throw new DocumentNotAvailableException($"The certificate design of {LevelRegistry.NameOf(level)} has not been uploaded.");
 
         // Same fonts and alignment as the GDI+ code: DrawString at a point without a format is left aligned;
         // the address box is centred and top aligned, the NIC box centred and bottom aligned.
@@ -619,7 +622,15 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
             await CertificationLevels.FindAsync(db, level, log, ct) is { LogoPath: { Length: > 0 } logo } && _storage.Find(logo) is { } path &&
             SKImage.FromEncodedData(path) is { } uploaded)
             return uploaded;
-        return Image(_storage.AssetsFolder, $"Level{level}.png");
+        // 2026-12-18 (Admin review): a level the Admin added with no picture of its own: the report without a badge (it gave a 500).
+        return File.Exists(Path.Combine(_storage.AssetsFolder, $"Level{level}.png")) ? Image(_storage.AssetsFolder, $"Level{level}.png") : NoBadge();
+    }
+
+    private static SKImage NoBadge()
+    {
+        using var bitmap = new SKBitmap(1, 1);
+        bitmap.Erase(SKColors.Transparent);
+        return SKImage.FromBitmap(bitmap);
     }
 
     private static string Validate(string zedId, string certification)

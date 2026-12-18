@@ -259,7 +259,8 @@ describe('FeeStructurePage', () => {
     expect(el.querySelector('[role=group][aria-label="Enterprise type"]')!.textContent).not.toContain('Applying again');
     expect(el.querySelector('.registration-title + .page-sub')!.textContent).toContain('units applying again after a rejection');
     expect(el.querySelector('[data-no-rejected-fee]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
-      'Silver, Gold, ZED-X: No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy.');
+      'Silver, Gold, ZED-X: No Rejected fee set: rejected units pay the full fee of their enterprise type, without subsidy. ' +
+      'A rejected ZED-X or added-level application counts only when it was paid through the payment gateway; otherwise the unit pays the usual fee with subsidy.');
   });
 
   it('reads the fees for applying again once a fee set, with no warning while every level has one (2026-12-17)', async () => {
