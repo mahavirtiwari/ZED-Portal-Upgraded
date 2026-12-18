@@ -125,6 +125,17 @@ public sealed class CertificationRecord
     /// <summary>The case is certified at the desktop: its own flow is Desktop only (else its level's, <see cref="CertLevels.CaseFlows"/>).</summary>
     public bool DesktopOnly => CertLevels.CaseFlows.IsDesktop(AssessmentFlow, Certification);
 
+    /// <summary>
+    /// 2026-12-18 (Admin review; the user: "follow the admin as set"): a surveillance round on the old desktop steps (a round begun
+    /// before, its AssessmentFlow 'Desktop', ZED_SURVEILLANCE migration 0215); every other round, Bronze included, is a visit (the
+    /// Admin's surveillance mode: Remote or Onsite). Not by the level's name.
+    /// </summary>
+    public bool SurveillanceDesktop => CertLevels.CaseFlows.Stored(AssessmentFlow) == CertLevels.LevelFlows.Desktop;
+
+    /// <summary>Certified at the desktop: a surveillance round by its own steps (<see cref="SurveillanceDesktop"/>), a case by its flow.</summary>
+    public bool DesktopOnlyOn(Zed.Core.Http.PortalSystem system) =>
+        system == Zed.Core.Http.PortalSystem.Surveillance ? SurveillanceDesktop : DesktopOnly;
+
     /// <summary>2026-11-15: certified, whatever the level's flow (status 6 with its desktop number, or 16 with its site number).</summary>
     public bool IsCertified => Documents.DocumentLevels.IsCertifiedRecord(CertificationStatus, DaCertificateNo, CertificationPhase);
 
@@ -205,9 +216,16 @@ public static class AssessmentRecords
     internal const string CertificationSqlWithoutPhase =
         "SELECT TOP 1 ZedId, Certification, CertificationStatus, NcCount, NcStatus, Nc1Status, Nc2Status, Nc3Status, Nc4Status, Nc5Status, " +
         "DesktopAssessorId, DesktopAccepted, DesktopReasonForRejection, CertificationBodyUserId, SiteAssessorId, CoAssessorId, IsAutoReject, " +
-        "DaCertificateNo, SaCertificateNo, CAST(Id AS bigint) AS Id " +
+        "DaCertificateNo, SaCertificateNo, CAST(Id AS bigint) AS Id, AssessmentFlow " +
         "FROM MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification " +
         "ORDER BY CASE WHEN IdDisabled IS NULL THEN 0 ELSE 1 END, Id DESC";
+
+    /// <summary>2026-12-18: <see cref="CertificationSqlWithoutPhase"/> for ZED_CONSULTANT (and ZED_SURVEILLANCE before migration 0215),
+    /// whose MsmeCertifications has no AssessmentFlow either.</summary>
+    internal static readonly string CertificationSqlWithoutPhaseOrFlow = CertificationSqlWithoutPhase.Replace(", AssessmentFlow ", " ");
+
+    /// <summary>The databases found without AssessmentFlow as well: asked without it from then on.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ISqlExecutor, object> NoFlow = new();
 
     /// <summary>The databases (one executor each) found without CertificationPhase: asked without it from then on.</summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ISqlExecutor, object> NoPhase = new();
@@ -262,7 +280,18 @@ public static class AssessmentRecords
                 }
             }
         }
-        return (await db.QuerySqlAsync<CertificationRecord>(CertificationSqlWithoutPhase, args, ct)).FirstOrDefault();
+        if (!NoFlow.TryGetValue(db, out _))
+        {
+            try
+            {
+                return (await db.QuerySqlAsync<CertificationRecord>(CertificationSqlWithoutPhase, args, ct)).FirstOrDefault();
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 207)
+            {
+                NoFlow.AddOrUpdate(db, new object());
+            }
+        }
+        return (await db.QuerySqlAsync<CertificationRecord>(CertificationSqlWithoutPhaseOrFlow, args, ct)).FirstOrDefault();
     }
 
     public static async Task<Item?> ItemAsync(ISqlExecutor db, string sql, long id, string zedId, string certification, CancellationToken ct) =>

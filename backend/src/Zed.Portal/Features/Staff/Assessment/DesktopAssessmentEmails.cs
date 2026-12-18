@@ -85,7 +85,8 @@ public sealed class DesktopAssessmentEmails(
                     var days = await AgencyAcceptance.WindowDaysAsync(db, certification, ct);
                     await SendAsync(kind, zedId, certification, row.Text("AgencyEmailId"),
                         surveillance ? $"Allocation of MSME for ZED Surveillance Assessment under {Scheme} - {zedId}" : $"Allocation of MSME for Assessment under {Scheme} - {zedId}",
-                        AgencyAllotted(row, zedId, days, surveillance ? Zed.Core.Data.LevelRegistry.IsDesktop(certification)
+                        // 2026-12-18 (Admin review): a surveillance round by its own steps (0215), not the level's flow.
+                        AgencyAllotted(row, zedId, days, surveillance ? Zed.Portal.Features.CertLevels.SurveillanceRounds.IsDesktop(await Zed.Portal.Features.CertLevels.CaseFlows.StoredAsync(db, zedId, certification, log, ct))
                             : await Zed.Portal.Features.CertLevels.CaseFlows.IsDesktopAsync(db, zedId, certification, log, ct)), surveillance ? cc : null, ct,
                         new Dictionary<string, object?>
                         {

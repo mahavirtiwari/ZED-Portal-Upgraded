@@ -74,7 +74,7 @@ public sealed partial class DesktopAssessmentController
     }
 
     private bool HasSiteStage(string level, CertificationRecord record) =>
-        host.System == PortalSystem.Surveillance ? level != "Bronze" : !record.DesktopOnly;
+        !record.DesktopOnlyOn(host.System);   // 2026-12-18: a surveillance round by its own steps (0215), Bronze too
 
     private async Task<AgencyAllotment?> DesktopAllotmentAsync(string zedId, string level, CertificationRecord record, CancellationToken ct)
     {

@@ -1784,5 +1784,39 @@ public sealed class RowMappingDbTests
 
     private sealed record IdOnly(int Id);
 
+    /// <summary>
+    /// 2026-12-18 (the user: "Please follow the admin as set"; migration 0215): the surveillance round's own steps
+    /// (MsmeCertifications.AssessmentFlow on ZED_SURVEILLANCE) read as the site allotment, the payment completion and the
+    /// staff pages read them, into their record types.
+    /// </summary>
+    [Fact]
+    public async Task Surveillance_round_flows_read_from_the_real_tables()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs || Db() is not { } db) return;
+        var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        if (!builder.InitialCatalog.Contains("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase)) return;
+        var surveillance = builder.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase);
+        if ((await db.QuerySqlAsync<int?>($"SELECT COL_LENGTH('{surveillance}.dbo.MsmeCertifications', 'AssessmentFlow');")).FirstOrDefault() is null) return;
+        builder.InitialCatalog = surveillance;
+        var surv = new SqlExecutor(builder.ConnectionString);
+
+        var round = (await surv.QuerySqlAsync<Zed.Portal.Features.CertLevels.SurveillanceRounds.FlowRow>(
+            "SELECT TOP (1) ZedId, Certification, AssessmentFlow FROM dbo.MsmeCertifications WHERE CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;")).FirstOrDefault();
+        if (round is null) return;
+        var units = System.Text.Json.JsonSerializer.Serialize(new[] { new { z = round.ZedId, c = round.Certification } });
+        var rows = await surv.QuerySqlAsync<Zed.Portal.Features.CertLevels.SurveillanceRounds.FlowRow>(
+            Zed.Portal.Features.CertLevels.SurveillanceRounds.FlowsSql, new { Units = new Dapper.DbString { Value = units, IsAnsi = false, Length = -1 } });
+        Assert.Contains(rows, r => r.ZedId == round.ZedId && r.AssessmentFlow == round.AssessmentFlow);
+
+        var flow = (await db.QuerySqlAsync<string?>(Zed.Portal.Features.Payments.LevelSurveillance.RoundFlowSql.Replace("ZED_SURVEILLANCE.dbo.", surveillance + ".dbo."),
+            new { round.ZedId, round.Certification })).FirstOrDefault();
+        Assert.Equal(round.AssessmentFlow, flow);
+
+        var record = (await surv.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.CertificationRecord>(
+            Zed.Portal.Features.Staff.Assessment.AssessmentRecords.CertificationSqlWithoutPhase, new { round.ZedId, round.Certification })).Single();
+        Assert.Equal(round.AssessmentFlow, record.AssessmentFlow);
+        Assert.Equal(Zed.Portal.Features.CertLevels.SurveillanceRounds.IsDesktop(round.AssessmentFlow), record.SurveillanceDesktop);
+    }
+
     private sealed class RollBack : Exception;
 }

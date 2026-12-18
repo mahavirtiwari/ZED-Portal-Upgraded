@@ -65,6 +65,27 @@ public static class LevelSurveillance
     public static async Task<int> PaymentsAsync(ISqlExecutor db, string zedId, string level, CancellationToken ct) =>
         (await db.QuerySqlAsync<int>(PaymentsSql, new { ZedId = zedId, Certification = level }, ct)).FirstOrDefault();
 
+    /// <summary>2026-12-18: the round's own steps (ZED_SURVEILLANCE migration 0215, stamped by SP_V4_SURVEILLANCE_PAID).</summary>
+    internal const string RoundFlowSql =
+        "SELECT TOP 1 AssessmentFlow FROM ZED_SURVEILLANCE.dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id DESC;";
+
+    /// <summary>
+    /// 2026-12-18 (Admin review): the surveillance round is on the old desktop steps (begun so before 0215); every other round is
+    /// the Admin's visit (Remote / Onsite). Read through main's connection; unreadable (before 0215) = a visit.
+    /// </summary>
+    public static async Task<bool> RoundOnDesktopAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return CertLevels.SurveillanceRounds.IsDesktop((await db.QuerySqlAsync<string?>(RoundFlowSql, new { ZedId = zedId, Certification = level }, ct)).FirstOrDefault());
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Surveillance round flow of {ZedId}/{Level} not read (is ZED_SURVEILLANCE migration 0215 applied?)", zedId, level);
+            return false;
+        }
+    }
+
     internal const string PaidSql ="EXEC ZED_SURVEILLANCE.dbo.SP_V4_SURVEILLANCE_PAID @ZedId = @ZedId, @Certification = @Certification;";
 
     /// <summary>

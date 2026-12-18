@@ -138,7 +138,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
     {
         var level = Validate(zedId, certification);
         var (row, atDesktop) = await CertificateRowAsync(surveillanceDb, zedId, level, surveillance: true, ct);
-        var relative = DocumentLevels.SurveillanceCertificatePath(zedId, level);
+        var relative = DocumentLevels.SurveillanceCertificatePath(zedId, level, atDesktop);
         // V4 levels: the Admin's settings are main's (dbo.SectionTypes), read by name from ZED_SURVEILLANCE's connection.
         var settings = await CertificationLevels.FindAsync(surveillanceDb, level, log, ct, fromOtherDatabase: true);
         var round = DocumentLevels.IsBuiltIn(level) ? null : await SurveillanceRoundAsync(surveillanceDb, zedId, level, ct);
@@ -165,10 +165,19 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
     /// 6 its desktop number), so a Bronze certified after a visit shows its site number on the Bronze surveillance artwork.
     /// Picking the procedure by main's route would read the round's other, empty column.
     /// </summary>
+    /// <summary>The surveillance round is (or will be) certified at the desktop: its record (<see cref="CertificationRecord"/>).</summary>
+    internal static async Task<bool> SurveillanceAtDesktopAsync(ISqlExecutor db, string zedId, string level, CancellationToken ct) =>
+        await AssessmentRecords.CertificationAsync(db, zedId, level, ct) is { } r && SurveillanceAtDesktop(r);
+
+    /// <summary>Certified at the desktop (6 with its number) or after the visit (16); not yet: the round's own steps.</summary>
+    public static bool SurveillanceAtDesktop(CertificationRecord r) => r.CertifiedAtDesktop ?? r.SurveillanceDesktop;
+
     internal static async Task<(IDictionary<string, object?> Row, bool AtDesktop)> CertificateRowAsync(
         ISqlExecutor db, string zedId, string level, bool surveillance, CancellationToken ct)
     {
-        var desktop = surveillance ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level)
+        // 2026-12-18 (Admin review): a surveillance round by its own record (certified at 6 with its desktop number, or at 16
+        // after its visit; before that its own steps, ZED_SURVEILLANCE 0215), not the level's name.
+        var desktop = surveillance ? await SurveillanceAtDesktopAsync(db, zedId, level, ct)
             : await CertifiedAtDesktopAsync(db, zedId, level, ct) ?? DocumentLevels.IsDesktop(level);
         var sets = await db.QueryProcMultipleAsync(desktop ? "SP_DA_GET_CERTIFICATE_DETAILS" : "SP_RA_GET_CERTIFICATE_DETAILS",
             new { ZedId = AssessmentInput.Ansi(zedId, 100), CertificationType = AssessmentInput.Ansi(level, 100) }, ct);
@@ -375,6 +384,16 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         return png ? CertificateComposer.RenderPng(request, width) : CertificateComposer.RenderPdf(request);
     }
 
+    /// <summary>The surveillance background of a level and route: its own, else the Admin's upload, else main's bundled one.</summary>
+    private string? SurveillanceTemplate(string level, bool desktop)
+    {
+        var template = (desktop ? "Da" : "Sa") + level + ".jpg";
+        foreach (var path in new[] { Path.Combine(SurveillanceAssets, template),
+                     LevelArtwork.CertificateTemplate(_storage.Root, _storage.AssetsFolder, level, desktop), Path.Combine(_storage.AssetsFolder, template) })
+            if (path is not null && File.Exists(path)) return path;
+        return null;
+    }
+
     private byte[] RenderCertificate(string level, IDictionary<string, object?> row, bool surveillance, bool atDesktop,
         CertificationLevel? settings = null, int? surveillanceRound = null, (string Path, bool Desktop)? design = null, bool png = false,
         NewDesignData? fresh = null)
@@ -393,6 +412,10 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         if (!surveillance && !DocumentLevels.IsBuiltIn(level)
             && LevelArtwork.CertificateTemplate(_storage.Root, _storage.AssetsFolder, level, desktop) is null
             && LevelArtwork.CertificateTemplate(_storage.Root, _storage.AssetsFolder, level, !desktop) is not null)
+            desktop = !desktop;
+        // 2026-12-18 (Admin review): a surveillance round of a level with one route's artwork only (Bronze: DaBronze) certified by
+        // the other route (a Bronze round's visit, the Admin's mode) keeps the level's artwork, with the round's own number.
+        if (surveillance && SurveillanceTemplate(level, desktop) is null && SurveillanceTemplate(level, !desktop) is not null)
             desktop = !desktop;
         // 2026-12-02: a design uploaded for the level and the case's flow, with that flow's layout (LevelArtwork.LayoutDesktop).
         if (!surveillance && design is { } d) desktop = d.Desktop;

@@ -23,9 +23,30 @@ public sealed class SurveillanceSaTests : IDisposable
 
     public void Dispose() => _t.Dispose();
 
+    /// <summary>The login's sets for a Silver surveillance round at 9 with no opening meeting yet.</summary>
+    private void LoginSets() => _t.Fake.Procs["SP_APP_SA_CHECK_LOGIN"] = _ => FakeSql.Sets(
+        [new { UserId = Lead, RoleId = 3, Password = "pw" }],
+        [new { CertificationStatus = 9, UserType = 1, CertificationType = "Silver", ZedId = Zed, IsSurveillance = true, MinimumParameters = 7,
+               LeadAssessorId = Lead, LeadAssessorName = "Lead", EnergySources = "Solar" }],
+        [], [], [], [], [], [],
+        [new { SelfieSubmitted = false, OpenMeetingSubmitted = false, AllowFinalSubmitManual = false }]);
+
+    [Fact]
+    public async Task A_remote_round_is_filled_in_on_the_web_not_in_the_app()
+    {
+        // 2026-12-18 (the user: "When backend admin has set remote, it will be remote only"): a round on the meeting link
+        // (AssessmentVisit not 'Onsite') with no opening meeting in the app is refused, with the web's Remote Assessments named.
+        LoginSets();
+        var e = await _t.Json("/SA/Login", new { assessorId = Lead, zedId = Zed, password = "pw", deviceInfo = new { deviceId = "d1" } });
+        Assert.Equal("0", e.GetProperty("status").GetString());
+        Assert.Equal("This assessment is held remotely: please fill it in on the ZED web portal (Remote Assessments). ZED ID: " + Zed, e.GetProperty("errorMessage").GetString());
+    }
+
     [Fact]
     public async Task Login_returns_the_surveillance_flag_and_minimum_parameters()
     {
+        // An onsite visit (SP_V4_SURVEILLANCE_ACCEPT_ONSITE set AssessmentVisit 'Onsite').
+        _t.Fake.Queries[global::Zed.Main.MobileApi.Controllers.SaAppData.SurveillanceOnsiteVisitSql] = _ => [1];
         _t.Fake.Procs["SP_APP_SA_CHECK_LOGIN"] = _ => FakeSql.Sets(
             [new { UserId = Lead, RoleId = 3, Password = "pw" }],
             [new { CertificationStatus = 9, UserType = 1, CertificationType = "Silver", ZedId = Zed, IsSurveillance = true, MinimumParameters = 7,

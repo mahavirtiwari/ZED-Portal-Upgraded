@@ -191,9 +191,12 @@ public sealed partial class AssessmentResultsController
 
     public sealed record OwnSubmit(string? ZedId, string? Certification);
 
-    /// <summary>A completed surveillance (Bronze 6, Silver / Gold 16), as the procedure's status 6.</summary>
+    /// <summary>
+    /// A completed surveillance, as the procedure's status 6. 2026-12-18 (Admin review): by the record, not the level's name: 16
+    /// after the visit (every level, Bronze too), or 6 with its desktop number (a round on the old Bronze desktop steps).
+    /// </summary>
     internal static bool SurveillanceCompleted(IDictionary<string, object?> r) =>
-        int.TryParse(r.Text("CertificationStatus"), out var s) && (r.Text("Certification").Trim() == "Bronze" ? s == 6 : s == 16);
+        int.TryParse(r.Text("CertificationStatus"), out var s) && (s == 16 || s == 6 && r.Text("DaCertificateNo").Trim().Length > 0);
 
     private async Task<IReadOnlyList<IDictionary<string, object?>>> SurveillanceAssessorRowsAsync(
         string? state, string? level, string? size, string? gender, CancellationToken ct)

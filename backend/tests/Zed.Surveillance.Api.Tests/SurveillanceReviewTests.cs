@@ -37,6 +37,8 @@ public sealed class SurveillanceReviewTests : IDisposable
         Nc1Status = 0, Nc2Status = 0, Nc3Status = 0, Nc4Status = 0, Nc5Status = 0,
         DesktopAssessorId = "ASSESSOR1", DesktopAccepted = true, DesktopReasonForRejection = (string?)null,
         CertificationBodyUserId = "AGENCYSV", SiteAssessorId = "ASSESSORSV", CoAssessorId = (string?)null, IsAutoReject = (bool?)null,
+        // 2026-12-18: the round's own steps (ZED_SURVEILLANCE 0215): a Bronze round begun on the desktop steps, the others a visit.
+        AssessmentFlow = level == "Bronze" ? "Desktop" : "Remote",
     };
 
     public SurveillanceReviewTests()

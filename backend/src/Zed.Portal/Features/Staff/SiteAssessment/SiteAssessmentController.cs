@@ -163,10 +163,10 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
             }
         }
         // 2026-11-14: each unit's surveillance mode (Onsite: a visit without a meeting link) and the assessors' ticks.
-        var surveillanceModes = await CertLevels.LevelFlows.StoredAsync(db, log, ct);
+        // 2026-12-18 (Admin review): the round's own mode (ZED_SURVEILLANCE 0215: the Admin's mode when it was paid), else the Admin's.
+        var visitOf = await CertLevels.SurveillanceRounds.VisitsAsync(db, units.Select(u => (u.Text("ZedId"), u.Text("Certification"))), log, ct);
         foreach (var u in units)
-            u["AssessmentMode"] = CertLevels.LevelFlows.SurveillanceModeOf(surveillanceModes.GetValueOrDefault(u.Text("Certification").Trim())?.SurveillanceMode) == CertLevels.LevelFlows.Onsite
-                ? "Onsite" : "Remote";
+            u["AssessmentMode"] = visitOf(u.Text("ZedId"), u.Text("Certification")) == CertLevels.LevelFlows.Onsite ? "Onsite" : "Remote";
         var surveillanceScopes = await Users.AssessorScope.ByRoleAsync(db, log, ct);
         return new AllotmentsResponse(units, Assessors(sets).Select(a => a with
         {
@@ -321,7 +321,9 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         // 2026-11-27: the case's own flow (migration 0117), else its level's.
         var remote = !Surveillance && certification is not null && IsId(zedId) && IsRemoteFlow(await CertLevels.CaseFlows.FlowAsync(db, zedId!, certification, log, ct));
         // 2026-11-14 (Onsite surveillance): the level's surveillance Mode of assessment is Onsite: an onsite visit, no link.
-        var onsiteVisit = Surveillance && certification is not null && await SurveillanceOnsiteAsync(certification, ct);
+        // 2026-12-18: the round's own mode (0215), else the Admin's.
+        var onsiteVisit = Surveillance && certification is not null && IsId(zedId)
+            && await CertLevels.SurveillanceRounds.VisitAsync(db, zedId!, certification, log, ct) == CertLevels.LevelFlows.Onsite;
         var mode = remote ? Remote.RemoteAssessmentController.RemoteMode : Onsite;
         if (!IsId(zedId) || certification is null || !IsId(lead) || (co is not null && !IsId(co)) ||
             date is null || req.ModeOfAssessment?.Trim() != mode)
@@ -567,13 +569,6 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
 
     /// <summary>Surveillance (migration 0075): the agency's allotment of an onsite surveillance visit.</summary>
     public const string OnsiteVisitProcedure = "SP_V4_SURVEILLANCE_ACCEPT_ONSITE";
-
-    /// <summary>Surveillance: the level's surveillance Mode of assessment is Onsite (its SectionTypes copy, kept by the Admin's save).</summary>
-    private async Task<bool> SurveillanceOnsiteAsync(string level, CancellationToken ct)
-    {
-        var stored = (await CertLevels.LevelFlows.StoredAsync(db, log, ct)).GetValueOrDefault(level);
-        return CertLevels.LevelFlows.SurveillanceModeOf(stored?.SurveillanceMode) == CertLevels.LevelFlows.Onsite;
-    }
 
     internal const string ClearVisitSql =
         "UPDATE dbo.MsmeCertifications SET AssessmentVisit = NULL WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentVisit IS NOT NULL;";

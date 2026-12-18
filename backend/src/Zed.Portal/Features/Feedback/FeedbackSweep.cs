@@ -17,7 +17,7 @@ namespace Zed.Portal.Features.Feedback;
 /// <item>Certificate issued (main): status 6 with DaCertificateNo (desktop-only flow) or 16 with SaCertificateNo. About the agency.</item>
 /// <item>Handholding milestone completed (ZED_CONSULTANT): the milestone accepted by the unit (status 100). About the consultant
 /// organisation and the lead consultant.</item>
-/// <item>Surveillance done (ZED_SURVEILLANCE): 16 with SaCertificateNo, or 6 with DaCertificateNo for a desktop level (Bronze).
+/// <item>Surveillance done (ZED_SURVEILLANCE): 16 with SaCertificateNo, or 6 with DaCertificateNo for a round on the desktop steps.
 /// About the surveillance agency and the assessors.</item>
 /// <item>Incentive paid: recorded by the NEFT approval itself (<see cref="FeedbackRecorder.IncentivePaidAsync"/>).</item>
 /// <item>2026-12-09 (migration 0153): each form the Admin added, on and not deleted: the module's cases at its status (for its
@@ -345,12 +345,14 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
             ]));
     }
 
-    /// <summary>A surveillance round certified: about the surveillance agency and the assessors (a desktop round only at a desktop level).</summary>
+    /// <summary>
+    /// A surveillance round certified: about the surveillance agency and the assessors. 2026-12-18 (Admin review): by the round's
+    /// record, not the level's name: 6 with its desktop number (a round on the old desktop steps) or 16 after its visit.
+    /// </summary>
     public static void SurveillanceEvents(CaseRow c, List<(FeedbackEvent, FeedbackSubject[])> list)
     {
         var status = c.CertificationStatus ?? 0;
-        var desktop = LevelRegistry.IsLegacyDesktop(c.Certification);
-        if (status == 6 && !desktop) return;
+        if (status == 6 && string.IsNullOrWhiteSpace(c.DaCertificateNo)) return;
         const string sys = FeedbackRecorder.Surveillance;
         list.Add((new FeedbackEvent(c.ZedId.Trim(), FeedbackSteps.Surveillance, sys, c.Id, c.Certification?.Trim(), null, null, null, c.CertificationStatusDate),
             [

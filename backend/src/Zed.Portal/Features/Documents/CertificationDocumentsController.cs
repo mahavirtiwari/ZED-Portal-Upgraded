@@ -42,11 +42,15 @@ public sealed class MsmeCertificationDocumentsController(
         var renderer = new DocumentRenderer(env, portal, log);
         if (DocumentLevels.SurveillanceLevel(certification) is { } surveillanceLevel)
         {
-            if (renderer.Storage.Find(DocumentLevels.SurveillanceCertificatePath(ZedId, surveillanceLevel)) is { } path)
-                return DocumentResults.PhysicalFile(this, path);
-            if (SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Surveillance) is not { } surveillanceDb) return NotFound();
-            var surveillanceRecord = await AssessmentRecords.CertificationAsync(surveillanceDb, ZedId, surveillanceLevel, ct);
-            if (surveillanceRecord is null || !DocumentLevels.IsCertified(surveillanceLevel, surveillanceRecord.CertificationStatus)) return NotFound();
+            // 2026-12-18 (Admin review): the stored certificate is in its round's route folder (desktop / visit, not the level's
+            // name): the certified round's, else whichever was stored (the visit's first).
+            var surveillanceDb = SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Surveillance);
+            var surveillanceRecord = surveillanceDb is null ? null : await AssessmentRecords.CertificationAsync(surveillanceDb, ZedId, surveillanceLevel, ct);
+            bool[] routes = surveillanceRecord is { IsCertified: true } ? [DocumentRenderer.SurveillanceAtDesktop(surveillanceRecord)] : [false, true];
+            foreach (var atDesktop in routes)
+                if (renderer.Storage.Find(DocumentLevels.SurveillanceCertificatePath(ZedId, surveillanceLevel, atDesktop)) is { } path)
+                    return DocumentResults.PhysicalFile(this, path);
+            if (surveillanceDb is null || surveillanceRecord is null || !surveillanceRecord.IsCertified) return NotFound();
             return await CertificationDownloads.PdfAsync(this, () => renderer.IssueSurveillanceCertificateAsync(surveillanceDb, ZedId, surveillanceLevel, ct));
         }
 
@@ -293,9 +297,10 @@ public sealed class StaffSystemDocumentsController(
         if (!AssessmentInput.IsId(zedId) || Level(certification) is not { } level) return this.Problem400("Invalid request.");
         if (host.System != PortalSystem.Surveillance) return NotFound();
         var record = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
-        if (record is null || !record.CanView(CurrentUser) || !DocumentLevels.IsCertified(level, record.CertificationStatus)) return NotFound();
+        if (record is null || !record.CanView(CurrentUser) || !record.IsCertified) return NotFound();
         var storage = new DocumentStorage(env, portal);
-        if (storage.Find(DocumentLevels.SurveillanceCertificatePath(zedId, level)) is { } path) return DocumentResults.PhysicalFile(this, path);
+        if (storage.Find(DocumentLevels.SurveillanceCertificatePath(zedId, level, DocumentRenderer.SurveillanceAtDesktop(record))) is { } path)
+            return DocumentResults.PhysicalFile(this, path);
         return await CertificationDownloads.PdfAsync(this, () => documents.IssueCertificateAsync(zedId, level, ct));
     }
 

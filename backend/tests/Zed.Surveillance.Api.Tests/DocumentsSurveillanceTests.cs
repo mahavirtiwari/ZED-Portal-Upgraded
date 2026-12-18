@@ -13,6 +13,7 @@ public sealed class DocumentsSurveillanceTests : IDisposable
 {
     private const string Me = "ZEDMSME000001";
     private const string Other = "ZEDMSME000002";
+    private const string Visit = "ZEDMSME000003";
     private readonly TestHost _host = new();
 
     // UserId → RoleId
@@ -27,6 +28,7 @@ public sealed class DocumentsSurveillanceTests : IDisposable
         (Me, "Gold", 16, "AGENCY1", null),
         (Other, "Silver", 9, "AGENCY2", null),
         (Other, "Gold", 15, "AGENCY2", null),
+        (Visit, "Bronze", 16, "AGENCY1", null),
     ];
 
     private static Dictionary<string, object?> Row(params (string K, object? V)[] values) =>
@@ -42,7 +44,14 @@ public sealed class DocumentsSurveillanceTests : IDisposable
         sql.Procs["SP_GET_SUB_ROLE"] = _ => FakeSql.Sets([new { DesktopVerification = 1, SiteVerification = 1, FinancialVerification = 0 }]);
         sql.Queries["SELECT TOP 1 ZedId, Certification, CertificationStatus"] = args =>
             Records.Where(r => r.ZedId == FakeSql.Arg(args, "ZedId") && r.Level == FakeSql.Arg(args, "Certification"))
-                .Select(r => (object)new { r.ZedId, Certification = r.Level, CertificationStatus = r.Status, NcCount = 0, CertificationBodyUserId = r.Agency, DesktopAssessorId = r.Desktop })
+                .Select(r => (object)new
+                {
+                    r.ZedId, Certification = r.Level, CertificationStatus = r.Status, NcCount = 0, CertificationBodyUserId = r.Agency, DesktopAssessorId = r.Desktop,
+                    // As the procedures leave them: a desktop round certified at 6 with its desktop number, a visit at 16 with its site number.
+                    DaCertificateNo = r.Status == 6 && r.Desktop is not null ? "16032025_000003" : null,
+                    SaCertificateNo = r.Status == 16 ? "13042025_000005" : null,
+                    AssessmentFlow = r.Desktop is not null ? "Desktop" : "Remote",
+                })
                 .ToList();
         sql.Procs["SP_DA_GET_CERTIFICATE_DETAILS"] = args => Certificate(FakeSql.Arg(args, "ZedId")!, FakeSql.Arg(args, "CertificationType")!, "DaCertificateNo");
         sql.Procs["SP_RA_GET_CERTIFICATE_DETAILS"] = args => Certificate(FakeSql.Arg(args, "ZedId")!, FakeSql.Arg(args, "CertificationType")!, "SaCertificateNo");
@@ -137,10 +146,30 @@ public sealed class DocumentsSurveillanceTests : IDisposable
         var cert = await docs.IssueCertificateAsync(Me, level, default);
 
         Assert.Equal($"Surveillance/Certificates/{folder}/{Me}/{level}.pdf", cert.RelativePath);
-        Assert.Equal(cert.RelativePath, DocumentLevels.SurveillanceCertificatePath(Me, level));
+        Assert.Equal(cert.RelativePath, DocumentLevels.SurveillanceCertificatePath(Me, level, folder == "DA"));
         Assert.Single(_host.Sql.Calls, c => c.Name == roundProc);
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == otherProc);
         Assert.True(Embeds(cert.Content, artwork), $"{level}: {artwork}");
+    }
+
+    /// <summary>
+    /// 2026-12-18 (Admin review; the user: "follow the admin as set"): a Bronze round with the Admin's visit (Remote / Onsite, its
+    /// AssessmentFlow from ZED_SURVEILLANCE 0215) is certified after the visit (16, site number): its certificate is the site route's.
+    /// </summary>
+    [Fact]
+    public async Task A_bronze_round_certified_after_its_visit_takes_the_site_route()
+    {
+        _host.Sql.Procs["SP_RA_GET_CERTIFICATE_DETAILS"] = args => Certificate(FakeSql.Arg(args, "ZedId")!, "Bronze", "SaCertificateNo", "21122026_000007", anyRecord: true);
+        using var scope = _host.Services.CreateScope();
+        var docs = scope.ServiceProvider.GetRequiredService<IAssessmentDocuments>();
+
+        var cert = await docs.IssueCertificateAsync(Visit, "Bronze", default);
+
+        Assert.Equal($"Surveillance/Certificates/SA/{Visit}/Bronze.pdf", cert.RelativePath);
+        Assert.Single(_host.Sql.Calls, c => c.Name == "SP_RA_GET_CERTIFICATE_DETAILS");
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_DA_GET_CERTIFICATE_DETAILS");
+        // The level's own surveillance artwork (Bronze has no site one), with the round's site number.
+        Assert.True(Embeds(cert.Content, "Surveillance/DaBronze.jpg"), "Bronze visit: Surveillance/DaBronze.jpg");
     }
 
     [Theory]

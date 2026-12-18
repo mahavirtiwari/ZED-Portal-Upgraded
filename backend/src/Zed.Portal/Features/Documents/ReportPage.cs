@@ -441,7 +441,8 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         var hasDesktop = flow?.Steps.Contains(StepDesktop) ?? true;
         var hasVisit = flow is null || VisitOf(flow) is not null;
         // The answer of the step the case closed at: the remote / onsite one when it had one (else the level decides, as before).
-        var desktopLevel = flow is not null ? VisitOf(flow) is null : surveillance ? LevelRegistry.IsLegacyDesktop(level) : DocumentLevels.IsDesktop(level);
+        // 2026-12-18: a surveillance round is a visit unless its flow (read above) says the old desktop steps.
+        var desktopLevel = flow is not null ? VisitOf(flow) is null : !surveillance && DocumentLevels.IsDesktop(level);
         var own = r.Id > 0 ? answers.Where(a => a.RequirementId == r.Id).ToList() : [];
         return r.Options.Select(o =>
         {

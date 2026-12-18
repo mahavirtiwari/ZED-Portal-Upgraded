@@ -244,8 +244,9 @@ public sealed partial class DesktopAssessmentController(
         var system = host.System;
         var surveillance = system == PortalSystem.Surveillance;
         // 2026-11-15: a level certified at the desktop (Bronze by default; any level whose flow is Desktop only). Bronze, Silver
-        // and Gold may now have any flow (migration 0078); on the surveillance portal the levels keep their old rule.
-        var desktopOnly = surveillance ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level) : record.DesktopOnly;   // 2026-11-27: the case's flow (0117)
+        // and Gold may now have any flow (migration 0078). 2026-11-27: the case's flow (0117). 2026-12-18: a surveillance round by
+        // its own steps (0215: the Admin's surveillance mode when it was paid), not the level's name.
+        var desktopOnly = record.DesktopOnlyOn(system);
         var evidences = Evidences(da[7], zedId, level, moved, system);
         // 2026-12-03 (migration 0132): the documents the Admin does not ask from the unit in the ZED MSME app are labelled so.
         if (system == PortalSystem.Main && await EvidenceAsk.LoadAsync(db, level, log, ct) is { Count: > 0 } notAsked)
@@ -729,7 +730,7 @@ public sealed partial class DesktopAssessmentController(
         var section = await AssessmentRecords.ItemAsync(db, AssessmentRecords.SectionSql, id, zedId, level, ct);
         if (section is null || (section.NcCount ?? 0) != 0) return NotFound();
 
-        var desktopOnly = host.System == PortalSystem.Surveillance ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level) : record.DesktopOnly;
+        var desktopOnly = record.DesktopOnlyOn(host.System);
         var allowed = !desktopOnly && (IsRole(UserRole.MasterAdmin)
             ? value == "No" && section.IsAssessmentExcempted == "Yes" && await BeforeOpeningMeetingAsync(zedId, level, record.Status, ct)
             : record.CanAssess(user) && record.Status <= 3);
@@ -1063,7 +1064,7 @@ public sealed partial class DesktopAssessmentController(
 
     /// <summary>The case's flow has a step after the desktop, so its parameters are answered Exempted Yes / No (2026-12-03).</summary>
     private bool ExemptionAsked(CertificationRecord record, string level) =>
-        !(host.System == PortalSystem.Surveillance ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level) : record.DesktopOnly);
+        !record.DesktopOnlyOn(host.System);
 
     private static string? Validation(ValidationRequest req, out string? verified, out string? remarks)
     {

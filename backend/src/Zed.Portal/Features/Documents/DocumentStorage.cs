@@ -77,12 +77,6 @@ public static class DocumentLevels
         return $"{valid} and is subject to {audits} during this period. Continued validity depends on the successful completion of {completion}.";
     }
 
-    /// <summary>
-    /// A surveillance record's certified status by its level (surveillance keeps the rule before 2026-11-15: Bronze 6,
-    /// others 16). A main certification record: <see cref="IsCertifiedRecord"/>.
-    /// </summary>
-    public static bool IsCertified(string level, int? status) =>
-        status == (Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level) ? BronzeCertified : SiteCertified);
 
     /// <summary>
     /// 2026-11-15: a main certification record is certified whatever its level's flow (migrations 0078, 0079, 0084): 16
@@ -118,11 +112,12 @@ public static class DocumentLevels
     /// <summary>
     /// Surveillance certificates: Surveillance/Certificates/DA/{ZedId}/Bronze.pdf, .../SA/{ZedId}/{Level}.pdf. Written by the
     /// surveillance host (and by main when it draws a missing one from ZED_SURVEILLANCE); the storage root is shared.
-    /// 2026-11-15: the folder is the surveillance round's (Bronze desktop, others site, as the round itself), not the level's
-    /// current main flow nor the route of the main certificate.
+    /// 2026-11-15: the folder is the surveillance round's, not the level's current main flow nor the route of the main certificate.
+    /// 2026-12-18 (Admin review): by the round itself (certified at the desktop on the old Bronze steps, else after its visit), not
+    /// by the level's name.
     /// </summary>
-    public static string SurveillanceCertificatePath(string zedId, string level) =>
-        $"Surveillance/{CertificatePath(zedId, level, Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level))}";
+    public static string SurveillanceCertificatePath(string zedId, string level, bool atDesktop) =>
+        $"Surveillance/{CertificatePath(zedId, level, atDesktop)}";
 
     /// <summary>PDFs/SA/{ZedId}/{Level}_Report.pdf (MonitoringController.GenerateSaRepory).</summary>
     public static string ReportPath(string zedId, string level) => $"PDFs/SA/{zedId}/{level}_Report.pdf";

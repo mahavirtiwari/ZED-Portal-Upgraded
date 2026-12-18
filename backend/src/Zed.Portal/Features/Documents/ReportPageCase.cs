@@ -138,10 +138,12 @@ public sealed partial class ReportPages
         try
         {
             if (!surveillance) code = await CaseFlows.FlowAsync(db, recordId, level, log, ct);
-            else if (LevelRegistry.IsLegacyDesktop(level)) code = LevelFlows.Desktop;
+            // 2026-12-18 (Admin review): the round's own steps (ZED_SURVEILLANCE 0215: the Admin's surveillance mode when it was
+            // paid; 'Desktop' for a round begun on the old Bronze desktop steps), not the level's name.
+            else if (await CaseFlows.StoredAsync(db, recordId, level, log, ct) is var own && SurveillanceRounds.IsDesktop(own)) code = LevelFlows.Desktop;
             else
             {
-                var mode = LevelFlows.SurveillanceModeOf((await LevelFlows.StoredAsync(db, log, ct)).GetValueOrDefault(LevelRegistry.Find(level)?.Code ?? level)?.SurveillanceMode);
+                var mode = SurveillanceRounds.VisitOf(own, (await LevelFlows.StoredAsync(db, log, ct)).GetValueOrDefault(LevelRegistry.Find(level)?.Code ?? level)?.SurveillanceMode);
                 var desktop = c.Text("DesktopAssessorId").Length > 0;
                 code = desktop ? (mode == LevelFlows.Onsite ? LevelFlows.DesktopOnsite : LevelFlows.DesktopRemote) : mode;
             }

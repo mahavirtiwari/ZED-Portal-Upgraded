@@ -43,9 +43,9 @@ public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage s
         "Nc1Status, Nc2Status, Nc3Status, Nc4Status, Nc5Status FROM MsmeCertifications " +
         "WHERE ZedId = @ZedId AND Certification = @Certification AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL";
 
-    /// <summary>2026-11-08: every site level of Administration → Certification Levels.</summary>
-    private static IReadOnlySet<string> SiteLevels =>
-        new HashSet<string>(LevelRegistry.Codes.Where(c => !LevelRegistry.IsLegacyDesktop(c)), StringComparer.OrdinalIgnoreCase);
+    /// <summary>2026-11-08: every level of Administration → Certification Levels. 2026-12-18 (Admin review): Bronze too: a
+    /// surveillance round with a visit (the Admin's mode, ZED_SURVEILLANCE 0215) has its site assessor; the record decides below.</summary>
+    private static IReadOnlySet<string> SiteLevels => new HashSet<string>(LevelRegistry.Codes, StringComparer.OrdinalIgnoreCase);
 
     [HttpPost]
     [DeviceBound(MobileApps.Msme, "userName")]
@@ -78,7 +78,7 @@ public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage s
         var zedId = request.userName?.Trim();
         var level = request.certificationType?.Trim();
         if (string.IsNullOrEmpty(zedId) || level is null || !SiteLevels.Contains(level))
-            return Refuse(zedId, level, "not a Silver/Gold unit", InvalidDetails);
+            return Refuse(zedId, level, "not a certification level", InvalidDetails);
 
         var unit = (await db.QuerySqlAsync<SurveillanceUnit>(SiteUnitSql, new
         {

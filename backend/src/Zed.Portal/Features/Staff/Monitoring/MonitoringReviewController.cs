@@ -219,7 +219,8 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         // 2026-11-15: every level by its flow (LevelRegistry.IsDesktop), as SP_V4_DA_FINAL_SUBMIT routes it.
         var surveillanceHost = HttpContext.RequestServices.GetService<PortalHost>()?.System == PortalSystem.Surveillance;
         // 2026-11-27: the case's own flow (migration 0117), else its level's, as SP_V4_DA_FINAL_SUBMIT routes it.
-        if (desktop && !(surveillanceHost ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level!) : record!.DesktopOnly))
+        // 2026-12-18 (Admin review): a surveillance round by its own steps (ZED_SURVEILLANCE 0215), not the level's name.
+        if (desktop && !(surveillanceHost ? record!.SurveillanceDesktop : record!.DesktopOnly))
         {
             // 2026-12-17 (certification test): the unit is told that the desktop part is done and the visit comes next (main).
             if (!surveillanceHost)
@@ -377,7 +378,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         if (!AssessmentInput.IsId(zedId) || level is null) return this.Problem400("Invalid request.");
         var record = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
         if (record is null || !record.CanView(CurrentUser)) return NotFound();
-        if (!AgencyChecks || record.DesktopOnly) return new FormChecksResponse(false, false, 0, false, []);   // 2026-11-27: the case's flow (0117)
+        if (!AgencyChecks || record.DesktopOnlyOn(HttpContext.RequestServices.GetService<PortalHost>()?.System ?? PortalSystem.Main)) return new FormChecksResponse(false, false, 0, false, []);   // 2026-11-27: the case's flow (0117)
         var can = ReviewRules.StageOf(record) == ReviewStage.Site && ReviewRules.For(CurrentUser, record, ReviewStage.Site).FinalSubmit;
         return new FormChecksResponse(true, can, 0, false, await Checks.ItemsAsync(PortalSystem.Main, zedId, level, AgencyRound(), ct));
     }

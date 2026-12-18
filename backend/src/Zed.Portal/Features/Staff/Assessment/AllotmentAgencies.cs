@@ -37,6 +37,12 @@ internal static class AllotmentAgencies
         // step) needs Remote/Onsite (SiteVerification), as Silver and Gold always did; Desktop only needs Desktop verification.
         // 2026-11-27: the unit's case keeps the flow it started with (migration 0117): a re-allotment follows the case's flow.
         if (host.System == PortalSystem.Main) columns = FlowColumns(await CertLevels.CaseFlows.FlowAsync(db, zedId, level, log, ct));
+        // 2026-12-18 (Admin review; the user: "follow the admin as set"): a surveillance round by its own steps (ZED_SURVEILLANCE 0215:
+        // the Admin's surveillance mode when it was paid): a visit (Remote / Onsite, Bronze too) needs Remote/Onsite agencies; only a
+        // round begun on the old desktop steps keeps the Bronze surveillance (or desktop verification) agencies.
+        if (host.System == PortalSystem.Surveillance)
+            columns = [await CertLevels.CaseFlows.StoredAsync(db, zedId, level, log, ct) == CertLevels.LevelFlows.Desktop
+                ? (level == "Bronze" ? "AllowBronzeSurveillance" : "DesktopVerification") : "SiteVerification"];
         // V4: only agencies that assess the unit's kind (Manufacturing / Services; not set = no limit).
         var category = await Users.UserSectorActivity.UnitCategoryAsync(db, zedId, log, ct);
         var activities = await Users.UserSectorActivity.ByRoleAsync(db, (int)UserRole.Agency, log, ct);

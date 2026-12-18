@@ -231,10 +231,16 @@ public sealed class FeedbackTests : IDisposable
         Assert.Equal(("milestone", 2, "Consultancy"), (m.Item1.StepKey, m.Item1.Milestone, m.Item1.SourceSystem));
         Assert.Equal([FeedbackSubjectKinds.ConsultantOrganisation, FeedbackSubjectKinds.Consultant], m.Item2.Select(s => s.Kind));
 
+        // 2026-12-18 (Admin review): by the round's record, not the level's name. 6 without the desktop number is a desktop step
+        // done with the visit still to come (SP_MONITORING_DA_FINAL_SUBMIT); 6 with it is a round certified at the desktop (the old
+        // Bronze steps); 16 is a round certified after its visit, Bronze too (the Admin's Remote / Onsite).
         list.Clear();
-        FeedbackSweep.SurveillanceEvents(Case("Silver", 6, da: "X"), list);
+        FeedbackSweep.SurveillanceEvents(Case("Silver", 6), list);
         Assert.Empty(list);
         FeedbackSweep.SurveillanceEvents(Case("Bronze", 6, da: "X"), list);
+        Assert.Equal("surveillance", Assert.Single(list).Item1.StepKey);
+        list.Clear();
+        FeedbackSweep.SurveillanceEvents(Case("Bronze", 16, sa: "Y"), list);
         Assert.Equal("surveillance", Assert.Single(list).Item1.StepKey);
     }
 

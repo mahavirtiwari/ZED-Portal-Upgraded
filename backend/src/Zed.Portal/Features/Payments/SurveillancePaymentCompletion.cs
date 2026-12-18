@@ -111,7 +111,9 @@ public sealed class SurveillancePaymentCompletion(
         {
             [nameof(SurveillancePaymentConfirmationEmail.ZedId)] = zedId,
             [nameof(SurveillancePaymentConfirmationEmail.Certification)] = Zed.Core.Data.LevelRegistry.NameOf(certification),
-            [nameof(SurveillancePaymentConfirmationEmail.WebLogin)] = certification == "Bronze",
+            // 2026-12-18 (Admin review): the web login only for a round on the old Bronze desktop steps; a visit round (the
+            // Admin's Remote / Onsite, Bronze too) goes on in the app, as Silver's.
+            [nameof(SurveillancePaymentConfirmationEmail.WebLogin)] = await LevelSurveillance.RoundOnDesktopAsync(db, zedId, certification, log, ct),
             [nameof(SurveillancePaymentConfirmationEmail.Lines)] = details.Lines,
             [nameof(SurveillancePaymentConfirmationEmail.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
             [nameof(SurveillancePaymentConfirmationEmail.AppUrl)] = (await PortalLinks.ForPagesAsync(settings, portal.Value, ct)).GetValueOrDefault("playStore"),

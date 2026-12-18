@@ -171,8 +171,21 @@ public sealed partial class SAController
 
     // ------------------------------------------------------------------ Helpers
 
-    private async Task<List<SaAssessment>> AssessmentListAsync(string saId, CancellationToken ct) =>
-        (await RowsAsync(SaAppData.AssessmentsSql, saId, DateTime.Now.AddMonths(-FinishedMonths), ct)).Select(r => SaAppData.Assessment(r, saId)).ToList();
+    private async Task<List<SaAssessment>> AssessmentListAsync(string saId, CancellationToken ct)
+    {
+        var list = (await RowsAsync(SaAppData.AssessmentsSql, saId, DateTime.Now.AddMonths(-FinishedMonths), ct)).Select(r => SaAppData.Assessment(r, saId)).ToList();
+        // 2026-12-18 (Admin review; the user: "When backend admin has set remote, it will be remote only"): a surveillance round on
+        // the meeting link (the Admin's Remote) is stored as 'Onsite Assessment' by its legacy allotment procedure; it is shown as
+        // what it is. Only an onsite visit (AssessmentVisit 'Onsite', migration 0075) is one.
+        if (portal.System == PortalSystem.Surveillance && list.Count > 0)
+        {
+            var remote = (await db.QuerySqlAsync<SaAppData.UnitKey>(SaAppData.SurveillanceRemoteRoundsSql, new { UserId = Ansi(saId) }, ct))
+                .Select(k => SaAppData.Key(k.ZedId, k.Certification)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var a in list.Where(a => remote.Contains(SaAppData.Key(a.zedId, a.certificationType))))
+                a.modeOfAssessment = SaAppData.RemoteAssessment;
+        }
+        return list;
+    }
 
     private Task<IReadOnlyList<SaAppData.AssessmentRow>> RowsAsync(string sql, string saId, DateTime? since, CancellationToken ct) =>
         db.QuerySqlAsync<SaAppData.AssessmentRow>(sql, new { UserId = Ansi(saId), Since = since }, ct);
@@ -279,6 +292,23 @@ public static class SaAppData
     /// <summary>The site assessment levels (RemoteAssessmentController.Levels); Bronze only when its flow has a visit.</summary>
     /// 2026-11-08: every site level of Administration → Certification Levels (codes are letters and digits).
     public static string SiteLevels => string.Join(", ", LevelRegistry.Codes.Where(c => !LevelRegistry.IsDesktop(c)).Select(c => $"'{c}'"));
+
+    public const string RemoteAssessment = "Remote Assessment";
+
+    /// <summary>
+    /// 2026-12-18: the assessor's surveillance rounds on the meeting link (no onsite visit; ZED_SURVEILLANCE only, AssessmentVisit
+    /// of migration 0075): the Admin's Remote, filled in on the web (Remote Assessments), never an onsite step in this app.
+    /// </summary>
+    public const string SurveillanceRemoteRoundsSql = """
+        SELECT C.ZedId, C.Certification FROM dbo.MsmeCertifications C
+        WHERE (C.SiteAssessorId = @UserId OR C.CoAssessorId = @UserId) AND ISNULL(C.AssessmentVisit, '') <> 'Onsite' AND CHARINDEX('_', C.ZedId) = 0;
+        """;
+
+    /// <summary>2026-12-18: the round is an onsite visit (ZED_SURVEILLANCE, migration 0075).</summary>
+    public const string SurveillanceOnsiteVisitSql =
+        "SELECT COUNT(*) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentVisit = 'Onsite';";
+
+    public sealed record UnitKey(string? ZedId, string? Certification);
 
     /// <summary>2026-11-27: a case that keeps a flow with a visit (migration 0117), though its level's flow is now Desktop only.</summary>
     public const string VisitCase = "C.AssessmentFlow IN ('Remote', 'Onsite', 'DesktopRemote', 'DesktopOnsite')";
@@ -737,5 +767,5 @@ public static class SaAppData
         return list.OrderByDescending(n => n.date, StringComparer.Ordinal).Take(100).ToList();
     }
 
-    private static string Key(string? zedId, string? level) => (zedId?.Trim() ?? "").ToUpperInvariant() + "|" + (level?.Trim() ?? "").ToUpperInvariant();
+    internal static string Key(string? zedId, string? level) => (zedId?.Trim() ?? "").ToUpperInvariant() + "|" + (level?.Trim() ?? "").ToUpperInvariant();
 }
