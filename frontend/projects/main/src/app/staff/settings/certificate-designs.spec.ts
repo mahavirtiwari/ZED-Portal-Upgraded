@@ -80,6 +80,22 @@ describe('CertificateDesigns (2026-12-02: a certificate design per assessment fl
     expect(el.querySelectorAll('.cdz-thumb img').length).toBe(5);
   });
 
+  it('2026-12-18: shows the new ZED design as built-in and flags an old upload that is not used', async () => {
+    const zed = (flow: DesignItem['flow'], extra: Partial<DesignItem> = {}) => item(flow, { layout: 'zed', width: 2481, height: 3509, ...extra });
+    await load({
+      code: 'Gold', name: 'Gold', maxBytes: 2 * 1024 * 1024,
+      flows: [zed('Desktop'), zed('Remote', { ignoredUploadOn: '2026-12-02T05:30:00Z' }), zed('Onsite'), zed('DesktopRemote'), zed('DesktopOnsite', { current: true })],
+    });
+    expect(row('Desktop').querySelector('[data-design-source]')!.textContent).toContain('Built-in: the new ZED certificate design');
+    expect(row('Desktop').textContent).toContain('New ZED certificate design (two QR codes)');
+    expect(row('Desktop').textContent).toContain('Required size 2481 × 3509 px');
+    expect(row('Desktop').querySelector('[data-design-ignored]')).toBeNull();
+    expect(row('Remote').querySelector('[data-design-ignored]')!.textContent).toContain('An old design uploaded on 2 Dec 2026 is not used');
+    // The old upload can be removed with Use built-in.
+    expect(button(row('Remote'), 'Use built-in')).toBeTruthy();
+    expect(button(row('Desktop'), 'Use built-in')).toBeUndefined();
+  });
+
   it('previews a chosen picture with sample texts before saving it, then saves it', async () => {
     await load();
     choose('Onsite', new File([new Uint8Array(2048)], 'gold-onsite.png', { type: 'image/png' }));

@@ -46,6 +46,16 @@ public sealed class CertificateDesignsTests : IDisposable
         return (codec.Info.Width, codec.Info.Height);
     }
 
+    /// <summary>2026-12-18: the new design's size (Assets/Documents/Certificate{Level}.jpg): Bronze, Silver, Gold and ZED-X designs.</summary>
+    private static (int Width, int Height) NewA4()
+    {
+        using var codec = SKCodec.Create(LevelArtwork.NewDesign(Assets, "Bronze")!);
+        return (codec.Info.Width, codec.Info.Height);
+    }
+
+    /// <summary>The size a design of the level must have: the new design's for Bronze to ZED-X, the old layout's for the others.</summary>
+    private static (int Width, int Height) SizeFor(string level) => LevelArtwork.NewDesign(Assets, level) is null ? A4() : NewA4();
+
     private static byte[] Picture((int Width, int Height) size, SKColor colour, SKEncodedImageFormat format = SKEncodedImageFormat.Png)
     {
         using var bitmap = new SKBitmap(size.Width, size.Height);
@@ -82,21 +92,21 @@ public sealed class CertificateDesignsTests : IDisposable
     public void The_design_comes_from_the_flow_then_the_level_then_the_bundled_artwork()
     {
         var root = _host.StorageRoot;
-        void Write(string relative)
+        void Write(string relative, (int Width, int Height)? size = null)
         {
             var path = Path.Combine(root, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllBytes(path, Picture((10, 10), SKColors.Red));
+            File.WriteAllBytes(path, Picture(size ?? (10, 10), SKColors.Red));
         }
 
-        // Nothing uploaded: the bundled artwork (ZED-X: its site artwork for every flow, as before; Titanium: none).
+        // Nothing uploaded: Bronze, Silver, Gold and ZED-X show the new design (2026-12-18); Titanium has none.
         foreach (var flow in LevelFlows.Flows)
         {
-            var bronze = LevelArtwork.Design(root, Assets, "Bronze", flow);
-            Assert.Equal((LevelArtwork.FromBuiltIn, "DaBronze.jpg", true), (bronze.Source, Path.GetFileName(bronze.Path), bronze.Desktop));
-            Assert.Equal("SaGold.jpg", Path.GetFileName(LevelArtwork.Design(root, Assets, "Gold", flow).Path));
-            var zedx = LevelArtwork.Design(root, Assets, "ZEDX", flow);
-            Assert.Equal((LevelArtwork.FromBuiltIn, "SaZEDX.jpg", false), (zedx.Source, Path.GetFileName(zedx.Path), zedx.Desktop));
+            foreach (var level in new[] { "Bronze", "Silver", "Gold", "ZEDX" })
+            {
+                var d = LevelArtwork.Design(root, Assets, level, flow);
+                Assert.Equal((LevelArtwork.FromBuiltIn, $"Certificate{level}.jpg", true), (d.Source, Path.GetFileName(d.Path), d.NewLayout));
+            }
             Assert.Equal(LevelArtwork.FromNone, LevelArtwork.Design(root, Assets, AddedLevel.Code, flow).Source);
         }
 
@@ -106,13 +116,18 @@ public sealed class CertificateDesignsTests : IDisposable
 
         // A flow's design comes first, for that flow only; Bronze, Silver and Gold may have one too.
         Write($"Uploads/Levels/Artwork/{AddedLevel.Code}_Remote_certificate.jpg");
-        Write("Uploads/Levels/Artwork/Bronze_DesktopOnsite_certificate.png");
+        Write("Uploads/Levels/Artwork/Bronze_DesktopOnsite_certificate.png", NewA4());
+        // An old design (not in the new design's size) stays on disk but is not used.
+        Write("Uploads/Levels/Artwork/Gold_Remote_certificate.png", A4());
         var remote = LevelArtwork.Design(root, Assets, AddedLevel.Code, LevelFlows.Remote);
         Assert.Equal((LevelArtwork.FromFlow, $"{AddedLevel.Code}_Remote_certificate.jpg", false), (remote.Source, Path.GetFileName(remote.Path), remote.Desktop));
         Assert.Equal(LevelArtwork.FromLevel, LevelArtwork.Design(root, Assets, AddedLevel.Code, LevelFlows.Onsite).Source);
         var bronzeOnsite = LevelArtwork.Design(root, Assets, "Bronze", LevelFlows.DesktopOnsite);
-        Assert.Equal((LevelArtwork.FromFlow, true), (bronzeOnsite.Source, bronzeOnsite.Desktop));
+        Assert.Equal((LevelArtwork.FromFlow, true), (bronzeOnsite.Source, bronzeOnsite.NewLayout));
         Assert.Equal(LevelArtwork.FromBuiltIn, LevelArtwork.Design(root, Assets, "Bronze", LevelFlows.Desktop).Source);
+        var goldRemote = LevelArtwork.Design(root, Assets, "Gold", LevelFlows.Remote);
+        Assert.Equal((LevelArtwork.FromBuiltIn, "CertificateGold.jpg", "Gold_Remote_certificate.png"),
+            (goldRemote.Source, Path.GetFileName(goldRemote.Path), Path.GetFileName(goldRemote.IgnoredUpload)));
         Assert.True(LevelArtwork.HasFlowDesigns(root, "Bronze"));
         Assert.False(LevelArtwork.HasFlowDesigns(root, "Silver"));
         // A flow's design does not count as the level's own upload (the old per-level reading is unchanged).
@@ -125,7 +140,7 @@ public sealed class CertificateDesignsTests : IDisposable
         var admin = await AdminAsync();
         foreach (var (code, flow) in new[] { ("Bronze", "Desktop"), ("Silver", "DesktopOnsite"), ("Gold", "Remote"), ("ZEDX", "Onsite"), (AddedLevel.Code, "DesktopRemote") })
         {
-            var saved = await admin.PostAsync($"{Url}/{code}/designs/{flow}", Form(Picture(A4(), SKColors.Beige)));
+            var saved = await admin.PostAsync($"{Url}/{code}/designs/{flow}", Form(Picture(SizeFor(code), SKColors.Beige)));
             Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
             Assert.True(File.Exists(Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork", $"{code}_{flow}_certificate.png")));
         }
@@ -137,8 +152,8 @@ public sealed class CertificateDesignsTests : IDisposable
         Assert.Equal(LevelFlows.Flows, flows.Select(f => f.GetProperty("flow").GetString()));
         var onsite = flows.Single(f => f.GetProperty("flow").GetString() == "DesktopOnsite");
         Assert.Equal("flow", onsite.GetProperty("source").GetString());
-        Assert.Equal("site", onsite.GetProperty("layout").GetString());
-        Assert.Equal((A4().Width, A4().Height), (onsite.GetProperty("width").GetInt32(), onsite.GetProperty("height").GetInt32()));
+        Assert.Equal("zed", onsite.GetProperty("layout").GetString());
+        Assert.Equal((NewA4().Width, NewA4().Height), (onsite.GetProperty("width").GetInt32(), onsite.GetProperty("height").GetInt32()));
         Assert.NotEqual(JsonValueKind.Null, onsite.GetProperty("uploadedOn").ValueKind);
         Assert.True(onsite.GetProperty("current").GetBoolean()); // Silver's flow when none is stored: Desktop + Onsite
         Assert.All(flows.Where(f => f.GetProperty("flow").GetString() != "DesktopOnsite"), f => Assert.Equal("builtin", f.GetProperty("source").GetString()));
@@ -159,6 +174,15 @@ public sealed class CertificateDesignsTests : IDisposable
         Assert.All(list.GetProperty("flows").EnumerateArray(), f => Assert.Equal("builtin", f.GetProperty("source").GetString()));
         Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"{Url}/Silver/designs/DesktopOnsite")).StatusCode); // already built-in
 
+        // An old Silver design left on disk (the old size) is not used and is reported, so the Admin can remove it.
+        File.WriteAllBytes(Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork", "Silver_Remote_certificate.png"), Picture(A4(), SKColors.Beige));
+        list = await admin.GetFromJsonAsync<JsonElement>($"{Url}/Silver/designs");
+        var oldRemote = list.GetProperty("flows").EnumerateArray().Single(f => f.GetProperty("flow").GetString() == "Remote");
+        Assert.Equal("builtin", oldRemote.GetProperty("source").GetString());
+        Assert.NotEqual(JsonValueKind.Null, oldRemote.GetProperty("ignoredUploadOn").ValueKind);
+        Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"{Url}/Silver/designs/Remote")).StatusCode);
+        Assert.False(File.Exists(Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork", "Silver_Remote_certificate.png")));
+
         // Titanium: removing the flow's design falls back on the level's own upload.
         File.WriteAllBytes(Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork", $"{AddedLevel.Code}_certificate.png"), Picture(A4(), SKColors.White));
         Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync($"{Url}/{AddedLevel.Code}/designs/DesktopRemote")).StatusCode);
@@ -173,11 +197,13 @@ public sealed class CertificateDesignsTests : IDisposable
         var wrong = await admin.PostAsync($"{Url}/Gold/designs/DesktopOnsite", Form(Picture((1200, 1700), SKColors.Beige)));
         Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
         var why = await wrong.ProblemTitle();
-        Assert.Contains($"{A4().Width} x {A4().Height} pixels", why);
+        Assert.Contains($"{NewA4().Width} x {NewA4().Height} pixels", why);
         Assert.Contains("1200 x 1700", why);
+        // An upload of the old design's size is refused for the levels in the new design.
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{Url}/Gold/designs/DesktopOnsite", Form(Picture(A4(), SKColors.Beige)))).StatusCode);
         Assert.False(Directory.Exists(Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork")));
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{Url}/Gold/designs/Hybrid", Form(Picture(A4(), SKColors.Beige)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{Url}/Gold/designs/Hybrid", Form(Picture(NewA4(), SKColors.Beige)))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync($"{Url}/Gold/designs/Remote", Form([1, 2, 3, 4], "application/pdf", "design.pdf"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"{Url}/Platinum/designs")).StatusCode);
         // A design that is not the right size is refused for the preview too.
@@ -197,21 +223,21 @@ public sealed class CertificateDesignsTests : IDisposable
     public async Task The_preview_draws_a_sample_certificate_on_the_picture_before_it_is_saved()
     {
         var admin = await AdminAsync();
-        var sent = await admin.PostAsync($"{Url}/Gold/designs/Onsite/preview", Form(Picture(A4(), SKColors.LightYellow, SKEncodedImageFormat.Jpeg), "image/jpeg", "design.jpg"));
+        var sent = await admin.PostAsync($"{Url}/Gold/designs/Onsite/preview", Form(Picture(NewA4(), SKColors.LightYellow, SKEncodedImageFormat.Jpeg), "image/jpeg", "design.jpg"));
         Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
         Assert.Equal("image/png", sent.Content.Headers.ContentType?.MediaType);
         var png = await sent.Content.ReadAsByteArrayAsync();
         using (var bitmap = SKBitmap.Decode(png))
         {
             Assert.Equal(1241, bitmap.Width);
-            Assert.Equal((int)Math.Round(A4().Height * (1241.0 / A4().Width)), bitmap.Height);
+            Assert.Equal((int)Math.Round(NewA4().Height * (1241.0 / NewA4().Width)), bitmap.Height);
             // The sample's QR (black modules on its white square) is drawn on the design.
             Assert.Contains(Enumerable.Range(0, bitmap.Height / 4).SelectMany(y => Enumerable.Range(0, bitmap.Width / 4).Select(x => bitmap.GetPixel(x * 4, y * 4))),
                 p => p.Red < 40 && p.Green < 40 && p.Blue < 40);
         }
         Assert.False(Directory.Exists(Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork"))); // nothing saved
 
-        // Without a picture: the design in force (here the bundled Gold artwork).
+        // Without a picture: the design in force (here the new Gold design).
         var current = await admin.GetAsync($"{Url}/Gold/designs/Onsite/preview");
         Assert.Equal(HttpStatusCode.OK, current.StatusCode);
         Assert.Equal("image/png", current.Content.Headers.ContentType?.MediaType);
@@ -236,7 +262,7 @@ public sealed class CertificateDesignsTests : IDisposable
     {
         var path = Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork", $"{level}_{flow}_certificate.png");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, Picture(A4(), colour));
+        File.WriteAllBytes(path, Picture(SizeFor(level), colour));
     }
 
     [Fact]
@@ -247,7 +273,7 @@ public sealed class CertificateDesignsTests : IDisposable
         var builtIn = await IssueAsync("Silver");
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == CaseFlows.ReadSql); // no design uploaded: the flow is not read
 
-        // A design for another flow of Silver, or for Gold's Desktop + Remote, leaves this case on the bundled artwork.
+        // A design for another flow of Silver, or for Gold's Desktop + Remote, leaves this case on the new design.
         Design("Silver", "Remote", SKColors.LightBlue);
         Design("Gold", "DesktopRemote", SKColors.LightGreen);
         var other = await IssueAsync("Silver");
@@ -260,7 +286,11 @@ public sealed class CertificateDesignsTests : IDisposable
         Assert.NotEqual(builtIn.Content.Length, own.Content.Length);
         Assert.Equal($"Certificates/SA/{DocumentsTestData.Me}/Silver.pdf", own.RelativePath);
 
-        // Use built-in: the bundled artwork again.
+        // An old design of its flow (the old size) is not used: the new design.
+        File.WriteAllBytes(Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork", "Silver_DesktopRemote_certificate.png"), Picture(A4(), SKColors.MistyRose));
+        Assert.Equal(builtIn.Content.Length, (await IssueAsync("Silver")).Content.Length);
+
+        // Use built-in: the new design again.
         File.Delete(Path.Combine(_host.StorageRoot, "Uploads", "Levels", "Artwork", "Silver_DesktopRemote_certificate.png"));
         Assert.Equal(builtIn.Content.Length, (await IssueAsync("Silver")).Content.Length);
     }

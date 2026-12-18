@@ -24,7 +24,11 @@ public sealed partial class CertificationLevelsController
     /// <param name="Width">The pixel size a design of the flow must have.</param>
     /// <param name="UploadedOn">When the flow's own design was uploaded (null when none).</param>
     /// <param name="Current">The level's flow today (new applications take it).</param>
-    public sealed record DesignItem(string Flow, string Source, string Layout, int Width, int Height, DateTime? UploadedOn, bool Current);
+    public sealed record DesignItem(string Flow, string Source, string Layout, int Width, int Height, DateTime? UploadedOn, bool Current)
+    {
+        /// <summary>2026-12-18: an old design uploaded for the flow is kept on disk but not used (not in the new design's size).</summary>
+        public DateTime? IgnoredUploadOn { get; init; }
+    }
 
     public sealed record DesignsResponse(string Code, string Name, long MaxBytes, IReadOnlyList<DesignItem> Flows);
 
@@ -39,9 +43,14 @@ public sealed partial class CertificationLevelsController
         var items = LevelFlows.Flows.Select(flow =>
         {
             var design = LevelArtwork.Design(root, DocumentAssets, level.Code, flow);
-            var size = ImageSize(LevelArtwork.SizeReference(DocumentAssets, design.Desktop)) ?? (0, 0);
+            // 2026-12-18 (the user: Admin still showed the old templates): Bronze, Silver, Gold and ZED-X show and take the new design.
+            var size = ImageSize(LevelArtwork.SizeReferenceFor(DocumentAssets, level.Code, flow)) ?? (0, 0);
             DateTime? uploadedOn = design.Source == LevelArtwork.FromFlow ? System.IO.File.GetLastWriteTimeUtc(design.Path!) : null;
-            return new DesignItem(flow, design.Source, design.Desktop ? "desktop" : "site", size.Width, size.Height, uploadedOn, flow == current);
+            var layout = design.NewLayout ? "zed" : design.Desktop ? "desktop" : "site";
+            return new DesignItem(flow, design.Source, layout, size.Width, size.Height, uploadedOn, flow == current)
+            {
+                IgnoredUploadOn = design.IgnoredUpload is { } old ? System.IO.File.GetLastWriteTimeUtc(old) : null,
+            };
         }).ToList();
         return new DesignsResponse(level.Code, level.Name, ArtworkMaxBytes, items);
     }
@@ -160,14 +169,13 @@ public sealed partial class CertificationLevelsController
             content = ms.ToArray();
         }
         if (ImageSize(content) is not { } size) return (null, null, "The picture could not be read. Please upload a valid PNG or JPG file.");
-        var desktop = LevelArtwork.LayoutDesktop(DocumentAssets, level.Code, flow);
-        if (ImageSize(LevelArtwork.SizeReference(DocumentAssets, desktop)) is { } expected && expected != size)
+        if (ImageSize(LevelArtwork.SizeReferenceFor(DocumentAssets, level.Code, flow)) is { } expected && expected != size)
             return (null, null, DesignSizeProblem(expected, size));
         return (content, type.Extension, null);
     }
 
     internal static string DesignSizeProblem((int Width, int Height) expected, (int Width, int Height) actual) =>
-        $"The certificate design must be {expected.Width} x {expected.Height} pixels (A4 at 300 dpi, as the built-in certificates), " +
+        $"The certificate design must be {expected.Width} x {expected.Height} pixels (A4 at 300 dpi, as the built-in certificate), " +
         $"so that the texts and the QR code land in their places; this picture is {actual.Width} x {actual.Height} pixels.";
 
     /// <summary>A PNG of the picture 240 pixels across (the panel's thumbnails); null when it cannot be read.</summary>

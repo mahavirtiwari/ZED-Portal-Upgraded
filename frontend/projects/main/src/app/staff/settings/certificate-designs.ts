@@ -14,14 +14,16 @@ export type DesignSource = 'flow' | 'level' | 'builtin' | 'none';
 export interface DesignItem {
   flow: AssessmentFlow;
   source: DesignSource;
-  /** The text layout: the desktop certificate's or the site certificate's. */
-  layout: 'desktop' | 'site';
+  /** The text layout: the desktop certificate's, the site certificate's, or (2026-12-18) the new ZED design's (Bronze to ZED-X). */
+  layout: 'desktop' | 'site' | 'zed';
   /** The pixel size a design of this flow must have. */
   width: number;
   height: number;
   uploadedOn: string | null;
   /** The level's flow today (new applications take it). */
   current: boolean;
+  /** 2026-12-18: an old design uploaded for the flow that is not used (not in the new design's size). */
+  ignoredUploadOn?: string | null;
 }
 
 export interface DesignsResponse {
@@ -93,8 +95,11 @@ const MAX_BYTES = 2 * 1024 * 1024;
                 </div>
                 <span class="cdz-src" [class.cdz-up]="d.source === 'flow'" data-design-source>{{ sourceText(d) }}
                   @if (d.source === 'flow' && d.uploadedOn) { · {{ d.uploadedOn | date: 'd MMM y, h:mm a' }} }</span>
-                <span class="cdz-meta">{{ d.layout === 'desktop' ? ('Desktop certificate layout' | t: 'staff.levels.designs.layout.desktop') : ('Site certificate layout' | t: 'staff.levels.designs.layout.site') }}
+                <span class="cdz-meta">{{ d.layout === 'zed' ? ('New ZED certificate design (two QR codes)' | t: 'staff.levels.designs.layout.zed') : d.layout === 'desktop' ? ('Desktop certificate layout' | t: 'staff.levels.designs.layout.desktop') : ('Site certificate layout' | t: 'staff.levels.designs.layout.site') }}
                   · {{ 'Required size {width} × {height} px, JPG or PNG up to 2 MB' | t: 'staff.levels.designs.size' : { width: d.width, height: d.height } }}</span>
+                @if (d.ignoredUploadOn) {
+                  <p class="cdz-old" data-design-ignored>{{ 'An old design uploaded on {date} is not used: it is not in the new design’s size. Use built-in removes it.' | t: 'staff.levels.designs.ignored' : { date: (d.ignoredUploadOn | date: 'd MMM y') ?? '' } }}</p>
+                }
                 @if (pending()[d.flow]; as p) {
                   <div class="cdz-pending" data-design-pending>
                     <span>{{ 'Chosen: {file} ({size} KB). Not saved yet.' | t: 'staff.levels.designs.chosen' : { file: p.name, size: kb(p.size) } }}</span>
@@ -124,7 +129,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
                       <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy()" (click)="view(d.flow)">{{ 'View' | t: 'staff.levels.designs.viewButton' }}</button>
                       <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy()" (click)="download(d)">{{ 'Download' | t: 'staff.levels.designs.download' }}</button>
                     }
-                    @if (d.source === 'flow') {
+                    @if (d.source === 'flow' || d.ignoredUploadOn) {
                       <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="busy()" (click)="removing.set(d.flow)" data-designs-remove>{{ 'Use built-in' | t: 'staff.levels.designs.remove.button' }}</button>
                     }
                   </div>
@@ -144,6 +149,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
   styles: `
     .cdz-note { margin: 0 0 12px; font-size: 12.5px; color: #5f6f70; }
     .cdz-error { margin: 8px 0 0; font-size: 12.5px; color: #b42318; }
+    .cdz-old { margin: 8px 0 0; padding: 6px 10px; font-size: 12.5px; color: #7a4b00; background: #fff6e5; border: 1px solid #f3d9a4; border-radius: 6px; }
     .cdz-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .cdz-list li { display: flex; gap: 12px; padding: 12px; border: 1px solid #dde7e8; border-radius: 10px; }
     .cdz-list li.cdz-on { border-color: #45a5ad; background: #f4f9f9; }
@@ -208,7 +214,9 @@ export class CertificateDesigns implements OnInit, OnDestroy {
     switch (d.source) {
       case 'flow': return t('staff.levels.designs.source.flow', 'Uploaded for this flow');
       case 'level': return t('staff.levels.designs.source.level', 'The level’s own design (built-in for this flow)');
-      case 'builtin': return t('staff.levels.designs.source.builtin', 'Built-in design');
+      case 'builtin': return d.layout === 'zed'
+        ? t('staff.levels.designs.source.builtinNew', 'Built-in: the new ZED certificate design')
+        : t('staff.levels.designs.source.builtin', 'Built-in design');
       default: return t('staff.levels.designs.source.none', 'No design yet: please upload one');
     }
   }

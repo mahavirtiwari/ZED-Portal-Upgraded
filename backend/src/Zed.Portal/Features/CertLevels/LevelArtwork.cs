@@ -92,7 +92,35 @@ public static class LevelArtwork
     /// <param name="Path">The picture (null when the level has none).</param>
     /// <param name="Source"><see cref="FromFlow"/>, <see cref="FromLevel"/>, <see cref="FromBuiltIn"/> or <see cref="FromNone"/>.</param>
     /// <param name="Desktop">The text layout the picture is drawn with (<see cref="LayoutDesktop"/>).</param>
-    public sealed record FlowDesign(string? Path, string Source, bool Desktop);
+    public sealed record FlowDesign(string? Path, string Source, bool Desktop)
+    {
+        /// <summary>Drawn with the new design's layout (ZedCertificate.json, <see cref="NewDesign"/>).</summary>
+        public bool NewLayout { get; init; }
+
+        /// <summary>A design uploaded for the flow that is not used: it does not have the new design's size (an old artwork).</summary>
+        public string? IgnoredUpload { get; init; }
+    }
+
+    // ------------------------------------------------------------------ the new design (2026-12-03, ZED-blank-format)
+
+    /// <summary>
+    /// The new design's background of Bronze, Silver, Gold and ZED-X (Assets/Documents/Certificate{Level}.jpg, layout
+    /// ZedCertificate.json, two QR codes), whatever the flow; null for the other levels. 2026-12-18 (the user: Admin still showed
+    /// the old certificate templates): it is the built-in design the Admin sees, and the size an upload for these levels must have.
+    /// </summary>
+    public static string? NewDesign(string assetsFolder, string code) =>
+        code is "Bronze" or "Silver" or "Gold" or "ZEDX" && System.IO.Path.Combine(assetsFolder, "Certificate" + code + ".jpg") is var p && File.Exists(p) ? p : null;
+
+    /// <summary>The picture a design for the level and flow must have the size of: the new design, else the old layout's.</summary>
+    public static string SizeReferenceFor(string assetsFolder, string code, string flow) =>
+        NewDesign(assetsFolder, code) ?? SizeReference(assetsFolder, LayoutDesktop(assetsFolder, code, flow));
+
+    /// <summary>The pixel size of a picture file; null when it cannot be read.</summary>
+    public static (int Width, int Height)? PictureSize(string path)
+    {
+        using var codec = SkiaSharp.SKCodec.Create(path);
+        return codec is null ? null : (codec.Info.Width, codec.Info.Height);
+    }
 
     /// <summary>
     /// The certificate background of a case of the level certified on this flow: 1. the design uploaded for the level and flow;
@@ -102,6 +130,15 @@ public static class LevelArtwork
     public static FlowDesign Design(string storageRoot, string assetsFolder, string code, string flow)
     {
         var desktop = LayoutDesktop(assetsFolder, code, flow);
+        // 2026-12-18: Bronze, Silver, Gold and ZED-X are certified in the new design; an upload for the flow counts only when it
+        // has the new design's size (an old artwork uploaded before would be drawn with the wrong layout), and is then drawn with it.
+        if (NewDesign(assetsFolder, code) is { } fresh)
+        {
+            var upload = FlowUploaded(storageRoot, code, flow);
+            if (upload is not null && PictureSize(upload) is { } size && size == PictureSize(fresh))
+                return new(upload, FromFlow, desktop) { NewLayout = true };
+            return new(fresh, FromBuiltIn, desktop) { NewLayout = true, IgnoredUpload = upload };
+        }
         if (FlowUploaded(storageRoot, code, flow) is { } own) return new(own, FromFlow, desktop);
         if (Uploaded(storageRoot, code, Certificate) is { } level) return new(level, FromLevel, desktop);
         if (BundledCertificate(assetsFolder, code, desktop) is { } bundled) return new(bundled, FromBuiltIn, desktop);

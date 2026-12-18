@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13564,
+  "count": 13567,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -91889,6 +91889,20 @@
       ]
     },
     {
+      "key": "staff.levels.designs.ignored",
+      "standard": "An old design uploaded on {date} is not used: it is not in the new design’s size. Use built-in removes it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
       "key": "staff.levels.designs.intro",
       "standard": "A certified unit gets the design of its level and its own assessment flow. Without one, the built-in design is used.",
       "kind": "note",
@@ -91915,6 +91929,18 @@
     {
       "key": "staff.levels.designs.layout.site",
       "standard": "Site certificate layout",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.layout.zed",
+      "standard": "New ZED certificate design (two QR codes)",
       "kind": "text",
       "portal": "staff",
       "page": "levels",
@@ -92102,6 +92128,18 @@
     {
       "key": "staff.levels.designs.source.builtin",
       "standard": "Built-in design",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.source.builtinNew",
+      "standard": "Built-in: the new ZED certificate design",
       "kind": "text",
       "portal": "staff",
       "page": "levels",

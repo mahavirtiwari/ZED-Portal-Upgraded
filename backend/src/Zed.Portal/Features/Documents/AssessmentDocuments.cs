@@ -116,7 +116,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         // 2026-12-02: the design the Admin uploaded for the level and the case's own flow comes first (LevelArtwork.Design).
         var design = await FlowDesignAsync(db, zedId, level, ct);
         // 2026-12-03: the new design's own data (the unit's category, the ZED Benefits QR), when it is the one drawn.
-        var fresh = design is null && NewDesignTemplate(level) is not null ? await NewDesignDataAsync(db, zedId, ct) : null;
+        var fresh = NewDesignTemplate(level) is not null ? await NewDesignDataAsync(db, zedId, ct) : null;
         try
         {
             var pdf = RenderCertificate(level, row, surveillance: false, atDesktop, settings, design: design, fresh: fresh);
@@ -227,6 +227,13 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         if (!LevelArtwork.HasFlowDesigns(_storage.Root, level)) return null;
         var flow = await CaseFlows.FlowAsync(db, zedId, level, log, ct);
         if (LevelArtwork.FlowUploaded(_storage.Root, level, flow) is not { } path) return null;
+        // 2026-12-18: a level in the new design takes an upload only in the new design's size (LevelArtwork.Design).
+        if (LevelArtwork.NewDesign(_storage.AssetsFolder, level) is { } fresh && LevelArtwork.PictureSize(path) != LevelArtwork.PictureSize(fresh))
+        {
+            log.LogWarning("Certificate of {ZedId} {Level}: the design uploaded for the flow {Flow} is not in the new design's size; the new design is used",
+                zedId, level, flow);
+            return null;
+        }
         log.LogInformation("Certificate of {ZedId} {Level} drawn on the design uploaded for the flow {Flow}", zedId, level, flow);
         return (path, LevelArtwork.LayoutDesktop(_storage.AssetsFolder, level, flow));
     }
@@ -251,7 +258,9 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
             ["AssessmentAgency"] = "Sample Assessment Agency",
             ["QrCodeSeqNo"] = "https://example.invalid/Verify/XX/SAMPLE",
         };
-        return RenderCertificate(level.Code, row, surveillance: false, atDesktop, level, design: (designPath, desktop), png: true);
+        // 2026-12-18: the new design's own texts (category, the ZED Benefits QR) on a level drawn in it.
+        var fresh = NewDesignTemplate(level.Code) is not null ? new NewDesignData(category, "https://example.invalid/benefits") : null;
+        return RenderCertificate(level.Code, row, surveillance: false, atDesktop, level, design: (designPath, desktop), png: true, fresh: fresh);
     }
 
     /// <summary>2026-12-03: the new design's data that is not in the certificate procedure's row.</summary>
@@ -364,10 +373,11 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         CertificationLevel? settings = null, int? surveillanceRound = null, (string Path, bool Desktop)? design = null, bool png = false,
         NewDesignData? fresh = null)
     {
-        // 2026-12-03: Bronze, Silver, Gold and ZED-X in the new design, unless the Admin uploaded a design for the case's flow
-        // (Administration → Certification Levels, certificate designs). Surveillance certificates keep their own artwork.
-        if (!surveillance && design is null && NewDesignTemplate(level) is { } fresh2026)
-            return RenderNewDesign(fresh2026, level, row, atDesktop, settings, fresh, png);
+        // 2026-12-03: Bronze, Silver, Gold and ZED-X in the new design. 2026-12-18: a design the Admin uploaded for the case's flow
+        // (Administration → Certification Levels, certificate designs; in the new design's size, FlowDesignAsync) is drawn with
+        // the new design's layout too. Surveillance certificates keep their own artwork.
+        if (!surveillance && NewDesignTemplate(level) is { } fresh2026)
+            return RenderNewDesign(design?.Path ?? fresh2026, level, row, atDesktop, settings, fresh, png);
 
         // 2026-11-15: the number is the record's (desktop or site); the background and its layout are the level's own artwork
         // (Bronze: DaBronze; Silver / Gold: SaSilver / SaGold; a V4 level: the one for how it was certified, else the other),
