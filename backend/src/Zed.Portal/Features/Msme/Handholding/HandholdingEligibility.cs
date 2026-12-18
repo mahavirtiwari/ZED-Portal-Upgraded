@@ -69,7 +69,8 @@ public static class HandholdingEligibility
         };
 
     /// <summary>
-    /// The unit's latest certified main level (Bronze / Silver / Gold / ZEDX, the highest certified by the 0079 rule) and
+    /// The unit's latest certified main level (Bronze / Silver / Gold / ZEDX, the highest certified by the 0079 rule; 2026-12-18
+    /// (Admin review, F12): highest by the Admin's level order, an EXPIRED or WITHDRAWN certificate not counted) and
     /// ZED-X handholding's columns as the legacy procedure names Silver's and Gold's: milestones started, each milestone's
     /// CertificationStatus, the stepper values, the payment marks. Main database; ZED_CONSULTANT as the procedure reads it.
     /// </summary>
@@ -78,7 +79,9 @@ public static class HandholdingEligibility
           (SELECT TOP (1) C.Certification FROM dbo.MsmeCertifications C
             WHERE C.ZedId = @ZedId AND C.Certification IN ('Bronze', 'Silver', 'Gold', 'ZEDX')
               AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (C.DaCertificateNo IS NOT NULL OR C.CertificationPhase IS NOT NULL)))
-            ORDER BY CASE C.Certification WHEN 'ZEDX' THEN 4 WHEN 'Gold' THEN 3 WHEN 'Silver' THEN 2 ELSE 1 END DESC, C.Id DESC) AS CertifiedLevel,
+              AND ISNULL(C.CertificationPhase, '') NOT IN ('EXPIRED', 'WITHDRAWN')
+            ORDER BY ISNULL((SELECT TOP (1) S.OrderNo FROM dbo.SectionTypes S WHERE S.SectionType = C.Certification AND S.IsCertificationLevel = 1),
+              CASE C.Certification WHEN 'ZEDX' THEN 40 WHEN 'Gold' THEN 30 WHEN 'Silver' THEN 20 ELSE 10 END) DESC, C.Id DESC) AS CertifiedLevel,
           ISNULL((SELECT MAX(H.NcCount) FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX'), 0) AS ZEDXStatusOfNc,
           (SELECT TOP (1) H.CertificationStatus FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX' AND H.NcCount = 1 ORDER BY H.Id DESC) AS ZEDX1,
           (SELECT TOP (1) H.CertificationStatus FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX' AND H.NcCount = 2 ORDER BY H.Id DESC) AS ZEDX2,
@@ -87,7 +90,9 @@ public static class HandholdingEligibility
           (SELECT TOP (1) C.CertificationStatusDate FROM dbo.MsmeCertifications C
             WHERE C.ZedId = @ZedId AND C.Certification IN ('Bronze', 'Silver', 'Gold', 'ZEDX')
               AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (C.DaCertificateNo IS NOT NULL OR C.CertificationPhase IS NOT NULL)))
-            ORDER BY CASE C.Certification WHEN 'ZEDX' THEN 4 WHEN 'Gold' THEN 3 WHEN 'Silver' THEN 2 ELSE 1 END DESC, C.Id DESC) AS CertifiedOn,
+              AND ISNULL(C.CertificationPhase, '') NOT IN ('EXPIRED', 'WITHDRAWN')
+            ORDER BY ISNULL((SELECT TOP (1) S.OrderNo FROM dbo.SectionTypes S WHERE S.SectionType = C.Certification AND S.IsCertificationLevel = 1),
+              CASE C.Certification WHEN 'ZEDX' THEN 40 WHEN 'Gold' THEN 30 WHEN 'Silver' THEN 20 ELSE 10 END) DESC, C.Id DESC) AS CertifiedOn,
           (SELECT TOP (1) H.CertificationStatusDate FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'Silver' AND H.NcCount = 3 AND H.CertificationStatus = 100 ORDER BY H.Id DESC) AS SilverFinishedOn,
           (SELECT TOP (1) H.CertificationStatusDate FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'Gold' AND H.NcCount = 3 AND H.CertificationStatus = 100 ORDER BY H.Id DESC) AS GoldFinishedOn,
           (SELECT TOP (1) H.CertificationStatusDate FROM ZED_CONSULTANT.dbo.MsmeCertifications H WHERE H.ZedId = @ZedId AND H.Certification = 'ZEDX' AND H.NcCount = 3 AND H.CertificationStatus = 100 ORDER BY H.Id DESC) AS ZEDXFinishedOn,
@@ -114,14 +119,17 @@ public static class HandholdingEligibility
     /// <item><c>zedx</c>: ZED-X opens at Gold certification;</item>
     /// <item><c>taken</c>: one handholding per certified level, <c>With</c> is taken at this level; <c>OpensAt</c> the
     /// certificate at which this level opens again (none: never);</item>
-    /// <item><c>busy</c>: <c>With</c> handholding is still running.</item>
+    /// <item><c>busy</c>: <c>With</c> handholding is still running;</item>
+    /// <item><c>closed</c>: 2026-12-18 (Admin review, F12), the Admin has disabled the level.</item>
     /// </list></summary>
     public static class LockCodes
     {
-        public const string Bronze = "bronze", Certified = "certified", ZedX = "zedx", Taken = "taken", Busy = "busy";
+        public const string Bronze = "bronze", Certified = "certified", ZedX = "zedx", Taken = "taken", Busy = "busy", Closed = "closed";
     }
 
-    private static int Rank(string? level) => level?.Trim() switch { "Bronze" => 1, "Silver" => 2, "Gold" => 3, ZedX => 4, _ => 0 };
+    /// <remarks>2026-12-18 (Admin review, F12): the Admin's level order (Administration → Certification Levels).</remarks>
+    private static int Rank(string? level) => LevelRegistry.Find(level) is { } e && e.OrderNo > 0 ? e.OrderNo
+        : level?.Trim() switch { "Bronze" => 10, "Silver" => 20, "Gold" => 30, ZedX => 40, _ => 0 };
 
     /// <summary>
     /// Adds ZED-X's columns to the procedure's row and sets <c>EnableSilver</c> / <c>EnableGold</c> / <c>EnableZEDX</c> by
@@ -176,6 +184,7 @@ public static class HandholdingEligibility
             {
                 if (Rank(certified) == 0) code = LockCodes.Bronze;
                 else if (Rank(certified) >= Rank(level)) code = LockCodes.Certified;
+                else if (LevelRegistry.Find(level)?.IsEnabled == false) code = LockCodes.Closed;
                 else if (!options.Contains(level)) code = LockCodes.ZedX;
                 else if (taken is not null)
                 {
@@ -196,13 +205,14 @@ public static class HandholdingEligibility
 
     /// <summary>The handholding levels a certified level offers (one of them may be taken): Bronze → Silver or Gold, Silver →
     /// Gold, Gold → ZED-X; none otherwise.</summary>
-    public static IReadOnlyList<string> OptionsAt(string? certified) => certified?.Trim() switch
+    /// <remarks>2026-12-18 (Admin review, F12): a level the Admin has disabled is not offered (one already started stays open).</remarks>
+    public static IReadOnlyList<string> OptionsAt(string? certified) => (certified?.Trim() switch
     {
-        "Bronze" => ["Silver", "Gold"],
+        "Bronze" => new[] { "Silver", "Gold" },
         "Silver" => ["Gold"],
         "Gold" => [ZedX],
         _ => [],
-    };
+    }).Where(l => LevelRegistry.Find(l)?.IsEnabled != false).ToList();
 
     /// <summary>The procedure's row with <see cref="Apply"/> (what every handholding call evaluates).</summary>
     public static async Task<Dictionary<string, object?>?> StatusAsync(ISqlExecutor db, string zedId, ILogger log, CancellationToken ct)

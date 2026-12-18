@@ -79,6 +79,13 @@ public static partial class LevelRegistry
     public static Entry? Find(string? code) =>
         code is not null && current.ByCode.TryGetValue(code.Trim(), out var e) ? e : null;
 
+    /// <summary>
+    /// 2026-12-18 (Admin review, F7): the level to suggest after this one: the next enabled level in the Admin's order
+    /// (Administration → Certification Levels), added levels included; null at the top or for an unknown level.
+    /// </summary>
+    public static Entry? NextLevel(string? code) =>
+        Find(code) is { } held ? All.Where(l => l.IsEnabled && l.OrderNo > held.OrderNo).OrderBy(l => l.OrderNo).FirstOrDefault() : null;
+
     /// <summary>The stored spelling of a known level code (any case); null for anything else.</summary>
     public static string? Canonical(string? code) => Find(code)?.Code;
 

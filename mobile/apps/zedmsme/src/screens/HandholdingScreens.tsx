@@ -70,6 +70,8 @@ export function lockReason(level: HandholdingLevel): string {
       return `Not needed: your unit is already ${certified || name} certified.`;
     case 'zedx':
       return 'Opens when your unit is ZED Gold certified.';
+    case 'closed':
+      return 'This level is not open for applications at present.';
     case 'busy':
       return `Opens when your ${level.lockWith ?? ''} handholding is complete.`;
     case 'taken':

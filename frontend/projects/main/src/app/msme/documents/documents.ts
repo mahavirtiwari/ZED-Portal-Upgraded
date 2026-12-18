@@ -156,7 +156,7 @@ export class DocumentsPage {
     return [...items, ...rejected];
   });
 
-  /** The next level the unit can apply for (Bronze → Silver → Gold → ZED-X), for the locked card; null at the top. */
+  /** The next level the unit can apply for (by the Admin's level order, enabled levels only), for the locked card; null at the top. */
   protected readonly nextLevel = computed<{ code: string; after: string } | null>(() => {
     const d = this.docs();
     if (!d) return null;
@@ -164,12 +164,15 @@ export class DocumentsPage {
     // 2026-12-17 (the user's rule): the level after the highest held one, ZED-X included; nothing lower (ZED-X held: none).
     // The highest is the payment step's own (Highest: not EXPIRED or WITHDRAWN); the certificate files when it is not sent.
     const highest = d.Highest?.[0]?.Level ?? null;
-    const sequence = ['Bronze', 'Silver', 'Gold', 'ZEDX'];
-    const held = (highest && sequence.find((x) => x.toLowerCase() === highest.toLowerCase()))
-      ?? (c?.['ZEDX'] ? 'ZEDX' : c?.Gold ? 'Gold' : c?.Silver ? 'Silver' : c?.Bronze ? 'Bronze' : null);
-    const code = held === null ? 'Bronze' : held === 'Bronze' ? 'Silver' : held === 'Silver' ? 'Gold' : held === 'Gold' ? 'ZEDX' : null;
-    if (!code || allLevels().find((l) => l.code === code)?.isEnabled === false) return null;
-    return { code, after: levelName(code) };
+    // 2026-12-18 (Admin review, F7): by the Admin's order (Administration → Certification Levels), added levels included,
+    // and only an enabled level is suggested.
+    const levels = [...allLevels()].sort((a, b) => a.orderNo - b.orderNo);
+    const files = c as Record<string, unknown> | undefined;
+    const held = highest ?? [...levels].reverse().find((l) => files?.[l.code])?.code ?? null;
+    const heldOrder = held === null ? null : levelOrder(held);
+    if (held !== null && heldOrder === null) return null;
+    const next = levels.find((l) => l.isEnabled !== false && (heldOrder === null || l.orderNo > heldOrder));
+    return next ? { code: next.code, after: levelName(next.code) } : null;
   });
 
   private readonly q = computed(() => this.query().trim().toLowerCase());

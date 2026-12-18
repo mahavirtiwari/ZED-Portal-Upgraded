@@ -27,7 +27,7 @@ export interface LevelState {
   awaitingAcceptance: number | null;
   /** 2026-12-17: NotStarted, InProgress, Completed or Locked. */
   phase?: 'NotStarted' | 'InProgress' | 'Completed' | 'Locked';
-  /** Why a locked card is closed: bronze, certified, zedx, taken or busy (HandholdingEligibility.LockCodes). */
+  /** Why a locked card is closed: bronze, certified, zedx, taken, busy or closed (HandholdingEligibility.LockCodes). */
   lockCode?: string | null;
   /** The level taken at this certificate, or still running. */
   lockWith?: HandholdingLevel | null;

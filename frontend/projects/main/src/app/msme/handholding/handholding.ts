@@ -103,6 +103,8 @@ export class HandholdingPage {
         return t('msme.handholding.levelCard.locked.certified', 'Not needed: your unit is already {level} certified.', { level: name(certified) });
       case 'zedx':
         return t('msme.handholding.levelCard.locked.zedx', 'Opens when your unit is ZED Gold certified.');
+      case 'closed':
+        return t('msme.handholding.levelCard.locked.closed', 'This level is not open for applications at present.');
       case 'busy':
         return t('msme.handholding.levelCard.locked.busy', 'Opens when your {level} handholding is complete.', { level: name(state.lockWith) });
       case 'taken':

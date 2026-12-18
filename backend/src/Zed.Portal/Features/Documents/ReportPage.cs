@@ -520,8 +520,9 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         var list = new List<string>();
         if (surveillanceDue is { Length: > 0 }) list.Add($"Keep the certificate valid: surveillance is due by {surveillanceDue}.");
         else if (surveillance) list.Add("Keep the certificate valid: complete each surveillance assessment on time.");
-        var next = level switch { "Bronze" => "Silver", "Silver" => "Gold", _ => null };
-        if (next is not null && !surveillance) list.Add($"Apply for the {LevelRegistry.ZedTitle(next)} level when ready; ZED trained consultants can help through handholding.");
+        // 2026-12-18 (Admin review, F7): the next enabled level in the Admin's order (it read Bronze → Silver → Gold only).
+        if (LevelRegistry.NextLevel(level) is { } next && !surveillance)
+            list.Add($"Apply for the {LevelRegistry.ZedTitle(next.Name)} level when ready; ZED trained consultants can help through handholding.");
         list.Add($"See the incentives you can claim as a {LevelRegistry.ZedTitle(levelName)} unit in the ZED MSME app or on the ZED portal.");
         return list;
     }

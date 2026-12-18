@@ -87,6 +87,15 @@ public sealed partial class HandholdingTests : IDisposable
         return client;
     }
 
+    /// <summary>2026-12-18 (Admin review, F12): an expired or withdrawn certificate opens nothing; the highest by the Admin's order.</summary>
+    [Fact]
+    public void The_certified_level_skips_expired_and_withdrawn_and_follows_the_admins_order()
+    {
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(HandholdingEligibility.ExtraSql, @"NOT IN \('EXPIRED', 'WITHDRAWN'\)").Count);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(HandholdingEligibility.ExtraSql, @"S\.OrderNo FROM dbo\.SectionTypes").Count);
+        Assert.Equal(["Silver", "Gold"], HandholdingEligibility.OptionsAt("Bronze"));
+    }
+
     [Fact]
     public async Task Endpoints_require_a_signed_in_msme()
     {
