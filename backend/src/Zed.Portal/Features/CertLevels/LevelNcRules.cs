@@ -60,12 +60,15 @@ public static class LevelNcRules
     }
 
     /// <summary>A level's rounds and days as its final submits use them (the NC e-mail).</summary>
-    public static async Task<(int Rounds, int Days)> ForAsync(ISqlExecutor db, string level, ILogger log, CancellationToken ct)
+    /// <param name="zedId">2026-12-18 (Admin review, F10): the unit, so that its case's own flow (migration 0117) decides the
+    /// stage; without it the level's.</param>
+    public static async Task<(int Rounds, int Days)> ForAsync(ISqlExecutor db, string level, ILogger log, CancellationToken ct, string? zedId = null)
     {
         var entry = LevelRegistry.Find(level);
         var stored = (await StoredAsync(db, log, ct)).GetValueOrDefault(entry?.Code ?? level);
-        // The stage the NCs are raised at: the desktop for a desktop level, else the visit (as the procedures decide).
-        var flow = LevelRegistry.IsDesktop(level) ? LevelFlows.Desktop : LevelFlows.DesktopOnsite;
+        // The stage the NCs are raised at: the desktop for a case certified at the desktop, else the visit (as the procedures decide).
+        var desktop = zedId is { Length: > 0 } ? await CaseFlows.IsDesktopAsync(db, zedId, level, log, ct) : LevelRegistry.IsDesktop(level);
+        var flow = desktop ? LevelFlows.Desktop : LevelFlows.DesktopOnsite;
         return (RoundsOf(stored?.NcRounds), DaysOf(stored?.NcDays, flow));
     }
 

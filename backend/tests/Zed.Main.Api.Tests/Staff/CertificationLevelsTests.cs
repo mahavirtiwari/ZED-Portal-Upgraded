@@ -337,6 +337,16 @@ public sealed class CertificationLevelsTests : IDisposable
         Assert.Equal("onsite", LevelNcRules.StageOf("Onsite"));
     }
 
+    /// <summary>2026-12-18 (Admin review, F10): the NC mail's default days follow the case's own flow, not its level's.</summary>
+    [Fact]
+    public async Task The_nc_days_follow_the_cases_own_flow()
+    {
+        _host.Sql.Queries[CaseFlows.ReadSql] = _ => [new { AssessmentFlow = "DesktopOnsite" }];
+        Assert.Equal((5, 60), await LevelNcRules.ForAsync(_host.Sql, "Bronze", Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, default, "ZEDMSME000001"));
+        _host.Sql.Queries[CaseFlows.ReadSql] = _ => [new { AssessmentFlow = "Desktop" }];
+        Assert.Equal((5, 30), await LevelNcRules.ForAsync(_host.Sql, "Gold", Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, default, "ZEDMSME000001"));
+    }
+
     /// <summary>2026-12-15 (the user: "Please make 15 days editable in admin"): each level's days to review a partial rejection (0171).</summary>
     [Fact]
     public async Task A_level_saves_its_partial_rejection_review_days()

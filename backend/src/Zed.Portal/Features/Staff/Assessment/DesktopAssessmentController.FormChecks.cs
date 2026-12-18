@@ -23,7 +23,8 @@ public sealed partial class DesktopAssessmentController
 
     private static AppFormCheckRound DesktopRound(CertificationRecord record) => new(AppFormStages.Desktop, record.Nc, record.Nc > 0);
 
-    private bool DesktopChecks(string level) => host.System == PortalSystem.Main && AppFormStages.For(level) == AppFormStages.Desktop;
+    /// <remarks>2026-12-18 (Admin review, F4): by the case's own flow (migration 0117, else the level's), not the level's alone.</remarks>
+    private bool DesktopChecks(CertificationRecord record) => host.System == PortalSystem.Main && record.DesktopOnly;
 
     [HttpGet("form-checks")]
     public async Task<ActionResult<FormChecksResponse>> FormChecks(string zedId, string certification, CancellationToken ct)
@@ -32,7 +33,7 @@ public sealed partial class DesktopAssessmentController
         if (!AssessmentInput.IsId(zedId) || level is null) return this.Problem400("Invalid request.");
         var record = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
         if (record is null || !record.CanView(CurrentUser)) return NotFound();
-        if (!DesktopChecks(level)) return new FormChecksResponse(false, false, record.Nc, record.Nc > 0, []);
+        if (!DesktopChecks(record)) return new FormChecksResponse(false, false, record.Nc, record.Nc > 0, []);
         var round = DesktopRound(record);
         return new FormChecksResponse(true, record.CanAssess(CurrentUser), round.Round, round.NcRound,
             await Checks.ItemsAsync(host.System, zedId, level, round, ct));
@@ -45,7 +46,7 @@ public sealed partial class DesktopAssessmentController
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
-        if (!DesktopChecks(level!)) return this.Problem400("The answers of this level are checked by the lead assessor of the site assessment.");
+        if (!DesktopChecks(record!)) return this.Problem400("The answers of this level are checked by the lead assessor of the site assessment.");
         if (await Checks.SaveAsync(host.System, zedId, level!, DesktopRound(record!), req.Form, req.Key, req.Status, req.Remarks, UserId, ct) is { } invalid)
             return this.Problem400(invalid);
         return new MessageResponse("Saved.");
@@ -54,7 +55,7 @@ public sealed partial class DesktopAssessmentController
     /// <summary>The final submit needs every answer of the round checked; a Not valid one raises an NC (the procedure does it, 0080).</summary>
     private async Task<FinalSubmitCheck> WithFormChecks(FinalSubmitCheck check, string zedId, string level, CertificationRecord record, CancellationToken ct)
     {
-        if (!check.Allowed || !DesktopChecks(level)) return check;
+        if (!check.Allowed || !DesktopChecks(record)) return check;
         var (open, notValid) = await Checks.SummaryAsync(host.System, zedId, level, DesktopRound(record), ct);
         if (AppFormChecks.UncheckedMessage(open) is { } message) return check with { Allowed = false, Message = message };
         // 2026-12-17: in the last NC round a Not valid answer sends the case to partial rejection instead (no NC after it).

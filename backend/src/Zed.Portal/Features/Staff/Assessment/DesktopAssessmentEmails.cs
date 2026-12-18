@@ -85,7 +85,8 @@ public sealed class DesktopAssessmentEmails(
                     var days = await AgencyAcceptance.WindowDaysAsync(db, certification, ct);
                     await SendAsync(kind, zedId, certification, row.Text("AgencyEmailId"),
                         surveillance ? $"Allocation of MSME for ZED Surveillance Assessment under {Scheme} - {zedId}" : $"Allocation of MSME for Assessment under {Scheme} - {zedId}",
-                        AgencyAllotted(row, zedId, certification, days), surveillance ? cc : null, ct,
+                        AgencyAllotted(row, zedId, days, surveillance ? Zed.Core.Data.LevelRegistry.IsDesktop(certification)
+                            : await Zed.Portal.Features.CertLevels.CaseFlows.IsDesktopAsync(db, zedId, certification, log, ct)), surveillance ? cc : null, ct,
                         new Dictionary<string, object?>
                         {
                             ["ZedId"] = zedId, ["Certification"] = Zed.Core.Data.LevelRegistry.NameOf(certification), ["UnitName"] = row.UnitName(),
@@ -106,7 +107,7 @@ public sealed class DesktopAssessmentEmails(
                         $"Rejection by Assessor for Desktop Verification under {Scheme} - {zedId}", AssessorRejected(row, zedId, reason), cc, ct);
                     break;
                 case Kind.NcRaised:
-                    var rules = await Zed.Portal.Features.CertLevels.LevelNcRules.ForAsync(db, certification, log, ct);
+                    var rules = await Zed.Portal.Features.CertLevels.LevelNcRules.ForAsync(db, certification, log, ct, zedId);
                     var level = row.Text("NcCount") switch { "1" => "First ", "2" => "Second ", "3" => "Third ", "4" => "Fourth ", "5" => "Fifth ", _ => "" };
                     await SendAsync(kind, zedId, certification, row.Text("EmailId"),
                         surveillance ? $"{level}Non-conformance(s) raised for Surveillance Assessment under {Scheme} - {zedId}" : $"{level}Non-conformance(s) raised under {Scheme} - {zedId}",
@@ -293,7 +294,8 @@ public sealed class DesktopAssessmentEmails(
     /// <summary>All allotment placeholders of "Assessment allotted to the agency" (Admin -> Email Templates).</summary>
     public static readonly string[] AllottedToAgencyPlaceholders = ["ZedId", "Certification", "UnitName", "Days"];
 
-    private string AgencyAllotted(IDictionary<string, object?> row, string zedId, string certification, int days)
+    /// <param name="desktop">2026-12-18 (Admin review, F10): the case is certified at the desktop (its own flow, migration 0117).</param>
+    private string AgencyAllotted(IDictionary<string, object?> row, string zedId, int days, bool desktop)
     {
         var sb = new StringBuilder();
         P(sb, "Dear Madam/Sir,");
@@ -303,7 +305,7 @@ public sealed class DesktopAssessmentEmails(
             ("MSME ZED ID", zedId),
             ("Unit Name", row.UnitName()),
             ("Unit Address", row.Text("Address")),
-            ("Mode of Assessment", Zed.Core.Data.LevelRegistry.IsDesktop(certification) ? "Desktop Verification" : "Desktop or/and Remote/Site Verification"));
+            ("Mode of Assessment", desktop ? "Desktop Verification" : "Desktop or/and Remote/Site Verification"));
         P(sb, $"Please log-in to your account in order to Accept or Reject this allocation within {AgencyAcceptance.DaysText(days)}.");
         Button(sb, StaffLogin, "Click here to Login");
         P(sb, "In case of any query, please mail us at: zed.support@qcin.org. Please mention your Agency ID in all your correspondence.");
