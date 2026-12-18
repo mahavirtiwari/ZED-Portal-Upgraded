@@ -463,6 +463,8 @@ $Migrations = @(
     @{ File = '0230_certificate_validity_rule.sql'; Dbs = @($Main); Markers = @('DEF:dbo.FN_V4_CERTIFICATE_STATUS:V4 0230', 'DEF:dbo.SP_V4_CLEAR_STALE_EXPIRED:V4 0230', 'DEF:dbo.SP_JOB_TO_UPDATE_3YEARS_COMPLETED_TO_EXPIRED:V4 0230') }
     # 2026-12-18 (Admin review V3): the surveillance "List Of ZED Registered MSME" report expires a certificate on its level's validity, not after 3 years.
     @{ File = '0231_surveillance_report_validity.sql'; Dbs = @($Surv); Markers = @('DEF:dbo.SP_DYNAMIC_REPORT_LIST_OF_REGISTERED_MSME:V4 0231') }
+    # 2026-12-18 (Admin review N3/N2): a rejected unit re-applying at any level (ZED-X, added levels) pays the full fee, no subsidy, no reward.
+    @{ File = '0240_rejected_full_fee_every_level.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_MSME_GET_PAYMENT_DETAILS:V4 0240') }
     # 2026-12-18 (settings review): the Allot list's red "Reallot" rows after the level's acceptance window (Admin), not a fixed 72 hours.
     @{ File = '0250_allot_list_acceptance_days.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('DEF:dbo.FN_V4_AGENCY_ACCEPT_DAYS:V4 0250', 'DEF:dbo.SP_ASSESSMENT_ALLOT_LIST:V4 0250') }
     # 2026-12-18 (settings review, flows N2): a round-robin allotment's agency mail is the portal's (the Admin's template and window).
