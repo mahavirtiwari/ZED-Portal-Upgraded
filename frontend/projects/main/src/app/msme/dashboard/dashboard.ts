@@ -50,6 +50,11 @@ interface DashboardData {
    * UPGRADED or SUSPENDED; not EXPIRED or WITHDRAWN); the levels below it are closed. Null / missing: none.
    */
   certifiedAt?: string | null;
+  /**
+   * 2026-12-18 (the user: "if he already certified at higher level, he can never apply for lower level. However, if rejected,
+   * he can"): the highest level the unit was ever certified at, expired or withdrawn too (not a rejected case).
+   */
+  heldAt?: string | null;
 }
 
 /**
@@ -916,10 +921,14 @@ export class DashboardPage {
    * Levels); the level is then closed for good. A case of the level still under way keeps its card.
    */
   protected certifiedAbove(level: Level): Level | null {
-    const at = this.data()?.certifiedAt?.trim();
-    if (!at) return null;
-    const all = this.levels(), top = all.findIndex((l) => l.toLowerCase() === at.toLowerCase()), own = all.indexOf(level);
-    return top >= 0 && own >= 0 && top > own && !this.inProgress(level) ? all[top] : null;
+    // 2026-12-18: the highest level ever certified (heldAt: an expired or withdrawn certificate still closes the levels below
+    // it; a rejected application does not), else the highest valid one. Ordered as Administration → Certification Levels.
+    const order = (c: string) => allLevels().find((l) => l.code.toLowerCase() === c.toLowerCase())?.orderNo ?? Number.NaN;
+    const top = [this.data()?.heldAt?.trim(), this.data()?.certifiedAt?.trim()]
+      .filter((c): c is string => !!c && !Number.isNaN(order(c)))
+      .sort((a, b) => order(b) - order(a))[0];
+    if (!top || !(order(top) > order(level)) || this.inProgress(level)) return null;
+    return allLevels().find((l) => l.code.toLowerCase() === top.toLowerCase())?.code ?? top;
   }
 
   protected levelDisabled(level: Level): boolean {

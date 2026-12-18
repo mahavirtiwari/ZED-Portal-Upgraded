@@ -166,6 +166,21 @@ public static partial class Certifications
         "WHERE (C.ZedId = @ZedId OR C.ZedId LIKE @ZedId + '[_]R[_]%') AND C.CertificationStatus IN (6, 16) " +
         "AND " + Documents.CertificateValidity.StatusSql + " NOT IN ('EXPIRED', 'WITHDRAWN');";
 
+    /// <summary>
+    /// 2026-12-18 (the user: "if he already certified at higher level, he can never apply for lower level. However, if rejected,
+    /// he can"): every certificate the unit was awarded, whatever its phase now (expired and withdrawn too): the unit's own
+    /// certified records and the copies kept while a level is re-certified (ZedId_R_n); not a rejected case (ZedId_D_n, never
+    /// certified).
+    /// </summary>
+    public const string HeldCertificatesSql =
+        "SELECT C.Certification, C.CertificationStatus, C.DaCertificateNo, C.CertificationPhase FROM dbo.MsmeCertifications C " +
+        "WHERE (C.ZedId = @ZedId OR C.ZedId LIKE @ZedId + '[_]R[_]%') AND C.CertificationStatus IN (6, 16);";
+
+    /// <summary>The highest level the unit was ever certified at (<see cref="HeldCertificatesSql"/>); null when never certified.</summary>
+    public static async Task<string?> HighestHeldAsync(ISqlExecutor db, string zedId, CancellationToken ct) =>
+        Highest(await db.QuerySqlAsync<CertifiedLevel>(HeldCertificatesSql,
+            new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 } }, ct));
+
     /// <summary>A level's place in the order of levels (Administration → Certification Levels: Bronze, Silver, Gold, ZED-X, ...).</summary>
     public static int Rank(string? level) => LevelRegistry.Find(level)?.OrderNo ?? int.MinValue;
 
@@ -190,9 +205,12 @@ public static partial class Certifications
     /// again): why the unit's certificates close <paramref name="cert"/>, or null. A level below the highest valid certificate
     /// (<see cref="ValidCertificatesSql"/>); the level itself while its certificate stands, unless its renewal is open. An expired,
     /// withdrawn or rejected level (only ZedId_D_n copies) stays open.
+    /// 2026-12-18: a level below any level the unit was ever certified at (<see cref="HighestHeldAsync"/>: expired or withdrawn
+    /// too) stays closed; only a rejected application of the higher level leaves the lower ones open.
     /// </summary>
     public static async Task<string?> ClosedByCertificateAsync(ISqlExecutor db, string zedId, string cert, CancellationToken ct)
     {
+        if (await HighestHeldAsync(db, zedId, ct) is { } held && Rank(held) > Rank(cert)) return CertifiedHigherMessage(cert, held);
         var rows = await db.QuerySqlAsync<CertifiedLevel>(ValidCertificatesSql,
             new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 } }, ct);
         if (Highest(rows) is not { } highest) return null;

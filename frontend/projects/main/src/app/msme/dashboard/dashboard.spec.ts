@@ -329,6 +329,24 @@ describe('DashboardPage', () => {
     expect(card('gold').classList).not.toContain('plant-activity-disabled');
   });
 
+  it('keeps the lower levels closed after a higher certificate expired; a rejected one leaves them open (2026-12-18)', async () => {
+    const levels = ['Bronze', 'Silver', 'Gold', 'ZEDX'].map((code) => ({ code, name: code === 'ZEDX' ? 'ZED-X' : code, description: null, comment: null,
+      logoUrl: null, assessmentMode: 'Site', validityMonths: 60, fee: null }));
+    // Silver certified once, expired now (no valid certificate: certifiedAt empty), its record read on the desktop path.
+    await render({ SilverStatus: 16 }, { IsSilverPaymentDone: 1 }, 0, undefined, levels, {}, {}, undefined, NO_SCHEMES,
+      { certifiedAt: null, heldAt: 'Silver', desktopPath: { Silver: true } });
+    expect(card('bronze').classList).toContain('plant-activity-disabled');
+    expect(card('bronze').querySelector('.lv-lock-note')!.textContent!.trim()).toBe('Not available: your unit is certified at Silver.');
+    expect(card('gold').classList).not.toContain('plant-activity-disabled');
+    fixture.destroy();
+
+    // Silver rejected (its case archived as ZedId_D_n: no status, never certified): Bronze open.
+    await render({}, {}, 0, undefined, levels, {}, {}, undefined, NO_SCHEMES,
+      { certifiedAt: null, heldAt: null, lastRejected: { Silver: { record: 'ZEDMSME990001_D_3', on: '2026-12-18' } } });
+    expect(card('bronze').classList).not.toContain('plant-activity-disabled');
+    expect(card('bronze').querySelector('.lv-lock-note')).toBeNull();
+  });
+
   it('leaves out a level the Admin opened to the other sector only, unless the unit already applied (2026-12-03)', async () => {
     const lv = (code: string, openTo: string | null = null) => ({ code, name: code, description: null, comment: null, logoUrl: null,
       assessmentMode: 'Site', validityMonths: 36, fee: null, openTo });

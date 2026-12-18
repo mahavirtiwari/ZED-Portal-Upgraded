@@ -248,6 +248,31 @@ public sealed class PaymentTests : IDisposable
         Assert.Equal("ZEDX", (await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/ZEDX/options")).GetProperty("certification").GetString());
     }
 
+    /// <summary>
+    /// 2026-12-18 (the user: "if he already certified at higher level, he can never apply for lower level. However, if rejected,
+    /// he can"): an expired (or withdrawn) Silver still closes Bronze; a rejected Silver (archived as ZedId_D_n) does not.
+    /// </summary>
+    [Fact]
+    public async Task An_expired_higher_certificate_keeps_the_lower_level_closed_a_rejected_one_does_not()
+    {
+        FourLevels();
+        Statuses(0, 0, 0);
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.ValidCertificatesSql] = _ => [];
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.HeldCertificatesSql] = _ =>
+            [new { Certification = "Silver", CertificationStatus = 16, DaCertificateNo = (string?)null, CertificationPhase = "EXPIRED" }];
+        var client = await SignedInAsync();
+
+        const string refused = "Bronze certification cannot be applied for: your unit is certified at Silver.";
+        Assert.Equal(refused, await (await client.GetAsync("/api/msme/payments/Bronze/options")).ProblemTitle());
+        Assert.Equal(refused, await (await client.PostAsJsonAsync("/api/msme/payments/Bronze/checkout", Choices())).ProblemTitle());
+        Assert.NotEqual("Silver certification cannot be applied for: your unit is certified at Silver.",
+            await (await client.GetAsync("/api/msme/payments/Silver/options")).ProblemTitle());
+
+        // Rejected Silver: nothing held, Bronze is not closed by a certificate.
+        _host.Sql.Queries[Zed.Portal.Features.Payments.Certifications.HeldCertificatesSql] = _ => [];
+        Assert.NotEqual(refused, await (await client.GetAsync("/api/msme/payments/Bronze/options")).ProblemTitle());
+    }
+
     [Theory]
     [InlineData(new[] { "Bronze:6:CERTIFIED", "ZEDX:16:ACTIVE" }, "ZEDX")]
     [InlineData(new[] { "Bronze:6:UPGRADED", "Silver:16:ACTIVE" }, "Silver")]

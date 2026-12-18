@@ -102,6 +102,13 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         /// unit is certified at Gold"). Null when it holds none.
         /// </summary>
         public string? CertifiedAt { get; init; }
+
+        /// <summary>
+        /// 2026-12-18 (the user: "if he already certified at higher level, he can never apply for lower level. However, if
+        /// rejected, he can"): the highest level the unit was ever certified at, expired or withdrawn too
+        /// (<see cref="Payments.Certifications.HighestHeldAsync"/>; not a rejected case). The levels below it stay closed.
+        /// </summary>
+        public string? HeldAt { get; init; }
     }
 
     /// <param name="Record">The rejected record's ZED ID (the report page's ?record=).</param>
@@ -149,6 +156,7 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             JoiningRewardOn = await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct),
             OpenNc = await OpenNcAsync(ct),
             CertifiedAt = await CertifiedAtAsync(ct),
+            HeldAt = await HeldAtAsync(ct),
             PartialRejection = await PartialRejectionAsync(ct),
             LastRejected = await LastRejectedAsync(ct),
         };
@@ -205,6 +213,20 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         try
         {
             return await Payments.Certifications.HighestCertificateAsync(db, ZedId, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Certificates of {ZedId} not readable", ZedId);
+            return null;
+        }
+    }
+
+    /// <summary>The highest level ever certified; null on an error (the payment step still refuses a lower level).</summary>
+    private async Task<string?> HeldAtAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await Payments.Certifications.HighestHeldAsync(db, ZedId, ct);
         }
         catch (DbException ex)
         {
