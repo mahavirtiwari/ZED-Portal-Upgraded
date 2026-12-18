@@ -17,6 +17,8 @@ namespace Zed.Portal.Features.Payments;
 /// </summary>
 [ApiController]
 [AllowAnonymous]
+// 2026-12-18 (settings review, maintenance): the gateway's answer for a payment made before the window is always recorded.
+[Zed.Core.Maintenance.AllowDuringMaintenance]
 [IgnoreAntiforgeryToken]
 public sealed class CcAvenueCallbackController(
     ISqlExecutor db,

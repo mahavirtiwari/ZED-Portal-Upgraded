@@ -264,7 +264,8 @@ public sealed class PartialRejectionSweepService(IServiceScopeFactory scopes, IC
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    await PartialRejection.RunAsync(scope.ServiceProvider, DateTime.Now, log, stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Partial rejection sweep", stoppingToken))
+                        await PartialRejection.RunAsync(scope.ServiceProvider, DateTime.Now, log, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

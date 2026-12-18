@@ -10,7 +10,8 @@ namespace Zed.Jobs;
 /// running the same job at once.
 /// </summary>
 public sealed class ProcedureJobWorker(
-    IConfiguration config, IOptions<JobsOptions> options, JobChecker checker, ILogger<ProcedureJobWorker> log, TimeProvider clock) : BackgroundService
+    IConfiguration config, IOptions<JobsOptions> options, JobChecker checker, ILogger<ProcedureJobWorker> log, TimeProvider clock,
+    JobsMaintenance maintenance) : BackgroundService
 {
     private readonly Dictionary<string, DateTime> lastStart = new(StringComparer.OrdinalIgnoreCase);
 
@@ -50,6 +51,8 @@ public sealed class ProcedureJobWorker(
             {
                 lastStart.TryGetValue(job.Name, out var last);
                 if (!JobSchedule.IsDue(job, now, last == default ? null : last)) continue;
+                // 2026-12-18: not while its portal is down; still due, so it runs once the portal is up.
+                if (await maintenance.WaitsAsync(job.Name, JobsMaintenance.DatabasesOf(job), stoppingToken)) continue;
                 lastStart[job.Name] = now;
                 await RunAsync(job, now, stoppingToken);
             }

@@ -32,6 +32,9 @@ builder.Services.AddSingleton<IJobDatabases, JobDatabases>();
 builder.Services.AddSingleton<IProcedureCatalog, SqlProcedureCatalog>();
 builder.Services.AddSingleton<JobChecker>();
 builder.Services.AddSingleton<FolderRenameChecker>();
+builder.Services.AddSingleton<Zed.Core.Maintenance.IMainSettings, JobsMainSettings>();
+builder.Services.AddSingleton<Zed.Core.Maintenance.MaintenanceState>();
+builder.Services.AddSingleton<JobsMaintenance>();
 if (!check)
 {
     builder.Services.AddSingleton<MailOutboxSender>();

@@ -223,7 +223,8 @@ public sealed class MisOwnerLinkSweepService(IServiceScopeFactory scopes, IConfi
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    await RunAsync(scope.ServiceProvider, DateTime.Today, stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "MIS owner link sweep", stoppingToken))
+                        await RunAsync(scope.ServiceProvider, DateTime.Today, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

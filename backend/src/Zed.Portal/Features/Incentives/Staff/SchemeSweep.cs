@@ -253,7 +253,8 @@ public sealed class SchemeSweepService(IServiceScopeFactory scopes, IConfigurati
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Scheme sweep", stoppingToken))
+                        await SchemeServices.Get<SchemeSweep>(scope.ServiceProvider).RunAsync(stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

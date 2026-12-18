@@ -77,10 +77,14 @@ public sealed class MaintenanceFilter(MaintenanceState state, PortalHost host, I
     {
         if (!typeof(LegacyMobileController).IsAssignableFrom(action.ControllerTypeInfo)) return MaintenanceTargets.Of(system);
         var name = action.ControllerName;
-        if (name.StartsWith("Msme", StringComparison.OrdinalIgnoreCase) || name is "SurveillanceMsme" or "TuPhotos")
+        // 2026-12-18 (settings review): the MSME app's payments (certification, surveillance and handholding: Pay/GetToken,
+        // ConsultancyPay/GetToken, ...) are the MSME app's too, and the scheme visits are the assessor app's; they answered
+        // while their app was down. The gateways' answers (MobilePaymentResult, the callbacks) always pass.
+        if (name.StartsWith("Msme", StringComparison.OrdinalIgnoreCase) || name is "SurveillanceMsme" or "TuPhotos" or "MobilePayment"
+            or "ConsultancyMobilePayment")
             return MaintenanceTargets.MsmeApp;
-        if (name is "SA" or "RA" or "Surveillance" or "SurveillancePhoto" or "AssessorApp") return MaintenanceTargets.AssessorApp;
-        if (name.StartsWith("Consultancy", StringComparison.OrdinalIgnoreCase)) return MaintenanceTargets.ConsultantApp;
+        if (name is "SA" or "RA" or "Surveillance" or "SurveillancePhoto" or "AssessorApp" or "SchemeVisits") return MaintenanceTargets.AssessorApp;
+        if (name.StartsWith("Consultancy", StringComparison.OrdinalIgnoreCase) || name is "TuApp" or "TuOpenMeeting") return MaintenanceTargets.ConsultantApp;
         // Shared app calls (texts, forms, home): the consultancy app API serves the consultant app only.
         return system == PortalSystem.Consultancy ? MaintenanceTargets.ConsultantApp : null;
     }

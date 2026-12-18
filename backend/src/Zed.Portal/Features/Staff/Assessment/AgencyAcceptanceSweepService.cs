@@ -20,7 +20,8 @@ public sealed class AgencyAcceptanceSweepService(IServiceScopeFactory scopes, IC
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<AgencyAcceptance>().RunAsync(DateTime.Now, stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Agency acceptance sweep", stoppingToken))
+                        await scope.ServiceProvider.GetRequiredService<AgencyAcceptance>().RunAsync(DateTime.Now, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

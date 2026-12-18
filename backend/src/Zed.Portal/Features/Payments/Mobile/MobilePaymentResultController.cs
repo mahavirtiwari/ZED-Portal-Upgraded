@@ -22,6 +22,8 @@ namespace Zed.Portal.Features.Payments.Mobile;
 /// </para>
 /// </summary>
 [AllowAnonymous]
+// 2026-12-18 (settings review, maintenance): the gateway's answer for a payment made before the window is always recorded.
+[Zed.Core.Maintenance.AllowDuringMaintenance]
 [IgnoreAntiforgeryToken]
 [ApiExplorerSettings(GroupName = "mobile-legacy")]
 public sealed class MobilePaymentResultController(

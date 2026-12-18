@@ -22,13 +22,16 @@ public sealed class RatingsSweepService(IServiceScopeFactory scopes, IConfigurat
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    var engine = scope.ServiceProvider.GetRequiredService<RatingEngine>();
-                    var now = DateTime.Now;
-                    if (now.Day <= 2) await engine.ComputeAsync(RatingMath.MonthOf(now).AddMonths(-1), stoppingToken);
-                    // From the 3rd, the months before this one are frozen even when the Zed.Jobs entry is not enabled (the same
-                    // procedure; a month already frozen is left as it is).
-                    else await scope.ServiceProvider.GetRequiredService<Zed.Core.Data.ISqlExecutor>().ExecuteProcAsync(FreezeProcedure, null, stoppingToken);
-                    await engine.ComputeAsync(RatingMath.MonthOf(now), stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Ratings sweep", stoppingToken))
+                    {
+                        var engine = scope.ServiceProvider.GetRequiredService<RatingEngine>();
+                        var now = DateTime.Now;
+                        if (now.Day <= 2) await engine.ComputeAsync(RatingMath.MonthOf(now).AddMonths(-1), stoppingToken);
+                        // From the 3rd, the months before this one are frozen even when the Zed.Jobs entry is not enabled (the same
+                        // procedure; a month already frozen is left as it is).
+                        else await scope.ServiceProvider.GetRequiredService<Zed.Core.Data.ISqlExecutor>().ExecuteProcAsync(FreezeProcedure, null, stoppingToken);
+                        await engine.ComputeAsync(RatingMath.MonthOf(now), stoppingToken);
+                    }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

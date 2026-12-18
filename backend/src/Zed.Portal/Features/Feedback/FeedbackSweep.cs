@@ -380,7 +380,8 @@ public sealed class FeedbackSweepService(IServiceScopeFactory scopes, IConfigura
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<FeedbackSweep>().RunAsync(stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Feedback sweep", stoppingToken))
+                        await scope.ServiceProvider.GetRequiredService<FeedbackSweep>().RunAsync(stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

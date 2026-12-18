@@ -227,7 +227,8 @@ public sealed class FaAutoAllotmentSweep(IServiceScopeFactory scopes, IConfigura
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<FaAutoAllotment>().SweepAsync(stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "FA round-robin sweep", stoppingToken))
+                        await scope.ServiceProvider.GetRequiredService<FaAutoAllotment>().SweepAsync(stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

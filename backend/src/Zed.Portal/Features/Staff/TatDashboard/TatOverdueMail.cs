@@ -269,7 +269,8 @@ public sealed class TatOverdueMailService(IServiceScopeFactory scopes, IConfigur
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<TatOverdueMail>().RunAsync(DateTime.Now, stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Overdue mail check", stoppingToken))
+                        await scope.ServiceProvider.GetRequiredService<TatOverdueMail>().RunAsync(DateTime.Now, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

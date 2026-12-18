@@ -61,7 +61,8 @@ public sealed class MisSnapshotRunner(IJobDatabases databases, ILogger<MisSnapsh
 
 /// <summary>Runs <see cref="MisSnapshotRunner"/> on its schedule, under the per-job lock and run history of the other jobs.</summary>
 public sealed class MisSnapshotWorker(
-    IConfiguration config, IOptions<JobsOptions> options, MisSnapshotRunner runner, ILogger<MisSnapshotWorker> log, TimeProvider clock) : BackgroundService
+    IConfiguration config, IOptions<JobsOptions> options, MisSnapshotRunner runner, ILogger<MisSnapshotWorker> log, TimeProvider clock,
+    JobsMaintenance maintenance) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -94,6 +95,7 @@ public sealed class MisSnapshotWorker(
         {
             var now = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime;
             if (!JobSchedule.IsDue(job, now, last)) continue;
+            if (await maintenance.WaitsAsync(job.Name, ["Main"], stoppingToken)) continue;
             last = now;
             await RunOnceAsync(now, stoppingToken);
         } while (await timer.WaitForNextTickAsync(stoppingToken));

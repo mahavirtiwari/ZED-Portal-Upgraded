@@ -143,6 +143,36 @@ public sealed class MaintenanceTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await _host.CreateClient().GetAsync("/api/public/levels")).StatusCode);
     }
 
+    [Fact]
+    public async Task A_down_msme_app_cannot_pay_but_the_gateways_answer_is_still_taken()
+    {
+        await StoredAsync(("Maintenance.app-msme.Down", "true"), ("Maintenance.main.Down", "true"));
+        var client = _host.CreateClient();
+        foreach (var path in new[] { "/Pay/GetToken", "/Msme/GetPaymentDetailsByType" })
+        {
+            var r = await client.PostAsJsonAsync(path, new { zedId = "ZED1" });
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            Assert.Equal(MaintenanceEntry.DefaultAppMessage,
+                JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("errorMessage").GetString());
+        }
+        // The gateway's answer for a payment made before the window is not refused with the maintenance page.
+        var answer = await client.PostAsync("/Pay/UpdatePaymentReconciliationStatus", new FormUrlEncodedContent([]));
+        Assert.NotEqual(HttpStatusCode.ServiceUnavailable, answer.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_sweep_skips_its_run_while_its_portal_is_down()
+    {
+        using var scope = _host.Services.CreateScope();
+        var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        Assert.False(await SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Test sweep", CancellationToken.None));
+        await StoredAsync(("Maintenance.main.Down", "true"));
+        Assert.True(await SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Test sweep", CancellationToken.None));
+        // Another portal or an app being down does not stop the main portal's sweeps.
+        await StoredAsync(("Maintenance.consultancy.Down", "true"), ("Maintenance.app-msme.Down", "true"));
+        Assert.False(await SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Test sweep", CancellationToken.None));
+    }
+
     [Theory]
     [InlineData("MsmeAppStatus", true, PortalSystem.Main, MaintenanceTargets.MsmeApp)]
     [InlineData("AssessorApp", true, PortalSystem.Main, MaintenanceTargets.AssessorApp)]
@@ -151,6 +181,11 @@ public sealed class MaintenanceTests : IDisposable
     [InlineData("Content", true, PortalSystem.Consultancy, MaintenanceTargets.ConsultantApp)]
     [InlineData("Content", true, PortalSystem.Main, null)]
     [InlineData("Fees", false, PortalSystem.Surveillance, MaintenanceTargets.Surveillance)]
+    // 2026-12-18: the MSME app's payments and the assessor app's scheme visits follow their app.
+    [InlineData("MobilePayment", true, PortalSystem.Main, MaintenanceTargets.MsmeApp)]
+    [InlineData("ConsultancyMobilePayment", true, PortalSystem.Consultancy, MaintenanceTargets.MsmeApp)]
+    [InlineData("SchemeVisits", true, PortalSystem.Main, MaintenanceTargets.AssessorApp)]
+    [InlineData("TuApp", true, PortalSystem.Main, MaintenanceTargets.ConsultantApp)]
     public void Each_call_belongs_to_its_portal_or_app(string controller, bool app, PortalSystem system, string? target)
     {
         var action = new ControllerActionDescriptor

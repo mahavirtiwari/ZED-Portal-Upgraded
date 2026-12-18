@@ -161,7 +161,8 @@ public sealed class BlockExpirySweepService(IServiceScopeFactory scopes, IConfig
                 try
                 {
                     using var scope = scopes.CreateScope();
-                    await scope.ServiceProvider.GetRequiredService<BlockExpirySweep>().RunAsync(null, stoppingToken);
+                    if (!await Zed.Core.Maintenance.SweepMaintenance.PausedAsync(scope.ServiceProvider, log, "Block expiry sweep", stoppingToken))
+                        await scope.ServiceProvider.GetRequiredService<BlockExpirySweep>().RunAsync(null, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
