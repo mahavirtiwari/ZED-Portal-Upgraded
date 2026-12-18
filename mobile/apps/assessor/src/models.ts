@@ -119,6 +119,8 @@ export type CheckpointAnswer = { id: number; answer: string | null; actions: str
 
 export type RequirementDetails = {
   id: string;
+  /** The requirement's own code (MsmeRequirements.RequirementCode), its number within the parameter. */
+  code?: string | null;
   questionDescription?: string | null;
   moreInfo?: string | null;
   previousSelectedOption?: string | null;

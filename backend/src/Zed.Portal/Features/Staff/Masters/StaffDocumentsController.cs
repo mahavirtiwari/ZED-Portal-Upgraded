@@ -259,7 +259,8 @@ public sealed class StaffDocumentsController(
         }
         log.LogInformation("Home page banner {FileName} saved by {Actor}", fileName, UserId);
         // 2026-12-13 (Admin audit follow-up C5): it said "Document saved.".
-        return new MessageResponse("Banner saved. The home page shows it from now on.");
+        // Admin review (2026-12-18): the login page of the 2026-11-17 design shows no banner, so the message no longer says it does.
+        return new MessageResponse("Banner saved.");
     }
 
     private async Task<IDictionary<string, object?>?> FindDocumentAsync(int id, CancellationToken ct) =>

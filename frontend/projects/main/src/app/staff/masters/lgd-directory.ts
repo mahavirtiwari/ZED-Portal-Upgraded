@@ -7,7 +7,7 @@ import { ExcelToolsComponent } from '../excel-tools';
 import { ConfirmService } from '../confirm-dialog';
 import { TextPipe, t } from '../../content/page-text';
 
-export type ChangeKind = 'addState' | 'renameState' | 'addDistrict' | 'renameDistrict' | 'deactivateDistrict';
+export type ChangeKind = 'addState' | 'renameState' | 'addDistrict' | 'renameDistrict' | 'reactivateDistrict' | 'deactivateDistrict';
 
 export interface LgdChange {
   kind: ChangeKind;
@@ -25,7 +25,7 @@ export interface LgdPreview {
 }
 
 /** The kinds of change, in the order the page lists them. */
-const KINDS: readonly ChangeKind[] = ['addState', 'renameState', 'addDistrict', 'renameDistrict', 'deactivateDistrict'];
+const KINDS: readonly ChangeKind[] = ['addState', 'renameState', 'addDistrict', 'renameDistrict', 'reactivateDistrict', 'deactivateDistrict'];
 
 /** A kind of change as shown (read in templates / computed, so the Admin's wording shows). */
 function kindName(kind: ChangeKind): string {
@@ -34,6 +34,7 @@ function kindName(kind: ChangeKind): string {
     case 'renameState': return t('staff.lgDirectory.kind.renameState.label', 'State renamed');
     case 'addDistrict': return t('staff.lgDirectory.kind.addDistrict.label', 'New district');
     case 'renameDistrict': return t('staff.lgDirectory.kind.renameDistrict.label', 'District renamed');
+    case 'reactivateDistrict': return t('staff.lgDirectory.kind.reactivateDistrict.label', 'Back in LGD (activate again)');
     default: return t('staff.lgDirectory.kind.deactivateDistrict.label', 'No longer in LGD (deactivate)');
   }
 }
@@ -44,6 +45,7 @@ const KIND_TONES: Record<ChangeKind, string> = {
   renameState: 'is-rename',
   addDistrict: 'is-new',
   renameDistrict: 'is-rename',
+  reactivateDistrict: 'is-new',
   deactivateDistrict: 'is-drop',
 };
 

@@ -735,7 +735,7 @@ function RequirementPage({
         <Card testID="req-card">
           <View style={z.rowBetween}>
             <View style={styles.reqHead}>
-              <Text style={[styles.reqLabel, styles.reqLabelText]}>{t('requirement.number', { No: index + 1 })}</Text>
+              <Text style={[styles.reqLabel, styles.reqLabelText]}>{t('requirement.number', { No: r.code?.trim() || index + 1 })}</Text>
               {/* 2026-11-08: the Admin's video for the requirement. */}
               <RequirementVideoButton url={r.videoUrl} code={r.code ?? String(index + 1)} />
             </View>

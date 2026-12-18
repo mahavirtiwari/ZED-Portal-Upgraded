@@ -370,7 +370,7 @@ public sealed class MastersTests : IDisposable
         var ok = await client.PostAsync("/api/staff/masters/page-settings/banner", Upload(PngBytes, "x.png", "image/png", null));
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         // 2026-12-13 (Admin audit follow-up C5): it said "Document saved.".
-        Assert.Equal("Banner saved. The home page shows it from now on.", (await ok.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        Assert.Equal("Banner saved.", (await ok.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
         var insert = Call("SP_MASTER_INSERT_HOME_PAGE_SETTINGS");
         Assert.Equal("HomePageBanner", FakeSql.Arg(insert.Args, "FileName"));
         var stored = FakeSql.Arg(insert.Args, "FilePath")!;

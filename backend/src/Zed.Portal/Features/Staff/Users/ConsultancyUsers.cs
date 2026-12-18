@@ -40,7 +40,8 @@ public static class ConsultancyUsers
     /// <summary>Districts of a state (Districts table; the legacy page read it with string-built SQL).</summary>
     public static async Task<List<District>> DistrictsAsync(ISqlExecutor db, string stateCode, CancellationToken ct) =>
         (await db.QuerySqlAsync<District>(
-            "SELECT DistrictCode, DistrictName FROM Districts WHERE StateCode = @StateCode ORDER BY DistrictName",
+            // Admin review (2026-12-18): only the active districts (LGD import), as on the other pick-lists.
+            "SELECT DistrictCode, DistrictName FROM Districts WHERE StateCode = @StateCode AND ISNULL(IsActive, 1) = 1 ORDER BY DistrictName",
             new { StateCode = stateCode }, ct))
         .Where(d => !string.IsNullOrEmpty(d.DistrictCode)).ToList();
 

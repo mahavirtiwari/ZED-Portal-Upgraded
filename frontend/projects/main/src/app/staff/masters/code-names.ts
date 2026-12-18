@@ -71,7 +71,7 @@ interface OtherList {
         <p class="page-sub">{{ labels().sub }}</p>
       </div>
       <div class="page-actions">
-        <zed-excel-tools [api]="'/api/staff/masters/' + kind" [title]="labels().title" [fileName]="kind" (applied)="load(true)" />
+        <zed-excel-tools [api]="'/api/staff/masters/' + kind" [title]="labels().title" [fileName]="kind" (applied)="afterExcel()" />
         <button type="button" class="btn btn-primary" (click)="openAdd()">{{ '+ Add {word}' | t: 'staff.sectorsAndCategories.add.button' : { word: labels().one.toLowerCase() } }}</button>
       </div>
     </div>
@@ -429,6 +429,15 @@ export class CodeNamesPage {
       this.error.set(apiErrorMessage(err));
     }
     await others;
+  }
+
+  /**
+   * After an Excel upload (main's sectors only on the server): the other portals get the same sectors at once, as after an add
+   * or edit here (Admin review 2026-12-18: they stayed different until the Admin clicked "Make all portals the same").
+   */
+  protected async afterExcel(): Promise<void> {
+    await this.load(true);
+    if (this.isSectors && this.syncing()) await this.syncAll();
   }
 
   /** The other portals' sector lists (a portal that cannot be reached is named, the rest still works). */

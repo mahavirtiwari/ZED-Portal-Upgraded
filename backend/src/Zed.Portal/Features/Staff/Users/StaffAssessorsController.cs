@@ -226,7 +226,9 @@ public sealed class StaffAssessorsController(
         }
     }
 
-    public sealed record Sector(string SectorCode, string SectorName);
+    /// <param name="Disabled">Masters → Sectors "Disable" (0090): not offered or accepted as a new pick (Admin review 2026-12-18:
+    /// the assessor / consultant form still offered disabled sectors); a sector the person already has stays.</param>
+    public sealed record Sector(string SectorCode, string SectorName, [property: System.Text.Json.Serialization.JsonIgnore] bool Disabled = false);
     /// <param name="Mode">How the Add form verifies the professional (<see cref="ProfessionalVerificationMode"/>): Off, TrainingPortal or Api.</param>
     /// <param name="NeedsPan">The Add form asks for the PAN (Off and Api).</param>
     public sealed record VerificationInfo(string Mode, bool NeedsPan);
@@ -252,7 +254,7 @@ public sealed class StaffAssessorsController(
                 .Select(l => new LevelModes(l.Code, l.Name, CertLevels.LevelFlows.ModesOf(flows.GetValueOrDefault(l.Code) ?? CertLevels.LevelFlows.DesktopOnsite)
                     .Select(AssessorScope.ModeName).ToList())).ToList();
         }
-        return new AssessorOptions(StaffUserRules.States, sectors, areas,
+        return new AssessorOptions(StaffUserRules.States, sectors.Where(s => !s.Disabled).ToList(), areas,
             new VerificationInfo(mode.ToString(), mode != ProfessionalVerificationMode.TrainingPortal), levels);
     }
 
@@ -739,7 +741,7 @@ public sealed class StaffAssessorsController(
     private async Task<(List<Sector> Sectors, List<string> Areas)> LoadOptionsAsync(CancellationToken ct)
     {
         var sectors = (await db.QueryProcMultipleAsync("SP_MASTER_GET_SECTORS", null, ct))[0]
-            .Select(r => new Sector(r.Text("SectorCode"), r.Text("SectorName"))).Where(s => s.SectorCode.Length > 0).ToList();
+            .Select(r => new Sector(r.Text("SectorCode"), r.Text("SectorName"), Zed.Portal.Features.Staff.Masters.StaffMastersController.SectorDisabled(r))).Where(s => s.SectorCode.Length > 0).ToList();
         var areas = (await db.QueryProcMultipleAsync("SP_MASTER_GET_AREA_OF_KNOWLEDGE", null, ct))[0]
             .Select(r => r.Text("AreaOfknowledge")).Where(s => s.Length > 0).Distinct().ToList();
         return (sectors, areas);
@@ -784,7 +786,7 @@ public sealed class StaffAssessorsController(
         if (StaffUserRules.IdProofError(idProofType, number) is { } idError) return (null, idError);
         var st = StaffUserRules.OnlyAllowed(states, StaffUserRules.States.Concat(existing?.States ?? []));
         if (st is null) return (null, "Please select valid states.");
-        var nic = StaffUserRules.OnlyAllowed(nicSectors, sectors.Select(s => s.SectorCode).Concat(existing?.NicSectors ?? []));
+        var nic = StaffUserRules.OnlyAllowed(nicSectors, sectors.Where(s => !s.Disabled).Select(s => s.SectorCode).Concat(existing?.NicSectors ?? []));
         if (nic is null) return (null, "Please select valid NIC sectors.");
         var ak = StaffUserRules.OnlyAllowed(areasOfKnowledge, areas.Concat(existing?.AreasOfKnowledge ?? []));
         if (ak is null) return (null, "Please select valid areas of knowledge and expertise.");

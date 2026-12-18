@@ -155,6 +155,18 @@ public sealed class SpecialRegionsTests : IDisposable
     }
 
     [Fact]
+    public void A_deactivated_district_that_lgd_lists_again_is_offered_for_activation()
+    {
+        // Admin review (2026-12-18): it stayed off for good.
+        var L = Zed.Portal.Features.Staff.Masters.LgdDirectoryController.Compare(
+            [new("9", "Uttar Pradesh", "999", "Old District")],
+            [new("9", "UTTAR PRADESH")],
+            [new("9", "999", "OLD DISTRICT", false)]);
+        var c = Assert.Single(L);
+        Assert.Equal(("reactivateDistrict", "999", (string?)null), (c.Kind, c.DistrictCode, c.OldName));
+    }
+
+    [Fact]
     public async Task Only_the_ticked_changes_are_applied_in_capitals()
     {
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");

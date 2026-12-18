@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13501,
+  "count": 13499,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -11370,33 +11370,9 @@
       ]
     },
     {
-      "key": "msme.dashboard.popup.faAmount",
-      "standard": "Up to ₹ 50,000",
-      "kind": "text",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
       "key": "msme.dashboard.popup.faNote",
       "standard": "For system certification, product certification or product testing.",
       "kind": "note",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.faSubsidyLabel",
-      "standard": "75% subsidy",
-      "kind": "label",
       "portal": "msme",
       "page": "dashboard",
       "pageName": "Dashboard",
@@ -11534,18 +11510,6 @@
       "key": "msme.dashboard.popup.technologiesLabel",
       "standard": "Recommended technologies",
       "kind": "label",
-      "portal": "msme",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dashboard.html"
-      ]
-    },
-    {
-      "key": "msme.dashboard.popup.tuAmount",
-      "standard": "Up to ₹ 3,00,000",
-      "kind": "text",
       "portal": "msme",
       "page": "dashboard",
       "pageName": "Dashboard",
@@ -81840,7 +81804,7 @@
     },
     {
       "key": "staff.homePage.current.inUse.status",
-      "standard": "In use",
+      "standard": "Saved",
       "kind": "label",
       "portal": "staff",
       "page": "homePage",
@@ -81996,7 +81960,7 @@
     },
     {
       "key": "staff.homePage.sub",
-      "standard": "The banner image shown on the portal's home (login) page.",
+      "standard": "The banner image kept for the portal's home (login) page. The login page of today's design does not show a banner.",
       "kind": "note",
       "portal": "staff",
       "page": "homePage",
@@ -91803,7 +91767,7 @@
     },
     {
       "key": "staff.levels.edit.format.builtInNote",
-      "standard": "Bronze, Silver and Gold certificates keep the number the certification gives them (date_ZED number) and their usual first surveillance date; these formats apply to ZED-X and the levels you add.",
+      "standard": "Bronze, Silver and Gold certificates keep the number the certification gives them (date_ZED number); these formats are for ZED-X and the levels you add. The first surveillance of every level follows the months set on this page.",
       "kind": "note",
       "portal": "staff",
       "page": "levels",
@@ -94094,6 +94058,18 @@
     {
       "key": "staff.lgDirectory.kind.deactivateDistrict.label",
       "standard": "No longer in LGD (deactivate)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "lgDirectory",
+      "pageName": "Lg directory",
+      "placeholders": [],
+      "files": [
+        "staff/masters/lgd-directory.ts"
+      ]
+    },
+    {
+      "key": "staff.lgDirectory.kind.reactivateDistrict.label",
+      "standard": "Back in LGD (activate again)",
       "kind": "label",
       "portal": "staff",
       "page": "lgDirectory",

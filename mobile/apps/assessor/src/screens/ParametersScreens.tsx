@@ -274,7 +274,7 @@ function ParameterCard({
             const s = reqStates[j]!;
             const c = checkpointCounts(q);
             const title = q.questionDescription?.trim() || (q.options ?? []).find(o => o?.label?.trim())?.label || t('parameters.requirementFallback', { Number: j + 1 });
-            const code = requirementCode(parameterNo(p), j);
+            const code = requirementCode(parameterNo(p), j, q.code);
             return (
               <Pressable key={`${q.id}-${j}`} style={[styles.reqRow, j === reqs.length - 1 && styles.reqRowLast]} onPress={() => onOpen(q, j)} testID={`${testID}-req-${j}`}>
                 <View style={styles.flex}>
@@ -676,7 +676,7 @@ function QuestionView({
             <View style={styles.qTitleRow}>
               <Text style={[styles.qText, styles.qTitle]}>{question.questionDescription?.trim() ?? ''}</Text>
               {/* 2026-11-08: the Admin's video for the requirement. */}
-              <RequirementVideoButton url={question.videoUrl} code={`${parameterCode ? parameterCode + '.' : ''}${position + 1}`} style={styles.qVideo} />
+              <RequirementVideoButton url={question.videoUrl} code={requirementCode(parameterCode, position, question.code)} style={styles.qVideo} />
             </View>
           ) : null}
           {!checkpointMode

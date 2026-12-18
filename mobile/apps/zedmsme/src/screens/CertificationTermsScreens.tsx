@@ -142,7 +142,7 @@ export function CertificationRequirementsScreen() {
                       {/* 2026-11-08: the Admin's video for the requirement, on its first option. */}
                       {o === 0 ? <RequirementVideoButton url={requirement.videoUrl} code={requirement.code} style={styles.video} /> : null}
                     </View>
-                    <Text style={styles.badge}>{`${major}.${r + 1}`}</Text>
+                    <Text style={styles.badge}>{`${major}.${requirement.code?.trim() || r + 1}`}</Text>
                   </View>
                 )),
               )}

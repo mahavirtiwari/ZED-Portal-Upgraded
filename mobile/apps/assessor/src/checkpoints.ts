@@ -153,5 +153,10 @@ export function actionsFor(c: { actions: string[] }, answer: string, current: re
   return current.length > 0 ? current.filter(a => c.actions.includes(a)) : [...c.actions];
 }
 
-/** The code of a requirement on the checklist: "<parameter code>.<n>". */
-export const requirementCode = (parameterCode: string | null | undefined, index: number) => `${parameterCode ? parameterCode + '.' : ''}${index + 1}`;
+/**
+ * The code of a requirement on the checklist: "<parameter number>.<requirement code>", as on the web and the reports.
+ * 2026-12-18 (Admin review): the requirement's own code; its position only when the portal sent none (a deleted requirement
+ * used to shift every number after it).
+ */
+export const requirementCode = (parameterCode: string | null | undefined, index: number, ownCode?: string | null) =>
+  `${parameterCode ? parameterCode + '.' : ''}${ownCode?.trim() || index + 1}`;

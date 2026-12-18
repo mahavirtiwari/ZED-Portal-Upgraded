@@ -67,7 +67,9 @@ public sealed record EsgUnit(string Level, string? Sector, string? NicSector)
         {
             log.LogWarning(ex, "The sector of {ZedId} could not be read; the ESG checklist is served without the sector limits.", zedId);
         }
-        return new EsgUnit(AppFormUnit.LevelOf(certificationType), SectorOf(row?.Activity) ?? SectorOf(row?.SectorType), AppFormUnit.SectorOf(row?.TwoDigitActivity));
+        // Admin review (2026-12-18): the type of the unit's NIC sector (Master → Sectors) first, then its Udyam activity, as the
+        // allotment and the fees read it (UserSectorActivity.UnitCategory); it was the other way round.
+        return new EsgUnit(AppFormUnit.LevelOf(certificationType), SectorOf(row?.SectorType) ?? SectorOf(row?.Activity), AppFormUnit.SectorOf(row?.TwoDigitActivity));
     }
 
     /// <summary>The unit an app names (GetEsgChecklist?zedId=…&amp;certificationType=…), or null when it names none.</summary>

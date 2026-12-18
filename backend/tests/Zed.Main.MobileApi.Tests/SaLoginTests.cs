@@ -235,6 +235,19 @@ public sealed class SaLoginTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_any_shown_as_number_the_parameters_still_come_in_code_order()
+    {
+        // 2026-12-18 (Admin review): code 3 added after 4 and 7 existed came last (the procedures' creation order); the web shows 3, 4, 7.
+        _meeting = false;
+        _t.Fake.Queries[Zed.Main.MobileApi.Controllers.SAController.AllocatedSectionsSql] = _ =>
+            [new { SectionId = 1, SectionName = "Safety", SectionCode = "4", IsAssessmentExcempted = "No", AssessorId = "ZEDAS0002" },
+             new { SectionId = 2, SectionName = "Quality", SectionCode = "7", IsAssessmentExcempted = "No", AssessorId = "ZEDAS0002" },
+             new { SectionId = 3, SectionName = "Leadership", SectionCode = "3", IsAssessmentExcempted = "No", AssessorId = "ZEDAS0002" }];
+        var e = await Login(Password);
+        Assert.Equal(["3", "4", "7"], e.GetProperty("inputParameters").EnumerateArray().Select(p => p.GetProperty("parameterCode").GetString()));
+    }
+
+    [Fact]
     public async Task Before_the_opening_meeting_the_lead_gets_every_parameter_with_its_assessor()
     {
         // 2026-12-02: re-allocation before the opening meeting; the app preloads the current assignees.

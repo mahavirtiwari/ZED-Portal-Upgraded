@@ -18,12 +18,14 @@ internal static class AppParameterNumbers
     public static Task<ParameterNumbers.Map> LoadAsync(ISqlExecutor db, string master, string? certification, ILogger? log, CancellationToken ct) =>
         ParameterNumbers.LoadAsync(db, master, AppRequirementVideos.Level(certification), log, ct);
 
-    /// <summary>Sets each parameter's shown-as number and puts the list in the order of the numbers (the same list object).</summary>
+    /// <summary>
+    /// Sets each parameter's shown-as number and puts the list in the order of the numbers (the same list object). 2026-12-18
+    /// (Admin review): also when no parameter has a "Shown as" (then by code, as the web), not the procedures' creation order.
+    /// </summary>
     public static void Apply<T>(ParameterNumbers.Map numbers, List<T>? parameters, Func<T, string?> code, Action<T, string?> shownAs)
     {
         if (parameters is null) return;
         foreach (var p in parameters) shownAs(p, numbers.For(code(p)));
-        if (numbers.Count == 0) return;
         var sorted = numbers.Sort(parameters, p => code(p));
         parameters.Clear();
         parameters.AddRange(sorted);

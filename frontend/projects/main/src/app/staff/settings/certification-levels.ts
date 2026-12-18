@@ -539,7 +539,7 @@ const API = '/api/staff/settings/levels';
                           <small class="muted d-block">{{ 'e.g.' | t: 'staff.levels.edit.format.example' }} <code>{{ preview(e.certNoFormat, e.code, null) }}</code></small>
                           @if (builtIn(e.code)) {
                             <!-- 2026-11-08: the legacy procedures number Bronze, Silver and Gold certificates and set their first surveillance. -->
-                            <small class="lv-builtin d-block" data-builtin-note>{{ 'Bronze, Silver and Gold certificates keep the number the certification gives them (date_ZED number) and their usual first surveillance date; these formats apply to ZED-X and the levels you add.' | t: 'staff.levels.edit.format.builtInNote' }}</small>
+                            <small class="lv-builtin d-block" data-builtin-note>{{ 'Bronze, Silver and Gold certificates keep the number the certification gives them (date_ZED number); these formats are for ZED-X and the levels you add. The first surveillance of every level follows the months set on this page.' | t: 'staff.levels.edit.format.builtInNote' }}</small>
                           }
                         </div>
                         <label for="lv-format-m">{{ 'Manufacturing units' | t: 'staff.levels.edit.format.manufacturing.label' }}</label>

@@ -24,7 +24,7 @@ public sealed class LgdDirectoryController(ISqlExecutor db, ILogger<LgdDirectory
 
     public sealed record LgdDistrict(string StateCode, string StateName, string DistrictCode, string DistrictName);
 
-    /// <param name="Kind">addState, renameState, addDistrict, renameDistrict or deactivateDistrict.</param>
+    /// <param name="Kind">addState, renameState, addDistrict, renameDistrict, reactivateDistrict or deactivateDistrict.</param>
     public sealed record Change(string Kind, string StateCode, string? StateName, string? DistrictCode, string? DistrictName, string? OldName);
 
     public sealed record PreviewResponse(int StatesInFile, int DistrictsInFile, IReadOnlyList<Change> Changes);
@@ -126,6 +126,11 @@ public sealed class LgdDirectoryController(ISqlExecutor db, ILogger<LgdDirectory
                     await db.ExecuteSqlAsync("UPDATE dbo.Districts SET DistrictName = @DistrictName WHERE LTRIM(RTRIM(DistrictCode)) = @DistrictCode;",
                         new { c.DistrictCode, DistrictName = districtName }, ct);
                     break;
+                // Admin review (2026-12-18): a district deactivated once stayed off even when LGD listed it again.
+                case "reactivateDistrict" when districts.ContainsKey(c.DistrictCode!):
+                    await db.ExecuteSqlAsync("UPDATE dbo.Districts SET IsActive = 1, DistrictName = @DistrictName WHERE LTRIM(RTRIM(DistrictCode)) = @DistrictCode;",
+                        new { c.DistrictCode, DistrictName = districtName }, ct);
+                    break;
                 case "deactivateDistrict" when districts.ContainsKey(c.DistrictCode!):
                     await db.ExecuteSqlAsync("UPDATE dbo.Districts SET IsActive = 0 WHERE LTRIM(RTRIM(DistrictCode)) = @DistrictCode;", new { c.DistrictCode }, ct);
                     break;
@@ -146,13 +151,13 @@ public sealed class LgdDirectoryController(ISqlExecutor db, ILogger<LgdDirectory
 
     private static string? Invalid(Change c)
     {
-        string[] kinds = ["addState", "renameState", "addDistrict", "renameDistrict", "deactivateDistrict"];
+        string[] kinds = ["addState", "renameState", "addDistrict", "renameDistrict", "reactivateDistrict", "deactivateDistrict"];
         if (!kinds.Contains(c.Kind)) return "Unknown change.";
         if (!IsCode(c.StateCode)) return "Invalid state code.";
         var district = c.Kind.EndsWith("District", StringComparison.Ordinal);
         if (district && !IsCode(c.DistrictCode)) return "Invalid district code.";
         if (c.Kind is "addState" or "renameState" && !IsName(c.StateName)) return "Invalid state name.";
-        if (c.Kind is "addDistrict" or "renameDistrict" && !IsName(c.DistrictName)) return "Invalid district name.";
+        if (c.Kind is "addDistrict" or "renameDistrict" or "reactivateDistrict" && !IsName(c.DistrictName)) return "Invalid district name.";
         return null;
     }
 
@@ -208,6 +213,9 @@ public sealed class LgdDirectoryController(ISqlExecutor db, ILogger<LgdDirectory
         foreach (var d in lgd.OrderBy(d => d.StateName).ThenBy(d => d.DistrictName))
         {
             if (!districtByCode.TryGetValue(d.DistrictCode, out var current)) changes.Add(new Change("addDistrict", d.StateCode, d.StateName, d.DistrictCode, d.DistrictName, null));
+            else if (current.IsActive == false)
+                changes.Add(new Change("reactivateDistrict", d.StateCode, d.StateName, d.DistrictCode, d.DistrictName,
+                    SameName(current.DistrictName, d.DistrictName) ? null : current.DistrictName));
             else if (!SameName(current.DistrictName, d.DistrictName)) changes.Add(new Change("renameDistrict", d.StateCode, d.StateName, d.DistrictCode, d.DistrictName, current.DistrictName));
         }
         var inFile = lgd.Select(d => d.DistrictCode).ToHashSet(StringComparer.Ordinal);

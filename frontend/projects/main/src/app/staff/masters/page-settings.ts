@@ -20,7 +20,7 @@ export const BANNER_MAX_BYTES = 3 * 1024 * 1024;
     <div class="page-head">
       <div>
         <h3 class="registration-title">{{ 'Home Page' | t: 'staff.homePage.title' }}</h3>
-        <p class="page-sub">{{ "The banner image shown on the portal's home (login) page." | t: 'staff.homePage.sub' }}</p>
+        <p class="page-sub">{{ "The banner image kept for the portal's home (login) page. The login page of today's design does not show a banner." | t: 'staff.homePage.sub' }}</p>
       </div>
     </div>
     <!-- One Admin (V4): the portal whose settings these are (its home page banner). -->
@@ -36,7 +36,7 @@ export const BANNER_MAX_BYTES = 3 * 1024 * 1024;
         <div class="img-card-head">
           <h5 class="ps-h m-0" id="ps-current-h">{{ 'Current banner' | t: 'staff.homePage.current.title' }}</h5>
           @if (settings()?.imageUrl) {
-            <span class="status-badge is-active">{{ 'In use' | t: 'staff.homePage.current.inUse.status' }}</span>
+            <span class="status-badge is-active">{{ 'Saved' | t: 'staff.homePage.current.inUse.status' }}</span>
           } @else if (settings()?.fileMissing) {
             <span class="status-badge is-pending">{{ 'File missing' | t: 'staff.homePage.current.missing.status' }}</span>
           } @else if (settings()) {

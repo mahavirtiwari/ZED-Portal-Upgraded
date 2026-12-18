@@ -101,7 +101,7 @@ export function CheckpointFlowScreen() {
     );
   }
 
-  const code = requirementCode(parameterNo(parameter), reqIndex);
+  const code = requirementCode(parameterNo(parameter), reqIndex, question.code);
   const count = options.length;
   const option = options[step]!;
   const cp = option.checkpoint!;
