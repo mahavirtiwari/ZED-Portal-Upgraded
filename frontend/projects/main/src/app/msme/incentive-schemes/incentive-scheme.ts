@@ -14,10 +14,9 @@ import {
   ACCOUNT_FIELD, BANK_SECTION, CHEQUE_FIELD, FormAnswers, FormField, FormItem, FormSection, IncentiveSchemesApi, PickEntry, SchemePage,
   claimOf, dateBound, eligibleOf, filesOf, holdText, lockedNote,
 } from './incentive-schemes.api';
-import { SchemeAnswersComponent } from './scheme-answers';
 import { SchemeFieldComponent } from './scheme-field';
 import { levelName } from '../shared/levels';
-import { clausesOf, itemHeading, showValue } from './scheme-text';
+import { clausesOf, itemHeading, keepAmounts, showValue } from './scheme-text';
 
 type StepKind = 'disclaimer' | 'instructions' | 'unit' | 'section' | 'bank' | 'summary';
 
@@ -65,7 +64,7 @@ const STATUS_INDEX: Record<string, number> = {
  */
 @Component({
   selector: 'zed-msme-incentive-scheme',
-  imports: [NgTemplateOutlet, RouterLink, PageHead, StepTracker, AlertDialog, ContentTextComponent, TextPipe, SchemeFieldComponent, SchemeAnswersComponent],
+  imports: [NgTemplateOutlet, RouterLink, PageHead, StepTracker, AlertDialog, ContentTextComponent, TextPipe, SchemeFieldComponent],
   templateUrl: './incentive-scheme.html',
   // 2026-12-16 (FA flow review): own styles (the old FA page's files no longer shared).
   styleUrls: ['./incentive-scheme.scss', './incentive-scheme-form.scss', './incentive-scheme-review.scss'],
@@ -104,6 +103,7 @@ export class IncentiveSchemePage {
   }));
   protected readonly bankSection = BANK_SECTION;
   protected readonly inr = inr;
+  protected readonly keep = keepAmounts;
 
   protected readonly scheme = computed(() => this.page()?.scheme ?? null);
   protected readonly app = computed(() => this.page()?.application ?? null);
@@ -195,7 +195,8 @@ export class IncentiveSchemePage {
       { key: 'level', label: t('msme.incentiveScheme.unit.level', 'Certification level'), value: level ? levelName(level) : '', wide: false },
       { key: 'address', label: t('msme.incentiveScheme.unit.address', 'Address'), value: v('PAddress', 'PDistrictName', 'PStateName', 'PPin'), wide: true },
       { key: 'contact', label: t('msme.incentiveScheme.unit.contact', 'Contact person'), value: v('ContactPersonName', 'ContactPersonDesignation'), wide: false },
-      { key: 'contactWays', label: t('msme.incentiveScheme.unit.contactWays', 'Mobile / e-mail'), value: v('ContactPersonMobile', 'PledgeEmailId'), wide: false },
+      { key: 'mobile', label: t('msme.incentiveScheme.unit.mobile', 'Mobile'), value: v('ContactPersonMobile'), wide: false },
+      { key: 'email', label: t('msme.incentiveScheme.unit.email', 'E-mail'), value: v('PledgeEmailId'), wide: false },
     ];
   });
 

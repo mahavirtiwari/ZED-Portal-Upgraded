@@ -1,6 +1,6 @@
 // 2026-12-16 (FA flow review): the scheme page in the look of today's applicant pages: white 14px cards with a thin border.
-// The form is one screen: the sections in a side pane on the left, the open section in a panel the height of the screen on the
-// right (its body scrolls, its buttons stay). Fields, tables and messages: incentive-scheme-form.scss (8 kB style budget).
+// The form: the sections in a side pane on the left (stays in view), the open section on the right, its buttons after its
+// content. Fields, tables and messages: incentive-scheme-form.scss (8 kB style budget).
 :host { display: block; }
 .isp-page { padding-top: 14px; padding-bottom: 20px; }
 .refresh-link { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none; }
@@ -30,14 +30,14 @@
 .isw-nav { position: sticky; top: 12px; }
 .isw-main { min-height: 420px; }
 .isw-nav-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px 16px;
-  border: 0; border-bottom: 1px solid #dde7e8; background: none; text-align: left; font-size: 15px; color: var(--zt-ink); cursor: default; }
+  border: 0; border-bottom: 1px solid #d4e3e3; border-radius: 14px 14px 0 0; background: #e6f0f0; text-align: left; font-size: 15px; color: var(--zt-ink); cursor: default; }
 .isw-list { list-style: none; margin: 0; padding: 10px; }
-.isw-list > li + li { margin-top: 2px; }
+.isw-list > li + li { margin-top: 4px; padding-top: 4px; border-top: 1px solid #e3ecec; }
 .isw-sec { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 9px; background: none;
   text-align: left; cursor: pointer; }
 .isw-sec:hover:not(:disabled) { background: var(--zt-tint-2); }
 .isw-sec:disabled { cursor: not-allowed; opacity: .55; }
-.is-now > .isw-sec { background: var(--zt-tint); }
+.is-now > .isw-sec { background: #dcebea; }
 .isw-name { display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; font-weight: 600; color: #3b4b4c; overflow-wrap: anywhere; }
 .isw-name small { font-size: 11.5px; font-weight: 600; color: #6f8487; }
 .is-now .isw-name { font-weight: 800; color: var(--zt-dark); }
@@ -53,8 +53,9 @@
 .isw-sub { font-weight: 600; color: #5f6f70; }
 .isw-nav-head .fa-chip { flex: none; white-space: nowrap; }
 .isw-body { flex: 1 1 auto; padding: 20px 24px; }
-.isw-foot { position: sticky; bottom: 0; z-index: 2; padding: 14px 24px; border-top: 1px solid #dde7e8; border-radius: 0 0 14px 14px;
-  background: #fff; box-shadow: 0 -4px 10px rgba(23, 55, 59, .06); }
+// 2026-12-18 (user: "why accept button is in middle?"): the buttons come after the whole text (disclaimer, instructions), not
+// pinned to the window; the side pane stays in view while the page scrolls.
+.isw-foot { padding: 16px 24px; border-top: 1px solid #dde7e8; border-radius: 0 0 14px 14px; background: #f3f8f8; }
 .isw-foot .fa-check { margin-bottom: 10px; }
 
 // Ticks and buttons: the tick in a tinted box, the way back on the left, the way on at the right.
@@ -81,9 +82,36 @@
   .isw-nav-head::after { content: '\25BE'; color: var(--zt-dark); }
   .isw-nav.is-open .isw-nav-head { border-bottom: 1px solid #dde7e8; }
   .isw-nav:not(.is-open) :is(.isw-list, .isw-claim) { display: none; }
+  .isw-nav:not(.is-open) .isw-nav-head { border-radius: 14px; }
 }
 @media (max-width: 575.98px) {
   .fa-card-head, .fa-card-body, .isw-body, .isw-foot { padding-left: 16px; padding-right: 16px; }
   .fa-actions { flex-direction: column-reverse; }
   .fa-actions .fa-btn { width: 100%; }
+}
+
+// The unit card (Your unit).
+.isu { border: 1px solid #d4e3e3; border-radius: 12px; overflow: hidden; }
+.isu-band { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 16px 18px; background: #e3efef; border-bottom: 1px solid #d4e3e3; }
+.isu-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.isu small { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #557073; }
+.isu-name b { font-size: 17px; color: var(--zt-ink); overflow-wrap: anywhere; }
+.isu-level { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 10px; background: #fff;
+  border: 1px solid #cfe0df; font-size: 14px; font-weight: 800; color: var(--zt-dark); }
+.isu-level > span:last-child { display: flex; flex-direction: column; line-height: 18px; }
+.isu-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--zt-dark); background: #fff; border: 1px solid #cfe0df; }
+.isu-ic svg { width: 19px; height: 19px; }
+.isu-ic.is-lg { width: 46px; height: 46px; border-radius: 12px; color: #fff; background: var(--zt-dark); border: 0; }
+.isu-ic.is-lg svg { width: 24px; height: 24px; }
+.isu-ic.is-badge { width: 30px; height: 30px; border: 0; background: var(--zt-tint); }
+.isu-rows { margin: 0; }
+.isu-row { display: grid; grid-template-columns: 36px 170px minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 18px; }
+.isu-row + .isu-row { border-top: 1px solid #e3ecec; }
+.isu-row .isu-ic { background: #eef5f5; border: 0; }
+.isu-row dt { font-size: 12.5px; font-weight: 700; color: #557073; }
+.isu-row dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
+.isu-row dd.is-none { font-weight: 500; color: #6f8487; }
+@media (max-width: 575.98px) {
+  .isu-row { grid-template-columns: 36px minmax(0, 1fr); }
+  .isu-row dd { grid-column: 2; }
 }

@@ -14,6 +14,11 @@ export interface ClauseText {
   outro: string[];
 }
 
+/** 2026-12-18 (user: "a lot of text are overfloating"): "₹ 50,000" / "Rs. 50,000" never split at the line end. */
+export function keepAmounts(s: string): string {
+  return s.replace(/(₹|Rs\.?)\s+(?=\d)/g, '$1\u00a0');
+}
+
 const NUMBERED = /^\s*(\d{1,2})[.)]\s+(.*)$/;
 const LETTERED = /^\s*\(?([a-z])[.)]\s+(.*)$/i;
 
@@ -23,7 +28,7 @@ const LETTERED = /^\s*\(?([a-z])[.)]\s+(.*)$/i;
  * no numbered line (it is then shown as written, its line breaks kept).
  */
 export function clausesOf(text: string | null | undefined): ClauseText | null {
-  const lines = (text ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l);
+  const lines = (text ?? '').split(/\r?\n/).map((l) => keepAmounts(l.trim())).filter((l) => l);
   if (!lines.some((l) => NUMBERED.test(l))) return null;
   const out: ClauseText = { intro: [], clauses: [], outro: [] };
   for (const line of lines) {

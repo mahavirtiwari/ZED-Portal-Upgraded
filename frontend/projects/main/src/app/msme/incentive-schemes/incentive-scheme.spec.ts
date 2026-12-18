@@ -317,7 +317,7 @@ describe('IncentiveSchemePage', () => {
     expect([...d.querySelectorAll(':scope > ol > li')].map((li) => li.getAttribute('data-n'))).toEqual(['1', '2']);
     expect([...d.querySelectorAll('ol[type="a"] > li')].map((li) => li.textContent)).toEqual(['sub one', 'sub two']);
     const claim = el.querySelector('#isClaim')!.textContent!;
-    expect(claim).toContain('Up to ₹ 3,00,000');
+    expect(claim).toContain('Up to ₹\u00a03,00,000');
     expect(claim).not.toContain('0.00');
     expect(el.querySelector('.isw-nav .is-now')!.textContent).toContain('Disclaimer');
   });

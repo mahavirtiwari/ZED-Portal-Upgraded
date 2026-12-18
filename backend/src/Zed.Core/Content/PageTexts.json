@@ -17313,20 +17313,7 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
-        "msme/incentive-schemes/incentive-scheme.html",
-        "msme/incentive-schemes/scheme-answers.ts"
-      ]
-    },
-    {
-      "key": "msme.incentiveScheme.answers.item",
-      "standard": "Item",
-      "kind": "note",
-      "portal": "msme",
-      "page": "incentiveScheme",
-      "pageName": "Incentive scheme",
-      "placeholders": [],
-      "files": [
-        "msme/incentive-schemes/scheme-answers.ts"
+        "msme/incentive-schemes/incentive-scheme.html"
       ]
     },
     {
@@ -17338,8 +17325,7 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
-        "msme/incentive-schemes/incentive-scheme.html",
-        "msme/incentive-schemes/scheme-answers.ts"
+        "msme/incentive-schemes/incentive-scheme.html"
       ]
     },
     {
@@ -17351,8 +17337,7 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
-        "msme/incentive-schemes/incentive-scheme.html",
-        "msme/incentive-schemes/scheme-answers.ts"
+        "msme/incentive-schemes/incentive-scheme.html"
       ]
     },
     {
@@ -18007,7 +17992,6 @@
       "pageName": "Incentive scheme",
       "placeholders": [],
       "files": [
-        "msme/incentive-schemes/scheme-answers.ts",
         "msme/incentive-schemes/scheme-field.ts"
       ]
     },
@@ -18874,8 +18858,8 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.unit.contactWays",
-      "standard": "Mobile / e-mail",
+      "key": "msme.incentiveScheme.unit.email",
+      "standard": "E-mail",
       "kind": "text",
       "portal": "msme",
       "page": "incentiveScheme",
@@ -18907,6 +18891,18 @@
       "placeholders": [],
       "files": [
         "msme/incentive-schemes/incentive-scheme.html",
+        "msme/incentive-schemes/incentive-scheme.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.unit.mobile",
+      "standard": "Mobile",
+      "kind": "text",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [],
+      "files": [
         "msme/incentive-schemes/incentive-scheme.ts"
       ]
     },

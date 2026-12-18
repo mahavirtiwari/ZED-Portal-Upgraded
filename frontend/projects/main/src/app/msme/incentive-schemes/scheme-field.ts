@@ -171,8 +171,13 @@ export class SchemeFieldComponent {
   protected readonly picked = computed(() => filesOf(this.value()));
   /** Text and long text show their characters used. */
   protected readonly counted = computed(() => ['text', 'longtext'].includes(this.field().type));
-  protected readonly wide = computed(() => ['longtext', 'multichoice'].includes(this.field().type));
-  /** 2026-12-16 (one screen): copied values take half a row (two side by side), other fields (uploads too) a third. */
+  /** 2026-12-18 (user: "Quality, Product and Testing … in one line", "copy of certificate upload … full window"): long text,
+   *  ticks, uploads and a choice of three or more options take a whole row. */
+  protected readonly wide = computed(() => {
+    const f = this.field();
+    return ['longtext', 'multichoice', 'document'].includes(f.type) || (f.type === 'choice' && [3, 4].includes(f.options?.length ?? 0));
+  });
+  /** 2026-12-16 (one screen): copied values take half a row (two side by side), other fields a third. */
   protected readonly half = computed(() => this.field().type === 'copy');
 
   protected set(v: string): void {

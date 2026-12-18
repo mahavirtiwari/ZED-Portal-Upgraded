@@ -85,11 +85,27 @@
                   }
                   @case ('unit') {
                     <p class="is-help">{{ 'The claim is made for this unit. These details are from your ZED registration.' | t: 'msme.incentiveScheme.unit.help' }}</p>
-                    <dl class="fa-dl">
-                      @for (r of unitRows(); track r.key) {
-                        <div [class.fa-wide]="r.wide"><dt>{{ r.label }}</dt><dd [class.is-none]="!r.value">{{ r.value || ('Not given' | t: 'msme.incentiveScheme.unit.notGiven') }}</dd></div>
-                      }
-                    </dl>
+                    <!-- 2026-12-18 (user: "use icons and improve the design … put separators … slight dark color"): the unit as a
+                         profile card: name and level on a darker band, then one row per detail with its icon, rows split by lines. -->
+                    @let ur = unitRows();
+                    <div class="isu">
+                      <div class="isu-band">
+                        <span class="isu-ic is-lg" aria-hidden="true"><ng-container [ngTemplateOutlet]="unitIcon" [ngTemplateOutletContext]="{ $implicit: 'unit' }" /></span>
+                        <div class="isu-name"><small>{{ ur[0].label }}</small><b>{{ ur[0].value || ('Not given' | t: 'msme.incentiveScheme.unit.notGiven') }}</b></div>
+                        @if (ur[1].value) {
+                          <span class="isu-level"><span class="isu-ic is-badge" aria-hidden="true"><ng-container [ngTemplateOutlet]="unitIcon" [ngTemplateOutletContext]="{ $implicit: 'level' }" /></span>
+                            <span><small>{{ ur[1].label }}</small>{{ ur[1].value }}</span></span>
+                        }
+                      </div>
+                      <dl class="isu-rows">
+                        @for (r of ur.slice(2); track r.key) {
+                          <div class="isu-row">
+                            <span class="isu-ic" aria-hidden="true"><ng-container [ngTemplateOutlet]="unitIcon" [ngTemplateOutletContext]="{ $implicit: r.key }" /></span>
+                            <dt>{{ r.label }}</dt><dd [class.is-none]="!r.value">{{ r.value || ('Not given' | t: 'msme.incentiveScheme.unit.notGiven') }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    </div>
                   }
                   @case ('section') {
                     @let sec = st.section!;
@@ -280,7 +296,8 @@
           </div>
           <section class="fa-card">
             <header class="fa-card-head"><h3>{{ 'Application no. {id}' | t: 'msme.incentiveScheme.application.number' : { id: a.id } }}</h3><span class="fa-chip">{{ statusLabel(a.status) }}</span></header>
-            <div class="fa-card-body"><zed-scheme-answers [code]="code" [sections]="s.sections" [answers]="a.answers" [checks]="a.checks" /></div>
+            <!-- 2026-12-18: the answers as the same tables as everywhere; what to correct is in the cards above. -->
+            <div class="fa-card-body is-answers"><ng-container [ngTemplateOutlet]="answersTpl" /></div>
           </section>
         }
       }
@@ -343,11 +360,12 @@
       } @else {
         <p class="is-help">{{ 'Check your answers. They cannot be changed after you submit, unless the ZED team asks for a correction.' | t: 'msme.incentiveScheme.summary.intro' }}</p>
       }
+      <!-- 2026-12-18 (user: "use icons … improve the all other screen designs"): the summary tiles with their icons. -->
       <dl class="isr-tiles">
-        <div><dt>{{ 'Unit' | t: 'msme.incentiveScheme.unit.unit' }}</dt><dd>{{ unitRows()[0].value }}</dd></div>
-        <div><dt>{{ 'Certification level' | t: 'msme.incentiveScheme.unit.level' }}</dt><dd>{{ unitRows()[1].value || '—' }}</dd></div>
-        <div><dt>{{ 'Amount paid' | t: 'msme.incentiveScheme.claim.paid' }}</dt><dd>₹ {{ inr(claimView().claimed) }}</dd></div>
-        <div class="is-get"><dt>{{ 'You can get' | t: 'msme.incentiveScheme.claim.youGet' }}</dt><dd>₹ {{ inr(claimView().eligible) }}</dd></div>
+        <div><span class="isu-ic" aria-hidden="true"><ng-container [ngTemplateOutlet]="unitIcon" [ngTemplateOutletContext]="{ $implicit: 'unit' }" /></span><span><dt>{{ 'Unit' | t: 'msme.incentiveScheme.unit.unit' }}</dt><dd>{{ unitRows()[0].value }}</dd></span></div>
+        <div><span class="isu-ic" aria-hidden="true"><ng-container [ngTemplateOutlet]="unitIcon" [ngTemplateOutletContext]="{ $implicit: 'level' }" /></span><span><dt>{{ 'Certification level' | t: 'msme.incentiveScheme.unit.level' }}</dt><dd>{{ unitRows()[1].value || '—' }}</dd></span></div>
+        <div><span class="isu-ic" aria-hidden="true"><ng-container [ngTemplateOutlet]="unitIcon" [ngTemplateOutletContext]="{ $implicit: 'amount' }" /></span><span><dt>{{ 'Amount paid' | t: 'msme.incentiveScheme.claim.paid' }}</dt><dd>₹&nbsp;{{ inr(claimView().claimed) }}</dd></span></div>
+        <div class="is-get"><span class="isu-ic" aria-hidden="true"><ng-container [ngTemplateOutlet]="unitIcon" [ngTemplateOutletContext]="{ $implicit: 'claim' }" /></span><span><dt>{{ 'You can get' | t: 'msme.incentiveScheme.claim.youGet' }}</dt><dd>₹&nbsp;{{ inr(claimView().eligible) }}</dd></span></div>
       </dl>
       @for (sec of s.sections; track sec.key) {
         <div class="sa-head">
@@ -395,6 +413,22 @@
       }
     </ng-template>
 
+    <!-- Line icons of the unit card (24px grid, drawn in the text colour). -->
+    <ng-template #unitIcon let-k>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        @switch (k) {
+          @case ('unit') { <path d="M3 21h18M5 21V8l7-5 7 5v13M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-4h4v4" /> }
+          @case ('level') { <circle cx="12" cy="8.5" r="5.5" /><path d="M8.5 13 7 21.5l5-2.8 5 2.8-1.5-8.5" /> }
+          @case ('address') { <path d="M12 21.5s-7-6.1-7-11.5a7 7 0 0 1 14 0c0 5.4-7 11.5-7 11.5z" /><circle cx="12" cy="10" r="2.6" /> }
+          @case ('contact') { <circle cx="12" cy="8" r="4" /><path d="M4 21c.6-4 3.9-6.5 8-6.5s7.4 2.5 8 6.5" /> }
+          @case ('amount') { <rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /> }
+          @case ('claim') { <path d="M8 4.5h8M8 9h8M10.5 4.5c2.8 0 4.5 1.6 4.5 4.5s-1.7 4.5-4.5 4.5H8l7 6.5" /> }
+          @case ('mobile') { <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M11 18h2" /> }
+          @default { <rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" /> }
+        }
+      </svg>
+    </ng-template>
+
     <!-- A section's saved entries as a table (teal head): its answers, its documents, and Edit / Remove on the section's own page. -->
     <ng-template #reviewTable let-sec let-edit="edit">
       @if (items(sec).length) {
@@ -411,7 +445,7 @@
               <tr>
                 @if (sec.repeating) { <td class="isr-n" data-label="#">{{ i + 1 }}</td> }
                 @if (sec.pick) { <td [attr.data-label]="sec.pick.label">{{ item.pickName || item.pick }}</td> }
-                @for (f of reviewCols(sec); track f.key) { <td [attr.data-label]="f.label" [class.isr-nw]="f.type === 'date' || f.type === 'amount'">{{ cell(item, f) }}</td> }
+                @for (f of reviewCols(sec); track f.key) { <td [attr.data-label]="f.label" [class.isr-nw]="f.type === 'date' || f.type === 'amount' || cell(item, f).length <= 20">{{ cell(item, f) }}</td> }
                 @if (docFields(sec).length) {
                   <td [attr.data-label]="'Documents' | t: 'msme.incentiveScheme.answers.documents'">
                     @for (f of docFields(sec); track f.key) {
@@ -451,24 +485,24 @@
         <div class="fa-card-body">
           @if (c.claimed > 0) {
             <dl class="is-sum">
-              <div><dt>{{ 'Amount paid' | t: 'msme.incentiveScheme.claim.paid' }}</dt><dd>₹ {{ inr(c.claimed) }}</dd></div>
+              <div><dt>{{ 'Amount paid' | t: 'msme.incentiveScheme.claim.paid' }}</dt><dd>₹&nbsp;{{ inr(c.claimed) }}</dd></div>
               @if (c.grade) {
-                <div><dt>{{ '{share}% of it' | t: 'msme.incentiveScheme.claim.share' : { share: c.grade.sharePercent } }}</dt><dd>₹ {{ inr(c.share) }}</dd></div>
+                <div><dt>{{ '{share}% of it' | t: 'msme.incentiveScheme.claim.share' : { share: c.grade.sharePercent } }}</dt><dd>₹&nbsp;{{ inr(c.share) }}</dd></div>
               }
               <div class="is-get">
                 <dt>@if (mode() === 'form') { {{ 'You can get' | t: 'msme.incentiveScheme.claim.youGet' }} } @else { {{ 'Eligible amount' | t: 'msme.incentiveScheme.claim.eligibleAmount' }} }</dt>
-                <dd>₹ {{ inr(c.eligible) }}</dd>
+                <dd>₹&nbsp;{{ inr(c.eligible) }}</dd>
               </div>
             </dl>
             @if (c.capped && c.grade) {
-              <p class="is-claim-note">{{ 'Limited to the maximum of ₹ {cap}.' | t: 'msme.incentiveScheme.claim.capped' : { cap: inr(c.grade.maxAmount) } }}</p>
+              <p class="is-claim-note">{{ keep('Limited to the maximum of ₹ {cap}.' | t: 'msme.incentiveScheme.claim.capped' : { cap: inr(c.grade.maxAmount) }) }}</p>
             }
           } @else if (c.grade) {
-            <p class="is-upto">{{ 'Up to ₹ {cap}' | t: 'msme.incentiveScheme.claim.upTo' : { cap: inr0(c.grade.maxAmount) } }}</p>
-            <p class="is-claim-note">{{ '{share}% of the amount you paid, up to ₹ {cap}.' | t: 'msme.incentiveScheme.claim.rule' : { share: c.grade.sharePercent, cap: inr0(c.grade.maxAmount) } }}</p>
+            <p class="is-upto">{{ keep('Up to ₹ {cap}' | t: 'msme.incentiveScheme.claim.upTo' : { cap: inr0(c.grade.maxAmount) }) }}</p>
+            <p class="is-claim-note">{{ keep('{share}% of the amount you paid, up to ₹ {cap}.' | t: 'msme.incentiveScheme.claim.rule' : { share: c.grade.sharePercent, cap: inr0(c.grade.maxAmount) }) }}</p>
           }
           @if (app()?.approvedAmount; as approved) {
-            <p class="fa-ok is-approved">{{ 'Approved: ₹ {amount}' | t: 'msme.incentiveScheme.claim.approved' : { amount: inr(approved) } }}</p>
+            <p class="fa-ok is-approved">{{ keep('Approved: ₹ {amount}' | t: 'msme.incentiveScheme.claim.approved' : { amount: inr(approved) }) }}</p>
           }
           @if (p.window; as w) {
             <div class="is-chips">
@@ -490,7 +524,7 @@
               <thead><tr><th>{{ 'Date' | t: 'msme.incentiveScheme.history.date' }}</th><th>{{ 'Status' | t: 'msme.incentiveScheme.history.status' }}</th><th>{{ 'Amount' | t: 'msme.incentiveScheme.history.amount' }}</th><th>{{ 'Reason' | t: 'msme.incentiveScheme.history.reason' }}</th></tr></thead>
               <tbody>
                 @for (h of p.history; track h.id) {
-                  <tr><td>{{ date(h.date) }}</td><td>{{ statusLabel(h.status) }}</td><td>@if (h.amount !== null) { ₹ {{ inr(h.amount) }} }</td><td>{{ h.reason }}</td></tr>
+                  <tr><td>{{ date(h.date) }}</td><td>{{ statusLabel(h.status) }}</td><td>@if (h.amount !== null) { ₹&nbsp;{{ inr(h.amount) }} }</td><td>{{ h.reason }}</td></tr>
                 }
               </tbody>
             </table>
