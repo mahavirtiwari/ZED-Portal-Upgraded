@@ -63,7 +63,7 @@ function milestone(): SiteAssessmentData {
     assessment: { AssessorRemarks: null },
     products: [],
     rawMaterials: [],
-    siteTourPhotos: [photo('Consultant tour', 'SiteTour/7.jpg')],
+    siteTourPhotos: [photo('Consultant tour', 'SiteTour/7.jpg', { ncCount: 1 })],
     siteExteriorPhotos: [{ ncCount: 1, photos: [photo('Site Exterior Photo', 'Site Exterior Photo_1.jpg', { createdDate: 'May 01, 2024 02:30 PM', ncCount: 1 })] }],
     consultancyBasicInfo: [{ NcCount: 1, NumOfAccedents: '0', TurnOver: '10 Cr' }, { NcCount: 2, NumOfAccedents: '1', TurnOver: '12 Cr' }],
     sections: [{
@@ -257,21 +257,31 @@ describe('SiteAssessmentPage', () => {
     expect(el.querySelector('.step-num')).toBeNull();
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual(['Basic Information', 'Site Tour', 'Parameters']);
 
-    expect(text()).toContain('Site Exterior Photos');
-    expect(el.querySelector('.ms-card .ms-chip')!.textContent!.trim()).toBe('Milestone 1');
-    expect(text()).toContain('Captured at May 01, 2024 02:30 PM');
+    // 2026-12-18 (the user: "make it similar to the logins design"): the staff milestone page's header card, white tab bar
+    // and Basic Information (sections in a left panel, the chosen one with a Milestone 1 / 2 / 3 / Compare switch).
+    expect(el.querySelector('zed-case-header')).toBeTruthy();
+    expect(el.querySelector('zed-unit-facts')).toBeNull();
+    expect(el.querySelector('.nav-tabs.uv-tabs')).toBeTruthy();
+    expect(el.querySelector('[data-chip="result"]')!.textContent!.trim()).toBe('Silver milestone 2');
+    expect(el.querySelector('zed-milestone-basic-info .bi-left')).toBeTruthy();
+    expect(el.querySelector('.bi-li.on')!.getAttribute('data-bi-section')).toBe('photos');
+    expect(el.querySelectorAll('[data-bi-photo-tiles] img').length).toBe(1);
     expect(text()).toContain('Occupational (Workplace) Safety');
     expect(text()).toContain('Financial Performance (Previous Financial Year)');
-    // 2026-12-18: values as text, not read-only input boxes; an empty value says so.
-    const turnover = Array.from(el.querySelectorAll('tr.ms-field')).find((r) => r.querySelector('th')!.textContent!.trim() === 'Turnover')!;
-    expect(Array.from(turnover.querySelectorAll('td')).map((c) => c.textContent!.trim())).toEqual(['10 Cr', '12 Cr']);
-    expect(el.querySelectorAll('.ms-card input').length).toBe(0);
-    expect(text()).toContain('Not given');
+    // A section with two milestones opens on Compare, with the change since the first.
+    const money = Array.from(el.querySelectorAll<HTMLButtonElement>('.bi-li')).find((b) => b.textContent!.includes('Financial Performance'))!;
+    money.click();
+    await settle();
+    expect(el.querySelector('[data-bi-view="compare"]')!.classList).toContain('on');
+    const turnover = Array.from(el.querySelectorAll('.info-table tbody tr')).find((r) => r.querySelector('th')?.textContent!.trim() === 'Turnover')!;
+    expect(Array.from(turnover.querySelectorAll('td[data-field]')).map((c) => c.textContent!.trim())).toEqual(['10 Cr', '12 Cr']);
+    expect(el.querySelectorAll('zed-milestone-basic-info input').length).toBe(0);
 
     await tab('Site Tour');
     expect(text()).toContain('Site tour pictures');
-    expect(el.querySelectorAll('.ms-photo img').length).toBeGreaterThan(0);
-    expect(text()).toContain('Consultant tour');
+    // The staff page's site tour (no Admin section for the unit: one list of the pictures).
+    expect(el.querySelector('zed-milestone-site-tour')).toBeTruthy();
+    expect(el.querySelectorAll('zed-milestone-site-tour img').length).toBeGreaterThan(0);
 
     await tab('Parameters');
     // Milestones: the parameter list shows the basic diagnostic conformance as status.

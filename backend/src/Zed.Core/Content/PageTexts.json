@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13570,
+  "count": 13501,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -23675,584 +23675,8 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.info.energy.electrical",
-      "standard": "Electrical",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.energy.fossilFuel",
-      "standard": "Fossil Fuel",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.energy.gas",
-      "standard": "Gas",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.energy.others",
-      "standard": "Others",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.energy.shareLabel",
-      "standard": "% of total consumption",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.energy.solar",
-      "standard": "Solar",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.energy.unitLabel",
-      "standard": "Unit",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.energy.wind",
-      "standard": "Wind",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.BioChemOxyDemand",
-      "standard": "Biochemical Oxygen Demand (BOD)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.CostOfPoorQuality",
-      "standard": "Cost of Poor Quality (COPQ)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Cox",
-      "standard": "COx (please mention unit)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.CustRejections",
-      "standard": "Customer Rejections (%)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.CustSatisLevel",
-      "standard": "Customer Satisfaction level (%)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Defects",
-      "standard": "Defects (%)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.EmpEngagedInActivities",
-      "standard": "% of employees engaged in improvement activities",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Ewaste",
-      "standard": "e-Waste (Kg/Month)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.GrossProfit",
-      "standard": "Gross Profit",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.HrmMeasuresTaken",
-      "standard": "Measures Taken to develop human resources",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.LosttimeInjuryfreqRate",
-      "standard": "Lost Time Injury Frequency Rate (LTIFR)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.ManHoursLast",
-      "standard": "Man hours lost",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.MeanTimeBetweenFailure",
-      "standard": "Mean Time Between Failure (MTBF)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.MeanTimeToRepair",
-      "standard": "Mean Time To Repair (MTTR)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Minarals",
-      "standard": "Minerals (Coal) (Kg)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NoiseLevel",
-      "standard": "Noise Level (dB)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Nox",
-      "standard": "NOx (please mention unit)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NrmOthers",
-      "standard": "Others",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NumOfAccedents",
-      "standard": "No. of accidents (incl. fatalities & disabilities caused, if any)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NumOfComplaintsResolved",
-      "standard": "Customer Complaints resolved (%)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NumOfCustComplaints",
-      "standard": "Number of Customer Complaints",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NumOfDeliveries",
-      "standard": "Number of Deliveries",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NumOfDeliveriesOntimeFull",
-      "standard": "Number of Deliveries made On Time In Full (OTIF) per month",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NumOfNearMisses",
-      "standard": "No. of near misses",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NumOfSuggestions",
-      "standard": "No. of suggestions received",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.NumofTreesPlanted",
-      "standard": "No. of Tree planted",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.PlasticWaste",
-      "standard": "Plastic Waste (Kg/Month)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.RainWaterHarvest",
-      "standard": "Rain water harvesting (Litres)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.ReWork",
-      "standard": "Rework (%)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.SolidWaste",
-      "standard": "Solid Waste (Kg/Month)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Sox",
-      "standard": "SOx (please mention unit)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.SuspPertiMaterial",
-      "standard": "Suspended Particulate Material (SPM)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.TotSuspenSolid",
-      "standard": "Total Suspended Solid (TSS)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.TotalCost",
-      "standard": "Total Cost",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.TurnOver",
-      "standard": "Turnover",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Water",
-      "standard": "Water (Litres)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.WaterRecycling",
-      "standard": "Water recycling (Litres)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Waterreuse",
-      "standard": "Water reuse (Litres)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.Wood",
-      "standard": "Wood (Kg)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.field.hazardWaste",
-      "standard": "Hazardous Waste (Kg/Month)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.heading.1ConsumptionOfNaturalResources",
-      "standard": "1. Consumption of natural resources",
+      "key": "msme.siteAssessment.head.modeChip",
+      "standard": "Handholding",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
@@ -24263,181 +23687,15 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.info.heading.2Conservation",
-      "standard": "2. Conservation",
+      "key": "msme.siteAssessment.head.udyamChip",
+      "standard": "UDYAM {value}",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
       "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.heading.effluents",
-      "standard": "Effluents",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.heading.emissions",
-      "standard": "Emissions",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.heading.noiseLevel",
-      "standard": "Noise Level",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.heading.solidWasteHazardousWaste",
-      "standard": "Solid Waste & Hazardous Waste",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.measuresLabel",
-      "standard": "Measures Taken (New technologies, new machines, new processes etc.)",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section1.title",
-      "standard": "Occupational (Workplace) Safety",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section2.title",
-      "standard": "Measurement of Timely Delivery",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section3.title",
-      "standard": "Planned Maintenance & Calibration",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section4.title",
-      "standard": "Energy Management",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section5.title",
-      "standard": "Environment Management",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section6.title",
-      "standard": "Human Resource Management",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section7.title",
-      "standard": "Measurement & Analysis",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section8.title",
-      "standard": "Natural Resources Management",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.ts"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.info.section9.title",
-      "standard": "Financial Performance (Previous Financial Year)",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
+      "placeholders": [
+        "value"
+      ],
       "files": [
         "msme/site-assessment/site-assessment.ts"
       ]
@@ -24527,18 +23785,6 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.milestone.exteriorHeading",
-      "standard": "Site Exterior Photos",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
       "key": "msme.siteAssessment.milestone.gapsLabel",
       "standard": "GAPS IDENTIFIED",
       "kind": "label",
@@ -24563,30 +23809,6 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.milestone.measureColumn",
-      "standard": "Measure",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.milestone.noInfo",
-      "standard": "Not filled in yet.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
       "key": "msme.siteAssessment.milestone.noPhotos",
       "standard": "No photos yet.",
       "kind": "note",
@@ -24599,32 +23821,8 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.milestone.noValue",
-      "standard": "Not given",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
       "key": "msme.siteAssessment.milestone.notGivenChip",
       "standard": "Not given",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.milestone.photoMissing",
-      "standard": "Photo not available",
       "kind": "text",
       "portal": "msme",
       "page": "siteAssessment",
@@ -24714,20 +23912,6 @@
       "page": "siteAssessment",
       "pageName": "Site assessment",
       "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.milestone.text",
-      "standard": "Milestone {milestone}",
-      "kind": "note",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [
-        "milestone"
-      ],
       "files": [
         "msme/site-assessment/site-assessment.html"
       ]
@@ -24896,20 +24080,6 @@
       "placeholders": [
         "done",
         "total"
-      ],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.photo.capturedText",
-      "standard": "Captured at {time}",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [
-        "time"
       ],
       "files": [
         "msme/site-assessment/site-assessment.html"
@@ -99945,7 +99115,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -99957,7 +99127,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -99969,7 +99139,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -99981,7 +99151,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -99993,7 +99163,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100005,7 +99175,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100017,7 +99187,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100029,7 +99199,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100041,7 +99211,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100053,7 +99223,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100065,7 +99235,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100077,7 +99247,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100089,7 +99259,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100101,7 +99271,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100113,7 +99283,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100125,7 +99295,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100137,7 +99307,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100149,7 +99319,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100161,7 +99331,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100173,7 +99343,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100185,7 +99355,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100197,7 +99367,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100209,7 +99379,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100221,7 +99391,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100233,7 +99403,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100245,7 +99415,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100257,7 +99427,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100269,7 +99439,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100281,7 +99451,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100293,7 +99463,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100307,7 +99477,7 @@
         "count"
       ],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100319,7 +99489,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100331,7 +99501,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100343,7 +99513,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100355,7 +99525,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100367,7 +99537,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100379,7 +99549,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100391,7 +99561,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100403,7 +99573,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100415,7 +99585,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100427,7 +99597,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100439,7 +99609,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100451,7 +99621,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100463,7 +99633,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100475,7 +99645,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100487,7 +99657,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100499,7 +99669,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100511,7 +99681,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100523,7 +99693,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100535,7 +99705,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100547,7 +99717,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100559,7 +99729,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100571,7 +99741,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100583,7 +99753,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100595,7 +99765,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100607,7 +99777,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100619,7 +99789,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -100631,7 +99801,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100643,7 +99813,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100655,7 +99825,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100667,7 +99837,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100679,7 +99849,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100691,7 +99861,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100703,7 +99873,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100715,7 +99885,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100727,7 +99897,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100739,7 +99909,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100751,7 +99921,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
+        "staff/consultancy/milestones/milestone-basic-info-fields.ts"
       ]
     },
     {
@@ -100765,7 +99935,7 @@
         "count"
       ],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-basic-info.ts"
       ]
     },
     {
@@ -101497,6 +100667,7 @@
         "n"
       ],
       "files": [
+        "staff/consultancy/milestones/milestone-basic-info.ts",
         "staff/consultancy/milestones/milestone-details.html",
         "staff/consultancy/milestones/milestone-details.ts"
       ]
@@ -102242,6 +101413,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
+        "staff/consultancy/milestones/milestone-basic-info.ts",
         "staff/consultancy/milestones/milestone-details.html"
       ]
     },
@@ -102254,6 +101426,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
+        "staff/consultancy/milestones/milestone-basic-info.ts",
         "staff/consultancy/milestones/milestone-details.html"
       ]
     },
@@ -102266,6 +101439,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
+        "staff/consultancy/milestones/milestone-basic-info.ts",
         "staff/consultancy/milestones/milestone-details.html"
       ]
     },
@@ -102462,6 +101636,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
+        "staff/consultancy/milestones/milestone-basic-info.ts",
         "staff/consultancy/milestones/milestone-details.html"
       ]
     },

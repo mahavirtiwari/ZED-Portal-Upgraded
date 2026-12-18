@@ -11,149 +11,14 @@ import { levelName } from '../shared/levels';
 import { RequirementVideo } from '../shared/requirement-video';
 import { ParameterNav } from '../shared/parameter-status';
 import { paramNo } from '../shared/parameter-number';
+import { CaseChip, CaseHeader } from '../../staff/case-overview/case-overview';
+import { UNIT_VIEW_STYLES } from '../../staff/assessment/da-details.layout';
+import { MilestoneBasicInfo } from '../../staff/consultancy/milestones/milestone-basic-info';
+import { MilestoneSiteTour } from '../../staff/consultancy/milestones/milestone-site-tour';
+import type { MilestonePhoto } from '../../staff/consultancy/milestones/milestones.api';
+import { DashIcon } from '../dashboard/dash-icon';
 
 export type SiteTab = 'basic' | 'tour' | 'parameters';
-
-/** One block of a milestone's "Basic Information" (ConsultancyBasicInformation columns). */
-interface InfoGroup {
-  heading?: string;
-  /** Emissions, Effluents, ... headings were centred; Electrical, Solar, ... left-aligned. */
-  centred?: boolean;
-  fields: readonly (readonly [label: string, column: string])[];
-}
-
-interface InfoSection {
-  title: string;
-  groups: readonly InfoGroup[];
-}
-
-const measures = () => t('msme.siteAssessment.info.measuresLabel', 'Measures Taken (New technologies, new machines, new processes etc.)');
-const energy = (heading: string, prefix: string): InfoGroup => ({
-  heading,
-  fields: [[t('msme.siteAssessment.info.energy.unitLabel', 'Unit'), `${prefix}Unit`], [t('msme.siteAssessment.info.energy.shareLabel', '% of total consumption'), `${prefix}TotConsumpPer`]],
-});
-
-/** The milestone "Basic Information" tab, in the order and wording of the old page (the Admin can change the wording). */
-export function milestoneInfo(): readonly InfoSection[] {
-  return [
-    {
-      title: t('msme.siteAssessment.info.section1.title', 'Occupational (Workplace) Safety'),
-      groups: [{
-        fields: [
-          [t('msme.siteAssessment.info.field.NumOfAccedents', 'No. of accidents (incl. fatalities & disabilities caused, if any)'), 'NumOfAccedents'],
-          [t('msme.siteAssessment.info.field.NumOfNearMisses', 'No. of near misses'), 'NumOfNearMisses'],
-          [t('msme.siteAssessment.info.field.ManHoursLast', 'Man hours lost'), 'ManHoursLast'],
-          [t('msme.siteAssessment.info.field.LosttimeInjuryfreqRate', 'Lost Time Injury Frequency Rate (LTIFR)'), 'LosttimeInjuryfreqRate'],
-        ],
-      }],
-    },
-    {
-      title: t('msme.siteAssessment.info.section2.title', 'Measurement of Timely Delivery'),
-      groups: [{
-        fields: [
-          [t('msme.siteAssessment.info.field.NumOfDeliveries', 'Number of Deliveries'), 'NumOfDeliveries'],
-          [t('msme.siteAssessment.info.field.NumOfDeliveriesOntimeFull', 'Number of Deliveries made On Time In Full (OTIF) per month'), 'NumOfDeliveriesOntimeFull'],
-        ],
-      }],
-    },
-    {
-      title: t('msme.siteAssessment.info.section3.title', 'Planned Maintenance & Calibration'),
-      groups: [{
-        fields: [
-          [t('msme.siteAssessment.info.field.MeanTimeToRepair', 'Mean Time To Repair (MTTR)'), 'MeanTimeToRepair'],
-          [t('msme.siteAssessment.info.field.MeanTimeBetweenFailure', 'Mean Time Between Failure (MTBF)'), 'MeanTimeBetweenFailure'],
-        ],
-      }],
-    },
-    {
-      title: t('msme.siteAssessment.info.section4.title', 'Energy Management'),
-      groups: [
-        energy(t('msme.siteAssessment.info.energy.electrical', 'Electrical'), 'Electri'),
-        energy(t('msme.siteAssessment.info.energy.solar', 'Solar'), 'Solar'),
-        energy(t('msme.siteAssessment.info.energy.wind', 'Wind'), 'Wind'),
-        energy(t('msme.siteAssessment.info.energy.fossilFuel', 'Fossil Fuel'), 'Fossil'),
-        energy(t('msme.siteAssessment.info.energy.gas', 'Gas'), 'Gas'),
-        energy(t('msme.siteAssessment.info.energy.others', 'Others'), 'Others'),
-        { fields: [[t('msme.siteAssessment.info.field.TotalCost', 'Total Cost'), 'TotalCost'], [measures(), 'EnergyMgmtMeasuresTaken']] },
-      ],
-    },
-    {
-      title: t('msme.siteAssessment.info.section5.title', 'Environment Management'),
-      groups: [
-        {
-          heading: t('msme.siteAssessment.info.heading.emissions', 'Emissions'), centred: true,
-          fields: [
-            [t('msme.siteAssessment.info.field.Cox', 'COx (please mention unit)'), 'Cox'],
-            [t('msme.siteAssessment.info.field.Nox', 'NOx (please mention unit)'), 'Nox'],
-            [t('msme.siteAssessment.info.field.Sox', 'SOx (please mention unit)'), 'Sox'],
-            [t('msme.siteAssessment.info.field.SuspPertiMaterial', 'Suspended Particulate Material (SPM)'), 'SuspPertiMaterial'],
-          ],
-        },
-        {
-          heading: t('msme.siteAssessment.info.heading.effluents', 'Effluents'), centred: true,
-          fields: [[t('msme.siteAssessment.info.field.TotSuspenSolid', 'Total Suspended Solid (TSS)'), 'TotSuspenSolid'], [t('msme.siteAssessment.info.field.BioChemOxyDemand', 'Biochemical Oxygen Demand (BOD)'), 'BioChemOxyDemand']],
-        },
-        {
-          heading: t('msme.siteAssessment.info.heading.solidWasteHazardousWaste', 'Solid Waste & Hazardous Waste'), centred: true,
-          fields: [
-            [t('msme.siteAssessment.info.field.SolidWaste', 'Solid Waste (Kg/Month)'), 'SolidWaste'],
-            [t('msme.siteAssessment.info.field.PlasticWaste', 'Plastic Waste (Kg/Month)'), 'PlasticWaste'],
-            [t('msme.siteAssessment.info.field.Ewaste', 'e-Waste (Kg/Month)'), 'Ewaste'],
-            [t('msme.siteAssessment.info.field.hazardWaste', 'Hazardous Waste (Kg/Month)'), 'hazardWaste'],
-          ],
-        },
-        { heading: t('msme.siteAssessment.info.heading.noiseLevel', 'Noise Level'), centred: true, fields: [[t('msme.siteAssessment.info.field.NoiseLevel', 'Noise Level (dB)'), 'NoiseLevel'], [measures(), 'EnviMgmtMeasuresTaken']] },
-      ],
-    },
-    {
-      title: t('msme.siteAssessment.info.section6.title', 'Human Resource Management'),
-      groups: [{
-        fields: [
-          [t('msme.siteAssessment.info.field.EmpEngagedInActivities', '% of employees engaged in improvement activities'), 'EmpEngagedInActivities'],
-          [t('msme.siteAssessment.info.field.NumOfSuggestions', 'No. of suggestions received'), 'NumOfSuggestions'],
-          [t('msme.siteAssessment.info.field.HrmMeasuresTaken', 'Measures Taken to develop human resources'), 'HrmMeasuresTaken'],
-        ],
-      }],
-    },
-    {
-      title: t('msme.siteAssessment.info.section7.title', 'Measurement & Analysis'),
-      groups: [{
-        fields: [
-          [t('msme.siteAssessment.info.field.Defects', 'Defects (%)'), 'Defects'],
-          [t('msme.siteAssessment.info.field.ReWork', 'Rework (%)'), 'ReWork'],
-          [t('msme.siteAssessment.info.field.CustRejections', 'Customer Rejections (%)'), 'CustRejections'],
-          [t('msme.siteAssessment.info.field.NumOfCustComplaints', 'Number of Customer Complaints'), 'NumOfCustComplaints'],
-          [t('msme.siteAssessment.info.field.NumOfComplaintsResolved', 'Customer Complaints resolved (%)'), 'NumOfComplaintsResolved'],
-          [t('msme.siteAssessment.info.field.CustSatisLevel', 'Customer Satisfaction level (%)'), 'CustSatisLevel'],
-          [t('msme.siteAssessment.info.field.CostOfPoorQuality', 'Cost of Poor Quality (COPQ)'), 'CostOfPoorQuality'],
-        ],
-      }],
-    },
-    {
-      title: t('msme.siteAssessment.info.section8.title', 'Natural Resources Management'),
-      groups: [
-        {
-          heading: t('msme.siteAssessment.info.heading.1ConsumptionOfNaturalResources', '1. Consumption of natural resources'), centred: true,
-          fields: [[t('msme.siteAssessment.info.field.Water', 'Water (Litres)'), 'Water'], [t('msme.siteAssessment.info.field.Minarals', 'Minerals (Coal) (Kg)'), 'Minarals'], [t('msme.siteAssessment.info.field.Wood', 'Wood (Kg)'), 'Wood'], [t('msme.siteAssessment.info.field.NrmOthers', 'Others'), 'NrmOthers']],
-        },
-        {
-          heading: t('msme.siteAssessment.info.heading.2Conservation', '2. Conservation'), centred: true,
-          fields: [
-            [t('msme.siteAssessment.info.field.WaterRecycling', 'Water recycling (Litres)'), 'WaterRecycling'],
-            [t('msme.siteAssessment.info.field.Waterreuse', 'Water reuse (Litres)'), 'Waterreuse'],
-            [t('msme.siteAssessment.info.field.RainWaterHarvest', 'Rain water harvesting (Litres)'), 'RainWaterHarvest'],
-            [t('msme.siteAssessment.info.field.NumofTreesPlanted', 'No. of Tree planted'), 'NumofTreesPlanted'],
-            [measures(), 'NrmMeasuresTaken'],
-          ],
-        },
-      ],
-    },
-    {
-      title: t('msme.siteAssessment.info.section9.title', 'Financial Performance (Previous Financial Year)'),
-      groups: [{ fields: [[t('msme.siteAssessment.info.field.TurnOver', 'Turnover'), 'TurnOver'], [t('msme.siteAssessment.info.field.GrossProfit', 'Gross Profit'), 'GrossProfit']] }],
-    },
-  ];
-}
 
 /**
  * Read-only report of the MSME's site (onsite/remote) assessment for Silver/Gold, or of a
@@ -163,7 +28,10 @@ export function milestoneInfo(): readonly InfoSection[] {
  */
 @Component({
   selector: 'zed-msme-site-assessment',
-  imports: [RouterLink, NgTemplateOutlet, PageHead, UnitFacts, RequirementVideo, TextPipe],
+  imports: [RouterLink, NgTemplateOutlet, PageHead, UnitFacts, RequirementVideo, TextPipe, CaseHeader, DashIcon, MilestoneBasicInfo, MilestoneSiteTour],
+  // 2026-12-18 (the user: "make it similar to the logins design"): a handholding milestone has the staff milestone page's tab bar
+  // and cards (UNIT_VIEW_STYLES).
+  styles: [UNIT_VIEW_STYLES],
   templateUrl: './site-assessment.html',
   styleUrls: ['../shared/msme-page.scss', './site-assessment.scss'],
   host: { '(document:keydown.escape)': 'closePreview()' },
@@ -184,8 +52,6 @@ export class SiteAssessmentPage {
   /** Address of the image shown in the "Image" pop-up. */
   protected readonly preview = signal<string | null>(null);
 
-  protected readonly milestoneInfo = computed(() => milestoneInfo());
-
   protected readonly type = computed(() => canonicalSiteAssessment(this.certification()));
   protected readonly msme = computed<Row>(() => this.data()?.msme ?? {});
   protected readonly basic = computed<Row>(() => this.data()?.basicInfo ?? {});
@@ -205,6 +71,30 @@ export class SiteAssessmentPage {
     : [{ label: t('msme.siteAssessment.crumb.home', 'Home'), link: '/msme/dashboard' },
       { label: t('msme.siteAssessment.crumb.certification', '{level} certification', { level: this.levelTitle() }), link: ['/msme/certification', this.certification()] },
       { label: t('msme.siteAssessment.crumb.page', 'Site assessment') }]);
+  /**
+   * 2026-12-18 (the user: the milestone page "not as per expectation ... make it similar to the logins design"): a handholding
+   * milestone has the staff milestone page's header card (the unit as the title, the ZED ID, Handholding and the milestone as
+   * chips) in place of the four facts boxes, and the staff page's Basic Information and Site Tour (left panel, Milestone switch).
+   */
+  protected readonly headTitle = computed(() => this.text(this.msme(), 'EnterpriseName') || this.text(this.basic(), 'EnterpriseName') || this.text(this.msme(), 'ZedId'));
+  protected readonly headChips = computed<CaseChip[]>(() => {
+    const chips: CaseChip[] = [];
+    const zedId = this.text(this.msme(), 'ZedId');
+    if (zedId) chips.push({ label: zedId, key: 'zed-id' });
+    chips.push({ label: t('msme.siteAssessment.head.modeChip', 'Handholding'), tone: 'info', key: 'mode' });
+    chips.push({ label: this.levelTitle(), tone: 'info', key: 'result' });
+    const udyam = this.text(this.basic(), 'UdyogAadharNo');
+    if (udyam) chips.push({ label: t('msme.siteAssessment.head.udyamChip', 'UDYAM {value}', { value: udyam }), key: 'udyam' });
+    return chips;
+  });
+  /** The milestone of the page (1-3), from its type ("SilverMilestone2" → 2). */
+  protected readonly milestoneNo = computed(() => Number(/Milestone(\d)$/i.exec(this.type() ?? '')?.[1] ?? 1));
+  /** The site exterior / interior photos of every milestone, for the shared Basic Information. */
+  protected readonly exteriorPhotos = computed<MilestonePhoto[]>(() =>
+    (this.data()?.siteExteriorPhotos ?? []).flatMap((m) => m.photos.map((p) => asMilestonePhoto(p, p.ncCount ?? m.ncCount))));
+  /** The site tour photos of every milestone, for the shared Site Tour. */
+  protected readonly tourPhotos = computed<MilestonePhoto[]>(() => (this.data()?.siteTourPhotos ?? []).map((p) => asMilestonePhoto(p, p.ncCount)));
+
   /**
    * Parameters tab: the parameter list and the selected parameter. Handholding milestones show the basic diagnostic
    * conformance as status; the Silver / Gold report has no conformance for the unit, so it lists the parameters only.
@@ -279,4 +169,12 @@ export class SiteAssessmentPage {
       if (request === this.request) this.loading.set(false);
     }
   }
+}
+
+/** A photo of this page's API in the staff milestone page's shape (the shared Basic Information and Site Tour take it). */
+function asMilestonePhoto(p: SitePhoto, ncCount: number | null): MilestonePhoto {
+  return {
+    id: p.id ?? null, name: p.name, url: p.src, createdDate: p.createdDate, ncCount, assessorId: null,
+    latitude: p.latitude ?? null, longitude: p.longitude ?? null, takenAt: p.takenAt ?? null,
+  };
 }

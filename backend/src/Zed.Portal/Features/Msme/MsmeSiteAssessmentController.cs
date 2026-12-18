@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Zed.Portal.Features.Msme;
 
@@ -99,7 +101,16 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
 
     // ----- response -----
 
-    public sealed record Photo(string? Name, string? Src, string? CreatedDate, int? NcCount);
+    public sealed record Photo(string? Name, string? Src, string? CreatedDate, int? NcCount)
+    {
+        /// <summary>2026-12-18 (handholding milestones): the photo's id, so the site tour can file it under its Admin section.</summary>
+        public long? Id { get; init; }
+
+        /// <summary>2026-12-18 (handholding milestones): where and when the app took it.</summary>
+        public string? Latitude { get; init; }
+        public string? Longitude { get; init; }
+        public string? TakenAt { get; init; }
+    }
 
     public sealed record Product(
         string? ProductName, string? Exported,
@@ -152,7 +163,15 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
         IReadOnlyList<Photo> SurveillancePhotos,
         IReadOnlyList<Section> Sections,
         IReadOnlyList<MilestonePhotos> SiteExteriorPhotos,
-        IReadOnlyList<Dictionary<string, object?>> ConsultancyBasicInfo);
+        IReadOnlyList<Dictionary<string, object?>> ConsultancyBasicInfo)
+    {
+        /// <summary>
+        /// 2026-12-18 (the user: the milestone page should look like the staff logins'): handholding milestones only, the unit's
+        /// site tour sections of the Consultancy portal's Admin (as the staff milestone page) with the ids of the photos filed
+        /// under each; empty when none apply or they cannot be read (the photos then show without sections).
+        /// </summary>
+        public IReadOnlyList<Consultancy.Milestones.MilestoneReviewController.TourSection> SiteTourSections { get; init; } = [];
+    }
 
     [HttpGet("{certification}")]
     public async Task<ActionResult<SiteAssessmentResponse>> Get(string certification, CancellationToken ct)
@@ -181,6 +200,8 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
         var response = milestone
             ? Milestone(type, zedId, msme, assessment, da, sa)
             : Assessment(type, zedId, msme, assessment, da, sa);
+        if (milestone)
+            response = response with { SiteTourSections = await TourSectionsAsync(zedId, type.Split("Milestone")[0], response.SiteTourPhotos, ct) };
         // The Admin's requirement videos (2026-11-08; handholding uses this questionnaire too).
         var level = type.Split("Milestone")[0].Replace("Surveillance", "", StringComparison.Ordinal);
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, null, ct);
@@ -272,7 +293,7 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
 
         // Site exterior photos are listed per open meeting (one per milestone).
         var siteExterior = sa[1]
-            .Select(m => new MilestonePhotos(Int(m, "NcCount"), Photos(sa[0].Where(ph => Same(ph, "NcCount", m, "NcCount")), zedId)))
+            .Select(m => new MilestonePhotos(Int(m, "NcCount"), MilestonePhotoRows(sa[0].Where(ph => Same(ph, "NcCount", m, "NcCount")), zedId)))
             .ToList();
 
         return new SiteAssessmentResponse(
@@ -282,7 +303,7 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
             Pick(assessment, ["AssessorRemarks"]),
             [],
             [],
-            Photos(sa[6], zedId),
+            MilestonePhotoRows(sa[6], zedId),
             [],
             sections,
             siteExterior,
@@ -310,6 +331,46 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
     /// <summary>Photo rows (name, src, CreatedDate, NcCount) with src turned into an authorised address.</summary>
     private static List<Photo> Photos(IEnumerable<IDictionary<string, object?>> rows, string zedId) =>
         rows.Select(r => new Photo(Str(r, "name"), SitePhotoPaths.ToApiUrl(r.Text("src"), zedId), Str(r, "CreatedDate"), Int(r, "NcCount"))).ToList();
+
+    /// <summary>
+    /// 2026-12-18 (handholding milestones only, as the staff milestone page): the photo's id (its site tour section) and where and
+    /// when the consultant's app took it. Certification assessments keep sending no locations to the unit.
+    /// </summary>
+    private static List<Photo> MilestonePhotoRows(IEnumerable<IDictionary<string, object?>> rows, string zedId) =>
+        rows.Select(r => new Photo(Str(r, "name"), SitePhotoPaths.ToApiUrl(r.Text("src"), zedId), Str(r, "CreatedDate"), Int(r, "NcCount"))
+        {
+            Id = long.TryParse(r.Text("Id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null,
+            Latitude = Blank(Str(r, "Latitude")),
+            Longitude = Blank(Str(r, "Longitude")),
+            TakenAt = Blank(Str(r, "TimeStamp")) ?? Str(r, "CreatedDate"),
+        }).ToList();
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    /// <summary>
+    /// 2026-12-18: the unit's site tour sections of the Consultancy portal (its Admin → Site Tour Sections, read through main's
+    /// read-only ZED_CONSULTANT connection, as the case study does) with the photos filed under each.
+    /// </summary>
+    private async Task<IReadOnlyList<Consultancy.Milestones.MilestoneReviewController.TourSection>> TourSectionsAsync(
+        string zedId, string level, IReadOnlyList<Photo> photos, CancellationToken ct)
+    {
+        var services = HttpContext.RequestServices;
+        if (Documents.SystemDatabases.Open(services, PortalSystem.Consultancy) is not { } consultancyDb) return [];
+        try
+        {
+            var settings = new PortalSettings(consultancyDb, services.GetRequiredService<ILogger<PortalSettings>>());
+            var sections = await SiteTourSections.UnitAsync(settings, consultancyDb, zedId, level, ct);
+            var groups = SiteTourSections.Groups(sections, photos.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)));
+            return sections.Zip(groups, (s, g) => new Consultancy.Milestones.MilestoneReviewController.TourSection(
+                s.Id, g.Number, s.Title, s.Hint, s.Min, s.Max, s.Levels, s.NicSectors, g.PhotoIds)).ToList();
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
+        {
+            services.GetRequiredService<ILogger<MsmeSiteAssessmentController>>()
+                .LogInformation("Site tour sections of {ZedId} not read ({Reason})", zedId, ex.GetType().Name);
+            return [];
+        }
+    }
 
     /// <summary>Exact match of two join columns (the old page's AngularJS filters).</summary>
     private static bool Same(IDictionary<string, object?> a, string columnA, IDictionary<string, object?> b, string columnB)

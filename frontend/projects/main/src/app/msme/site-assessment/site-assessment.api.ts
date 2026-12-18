@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { levelMode, splitCertification } from '../shared/levels';
+import type { MilestoneTourSection } from '../../staff/consultancy/milestones/milestones.api';
 
 /** Rows keep the procedure's column names (EnterpriseName, SaDomesticCustomers, TurnOver, ...). */
 export type Row = Record<string, string | number | boolean | null>;
@@ -12,6 +13,11 @@ export interface SitePhoto {
   src: string | null;
   createdDate: string | null;
   ncCount: number | null;
+  /** 2026-12-18 (handholding milestones): the photo's id (its site tour section) and where and when the app took it. */
+  id?: number | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  takenAt?: string | null;
 }
 
 export interface SiteProduct {
@@ -86,6 +92,11 @@ export interface SiteAssessmentData {
   sections: SiteSection[];
   siteExteriorPhotos: SiteExteriorMilestone[];
   consultancyBasicInfo: Row[];
+  /**
+   * 2026-12-18 (handholding milestones): the unit's site tour sections of the Consultancy portal's Admin, with the photos filed
+   * under each (as the staff milestone page); empty when none apply.
+   */
+  siteTourSections?: MilestoneTourSection[];
 }
 
 /** The values the API accepts (MsmeSiteAssessmentController.CertificationTypes). */

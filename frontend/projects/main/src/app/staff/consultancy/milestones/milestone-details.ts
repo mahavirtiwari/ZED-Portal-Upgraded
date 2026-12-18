@@ -37,6 +37,7 @@ import { NewTab } from '../../new-tab';
 import { MilestoneTrainings } from './milestone-trainings';
 import { MilestoneOwnerVideoTab } from './milestone-owner-video';
 import { MilestoneSiteTour } from './milestone-site-tour';
+import { MilestoneBasicInfo } from './milestone-basic-info';
 import { MilestoneParamStyle } from './milestone-param-style';
 import { CpEvidence, photoEvidence } from '../../assessment/cp-card';
 import { paramNo } from '../../../msme/shared/parameter-number';
@@ -104,136 +105,7 @@ export const PROGRESS_REVIEWS = [
   { milestone: 3, get title() { return t('staff.milestoneDetails.review2.title', 'Progress Review 2'); }, completed: 'IsProposedActivityCompleted2', field: 'ProgressReviewRemarks2', stage: 'Review2' as const },
 ];
 
-interface BasicInfoField {
-  field: string;
-  readonly label: string;
-  /** Half width (the energy sources' unit and share). */
-  half?: boolean;
-  /** Black sub-heading above the field (the energy source). */
-  readonly heading?: string;
-}
-
-/**
- * 2026-12-14 (Basic Information redesign): which way a figure should move between milestones; a change the better way is
- * green, the other way red. Figures not listed (deliveries, energy units and shares, text answers) show no colour.
- */
-const BASIC_INFO_BETTER: Record<string, 'lower' | 'higher'> = {
-  NumOfAccedents: 'lower', NumOfNearMisses: 'lower', ManHoursLast: 'lower', LosttimeInjuryfreqRate: 'lower',
-  NumOfDeliveriesOntimeFull: 'higher', MeanTimeToRepair: 'lower', MeanTimeBetweenFailure: 'higher', TotalCost: 'lower',
-  Cox: 'lower', Nox: 'lower', Sox: 'lower', SuspPertiMaterial: 'lower', TotSuspenSolid: 'lower', BioChemOxyDemand: 'lower',
-  SolidWaste: 'lower', PlasticWaste: 'lower', Ewaste: 'lower', hazardWaste: 'lower', NoiseLevel: 'lower',
-  EmpEngagedInActivities: 'higher', NumOfSuggestions: 'higher', Defects: 'lower', ReWork: 'lower', CustRejections: 'lower',
-  NumOfCustComplaints: 'lower', NumOfComplaintsResolved: 'higher', CustSatisLevel: 'higher', CostOfPoorQuality: 'lower',
-  Water: 'lower', Minarals: 'lower', Wood: 'lower', WaterRecycling: 'higher', Waterreuse: 'higher', RainWaterHarvest: 'higher',
-  NumofTreesPlanted: 'higher', TurnOver: 'higher', GrossProfit: 'higher',
-};
-
-/** The energy sources (column prefix) of the Energy Management section. */
-const ENERGY_SOURCES = ['Electri', 'Solar', 'Wind', 'Fossil', 'Gas', 'Others'] as const;
-
-/** The sub-heading of an energy source. */
-function energyHeading(prefix: (typeof ENERGY_SOURCES)[number]): string {
-  switch (prefix) {
-    case 'Electri': return t('staff.milestoneDetails.basicInfo.energy.electrical.title', 'Electrical');
-    case 'Solar': return t('staff.milestoneDetails.basicInfo.energy.solar.title', 'Solar');
-    case 'Wind': return t('staff.milestoneDetails.basicInfo.energy.wind.title', 'Wind');
-    case 'Fossil': return t('staff.milestoneDetails.basicInfo.energy.fossil.title', 'Fossil Fuel');
-    case 'Gas': return t('staff.milestoneDetails.basicInfo.energy.gas.title', 'Gas');
-    default: return t('staff.milestoneDetails.basicInfo.energy.others.title', 'Others');
-  }
-}
-
-/** The "Measures Taken" field of several sections (one wording). */
-function measuresTaken(): string {
-  return t('staff.milestoneDetails.basicInfo.measuresTaken.label', 'Measures Taken (New technologies, new machines, new processes etc.)');
-}
-
-/** The "Basic Information" tab (ConsultancyBasicInformation), its sections, captions and order as on the old page. */
-export const BASIC_INFO_SECTIONS: { readonly title: string; fields: BasicInfoField[] }[] = [
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.safety.title', 'Occupational (Workplace) Safety'); }, fields: [
-      { field: 'NumOfAccedents', get label() { return t('staff.milestoneDetails.basicInfo.accidents.label', 'No. of accidents (incl. fatalities & disabilities caused, if any)'); } },
-      { field: 'NumOfNearMisses', get label() { return t('staff.milestoneDetails.basicInfo.nearMisses.label', 'No. of near misses'); } },
-      { field: 'ManHoursLast', get label() { return t('staff.milestoneDetails.basicInfo.manHoursLost.label', 'Man hours lost'); } },
-      { field: 'LosttimeInjuryfreqRate', get label() { return t('staff.milestoneDetails.basicInfo.ltifr.label', 'Lost Time Injury Frequency Rate (LTIFR)'); } },
-    ],
-  },
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.delivery.title', 'Measurement of Timely Delivery'); }, fields: [
-      { field: 'NumOfDeliveries', get label() { return t('staff.milestoneDetails.basicInfo.deliveries.label', 'Number of Deliveries'); } },
-      { field: 'NumOfDeliveriesOntimeFull', get label() { return t('staff.milestoneDetails.basicInfo.otif.label', 'Number of Deliveries made On Time In Full (OTIF) per month'); } },
-    ],
-  },
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.maintenance.title', 'Planned Maintenance & Calibration'); }, fields: [
-      { field: 'MeanTimeToRepair', get label() { return t('staff.milestoneDetails.basicInfo.mttr.label', 'Mean Time To Repair (MTTR)'); } },
-      { field: 'MeanTimeBetweenFailure', get label() { return t('staff.milestoneDetails.basicInfo.mtbf.label', 'Mean Time Between Failure (MTBF)'); } },
-    ],
-  },
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.energy.title', 'Energy Management'); }, fields: [
-      ...ENERGY_SOURCES.flatMap((prefix): BasicInfoField[] => [
-        { field: `${prefix}Unit`, get label() { return t('staff.milestoneDetails.basicInfo.energy.unit.label', 'Unit'); }, half: true, get heading() { return energyHeading(prefix); } },
-        { field: `${prefix}TotConsumpPer`, get label() { return t('staff.milestoneDetails.basicInfo.energy.share.label', '% of total consumption'); }, half: true },
-      ]),
-      { field: 'TotalCost', get label() { return t('staff.milestoneDetails.basicInfo.energy.totalCost.label', 'Total Cost'); } },
-      { field: 'EnergyMgmtMeasuresTaken', get label() { return measuresTaken(); } },
-    ],
-  },
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.environment.title', 'Environment Management'); }, fields: [
-      { field: 'Cox', get label() { return t('staff.milestoneDetails.basicInfo.cox.label', 'COx (please mention unit)'); } },
-      { field: 'Nox', get label() { return t('staff.milestoneDetails.basicInfo.nox.label', 'NOx (please mention unit)'); } },
-      { field: 'Sox', get label() { return t('staff.milestoneDetails.basicInfo.sox.label', 'SOx (please mention unit)'); } },
-      { field: 'SuspPertiMaterial', get label() { return t('staff.milestoneDetails.basicInfo.spm.label', 'Suspended Particulate Material (SPM)'); } },
-      { field: 'TotSuspenSolid', get label() { return t('staff.milestoneDetails.basicInfo.tss.label', 'Total Suspended Solid (TSS)'); } },
-      { field: 'BioChemOxyDemand', get label() { return t('staff.milestoneDetails.basicInfo.bod.label', 'Biochemical Oxygen Demand (BOD)'); } },
-      { field: 'SolidWaste', get label() { return t('staff.milestoneDetails.basicInfo.solidWaste.label', 'Solid Waste (Kg/Month)'); } },
-      { field: 'PlasticWaste', get label() { return t('staff.milestoneDetails.basicInfo.plasticWaste.label', 'Plastic Waste (Kg/Month)'); } },
-      { field: 'Ewaste', get label() { return t('staff.milestoneDetails.basicInfo.eWaste.label', 'e-Waste (Kg/Month)'); } },
-      { field: 'hazardWaste', get label() { return t('staff.milestoneDetails.basicInfo.hazardousWaste.label', 'Hazardous Waste (Kg/Month)'); } },
-      { field: 'NoiseLevel', get label() { return t('staff.milestoneDetails.basicInfo.noise.label', 'Noise Level (dB)'); } },
-      { field: 'EnviMgmtMeasuresTaken', get label() { return measuresTaken(); } },
-    ],
-  },
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.hr.title', 'Human Resource Management'); }, fields: [
-      { field: 'EmpEngagedInActivities', get label() { return t('staff.milestoneDetails.basicInfo.employeesEngaged.label', '% of employees engaged in improvement activities'); } },
-      { field: 'NumOfSuggestions', get label() { return t('staff.milestoneDetails.basicInfo.suggestions.label', 'No. of suggestions received'); } },
-      { field: 'HrmMeasuresTaken', get label() { return t('staff.milestoneDetails.basicInfo.hrMeasures.label', 'Measures Taken to develop human resources'); } },
-    ],
-  },
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.analysis.title', 'Measurement & Analysis'); }, fields: [
-      { field: 'Defects', get label() { return t('staff.milestoneDetails.basicInfo.defects.label', 'Defects (%)'); } },
-      { field: 'ReWork', get label() { return t('staff.milestoneDetails.basicInfo.rework.label', 'Rework (%)'); } },
-      { field: 'CustRejections', get label() { return t('staff.milestoneDetails.basicInfo.rejections.label', 'Customer Rejections (%)'); } },
-      { field: 'NumOfCustComplaints', get label() { return t('staff.milestoneDetails.basicInfo.complaints.label', 'Number of Customer Complaints'); } },
-      { field: 'NumOfComplaintsResolved', get label() { return t('staff.milestoneDetails.basicInfo.complaintsResolved.label', 'Customer Complaints resolved (%)'); } },
-      { field: 'CustSatisLevel', get label() { return t('staff.milestoneDetails.basicInfo.satisfaction.label', 'Customer Satisfaction level (%)'); } },
-      { field: 'CostOfPoorQuality', get label() { return t('staff.milestoneDetails.basicInfo.copq.label', 'Cost of Poor Quality (COPQ)'); } },
-    ],
-  },
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.resources.title', 'Natural Resources Management'); }, fields: [
-      { field: 'Water', get label() { return t('staff.milestoneDetails.basicInfo.water.label', 'Water (Litres)'); } },
-      { field: 'Minarals', get label() { return t('staff.milestoneDetails.basicInfo.minerals.label', 'Minerals (Coal) (Kg)'); } },
-      { field: 'Wood', get label() { return t('staff.milestoneDetails.basicInfo.wood.label', 'Wood (Kg)'); } },
-      { field: 'NrmOthers', get label() { return t('staff.milestoneDetails.basicInfo.resourcesOthers.label', 'Others'); } },
-      { field: 'WaterRecycling', get label() { return t('staff.milestoneDetails.basicInfo.waterRecycling.label', 'Water recycling (Litres)'); } },
-      { field: 'Waterreuse', get label() { return t('staff.milestoneDetails.basicInfo.waterReuse.label', 'Water reuse (Litres)'); } },
-      { field: 'RainWaterHarvest', get label() { return t('staff.milestoneDetails.basicInfo.rainWater.label', 'Rain water harvesting (Litres)'); } },
-      { field: 'NumofTreesPlanted', get label() { return t('staff.milestoneDetails.basicInfo.trees.label', 'No. of Tree planted'); } },
-      { field: 'NrmMeasuresTaken', get label() { return measuresTaken(); } },
-    ],
-  },
-  {
-    get title() { return t('staff.milestoneDetails.basicInfo.finance.title', 'Financial Performance (Previous Financial Year)'); }, fields: [
-      { field: 'TurnOver', get label() { return t('staff.milestoneDetails.basicInfo.turnover.label', 'Turnover'); } },
-      { field: 'GrossProfit', get label() { return t('staff.milestoneDetails.basicInfo.grossProfit.label', 'Gross Profit'); } },
-    ],
-  },
-];
+export { BASIC_INFO_BETTER, BASIC_INFO_SECTIONS } from './milestone-basic-info-fields';
 
 /** An inline edit in progress: a requirement column, a bullet (new or existing) or a training's remarks. */
 type Editing =
@@ -257,7 +129,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'meetingRemarks' | 
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, MilestoneTrainings, MilestoneOwnerVideoTab, MilestoneParamStyle, PhotoName, PhotoMeta, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, MilestoneBasicInfo, MilestoneTrainings, MilestoneOwnerVideoTab, MilestoneParamStyle, PhotoName, PhotoMeta, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
@@ -282,7 +154,6 @@ export class MilestoneDetailsPage {
   protected readonly tabIds = computed(() => (this.data()?.selfies?.length ? MILESTONE_TAB_ORDER : MILESTONE_TAB_ORDER.filter((id) => id !== 5)));
   protected readonly fieldInfo = REQUIREMENT_FIELDS;
   protected readonly progressReviews = PROGRESS_REVIEWS;
-  protected readonly basicInfoSections = BASIC_INFO_SECTIONS;
 
   /**
    * 2026-12-04 (one editing window per case): the window holding the milestone's edit lease edits; another window shows it
@@ -604,80 +475,6 @@ export class MilestoneDetailsPage {
     return /^(co[-\s]?)?consultant$/i.test(d) ? 'co' : '';
   }
 
-  /** 2026-12-14 (Basic Information redesign): each captured milestone's basic information, in order. */
-  protected readonly biMilestones = computed(() =>
-    (this.data()?.basicInformation ?? []).map((row) => ({ n: num(row, 'NcCount'), row })).filter((b) => b.n > 0).sort((a, b) => a.n - b.n));
-
-  /** The change of a figure from the first captured milestone to the latest, green when it moved the better way. */
-  protected biChange(field: string): { text: string; tone: 'good' | 'bad' | 'same' | 'plain'; better: boolean | null } | null {
-    const all = this.biMilestones();
-    if (all.length < 2) return null;
-    const value = (r: Row) => { const v = text(r, field).replace(/,/g, ''); return v === '' ? NaN : Number(v); };
-    const a = value(all[0].row);
-    const b = value(all[all.length - 1].row);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-    const diff = b - a;
-    if (diff === 0) return { text: t('staff.milestoneDetails.basicInfo.noChange', 'No change'), tone: 'same', better: null };
-    const round = (x: number) => String(Math.round(x * 100) / 100);
-    const pct = a !== 0 ? ` (${diff > 0 ? '+' : '−'}${round(Math.abs(diff / a) * 100)}%)` : '';
-    const dir = BASIC_INFO_BETTER[field];
-    const better = dir ? (dir === 'lower') === (diff < 0) : null;
-    return { text: `${diff > 0 ? '▲' : '▼'} ${round(Math.abs(diff))}${pct}`, tone: better === null ? 'plain' : better ? 'good' : 'bad', better };
-  }
-
-  /** The site photos as a grid: a row per photo (Site Exterior, Site Interior …), a column per milestone. */
-  protected readonly sitePhotoGrid = computed(() => {
-    const photos = this.data()?.siteExterior ?? [];
-    const milestones = [...new Set([...this.biMilestones().map((b) => b.n), ...photos.map((p) => p.ncCount ?? 0).filter((n) => n > 0)])].sort((a, b) => a - b);
-    const names = [...new Set(photos.map((p) => (p.name ?? '').trim()).filter(Boolean))];
-    return { milestones, rows: names.map((name) => ({ name, cells: milestones.map((n) => photos.filter((p) => (p.name ?? '').trim() === name && p.ncCount === n)) })) };
-  });
-
-  /** 2026-12-14 (left-panel design): the chosen section ('photos' or the index of BASIC_INFO_SECTIONS) and view. */
-  private readonly biSectionPicked = signal<string>('photos');
-  private readonly biViewPicked = signal<number | 'compare' | null>(null);
-  protected readonly biSection = this.biSectionPicked.asReadonly();
-  /** Milestones 1-3 (and any later one captured), for the switch and the dots. */
-  protected readonly biAll = computed(() =>
-    [...new Set([1, 2, 3, ...this.biMilestones().map((b) => b.n), ...(this.data()?.siteExterior ?? []).map((p) => p.ncCount ?? 0).filter((n) => n > 0)])].sort((a, b) => a - b));
-
-  /** The milestones that captured something in a section. */
-  protected biCaptured(key: string): number[] {
-    if (key === 'photos') return [...new Set((this.data()?.siteExterior ?? []).map((p) => p.ncCount ?? 0).filter((n) => n > 0))].sort((a, b) => a - b);
-    const fields = BASIC_INFO_SECTIONS[+key]?.fields ?? [];
-    return this.biMilestones().filter((b) => fields.some((f) => text(b.row, f.field) !== '')).map((b) => b.n);
-  }
-
-  protected biTitle(key: string): string {
-    return key === 'photos' ? t('staff.milestoneDetails.basicInfo.photosTitle', 'Site photos') : BASIC_INFO_SECTIONS[+key]?.title ?? '';
-  }
-
-  /** The left panel: each section with how many of its figures improved / got worse, and which milestones captured it. */
-  protected readonly biNav = computed(() => ['photos', ...BASIC_INFO_SECTIONS.map((_, i) => String(i))].map((key) => {
-    let good = 0;
-    let bad = 0;
-    if (key !== 'photos') {
-      for (const f of BASIC_INFO_SECTIONS[+key].fields) {
-        const ch = this.biChange(f.field);
-        if (ch?.better === true) good++;
-        else if (ch?.better === false) bad++;
-      }
-    }
-    return { key, title: this.biTitle(key), good, bad, captured: this.biCaptured(key) };
-  }));
-
-  /** The view of the chosen section: the one picked if the section has it, else Compare with two or more, else the latest. */
-  protected readonly biView = Object.assign(computed<number | 'compare'>(() => {
-    const captured = this.biCaptured(this.biSectionPicked());
-    const picked = this.biViewPicked();
-    if (picked === 'compare' && captured.length > 1) return 'compare';
-    if (typeof picked === 'number' && captured.includes(picked)) return picked;
-    return captured.length > 1 ? 'compare' : (captured[captured.length - 1] ?? 1);
-  }), { set: (v: number | 'compare') => this.biViewPicked.set(v) });
-
-  protected biPick(key: string): void {
-    this.biSectionPicked.set(key);
-  }
 
   protected requirementsOf(section: Row): Row[] {
     return (this.data()?.requirements ?? []).filter((r) => text(r, 'SectionCode') === text(section, 'SectionCode'));
