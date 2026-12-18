@@ -6,7 +6,7 @@ import { ClientConfigService, PortalLinksService, apiErrorMessage } from '@zed/s
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { CertificationTimeline } from './certification-timeline';
-import { monthYear, nextSurveillance, parseShortDate, shortDate, validTill, validityOf } from './certification-dates';
+import { monthYear, nextSurveillance, parseIsoDate, parseShortDate, shortDate, validTill, validityOf } from './certification-dates';
 import { INFO_STEP, NEXT_STEP_NOTE, ncBlock, progressOptions, progressSteps, splitDate, statusText, timelineItems } from './certification-progress';
 import {
   CertificationApi,
@@ -179,18 +179,24 @@ export class CertificationDetailsPage {
   });
   /**
    * The dates the descriptions carry; 2026-11-18 (design): once a level is certified, Certified on, Valid till (the
-   * certification date plus the level's validity, less a day) and Next surveillance (the first visit month not yet past).
+   * certification date plus the level's validity) and Next surveillance (the first visit month not yet past).
    * Before that: Applied on.
    */
   protected readonly facts = computed(() => {
     const date = (field: string) => splitDate(statusText(this.status(), field)).date;
     if ((this.kind() === 'bronze' || this.kind() === 'silverGold') && this.has('GetCertified')) {
-      const on = date('GetCertified');
+      // 2026-12-18 (Admin review V6): the certified record's own dates when the server gives them (the certificate's), else
+      // the status history's "GetCertified" line.
+      const own = this.data()?.certified;
+      const ownOn = parseIsoDate(own?.certifiedOn);
+      const on = ownOn ? shortDate(ownOn) : date('GetCertified');
       const list = [{ label: t('msme.certification.facts.certifiedLabel', 'Certified on'), value: on }];
-      const certified = parseShortDate(on);
+      const certified = ownOn ?? parseShortDate(on);
       const v = this.validity();
+      const ownTill = parseIsoDate(own?.validTill);
+      if (ownTill) list.push({ label: t('msme.certification.facts.validLabel', 'Valid till'), value: shortDate(ownTill) });
       if (certified && v) {
-        if (v.validityMonths > 0) list.push({ label: t('msme.certification.facts.validLabel', 'Valid till'), value: shortDate(validTill(certified, v.validityMonths)) });
+        if (!ownTill && v.validityMonths > 0) list.push({ label: t('msme.certification.facts.validLabel', 'Valid till'), value: shortDate(validTill(certified, v.validityMonths)) });
         const next = nextSurveillance(certified, v.surveillanceMonths);
         if (next) list.push({ label: t('msme.certification.facts.surveillanceLabel', 'Next surveillance'), value: monthYear(next) });
       }

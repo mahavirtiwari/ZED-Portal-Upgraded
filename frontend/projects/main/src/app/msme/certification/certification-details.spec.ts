@@ -256,6 +256,16 @@ describe('CertificationDetailsPage', () => {
     expect(el.querySelector('.cd-app')).toBeNull();
   });
 
+  // 2026-12-18 (Admin review V6): the certified record's own dates win over the status history's line.
+  it('takes Certified on and Valid till from the certified record when the API gives them', async () => {
+    const data = { ...details('Silver', {
+      GetCertified: 'Certificate & Report generated on November 20, 2026',
+    }, { BronzeStatus: 16 }), validity: { validityMonths: 60, surveillanceMonths: [20, 40] },
+    certified: { certifiedOn: '2026-11-18', validTill: '2031-11-18', status: 'ACTIVE' } };
+    await open('Silver', data);
+    expect(facts().slice(0, 2)).toEqual(['Certified on: 18 Nov 2026', 'Valid till: 18 Nov 2031']);
+  });
+
   it('falls back to the Admin\'s level for the validity, and to the certification date alone without one', async () => {
     TestBed.inject(PublicLevels).levels.set([
       { code: 'Silver', name: 'Silver', logoUrl: null, validityMonths: 36, surveillance: { firstDueMonths: 15, count: 2, intervalMonths: 12 } } as PublicLevelInfo,

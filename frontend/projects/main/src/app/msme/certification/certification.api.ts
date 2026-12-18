@@ -19,6 +19,12 @@ export interface CertificationData {
   validity?: LevelValidity | null;
   /** 2026-12-14: the case's own assessment flow (Desktop, DesktopRemote, DesktopOnsite, Remote, Onsite), else its level's; null for a milestone / surveillance. */
   flow?: string | null;
+  /**
+   * 2026-12-18 (Admin review V6): the certified record's own dates (yyyy-MM-dd; valid till = certified on + the level's
+   * validity, as the certificate, My Documents and QR verify) and its status (ACTIVE, EXPIRED, SUSPENDED, WITHDRAWN, ...);
+   * null before certification, for a milestone or a surveillance. Missing from an older server.
+   */
+  certified?: { certifiedOn: string | null; validTill: string | null; status: string | null } | null;
 }
 
 /** A level's code: Bronze, Silver, Gold, ZEDX (ZED-X) or a level the Admin added (2026-11-08), which works as ZED-X does. */

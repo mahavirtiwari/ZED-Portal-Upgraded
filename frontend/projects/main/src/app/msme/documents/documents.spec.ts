@@ -157,6 +157,25 @@ describe('DocumentsPage', () => {
     expect(el.textContent).toContain('Upgraded to Gold');
   });
 
+  it('shows the server\'s status: WITHDRAWN, SUSPENDED and EXPIRED badges instead of VALID (2026-12-18, Admin review V1)', async () => {
+    http.expectOne('/api/msme/documents').flush({
+      Guidelines: [],
+      Unit: [{ ZedId: 'ZEDMSME000001', PledgeOn: null }],
+      Certificates: [{ Pledge: null, Bronze: '/api/msme/files/Certificates/DA/ZEDMSME000001/Bronze.pdf', Silver: '/api/msme/files/Certificates/SA/ZEDMSME000001/Silver.pdf',
+        Gold: '/api/msme/files/Certificates/SA/ZEDMSME000001/Gold.pdf' }],
+      Invoices: [],
+      Certified: [
+        { Level: 'Bronze', CertifiedOn: '2020-11-17', ValidTill: '2023-11-17', Phase: 'UPGRADED', Status: 'EXPIRED' },
+        { Level: 'Silver', CertifiedOn: '2026-01-17', ValidTill: '2999-01-17', Phase: 'WITHDRAWN', Status: 'WITHDRAWN' },
+        { Level: 'Gold', CertifiedOn: '2026-11-17', ValidTill: '2999-11-17', Phase: 'SUSPENDED', Status: 'SUSPENDED' },
+      ],
+    } satisfies MyDocuments);
+    await settle();
+
+    const badges = Array.from(el.querySelectorAll('.dcard')).map((c) => c.querySelector('.dvalid')?.textContent?.trim() ?? '');
+    expect(badges.filter((b) => b)).toEqual(['Suspended', 'Withdrawn', 'Expired']);
+  });
+
   it('offers no locked card once Gold and ZED-X are held', async () => {
     http.expectOne('/api/msme/documents').flush({
       Guidelines: [],

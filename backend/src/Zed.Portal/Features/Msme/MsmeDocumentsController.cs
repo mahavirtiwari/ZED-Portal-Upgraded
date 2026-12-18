@@ -108,7 +108,7 @@ public static class MsmeDocumentDates
 
     public sealed record CertifiedRow(string? Certification, DateTime? CertifiedOn, string? RecordId = null, string? Phase = null);
 
-    /// <summary>{ Level, CertifiedOn, ValidTill } (yyyy-MM-dd) per certified level; none when the table cannot be read.</summary>
+    /// <summary>{ Level, CertifiedOn, ValidTill, RecordId, Phase, Status } (dates yyyy-MM-dd) per certified level; none when the table cannot be read.</summary>
     public static async Task<IReadOnlyList<IDictionary<string, object?>>> CertifiedAsync(ISqlExecutor db, string zedId, ILogger log, CancellationToken ct)
     {
         IReadOnlyList<CertifiedRow> rows;
@@ -137,6 +137,9 @@ public static class MsmeDocumentDates
                 ["ValidTill"] = Iso(on.AddMonths(months)),
                 ["RecordId"] = string.IsNullOrWhiteSpace(r.RecordId) ? zedId : r.RecordId.Trim(),
                 ["Phase"] = string.IsNullOrWhiteSpace(r.Phase) ? null : r.Phase.Trim().ToUpperInvariant(),
+                // 2026-12-18 (Admin review V1): ACTIVE / EXPIRED / SUSPENDED / WITHDRAWN / UPGRADED by the one validity rule
+                // (Documents.CertificateValidity: the ValidTill date, the phase for suspended and withdrawn).
+                ["Status"] = Documents.CertificateValidity.Status(r.Phase, on.AddMonths(months), DateTime.Today),
             };
         }).ToList();
     }

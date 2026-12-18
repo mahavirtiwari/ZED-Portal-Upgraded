@@ -24,7 +24,8 @@ public static class LevelSurveillance
     /// <summary>The level comes from <see cref="Certifications.Applicable"/> only, so it can name the payment column.
     /// 2026-11-08: a V4 level assessed at the desktop only is certified at status 6 with its DaCertificateNo (as Bronze).</summary>
     internal static string StatusSql(string level) =>
-        $"SELECT TOP 1 C.EnableSurveillance1 AS Round, C.CertificationPhase AS Phase, CAST(ISNULL(M.[IsSur{level}PaymentDone], 0) AS bit) AS Paid " +
+        // 2026-12-18 (Admin review V1): the phase by the one validity rule (Documents.CertificateValidity, migration 0230).
+        $"SELECT TOP 1 C.EnableSurveillance1 AS Round, {Documents.CertificateValidity.StatusSql} AS Phase, CAST(ISNULL(M.[IsSur{level}PaymentDone], 0) AS bit) AS Paid " +
         "FROM dbo.MsmeCertifications C JOIN dbo.Msme M ON M.ZedId = C.ZedId " +
         // 2026-11-15: the certified record whichever way it was certified (the level's flow may have changed since).
         "WHERE C.ZedId = @ZedId AND C.Certification = @Level " +

@@ -53,6 +53,13 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
         public IReadOnlyDictionary<string, string> CertifiedOn { get; init; } = new Dictionary<string, string>();
 
         /// <summary>
+        /// 2026-12-18 (Admin review V10): the last day of each certified level's certificate (level code → yyyy-MM-dd): its
+        /// <see cref="CertifiedOn"/> plus the level's validity (Administration → Certification Levels), every level, a disabled one
+        /// too (api/public/levels gives the enabled levels only, so a disabled level's "Valid till" and "Renew by" disappeared).
+        /// </summary>
+        public IReadOnlyDictionary<string, string> ValidTill { get; init; } = new Dictionary<string, string>();
+
+        /// <summary>
         /// 2026-11-30 (zedv3: a Bronze certified after its onsite visit, status 16, showed "under assessment" and kept Handholding
         /// locked): per level code, true when the unit's case is on the desktop path (certified at 6), false when it has a visit
         /// (certified at 16). By the case's own record and flow (<see cref="DesktopPathSql"/>), else by the level's flow.
@@ -134,9 +141,10 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             levels.Add(new LevelState(level.Code, level.Name, level.AssessmentMode, level.IsEnabled, s.PaymentDone, s.Value,
                 LevelSurveillance.DashboardStatus(sur), sur is { Paid: true } ? 1 : 0));
         }
+        var certifiedOn = await CertifiedOnAsync(ct);
         return response with
         {
-            Levels = levels, CertifiedOn = await CertifiedOnAsync(ct), DesktopPath = await DesktopPathAsync(ct),
+            Levels = levels, CertifiedOn = certifiedOn, ValidTill = await ValidTillAsync(certifiedOn, ct), DesktopPath = await DesktopPathAsync(ct),
             UnitCategory = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, ZedId, log, ct),
             JoiningRewardOn = await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct),
             OpenNc = await OpenNcAsync(ct),
@@ -276,6 +284,28 @@ public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings set
             log.LogWarning(ex, "Assessment paths of {ZedId} not readable (is migration 0117 applied?): the levels' flows apply", ZedId);
         }
         return paths;
+    }
+
+    /// <summary>2026-12-18 (Admin review V10): each certified level's last valid day, by every level's validity (enabled or not).</summary>
+    private async Task<IReadOnlyDictionary<string, string>> ValidTillAsync(IReadOnlyDictionary<string, string> certifiedOn, CancellationToken ct)
+    {
+        var till = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (certifiedOn.Count == 0) return till;
+        IReadOnlyList<CertLevels.CertificationLevel> all;
+        try
+        {
+            all = await CertLevels.CertificationLevels.AllAsync(db, log, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Validity of the levels not readable: the dashboard of {ZedId} shows no valid-till dates", ZedId);
+            return till;
+        }
+        foreach (var (level, on) in certifiedOn)
+            if (all.FirstOrDefault(l => string.Equals(l.Code, level, StringComparison.OrdinalIgnoreCase)) is { ValidityMonths: > 0 } l
+                && DateTime.TryParseExact(on, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+                till[level] = Documents.CertificateValidity.ValidTill(day, l.ValidityMonths).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return till;
     }
 
     /// <summary>2026-11-18: the date each level was certified (none on an error: the dashboard then shows no dates).</summary>

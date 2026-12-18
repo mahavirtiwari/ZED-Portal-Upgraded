@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13567,
+  "count": 13570,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -12129,6 +12129,18 @@
       ]
     },
     {
+      "key": "msme.documents.card.expiredLabel",
+      "standard": "Expired",
+      "kind": "label",
+      "portal": "msme",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [],
+      "files": [
+        "msme/documents/documents.html"
+      ]
+    },
+    {
       "key": "msme.documents.card.generatedNote",
       "standard": "Generated {date}",
       "kind": "note",
@@ -12204,6 +12216,18 @@
       ],
       "files": [
         "msme/documents/documents.ts"
+      ]
+    },
+    {
+      "key": "msme.documents.card.suspendedLabel",
+      "standard": "Suspended",
+      "kind": "label",
+      "portal": "msme",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [],
+      "files": [
+        "msme/documents/documents.html"
       ]
     },
     {
@@ -12291,6 +12315,18 @@
       "key": "msme.documents.card.viewButton",
       "standard": "View report",
       "kind": "button",
+      "portal": "msme",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [],
+      "files": [
+        "msme/documents/documents.html"
+      ]
+    },
+    {
+      "key": "msme.documents.card.withdrawnLabel",
+      "standard": "Withdrawn",
+      "kind": "label",
       "portal": "msme",
       "page": "documents",
       "pageName": "Documents",

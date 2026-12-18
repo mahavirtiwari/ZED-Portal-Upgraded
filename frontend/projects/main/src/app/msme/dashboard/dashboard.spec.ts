@@ -568,6 +568,19 @@ describe('DashboardPage', () => {
     expect(el.querySelector('.uc-facts .uc-level')!.textContent!.trim()).toBe('Gold');
   });
 
+  it('keeps a disabled level\'s valid-till and renew-by while the unit holds it (2026-12-18, Admin review V10)', async () => {
+    // Gold disabled by the Admin: api/public/levels lists Bronze and Silver only; the server still sends Gold's last day.
+    const levels = ['Bronze', 'Silver'].map((code) => ({ code, name: code, description: null, comment: null, logoUrl: null, assessmentMode: 'Site',
+      validityMonths: 60, fee: null }));
+    const titles = () => [...el.querySelectorAll('.ns-card h3')].map((h) => h.textContent!.trim());
+    await render({ SilverStatus: 16, GoldStatus: 16 }, { IsSilverPaymentDone: 1, IsGoldPaymentDone: 1 }, 1, undefined, levels,
+      { ReCertificationLevel: 'Gold' }, {}, { Silver: '2023-11-17', Gold: '2024-05-17' }, NO_SCHEMES,
+      { certifiedAt: 'Gold', validTill: { Silver: '2028-11-17', Gold: '2029-05-17' } });
+    expect(el.querySelector('.uc-facts .uc-level')!.textContent!.trim()).toBe('Gold');
+    expect(el.querySelector('.uc-facts')!.textContent).toContain('17 May 2029');
+    expect(titles()).toContain('Renew your Gold certificate by 17 May 2029');
+  });
+
   it('offers Bronze re-certification to every unit it is enabled for', async () => {
     await render({ BronzeStatus: 6 }, {}, 1, undefined, [], { ReCertificationLevel: 'Bronze' });
     expect(card('bronze').textContent).toContain('Re-certification');

@@ -44,9 +44,11 @@ public static class SchemeEligibility
     /// 2026-12-17 (renewal): while a level is renewed its certificate is kept as "{ZedId}_R_{Id}" and still stands (until it
     /// expires or the renewal certifies), so that copy counts when the unit has no certified row of the level of its own.
     /// </remarks>
+    /// <remarks>2026-12-18 (Admin review V1): Phase is the status by the one validity rule (<see cref="Documents.CertificateValidity"/>,
+    /// dbo.FN_V4_CERTIFICATE_STATUS): EXPIRED by the level's validity and the date, not by a flag left by the old 3-year job.</remarks>
     internal const string CertifiedSql =
         "SELECT C.Certification, CAST(CASE WHEN C.CertificationStatus = 16 THEN C.SaCertificateNo ELSE C.DaCertificateNo END AS varchar(100)) AS CertNo, " +
-        "C.CertificationStatusDate AS CertifiedOn, C.CertificationPhase AS Phase FROM dbo.MsmeCertifications C " +
+        "C.CertificationStatusDate AS CertifiedOn, " + Documents.CertificateValidity.StatusSql + " AS Phase FROM dbo.MsmeCertifications C " +
         "WHERE (C.ZedId = @ZedId OR (C.ZedId LIKE @ZedId + '[_]R[_]%' AND NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications O WHERE O.ZedId = @ZedId " +
         "AND O.Certification = C.Certification AND ((O.CertificationStatus = 6 AND O.DaCertificateNo IS NOT NULL) OR (O.CertificationStatus = 16 AND O.SaCertificateNo IS NOT NULL))))) " +
         "AND ((C.CertificationStatus = 6 AND C.DaCertificateNo IS NOT NULL) OR (C.CertificationStatus = 16 AND C.SaCertificateNo IS NOT NULL));";
@@ -54,7 +56,7 @@ public static class SchemeEligibility
     /// <summary>The unit's earlier certificates, kept under "{ZedId}_R_{Id}" at a re-certification (SP_RESET_FOR_RE_CERTIFICATION).</summary>
     internal const string ArchivedSql =
         "SELECT Certification, CAST(ISNULL(SaCertificateNo, DaCertificateNo) AS varchar(100)) AS CertNo, CertificationStatusDate AS CertifiedOn, " +
-        "CertificationPhase AS Phase FROM dbo.MsmeCertifications WHERE ZedId LIKE @Archived AND (DaCertificateNo IS NOT NULL OR SaCertificateNo IS NOT NULL);";
+        Documents.CertificateValidity.StatusSql + " AS Phase FROM dbo.MsmeCertifications C WHERE ZedId LIKE @Archived AND (DaCertificateNo IS NOT NULL OR SaCertificateNo IS NOT NULL);";
 
     internal const string HandholdingSql =
         "SELECT TOP 1 CAST(Id AS varchar(20)) AS Ref, CertificationStatusDate AS CompletedOn FROM ZED_CONSULTANT.dbo.MsmeCertifications " +

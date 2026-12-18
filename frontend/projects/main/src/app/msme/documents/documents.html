@@ -30,6 +30,12 @@
           <article class="dcard doc-row" [class]="'t-' + c.tone">
             @if (c.valid) {
               <span class="dvalid"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3L13 4.5" /></svg>{{ 'Valid' | t: 'msme.documents.card.validLabel' }}</span>
+            } @else if (c.ended === 'withdrawn') {
+              <span class="dvalid dend">{{ 'Withdrawn' | t: 'msme.documents.card.withdrawnLabel' }}</span>
+            } @else if (c.ended === 'suspended') {
+              <span class="dvalid dsus">{{ 'Suspended' | t: 'msme.documents.card.suspendedLabel' }}</span>
+            } @else if (c.ended === 'expired') {
+              <span class="dvalid dend">{{ 'Expired' | t: 'msme.documents.card.expiredLabel' }}</span>
             } @else if (c.upgraded) {
               <span class="dvalid dupg">{{ 'Upgraded' | t: 'msme.documents.card.upgradedLabel' }}</span>
             }

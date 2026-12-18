@@ -41,6 +41,20 @@ public sealed class CertificationLevelsTests : IDisposable
         certNoFormatService = "", fee = 75000,
     };
 
+    /// <summary>2026-12-18 (Admin review V9): a failed read does not fall back to the built-in levels (36 months, old flows).</summary>
+    [Fact]
+    public async Task A_failed_read_uses_the_levels_last_read_not_the_built_in_ones()
+    {
+        var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        Assert.Contains(await CertificationLevels.AllAsync(_host.Sql, log, default), l => l.Code == "ZEDX");
+        _host.Sql.Queries[CertificationLevels.Sql] = _ => throw new LevelsReadFailed();
+        var again = await CertificationLevels.AllAsync(_host.Sql, log, default);
+        Assert.NotSame(CertificationLevels.BuiltIn, again);
+        Assert.NotEmpty(again);
+    }
+
+    private sealed class LevelsReadFailed : System.Data.Common.DbException;
+
     [Fact]
     public void Certificate_numbers_follow_the_format_and_its_category()
     {

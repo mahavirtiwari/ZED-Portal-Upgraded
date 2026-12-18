@@ -232,7 +232,13 @@ public sealed partial class VerifyController(ISqlExecutor db, ILogger<VerifyCont
                 : (await LevelRecordsAsync(unit, higher, ct)).Where(Certified).Select(x => x.CertificationStatusDate).Min();
             return new VerifyStatus("UPGRADED", since is { } d ? Iso(d.Date) : null, UpgradedTo: higher);
         }
-        if (phase is "SUSPENDED" or "WITHDRAWN")
+        // 2026-12-18 (Admin review V1 / N3): the one validity rule (CertificateValidity): WITHDRAWN, then EXPIRED by the date
+        // (an EXPIRED flag left on a certificate still in its validity no longer counts: it gave "EXPIRED since" a future day),
+        // then SUSPENDED.
+        var status = CertificateValidity.Status(phase, validUpto, DateTime.Today);
+        if (status == CertificateValidity.Expired)
+            return new VerifyStatus(CertificateValidity.Expired, Iso(validUpto));
+        if (status is CertificateValidity.Suspended or CertificateValidity.Withdrawn)
         {
             var args = new { ZedId = AssessmentInput.Ansi(recordId), Certification = AssessmentInput.Ansi(level), Phase = AssessmentInput.Ansi(phase) };
             ReasonRow? reason = null;
@@ -245,10 +251,8 @@ public sealed partial class VerifyController(ISqlExecutor db, ILogger<VerifyCont
                 new { args.ZedId, args.Certification, Type1 = AssessmentInput.Ansi(first), Type2 = AssessmentInput.Ansi(second) }, ct)).FirstOrDefault();
             return new VerifyStatus(phase, (mail?.CreatedDate ?? reason?.ChangeDate) is { } at ? Iso(at.Date) : null, null, mail?.SurveillanceNo);
         }
-        if (phase == "EXPIRED" || DateTime.Today > validUpto)
-            return new VerifyStatus("EXPIRED", Iso(validUpto));
-        // ACTIVE, CERTIFIED (older records) or no phase: the certificate is in force.
-        return new VerifyStatus(phase is "" or "ACTIVE" or "CERTIFIED" ? "ACTIVE" : phase);
+        // ACTIVE, CERTIFIED (older records), no phase or a stale EXPIRED flag: the certificate is in force.
+        return new VerifyStatus(status is "ACTIVE" or "CERTIFIED" ? "ACTIVE" : status);
     }
 
     private static string? Text(IDictionary<string, object?> row, string field) =>

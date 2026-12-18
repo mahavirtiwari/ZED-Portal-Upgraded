@@ -69,7 +69,7 @@ public sealed record SurveillanceSchedule(int FirstDueMonths, int Count, int Int
     }
 }
 
-/// <summary>Reads the levels; before migration 0028 (or on an error) the three levels as the procedures hard-code them.</summary>
+/// <summary>Reads the levels; before migration 0028 (no levels saved) the three levels as the procedures hard-code them.</summary>
 public static class CertificationLevels
 {
     public const string Desktop = "Desktop";
@@ -134,14 +134,23 @@ public static class CertificationLevels
                     rows = await db.QuerySqlAsync<CertificationLevel>(fromOtherDatabase ? FromMain(Sql0028) : Sql0028, null, ct);
                 }
             }
-            return rows.Count > 0 ? rows : BuiltIn;
+            if (rows.Count == 0) return BuiltIn;
+            if (fromOtherDatabase) lastReadFromMain = rows; else lastRead = rows;
+            return rows;
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Certification levels not read (is migration 0028 applied?); the built-in levels are used");
-            return BuiltIn;
+            // 2026-12-18 (Admin review V9): no silent fallback to the built-in levels (36 months, their old flows) on a database
+            // error: the levels last read in this process are used, and with none the error goes on to the caller.
+            var last = fromOtherDatabase ? lastReadFromMain : lastRead;
+            if (last is null) throw;
+            log.LogError(ex, "Certification levels not read; the levels last read are used");
+            return last;
         }
     }
+
+    private static volatile IReadOnlyList<CertificationLevel>? lastRead;
+    private static volatile IReadOnlyList<CertificationLevel>? lastReadFromMain;
 
     /// <summary>The level of a code (any case), enabled or not.</summary>
     public static async Task<CertificationLevel?> FindAsync(ISqlExecutor db, string? code, ILogger log, CancellationToken ct, bool fromOtherDatabase = false) =>

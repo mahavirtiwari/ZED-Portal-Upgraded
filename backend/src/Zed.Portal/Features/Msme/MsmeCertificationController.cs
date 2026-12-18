@@ -67,7 +67,15 @@ public sealed class MsmeCertificationController(ISqlExecutor db, ILogger<MsmeCer
         Dictionary<string, object?> CertStatus,
         Dictionary<string, object?> Status,
         LevelValidity? Validity = null,
-        string? Flow = null);
+        string? Flow = null,
+        CertifiedDates? Certified = null);
+
+    /// <summary>
+    /// 2026-12-18 (Admin review V6): the certified record's own dates, as the certificate, My Documents and QR verify give them
+    /// (<see cref="MsmeDocumentDates.CertifiedAsync"/>: MsmeCertifications.CertificationStatusDate, valid till that day plus the
+    /// level's validity) and its status by the one validity rule; the header used the status history's "GetCertified" line.
+    /// </summary>
+    public sealed record CertifiedDates(string? CertifiedOn, string? ValidTill, string? Status);
 
     /// <summary>
     /// How long a certificate of the level is valid and the months after certification its surveillance visits fall due
@@ -95,7 +103,18 @@ public sealed class MsmeCertificationController(ISqlExecutor db, ILogger<MsmeCer
             Pick(sets[2].FirstOrDefault(), CertStatusFields),
             status,
             await ValidityAsync(type, ct),
-            await FlowAsync(type, ct));
+            await FlowAsync(type, ct),
+            await CertifiedAsync(type, ct));
+    }
+
+    /// <summary>The level's certified dates (a level only; null when not certified, for a milestone or a surveillance).</summary>
+    private async Task<CertifiedDates?> CertifiedAsync(string type, CancellationToken ct)
+    {
+        if (System.Text.RegularExpressions.Regex.IsMatch(type, @"(Milestone\d|Surveillance)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            || string.Equals(type, "Techupgrade", StringComparison.OrdinalIgnoreCase)) return null;
+        var row = (await MsmeDocumentDates.CertifiedAsync(db, ZedId, log, ct))
+            .FirstOrDefault(r => string.Equals(r["Level"] as string, type, StringComparison.OrdinalIgnoreCase));
+        return row is null ? null : new CertifiedDates(row["CertifiedOn"] as string, row["ValidTill"] as string, row["Status"] as string);
     }
 
     /// <summary>The case's flow of a level (its stored one, else the level's); null for a milestone, a surveillance or when unreadable.</summary>

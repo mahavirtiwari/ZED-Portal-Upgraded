@@ -61,7 +61,9 @@
 }
 .dvalid.dupg { padding: 0 10px; background: #eef1f3; color: #5b6770; }
 .dcard:has(.dvalid) .dtext { padding-right: 76px; }
-.dcard:has(.dupg) .dtext { padding-right: 100px; }
+.dvalid.dend { padding: 0 10px; background: #fdecea; color: #b3261e; }
+.dvalid.dsus { padding: 0 10px; background: #fff4e0; color: #9a5b00; }
+.dcard:has(.dupg) .dtext, .dcard:has(.dend) .dtext, .dcard:has(.dsus) .dtext { padding-right: 100px; }
 .dfoot { display: flex; align-items: center; min-height: 64px; padding: 14px 20px; border-top: 1px solid var(--ln); }
 
 // Sizes only (150 x 34 on the cards, 130 x 36 in the lists); colours: btn-primary / btn-outline-primary / btn-default.

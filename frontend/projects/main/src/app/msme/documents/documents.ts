@@ -24,6 +24,8 @@ interface CertificateItem {
   valid?: boolean;
   /** 2026-12-17: a lower level's certificate once a higher level is certified (the grey UPGRADED badge, never VALID). */
   upgraded?: boolean;
+  /** 2026-12-18 (Admin review V1): an expired, suspended or withdrawn certificate (its badge instead of VALID or UPGRADED). */
+  ended?: 'expired' | 'suspended' | 'withdrawn';
   tone: Tone;
 }
 
@@ -129,6 +131,11 @@ export class DocumentsPage {
       const certified = shortDate(dates?.CertifiedOn);
       const order = levelOrder(code);
       const upgraded = !!top && top !== code && order !== null && order < (levelOrder(top) ?? -1);
+      // 2026-12-18 (Admin review V1): the server's status (the validity rule: the date, and the phase for suspended / withdrawn);
+      // an older server sends none (no badge past ValidTill, as before).
+      const status = (dates?.Status ?? '').toUpperCase();
+      const ended: CertificateItem['ended'] = status === 'WITHDRAWN' ? 'withdrawn' : status === 'SUSPENDED' ? 'suspended'
+        : status === 'EXPIRED' ? 'expired' : undefined;
       const upOn = upgraded ? shortDate((d?.Certified ?? []).find((x) => x.Level?.toLowerCase() === top!.toLowerCase())?.CertifiedOn) : '';
       const meta = upgraded
         ? upOn ? t('msme.documents.card.upgradedOnNote', 'Upgraded to {level} on {date}', { level: documentLevelName(top!), date: upOn })
@@ -136,7 +143,7 @@ export class DocumentsPage {
         : isZedIdLevel(code) && unit?.ZedId ? unit.ZedId : validTill ? t('msme.documents.card.validTillNote', 'Valid till {date}', { date: validTill }) : '';
       items.push({ label: t('msme.documents.card.certificateTitle', '{level} Certificate', { level: label }), url,
         detail: t('msme.documents.card.certificateNote', 'ZED certification certificate'), meta,
-        valid: !upgraded && !!validTill && dates!.ValidTill >= today, upgraded, tone });
+        valid: !upgraded && !ended && !!validTill && dates!.ValidTill >= today, upgraded: upgraded && !ended, ended, tone });
       // 2026-12-17 (renewal): the copy kept while the level is renewed has its report under its own record.
       const record = dates?.RecordId && unit?.ZedId && dates.RecordId.toLowerCase() !== unit.ZedId.toLowerCase() ? dates.RecordId : undefined;
       items.push({

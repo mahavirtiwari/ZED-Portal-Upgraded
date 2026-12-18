@@ -156,10 +156,15 @@ public static partial class Certifications
     /// WITHDRAWN. The unit's own records and the copies kept while a level is re-certified (ZedId_R_n: the certificate still
     /// stands until the new one is awarded); not a rejected copy (ZedId_D_n).
     /// </summary>
+    /// <remarks>
+    /// 2026-12-18 (Admin review V1): expired by the one validity rule (<see cref="Documents.CertificateValidity"/>, SQL
+    /// dbo.FN_V4_CERTIFICATE_STATUS: certified on + the level's months, by date), not by the EXPIRED flag alone, which the old
+    /// 3-year job left on certificates still valid.
+    /// </remarks>
     public const string ValidCertificatesSql =
-        "SELECT Certification, CertificationStatus, DaCertificateNo, CertificationPhase FROM dbo.MsmeCertifications " +
-        "WHERE (ZedId = @ZedId OR ZedId LIKE @ZedId + '[_]R[_]%') AND CertificationStatus IN (6, 16) " +
-        "AND ISNULL(LTRIM(RTRIM(CertificationPhase)), '') NOT IN ('EXPIRED', 'WITHDRAWN');";
+        "SELECT C.Certification, C.CertificationStatus, C.DaCertificateNo, C.CertificationPhase FROM dbo.MsmeCertifications C " +
+        "WHERE (C.ZedId = @ZedId OR C.ZedId LIKE @ZedId + '[_]R[_]%') AND C.CertificationStatus IN (6, 16) " +
+        "AND " + Documents.CertificateValidity.StatusSql + " NOT IN ('EXPIRED', 'WITHDRAWN');";
 
     /// <summary>A level's place in the order of levels (Administration → Certification Levels: Bronze, Silver, Gold, ZED-X, ...).</summary>
     public static int Rank(string? level) => LevelRegistry.Find(level)?.OrderNo ?? int.MinValue;

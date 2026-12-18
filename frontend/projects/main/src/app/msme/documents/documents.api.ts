@@ -53,6 +53,11 @@ export interface CertifiedLevel {
   RecordId?: string;
   /** 2026-12-17: the certificate's phase (ACTIVE, CERTIFIED, UPGRADED when a higher level was certified since, EXPIRED, …). */
   Phase?: string | null;
+  /**
+   * 2026-12-18 (Admin review V1): the certificate's status by the one validity rule: ACTIVE (or UPGRADED, ...) while within
+   * ValidTill, EXPIRED after it, SUSPENDED / WITHDRAWN by its phase. Missing from an older server.
+   */
+  Status?: string | null;
 }
 
 /** 2026-12-17: a rejected application (the live record or one kept aside as ZEDMSME…_D_n); its report page is ?record=RecordId. */

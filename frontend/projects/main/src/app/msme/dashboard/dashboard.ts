@@ -9,7 +9,7 @@ import { ContentService, ContentTextComponent } from '../../content/content-text
 import { TextPipe, t } from '../../content/page-text';
 import { PaymentBilling } from '../payment/payment-step';
 import { ApplyFlow, ApplyLevelVm, ApplyStep } from './apply-flow';
-import { isLegacyLevel, levelLogo, levelName } from '../shared/levels';
+import { allLevels, isLegacyLevel, levelLogo, levelName } from '../shared/levels';
 import { PageHead } from '../shared/page-head';
 import { DashExtras } from './dash-extras';
 import { DashIcon } from './dash-icon';
@@ -25,6 +25,11 @@ interface DashboardData {
   certStatus: Row;
   /** 2026-11-18 (the user's applicant designs): when each certified level was certified (level code → yyyy-MM-dd). */
   certifiedOn?: Record<string, string | null>;
+  /**
+   * 2026-12-18 (Admin review V10): the last day of each certified level's certificate (yyyy-MM-dd), every level's validity,
+   * a disabled level's too (api/public/levels lists the enabled ones only). Missing from an older server.
+   */
+  validTill?: Record<string, string | null>;
   /**
    * 2026-11-30: per level, true when the unit's case is certified at the desktop stage (6), false when it has a site or remote
    * visit (16), by the case's own record and flow. Missing (older server): Bronze and the Admin's desktop levels are desktop.
@@ -207,7 +212,12 @@ export class DashboardPage {
   /** Every enabled level, those the Admin added too (2026-11-08); a code with a level code's shape only. */
   protected readonly levels = computed<Level[]>(() => {
     const enabled = this.publicLevels().filter((l) => this.openToUnit(l)).map((l) => l.code).filter((c) => /^[A-Za-z][A-Za-z0-9]{1,19}$/.test(c ?? ''));
-    return enabled.length ? enabled : ['Bronze', 'Silver', 'Gold'];
+    if (!enabled.length) return ['Bronze', 'Silver', 'Gold'];
+    // 2026-12-18 (Admin review V10): a level the Admin disabled stays while the unit holds its certificate (its dates, renewal).
+    const kept = allLevels().filter((l) => !enabled.some((e) => e.toLowerCase() === l.code.toLowerCase()) && !!this.serverValidTill(l.code)).map((l) => l.code);
+    if (!kept.length) return enabled;
+    const order = (c: string) => allLevels().find((l) => l.code.toLowerCase() === c.toLowerCase())?.orderNo ?? 0;
+    return [...enabled, ...kept].sort((a, b) => order(a) - order(b));
   });
 
   /**
@@ -505,10 +515,20 @@ export class DashboardPage {
 
   /** 2026-12-17: the last day of the level's certificate (its certification day + the level's validity − 1 day), or null. */
   protected validTill(level: Level): Date | null {
+    const own = this.serverValidTill(level);
+    if (own && this.held(level)) return own;
     const on = this.certifiedOn(level);
     const pl = this.publicLevels().find((p) => p.code === level);
     // 2026-12-17 (the user): the day the certificate, its QR page and My Documents give (certified on + validity), not the day before.
     return on && pl ? addMonths(on, pl.validityMonths) : null;
+  }
+
+  /** 2026-12-18 (Admin review V10): the server's last valid day of the level's certificate (any level, enabled or not), or null. */
+  private serverValidTill(level: Level): Date | null {
+    const dates = this.data()?.validTill ?? {};
+    const key = Object.keys(dates).find((k) => k.toLowerCase() === level.toLowerCase());
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec((key && dates[key]) || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
   }
 
   /** A surveillance round open for the level (an explicit, non-zero {Code}DashboardSurStatus). */
@@ -541,8 +561,9 @@ export class DashboardPage {
     const paid = this.surveillancePaid(level);
     const on = this.certifiedOn(level);
     const day = (d: Date) => formatDate(d, 'd MMM y', 'en-US');
-    const validity = !pl ? null
-      : on ? { label: t('msme.dashboard.unit.validTillLabel', 'Valid till'), value: day(addMonths(on, pl.validityMonths)),
+    const till = this.validTill(level);
+    const validity = !pl ? (on && till ? { label: t('msme.dashboard.unit.validTillLabel', 'Valid till'), value: day(till), note: '' } : null)
+      : on ? { label: t('msme.dashboard.unit.validTillLabel', 'Valid till'), value: day(till ?? addMonths(on, pl.validityMonths)),
           note: t('msme.dashboard.unit.validityNote', '{period} validity', { period: this.months(pl.validityMonths, true) }) }
         : { label: t('msme.dashboard.fact.validLabel', 'Valid for'), value: this.months(pl.validityMonths), note: t('msme.dashboard.unit.validForNote', 'from certification') };
     const visitCount = (n: number) => (n > 1 ? t('msme.dashboard.unit.visitsAfter', '{count} visits after certification', { count: n })
