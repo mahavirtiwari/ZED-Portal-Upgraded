@@ -17,12 +17,18 @@ namespace Zed.Main.MobileApi.Controllers;
 /// DFO signed in to the consultant app for the unit within <c>Consultancy:TuApp:LoginHours</c> (dbo.V4AppSessions,
 /// migration 0010), from the same IP address when <c>Consultancy:TuApp:SameIp</c> is set, as the portal's TuAppController
 /// checks. Main deployment only: the files are the MSME app's uploads.
+/// <para>
+/// 2026-12-19 (security audit L-05): the rebuilt consultant app sends its sign-in token with the download (issued by the
+/// consultancy deployment for the DFO and the unit). It is checked in the SA app's mode on this host
+/// (<c>Mobile:AppTokens:Apps:SA</c>): at Enforce (or Adaptive, for a token that is sent but not the DFO's) the file is refused.
+/// </para>
 /// </summary>
 [PortalSystems(PortalSystem.Main)]
 public sealed partial class TuPhotosController(
     MobileStorage storage,
     IConfiguration config,
     IServiceProvider services,
+    AppTokens tokens,
     ILogger<TuPhotosController> log) : LegacyMobileController
 {
     public const string ConsultancyKey = "Consultancy";
@@ -59,6 +65,11 @@ public sealed partial class TuPhotosController(
             if (hours > 0 && await AppSessions.LatestAsync(db, log, AppSessions.Consultant, dfo, zedId, hours, ip, ct) is null)
             {
                 log.LogWarning("TU document {PhotoId} of {ZedId} refused: DFO {Dfo} has not signed in to the app for the unit recently", photoId, zedId, dfo);
+                return NotFound();
+            }
+            if (await tokens.IssuedByModeRefusalAsync(HttpContext, PortalSystem.Consultancy, db, MobileApps.SiteAssessor, dfo, zedId, ct) is not null)
+            {
+                log.LogWarning("TU document {PhotoId} of {ZedId} refused: no valid consultant app token of DFO {Dfo}", photoId, zedId, dfo);
                 return NotFound();
             }
             foreach (var folder in new[] { "Photos", "CertifiedPhotos" })

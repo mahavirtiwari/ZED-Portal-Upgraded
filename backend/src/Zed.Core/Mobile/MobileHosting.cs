@@ -33,6 +33,17 @@ public sealed class MobileOptions
     public bool RefuseMissingDevice { get; set; }
 
     /// <summary>
+    /// 2026-12-19 (security audit M-03): <see cref="RefuseMissingDevice"/> for some apps only, <c>Mobile:RefuseMissingDeviceApps:{app}</c>
+    /// = true / false (SA, SURV, RA, MSME): SA, whose released app always sends <c>deviceInfo</c>, can refuse a call without it while
+    /// the MSME app, whose store copy never sends it, is left alone. Empty by default (today's behaviour).
+    /// </summary>
+    public Dictionary<string, bool> RefuseMissingDeviceApps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether a call of <paramref name="app"/> without a device id is refused in Enforce mode.</summary>
+    public bool RefusesMissingDevice(string app) =>
+        RefuseMissingDeviceApps.TryGetValue(app, out var refuse) ? refuse : RefuseMissingDevice;
+
+    /// <summary>
     /// The app sign-in token (<see cref="Mobile.AppTokens"/>): <c>Mobile:AppTokens:Mode</c> and per-app
     /// <c>Mobile:AppTokens:Apps:{MobileApps name}</c>. Monitor by default; Enforce only for apps whose installed builds send it.
     /// </summary>

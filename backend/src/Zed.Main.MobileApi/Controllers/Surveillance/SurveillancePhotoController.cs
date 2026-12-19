@@ -19,7 +19,7 @@ namespace Zed.Main.MobileApi.Controllers;
 /// Added over the old code: the unit must have a site assessment allotted and open for photos
 /// (MsmeCertifications: SiteAssessorId set, no SA certificate yet, status 9-13, the procedure's own window) before
 /// anything is written; the level must be Silver or Gold; the file must be a JPEG or PNG image within
-/// Mobile:MaxFileBytes; every path segment is a plain name; the request is device-bound to the ZED ID. The rest of
+/// Mobile:MaxFileBytes; every path segment is a plain name; the SURV token must name the ZED ID (in that app's mode). The rest of
 /// the surveillance Msme controller is not served (see docs/MOBILE-API.md).
 /// </para>
 /// <para>
@@ -31,7 +31,8 @@ namespace Zed.Main.MobileApi.Controllers;
 /// </summary>
 [PortalSystems(PortalSystem.Surveillance)]
 [Route("Msme/SubmitSurveillancePhoto")]
-public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage storage, ILogger<SurveillancePhotoController> log) : LegacyMobileController
+public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage storage, AppTokens tokens, ILogger<SurveillancePhotoController> log)
+    : LegacyMobileController
 {
     internal const string ClosedMessage = "Cannot Sync Now. Please check with Assessor as final submission done from their end.";
     private const string InvalidDetails = "Invalid Details.";
@@ -47,8 +48,13 @@ public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage s
     /// surveillance round with a visit (the Admin's mode, ZED_SURVEILLANCE 0215) has its site assessor; the record decides below.</summary>
     private static IReadOnlySet<string> SiteLevels => new HashSet<string>(LevelRegistry.Codes, StringComparer.OrdinalIgnoreCase);
 
+    /// <remarks>
+    /// 2026-12-19 (security audit M-05): the caller is the Bronze surveillance screens of ZED SA, signed in on this host
+    /// (SurveillanceLogin): its "SURV" token names the unit. The token is checked here in the SURV app's mode
+    /// (<c>Mobile:AppTokens:Apps:SURV</c>): Enforce refuses a photo for a unit the token was not issued for. Before, the call
+    /// was checked as the MSME app's, whose tokens are issued by Main and never valid here, so no mode could ever refuse it.
+    /// </remarks>
     [HttpPost]
-    [DeviceBound(MobileApps.Msme, "userName")]
     public async Task<IActionResult> Submit(SubmitSurveillancePhotoRequest request, IFormFile? file_data, CancellationToken ct)
     {
         if (file_data is not { Length: > 0 }) return Fail("Invalid File Data.");
@@ -79,6 +85,7 @@ public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage s
         var level = request.certificationType?.Trim();
         if (string.IsNullOrEmpty(zedId) || level is null || !SiteLevels.Contains(level))
             return Refuse(zedId, level, "not a certification level", InvalidDetails);
+        if (await tokens.RefusalAsync(HttpContext, MobileApps.Surveillance, user: null, unit: zedId, ct) is { } refused) return refused;
 
         var unit = (await db.QuerySqlAsync<SurveillanceUnit>(SiteUnitSql, new
         {

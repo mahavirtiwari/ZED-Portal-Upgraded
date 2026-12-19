@@ -123,6 +123,46 @@ public sealed class AppTokenTests : IDisposable
         Assert.Equal("1", (await Post("/probe/guarded", $"{{\"zedId\":\" {UnitA.ToLowerInvariant()} \"}}", own)).Body.GetProperty("status").GetString());
     }
 
+    /// <summary>
+    /// 2026-12-19 (security audit C-01): Adaptive refuses a wrong token always, and a missing one only for a unit that has
+    /// signed in with a rebuilt app (a phone in dbo.MobileDeviceBindings, MSME or RA); store-app units go on as in Monitor.
+    /// </summary>
+    [Fact]
+    public async Task Adaptive_refuses_a_missing_token_only_for_a_unit_on_a_rebuilt_app()
+    {
+        _host.Settings["Mobile:AppTokens:Apps:MSME"] = "Adaptive";
+        var rebuilt = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { UnitB };
+        _host.Sql.Queries[AppTokens.RebuiltAppSql] = args =>
+        {
+            var apps = (IEnumerable<string>)args!.GetType().GetProperty("Apps")!.GetValue(args)!;
+            Assert.Equal([MobileApps.Msme, MobileApps.RemoteAssessor], apps);
+            return rebuilt.Contains(FakeSql.Arg(args, "User")!) ? [1] : [];
+        };
+
+        // A store-app unit: no phone recorded, so its call without a token goes on (and is recorded, as in Monitor).
+        Assert.Equal("1", (await Post("/probe/guarded", $"{{\"zedId\":\"{UnitA}\"}}")).Body.GetProperty("status").GetString());
+        Assert.Contains(_host.Devices.TokenEvents, ev => ev.User == UnitA && ev.Outcome == AppTokenCheck.Missing && !ev.Refused);
+        // A token that is sent but is not the unit's is refused, whatever the unit's phones.
+        AssertExpired((await Post("/probe/guarded", $"{{\"zedId\":\"{UnitA}\"}}", await Tokens.IssueAsync(MobileApps.Msme, UnitB, UnitB))).Body);
+        AssertExpired((await Post("/probe/guarded", $"{{\"zedId\":\"{UnitA}\"}}", "h1.rubbish.rubbish")).Body);
+
+        // A unit that signed in with a rebuilt app: a call without its token is refused (an anonymous caller acting for it).
+        var body = $"{{\"zedId\":\"{UnitB}\"}}";
+        AssertExpired((await Post("/probe/guarded", body)).Body);
+        Assert.Contains(_host.Devices.TokenEvents, ev => ev.User == UnitB && ev.Outcome == AppTokenCheck.Missing && ev.Refused);
+        Assert.Equal("1", (await Post("/probe/guarded", body, await Tokens.IssueAsync(MobileApps.Msme, UnitB, UnitB))).Body.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Adaptive_lets_the_call_through_when_the_phones_cannot_be_read()
+    {
+        _host.Settings["Mobile:AppTokens:Apps:MSME"] = "Adaptive";
+        _host.Sql.Queries[AppTokens.RebuiltAppSql] = _ => throw new FakeDbException();
+        Assert.Equal("1", (await Post("/probe/guarded", $"{{\"zedId\":\"{UnitA}\"}}")).Body.GetProperty("status").GetString());
+    }
+
+    private sealed class FakeDbException() : System.Data.Common.DbException("database down");
+
     [Fact]
     public async Task Per_app_setting_wins_over_the_mode()
     {

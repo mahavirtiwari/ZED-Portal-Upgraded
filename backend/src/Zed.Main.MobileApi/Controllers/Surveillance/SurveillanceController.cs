@@ -187,7 +187,7 @@ public sealed partial class SurveillanceController(
         if (mode == DeviceBindingMode.Off) return null;
         var check = await OnePhoneRule.CallCheckAsync(devices, mode, App, assessorId, deviceId, ct);
         if (check is DeviceCheck.Known or DeviceCheck.NoBinding) return null;
-        var refuse = mode == DeviceBindingMode.Enforce && (check == DeviceCheck.Unknown || options.Value.RefuseMissingDevice);
+        var refuse = mode == DeviceBindingMode.Enforce && (check == DeviceCheck.Unknown || options.Value.RefusesMissingDevice(App));
         await devices.RecordAsync(App, assessorId, deviceId, HttpContext.Request.Path, ClientIp, check, refuse, ct);
         return refuse ? Fail(DeviceNotRegistered) : null;
     }

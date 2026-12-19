@@ -79,7 +79,7 @@ public static class OnePhoneRule
         if (mode == DeviceBindingMode.Off || !DevicePolicy.OnePhone(app) || string.IsNullOrWhiteSpace(userKey)) return null;
         var deviceId = device?.deviceId?.Trim();
         if (string.IsNullOrEmpty(deviceId))
-            return mode == DeviceBindingMode.Enforce && (refuseMissing || options.RefuseMissingDevice) ? missingMessage ?? DeviceInfoMissing : null;
+            return mode == DeviceBindingMode.Enforce && (refuseMissing || options.RefusesMissingDevice(app)) ? missingMessage ?? DeviceInfoMissing : null;
         if (await devices.RegisteredAsync(app, userKey, ct) is not { } registered
             || string.Equals(registered.DeviceId, deviceId, StringComparison.Ordinal)) return null;
 

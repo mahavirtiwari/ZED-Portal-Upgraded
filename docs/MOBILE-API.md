@@ -148,7 +148,7 @@ What a call is checked against (the identity the action acts on):
 
 ### Modes
 
-`Mobile:AppTokens:Mode` = `Off` | `Monitor` | `Enforce` (default **Monitor**), and per app
+`Mobile:AppTokens:Mode` = `Off` | `Monitor` | `Adaptive` | `Enforce` (default **Monitor**), and per app
 `Mobile:AppTokens:Apps:<MSME|SA|RA|SURV>`, which wins over the mode. Set them on the mobile host **and** on the portal
 of the same deployment (the portal checks the app's calls to it). Each deployment has its own settings, so `SA` on the
 Consultancy hosts is the consultant app and on Main / Surveillance the site assessor app.
@@ -156,6 +156,13 @@ Consultancy hosts is the consultant app and on Main / Surveillance the site asse
 - `Monitor`: the token is checked when present; a missing, invalid, expired, revoked or other user's token is logged and
   recorded in `dbo.MobileDeviceEvents` (`Outcome` `TokenMissing`, `TokenInvalid`, `TokenExpired`, `TokenOtherUser`,
   `TokenOtherApp`, `TokenRevoked`; at most one row per user, path and outcome every 10 minutes), and the call goes on.
+- `Adaptive` (2026-12-19, security audit C-01): for the apps whose old store builds cannot send the token (MSME, RA).
+  A call that **sends** a token that is not valid for the unit / user is refused (only the rebuilt apps send one). A
+  call that sends **no** token is refused when the unit (MSME and RA: the ZED ID, either app) or the user has signed in
+  with a rebuilt app on this deployment (a row in `dbo.MobileDeviceBindings`, which only the rebuilt apps' `deviceInfo`
+  creates); for a unit only ever seen on the store app it is recorded and let through, as in Monitor. The phone lookup
+  is cached (10 minutes when found, 2 when not); a database error counts as "not found". `Mobile:AppTokenKey` must be
+  set, as for Enforce (checked at start-up in Production).
 - `Enforce`: those calls are refused (always recorded, `Refused = 1`).
 - `Off`: no check (logins still answer `appToken`).
 
@@ -167,8 +174,8 @@ database; a three-way mode per app and per deployment (three databases) does not
 
 | App | Can send the token? | Mode |
 |---|---|---|
-| ZED MSME app (store build) | **No**: its source was never delivered | `MSME`: **Monitor for good**, until a rebuilt MSME app is on the Play Store |
-| Remote assessment app (`RA/*`) | **No**: no source. Its two calls the rebuilt ZED MSME app makes (`RA/CheckAssessment`, `RA/SubmitSelfie`) take that app's MSME token too | `RA`: **Monitor for good**, until rebuilt. Under Enforce the rebuilt MSME app is not signed out on those two calls (its MSME token for the same ZED ID passes); the old store RA app would be |
+| ZED MSME app (store build) | **No**: its source was never delivered | `MSME`: **Adaptive** (2026-12-19) in Main and MobileMain: units on the rebuilt app are protected, store-app units still work; Enforce once Server Logs shows no store-app units |
+| Remote assessment app (`RA/*`) | **No**: no source. Its two calls the rebuilt ZED MSME app makes (`RA/CheckAssessment`, `RA/SubmitSelfie`) take that app's MSME token too | `RA`: **Adaptive** with MSME (a unit that signed in with the rebuilt MSME app is protected on `RA/*` too), Enforce with MSME. Under Enforce the rebuilt MSME app is not signed out on those two calls (its MSME token for the same ZED ID passes); the old store RA app would be |
 | ZED Surveillance (Bronze, `com.qci.zed.bronzesurveillance`) | Yes, from the new build | `SURV` on the Surveillance mobile host: Enforce once the new build is on the Play Store |
 | ZED SA (site assessor app) | Yes, from the new build | `SA` on the Main and Surveillance mobile hosts: Enforce once the new build is on the Play Store |
 | ZED Consultancy (consultant and DFO / TU verifier) | Yes, from the new build | `SA` on the Consultancy mobile host **and** the Consultancy portal: Enforce once the new build is on the Play Store |
@@ -183,8 +190,12 @@ GROUP BY AppKind, Outcome ORDER BY n DESC;
 ```
 
 Then also set `Mobile:CheckSaVersion` / `Mobile:SaVersion` (or the app's own version gate) so that old installs are told
-to update instead of being signed out on every call. Keep `MSME` and `RA` on Monitor: an Enforce there would sign out
-every user of the store apps.
+to update instead of being signed out on every call. Keep `MSME` and `RA` on Adaptive, not Enforce, while the store
+apps are in use: an Enforce there would sign out every user of the store apps.
+
+`Mobile:RefuseMissingDeviceApps:<app>` = true / false (2026-12-19, audit M-03) is `Mobile:RefuseMissingDevice` for one
+app: under one-phone Enforce, a call without `deviceInfo.deviceId` is refused too. Set it for `SA` (and `SURV`) once the
+device events show no `Missing` for that app for a few weeks; never for `MSME` or `RA` while the store apps are in use.
 
 ## Check on the live services before cut-over
 
@@ -310,7 +321,7 @@ Open before go-live:
 | `Mobile:StorageRoot` | The old services site's folder (holds `Photos/`, `SaPhotos/`, `Videos/`) |
 | `Mobile:Culture` | Regional format for dates sent as text (default `en-US`) |
 | `Mobile:DeviceBinding`, `Mobile:DeviceBindingApps:<app>`, `Mobile:SaOnePhone`, `Mobile:RefuseMissingDevice` | See above and "One phone per staff user" |
-| `Mobile:AppTokens:Mode`, `Mobile:AppTokens:Apps:<app>` | App sign-in token: Off / Monitor (default) / Enforce, per app `MSME`, `SA`, `RA`, `SURV` (see "App sign-in token") |
+| `Mobile:AppTokens:Mode`, `Mobile:AppTokens:Apps:<app>` | App sign-in token: Off / Monitor (default) / Adaptive / Enforce, per app `MSME`, `SA`, `RA`, `SURV` (see "App sign-in token") |
 | `Mobile:AppTokenDays` | Lifetime of an app token (default 30) |
 | `Mobile:AppTokenKey` | Secret, base64 of at least 32 bytes; the same on the mobile hosts and the portals (settings `Common`). The Main and Surveillance mobile hosts **must** hold the same key: the ZED MSME app's surveillance NC replies carry Main's token to the Surveillance host |
 | `Mobile:CheckMsmeVersion`, `Mobile:MsmeVersion` | Version gate for the MSME app (old `checkMsmeVersion`/`msmeVersionNo`) |
@@ -570,8 +581,9 @@ Photo of a Silver/Gold surveillance meeting (`selfie`, `interior`, `exterior` or
 file in `file_data`), stored as `SaPhotos/{ZedId}/{level}/SiteTour/{photoId}.jpg` and recorded with
 `SP_APP_SYNC_SUVEILLANCE_PHOTOS` (finding #108). Before anything is written: level Silver or Gold, a site assessment
 allotted and not certified, status 9–13 (else the procedure's "Cannot Sync Now…" text), a JPEG or PNG file within
-`Mobile:MaxFileBytes`, plain names only. Device-bound to the ZED ID (app `MSME`); MSMEs never sign in on this
-deployment, so no app token can exist for it: keep `MSME` on Monitor on the Surveillance mobile host.
+`Mobile:MaxFileBytes`, plain names only. 2026-12-19 (security audit M-05): the caller is ZED SA's Bronze surveillance
+screens, signed in on this deployment, so the call is checked against their `SURV` token for the unit, in the `SURV`
+mode of the Surveillance mobile host (before, it was checked as an `MSME` call, whose tokens are never valid here).
 
 ### Not served on this deployment
 

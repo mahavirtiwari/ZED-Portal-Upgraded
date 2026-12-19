@@ -24,6 +24,14 @@ public enum AppTokenMode
     Monitor,
     /// <summary>Calls without a valid token for the user they act for are refused (the app signs out).</summary>
     Enforce,
+    /// <summary>
+    /// 2026-12-19 (security audit C-01): between Monitor and Enforce, safe while the old store apps are still in use. A call
+    /// that carries a token which is not valid for the user is refused (only the rebuilt apps send a token). A call with no
+    /// token at all is refused when the user (the unit, for the MSME and RA apps) has signed in with a rebuilt app on this
+    /// deployment (a phone recorded in dbo.MobileDeviceBindings: only the rebuilt apps send <c>deviceInfo</c>); for a user only
+    /// ever seen on an old store app it is recorded and allowed, as in Monitor.
+    /// </summary>
+    Adaptive,
 }
 
 /// <summary><c>Mobile:AppTokens</c>: the mode for every app, and per-app overrides by <see cref="MobileApps"/> name.</summary>
@@ -287,8 +295,61 @@ public sealed class AppTokens
         if (mode == AppTokenMode.Off) return null;
         tokenApp ??= app;
         var check = await CheckAsync(http.Request.Headers[Header].ToString(), tokenApp, user, unit, ct);
-        return await RefuseAsync(http, tokenApp, user, unit, check, mode == AppTokenMode.Enforce, ct);
+        return await RefuseAsync(http, tokenApp, user, unit, check, await RefusesAsync(mode, check, db, tokenApp, user, unit, ct), ct);
     }
+
+    /// <summary>
+    /// 2026-12-19 (security audit M-05, L-05): <see cref="RefusalAsync"/> for a token that the deployment <paramref name="issuer"/>
+    /// issued (<see cref="CheckIssuedByAsync"/>), in the mode of <paramref name="app"/> on this host; <see cref="AppTokenMode.Adaptive"/>
+    /// looks for the user's rebuilt-app phone in <paramref name="issuerDb"/>, where that app signs in.
+    /// </summary>
+    public async Task<IActionResult?> IssuedByModeRefusalAsync(HttpContext http, PortalSystem issuer, ISqlExecutor? issuerDb, string app, string? user,
+        string? unit, CancellationToken ct = default)
+    {
+        var mode = ModeFor(app);
+        if (mode == AppTokenMode.Off) return null;
+        var check = await CheckIssuedByAsync(http.Request.Headers[Header].ToString(), issuer, issuerDb, app, user, unit, ct);
+        return await RefuseAsync(http, app, user, unit, check, await RefusesAsync(mode, check, issuerDb, app, user, unit, ct), ct);
+    }
+
+    /// <summary>Whether a call with <paramref name="check"/> is refused in <paramref name="mode"/> (see <see cref="AppTokenMode"/>).</summary>
+    private async Task<bool> RefusesAsync(AppTokenMode mode, AppTokenCheck check, ISqlExecutor? bindings, string app, string? user, string? unit,
+        CancellationToken ct) => mode switch
+    {
+        _ when check == AppTokenCheck.Valid => false,
+        AppTokenMode.Enforce => true,
+        AppTokenMode.Adaptive => check != AppTokenCheck.Missing ||
+                                 await UsesRebuiltAppAsync(bindings, app, MobileApps.ActsAsUnit(app) ? unit ?? user : user ?? unit, ct),
+        _ => false,
+    };
+
+    /// <summary>
+    /// Whether <paramref name="who"/> has signed in with a rebuilt app (a phone in dbo.MobileDeviceBindings) of <paramref name="app"/>,
+    /// or, for the unit's apps (MSME, RA), of either. Cached (10 minutes when found, 2 when not); a database error counts as
+    /// "not found" (logged), so <see cref="AppTokenMode.Adaptive"/> never refuses more than Enforce would and fails as Monitor.
+    /// </summary>
+    private async Task<bool> UsesRebuiltAppAsync(ISqlExecutor? database, string app, string? who, CancellationToken ct)
+    {
+        if (database is null || string.IsNullOrWhiteSpace(who)) return false;
+        var key = who.Trim();
+        string[] apps = MobileApps.ActsAsUnit(app) ? [MobileApps.Msme, MobileApps.RemoteAssessor] : [app];
+        var cacheKey = "zed.apptoken.rebuilt|" + string.Join(",", apps) + "|" + (ReferenceEquals(database, db) ? "" : "issuer|") + key.ToUpperInvariant();
+        if (cache.TryGetValue(cacheKey, out bool known)) return known;
+        var found = false;
+        try
+        {
+            found = (await database.QuerySqlAsync<int>(RebuiltAppSql, new { User = key, Apps = apps }, ct)).Count > 0;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Could not read the recorded phones of {User} for the app token check (dbo.MobileDeviceBindings)", key);
+        }
+        cache.Set(cacheKey, found, found ? TimeSpan.FromMinutes(10) : TimeSpan.FromMinutes(2));
+        return found;
+    }
+
+    public const string RebuiltAppSql =
+        "SELECT TOP (1) 1 FROM dbo.MobileDeviceBindings WHERE UserKey = @User AND AppKind IN @Apps;";
 
     /// <summary>
     /// The check of a call that is new in V4 and made only by the rebuilt apps, which send the token (the site assessor

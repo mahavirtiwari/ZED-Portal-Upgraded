@@ -89,6 +89,19 @@ public sealed class ProductionHostingTests : IDisposable
         Assert.Contains("Portal:StorageRoot: folder", problems);
     }
 
+    /// <summary>2026-12-19 (security audit C-01): Adaptive refuses calls like Enforce, so it needs the shared token key too.</summary>
+    [Theory]
+    [InlineData("Enforce")]
+    [InlineData("Adaptive")]
+    public void A_refusing_app_token_mode_needs_the_key(string mode)
+    {
+        var s = CompleteMain();
+        s["Mobile:AppTokens:Apps:MSME"] = mode;
+        Assert.Contains(Check(s), p => p.Contains("Mobile:AppTokenKey is not set"));
+        s["Mobile:AppTokens:Apps:MSME"] = "Monitor";
+        Assert.DoesNotContain(Check(s), p => p.Contains("Mobile:AppTokenKey"));
+    }
+
     [Fact]
     public void Wrong_values_are_reported()
     {

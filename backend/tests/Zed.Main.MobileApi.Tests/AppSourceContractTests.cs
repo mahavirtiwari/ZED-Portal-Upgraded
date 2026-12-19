@@ -139,6 +139,31 @@ public sealed class TuPhotosTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await Get("doc1.pdf")).StatusCode);
     }
 
+    /// <summary>2026-12-19 (security audit L-05): at SA Enforce the download needs the DFO's consultant app token for the unit.</summary>
+    [Fact]
+    public async Task At_SA_Enforce_the_document_needs_the_dfos_consultant_app_token()
+    {
+        _host.Settings["Mobile:AppTokenKey"] = AppTokenTests.Key;
+        _host.Settings["Mobile:AppTokens:Apps:SA"] = "Enforce";
+        var consultancy = new global::Zed.Core.Mobile.AppTokens(
+            Microsoft.Extensions.Options.Options.Create(new global::Zed.Core.Mobile.MobileOptions { AppTokenKey = AppTokenTests.Key }),
+            new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), new FakeSql(),
+            new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<global::Zed.Core.Mobile.AppTokens>.Instance, new global::Zed.Core.Http.PortalHost(global::Zed.Core.Http.PortalSystem.Consultancy));
+
+        async Task<HttpStatusCode> With(string? token)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, $"/photos/{Zed}/TechnologyUpgradation/doc1.pdf");
+            if (token is not null) request.Headers.Add(global::Zed.Core.Mobile.AppTokens.Header, token);
+            return (await Client.SendAsync(request)).StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, await With(null));
+        Assert.Equal(HttpStatusCode.NotFound, await With(await consultancy.IssueAsync(global::Zed.Core.Mobile.MobileApps.SiteAssessor, "DFO2", Zed)));
+        Assert.Equal(HttpStatusCode.NotFound, await With(await consultancy.IssueAsync(global::Zed.Core.Mobile.MobileApps.SiteAssessor, "DFO1", "ZEDMSME000901")));
+        Assert.Equal(HttpStatusCode.OK, await With(await consultancy.IssueAsync(global::Zed.Core.Mobile.MobileApps.SiteAssessor, "DFO1", Zed)));
+    }
+
     [Fact]
     public async Task With_SameIp_the_document_goes_only_to_the_address_the_dfo_signed_in_from()
     {

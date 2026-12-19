@@ -1,6 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Zed.Core.Http;
+using Zed.Core.Mobile;
 
 namespace Zed.Main.MobileApi.Tests;
 
@@ -53,6 +59,37 @@ public sealed class SurveillancePhotoTests : IDisposable
         var row = SurveillanceAppHost.Tvp(args, "PhotoList")!.Rows[0];
         Assert.Equal("p1", row["PhotoId"]);
         Assert.Equal("Site Exterior Photo", row["Name"]);
+    }
+
+    /// <summary>
+    /// 2026-12-19 (security audit M-05): the photo is checked against ZED SA's Bronze surveillance (SURV) token for the unit,
+    /// in the SURV mode; at Enforce a call without it, or with a token for another unit, writes nothing.
+    /// </summary>
+    [Fact]
+    public async Task At_SURV_Enforce_only_the_surveillance_token_for_the_unit_may_add_a_photo()
+    {
+        _t.Settings["Mobile:AppTokenKey"] = AppTokenTests.Key;
+        _t.Settings["Mobile:AppTokens:Apps:SURV"] = "Enforce";
+        _t.Sql.Unit(Zed, "Silver", null, status: 13, siteAssessor: "ZEDAS0001");
+        var tokens = new AppTokens(Options.Create(new MobileOptions { AppTokenKey = AppTokenTests.Key }), new EphemeralDataProtectionProvider(),
+            new FakeSql(), new MemoryCache(new MemoryCacheOptions()), NullLogger<AppTokens>.Instance, new PortalHost(PortalSystem.Surveillance));
+
+        async Task<JsonElement> Post(string? token, string photoId)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/Msme/SubmitSurveillancePhoto") { Content = Form(Jpeg, photoId: photoId) };
+            if (token is not null) request.Headers.Add(AppTokens.Header, token);
+            var r = await _t.Client.SendAsync(request);
+            return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
+        }
+
+        AssertFail(await Post(null, "p1"), AppTokens.ExpiredMessage);
+        AssertFail(await Post(await tokens.IssueAsync(MobileApps.Surveillance, "ZEDAS0001", "ZEDMSME000009"), "p1"), AppTokens.ExpiredMessage);
+        AssertFail(await Post(await tokens.IssueAsync(MobileApps.Msme, Zed, Zed), "p1"), AppTokens.ExpiredMessage);
+        Assert.Empty(_t.AllFiles());
+        Assert.Empty(_t.CallsTo("SP_APP_SYNC_SUVEILLANCE_PHOTOS"));
+
+        Assert.Equal("1", (await Post(await tokens.IssueAsync(MobileApps.Surveillance, "ZEDAS0001", Zed), "p1")).GetProperty("status").GetString());
+        Assert.Single(_t.CallsTo("SP_APP_SYNC_SUVEILLANCE_PHOTOS"));
     }
 
     // 2026-12-03 (the owner): a site tour photo name is at most 100 characters (EvidenceNames); other photos keep their names.

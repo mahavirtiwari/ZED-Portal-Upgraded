@@ -119,7 +119,9 @@ public static class ZedConfigurationCheck
 
         // App sign-in tokens (finding C1): enforcing them needs the shared key, or every app call the portal checks would be refused.
         var tokens = config.GetSection("Mobile:AppTokens").Get<Zed.Core.Mobile.AppTokenOptions>() ?? new();
-        var enforced = tokens.Mode == Zed.Core.Mobile.AppTokenMode.Enforce || tokens.Apps.Values.Any(m => m == Zed.Core.Mobile.AppTokenMode.Enforce);
+        // Adaptive (security audit C-01) refuses calls too, so it needs the key like Enforce.
+        static bool Refuses(Zed.Core.Mobile.AppTokenMode m) => m is Zed.Core.Mobile.AppTokenMode.Enforce or Zed.Core.Mobile.AppTokenMode.Adaptive;
+        var enforced = Refuses(tokens.Mode) || tokens.Apps.Values.Any(Refuses);
         var tokenKey = config["Mobile:AppTokenKey"];
         if (!string.IsNullOrWhiteSpace(tokenKey))
         {
@@ -127,7 +129,7 @@ public static class ZedConfigurationCheck
             if (!Convert.TryFromBase64String(tokenKey.Trim(), bytes, out var length) || length < 32)
                 problems.Add("Mobile:AppTokenKey must be base64 of at least 32 random bytes");
         }
-        else if (enforced) problems.Add("Mobile:AppTokens is set to Enforce, but Mobile:AppTokenKey is not set");
+        else if (enforced) problems.Add("Mobile:AppTokens is set to Enforce or Adaptive, but Mobile:AppTokenKey is not set");
 
         if (kind == ZedHostKind.Mobile)
         {

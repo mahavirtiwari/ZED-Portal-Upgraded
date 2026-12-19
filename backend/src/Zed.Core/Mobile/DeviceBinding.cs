@@ -381,7 +381,7 @@ public sealed class DeviceBoundAttribute(string app, params string[] userFields)
         }
 
         var refuse = mode == DeviceBindingMode.Enforce &&
-                     (check == DeviceCheck.Unknown || options!.Value.RefuseMissingDevice);
+                     (check == DeviceCheck.Unknown || options!.Value.RefusesMissingDevice(app));
         // (Unknown under the one-phone rule includes the user's older phones recorded at Monitor: only the latest is kept.)
         await bindings.RecordAsync(app, user, deviceId, http.Request.Path, http.Connection.RemoteIpAddress?.ToString(), check, refuse, http.RequestAborted);
         if (refuse)

@@ -254,4 +254,18 @@ public sealed class DeviceBindingTests : IDisposable
         Registered();
         Assert.Equal("0", (await Call(null)).GetProperty("status").GetString());
     }
+
+    /// <summary>2026-12-19 (security audit M-03): Mobile:RefuseMissingDeviceApps:{app} decides for one app, over the global switch.</summary>
+    [Theory]
+    [InlineData(null, "true", "0")]
+    [InlineData("true", "false", "1")]
+    [InlineData(null, null, "1")]
+    public async Task The_per_app_switch_decides_calls_without_a_device_id(string? global, string? msme, string status)
+    {
+        _host.Settings["Mobile:DeviceBinding"] = "Enforce";
+        if (global is not null) _host.Settings["Mobile:RefuseMissingDevice"] = global;
+        if (msme is not null) _host.Settings["Mobile:RefuseMissingDeviceApps:MSME"] = msme;
+        Registered();
+        Assert.Equal(status, (await Call(null)).GetProperty("status").GetString());
+    }
 }
