@@ -46,7 +46,7 @@ import { ExemptionProof, exemptionOf } from '../assessment/exemption-proof';
 import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
 import { SentBackNoteComponent } from '../sent-back-note';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
-import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence } from '../assessment/cp-card';
+import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence, showsDesktop } from '../assessment/cp-card';
 import { openFileChecked } from '../assessment/open-file';
 
 
@@ -820,6 +820,14 @@ export class SaDetailsPage {
   /** 2026-12-15 (the user: "Why in site assessment section uploaded by the unit picture is visible"): the photos taken at the site only; the unit's documents stay in the desktop column. */
   protected siteEvidenceOf(_docs: CpEvidence[], photos: CpEvidence[]): CpEvidence[] {
     return photos;
+  }
+  /** 2026-12-19 (approved checkpoint rows design): the checkpoint's Desktop assessment part, by the case's flow. */
+  protected deskShown(c: Checkpoint): boolean {
+    return showsDesktop(this.msme()['ParametersFlow'], c);
+  }
+  /** The site part's evidence: its photos; the unit's documents too where the case has no desktop part (nothing is lost). */
+  protected siteCardEvidence(c: Checkpoint, docs: CpEvidence[], photos: CpEvidence[]): CpEvidence[] {
+    return this.deskShown(c) ? this.siteEvidenceOf(docs, photos) : [...docs, ...photos];
   }
   protected cpFallback(n: number): string {
     return t('staff.saDetails.params.checkpoints.number', 'Checkpoint {number}', { number: n });

@@ -215,10 +215,13 @@ public sealed class RemoteAssessmentTests : IDisposable
         var lead = await As("ASSESSOR1");
         // 2026-11-28 (migration 0120): the Remote Assessment form's site photo, stored as RA/SubmitSelfie writes it.
         _host.Sql.Queries[RemoteAssessmentController.SitePhotoSql] = _ => [new { SitePhotoPath = @"/Photos\ZEDMSME000001\Silver\RA\SiteExterior.jpg" }];
+        // 2026-12-19 (approved checkpoint rows design): the case's own flow decides the checkpoints' parts (site only here).
+        _host.Sql.Queries[global::Zed.Portal.Features.CertLevels.CaseFlows.ReadSql] = _ => [new { AssessmentFlow = "Remote" }];
         var body = await lead.GetFromJsonAsync<JsonElement>(Base);
         Assert.Equal(Base + "/files/mobileapi/Photos/ZEDMSME000001/Silver/RA/SiteExterior.jpg", body.GetProperty("selfies")[0].GetProperty("sitePhotoUrl").GetString());
         var msme = body.GetProperty("msme");
         Assert.Equal("Acme", msme.GetProperty("EnterpriseName").GetString());
+        Assert.Equal("Remote", msme.GetProperty("ParametersFlow").GetString());
         Assert.False(msme.TryGetProperty("SiteAssessorId", out _));
         Assert.False(msme.TryGetProperty("PhotosPath", out _));
         Assert.Equal("ASSESSOR1", FakeSql.Arg(Call("SP_ASSESSMENT_SA_DETAILS").Args, "UserId"));

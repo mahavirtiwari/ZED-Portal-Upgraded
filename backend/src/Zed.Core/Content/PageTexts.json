@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13476,
+  "count": 13482,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -49135,6 +49135,18 @@
       ]
     },
     {
+      "key": "staff.cpCard.conformance",
+      "standard": "Conformance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.cpCard.desktop",
       "standard": "Desktop assessment",
       "kind": "text",
@@ -49148,6 +49160,30 @@
       ]
     },
     {
+      "key": "staff.cpCard.desktopSub",
+      "standard": "Documents uploaded by the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.evidence",
+      "standard": "Evidence",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.cpCard.evidences",
       "standard": "Evidences",
       "kind": "text",
@@ -49156,7 +49192,6 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-card.ts",
         "staff/consultancy/milestones/milestone-details.html"
       ]
     },
@@ -49197,6 +49232,18 @@
       "files": [
         "staff/assessment/cp-card.ts",
         "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.noActions",
+      "standard": "None",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
       ]
     },
     {
@@ -49309,6 +49356,18 @@
       "files": [
         "staff/assessment/cp-card.ts",
         "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.siteSub",
+      "standard": "Seen at the unit by the assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
       ]
     },
     {
@@ -133037,6 +133096,18 @@
     {
       "key": "staff.remote.params.stage.remote",
       "standard": "Remote assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.params.stage.remoteSub",
+      "standard": "Seen by the assessor in the remote meeting",
       "kind": "text",
       "portal": "staff",
       "page": "remote",

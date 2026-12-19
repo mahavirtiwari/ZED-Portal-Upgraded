@@ -355,6 +355,9 @@ public sealed class SiteReviewController(
         msme["CertificationStatusDate"] = record.IsCertified ? Value(main, "DaVerificationDate") : null;
         // 2026-11-30: the stage tracker follows the case's own flow (no "Desktop verified" for an Onsite or Remote only case).
         msme["AssessmentFlow"] = CertLevels.CaseFlows.Stored(record.AssessmentFlow) ?? await CertLevels.LevelFlows.FlowAsync(db, level, log, ct);
+        // 2026-12-19 (approved checkpoint rows design): the parts each checkpoint shows (desktop, site), by the case's flow (a
+        // surveillance round by its own steps).
+        msme["ParametersFlow"] = await CertLevels.CaseFlows.ParametersFlowAsync(db, host.System, zedId, level, record.AssessmentFlow, log, ct);
         // 2026-12-11 (NC tab design): the day the unit's NC reply is due (the NC final closure date), on the open round's line.
         msme["NcFinalClosureDt"] = await NcClosureAsync(record.Id, ct);
         // 2026-12-16 (approved Onsite assessment card): the day and time the site assessment was submitted.

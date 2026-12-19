@@ -40,6 +40,18 @@ public static class CaseFlows
         return await LevelFlows.FlowAsync(db, level, log, ct);
     }
 
+    /// <summary>
+    /// 2026-12-19 (the user, approved checkpoint rows design: "A Desktop-only case shows only the desktop part; an Onsite-only or
+    /// Remote-only case only the site part"): the flow whose steps a checkpoint shows on the staff Parameters tabs. Main: the
+    /// case's own flow (else its level's); Surveillance: the round's steps (<see cref="SurveillanceRounds.StepsAsync"/>).
+    /// <paramref name="storedFlow"/> is the record's MsmeCertifications.AssessmentFlow.
+    /// </summary>
+    public static async Task<string> ParametersFlowAsync(ISqlExecutor db, Zed.Core.Http.PortalSystem system, string zedId, string level, string? storedFlow,
+        ILogger log, CancellationToken ct) =>
+        system == Zed.Core.Http.PortalSystem.Surveillance
+            ? await SurveillanceRounds.StepsAsync(db, zedId, level, storedFlow, log, ct)
+            : Stored(storedFlow) ?? await LevelFlows.FlowAsync(db, level, log, ct);
+
     /// <summary>The case is certified at the desktop (its flow is Desktop only).</summary>
     public static async Task<bool> IsDesktopAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct) =>
         await StoredAsync(db, zedId, level, log, ct) is { } f ? f == LevelFlows.Desktop : LevelRegistry.IsDesktop(level);

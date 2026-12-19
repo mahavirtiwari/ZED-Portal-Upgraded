@@ -1,5 +1,5 @@
 import { Checkpoint } from './checkpoint-dialog';
-import { checkpointFiles, photoEvidence } from './cp-card';
+import { checkpointFiles, photoEvidence, showsDesktop } from './cp-card';
 
 const cp = (id: number, evidences: { id: number; name: string; mandatory?: boolean }[]): Checkpoint => ({
   id, requirementId: 11, optionCode: String(id), text: 'Checkpoint ' + id, actions: [],
@@ -41,5 +41,22 @@ describe('checkpoint card evidences (2026-12-11)', () => {
     expect(far.far).toBe(true);
     expect(far.name).toBe('Photo taken on site');
     expect(photoEvidence({ name: 'X', url: null }, null).detail).toBe('Location not recorded');
+  });
+
+  it('gives a photo its place and time apart, for the row icons (2026-12-19)', () => {
+    const p = photoEvidence({ name: 'Board', url: '/p/1.jpg', latitude: '21.2131', longitude: '72.8506', createdDate: null }, { lat: 21.2131, lng: 72.8506 });
+    expect(p.place).toContain('from the unit');
+    expect(p.detail.startsWith(p.place!)).toBe(true);
+  });
+
+  it('shows the desktop part by the case flow, or where the checkpoint has a desktop answer (2026-12-19)', () => {
+    const plain = cp(1, []);
+    expect(showsDesktop('DesktopOnsite', plain)).toBe(true);
+    expect(showsDesktop('Desktop', plain)).toBe(true);
+    expect(showsDesktop('', plain)).toBe(true);
+    expect(showsDesktop(undefined, plain)).toBe(true);
+    expect(showsDesktop('Onsite', plain)).toBe(false);
+    expect(showsDesktop('Remote', plain)).toBe(false);
+    expect(showsDesktop('Remote', { ...plain, desktop: { value: 'Yes', actions: [], remarks: null } })).toBe(true);
   });
 });

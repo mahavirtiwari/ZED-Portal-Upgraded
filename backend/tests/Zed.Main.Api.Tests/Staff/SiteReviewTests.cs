@@ -293,10 +293,15 @@ public sealed class SiteReviewTests : IDisposable
     {
         var client = await As("AGENCYSV");
         _record = Record(15, 0, "Onsite");
-        Assert.Equal("Onsite", (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("msme").GetProperty("AssessmentFlow").GetString());
+        var msme = (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("msme");
+        Assert.Equal("Onsite", msme.GetProperty("AssessmentFlow").GetString());
+        // 2026-12-19 (approved checkpoint rows design): the checkpoints' parts follow the same flow (site only here).
+        Assert.Equal("Onsite", msme.GetProperty("ParametersFlow").GetString());
         // No flow of its own (taken before migration 0117): the level's (Silver: Desktop + Onsite by default).
         _record = Record(15, 0);
-        Assert.Equal("DesktopOnsite", (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("msme").GetProperty("AssessmentFlow").GetString());
+        msme = (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("msme");
+        Assert.Equal("DesktopOnsite", msme.GetProperty("AssessmentFlow").GetString());
+        Assert.Equal("DesktopOnsite", msme.GetProperty("ParametersFlow").GetString());
     }
 
     [Fact]

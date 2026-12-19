@@ -108,6 +108,15 @@ public sealed class SurveillanceReviewTests : IDisposable
         Assert.Equal(0, json.GetProperty("attendance").GetArrayLength());
     }
 
+    /// <summary>2026-12-19 (approved checkpoint rows design): a remote round's checkpoints show the site part only.</summary>
+    [Fact]
+    public async Task The_review_page_sends_the_rounds_steps_for_the_checkpoints()
+    {
+        var client = await ReviewTestHost.SignInAsync(App(), "AGENCYSV", UserRole.Agency, Sv);
+        var json = await client.GetFromJsonAsync<JsonElement>(Review);
+        Assert.Equal("Remote", json.GetProperty("msme").GetProperty("ParametersFlow").GetString());
+    }
+
     [Fact]
     public async Task The_original_certification_is_read_from_main_with_the_surveillance_flag()
     {

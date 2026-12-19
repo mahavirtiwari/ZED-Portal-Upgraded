@@ -16,6 +16,9 @@ export interface CpEvidence {
   mandatory?: boolean;
   /** Asked from the unit but not sent: listed without View. */
   missing?: boolean;
+  /** 2026-12-19: a photo's place (coordinates and distance from the unit) and time, each with its icon on the row. */
+  place?: string;
+  time?: string;
   /** A photo taken more than 500 m from the unit (the distance in amber). */
   far?: boolean;
   /** The page's own row (an MsmeEvidences row), handed back when the document is opened. */
@@ -84,84 +87,160 @@ export function checkpointFiles(cp: Checkpoint, all: readonly Checkpoint[], sent
   return out;
 }
 
+/**
+ * 2026-12-19 (approved checkpoint rows design: "A Desktop-only case shows only the desktop part; an Onsite-only or Remote-only
+ * case only the site part"): the checkpoint shows its Desktop assessment part when the case's flow (the API's ParametersFlow) has
+ * a desktop step, or when the checkpoint has a desktop answer all the same (nothing recorded is hidden). Without a flow (an older
+ * server) the part stays.
+ */
+export function showsDesktop(flow: unknown, cp: Checkpoint): boolean {
+  const f = String(flow ?? '').trim().toLowerCase();
+  return !f || f.startsWith('desktop') || !!cp.desktop?.value;
+}
+
 /** A site photo as an evidence row: where and when it was taken, and how far from the unit. */
 export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | null): CpEvidence {
   const coords = photoCoordinates(p.latitude, p.longitude);
   const a = Number(p.latitude);
   const b = Number(p.longitude);
   const metres = unit && coords && Number.isFinite(a) && Number.isFinite(b) ? distanceM(unit, { lat: a, lng: b }) : null;
-  const parts = [
+  const place = [
     coords ?? t('staff.cpCard.noLocation', 'Location not recorded'),
     metres === null ? '' : t('staff.cpCard.fromUnit', '{distance} from the unit', { distance: distanceText(metres) }),
-    photoTime(p.createdDate),
-  ].filter(Boolean);
-  return { name: (p.name ?? '').trim() || t('staff.cpCard.photo', 'Photo taken on site'), detail: parts.join(' · '), url: p.url ?? null, photo: true, far: (metres ?? 0) > 500 };
+  ].filter(Boolean).join(' · ');
+  const time = photoTime(p.createdDate);
+  return {
+    name: (p.name ?? '').trim() || t('staff.cpCard.photo', 'Photo taken on site'), detail: [place, time].filter(Boolean).join(' · '), place, time,
+    url: p.url ?? null, photo: true, far: (metres ?? 0) > 500,
+  };
 }
 
 /**
- * One side of a checkpoint (desktop or site): the panel's head, its Evidences, then Answer, Action items and Remarks, each a row
- * of the panel's grid so they line up with the other side's (CSS subgrid). Editable: the Yes / Partial / No answer with the
- * Admin's actions to tick for Partial or No (or "What is needed" when the checkpoint has none), as the checkpoint answer row
- * saves them.
+ * One part of a checkpoint (desktop, site or an NC round). 2026-12-19 (the user, approved design checkpoint-rows-design.html,
+ * option C colours): a full-width bar (its icon in a light square, the title and a small line under it) and then the rows one
+ * under the other, the row's name with its icon on the left and the value on the right: Evidence, Conformance, Action items,
+ * Remarks. Editable: the Yes / Partial / No answer with the Admin's actions to tick for Partial or No (or "What is needed" when the
+ * checkpoint has none), as the checkpoint answer row saves them.
  */
 @Component({
   selector: 'zed-cp-side',
   imports: [TextPipe],
   host: {
-    class: 'cpk-stage', '[class.cpk-da]': "look() === 'desktop'", '[class.cpk-sa]': "look() === 'site'", '[class.cpk-nc]': "look() === 'nc' || look() === 'nc-prev'",
+    class: 'cpr-sec', '[class.cpk-da]': "look() === 'desktop'", '[class.cpk-sa]': "look() === 'site'", '[class.cpk-nc]': "look() === 'nc' || look() === 'nc-prev'",
     '[class.cpk-nc-prev]': "look() === 'nc-prev'", '[attr.data-side]': 'side()', '[attr.data-tone]': 'tone()',
   },
-  // 2026-12-15 (the user, approved NC design "step by step"): an NC round's column in amber (an earlier round lighter), next to
-  // the site assessment's green; the head may carry the round's state on the right.
+  // 2026-12-19 (approved checkpoint rows design, option C colours): the part's colours in --c (bar, names, icons, View), --lab
+  // (row names), --ev / --evb (evidence boxes); an NC round in amber as a tint bar (no accent stripe), an earlier round lighter.
   styles: `
-    :host(.cpk-nc) .cpk-st-h { background: #fdf3e1; color: #7a4b00; border-bottom: 2px solid #c98a1a; }
-    :host(.cpk-nc-prev) .cpk-st-h { background: #fbf6ec; color: #7a5a20; border-bottom-color: #dcc08a; }
+    :host { --c: #1a6aa6; --bar: #1a6aa6; --on: #fff; --ic: rgba(255, 255, 255, 0.18); --lab: #ecf4fb; --ev: #f1f7fd; --evb: #cde0f1;
+      display: block; min-width: 0; border: 1px solid var(--evb); border-radius: 12px; overflow: hidden; background: #fff; }
+    :host(.cpk-da) { --c: #6b2d66; --bar: #6b2d66; --lab: #f8eef7; --ev: #fbf4fa; --evb: #ead3e7; }
+    :host(.cpk-nc) { --c: #7a4b00; --bar: #fdf3e1; --on: #7a4b00; --ic: rgba(122, 75, 0, 0.1); --lab: #fdf6ea; --ev: #fffaf0; --evb: #ecd9b0; }
+    :host(.cpk-nc-prev) { --c: #7a5a20; --bar: #fbf6ec; --on: #7a5a20; --ic: rgba(122, 90, 32, 0.1); --lab: #fcf8f0; --ev: #fffcf6; --evb: #e6d7b8; }
+    svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .cpk-st-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 9px 14px; background: var(--bar); color: var(--on); border: 0; font-size: 13px; }
+    .cpk-st-t { font-size: 14.5px; }
+    .cpk-st-s { font-size: 12px; opacity: 0.85; }
+    .cpr-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--ic); flex: none; }
+    .cpr-ic svg { width: 18px; height: 18px; }
     .cpk-badge { margin-left: auto; font-size: 11.5px; font-weight: 700; border-radius: 10px; padding: 1px 9px; background: #fff; border: 1px solid #e9cf9c; color: #7a4b00; }
     .cpk-badge[data-v='review'] { color: #24467a; border-color: #b9cbe8; }
     .cpk-badge[data-v='done'] { color: #1f7a41; border-color: #a9d8b8; }
-    .cpk-evn small.cpk-gone { color: #b3261e; font-weight: 600; }
-    .cpk-comment { margin: 8px 0 0; font-size: 13px; color: var(--zt-ink); overflow-wrap: anywhere; }
+    .cpr-kv { display: grid; grid-template-columns: 132px minmax(0, 1fr); }
+    .cpr-lab { display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 12px 10px 12px 12px; background: var(--lab); color: var(--c); border-bottom: 1px solid #e6eeee;
+      font-size: 13px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+    .cpr-lab svg { width: 16px; height: 16px; margin-top: 1px; flex: none; }
+    .cpr-val { min-width: 0; padding: 11px 16px; border-bottom: 1px solid #e6eeee; font-size: 13.5px; line-height: 1.55; color: var(--zt-ink); overflow-wrap: anywhere; }
+    .cpr-kv > :nth-last-child(-n + 2) { border-bottom: 0; }
+    .cpk-evr { display: flex; align-items: center; gap: 12px; max-width: 620px; padding: 10px 12px; border: 1px solid var(--evb); border-radius: 10px; background: var(--ev); }
+    .cpk-evr + .cpk-evr { margin-top: 6px; }
+    .cpr-fi { width: 26px; height: 26px; flex: none; color: var(--c); }
+    .cpk-evn { flex: 1; min-width: 0; font-weight: 400; }
+    .cpk-evn b { font-size: 13px; }
+    .cpk-evn small { display: block; margin-top: 3px; font-size: 12px; color: #5c7072; }
+    .cpk-evn .cpr-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+    .cpr-meta span { display: inline-flex; align-items: center; gap: 4px; }
+    .cpr-meta svg, .cpk-view svg { width: 13px; height: 13px; flex: none; }
+    .cpk-evn .cpk-far { color: #875300; font-weight: 600; }
+    .cpk-evn .cpk-gone { color: #b3261e; font-weight: 600; }
+    .cpk-view { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 8px; background: var(--c); color: #fff !important; font-size: 12.5px; flex: none; }
+    .cpk-view:hover, .cpk-view:focus { background: var(--c); filter: brightness(0.9); }
+    .cpk-view.cpk-opened { background: #fff; color: var(--c) !important; box-shadow: inset 0 0 0 1px var(--evb); }
+    .cpk-view.cpk-opened::before { content: '\\2713\\00a0'; color: #1f7a41; }
+    .cpk-none, .cpk-muted { font-size: 13px; color: #5c7072; }
+    .cpk-muted:not(:first-child) { margin-left: 6px; }
+    .cpk-comment { margin: 8px 0 0; font-size: 13px; }
     .cpk-note { display: block; margin-top: 5px; font-size: 12px; color: #6f8487; }
+    .cpk-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #b9cdce; border-radius: 8px; overflow: hidden; background: #fff; vertical-align: middle; }
+    .cpk-opt { border: 0; background: #fff; padding: 4px 14px; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--zt-ink) 70%, #5a6566); }
+    .cpk-opt + .cpk-opt { border-left: 1px solid #b9cdce; }
+    .cpk-opt.on.cpk-yes { background: #1f7a41; color: #fff; }
+    .cpk-opt.on.cpk-partial { background: #b7791f; color: #fff; }
+    .cpk-opt.on.cpk-no { background: #b8392f; color: #fff; }
+    .cpk-opt:disabled { color: #a9b8b9; background: #f3f5f5; cursor: not-allowed; }
+    .cpk-opt.on:disabled { opacity: 0.7; }
+    .cpk-hint { display: block; font-size: 12px; font-weight: 600; color: #875300; margin-bottom: 2px; }
+    .cpk-ck { display: flex; gap: 8px; align-items: flex-start; margin: 3px 0; line-height: 1.45; }
+    .cpk-ck input { margin-top: 3px; flex: none; }
+    .cpk-retired { display: block; color: #5c7072; }
+    .cpk-retired small { display: block; margin: -2px 0 4px 22px; font-size: 12px; }
+    .cpk-err { display: block; font-size: 12px; color: #a3271b; }
+    .cpk-ta { display: block; width: 100%; box-sizing: border-box; min-height: 56px; border: 1px solid #c9d8d9; border-radius: 8px; padding: 6px 8px; font: inherit; }
+    .cpk-sv { display: flex; justify-content: flex-end; margin-top: 6px; }
+    .cpk-save { border: 0; border-radius: 8px; background: var(--zt-ink); color: #fff; font-size: 12.5px; font-weight: 700; padding: 6px 14px; }
+    .cpk-save:disabled { background: #9fb0b2; }
+    @media (max-width: 600px) { .cpr-kv { grid-template-columns: minmax(0, 1fr); } .cpr-lab { border-bottom: 0; padding-bottom: 2px; } }
   `,
   template: `
     <div class="cpk-st-h">
-      @if (look() === 'desktop') {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
-      } @else if (look() === 'site') {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></svg>
-      } @else {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H8l-4 4z" /><path d="M8 9h8M8 12h5" /></svg>
-      }
-      <span>{{ title() }}</span>
+      <span class="cpr-ic" aria-hidden="true">
+        @if (look() === 'desktop') {
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M8 20h8M12 16v4" /></svg>
+        } @else if (look() === 'site') {
+          <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
+        } @else {
+          <svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z" /><path d="M8 9h8M8 12h5" /></svg>
+        }
+      </span>
+      <b class="cpk-st-t">{{ title() }}</b>
+      @if (subtitle(); as s) { <small class="cpk-st-s">{{ s }}</small> }
       @if (badge(); as b) { <span class="cpk-badge" [attr.data-v]="b.v" data-side-badge>{{ b.text }}</span> }
     </div>
-    <div class="cpk-blk">
-      <div class="cpk-lbl">{{ heading() || ('Evidences' | t: 'staff.cpCard.evidences') }}</div>
-      @if (evidence().length) {
-        <div class="cpk-evl">
-          @for (e of evidence(); track $index) {
-            <div class="cpk-evr" [attr.data-evidence-row]="e.photo ? 'photo' : 'doc'">
-              <span class="cpk-evn">{{ e.name }}@if (e.mandatory) { <span class="cpk-tag">{{ 'Mandatory' | t: 'staff.cpCard.mandatory' }}</span> }@for (g of e.tags ?? []; track g) { <span class="cpk-tag">{{ g }}</span> }
+    <div class="cpr-kv">
+      <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>{{ heading() || ('Evidence' | t: 'staff.cpCard.evidence') }}</div>
+      <div class="cpr-val" data-evidence-cell>
+        @for (e of evidence(); track $index) {
+          <div class="cpk-evr" [attr.data-evidence-row]="e.photo ? 'photo' : 'doc'">
+            @if (e.photo) {
+              <svg class="cpr-fi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-8 8" /></svg>
+            } @else {
+              <svg class="cpr-fi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
+            }
+            <span class="cpk-evn"><b>{{ e.name }}</b>@if (e.mandatory) { <span class="cpk-tag">{{ 'Mandatory' | t: 'staff.cpCard.mandatory' }}</span> }@for (g of e.tags ?? []; track g) { <span class="cpk-tag">{{ g }}</span> }
+              @if (e.photo && e.place) {
+                <small class="cpr-meta">
+                  <span [class.cpk-far]="e.far"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>{{ e.place }}</span>
+                  @if (e.time) { <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{{ e.time }}</span> }
+                </small>
+              } @else {
                 <small [class.cpk-far]="e.far">{{ e.detail }}</small>
-                @if (e.url && gone().has(e.url)) { <small class="cpk-gone" data-file-missing>{{ 'This file is not on the server. Ask the unit to upload it again.' | t: 'staff.cpCard.fileMissing' }}</small> }</span>
-              @if (e.url) {
-                @if (e.photo) {
-                  <button type="button" class="cpk-view" (click)="open.emit(e.url)">{{ 'View' | t: 'staff.cpCard.view' }}</button>
-                } @else {
-                  <a class="cpk-view" [class.cpk-opened]="e.opened" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)">{{ e.opened ? ('Opened' | t: 'staff.cpCard.opened') : ('View' | t: 'staff.cpCard.view') }}</a>
-                }
               }
-            </div>
-          }
-        </div>
-      } @else {
-        <p class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</p>
-      }
-      @if (comment()) { <p class="cpk-comment" data-side-comment>{{ comment() }}</p> }
-    </div>
-    <div class="cpk-kvr" data-answer-row>
-      <span class="cpk-lbl">{{ 'Answer' | t: 'staff.cpCard.answer' }}</span>
-      <span class="cpk-kvv">
+              @if (e.url && gone().has(e.url)) { <small class="cpk-gone" data-file-missing>{{ 'This file is not on the server. Ask the unit to upload it again.' | t: 'staff.cpCard.fileMissing' }}</small> }</span>
+            @if (e.url) {
+              @if (e.photo) {
+                <button type="button" class="cpk-view" (click)="open.emit(e.url)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>{{ 'View' | t: 'staff.cpCard.view' }}</button>
+              } @else {
+                <a class="cpk-view" [class.cpk-opened]="e.opened" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)">@if (!e.opened) {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}{{ e.opened ? ('Opened' | t: 'staff.cpCard.opened') : ('View' | t: 'staff.cpCard.view') }}</a>
+              }
+            }
+          </div>
+        } @empty {
+          <span class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</span>
+        }
+        @if (comment()) { <p class="cpk-comment" data-side-comment>{{ comment() }}</p> }
+      </div>
+      <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>{{ 'Conformance' | t: 'staff.cpCard.conformance' }}</div>
+      <div class="cpr-val" data-answer-row>
         @if (editable()) {
           <span class="cpk-seg" role="radiogroup" [attr.aria-label]="'Answer' | t: 'staff.cpCard.answer'">
             @for (v of values; track v) {
@@ -178,11 +257,9 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
         } @else {
           <span class="cpk-muted" data-not-answered>{{ 'Not answered' | t: 'staff.cpCard.notAnswered' }}</span>
         }
-      </span>
-    </div>
-    <div class="cpk-kvr" data-actions-row>
-      <span class="cpk-lbl">{{ 'Action items' | t: 'staff.cpCard.actions' }}</span>
-      <span class="cpk-kvv">
+      </div>
+      <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></svg>{{ 'Action items' | t: 'staff.cpCard.actions' }}</div>
+      <div class="cpr-val" data-actions-row>
         @if ((shown() === 'Partial' || shown() === 'No') && actions().length) {
           @if (editable()) {
             <span data-actions-box>
@@ -200,45 +277,51 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
             <ul class="cpk-list" data-action-items>@for (a of ticked(); track a) { <li>{{ a }}</li> } @empty { <li>—</li> }</ul>
           }
         } @else {
-          <span class="cpk-muted">—</span>
+          <span class="cpk-muted">{{ 'None' | t: 'staff.cpCard.noActions' }}</span>
         }
-      </span>
-    </div>
-    <div class="cpk-kvr" data-remarks-row>
-      <span class="cpk-lbl">{{ 'Remarks' | t: 'staff.cpCard.remarks' }}</span>
-      <span class="cpk-kvv">
+      </div>
+      <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>{{ 'Remarks' | t: 'staff.cpCard.remarks' }}</div>
+      <div class="cpr-val" data-remarks-row>
         <!-- 2026-12-15 (the user: "I want to add remarks. But not able to do so as assessor"): a remark with any answer; it is
              required only for Partial / No when the Admin gave no actions. -->
         @if (editable() && shown()) {
           @let ph = remarkRequired() ? ('What is needed' | t: 'staff.cpCard.whatNeeded') : ('Add remarks (optional)' | t: 'staff.cpCard.remarkOptional');
           <span data-remark-box><textarea class="cpk-ta" maxlength="1000" [value]="remarkText()" (input)="editRemark($any($event.target).value)"
                     [attr.aria-label]="ph" [attr.placeholder]="ph"></textarea>
-          <span class="cpk-sv"><button type="button" class="cpk-view" data-save-remark
+          <span class="cpk-sv"><button type="button" class="cpk-save" data-save-remark
             [disabled]="!canSaveRemark()" (click)="saveRemark()">{{ 'Save remarks' | t: 'staff.cpCard.saveRemarks' }}</button></span></span>
         } @else if (remarks()) {
           <span class="cpk-text">{{ remarks() }}</span>
         } @else {
           <span class="cpk-muted">—</span>
         }
-      </span>
+      </div>
     </div>
   `,
 })
 export class CpSide extends CheckpointAnswerRow {
   readonly side = input<'desktop' | 'site'>('site');
-  /** The column's colours and icon where not the side's own (an NC round: 'nc', an earlier round: 'nc-prev'). */
+  /** The part's colours and icon where not the side's own (an NC round: 'nc', an earlier round: 'nc-prev'). */
   readonly tone = input<CpTone | null>(null);
   readonly title = input('');
-  /** The evidence block's heading ("Evidences" when empty) and its text when there is no file. */
+  /** The small line on the bar; '' gives the side's own ("Documents uploaded by the unit", "Seen at the unit by the assessor"). */
+  readonly sub = input('');
+  /** The evidence row's name ("Evidence" when empty) and its text when there is no file. */
   readonly heading = input('');
   readonly empty = input('');
   /** A line under the files (the unit's comment in an NC round). */
   readonly comment = input('');
   /** Not editable and not answered: the locked Yes / Partial / No with this line under it (an NC round the unit has not answered). */
   readonly note = input('');
-  /** The column's state on the right of its head. */
+  /** The part's state on the right of its bar. */
   readonly badge = input<CpBadge | null>(null);
   protected readonly look = computed<CpTone>(() => this.tone() ?? this.side());
+  protected readonly subtitle = computed(() => {
+    if (this.sub()) return this.sub();
+    const look = this.look();
+    return look === 'desktop' ? t('staff.cpCard.desktopSub', 'Documents uploaded by the unit')
+      : look === 'site' ? t('staff.cpCard.siteSub', 'Seen at the unit by the assessor') : '';
+  });
   readonly evidence = input<readonly CpEvidence[]>([]);
   /** A photo's address, to show it large. */
   readonly open = output<string>();
@@ -258,23 +341,26 @@ export class CpSide extends CheckpointAnswerRow {
 }
 
 /**
- * 2026-12-11 (the user, approved Parameters design, read only and assessor view): a checkpoint as its own card. Its number and
- * text on top (no answer there), then the desktop and the site side by side with the same sections, each row level with the
- * other side's. The site side is left out where the requirement has no site stage (a desktop-only page, an exempted parameter).
+ * 2026-12-19 (the user, approved design checkpoint-rows-design.html: "go ahead with the build ... throughout all the users in
+ * certification and surveillance module"): a checkpoint as one row. Its number and text in the left column; on the right the
+ * Desktop assessment part, then the Site assessment part just below it (an NC round's parts below those), each with the same
+ * rows. A part is left out where the case has no such step (the page decides by the case's flow, an exempted parameter).
+ * (Before: a card with the desktop and the site side by side, 2026-12-11.)
  */
 @Component({
   selector: 'zed-cp-card',
   imports: [CpSide],
   styles: `
+    .cpr-bands { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px 12px; min-width: 0; }
     .cpk-status { margin-left: 6px; vertical-align: 1px; }
-    .cpk-hist { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; font-size: 12px; font-weight: 600; color: #4d6467; }
-    .cpk-step { display: inline-flex; align-items: center; gap: 4px; }
+    .cpk-hist { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 12px; font-weight: 600; color: #4d6467; }
+    .cpk-step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
     .cpk-arrow { color: #8aa0a2; }
     .cpk-chip.cpk-wait { background: #eef1f1; color: #5f6f70; font-weight: 600; }
   `,
   template: `
-    <section class="cpk-card" [attr.data-checkpoint]="cp().id">
-      <div class="cpk-head">
+    <section class="cpk-card cpr-row" [attr.data-checkpoint]="cp().id">
+      <div class="cpk-head cpr-cp">
         <span class="cpk-num">{{ no() }}</span>
         <span class="cpk-text">{{ text() }}
           @if (status(); as st) { <span class="zp-chip cpk-status" [attr.data-v]="st.v" data-cp-status>{{ st.text }}</span> }
@@ -289,14 +375,14 @@ export class CpSide extends CheckpointAnswerRow {
           </span>
         }
       </div>
-      <div class="cpk-stages" [class.cpk-one]="!site() || !desktop()">
+      <div class="cpr-bands">
         @if (desktop()) {
           <zed-cp-side side="desktop" [tone]="desktopTone()" [title]="desktopTitle()" [heading]="desktopLabel()" [empty]="desktopEmpty()" [comment]="desktopComment()" [badge]="desktopBadge()" [value]="answer(cp().desktop)" [actions]="cp().actions" [stored]="cp().desktop?.actions ?? []"
             [remarks]="cp().desktop?.remarks ?? null" [editable]="desktopEditable()" [busy]="busy()" [evidence]="desktopEvidence()"
             (save)="saveDesktop.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
         }
         @if (site()) {
-          <zed-cp-side side="site" [tone]="siteTone()" [title]="siteTitle()" [heading]="siteLabel()" [empty]="siteEmpty()" [comment]="siteComment()" [note]="siteNote()" [badge]="siteBadge()" [value]="answer(cp().site)" [actions]="cp().actions" [stored]="cp().site?.actions ?? []"
+          <zed-cp-side side="site" [tone]="siteTone()" [title]="siteTitle()" [sub]="siteSub()" [heading]="siteLabel()" [empty]="siteEmpty()" [comment]="siteComment()" [note]="siteNote()" [badge]="siteBadge()" [value]="answer(cp().site)" [actions]="cp().actions" [stored]="cp().site?.actions ?? []"
             [remarks]="cp().site?.remarks ?? null" [editable]="siteEditable()" [busy]="busy()" [app]="app()" [evidence]="siteEvidence()"
             (save)="saveSite.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
         }
@@ -314,6 +400,8 @@ export class CpCard {
   readonly site = input(true);
   readonly desktopTitle = input(t('staff.cpCard.desktop', 'Desktop assessment'));
   readonly siteTitle = input(t('staff.cpCard.site', 'Site assessment'));
+  /** The site bar's small line where not "Seen at the unit by the assessor" (a remote assessment). */
+  readonly siteSub = input('');
   readonly desktopEvidence = input<readonly CpEvidence[]>([]);
   readonly siteEvidence = input<readonly CpEvidence[]>([]);
   readonly desktopEditable = input(false);

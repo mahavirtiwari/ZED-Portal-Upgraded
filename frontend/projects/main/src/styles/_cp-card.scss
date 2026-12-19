@@ -2,8 +2,11 @@
 // assessment, desktop assessment details, surveillance, handholding milestones).
 // - .zp-v3 on the layout: the parameter list with a line between the parameters and the numbers in their own column, the chosen
 //   parameter's head filled teal, each requirement's head light teal with a dark "+ Observation" button.
-// - zed-cp-card (app/staff/assessment/cp-card.ts): a checkpoint as its own card, its desktop and site side by side with the same
-//   sections (Evidences, Answer, Action items, Remarks), every row level with the other side's (CSS subgrid).
+// - .cpk-card ... : the checkpoint card of the handholding milestone page (milestone-details), as it was.
+// - .cpr-row (2026-12-19, approved checkpoint-rows-design.html, option C colours): zed-cp-card (app/staff/assessment/cp-card.ts)
+//   and the surveillance tab's checkpoints, a checkpoint as one row: number and text on the left, then the Desktop assessment
+//   part (plum) and the Site assessment part (ocean blue) one under the other, each a bar and its rows (Evidence, Conformance,
+//   Action items, Remarks); an NC round's parts below them in amber; a 14px band between two checkpoints.
 
 $cpk-ink: var(--zt-ink);
 $cpk-muted: #5c7072;
@@ -43,14 +46,10 @@ $cpk-line: #e1eaeb;
 .cpk-num { font-weight: 700; color: var(--zt-dark); }
 .cpk-text { min-width: 0; overflow-wrap: anywhere; }
 .cpk-subs { margin: 4px 0 0; padding-left: 18px; font-weight: 400; font-size: 13.5px; }
-.cpk-stages { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 12px; align-items: stretch; }
-.cpk-stages.cpk-one { grid-template-columns: minmax(0, 1fr); }
-// Each side spans the five rows (head, evidences, answer, action items, remarks), shared with the other side.
+// The milestone page's panels (milestone-details) span the five rows of their grid.
 .cpk-stage { grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; min-width: 0; }
 .cpk-st-h { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 13px; font-weight: 700; }
 .cpk-st-h svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
-.cpk-da .cpk-st-h { background: #eaf1fb; color: #24467a; border-bottom: 2px solid #3d6bb3; }
-.cpk-sa .cpk-st-h { background: #e8f5ec; color: #1f6a3b; border-bottom: 2px solid #2f8a4f; }
 .cpk-blk { padding: 10px 12px; border-bottom: 1px solid #eef3f3; min-width: 0; }
 .cpk-lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #4d6467; }
 .cpk-evl { margin-top: 6px; background: #f3f8f8; border: 1px solid #dbe8e9; border-radius: 8px; }
@@ -77,29 +76,26 @@ $cpk-line: #e1eaeb;
 .cpk-chip.cpk-yes { background: #e3f4e8; color: #1f7a41; }
 .cpk-chip.cpk-partial { background: #fdf1d9; color: #875300; }
 .cpk-chip.cpk-no { background: #fde4e1; color: #a3271b; }
-.cpk-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #b9cdce; border-radius: 8px; overflow: hidden; background: #fff; vertical-align: middle; }
-.cpk-opt { border: 0; background: #fff; padding: 4px 14px; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--zt-ink) 70%, #5a6566); }
-.cpk-opt + .cpk-opt { border-left: 1px solid #b9cdce; }
-.cpk-opt.on.cpk-yes { background: #1f7a41; color: #fff; }
-.cpk-opt.on.cpk-partial { background: #b7791f; color: #fff; }
-.cpk-opt.on.cpk-no { background: #b8392f; color: #fff; }
-.cpk-opt:disabled { color: #a9b8b9; background: #f3f5f5; cursor: not-allowed; }
-.cpk-opt.on:disabled { opacity: 0.7; }
-.cpk-hint { display: block; font-size: 12px; font-weight: 600; color: #875300; margin-bottom: 2px; }
-.cpk-ck { display: flex; gap: 8px; align-items: flex-start; margin: 3px 0; font-size: 13.5px; font-weight: 400; line-height: 1.45; }
-.cpk-ck input { margin-top: 3px; flex: none; }
-.cpk-retired { color: $cpk-muted; }
-.cpk-err { display: block; font-size: 12px; color: #a3271b; }
-.cpk-ta { display: block; width: 100%; box-sizing: border-box; min-height: 56px; border: 1px solid #c9d8d9; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13.5px; }
-.cpk-sv { display: flex; justify-content: flex-end; margin-top: 6px; }
+
+// ------------------------------------------------------------------ 2026-12-19: the checkpoint as one row (checkpoint-rows-design.html)
+// The row and its left column here (also the surveillance tab's .cpr-solo); the parts' own styles are in cp-card.ts.
+// The rows sit edge to edge in the requirement's body (its 12px side padding taken back), the 14px band between two of them.
+zed-cp-card, .cpr-solo { display: block; margin: 0 -12px; }
+:is(zed-cp-card, .cpr-solo) + :is(zed-cp-card, .cpr-solo) { margin-top: -8px; }
+.zp-req-body:has(> :is(zed-cp-card, .cpr-solo):last-child) { padding-bottom: 0; }
+.cpr-row.cpk-card { display: grid; grid-template-columns: 190px minmax(0, 1fr); margin: 0; border: 0; border-top: 1px solid #e3ecec; border-radius: 0; overflow: visible; background: #fff; }
+:is(zed-cp-card, .cpr-solo) + zed-cp-card .cpr-row, .cpr-solo + .cpr-solo { border-top: 14px solid #d6e3e5; }
+:is(zed-cp-card, .cpr-solo) + zed-cp-card :is(.cpr-cp, .cpr-bands), .cpr-solo + .cpr-solo .cpr-cp { box-shadow: inset 0 1px 0 #c3d6d8; }
+.cpr-solo.cpk-card { grid-template-columns: minmax(0, 1fr); margin: 0 -12px; }
+.cpr-solo.cpk-card + .cpr-solo.cpk-card { margin-top: -8px; }
+.cpr-row .cpr-cp { display: block; padding: 12px; background: #fafcfc; border: 0; border-right: 1px solid #e3ecec; font-size: 13.5px; font-weight: 600; line-height: 1.5; color: $cpk-ink; min-width: 0; }
+.cpr-solo .cpr-cp { border-right: 0; }
+.cpr-row .cpk-num { display: inline-block; margin-bottom: 6px; padding: 1px 8px; border-radius: 6px; background: var(--zt-dark); color: #fff; font-size: 12.5px; font-weight: 700; }
+.cpr-row .cpk-text { display: block; overflow-wrap: anywhere; }
 @media (max-width: 991px) {
-  .cpk-stages { grid-template-columns: minmax(0, 1fr); }
-  .cpk-stage { grid-row: auto; grid-template-rows: none; display: block; }
+  .cpr-row.cpk-card { grid-template-columns: minmax(0, 1fr); }
+  .cpr-row .cpr-cp { border-right: 0; border-bottom: 1px solid #e3ecec; }
 }
-.cpk-view.cpk-opened { background: #fff; color: $cpk-ink !important; box-shadow: inset 0 0 0 1px #9fb5b7; }
-.cpk-view.cpk-opened::before { content: '\2713\00a0'; color: #1f7a41; }
-.cpk-retired { display: block; }
-.cpk-retired small { display: block; margin: -2px 0 4px 22px; font-size: 12px; color: $cpk-muted; }
 
 // 2026-12-11 (approved NC design): round chips with their state, the round's dates on one line, the round items card.
 .zc-round-state { font-size: 12px; font-weight: 500; opacity: 0.85; }

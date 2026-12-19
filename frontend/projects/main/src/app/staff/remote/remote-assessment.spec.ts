@@ -258,7 +258,7 @@ describe('RemoteAssessmentPage', () => {
     const card = () => el.querySelector('.zp-main .zp-req')!;
     // 2026-12-11 (approved design): the checkpoint as a card, desktop (read only) and remote side by side.
     expect(card().querySelector('[data-checkpoint="701"] [data-side="desktop"] [data-answer-chip]')!.textContent!.trim()).toBe('Yes');
-    expect(card().querySelector('[data-checkpoint="701"] [data-side="site"] .cpk-st-h')!.textContent!.trim()).toBe('Onsite assessment');
+    expect(card().querySelector('[data-checkpoint="701"] [data-side="site"] .cpk-st-t')!.textContent!.trim()).toBe('Onsite assessment');
     expect(card().querySelector('.validate-requirement')).toBeNull();
     expect(card().querySelector('[data-req-status]')!.textContent!.trim()).toBe('Pending');
     card().querySelector<HTMLButtonElement>('[data-side="site"] [data-answer="Partial"]')!.click();

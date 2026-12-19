@@ -519,7 +519,7 @@
                           @for (c of cps; track c.id) {
                             @let docs = cpDocs(c, cps, files);
                             <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)" [text]="c.text" [subs]="subNames(r, c)"
-                              [site]="!pn.exempted(s)" [siteTitle]="siteStageTitle()" [desktopEvidence]="docs" [siteEvidence]="siteEvidenceOf(docs, pics)"
+                              [site]="!pn.exempted(s)" [desktop]="deskShown(c) || pn.exempted(s)" [siteTitle]="siteStageTitle()" [siteSub]="siteStageSub()" [desktopEvidence]="docs" [siteEvidence]="siteEvidenceOf(docs, pics)"
                               [siteEditable]="canAssess()" [busy]="busy()" [app]="c.siteApp ?? null"
                               (saveSite)="answerCheckpoint(r, c, $event)" (open)="preview.set($event)" (doc)="docOpened($event)" />
                           }

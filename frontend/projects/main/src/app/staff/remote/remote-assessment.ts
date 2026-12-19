@@ -31,7 +31,7 @@ import { FREE_TEXT_STYLES } from '../free-text.styles';
 import { NC_LOG_STYLES } from '../nc-log.styles';
 import { QoSection, QoTarget, requirementTargets } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
-import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
+import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence, showsDesktop } from '../assessment/cp-card';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
 import { CheckpointAnswerRow, CheckpointAnswerSave } from '../assessment/cp-answer';
 import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
@@ -766,6 +766,14 @@ export class RemoteAssessmentPage {
   }
   protected siteStageTitle(): string {
     return this.onsiteMode() ? t('staff.remote.params.stage.onsite', 'Onsite assessment') : t('staff.remote.params.stage.remote', 'Remote assessment');
+  }
+  /** 2026-12-19 (approved checkpoint rows design): the site bar's small line ("Seen at the unit by the assessor" onsite). */
+  protected siteStageSub(): string {
+    return this.onsiteMode() ? '' : t('staff.remote.params.stage.remoteSub', 'Seen by the assessor in the remote meeting');
+  }
+  /** 2026-12-19: the checkpoint's Desktop assessment part, by the case's flow (its documents are in the site part as well). */
+  protected deskShown(c: Checkpoint): boolean {
+    return showsDesktop(this.msme()['ParametersFlow'], c);
   }
   /** A unit document opened from a checkpoint card: recorded as the evidence list records it. */
   protected docOpened(e: CpEvidence): void {

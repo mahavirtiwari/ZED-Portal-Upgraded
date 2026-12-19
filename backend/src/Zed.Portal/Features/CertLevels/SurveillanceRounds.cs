@@ -56,6 +56,14 @@ public static class SurveillanceRounds
         return (zedId, level) => VisitOf(own.GetValueOrDefault(Key(zedId, level)), admin.GetValueOrDefault(level?.Trim() ?? "")?.SurveillanceMode);
     }
 
+    /// <summary>
+    /// 2026-12-19 (checkpoint rows design): the steps of a round (its own AssessmentFlow given): 'Desktop' for a round on the old
+    /// desktop steps, else its visit, its own Remote / Onsite or the Admin's mode.
+    /// </summary>
+    public static async Task<string> StepsAsync(ISqlExecutor db, string zedId, string level, string? roundFlow, ILogger log, CancellationToken ct) =>
+        IsDesktop(roundFlow) ? LevelFlows.Desktop
+            : CaseFlows.Stored(roundFlow) is LevelFlows.Remote or LevelFlows.Onsite ? CaseFlows.Stored(roundFlow)! : await VisitAsync(db, zedId, level, log, ct);
+
     /// <summary>The visit of one round (Remote / Onsite).</summary>
     public static async Task<string> VisitAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct) =>
         (await VisitsAsync(db, [(zedId, level)], log, ct))(zedId, level);

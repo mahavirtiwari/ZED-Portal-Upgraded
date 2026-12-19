@@ -248,8 +248,9 @@
                 <div class="zp-req-body">
                   <div class="zp-cps-label">{{ 'Checkpoints' | t: 'staff.saDetails.surveillance.params.checkpoints.heading' }}</div>
                   @for (op of optionsOf(r); track $index) {
-                    <section class="cpk-card" data-sv-checkpoint>
-                      <div class="cpk-head">
+                    <!-- 2026-12-19 (approved checkpoint rows design): the checkpoint's number and text as the other Parameters tabs show them. -->
+                    <section class="cpk-card cpr-row cpr-solo" data-sv-checkpoint>
+                      <div class="cpk-head cpr-cp">
                         <span class="cpk-num">{{ no(s) }}.{{ t(r, 'RequirementCode') }}.{{ $index + 1 }}</span>
                         <span class="cpk-text">{{ t(op, 'OptionName') }}
                           @if (subOptionsOf(op).length) {

@@ -623,8 +623,8 @@
                           @for (c of cps; track c.id) {
                             @let docs = cpDocs(c, cps, files);
                             <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)"
-                              [text]="checkpointText(r, c) || cpFallback($index + 1)" [subs]="subNames(r, c, d.options, d.subOptions)" [site]="!pn.exempted(s)"
-                              [desktopEvidence]="docs" [siteEvidence]="siteEvidenceOf(docs, pics)" [siteEditable]="canAssess()" [busy]="!!sa()?.busy()" [app]="appAnswer(c)"
+                              [text]="checkpointText(r, c) || cpFallback($index + 1)" [subs]="subNames(r, c, d.options, d.subOptions)" [site]="!pn.exempted(s)" [desktop]="deskShown(c) || pn.exempted(s)"
+                              [desktopEvidence]="docs" [siteEvidence]="siteCardEvidence(c, docs, pics)" [siteEditable]="canAssess()" [busy]="!!sa()?.busy()" [app]="appAnswer(c)"
                               (saveSite)="sa()?.answerCheckpoint(r['Id'], c.id, $event)" (open)="openImage($event)" />
                           }
                         } @else {
