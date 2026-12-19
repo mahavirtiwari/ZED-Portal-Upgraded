@@ -22,7 +22,11 @@
     "_SessionAbsoluteHours_comment": "The longest any sign-in lasts, in hours, however active (0 = no limit).",
     "Security__SessionAbsoluteHours": "12",
     "_AllowedHosts_comment": "Server step: the host names the portals answer to: the real public host plus any load balancer or health probe name, separated by ; (e.g. zedv3.qci.org.in;localhost). Leave * if unsure.",
-    "AllowedHosts": "*"
+    "AllowedHosts": "*",
+    "_ErrorReserve_comment": "Room kept in the log folder for errors when it is nearly full (bytes, default 25 MB).",
+    "Logging__File__ErrorReserveBytes": "26214400",
+    "_MaxPixels_comment": "2026-12-19 (security audit M-12): the most pixels an uploaded picture may decode to (default 40 million).",
+    "Images__MaxPixels": "40000000"
   },
   "Portals": {
     "_ContactUrl_comment": "Contact ZED until the Admin sets it in Administration -> Links.",
@@ -35,7 +39,17 @@
     "Recaptcha__SiteKey": "",
     "Recaptcha__SecretKey": "",
     "_RequireTls_comment": "2026-12-19 (security audit): true refuses to send mail over a connection without TLS. Set it after a test mail through each of the Admin's mail servers succeeds over TLS.",
-    "Email__RequireTls": "false"
+    "Email__RequireTls": "false",
+    "_CcAvenueVerify_comment": "2026-12-19 (security audit H-01): CCAvenue Order Status check before a payment is recorded: Off, Monitor (default: checked and logged, never refused) or Enforce. Enforce once Server Logs show \"CCAvenue status check (Monitor): order ... confirmed\" and no \"could not be confirmed\" errors (docs/SECURITY-STEPS.md).",
+    "CcAvenue__VerifyOrderStatus": "Monitor",
+    "_CcAvenueStatusApiUrl_comment": "Empty = CCAvenue's standard Order Status address. Set only if CCAvenue gives a different one.",
+    "CcAvenue__StatusApiUrl": "",
+    "_PaymentCallback_comment": "Payment callbacks per client address per minute (default 30). Raise only if real callbacks get 429.",
+    "RateLimits__PaymentCallback": "30",
+    "_RecaptchaHostnames_comment": "Host names reCAPTCHA answers must come from, e.g. zedv3.qci.org.in (empty = not checked, as before).",
+    "Recaptcha__AllowedHostnames": "",
+    "_RecaptchaAction_comment": "Only with a reCAPTCHA v3 key: the action the answer must carry. Empty = not checked.",
+    "Recaptcha__ExpectedAction": ""
   },
   "Mobile": {
     "_PublicBaseUrl_comment": "The apps' reset-password mail and document links: this system's https address, never the old portal.",
@@ -69,7 +83,11 @@
     "ProteanGstin__UserId": "",
     "ProteanGstin__Password": "",
     "Erp__Enabled": "false",
-    "UdyamiBharat__Enabled": "false"
+    "UdyamiBharat__Enabled": "false",
+    "_AllowQueryToken_comment": "2026-12-19 (security audit): partners may still send their API token in the query string (true, default). false once every partner sends it in a header.",
+    "ExternalApi__AllowQueryToken": "true",
+    "_FindAccountsNeutral_comment": "true hides the ZED MSME app's list of units on forgot password (same answer for every input). The default false keeps the list: the user's decision.",
+    "MsmeAppRegistration__FindAccountsNeutral": "false"
   },
   "Consultancy": {
     "_comment": "IIS application /Consultancy. StorageRoot: the same folder as main's. AppStorageRoot: the consultant mobile API's Mobile__StorageRoot (milestone attendance and site photos); left empty, Install-ZedIis.ps1 takes it from MobileConsultancy.",

@@ -10,6 +10,7 @@ its default; `deploy\Set-ZedProductionSettings.ps1` or IIS Manager sets them; re
 ## 1. With the deploy (automatic)
 
 - Migrations run by themselves. Read their lines in the deploy log:
+  - **0254** (M-08): `dbo.ApiClientTokens.AllowedApiGroups` (empty = every API group, as today); step 2.0.
   - **0255** (H-07): `SP_GET_USER_DETAILS` no longer copies the typed password into `FailedLogins.Password`; old values
     are cleared.
   - **0256** (M-15, L-18, L-19): `dbo.V4SettingsHistory` keeps every change of an Admin setting (who, when, old and new
@@ -22,6 +23,10 @@ its default; `deploy\Set-ZedProductionSettings.ps1` or IIS Manager sets them; re
 
 ## 2. One-time server steps (administrator PowerShell / SSMS on the server)
 
+0. **Partner API groups** (M-08), after migration 0254: give each partner only the groups it uses, in
+   ZEDV4_ZEDCS_V2_LIVE: `UPDATE dbo.ApiClientTokens SET AllowedApiGroups = '<groups, comma-separated>' WHERE <that
+   partner's row>;`. Group keys: `tokens`, `lookups`, `state-certifications`, `incentives`, `udyami`, `udyami-signin`,
+   `finance`, `secure`. Empty = every group (today's behaviour).
 1. **Folder permissions** (H-09, M-18, M-19, L-24). First the dry run, then apply:
    ```powershell
    .\deploy\Set-ZedServerAcl.ps1                 # lists every change, changes nothing
@@ -93,10 +98,20 @@ its default; `deploy\Set-ZedProductionSettings.ps1` or IIS Manager sets them; re
 7. M-13: once `Mobile__AppTokenKey` is the same on every site, `Mobile__AppTokens__DatabaseKey = false` on every site.
    Then delete the `dbo.V4Settings` row `SettingKey = 'Mobile.AppTokenSigningKey'` in ZEDV4_ZEDCS_V2_LIVE,
    ZEDV4_ZED_CONSULTANT and ZEDV4_ZED_SURVEILLANCE. Apps that signed in before the key was set sign in once more.
-8. `Security__ContentSecurityPolicy = Enforce` after about 2 weeks with no `Zed.Security.Csp` warnings in Server Logs.
-9. `Security__HstsMaxAgeDays = 365` and `Security__HstsIncludeSubDomains = true` once every subdomain serves https.
-10. `Email__RequireTls = true` (Portals) after a test mail through each of the Admin's mail servers succeeds over TLS.
-11. Passwords: Migrate, then HashOnly (2.8).
+8. `CcAvenue__VerifyOrderStatus = Enforce` (Portals) once Server Logs show
+   "CCAvenue status check (Monitor): order ... confirmed" and no "could not be confirmed" errors.
+   `CcAvenue__StatusApiUrl` only if CCAvenue gives another address; `RateLimits__PaymentCallback` (30 a minute per
+   address) only if real callbacks get 429.
+9. `ExternalApi__AllowQueryToken = false` (Main) once every partner sends its token in a header.
+10. `Recaptcha__AllowedHostnames = zedv3.qci.org.in` (Portals); `Recaptcha__ExpectedAction` only with a v3 key.
+11. `Security__ContentSecurityPolicy = Enforce` after about 2 weeks with no `Zed.Security.Csp` warnings in Server Logs.
+12. `Security__HstsMaxAgeDays = 365` and `Security__HstsIncludeSubDomains = true` once every subdomain serves https.
+13. `Email__RequireTls = true` (Portals) after a test mail through each of the Admin's mail servers succeeds over TLS.
+14. Passwords: Migrate, then HashOnly (2.8).
+
+Left at their defaults unless needed: `Logging__File__ErrorReserveBytes` (25 MB), `Images__MaxPixels` (40 million),
+`MsmeAppRegistration__FindAccountsNeutral` (false; true hides the app's unit list on forgot password: the user's
+decision).
 
 ## 4. GitHub and signing keys
 
