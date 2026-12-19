@@ -18,6 +18,12 @@ public sealed class ApiClientRow
     public string? AesIV { get; set; }
     /// <summary>V4 (migration 0027): false when the Admin disabled the client; null (no column yet) or true = enabled.</summary>
     public bool? IsEnabled { get; set; }
+    /// <summary>
+    /// 2026-12-19 (security review M-08, migration ApiClientTokens.AllowedApiGroups): the partner API groups
+    /// (<see cref="PartnerApiGroups"/> keys, comma separated, e.g. "udyami" or "lookups,state-certifications") this client's
+    /// secret and tokens may call. Null or empty (every row until the Admin sets it): every group, as before.
+    /// </summary>
+    public string? AllowedApiGroups { get; set; }
 
     public string Name => string.IsNullOrWhiteSpace(Client) ? "client #" + Id : Client!;
 }
@@ -54,9 +60,17 @@ public enum StaticTokenScope
 /// 0027). A disabled client's secret and tokens, also those already issued, are refused like unknown ones, at once.
 /// </para>
 /// </summary>
-public sealed class ApiClients(ISqlExecutor db, ExternalApiOptions options)
+/// <param name="group">The partner API group of the calling action (<see cref="PartnerApiAttribute"/>); a client limited to
+/// other groups (<see cref="ApiClientRow.AllowedApiGroups"/>) is refused there. Null: no group check.</param>
+public sealed class ApiClients(ISqlExecutor db, ExternalApiOptions options, string? group = null)
 {
     public static bool IsEnabled(ApiClientRow row) => row.IsEnabled != false;
+
+    /// <summary>Whether the client may call the group (no list: every group, as before 2026-12-19).</summary>
+    public static bool AllowsGroup(ApiClientRow row, string? group) =>
+        group is null || string.IsNullOrWhiteSpace(row.AllowedApiGroups) ||
+        row.AllowedApiGroups.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Contains(group, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The clients the Admin has not disabled.</summary>
     private async Task<IReadOnlyList<ApiClientRow>> EnabledAsync(CancellationToken ct) => (await AllAsync(ct)).Where(IsEnabled).ToList();
@@ -74,12 +88,20 @@ public sealed class ApiClients(ISqlExecutor db, ExternalApiOptions options)
     /// <summary>
     /// SP_API_GET_TOKEN(ClientId, Token): the secret, for that client id or for a row without one. The
     /// database compared case-insensitively, so the comparison here does too.
+    /// <para>
+    /// 2026-12-19 (security review M-08): a client id that belongs to a client is checked against that client's secret only;
+    /// the rows without a client id (the old lookup partners) answer only for a client id no client has. Before, the secret
+    /// of any row without a client id was taken with any client id, also another client's.
+    /// </para>
     /// </summary>
     public async Task<ApiClientRow?> ValidateClientAsync(string? clientId, string? clientSecret, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(clientSecret) || clientId.Length > 50 || clientSecret.Length > 500) return null;
-        var rows = await EnabledAsync(ct);
-        return Match(rows.Where(r => r.ClientId is null || string.Equals(r.ClientId, clientId, StringComparison.OrdinalIgnoreCase)), clientSecret);
+        var all = await AllAsync(ct);
+        var own = all.Where(r => r.ClientId is not null && string.Equals(r.ClientId.Trim(), clientId.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        // A disabled client's id is still its own: its secret is refused and no row without a client id stands in for it.
+        var rows = own.Count > 0 ? own.Where(IsEnabled) : all.Where(r => r.ClientId is null && IsEnabled(r));
+        return Match(rows, clientSecret);
     }
 
     /// <summary>The client whose secret this is (SP_API_GET_AES_KEYS looked up by Token alone).</summary>
@@ -98,7 +120,7 @@ public sealed class ApiClients(ISqlExecutor db, ExternalApiOptions options)
             StaticTokenScope.ReverseToken => r.ReverseToken == true,
             _ => true,
         });
-        return Match(rows, token) is { } row ? new ApiCaller(row.Name, "static", row.Id, row.Token) : null;
+        return Match(rows, token) is { } row && AllowsGroup(row, group) ? new ApiCaller(row.Name, "static", row.Id, row.Token) : null;
     }
 
     /// <summary>A token issued by GenerateToken, still valid and within the configured lifetime.</summary>
@@ -114,8 +136,8 @@ public sealed class ApiClients(ISqlExecutor db, ExternalApiOptions options)
         if (found?.DynamicToken is null || !FixedEquals(found.DynamicToken, token)) return null;
 
         var client = found.OriginalToken is null ? null : Match(await AllAsync(ct), found.OriginalToken);
-        // A token issued to a client the Admin has since disabled.
-        if (client is not null && !IsEnabled(client)) return null;
+        // A token issued to a client the Admin has since disabled, or one limited to other API groups.
+        if (client is not null && (!IsEnabled(client) || !AllowsGroup(client, group))) return null;
         return new ApiCaller(client?.Name ?? "unknown client", "dynamic", found.Id, client?.Token ?? found.OriginalToken);
     }
 

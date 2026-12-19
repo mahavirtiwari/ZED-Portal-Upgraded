@@ -38,7 +38,7 @@ public sealed class UdyamiApiController(
     /// <summary>V4PasswordResets.RequestedBy of the set-password link mailed at registration.</summary>
     public const string SetPasswordRequestedBy = "Udyami Bharat";
 
-    private ApiClients Clients => new(db, Options);
+    private ApiClients Clients => new(db, Options, ApiGroup);
 
     /// <summary>Msme/RegisterPlant (POST): SP_API_MSME_INSERT_UDYAM_DETAILS, pledge certificate PDF, registration mail.</summary>
     [PartnerApi(PartnerApiGroups.Udyami)]

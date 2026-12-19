@@ -30,6 +30,13 @@ public sealed class ExternalApiOptions
     /// <summary>Data requests per minute per client IP (all other actions).</summary>
     public int RequestsPerMinute { get; set; } = 300;
 
+    /// <summary>
+    /// 2026-12-19 (security review M-08): whether a token in the address (<c>?token=</c>) is still taken. True (the default):
+    /// as before, for the partners that send it so. False: only a token in the body or in a header (X-Api-Token, or
+    /// Authorization: Bearer) counts; switch to false once the partners have been told (addresses land in server and proxy logs).
+    /// </summary>
+    public bool AllowQueryToken { get; set; } = true;
+
     /// <summary>Largest invoice/receipt PDF accepted by Msme/UploadReceiptInvoice.</summary>
     public int MaxInvoiceBytes { get; set; } = 20 * 1024 * 1024;
 
@@ -54,6 +61,7 @@ public sealed class ExternalApiOptions
 [AllowAnonymous]
 [IgnoreAntiforgeryToken]
 [ExternalApiRateLimit(ExternalApiLimit.Data)]
+[ExternalApiToken]
 [ApiExplorerSettings(GroupName = "external-legacy")]
 public abstract class ExternalApiController : ControllerBase
 {
@@ -68,6 +76,68 @@ public abstract class ExternalApiController : ControllerBase
     protected Zed.Core.Data.IPortalSettings? Settings => HttpContext.RequestServices.GetService<Zed.Core.Data.IPortalSettings>();
 
     protected static ContentResult LegacyJson(object? value) => LegacyResults.Json(value);
+
+    /// <summary>The partner API group of the action (its <see cref="PartnerApiAttribute"/>), for the client's group limit.</summary>
+    protected string? ApiGroup => HttpContext.GetEndpoint()?.Metadata.GetMetadata<PartnerApiAttribute>()?.Group;
+}
+
+/// <summary>
+/// 2026-12-19 (security review M-08): where an action's <c>token</c> comes from. A token in the header <c>X-Api-Token</c>
+/// (or <c>Authorization: Bearer …</c>) is taken for the action's <c>token</c> argument, or the <c>Token</c> of its request
+/// model when the body has none, so partners can keep tokens out of addresses. With ExternalApi:AllowQueryToken = false a
+/// token that only came in the address is dropped (the action then answers as for a missing token).
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = true)]
+public sealed class ExternalApiTokenAttribute : Attribute, IActionFilter
+{
+    public const string Header = "X-Api-Token";
+
+    public void OnActionExecuting(ActionExecutingContext context)
+    {
+        var http = context.HttpContext;
+        var header = HeaderToken(http.Request);
+        var allowQuery = ExternalApiOptions.From(http.RequestServices.GetRequiredService<IConfiguration>()).AllowQueryToken;
+        var queryToken = QueryToken(http.Request);
+        bool OnlyFromQuery(string? value) =>
+            !allowQuery && value is { Length: > 0 } && queryToken is { Length: > 0 } && string.Equals(value, queryToken, StringComparison.Ordinal) && !InForm(http.Request);
+
+        foreach (var name in context.ActionArguments.Keys.ToList())
+        {
+            var value = context.ActionArguments[name];
+            if (value is string s || (value is null && IsTokenParameter(context, name)))
+            {
+                if (!string.Equals(name, "token", StringComparison.OrdinalIgnoreCase)) continue;
+                if (header is not null) context.ActionArguments[name] = header;
+                else if (OnlyFromQuery(value as string)) context.ActionArguments[name] = null;
+                continue;
+            }
+            if (value is null) continue;
+            var property = value.GetType().GetProperties().FirstOrDefault(p =>
+                string.Equals(p.Name, "token", StringComparison.OrdinalIgnoreCase) && p.PropertyType == typeof(string) && p.CanRead && p.CanWrite);
+            if (property is null) continue;
+            var current = property.GetValue(value) as string;
+            if (header is not null && string.IsNullOrEmpty(current)) property.SetValue(value, header);
+            else if (OnlyFromQuery(current)) property.SetValue(value, null);
+        }
+    }
+
+    public void OnActionExecuted(ActionExecutedContext context) { }
+
+    private static bool IsTokenParameter(ActionExecutingContext context, string name) =>
+        context.ActionDescriptor.Parameters.Any(p => p.Name == name && p.ParameterType == typeof(string));
+
+    internal static string? HeaderToken(HttpRequest request)
+    {
+        if (request.Headers[Header].ToString().Trim() is { Length: > 0 } token) return token;
+        var auth = request.Headers.Authorization.ToString().Trim();
+        return auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) && auth[7..].Trim() is { Length: > 0 } bearer ? bearer : null;
+    }
+
+    private static string? QueryToken(HttpRequest request) =>
+        request.Query.FirstOrDefault(q => string.Equals(q.Key, "token", StringComparison.OrdinalIgnoreCase)).Value.ToString() is { Length: > 0 } t ? t : null;
+
+    private static bool InForm(HttpRequest request) =>
+        request.HasFormContentType && request.Form.Keys.Any(k => string.Equals(k, "token", StringComparison.OrdinalIgnoreCase));
 }
 
 public enum ExternalApiLimit { Token, Data }

@@ -48,6 +48,7 @@ public sealed class ExternalApiTests : IDisposable
         public string? AesKey { get; set; }
         public string? AesIV { get; set; }
         public bool? IsEnabled { get; set; }
+        public string? AllowedApiGroups { get; set; }
     }
 
     private sealed record Dynamic(long Id, string Token, string Original, int AgeMinutes)
@@ -68,7 +69,7 @@ public sealed class ExternalApiTests : IDisposable
 
         _host.Sql.Queries[ClientsSql] = _ => _clients.Select(c => (object)new
         {
-            c.Id, Client = c.ClientName, c.ClientId, c.Token, ReverseToken = (bool?)c.ReverseToken, c.AesKey, c.AesIV, c.IsEnabled,
+            c.Id, Client = c.ClientName, c.ClientId, c.Token, ReverseToken = (bool?)c.ReverseToken, c.AesKey, c.AesIV, c.IsEnabled, c.AllowedApiGroups,
         }).ToList();
         _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
             _settings.Select(kv => (object)new Zed.Core.Data.PortalSettings.SettingRow(kv.Key, kv.Value)).ToList();
@@ -390,6 +391,60 @@ public sealed class ExternalApiTests : IDisposable
         Assert.Equal(JsonValueKind.Null, json.GetProperty("CertificationDetails").GetProperty("ExpiryDate").ValueKind);
         Assert.DoesNotContain("secret!", await r.Content.ReadAsStringAsync());
         Assert.Single(CallsTo("SP_API_GET_CERTIFIED_UNIT_DETAILS"));
+    }
+
+    // ----- 2026-12-19 (security review M-08) -----
+
+    [Fact]
+    public async Task A_secret_without_a_client_id_no_longer_stands_in_for_another_clients_id()
+    {
+        // The Saathi row has no client id: its secret answered for any client id, also Udyami's ("UB").
+        var other = await Json(await Http().PostAsync("/Token/GenerateToken", Form(("clientId", "UB"), ("clientSecret", StaticToken))));
+        Assert.Equal("401", other.GetProperty("StatusCode").GetString());
+        // A client id no client has still finds the rows without one (the old lookup partners).
+        var legacy = await Json(await Http().PostAsync("/Token/GenerateToken", Form(("clientId", "SAATHI"), ("clientSecret", StaticToken))));
+        Assert.Equal("1", legacy.GetProperty("StatusCode").GetString());
+        // A client's own id and secret, as before.
+        var own = await Json(await Http().PostAsync("/Token/GenerateToken", Form(("clientId", "UB"), ("clientSecret", UdyamiToken))));
+        Assert.Equal("1", own.GetProperty("StatusCode").GetString());
+    }
+
+    [Fact]
+    public async Task A_client_limited_to_its_groups_is_refused_elsewhere()
+    {
+        _host.Sql.Procs["SP_API_GET_CERTIFIED_UNIT_DETAILS"] = _ => UnitSets(ZedId, bronze: "Yes");
+        // Without a limit the Saathi lookup secret also opened the Udyami registration (StaticTokenScope.Any).
+        var before = await Json(await Http().PostAsJsonAsync("/Msme/RegisterPlant", Registration(StaticToken, "a@b.test, victim@x.test")));
+        Assert.Equal("400", before.GetProperty("StatusCode").GetString());   // past the token check
+
+        _clients.Single(c => c.Id == 2).AllowedApiGroups = PartnerApiGroups.Lookups;
+        var registration = await Json(await Http().PostAsJsonAsync("/Msme/RegisterPlant", Registration(StaticToken)));
+        Assert.Equal("401", registration.GetProperty("StatusCode").GetString());
+        var lookup = await Json(await Http().GetAsync($"/Msme/GetZedDetails?token={StaticToken}&zedid={ZedId}&email=owner@acme.test"));
+        Assert.Equal("200", lookup.GetProperty("StatusCode").GetString());
+        Assert.Empty(CallsTo("SP_API_MSME_INSERT_UDYAM_DETAILS"));
+    }
+
+    [Fact]
+    public async Task The_token_may_come_in_a_header_and_the_address_can_be_refused()
+    {
+        _host.Sql.Procs["SP_API_GET_CERTIFIED_UNIT_DETAILS"] = _ => UnitSets(ZedId, bronze: "Yes");
+        var header = new HttpRequestMessage(HttpMethod.Get, $"/Msme/GetZedDetails?zedid={ZedId}&email=owner@acme.test");
+        header.Headers.Add(ExternalApiTokenAttribute.Header, StaticToken);
+        Assert.Equal("200", (await Json(await Http().SendAsync(header))).GetProperty("StatusCode").GetString());
+        var bearer = new HttpRequestMessage(HttpMethod.Get, $"/Msme/GetZedDetails?zedid={ZedId}&email=owner@acme.test");
+        bearer.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", StaticToken);
+        Assert.Equal("200", (await Json(await Http().SendAsync(bearer))).GetProperty("StatusCode").GetString());
+
+        // ExternalApi:AllowQueryToken = false: the address's token no longer counts, the body's and the header's do.
+        var strict = Http(("ExternalApi:AllowQueryToken", "false"));
+        Assert.Equal("401", (await Json(await strict.GetAsync($"/Msme/GetZedDetails?token={StaticToken}&zedid={ZedId}&email=owner@acme.test")))
+            .GetProperty("StatusCode").GetString());
+        Assert.Equal("200", (await Json(await strict.PostAsync("/Msme/GetZedDetails",
+            Form(("token", StaticToken), ("zedid", ZedId), ("email", "owner@acme.test"))))).GetProperty("StatusCode").GetString());
+        var strictHeader = new HttpRequestMessage(HttpMethod.Get, $"/Msme/GetZedDetails?zedid={ZedId}&email=owner@acme.test");
+        strictHeader.Headers.Add(ExternalApiTokenAttribute.Header, StaticToken);
+        Assert.Equal("200", (await Json(await strict.SendAsync(strictHeader))).GetProperty("StatusCode").GetString());
     }
 
     [Fact]
