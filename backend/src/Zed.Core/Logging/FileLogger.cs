@@ -27,8 +27,13 @@ public sealed class FileLogOptions
     public string? Folder { get; set; }
     public LogLevel MinLevel { get; set; } = LogLevel.Warning;
     public int RetentionDays { get; set; } = 30;
-    /// <summary>A day's file stops growing at this size (one line says so) until the next day.</summary>
+    /// <summary>A day's file takes no more warnings (or lower) at this size (one line says so) until the next day.</summary>
     public long MaxFileBytes { get; set; } = 50L * 1024 * 1024;
+    /// <summary>
+    /// 2026-12-19 (security review M-11): room kept above <see cref="MaxFileBytes"/> for errors only, so a flood of warnings
+    /// (for example from anonymous requests) cannot silence the day's errors. At MaxFileBytes + this the file stops.
+    /// </summary>
+    public long ErrorReserveBytes { get; set; } = 25L * 1024 * 1024;
     /// <summary>The host's name in the log (main, consultancy, surveillance, mobile-main…); default from the application.</summary>
     public string? Source { get; set; }
 }
@@ -164,7 +169,8 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
         DateTime day = default;
         FileStream? file = null;
         StreamWriter? writer = null;
-        var capped = false;
+        var capped = false;          // no more warnings today
+        var errorsCapped = false;    // no more entries at all today
         var pruned = DateTime.MinValue;
         try
         {
@@ -182,16 +188,30 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
                             Directory.CreateDirectory(_folder);
                             file = new FileStream(Path.Combine(_folder, FileLog.FileName(day)), FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
                             writer = new StreamWriter(file, new UTF8Encoding(false));
-                            capped = false;
+                            capped = errorsCapped = false;
                             if (pruned.Date != day) { Prune(day); pruned = day; }
                         }
-                        if (capped) continue;
-                        if (file!.Length >= _options.MaxFileBytes)
+                        if (errorsCapped) continue;
+                        var isError = e.Level is nameof(LogLevel.Error) or nameof(LogLevel.Critical);
+                        if (capped && !isError) continue;
+                        if (!capped && file!.Length >= _options.MaxFileBytes)
                         {
                             capped = true;
                             await writer.WriteLineAsync(JsonSerializer.Serialize(e with
                             {
-                                Level = nameof(LogLevel.Warning), Category = "Zed.Core.Logging", Message = "The day's log reached its size limit; further entries of the day are left out.",
+                                Level = nameof(LogLevel.Warning), Category = "Zed.Core.Logging",
+                                Message = "The day's log reached its size limit; further warnings of the day are left out (errors are still written).",
+                                Exception = null,
+                            }, FileLog.Json));
+                            if (!isError) continue;
+                        }
+                        if (file!.Length >= _options.MaxFileBytes + Math.Max(0, _options.ErrorReserveBytes))
+                        {
+                            errorsCapped = true;
+                            await writer.WriteLineAsync(JsonSerializer.Serialize(e with
+                            {
+                                Level = nameof(LogLevel.Error), Category = "Zed.Core.Logging",
+                                Message = "The day's log reached its size limit for errors too; further entries of the day are left out.",
                                 Exception = null,
                             }, FileLog.Json));
                             continue;

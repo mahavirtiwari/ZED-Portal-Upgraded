@@ -120,6 +120,26 @@ public sealed class ServerLogsTests : IDisposable
         Assert.Contains("size limit", lines[^1]);
     }
 
+    [Fact]
+    public void Warnings_past_the_limit_do_not_silence_the_days_errors()
+    {
+        // 2026-12-19 (security review M-11): room above the limit is kept for errors.
+        var provider = new FileLoggerProvider(Microsoft.Extensions.Options.Options.Create(new FileLogOptions { Folder = _folder, MaxFileBytes = 300, ErrorReserveBytes = 2000 }),
+            new Env(_folder), new ConfigurationBuilder().Build());
+        var factory = LoggerFactory.Create(b => b.AddProvider(provider));
+        var log = factory.CreateLogger("x");
+        for (var i = 0; i < 20; i++) log.LogWarning("Flood {N} with some text to fill the file", i);
+        log.LogError("The error that matters");
+        for (var i = 0; i < 100; i++) log.LogError("Error {N} with some text to fill the reserve", i);
+        factory.Dispose();
+        provider.Dispose();
+        var lines = File.ReadAllLines(Path.Combine(_folder, FileLog.FileName(DateTime.UtcNow)));
+        Assert.Contains(lines, l => l.Contains("The error that matters"));
+        Assert.True(lines.Count(l => l.Contains("Flood")) < 20);
+        Assert.True(lines.Count(l => l.Contains("fill the reserve")) < 100);
+        Assert.Contains("size limit for errors too", lines[^1]);
+    }
+
     private void WriteLog(string folder, params LogEntry[] entries)
     {
         Directory.CreateDirectory(folder);

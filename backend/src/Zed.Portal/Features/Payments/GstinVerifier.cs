@@ -49,7 +49,7 @@ public static class AppGstin
         }
         if (!result.Valid)
         {
-            log.LogWarning("App checkout of {ZedId}/{Level}: GSTIN {Gstin} not verified ({Message})", zedId, level, gstin, result.Message);
+            log.LogWarning("App checkout of {ZedId}/{Level}: GSTIN {Gstin} not verified ({Message})", zedId, level, Zed.Core.Logging.LogMask.Tail(gstin), result.Message);
             return result.Message;
         }
         await cache.SetStringAsync(key, "1", new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = Remembered }, ct);

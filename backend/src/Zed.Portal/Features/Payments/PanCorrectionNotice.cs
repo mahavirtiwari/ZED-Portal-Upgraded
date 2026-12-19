@@ -20,8 +20,9 @@ public sealed class PanCorrectionNotice(
 {
     public async Task RecordAsync(string zedId, string payment, string? oldPan, string newPan, string gstin, CancellationToken ct)
     {
+        // 2026-12-19 (security review L-03): masked in the log; the office mail and the edit history keep the full values.
         log.LogWarning("PAN of {ZedId} changed on the {Payment} payment page from {OldPan} to {NewPan} (GSTIN {Gstin})",
-            zedId, payment, string.IsNullOrEmpty(oldPan) ? "(none)" : oldPan, newPan, gstin);
+            zedId, payment, Zed.Core.Logging.LogMask.Tail(oldPan), Zed.Core.Logging.LogMask.Tail(newPan), Zed.Core.Logging.LogMask.Tail(gstin));
         if (string.Equals(oldPan, newPan, StringComparison.OrdinalIgnoreCase)) return;
         try
         {
