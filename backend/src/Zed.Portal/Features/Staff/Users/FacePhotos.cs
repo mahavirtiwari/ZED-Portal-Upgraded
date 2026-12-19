@@ -104,7 +104,10 @@ public static class FacePhotos
     {
         using var codec = SKCodec.Create(new MemoryStream(upload));
         if (codec is null) return null;
-        using var decoded = SKBitmap.Decode(codec);
+        // 2026-12-19 (security review M-12): the size from the header first; a JPEG decoded scaled down, nothing past the limit.
+        if (Zed.Core.Mobile.ImageLimits.DecodeInfo(codec, MaxSide) is not { } info) return null;
+        if (info.AlphaType == SKAlphaType.Unpremul) info = info.WithAlphaType(SKAlphaType.Premul);
+        using var decoded = SKBitmap.Decode(codec, info);
         if (decoded is null) return null;
         using var upright = Upright(decoded, codec.EncodedOrigin);
         var scale = Math.Min(1.0, (double)MaxSide / Math.Max(upright.Width, upright.Height));

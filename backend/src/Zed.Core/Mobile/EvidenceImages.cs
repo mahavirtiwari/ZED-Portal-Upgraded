@@ -20,6 +20,9 @@ public static class EvidenceImages
         {
             foreach (var bytes in images)
             {
+                // 2026-12-19 (security review M-12): a picture past the pixel limit is not decoded (ImageLimits).
+                if (ImageLimits.Header(bytes) is not { } header || ImageLimits.Pixels(header.Width, header.Height) > ImageLimits.MaxPixels)
+                    return null;
                 using var data = SKData.CreateCopy(bytes);
                 var image = SKImage.FromEncodedData(data);
                 if (image is null) return null;
@@ -62,7 +65,10 @@ public static class EvidenceImages
         using var data = SKData.CreateCopy(bytes);
         using var codec = SKCodec.Create(data);
         if (codec is null) return null;
-        using var decoded = SKBitmap.Decode(codec);
+        // 2026-12-19 (security review M-12): the size from the header first; a JPEG decoded scaled down, nothing past the limit.
+        if (ImageLimits.DecodeInfo(codec, PhotoMaxSide) is not { } info) return null;
+        if (info.AlphaType == SKAlphaType.Unpremul) info = info.WithAlphaType(SKAlphaType.Premul);
+        using var decoded = SKBitmap.Decode(codec, info);
         if (decoded is null) return null;
 
         using var upright = Orient(decoded, codec.EncodedOrigin);

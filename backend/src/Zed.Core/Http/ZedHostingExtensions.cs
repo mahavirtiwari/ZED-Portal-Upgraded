@@ -121,6 +121,8 @@ public static class ZedHostingExtensions
         foreach (var d in services.Where(d => d.ServiceType == typeof(ILoggerProvider) && d.ImplementationType?.Name == "EventLogLoggerProvider").ToList())
             services.Remove(d);
         services.Configure<PortalOptions>(config.GetSection(PortalOptions.Section));
+        // 2026-12-19 (security review M-12): the most pixels an uploaded picture may decode to (Images:MaxPixels).
+        Zed.Core.Mobile.ImageLimits.Configure(config[Zed.Core.Mobile.ImageLimits.Setting]);
 
         ZedDatabaseNames.Configure(config);
         services.AddSingleton<ISqlExecutor>(_ => new SqlExecutor(config.RequireConnectionString(defaultDatabase)));

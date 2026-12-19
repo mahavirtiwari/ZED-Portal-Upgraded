@@ -140,16 +140,30 @@ public sealed class OpenCvFaceMatcher : IFaceMatcher, IDisposable
         if (image is not { Length: > 0 }) return new(null, FaceStatus.NoFace);
         try
         {
+            // 2026-12-19 (security review M-12): the size from the header first (a small file can declare a huge picture), a
+            // large JPEG decoded scaled down, and the decode outside the engine's lock (one upload no longer holds every punch).
+            var mode = ImreadModes.Color;
+            if (Mobile.ImageLimits.Header(image) is { } header)
+            {
+                var side = Math.Max(header.Width, header.Height);
+                var reduce = !header.Jpeg ? 1 : side >= MaxSide * 8 ? 8 : side >= MaxSide * 4 ? 4 : side >= MaxSide * 2 ? 2 : 1;
+                if (Mobile.ImageLimits.Pixels(header.Width, header.Height) / ((long)reduce * reduce) > Mobile.ImageLimits.MaxPixels)
+                {
+                    log.LogWarning("Face check: the image ({Width} x {Height}) is larger than the limit; not read", header.Width, header.Height);
+                    return new(null, FaceStatus.Error);
+                }
+                mode = reduce switch { 8 => ImreadModes.ReducedColor8, 4 => ImreadModes.ReducedColor4, 2 => ImreadModes.ReducedColor2, _ => ImreadModes.Color };
+            }
+            using var decoded = Cv2.ImDecode(image, mode);
+            if (decoded.Empty())
+            {
+                log.LogWarning("Face check: the image ({Bytes} bytes) could not be read", image.Length);
+                return new(null, FaceStatus.Error);
+            }
+            using var img = Shrink(decoded);
             lock (gate)
             {
                 if (Load() is not { } e) return new(null, FaceStatus.Error);
-                using var decoded = Cv2.ImDecode(image, ImreadModes.Color);
-                if (decoded.Empty())
-                {
-                    log.LogWarning("Face check: the image ({Bytes} bytes) could not be read", image.Length);
-                    return new(null, FaceStatus.Error);
-                }
-                using var img = Shrink(decoded);
                 // A photo stored on its side (orientation not applied): the other three turns, only when no face was found.
                 foreach (var turn in new RotateFlags?[] { null, RotateFlags.Rotate90Clockwise, RotateFlags.Rotate90Counterclockwise, RotateFlags.Rotate180 })
                 {
