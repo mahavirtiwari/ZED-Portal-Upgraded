@@ -10,7 +10,19 @@
     "_AppTokensDatabaseKey_comment": "2026-12-19 (security audit M-13): true (default) also signs app tokens with a key kept in clear in each database's dbo.V4Settings (Mobile.AppTokenSigningKey). Once Mobile__AppTokenKey above is set (same value for every site), set this to false: that database key is then neither used nor accepted, and apps signed in before the key was set sign in once more. Then delete the three V4Settings rows (docs/SECURITY-STEPS.md).",
     "Mobile__AppTokens__DatabaseKey": "true",
     "_Passwords_comment": "Security audit H-07 (docs/PASSWORDS.md, docs/SECURITY-STEPS.md). Dual (the default) also keeps every password V4 sets in plain text in Users.Password; the hosts log a warning at every start while it is Dual. Staged path, the same value in every application (Common): 1. now: Migrate (the old portal never reads the ZEDV4_ databases), then in each ZEDV4_ database EXEC dbo.SP_V4_PURGE_PLAIN_PASSWORDS @Mode = 'APPLY', @Scope = 'HASHED'; 2. a few weeks later, when EXEC dbo.SP_V4_PURGE_PLAIN_PASSWORDS (PREVIEW) shows few accounts without a hash: HashOnly, then @Mode = 'APPLY', @Scope = 'ALL'. Never back to Dual after the purge without reading docs/PASSWORDS.md.",
-    "Security__Passwords": "Dual"
+    "Security__Passwords": "Dual",
+    "_ContentSecurityPolicy_comment": "2026-12-19 (security audit M-09): the portals' Content-Security-Policy: ReportOnly (default), Enforce or Off. Switch to Enforce after about 2 weeks with no \"Zed.Security.Csp\" warnings in Admin -> Server Logs (docs/SECURITY-STEPS.md).",
+    "Security__ContentSecurityPolicy": "ReportOnly",
+    "_FrameAncestors_comment": "Other https sites allowed to frame the portal (space- or comma-separated origins). Empty = this site only.",
+    "Security__FrameAncestors": "",
+    "_ReferrerPolicy_comment": "Security__ReferrerPolicy: leave it unset. The default strict-origin-when-cross-origin keeps the Referer CCAvenue checks; same-origin would drop it.",
+    "_Hsts_comment": "HSTS: 30 days without subdomains (as before). Change to 365 and true once every subdomain of the site serves https.",
+    "Security__HstsMaxAgeDays": "30",
+    "Security__HstsIncludeSubDomains": "false",
+    "_SessionAbsoluteHours_comment": "The longest any sign-in lasts, in hours, however active (0 = no limit).",
+    "Security__SessionAbsoluteHours": "12",
+    "_AllowedHosts_comment": "Server step: the host names the portals answer to: the real public host plus any load balancer or health probe name, separated by ; (e.g. zedv3.qci.org.in;localhost). Leave * if unsure.",
+    "AllowedHosts": "*"
   },
   "Portals": {
     "_ContactUrl_comment": "Contact ZED until the Admin sets it in Administration -> Links.",
@@ -21,7 +33,9 @@
     "Email__Profiles__Default__UserName": "",
     "Email__Profiles__Default__Password": "",
     "Recaptcha__SiteKey": "",
-    "Recaptcha__SecretKey": ""
+    "Recaptcha__SecretKey": "",
+    "_RequireTls_comment": "2026-12-19 (security audit): true refuses to send mail over a connection without TLS. Set it after a test mail through each of the Admin's mail servers succeeds over TLS.",
+    "Email__RequireTls": "false"
   },
   "Mobile": {
     "_PublicBaseUrl_comment": "The apps' reset-password mail and document links: this system's https address, never the old portal.",
