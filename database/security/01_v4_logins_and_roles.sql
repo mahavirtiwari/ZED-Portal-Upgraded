@@ -4,7 +4,8 @@
 -- Run in SSMS on the new SQL Server 2022 Standard server, as a sysadmin, after the databases are restored. It creates:
 --   * per ZED database (ZEDCS_V2_LIVE, ZED_CONSULTANT, ZED_SURVEILLANCE):
 --       zed_v4_app       db_datareader + db_datawriter + EXECUTE on schema dbo (procedures, functions, table types)
---       zed_v4_jobs      zed_v4_app + VIEW DEFINITION on schema dbo (Zed.Jobs --check reads procedure definitions
+--       zed_v4_jobs      the same rights as zed_v4_app (its own memberships and grants, not through zed_v4_app since
+--                        2026-12-19, security audit L-19) + VIEW DEFINITION on schema dbo (Zed.Jobs --check reads procedure definitions
 --                        to find parameter defaults) + ALTER on dbo.WebSiteCounts (SP_DAILY_RUN_WEB_SITE_COUNTS
 --                        truncates it; TRUNCATE is not covered by ownership chaining)
 --       zed_v4_readonly  db_datareader + EXECUTE on the 7 procedures the read-only cross-system connections call
@@ -12,6 +13,17 @@
 --       zed_v4_crossdb   SELECT on the tables ZED procedures read there (UPDATE too on ZED_IMPACT_ASSESSMENT.dbo.Msme)
 --   * the logins in @Logins, a user for each in every database its family needs, and the role memberships.
 -- No db_owner, no DDL rights (except the one ALTER above), no server roles, no xp_cmdshell.
+-- After APPLY it runs dbo.SP_V4_PROTECT_AUDIT_TABLES (migration 0256) in each ZED database: DENY DELETE and UPDATE on the
+-- audit tables (except the columns V4 updates) to zed_v4_app and zed_v4_jobs, DENY EXECUTE on SP_V4_INDEX_MAINTENANCE
+-- to zed_v4_app (security audit M-15, L-19).
+--
+-- Cross-database rights (security audit M-14, reviewed 2026-12-19, not narrowed yet): every app login still gets
+-- zed_v4_app in all three ZED databases. The ZED procedures write the other databases by three-part name under the
+-- caller's login (cross-database ownership chaining is off): about 25 procedures of ZEDCS_V2_LIVE write ZED_CONSULTANT
+-- and ZED_SURVEILLANCE (SP_INSERT_USER, SP_BLOCK_UNBLOCK_USER, payment procedures, ...), about 15 of ZED_SURVEILLANCE
+-- write ZEDCS_V2_LIVE and ZED_CONSULTANT (SP_MONITORING_DA/RA_FINAL_SUBMIT, payment procedures, ...), and the main
+-- portal's Admin edits the other two systems' settings. Read-only or EXECUTE-only users in the other databases would
+-- break these. Narrowing needs DB_CHAINING (or signed procedures) and a full test of every flow; docs/SECURITY-STEPS.md.
 --
 -- Why these rights (database/security/README.md has the analysis):
 --   * EXECUTE: V4 calls about 650 procedures. Inside a procedure, ownership chaining covers reads and writes on the
@@ -163,13 +175,14 @@ SELECT d.Db, N'CREATE ROLE ' + QUOTENAME(r.RoleName) + N';', NULL
 FROM #Db d JOIN @Roles r ON r.Kind = d.Kind WHERE NOT EXISTS (SELECT 1 FROM #P p WHERE p.Db = d.Db AND p.Name = r.RoleName AND p.Type = 'R');
 
 DECLARE @Members TABLE (RoleName sysname, MemberName sysname);   -- role-in-role memberships in each ZED database
-INSERT @Members VALUES (N'db_datareader', N'zed_v4_app'), (N'db_datawriter', N'zed_v4_app'), (N'zed_v4_app', N'zed_v4_jobs'), (N'db_datareader', N'zed_v4_readonly');
+INSERT @Members VALUES (N'db_datareader', N'zed_v4_app'), (N'db_datawriter', N'zed_v4_app'),
+    (N'db_datareader', N'zed_v4_jobs'), (N'db_datawriter', N'zed_v4_jobs'), (N'db_datareader', N'zed_v4_readonly');
 INSERT #Plan (Db, Sql, Display)
 SELECT d.Db, N'ALTER ROLE ' + QUOTENAME(m.RoleName) + N' ADD MEMBER ' + QUOTENAME(m.MemberName) + N';', NULL
 FROM #Db d CROSS JOIN @Members m WHERE d.Kind = 'zed' AND NOT EXISTS (SELECT 1 FROM #M x WHERE x.Db = d.Db AND x.RoleName = m.RoleName AND x.MemberName = m.MemberName);
 
 DECLARE @SchemaGrants TABLE (Perm nvarchar(128), RoleName sysname);
-INSERT @SchemaGrants VALUES (N'EXECUTE', N'zed_v4_app'), (N'VIEW DEFINITION', N'zed_v4_jobs');
+INSERT @SchemaGrants VALUES (N'EXECUTE', N'zed_v4_app'), (N'EXECUTE', N'zed_v4_jobs'), (N'VIEW DEFINITION', N'zed_v4_jobs');
 INSERT #Plan (Db, Sql, Display)
 SELECT d.Db, N'GRANT ' + g.Perm + N' ON SCHEMA::[dbo] TO ' + QUOTENAME(g.RoleName) + N';', NULL
 FROM #Db d CROSS JOIN @SchemaGrants g WHERE d.Kind = 'zed'
@@ -205,9 +218,18 @@ FROM @Need n WHERE NOT EXISTS (SELECT 1 FROM #M m WHERE m.Db = n.Db AND m.RoleNa
 
 -- ------------------------------------------------------------------ report and run
 DECLARE @count int = (SELECT COUNT(*) FROM #Plan);
+-- the DENYs of migration 0256 (M-15, L-19); its procedure prints what it changes, or that nothing is left to change
+DECLARE @Protect TABLE (Seq int IDENTITY, Db sysname);
+INSERT @Protect (Db) SELECT d.Db FROM #Db d WHERE d.Kind = 'zed' AND EXISTS (SELECT 1 FROM #O o WHERE o.Db = d.Db AND o.Name = N'SP_V4_PROTECT_AUDIT_TABLES' AND o.Type = 'P');
 IF @count = 0
 BEGIN
     PRINT 'Nothing to change: logins, users, roles and grants are in place.';
+    IF @Mode = 'APPLY'
+        WHILE EXISTS (SELECT 1 FROM @Protect)
+        BEGIN
+            SELECT TOP (1) @db = Db FROM @Protect ORDER BY Seq; DELETE TOP (1) FROM @Protect WHERE Db = @db;
+            SET @exec = QUOTENAME(@db) + N'.dbo.SP_V4_PROTECT_AUDIT_TABLES'; EXEC @exec;
+        END
     RETURN;
 END
 SELECT Seq, ISNULL(Db, N'(server)') AS [Database], ISNULL(Display, Sql) AS [Statement] FROM #Plan ORDER BY Seq;
@@ -232,3 +254,10 @@ BEGIN
 END
 COMMIT;
 PRINT CONCAT('APPLY: done, ', @count, ' statement(s). Run again: it must say "Nothing to change".');
+WHILE EXISTS (SELECT 1 FROM @Protect)
+BEGIN
+    SELECT TOP (1) @db = Db FROM @Protect ORDER BY Seq; DELETE TOP (1) FROM @Protect WHERE Db = @db;
+    SET @exec = QUOTENAME(@db) + N'.dbo.SP_V4_PROTECT_AUDIT_TABLES'; EXEC @exec;
+END
+IF NOT EXISTS (SELECT 1 FROM #O WHERE Name = N'SP_V4_PROTECT_AUDIT_TABLES')
+    PRINT 'Migration 0256 not run yet: the audit-table DENYs follow at the next deploy (or run this script again after it).';
