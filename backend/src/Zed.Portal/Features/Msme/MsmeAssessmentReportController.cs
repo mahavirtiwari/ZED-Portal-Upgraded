@@ -41,7 +41,7 @@ public sealed class MsmeAssessmentReportController(
     {
         if (!MsmeAssessment.TryCertification(certification, out var type))
             return this.Problem400("Invalid certification.");
-        return await MsmeNcHelp.LoadAsync(db, ZedId, type, log, ct);
+        return await MsmeNcHelp.LoadAsync(db, ZedId, type, log, ct, Request.Host.Host);
     }
 
     /// <summary>A suggested template of the open NC (download); 404 for any evidence outside the unit's own open NC.</summary>

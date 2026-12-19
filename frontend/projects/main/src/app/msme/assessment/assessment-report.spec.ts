@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CertificationData } from '../certification/certification.api';
 import { AssessmentReport, NcHelpReport, NonConformanceReport, NonConformanceRound } from './assessment.api';
-import { playableVideo } from './nc-help';
+import { playableVideo, trustedPlayer } from './nc-help';
 import { BasicInfoPage, NonConformancesPage } from './assessment-report';
 
 const F = (cert: string, source: string, path: string) => `/api/msme/assessment/${cert}/files/${source}/mobileapi/${path}`;
@@ -457,6 +457,13 @@ describe('Assessment pages (MSME, read-only)', () => {
     expect(playableVideo({ kind: 'page', src: 'http://example.org/v' })).toBeNull();
     expect(playableVideo({ kind: 'page', src: 'javascript:alert(1)' })).toBeNull();
     expect(playableVideo(null)).toBeNull();
+    // 2026-12-19 (security audit L-11): never a page of the portal itself, and only known players keep same-origin rights.
+    expect(playableVideo({ kind: 'page', src: 'https://zed.example.in/Consultancy/x' }, 'zed.example.in')).toBeNull();
+    expect(playableVideo({ kind: 'page', src: `https://${location.host}/msme/dashboard` })).toBeNull();
+    expect(playableVideo({ kind: 'page', src: 'https://player.vimeo.com/video/1' }, 'zed.example.in')).not.toBeNull();
+    expect(trustedPlayer({ kind: 'page', src: 'https://player.vimeo.com/video/1' })).toBe(true);
+    expect(trustedPlayer({ kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' })).toBe(true);
+    expect(trustedPlayer({ kind: 'page', src: 'https://videos.example.org/watch/1' })).toBe(false);
   });
 
   it('non-conformances: the round lists its parameters with the answered count and shows the selected one', async () => {

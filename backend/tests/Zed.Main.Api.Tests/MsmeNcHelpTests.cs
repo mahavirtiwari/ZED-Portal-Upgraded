@@ -286,4 +286,13 @@ public sealed class MsmeNcHelpTests : IDisposable
         Assert.Equal(kind, v?.Kind);
         Assert.Equal(src, v?.Src);
     }
+
+    [Theory]
+    [InlineData("https://zed.example.in/Consultancy/page", null)]
+    [InlineData("https://ZED.example.in/x", null)]
+    [InlineData("https://zed.example.in/videos/a.mp4", "file")]
+    [InlineData("https://youtu.be/dQw4w9WgXcQ", "youtube")]
+    [InlineData("https://player.example.org/watch/42", "page")]
+    public void Pages_of_the_portal_itself_are_never_framed(string url, string? kind) =>
+        Assert.Equal(kind, MsmeNcHelp.VideoOf(url, "zed.example.in")?.Kind);
 }

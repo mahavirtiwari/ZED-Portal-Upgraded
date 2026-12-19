@@ -6,11 +6,32 @@ import { NcHelpRequirement, NcHelpTemplate, NcHelpVideo } from './assessment.api
 const YOUTUBE_EMBED = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/;
 const HTTPS = /^https:\/\/[^\s"'<>\\]+$/i;
 
+/**
+ * 2026-12-19 (security audit L-11): video players that may keep their own site's rights in the frame (cookies, storage), which
+ * they need to play. Any other page is framed without them, and never a page of the portal's own address.
+ */
+const VIDEO_PLAYER_HOSTS = ['www.youtube-nocookie.com', 'player.vimeo.com', 'www.dailymotion.com', 'geo.dailymotion.com'];
+
+function hostOf(src: string): string | null {
+  try {
+    return new URL(src).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 /** The video when it can be played inside the page (the server's kinds, checked again here); else null (no button). */
-export function playableVideo(v: NcHelpVideo | null | undefined): NcHelpVideo | null {
+export function playableVideo(v: NcHelpVideo | null | undefined, ownHost: string = location.host): NcHelpVideo | null {
   if (!v || typeof v.src !== 'string') return null;
   if (v.kind === 'youtube') return YOUTUBE_EMBED.test(v.src) ? v : null;
+  if (v.kind === 'page' && hostOf(v.src) === ownHost.toLowerCase()) return null;
   return (v.kind === 'file' || v.kind === 'page') && HTTPS.test(v.src) ? v : null;
+}
+
+/** Whether the frame may keep its site's rights: YouTube's privacy embed and the known video players only. */
+export function trustedPlayer(v: NcHelpVideo): boolean {
+  const host = hostOf(v.src);
+  return v.kind === 'youtube' || (host !== null && VIDEO_PLAYER_HOSTS.includes(host));
 }
 
 /** The address the player frame opens: YouTube's privacy-enhanced embed without related videos, started at once. */
@@ -39,10 +60,14 @@ export function videoFrameSrc(v: NcHelpVideo): string {
             <div class="nch-video-frame">
               @if (video().kind === 'file') {
                 <video [src]="video().src" controls autoplay playsinline disablepictureinpicture controlslist="nodownload noremoteplayback" (contextmenu)="$event.preventDefault()"></video>
-              } @else {
+              } @else if (player()) {
                 <iframe [src]="frame()" [title]="title() || ('Requirement video' | t: 'msme.assessment.ncHelp.videoTitle')"
                   sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin"
                   allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+              } @else {
+                <iframe [src]="frame()" [title]="title() || ('Requirement video' | t: 'msme.assessment.ncHelp.videoTitle')"
+                  sandbox="allow-scripts allow-presentation" referrerpolicy="strict-origin-when-cross-origin"
+                  allow="autoplay; fullscreen" allowfullscreen></iframe>
               }
             </div>
           </div>
@@ -68,6 +93,8 @@ export class NcVideoDialog {
   readonly closed = output<void>();
 
   private readonly sanitizer = inject(DomSanitizer);
+  /** A known video player (frame keeps its site's rights); any other page is framed as an opaque origin. */
+  protected readonly player = computed(() => trustedPlayer(this.video()));
   /** Only addresses that passed {@link playableVideo} reach the frame. */
   protected readonly frame = computed<SafeResourceUrl | null>(() => {
     const v = playableVideo(this.video());

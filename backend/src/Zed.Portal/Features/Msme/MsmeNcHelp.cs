@@ -164,7 +164,7 @@ public static partial class MsmeNcHelp
         (MsmeAssessmentReportController.NumbersMaster(type), type.Replace("Surveillance", "", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The help on the unit's open NC of the type; empty (NcCount 0) without an NC, or when the columns are missing.</summary>
-    public static async Task<Report> LoadAsync(ISqlExecutor db, string zedId, string type, ILogger log, CancellationToken ct)
+    public static async Task<Report> LoadAsync(ISqlExecutor db, string zedId, string type, ILogger log, CancellationToken ct, string? ownHost = null)
     {
         if (!Applies(type)) return new Report(type, 0, []);
         var (schema, level) = Source(type);
@@ -175,7 +175,7 @@ public static partial class MsmeNcHelp
             if (requirements.Count == 0) return new Report(type, 0, []);
             var checkpoints = await db.QuerySqlAsync<CheckpointRow>(CheckpointsSql(schema), args, ct);
             var samples = await db.QuerySqlAsync<SampleRow>(SamplesSql(schema), new { Certification = Ansi(level) }, ct);
-            return Build(type, requirements, checkpoints, samples);
+            return Build(type, requirements, checkpoints, samples, ownHost);
         }
         catch (Exception ex) when (ex is DbException or System.Data.DataException or InvalidCastException or FormatException)
         {
@@ -184,7 +184,8 @@ public static partial class MsmeNcHelp
         }
     }
 
-    public static Report Build(string type, IReadOnlyList<RequirementRow> requirements, IReadOnlyList<CheckpointRow> checkpoints, IReadOnlyList<SampleRow> samples)
+    public static Report Build(string type, IReadOnlyList<RequirementRow> requirements, IReadOnlyList<CheckpointRow> checkpoints, IReadOnlyList<SampleRow> samples,
+        string? ownHost = null)
     {
         var list = new List<Requirement>();
         foreach (var r in requirements)
@@ -210,7 +211,7 @@ public static partial class MsmeNcHelp
                 points.Add(new Checkpoint(Trim(c.OptionCode) ?? "", Trim(c.OptionName) ?? "", answer, remarks,
                     ticked.Count > 0 ? ticked : Lines(c.ActionsNeeded), templates));
             }
-            list.Add(new Requirement(sc, rc, Trim(r.RequirementName), Trim(r.Purpose), VideoOf(r.VideoUrl), points));
+            list.Add(new Requirement(sc, rc, Trim(r.RequirementName), Trim(r.Purpose), VideoOf(r.VideoUrl, ownHost), points));
         }
         return new Report(type, requirements.Max(r => r.NcCount), list);
     }
@@ -242,14 +243,17 @@ public static partial class MsmeNcHelp
     /// <summary>
     /// How the Admin's video is played, or null when it cannot be (no address, not a web address, or a non-YouTube page over http,
     /// which an https page cannot frame). YouTube becomes youtube-nocookie.com's embed address (no link out to YouTube).
+    /// 2026-12-19 (security audit L-11): never a page of the portal's own address (<paramref name="ownHost"/>): a frame of the
+    /// same origin could reach the applicant's signed-in page. The web page frames other pages without same-origin rights.
     /// </summary>
-    public static Video? VideoOf(string? url)
+    public static Video? VideoOf(string? url, string? ownHost = null)
     {
         if (!RequirementVideos.IsWebAddress(url)) return null;
         var u = new Uri(url!.Trim());
         if (YouTubeVideoId(u) is { } id) return new Video("youtube", $"https://www.youtube-nocookie.com/embed/{id}");
         if (u.Scheme != Uri.UriSchemeHttps) return null;
         var kind = VideoExtensions.Any(e => u.AbsolutePath.EndsWith(e, StringComparison.OrdinalIgnoreCase)) ? "file" : "page";
+        if (kind == "page" && !string.IsNullOrEmpty(ownHost) && string.Equals(u.Host, ownHost, StringComparison.OrdinalIgnoreCase)) return null;
         return new Video(kind, u.AbsoluteUri);
     }
 

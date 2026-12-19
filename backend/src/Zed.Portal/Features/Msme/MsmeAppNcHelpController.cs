@@ -30,7 +30,7 @@ public sealed class MsmeAppNcHelpController(
         var (unit, check) = await MsmeAppToken.UnitAsync(Request, tokens, ct);
         if (unit is not { } zedId) return MsmeAppToken.Refused(this, check);
         if (Type(certification, surveillance) is not { } type) return new JsonResult(new { status = "0", errorMessage = "Invalid certification." });
-        var help = await MsmeNcHelp.LoadAsync(db, zedId, type, log, ct);
+        var help = await MsmeNcHelp.LoadAsync(db, zedId, type, log, ct, Request.Host.Host);
         return new JsonResult(new Dictionary<string, object?> { ["status"] = "1", ["help"] = help });
     }
 
