@@ -76,6 +76,7 @@ if (!string.IsNullOrEmpty(pathBase)) app.UsePathBase(pathBase);
 // The consultant app requests ".../SA//SubmitAllocation"; collapse the slashes before routing (hence the explicit UseRouting).
 app.UseLegacyPathNormalization();
 app.UseForwardedHeaders();
+app.UseZedSecurityHeaders(contentSecurityPolicy: false);   // 2026-12-19 (security audit M-09): nosniff, framing, referrer
 app.UseZedEnvironmentLabel();
 app.UseExceptionHandler();
 if (app.Environment.IsDevelopment()) app.MapOpenApi();

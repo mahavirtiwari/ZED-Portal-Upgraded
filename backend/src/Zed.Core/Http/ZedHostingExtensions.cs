@@ -170,6 +170,8 @@ public static class ZedHostingExtensions
         // Single server: in memory. Several servers: Cache:SqlServerTable.
         services.AddZedDistributedCache(config, defaultDatabase);
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: [DatabaseHealthCheck.Tag]);
+        // 2026-12-19 (security audit I-05): HSTS max-age and subdomains from Security:Hsts* (SecurityHeaders).
+        services.AddZedSecurityHeaders(config);
 
         services.AddRateLimiter(o =>
         {
@@ -225,6 +227,8 @@ public static class ZedHostingExtensions
     public static WebApplication UseZedPlatform(this WebApplication app)
     {
         app.UseForwardedHeaders();
+        // 2026-12-19 (security audit M-09): nosniff, framing, referrer, permissions and the pages' Content-Security-Policy.
+        app.UseZedSecurityHeaders();
         // An https public address: every cookie is Secure, also over plain http behind a TLS-ending balancer.
         if (ZedAuthenticationExtensions.HttpsOnly(app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PortalOptions>>().Value))
             app.UseCookiePolicy(new CookiePolicyOptions { Secure = CookieSecurePolicy.Always });
@@ -246,6 +250,7 @@ public static class ZedHostingExtensions
 
         app.MapControllers();
         app.MapZedHealthChecks("/api/health");
+        app.MapZedCspReports();
         // Unknown API routes are 404s; any other path is an Angular client-side route.
         app.MapFallback("/api/{**rest}", () => Results.NotFound());
         app.MapFallbackToFile("index.html", SpaFiles);
