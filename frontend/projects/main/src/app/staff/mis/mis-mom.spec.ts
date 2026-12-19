@@ -257,7 +257,8 @@ describe('MIS cards, MoM / ATR, upload and owner link', () => {
       el = fixture.nativeElement;
       await settle(fixture);
       const get = http.expectOne((r) => r.url === MIS_LINK_API);
-      expect(get.request.params.get('t')).toBe('tok');
+      expect(get.request.headers.get('X-Zed-Link-Token')).toBe('tok');
+      expect(get.request.params.has('t')).toBe(false);
       if (response) get.flush(response);
       else get.flush({ title: problem, status: 400 }, { status: 400, statusText: 'Bad Request' });
       await settle(fixture);

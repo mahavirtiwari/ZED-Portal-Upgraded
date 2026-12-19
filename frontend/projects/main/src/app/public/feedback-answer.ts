@@ -7,6 +7,7 @@ import { TextPipe, t } from '../content/page-text';
 import { PublicLayout } from '../msme/public-layout/public-layout';
 import { FeedbackAnswer, PendingFeedback } from '../msme/feedback/feedback-api';
 import { FeedbackCard } from '../msme/feedback/feedback-card';
+import { linkTokenHeaders, takeLinkToken } from './link-token';
 
 interface LinkResponse {
   item: PendingFeedback;
@@ -45,7 +46,9 @@ interface LinkResponse {
 export class FeedbackAnswerPage implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('t') ?? '';
+  private readonly route = inject(ActivatedRoute).snapshot;
+  /** 2026-12-19 (security audit L-10): #t= of new links, ?t= of earlier ones; taken out of the address (takeLinkToken). */
+  private readonly token = takeLinkToken(this.route.queryParamMap.get('t'), this.route.fragment);
 
   protected readonly loading = signal(true);
   protected readonly item = signal<PendingFeedback | null>(null);
@@ -56,7 +59,7 @@ export class FeedbackAnswerPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const r = await firstValueFrom(this.http.get<LinkResponse>('/api/feedback-link', { params: { t: this.token } }));
+      const r = await firstValueFrom(this.http.get<LinkResponse>('/api/feedback-link', { headers: linkTokenHeaders(this.token) }));
       if (r.answered) this.done.set(t('public.feedback.already', 'Thank you, this feedback was already given.'));
       else this.item.set(r.item);
     } catch (e) {

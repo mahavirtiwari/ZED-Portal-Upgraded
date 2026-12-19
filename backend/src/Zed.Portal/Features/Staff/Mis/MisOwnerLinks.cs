@@ -44,9 +44,9 @@ public sealed class MisOwnerLinks(IDataProtectionProvider protection, IOptions<P
     public string Token(int linkId, int days) =>
         Protector.Protect("1|" + linkId.ToString(CultureInfo.InvariantCulture), TimeSpan.FromDays(days));
 
-    /// <summary>The page address ({PublicBaseUrl}/mis/enter?t=...).</summary>
+    /// <summary>The page address ({PublicBaseUrl}/mis/enter#t=...; 2026-12-19, audit L-10: the fragment never reaches a server log or Referer, ?t= links sent before still work).</summary>
     public string PageUrl(int linkId, int days) =>
-        portal.Value.PublicBaseUrl.TrimEnd('/') + MisAccess.LinkRoute + "?t=" + Uri.EscapeDataString(Token(linkId, days));
+        LinkTokens.PageUrl(portal.Value.PublicBaseUrl.TrimEnd('/') + MisAccess.LinkRoute, Token(linkId, days));
 
     /// <summary>The link of a genuine, unexpired token, else null.</summary>
     public int? Read(string? token)

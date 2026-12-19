@@ -28,9 +28,9 @@ public sealed class FeedbackLinks(IDataProtectionProvider protection, IOptions<P
     public string Token(int dueId, int days) =>
         Protector.Protect("1|" + dueId.ToString(CultureInfo.InvariantCulture), TimeSpan.FromDays(days));
 
-    /// <summary>The page address ({PublicBaseUrl}/feedback/answer?t=...).</summary>
+    /// <summary>The page address ({PublicBaseUrl}/feedback/answer#t=...; 2026-12-19, audit L-10: the fragment never reaches a server log or Referer, ?t= links sent before still work).</summary>
     public string PageUrl(int dueId, int days) =>
-        portal.Value.PublicBaseUrl.TrimEnd('/') + "/feedback/answer?t=" + Uri.EscapeDataString(Token(dueId, days));
+        LinkTokens.PageUrl(portal.Value.PublicBaseUrl.TrimEnd('/') + "/feedback/answer", Token(dueId, days));
 
     /// <summary>The item of a genuine, unexpired token, else null.</summary>
     public int? Read(string? token)

@@ -525,7 +525,7 @@ public sealed class MisMomCardsTests : IDisposable
         }
         var queued = _host.Sql.Calls.Single(c => c.Name == MisMonthlyMail.QueueSql);
         Assert.Equal("ravi@zed.test", FakeSql.Arg(queued.Args, "Recipients"));
-        Assert.Contains("/mis/enter?t=", FakeSql.Arg(queued.Args, "Body"));
+        Assert.Contains("/mis/enter#t=", FakeSql.Arg(queued.Args, "Body"));
         Assert.Equal(MisOwnerLinkMailer.Source, FakeSql.Arg(queued.Args, "Source"));
 
         AddLink();

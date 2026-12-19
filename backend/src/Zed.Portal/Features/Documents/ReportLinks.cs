@@ -48,9 +48,9 @@ public sealed partial class ReportLinks(IDataProtectionProvider protection, IOpt
         LinkProtector.Protect(string.Join('|', "1", target.Kind, target.ZedId, target.Level,
             target.Milestone?.ToString(CultureInfo.InvariantCulture) ?? ""), LinkLifetime);
 
-    /// <summary>The page address of a link token on this portal ({PublicBaseUrl}/report/link?t=...).</summary>
+    /// <summary>The page address of a link token on this portal ({PublicBaseUrl}/report/link#t=...; 2026-12-19, audit L-10: the fragment never reaches a server log or Referer).</summary>
     public string PageUrl(ReportLinkTarget target) =>
-        portal.Value.PublicBaseUrl.TrimEnd('/') + "/report/link?t=" + Uri.EscapeDataString(Link(target));
+        LinkTokens.PageUrl(portal.Value.PublicBaseUrl.TrimEnd('/') + "/report/link", Link(target));
 
     /// <summary>The target of a genuine, unexpired link token, else null.</summary>
     public ReportLinkTarget? ReadLink(string? token)

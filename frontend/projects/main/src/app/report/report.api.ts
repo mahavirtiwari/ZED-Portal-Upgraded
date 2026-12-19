@@ -156,8 +156,8 @@ export function reportApiUrl(t: ReportTarget): string {
   return `/api/msme/certification-documents/${encodeURIComponent(certification)}/report/page${q ? '?' + q : ''}`;
 }
 
-/** The API address of a link an app handed out (api/report-pages/link?t=…). */
-export const reportLinkApiUrl = (token: string) => `/api/report-pages/link?t=${encodeURIComponent(token)}`;
+/** The API address of a link an app handed out; the token goes in the X-Zed-Link-Token header (2026-12-19, audit L-10). */
+export const reportLinkApiUrl = () => '/api/report-pages/link';
 
 const MSME_ROLE = 5;
 

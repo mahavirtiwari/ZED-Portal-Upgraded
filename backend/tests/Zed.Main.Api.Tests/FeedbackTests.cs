@@ -185,6 +185,14 @@ public sealed class FeedbackTests : IDisposable
         var item = await client.GetFromJsonAsync<JsonElement>("/api/feedback-link?t=" + Uri.EscapeDataString(token));
         Assert.Equal((7, false), (item.GetProperty("item").GetProperty("id").GetInt32(), item.GetProperty("answered").GetBoolean()));
         Assert.Equal(FeedbackLinkController.ExpiredMessage, await (await client.GetAsync("/api/feedback-link?t=forged")).ProblemTitle());
+        // 2026-12-19 (security audit L-10): new links carry the token in the fragment; the page sends it in a header.
+        Assert.Contains("/feedback/answer#t=", links.PageUrl(7, 30));
+        using (var byHeader = new HttpRequestMessage(HttpMethod.Get, "/api/feedback-link"))
+        {
+            byHeader.Headers.Add(Zed.Core.Http.LinkTokens.Header, token);
+            var viaHeader = await (await client.SendAsync(byHeader)).Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(7, viaHeader.GetProperty("item").GetProperty("id").GetInt32());
+        }
         Assert.Equal(5, item.GetProperty("item").GetProperty("fields").GetArrayLength());
         Assert.Equal(FeedbackLinkController.ExpiredMessage, await (await client.PostAsJsonAsync("/api/feedback-link", new { t = token + "x", answers = new { overall = 5 } })).ProblemTitle());
 
@@ -265,7 +273,7 @@ public sealed class FeedbackTests : IDisposable
         Assert.Contains(_host.Sql.Calls, c => c.Name == FeedbackMailer.MarkMailedSql);
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal(("unit@acme.test", "Your feedback: assessment completed - " + Me), (mail.To, mail.Subject));
-        Assert.Contains("/feedback/answer?t=", mail.HtmlBody);
+        Assert.Contains("/feedback/answer#t=", mail.HtmlBody);
         Assert.DoesNotContain("t=" + Me, mail.HtmlBody);
     }
 

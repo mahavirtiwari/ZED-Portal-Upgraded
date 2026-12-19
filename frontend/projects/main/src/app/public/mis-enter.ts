@@ -6,6 +6,7 @@ import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../content/page-text';
 import { PublicLayout } from '../msme/public-layout/public-layout';
+import { linkTokenHeaders, takeLinkToken } from './link-token';
 import { MIS_LINK_API, MisActionStatus, MisMyAction, MisOption, actionStatusText, dayText, misAmount } from '../staff/mis/mis.api';
 
 /** GET api/mis-link (MisLinkController.LinkResponse). */
@@ -148,7 +149,9 @@ interface AtrState { busy?: boolean; message?: string; error?: string }
 })
 export class MisEnterPage implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('t') ?? '';
+  private readonly route = inject(ActivatedRoute).snapshot;
+  /** 2026-12-19 (security audit L-10): #t= of new links, ?t= of earlier ones; taken out of the address (takeLinkToken). */
+  private readonly token = takeLinkToken(this.route.queryParamMap.get('t'), this.route.fragment);
 
   protected readonly loading = signal(true);
   protected readonly data = signal<MisLinkResponse | null>(null);
@@ -175,7 +178,7 @@ export class MisEnterPage implements OnInit {
   private async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const d = await firstValueFrom(this.http.get<MisLinkResponse>(MIS_LINK_API, { params: { t: this.token } }));
+      const d = await firstValueFrom(this.http.get<MisLinkResponse>(MIS_LINK_API, { headers: linkTokenHeaders(this.token) }));
       this.values = new Map();
       this.notes = new Map();
       this.atrs = new Map();

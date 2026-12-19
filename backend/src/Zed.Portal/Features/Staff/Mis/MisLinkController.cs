@@ -78,7 +78,8 @@ public sealed class MisLinkController(ISqlExecutor db, MisOwnerLinks links, ILog
     [HttpGet]
     public async Task<ActionResult<LinkResponse>> Get([FromQuery] string? t, CancellationToken ct)
     {
-        var (link, problem) = await LinkAsync(t, ct);
+        // 2026-12-19 (security audit L-10): the page sends the token in X-Zed-Link-Token; ?t= still works.
+        var (link, problem) = await LinkAsync(LinkTokens.Of(Request, t), ct);
         if (link is null) return this.Problem400(problem!);
         var month = link.Row.MonthStart.Date;
         var period = MisPeriod.OfMonth(month);

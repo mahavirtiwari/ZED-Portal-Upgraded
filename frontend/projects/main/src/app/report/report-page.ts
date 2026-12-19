@@ -10,6 +10,7 @@ import {
   ReportTarget, reportApiUrl, reportLinkApiUrl,
 } from './report.api';
 import { TextPipe, t } from '../content/page-text';
+import { linkTokenHeaders, takeLinkToken } from '../public/link-token';
 import { handholdingMilestoneName } from '../msme/handholding/handholding.api';
 
 /** The <style> of the printed report's running header and footer (v3). */
@@ -408,7 +409,8 @@ export class ReportPageView implements OnInit, OnDestroy {
   }
 
   private async load(): Promise<void> {
-    const token = this.token().trim();
+    // 2026-12-19 (security audit L-10): /report/link#t=… (new app links) or ?t=…, taken out of the address bar (takeLinkToken).
+    const token = (this.token().trim() || location.pathname.endsWith('/report/link')) ? takeLinkToken(this.token()) : '';
     const target = token ? null : this.target();
     if (!token && !target) {
       this.loading.set(false);
@@ -416,7 +418,9 @@ export class ReportPageView implements OnInit, OnDestroy {
       return;
     }
     try {
-      const r = await firstValueFrom(this.http.get<ReportPage>(token ? reportLinkApiUrl(token) : reportApiUrl(target!)));
+      const r = await firstValueFrom(
+        token ? this.http.get<ReportPage>(reportLinkApiUrl(), { headers: linkTokenHeaders(token) }) : this.http.get<ReportPage>(reportApiUrl(target!)),
+      );
       this.report.set(r);
       this.title.setTitle(`ZED | ${r.title}`);
       this.setPrintStyle(r);

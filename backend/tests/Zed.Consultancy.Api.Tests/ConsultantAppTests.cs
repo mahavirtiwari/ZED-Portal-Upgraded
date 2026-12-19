@@ -136,11 +136,11 @@ public sealed class ConsultantAppTests : IDisposable
         var json = await Link($"zedId={Me}&certificationType=silver&milestone=2", co);
         Assert.Equal("1", json.GetProperty("status").GetString());
         var url = json.GetProperty("url").GetString()!;
-        Assert.Contains("/report/link?t=", url);
+        Assert.Contains("/report/link#t=", url);
         Assert.Empty(ReportCalls);
 
         // The page's API takes the link instead of a sign-in.
-        var page = await _app.CreateClient().GetAsync("/api/report-pages/link?t=" + url.Split("?t=")[1]);
+        var page = await _app.CreateClient().GetAsync("/api/report-pages/link?t=" + url.Split("#t=")[1]);
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         var model = JsonDocument.Parse(await page.Content.ReadAsStringAsync()).RootElement;
         Assert.Equal("milestone", model.GetProperty("kind").GetString());

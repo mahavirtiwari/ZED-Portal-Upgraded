@@ -379,8 +379,9 @@ public sealed class ReportPagesTests : IDisposable
         var json = JsonDocument.Parse(await (await AppLink("certification=bronze", token)).Content.ReadAsStringAsync()).RootElement;
         Assert.Equal("1", json.GetProperty("status").GetString());
         var url = json.GetProperty("url").GetString()!;
-        Assert.Contains("/report/link?t=", url);
-        var t = Uri.UnescapeDataString(url[(url.IndexOf("?t=", StringComparison.Ordinal) + 3)..]);
+        // 2026-12-19 (security audit L-10): the token in the fragment, never sent to a server.
+        Assert.Contains("/report/link#t=", url);
+        var t = Uri.UnescapeDataString(url[(url.IndexOf("#t=", StringComparison.Ordinal) + 3)..]);
 
         // The page's API takes the token instead of the cookie (read-only): the unit of the app's token.
         var anonymous = _factory.CreateClient();
@@ -401,8 +402,11 @@ public sealed class ReportPagesTests : IDisposable
         Assert.Equal("1", surveillance.GetProperty("status").GetString());
         var milestone = JsonDocument.Parse(await (await AppLink("certification=Silver&milestone=2", token)).Content.ReadAsStringAsync()).RootElement;
         Assert.Equal("1", milestone.GetProperty("status").GetString());
-        var mt = Uri.UnescapeDataString(milestone.GetProperty("url").GetString()!.Split("?t=")[1]);
-        var milestonePage = await Json(await anonymous.GetAsync("/api/report-pages/link?t=" + Uri.EscapeDataString(mt)));
+        var mt = Uri.UnescapeDataString(milestone.GetProperty("url").GetString()!.Split("#t=")[1]);
+        // The page sends the token in a header (links opened before: ?t= above). Within the anonymous rate limit of 10 a minute.
+        using var byHeader = new HttpRequestMessage(HttpMethod.Get, "/api/report-pages/link");
+        byHeader.Headers.Add(Zed.Core.Http.LinkTokens.Header, mt);
+        var milestonePage = await Json(await anonymous.SendAsync(byHeader));
         Assert.Equal(2, milestonePage.GetProperty("milestone").GetProperty("number").GetInt32());
     }
 
@@ -420,7 +424,7 @@ public sealed class ReportPagesTests : IDisposable
         var photo = links.Photo(Me, $"mobileapi/Photos/{Me}/Bronze/BasicInfo/p1.jpg");
         Assert.Null(links.ReadLink(Uri.UnescapeDataString(photo.Split("?t=")[1])));
         Assert.StartsWith("http", links.PageUrl(target));
-        Assert.Contains("/report/link?t=", links.PageUrl(target));
+        Assert.Contains("/report/link#t=", links.PageUrl(target));
     }
 
     /// <summary>

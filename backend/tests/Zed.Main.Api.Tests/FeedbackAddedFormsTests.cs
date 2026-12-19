@@ -163,7 +163,7 @@ public sealed class FeedbackAddedFormsTests : IDisposable
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("Your feedback: Site quality check - " + Me, mail.Subject);
         Assert.Contains("Site quality check", mail.HtmlBody);
-        Assert.Contains("/feedback/answer?t=", mail.HtmlBody);
+        Assert.Contains("/feedback/answer#t=", mail.HtmlBody);
     }
 
     [Fact]

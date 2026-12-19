@@ -35,7 +35,9 @@ describe('FeedbackAnswerPage', () => {
 
   it('opens the card of the signed link and answers it without a sign-in', async () => {
     const get = http.expectOne((r) => link(r) && r.method === 'GET');
-    expect(get.request.params.get('t')).toBe('signed.token');
+    // 2026-12-19 (security audit L-10): the token goes in a header, not in the API address.
+    expect(get.request.headers.get('X-Zed-Link-Token')).toBe('signed.token');
+    expect(get.request.params.has('t')).toBe(false);
     get.flush({ answered: false, item: { id: 3, step: 'certificate', level: 'GOLD', milestone: null, schemeCode: null, topic: null,
       question: 'How was getting your certificate?', reasons: [], createdOn: '2026-12-01T05:00:00', status: 'Pending' } });
     await settle();

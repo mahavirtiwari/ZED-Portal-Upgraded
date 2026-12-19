@@ -40,6 +40,8 @@ public sealed class ReportPagesController(
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<ReportPageView>> Link(string? t, CancellationToken ct)
     {
+        // 2026-12-19 (security audit L-10): the page sends the token in X-Zed-Link-Token; ?t= still works.
+        t = LinkTokens.Of(Request, t);
         if (links.ReadLink(t) is not { } target || Database(target) is not { } database) return NotFound();
         var record = await AssessmentRecords.CertificationAsync(database, target.ZedId, target.Level, ct);
         return target.Kind == ReportLinks.Milestone

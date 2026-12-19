@@ -293,7 +293,10 @@ describe('Report page', () => {
 
   it('opens an app link with its token, and says when it has expired', async () => {
     const { fixture, http, el } = await open({ t: 'tok/en' });
-    http.expectOne('/api/report-pages/link?t=tok%2Fen').flush(null, { status: 404, statusText: 'Not Found' });
+    // 2026-12-19 (security audit L-10): the token goes in a header, never in the API address.
+    const req = http.expectOne('/api/report-pages/link');
+    expect(req.request.headers.get('X-Zed-Link-Token')).toBe('tok/en');
+    req.flush(null, { status: 404, statusText: 'Not Found' });
     await settle(fixture);
     expect(el.textContent).toContain('This report link has expired or is not valid.');
     expect(el.querySelector('.rv')).toBeNull();

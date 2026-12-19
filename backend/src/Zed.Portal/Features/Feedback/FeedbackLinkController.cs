@@ -35,7 +35,8 @@ public sealed class FeedbackLinkController(ISqlExecutor db, FeedbackLinks links,
     [HttpGet]
     public async Task<ActionResult<LinkResponse>> Get([FromQuery] string? t, CancellationToken ct)
     {
-        if (await ItemAsync(t, ct) is not { } item) return this.Problem400(ExpiredMessage);
+        // 2026-12-19 (security audit L-10): the page sends the token in X-Zed-Link-Token; ?t= still works.
+        if (await ItemAsync(LinkTokens.Of(Request, t), ct) is not { } item) return this.Problem400(ExpiredMessage);
         return new LinkResponse(item.Card, item.Due.Status == "Answered");
     }
 
