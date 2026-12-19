@@ -40,6 +40,7 @@ public sealed class NeftAdminHandoffTests : IDisposable
         _host.Sql.Procs["SP_NEFT_TRANSACTIONS_BY_STATUS"] = _ => FakeSql.Sets(
             [new { TransactionId = 1, ZedId = "ZEDM1", StateId = 9, PStateId = (int?)null, VerificationStatus = 4 },
              new { TransactionId = 2, ZedId = "ZEDM2", StateId = 27, PStateId = (int?)null, VerificationStatus = 4 }]);
+        _host.Sql.TakeOnce(); // 2026-12-19 (security review I-01): passes taken in this host's dbo.OTP
         _app = _host.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddKeyedSingleton<ISqlExecutor>(ZedDatabases.Main, _main)));
     }
 

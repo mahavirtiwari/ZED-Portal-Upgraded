@@ -32,6 +32,7 @@ public sealed class AdminHandoffSessionTests : IDisposable
         // This portal's own Users has another value for the same ID: it must not be the one compared.
         _host.Sql.Queries[SessionStamps.SelectSql] = _ => ["BBBBBBBB-0000-0000-0000-000000000002"];
         _host.Sql.Procs["SP_MASTER_GET_SECTORS"] = _ => FakeSql.Sets([new { Id = 1, SectorCode = "24", SectorName = "Basic metals" }]);
+        _host.Sql.TakeOnce(); // 2026-12-19 (security review I-01): passes taken in this host's dbo.OTP
         _app = ReviewTestHost.With(_host, new ReviewFakeDocuments(), _main);
         _app.Services.GetRequiredService<IConfiguration>()[SessionStampValidator.CacheSetting] = "0";
     }

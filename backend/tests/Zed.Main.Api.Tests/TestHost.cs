@@ -288,3 +288,18 @@ public sealed class FakeHttp
         }
     }
 }
+
+/// <summary>
+/// 2026-12-19 (security review I-01): the Admin hand-over marks a pass as taken in the receiving host's own dbo.OTP
+/// (<see cref="Zed.Portal.Features.Staff.AdminPortals.AdminPortalsController.TakeSql"/>): this fake answers 1 the first time a hash is taken and 0 after.
+/// </summary>
+public static class HandoffPasses
+{
+    /// <summary>Registers the statement on <paramref name="sql"/>; the returned set holds the hashes taken (add one to play another server).</summary>
+    public static System.Collections.Concurrent.ConcurrentDictionary<string, bool> TakeOnce(this FakeSql sql)
+    {
+        var taken = new System.Collections.Concurrent.ConcurrentDictionary<string, bool>();
+        sql.Queries[Zed.Portal.Features.Staff.AdminPortals.AdminPortalsController.TakeSql] = args => [taken.TryAdd(FakeSql.Arg(args, "Hash") ?? "", true) ? 1 : 0];
+        return taken;
+    }
+}

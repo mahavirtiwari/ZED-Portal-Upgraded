@@ -23,6 +23,19 @@ public sealed class RecaptchaOptions
     /// web one). Needed for the app's Msme/ValidateCaptcha; with Enabled and no value the app's captcha is refused.
     /// </summary>
     public string AppSecretKey { get; set; } = "";
+
+    /// <summary>
+    /// 2026-12-19 (security review I-04): the web pages' host names Google must report for a token (its "hostname"), comma
+    /// separated, e.g. "zedv3.qci.org.in": a token solved on another site with the same key is refused. Empty (default, as
+    /// before): not checked. Set it to every host name the portal is opened by (the address users type), on each portal.
+    /// </summary>
+    public string AllowedHostnames { get; set; } = "";
+
+    /// <summary>
+    /// 2026-12-19 (security review I-04): for a reCAPTCHA v3 key, the action the pages send; a token that carries another
+    /// action is refused. Empty (default): not checked. A v2 token carries no action and is not affected.
+    /// </summary>
+    public string ExpectedAction { get; set; } = "";
 }
 
 public interface ICaptchaVerifier
@@ -43,7 +56,8 @@ public interface IAppCaptchaVerifier
 public sealed class RecaptchaVerifier(HttpClient http, IOptions<RecaptchaOptions> options, ILogger<RecaptchaVerifier> log)
 {
     public Task<bool> VerifyAsync(string? token, string? remoteIp, CancellationToken ct = default) =>
-        SiteVerify.CheckAsync(http, enabled: true, options.Value.SecretKey, "Recaptcha:SecretKey", token, remoteIp, log, ct);
+        SiteVerify.CheckAsync(http, enabled: true, options.Value.SecretKey, "Recaptcha:SecretKey", token, remoteIp, log, ct,
+            options.Value.AllowedHostnames, options.Value.ExpectedAction);
 }
 
 public sealed class RecaptchaAppVerifier(HttpClient http, IOptions<RecaptchaOptions> options, ILogger<RecaptchaAppVerifier> log)
@@ -56,7 +70,7 @@ public sealed class RecaptchaAppVerifier(HttpClient http, IOptions<RecaptchaOpti
 internal static class SiteVerify
 {
     public static async Task<bool> CheckAsync(HttpClient http, bool enabled, string secret, string secretSetting,
-        string? token, string? remoteIp, ILogger log, CancellationToken ct)
+        string? token, string? remoteIp, ILogger log, CancellationToken ct, string? allowedHostnames = null, string? expectedAction = null)
     {
         if (!enabled) return true;
         if (string.IsNullOrWhiteSpace(token)) return false;
@@ -74,7 +88,20 @@ internal static class SiteVerify
             using var resp = await http.PostAsync("https://www.google.com/recaptcha/api/siteverify",
                 new FormUrlEncodedContent(form), ct);
             var body = await resp.Content.ReadFromJsonAsync<SiteVerifyResponse>(ct);
-            return body?.Success == true;
+            if (body?.Success != true) return false;
+            var hosts = (allowedHostnames ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            if (hosts.Length > 0 && !hosts.Contains(body.Hostname?.Trim() ?? "", StringComparer.OrdinalIgnoreCase))
+            {
+                log.LogWarning("reCAPTCHA token of another host ({Hostname}) refused", body.Hostname);
+                return false;
+            }
+            if (!string.IsNullOrWhiteSpace(expectedAction) && !string.IsNullOrEmpty(body.Action)
+                && !string.Equals(body.Action, expectedAction.Trim(), StringComparison.Ordinal))
+            {
+                log.LogWarning("reCAPTCHA token of another action ({Action}) refused", body.Action);
+                return false;
+            }
+            return true;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
@@ -83,5 +110,8 @@ internal static class SiteVerify
         }
     }
 
-    private sealed record SiteVerifyResponse([property: JsonPropertyName("success")] bool Success);
+    private sealed record SiteVerifyResponse(
+        [property: JsonPropertyName("success")] bool Success,
+        [property: JsonPropertyName("hostname")] string? Hostname = null,
+        [property: JsonPropertyName("action")] string? Action = null);
 }

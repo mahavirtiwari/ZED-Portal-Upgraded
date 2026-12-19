@@ -183,7 +183,7 @@ public sealed class AdminPortalsController(ISqlExecutor db, PortalHost host, ILo
                 .FirstOrDefault();
             dashboard = row is not null;
         }
-        if (row?.UserId is not { Length: > 0 } userId || !Taken.TryAdd(hash, now + Lifetime + Lifetime) || !await TakeEverywhereAsync(hash, ct))
+        if (row?.UserId is not { Length: > 0 } userId || !Taken.TryAdd(hash, now + Lifetime + Lifetime) || !await TakeEverywhereAsync(hash, userId, ct))
         {
             log.LogWarning("Admin hand-over refused on the {Portal} host: unknown, expired or used pass", KeyOf(host.System));
             return Problem(title: "The sign-in from the main portal has expired. Please open this portal again from the main Admin.", statusCode: StatusCodes.Status400BadRequest);
@@ -195,7 +195,9 @@ public sealed class AdminPortalsController(ISqlExecutor db, PortalHost host, ILo
         if (dashboard)
         {
             var d = await main.QuerySqlAsync<ActiveDashboardAdminRow>(ActiveDashboardAdminSql, new { UserId = userId }, ct);
-            screens = d.FirstOrDefault()?.ScreenAccess;
+            // 2026-12-19 (security review I-02): as at the main sign-in (StaffAuthController): no ScreenAccess is the explicit
+            // list of the screens, never a null "every screen"; the panel's ticks only add main's dashboards, not used here.
+            screens = Users.DashboardTypeAccess.ScreensOf(d.FirstOrDefault()?.ScreenAccess, Users.DashboardTypeAccess.Ticks.Parse(null));
             admin = d.Select(x => new ActiveAdminRow(x.UserId)).ToList();
         }
         else if (neft)
@@ -230,13 +232,40 @@ public sealed class AdminPortalsController(ISqlExecutor db, PortalHost host, ILo
         return new HandoffAccepted(user.UserName, xsrf);
     }
 
+    /// <summary>The type of the row that marks a pass as taken in this host's own dbo.OTP.</summary>
+    internal const string TakenType = "V4AdminHandoffTaken";
+
     /// <summary>
-    /// Records the pass as taken in the distributed cache too, so another server (or this one after a recycle) refuses it;
-    /// false when it already is. Not atomic between servers (read, then write), which leaves a window of milliseconds
-    /// instead of the pass's lifetime.
+    /// 2026-12-19 (security review I-01): one statement that adds the "taken" row only when there is none yet, holding the
+    /// range it read (UPDLOCK, HOLDLOCK), so two servers (or two requests) cannot both take one pass. 1 when taken now.
     /// </summary>
-    private async Task<bool> TakeEverywhereAsync(string hash, CancellationToken ct)
+    internal const string TakeSql =
+        "INSERT INTO dbo.OTP (OtpType, MobileNo, OTP, Response, CreatedDate) " +
+        "SELECT @OtpType, @UserId, @Hash, 'used', GETDATE() " +
+        "WHERE NOT EXISTS (SELECT 1 FROM dbo.OTP WITH (UPDLOCK, HOLDLOCK) WHERE OtpType = @OtpType AND OTP = @Hash); " +
+        "SELECT @@ROWCOUNT;";
+
+    /// <summary>
+    /// Records the pass as taken for every server of this portal: atomically in this host's own database (<see cref="TakeSql"/>),
+    /// and in the distributed cache as before (read, then write); false when either has it already. If the database write
+    /// fails, the cache alone, as before.
+    /// </summary>
+    private async Task<bool> TakeEverywhereAsync(string hash, string userId, CancellationToken ct)
     {
+        try
+        {
+            var taken = await db.QuerySqlAsync<int>(TakeSql, new
+            {
+                OtpType = new Dapper.DbString { Value = TakenType, IsAnsi = true, Length = 50 },
+                UserId = new Dapper.DbString { Value = Cut(userId, 50), IsAnsi = true, Length = 50 },
+                Hash = new Dapper.DbString { Value = hash, IsAnsi = true, Length = 50 },
+            }, ct);
+            if (taken.FirstOrDefault() != 1) return false;
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Admin hand-over: the pass could not be marked as taken in the {Portal} database; the cache is used", KeyOf(host.System));
+        }
         if (HttpContext.RequestServices.GetService<IDistributedCache>() is not { } cache) return true;
         var key = TakenKey(hash);
         if (await cache.GetAsync(key, ct) is not null) return false;

@@ -26,6 +26,7 @@ public sealed class AdminHandoffTests : IDisposable
     /// <summary>Passes stored on main (dbo.OTP) and the active Admins of main's Users.</summary>
     private readonly Dictionary<string, string> _passes = new() { [Token] = "ADMIN1", [ElsewhereToken] = "ADMIN1", [BlockedToken] = "ADMIN2" };
     private readonly HashSet<string> _activeAdmins = ["ADMIN1"];
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _taken;
 
     public AdminHandoffTests()
     {
@@ -38,6 +39,7 @@ public sealed class AdminHandoffTests : IDisposable
                 ? [new AdminPortalsController.ActiveAdminRow(FakeSql.Arg(args, "UserId"))]
                 : [];
         _host.Sql.Procs["SP_MASTER_GET_SECTORS"] = _ => FakeSql.Sets([new { Id = 1, SectorCode = "24", SectorName = "Basic metals" }]);
+        _taken = _host.Sql.TakeOnce(); // 2026-12-19 (security review I-01): passes taken in this host's dbo.OTP
         _app = ReviewTestHost.With(_host, new ReviewFakeDocuments(), _main);
     }
 
@@ -78,6 +80,37 @@ public sealed class AdminHandoffTests : IDisposable
         var r = await client.PostAsJsonAsync("/api/staff/admin-portals/handoff", new { token = ElsewhereToken });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/staff/masters/sectors")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_pass_another_server_took_in_the_database_is_refused()
+    {
+        // 2026-12-19 (security review I-01): taken atomically in this portal's dbo.OTP, whatever the cache holds.
+        var token = "DbTakenPass" + Guid.NewGuid().ToString("N");
+        _passes[token] = "ADMIN1";
+        _taken[AdminPortalsController.Hash(token)] = true;
+        var client = await ReviewTestHost.SignInAsync(_app, null, UserRole.Admin);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/staff/admin-portals/handoff", new { token })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/staff/masters/sectors")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_dashboard_admin_without_screen_access_gets_the_list_of_screens_not_every_screen()
+    {
+        // 2026-12-19 (security review I-02): as at the main sign-in, never a null "every screen".
+        var token = "DashboardPass" + Guid.NewGuid().ToString("N");
+        _main.Queries[AdminPortalsController.FindSql] = args =>
+            FakeSql.Arg(args, "OtpType") == AdminPortalsController.DashboardTypePrefix + "Surveillance" && FakeSql.Arg(args, "Hash") == AdminPortalsController.Hash(token)
+                ? [new AdminPortalsController.HandoffRow("DASH1", "Dashboard Admin")]
+                : [];
+        _main.Queries[AdminPortalsController.ActiveDashboardAdminSql] = _ => [new AdminPortalsController.ActiveDashboardAdminRow("DASH1", null)];
+        var client = await ReviewTestHost.SignInAsync(_app, null, UserRole.Admin);
+        var r = await client.PostAsJsonAsync("/api/staff/admin-portals/handoff", new { token });
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        var screens = me.GetProperty("screens");
+        Assert.Equal(JsonValueKind.Array, screens.ValueKind);
+        Assert.True(screens.GetArrayLength() > 0);
     }
 
     [Fact]
