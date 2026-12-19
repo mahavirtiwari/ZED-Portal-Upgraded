@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Zed.Core.Data;
 
 namespace Zed.Core.Http;
@@ -66,7 +67,25 @@ public static class ZedProduction
                 $"The {system} {(kind == ZedHostKind.Mobile ? "mobile API" : "portal")} cannot start in {builder.Environment.EnvironmentName}: " +
                 "settings are missing or wrong (set them as environment variables, e.g. ConnectionStrings__Main):" +
                 Environment.NewLine + string.Join(Environment.NewLine, problems.Select(p => " - " + p)));
+        // 2026-12-19 (security audit H-07, L-22): settings that are allowed but unsafe are logged as warnings at every start;
+        // the host still starts (switching them is a server step, docs/SECURITY-STEPS.md).
+        var warnings = ZedConfigurationCheck.Warnings(builder.Configuration, builder.Environment, kind);
+        if (warnings.Count > 0)
+            builder.Services.AddHostedService(sp => new ZedStartupWarnings(
+                sp.GetRequiredService<ILoggerFactory>().CreateLogger("Zed.Startup"), warnings));
     }
+}
+
+/// <summary>Writes the configuration warnings of <see cref="ZedConfigurationCheck.Warnings"/> to the log when the host starts.</summary>
+internal sealed class ZedStartupWarnings(ILogger log, IReadOnlyList<string> warnings) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        foreach (var w in warnings) log.LogWarning("Security setting: {Warning}", w);
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 public enum ZedHostKind { Portal, Mobile }
@@ -82,6 +101,46 @@ public static class ZedConfigurationCheck
         "Portal:LegacyBaseUrl" => new PortalOptions().LegacyBaseUrl,
         _ => null,
     };
+
+    /// <summary>
+    /// Production settings that are allowed but unsafe (security audit 2026-12-19). Logged at start-up, never a reason to
+    /// stop: <c>Security:Passwords</c> still <c>Dual</c> (plain-text passwords, H-07) and a storage folder inside the
+    /// application folder, which the deploy's copy mirrors (L-22).
+    /// </summary>
+    public static IReadOnlyList<string> Warnings(IConfiguration config, IHostEnvironment env, ZedHostKind kind)
+    {
+        var warnings = new List<string>();
+        if (!env.IsProduction()) return warnings;
+
+        string? mode = config[Zed.Core.Security.PasswordStore.Setting];
+        if (string.IsNullOrWhiteSpace(mode) || mode.Trim().Equals(nameof(Zed.Core.Security.PasswordMode.Dual), StringComparison.OrdinalIgnoreCase))
+            warnings.Add($"{Zed.Core.Security.PasswordStore.Setting} is Dual{(string.IsNullOrWhiteSpace(mode) ? " (not set)" : "")}: every password V4 sets is also " +
+                "kept in plain text in Users.Password. Set Security__Passwords=Migrate in the Common section of the settings file " +
+                "(docs/PASSWORDS.md, docs/SECURITY-STEPS.md).");
+
+        var contentRoot = Path.GetFullPath(env.ContentRootPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        foreach (var (key, fallback) in kind == ZedHostKind.Mobile
+                     ? new[] { ("Mobile:StorageRoot", "App_Data/mobile-storage") }
+                     : new[] { ("Portal:StorageRoot", "App_Data/storage") })
+        {
+            var value = config[key];
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                warnings.Add($"{key} is not set: uploads go to {fallback} inside the application folder. Set an absolute folder " +
+                             "outside the install folder (the deploy mirrors the application folder).");
+                continue;
+            }
+            if (!Path.IsPathRooted(value))
+            {
+                warnings.Add($"{key} is a relative path ({value}): set an absolute folder outside the install folder.");
+                continue;
+            }
+            var full = Path.GetFullPath(value).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (full.StartsWith(contentRoot, StringComparison.OrdinalIgnoreCase))
+                warnings.Add($"{key} ({value}) is inside the application folder: move it outside the install folder (the deploy mirrors the application folder).");
+        }
+        return warnings;
+    }
 
     public static IReadOnlyList<string> Problems(IConfiguration config, IHostEnvironment env, PortalSystem system, ZedHostKind kind)
     {

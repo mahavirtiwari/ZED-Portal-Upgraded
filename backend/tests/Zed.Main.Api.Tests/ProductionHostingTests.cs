@@ -68,6 +68,41 @@ public sealed class ProductionHostingTests : IDisposable
         ZedConfigurationCheck.Problems(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
             new Env(environment, folder), system, kind);
 
+    private IReadOnlyList<string> Warnings(Dictionary<string, string?> settings, string contentRoot, ZedHostKind kind = ZedHostKind.Portal,
+        string environment = "Production") =>
+        ZedConfigurationCheck.Warnings(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), new Env(environment, contentRoot), kind);
+
+    [Fact]
+    public void Production_warns_while_passwords_are_dual_but_still_starts()
+    {
+        var app = Path.Combine(folder, "app");
+        var settings = new Dictionary<string, string?> { ["Portal:StorageRoot"] = Path.Combine(folder, "storage") };
+        Assert.Contains(Warnings(settings, app), w => w.Contains("Security:Passwords is Dual (not set)"));
+        settings["Security:Passwords"] = "dual";
+        Assert.Contains(Warnings(settings, app), w => w.Contains("Security:Passwords is Dual"));
+        settings["Security:Passwords"] = "Migrate";
+        Assert.Empty(Warnings(settings, app));
+        // Not in other environments; and a warning never stops the start (Problems are unchanged).
+        settings["Security:Passwords"] = null;
+        Assert.Empty(Warnings(settings, app, environment: "Staging"));
+        var complete = CompleteMain();
+        complete.Remove("Security:Passwords");
+        Assert.Empty(Check(complete));
+    }
+
+    [Fact]
+    public void Production_warns_about_storage_inside_the_application_folder()
+    {
+        var app = Path.Combine(folder, "app");
+        var ok = new Dictionary<string, string?> { ["Security:Passwords"] = "HashOnly", ["Portal:StorageRoot"] = Path.Combine(folder, "storage") };
+        Assert.Empty(Warnings(ok, app));
+        Assert.Contains(Warnings(new() { ["Security:Passwords"] = "Migrate" }, app), w => w.Contains("Portal:StorageRoot is not set"));
+        Assert.Contains(Warnings(new() { ["Security:Passwords"] = "Migrate", ["Portal:StorageRoot"] = "App_Data/storage" }, app), w => w.Contains("relative"));
+        Assert.Contains(Warnings(new() { ["Security:Passwords"] = "Migrate", ["Portal:StorageRoot"] = Path.Combine(app, "App_Data", "storage") }, app),
+            w => w.Contains("inside the application folder"));
+        Assert.Contains(Warnings(new() { ["Security:Passwords"] = "Migrate" }, app, ZedHostKind.Mobile), w => w.Contains("Mobile:StorageRoot is not set"));
+    }
+
     [Fact]
     public void Complete_main_configuration_passes()
     {
