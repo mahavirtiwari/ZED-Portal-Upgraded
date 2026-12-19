@@ -1,7 +1,7 @@
 import { pbkdf2Sync, randomBytes } from 'crypto';
 import { ApiError, HttpClient, isNetworkError, NetworkError } from '../src/api/http';
 import { baseRequest, contextFields, errorOf, gsonJson, isSuccess } from '../src/api/legacy';
-import { credentialToStore, hashCredential, isHashedCredential, verifyCredential, type Hasher } from '../src/auth/passwords';
+import { credentialToStore, HASH_ITERATIONS, hashCredential, isHashedCredential, verifyCredential, type Hasher } from '../src/auth/passwords';
 import { apiBase, ENVIRONMENTS, environmentByName } from '../src/config/environments';
 import { isValidMobileStart, numericFilter, percentageFilter, valueOrNull } from '../src/forms/validation';
 import { extensionOf, newPhotoId, withoutBase64 } from '../src/photo/photoData';
@@ -25,6 +25,15 @@ describe('passwords (offline sign-in)', () => {
     expect(verifyCredential('SECRET1', 'OTHER', hasher).ok).toBe(false);
     expect(verifyCredential(null, 'X', hasher).ok).toBe(false);
     expect(verifyCredential(credentialToStore('A1', hasher), 'A2', hasher).ok).toBe(false);
+  });
+
+  it('accepts a hash of fewer rounds and asks to store one of the current rounds (audit L-14)', () => {
+    const old = hashCredential('SECRET1', hasher, 20_000);
+    const r = verifyCredential(old, 'secret1', hasher);
+    expect(r.ok).toBe(true);
+    expect(r.upgrade!.split('$')[2]).toBe(String(HASH_ITERATIONS));
+    expect(verifyCredential(r.upgrade!, 'SECRET1', hasher)).toEqual({ ok: true });
+    expect(verifyCredential(old, 'WRONG', hasher).upgrade).toBeUndefined();
   });
 
   it('never stores the password itself', () => {

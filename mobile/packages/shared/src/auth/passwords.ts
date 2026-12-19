@@ -9,7 +9,11 @@ import { zedDevice } from '../native';
  * readable. A legacy row still holding the plain password is accepted once and replaced by the hash.
  */
 export const HASH_PREFIX = 'zed1$pbkdf2-sha256';
-export const HASH_ITERATIONS = 20_000;
+/**
+ * 2026-12-19 (security audit L-14): 120,000 rounds (was 20,000), so a hash copied off a rooted or lost phone is slower to
+ * guess. A credential stored with fewer rounds is still accepted and replaced at its next successful offline sign-in.
+ */
+export const HASH_ITERATIONS = 120_000;
 
 export type Hasher = {
   hash(password: string, saltHex: string, iterations: number): string;
@@ -31,7 +35,7 @@ export function hashCredential(password: string, hasher: Hasher = nativeHasher, 
   return `${HASH_PREFIX}$${iterations}$${salt}$${hasher.hash(password, salt, iterations)}`;
 }
 
-export type VerifyResult = { ok: boolean; /** Set when the stored value should be replaced (legacy plain text). */ upgrade?: string };
+export type VerifyResult = { ok: boolean; /** Set when the stored value should be replaced (legacy plain text, or fewer rounds). */ upgrade?: string };
 
 /**
  * Legacy rule (LauncherActivity.handleOfflineLogin): existingPassword.equals(password, ignoreCase = true).
@@ -46,7 +50,8 @@ export function verifyCredential(stored: string | null, password: string, hasher
     const salt = parts[3] ?? '';
     const expected = parts[4] ?? '';
     const actual = hasher.hash(norm(password), salt, iterations);
-    return { ok: constantTimeEquals(actual, expected) };
+    const ok = constantTimeEquals(actual, expected);
+    return ok && iterations < HASH_ITERATIONS ? { ok, upgrade: hashCredential(norm(password), hasher) } : { ok };
   }
   const ok = norm(stored) === norm(password);
   return ok ? { ok, upgrade: hashCredential(norm(password), hasher) } : { ok };

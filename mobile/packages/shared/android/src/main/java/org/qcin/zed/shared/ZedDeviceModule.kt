@@ -502,6 +502,8 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
                     return@Thread
                 }
                 val dir = File(context.cacheDir, "downloads").apply { mkdirs() }
+                // 2026-12-19 (security audit L-13): earlier downloads (unit documents, reports) are not kept on the phone.
+                pruneDownloads(dir)
                 val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "file" }
                 val file = File(dir, safeName)
                 connection.inputStream.use { writeStreamToFile(it, file) }
@@ -512,6 +514,12 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
                 connection?.disconnect()
             }
         }.start()
+    }
+
+    /** Deletes the downloads older than a day (one being viewed now is newer); a file that cannot be deleted stays. */
+    private fun pruneDownloads(dir: File) {
+        val before = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+        dir.listFiles()?.forEach { f -> if (f.isFile && f.lastModified() < before) runCatching { f.delete() } }
     }
 
     // ---- Voice typing (2026-11-21) ----------------------------------------------------------------------------
