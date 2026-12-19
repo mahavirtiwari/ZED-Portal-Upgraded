@@ -153,6 +153,14 @@ public static partial class StaffUserRules
         _ => false,
     };
 
+    /// <summary>
+    /// 2026-12-19 (security review M-06): an operation admin (a Master Admin sub-user limited to some agencies) manages only
+    /// those agencies and their assessors (Users.CreatedBy), on the detail and change endpoints too, not only in the lists
+    /// (as <see cref="SurveillanceUsersController"/> already did). Every other login: no limit.
+    /// </summary>
+    public static async Task<bool> InLoginScopeAsync(HttpContext http, ManagedUser target, UserRole targetRole, CancellationToken ct) =>
+        (await http.LoginScopeAsync(ct)).AllowsAgency(targetRole == UserRole.Agency ? target.UserId : target.Row.Text("CreatedBy"));
+
     /// <summary>Name, e-mail, mobile and address of a certified professional (SP_GET_PROFESSIONAL_DETAILS_BY_CERT_NO_duplicatetest).</summary>
     public sealed record Professional(string Name, string Email, string MobileNo, string? Address, string? PinCode, string? SelfieUrl);
 

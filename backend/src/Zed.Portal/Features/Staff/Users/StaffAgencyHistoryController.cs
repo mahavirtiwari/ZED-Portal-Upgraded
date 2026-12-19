@@ -21,6 +21,8 @@ public sealed class StaffAgencyHistoryController(ISqlExecutor db, ILogger<StaffA
     {
         var agency = await StaffUserRules.LoadAsync(db, userId, UserRole.Agency, ct);
         if (agency is null || !StaffUserRules.CanManage(CurrentUser, agency, UserRole.Agency)) return NotFound();
+        // 2026-12-19 (security review M-06): an operation admin only the agencies of its scope.
+        if (!await StaffUserRules.InLoginScopeAsync(HttpContext, agency, UserRole.Agency, ct)) return NotFound();
         // 2026-11-21: the account's whole history (creation, profile edits, links, blocks), its allotments merged in.
         return (await UserBlockHistory.ListAsync(db, agency.UserId, log, ct, UserBlockHistory.Allotments.Agency)).ToList();
     }

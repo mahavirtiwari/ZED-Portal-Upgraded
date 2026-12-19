@@ -66,6 +66,9 @@ public sealed class AssessorMobileController(ISqlExecutor db, PortalHost portal,
     /// <summary>An assessor / consultant (RoleId 3) of this system.</summary>
     public const string AssessorSql = "SELECT COUNT(*) FROM dbo.Users WHERE UserId = @UserId AND RoleId = 3;";
 
+    /// <summary>2026-12-19 (security review M-06): the agency that created the assessor (an operation admin's scope).</summary>
+    public const string CreatedBySql = "SELECT TOP 1 CreatedBy FROM dbo.Users WHERE UserId = @UserId AND RoleId = 3;";
+
     /// <summary>The user's phones of this portal's apps, the registered one (signed in from last) first (0099 columns).</summary>
     public const string PhonesSql =
         "SELECT AppKind AS App, DeviceId, Model, Make, OsVersion, ApiLevel, AppVersion, FirstSeenAt, LastLoginAt, LastSeenAt, LastIp, FirstIp " +
@@ -269,7 +272,12 @@ public sealed class AssessorMobileController(ISqlExecutor db, PortalHost portal,
     {
         var id = userId?.Trim();
         if (string.IsNullOrEmpty(id) || id.Length > 50) return null;
-        return (await db.QuerySqlAsync<int>(AssessorSql, new { UserId = id }, ct)).FirstOrDefault() > 0 ? id : null;
+        if ((await db.QuerySqlAsync<int>(AssessorSql, new { UserId = id }, ct)).FirstOrDefault() <= 0) return null;
+        // 2026-12-19 (security review M-06): an operation admin limited to some agencies only their assessors.
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        if (scope.Agencies.Count == 0) return id;
+        var createdBy = (await db.QuerySqlAsync<string?>(CreatedBySql, new { UserId = id }, ct)).FirstOrDefault();
+        return scope.AllowsAgency(createdBy) ? id : null;
     }
 
     private static string? Cut(string? s, int max) => s is null ? null : s.Length <= max ? s : s[..max];

@@ -18,7 +18,14 @@ public sealed class FaceCheckPortalTests : IDisposable
 {
     private readonly TestHost _host = new();
 
-    public FaceCheckPortalTests() => UsersMastersLogin.Setup(_host);
+    public FaceCheckPortalTests()
+    {
+        UsersMastersLogin.Setup(_host);
+        // 2026-12-19 (security review L-07): the photo endpoints take only an assessor (here ZEDAS0001 of AGENCY1).
+        _host.Sql.Procs["SP_GET_USER_DETAILS_BY_USER_ID"] = args => FakeSql.Arg(args, "UserId") is "ZEDAS0001" or "ZEDAS1"
+            ? FakeSql.Sets([new { UserId = FakeSql.Arg(args, "UserId"), UserName = "Asha", RoleId = 3, IsActive = true, CreatedBy = "AGENCY1" }], [], [], [])
+            : FakeSql.Sets([]);
+    }
 
     public void Dispose() => _host.Dispose();
 
@@ -151,6 +158,11 @@ public sealed class FaceCheckPortalTests : IDisposable
         }
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == FacePhotos.SaveSql);
         Assert.False(Directory.Exists(Path.Combine(_host.StorageRoot, "FacePhotos")));
+
+        // 2026-12-19 (security review L-07): the Admin can replace a wrong photo (set by someone else).
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        (await admin.PutAsync("/api/staff/face-photos/ZEDAS0001", Upload(Asset("synth0.png"), "me.png", "image/png"))).EnsureSuccessStatusCode();
+        Assert.Single(_host.Sql.Calls, c => c.Name == FacePhotos.SaveSql);
     }
 
     [Fact]

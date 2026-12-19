@@ -713,7 +713,9 @@ public sealed class StaffAssessorsController(
         var a = host.IsConsultancy()
             ? await StaffUserRules.LoadAnyAsync(db, userId, ConsultancyUsers.AssessorRoles, ct)
             : await StaffUserRules.LoadAsync(db, userId, UserRole.DesktopAssessor, ct);
-        return a is not null && StaffUserRules.CanManage(CurrentUser, a, UserRole.DesktopAssessor) ? a : null;
+        // 2026-12-19 (security review M-06): an operation admin only the assessors of its agencies.
+        return a is not null && StaffUserRules.CanManage(CurrentUser, a, UserRole.DesktopAssessor)
+            && await StaffUserRules.InLoginScopeAsync(HttpContext, a, UserRole.DesktopAssessor, ct) ? a : null;
     }
 
     /// <summary>

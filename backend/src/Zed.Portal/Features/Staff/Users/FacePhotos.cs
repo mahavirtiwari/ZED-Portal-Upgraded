@@ -160,15 +160,21 @@ public sealed class StaffFacePhotosController(
 
     private string StorageRoot => Path.GetFullPath(Path.Combine(env.ContentRootPath, portal.Value.StorageRoot));
 
-    /// <summary>The user as the caller may see it: the Master Admin and Admin any assessor / consultant, an agency its own.</summary>
+    /// <summary>
+    /// The user as the caller may see it: the Admin any assessor / consultant, the Master Admin those of its scope's agencies, an
+    /// agency its own. 2026-12-19 (security review L-07/M-06): only an assessor / consultant / expert (the Admin and Master Admin
+    /// could set the punch photo of any account id) and, for an operation admin, only those of its agencies.
+    /// </summary>
     private async Task<bool> MayAsync(string userId, CancellationToken ct)
     {
         if (!StaffUserRules.IsUserId(userId)) return false;
-        if (IsRole(UserRole.Admin, UserRole.MasterAdmin)) return true;
         var user = host.IsConsultancy()
             ? await StaffUserRules.LoadAnyAsync(db, userId, ConsultancyUsers.AssessorRoles, ct)
             : await StaffUserRules.LoadAsync(db, userId, UserRole.DesktopAssessor, ct);
-        return user is not null && StaffUserRules.CanManage(CurrentUser, user, UserRole.DesktopAssessor);
+        if (user is null) return false;
+        if (IsRole(UserRole.Admin)) return true;
+        return StaffUserRules.CanManage(CurrentUser, user, UserRole.DesktopAssessor)
+            && await StaffUserRules.InLoginScopeAsync(HttpContext, user, UserRole.DesktopAssessor, ct);
     }
 
     [HttpGet("{userId}/info")]
@@ -198,10 +204,11 @@ public sealed class StaffFacePhotosController(
 
     /// <summary>
     /// Saves the registered photo: JPEG or PNG up to 5 MB with exactly one face. 2026-12-15 (the user): once only. A photo
-    /// already there (uploaded, or the training portal's through its API) cannot be replaced.
+    /// already there (uploaded, or the training portal's through its API) cannot be replaced, 2026-12-19 (security review L-07)
+    /// except by the Admin (a wrong photo set by someone else).
     /// </summary>
     [HttpPut("{userId}")]
-    [StaffRoles(UserRole.MasterAdmin, UserRole.Agency)]
+    [StaffRoles(UserRole.Admin, UserRole.MasterAdmin, UserRole.Agency)]
     [RequestSizeLimit(FacePhotos.MaxBytes + 64 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = FacePhotos.MaxBytes + 64 * 1024)]
     public async Task<IActionResult> Save(string userId, IFormFile? file, CancellationToken ct)
@@ -209,8 +216,8 @@ public sealed class StaffFacePhotosController(
         // Main (assessors) and Consultancy (consultants / experts) only; the surveillance portal shows main's photos.
         if (host.System == PortalSystem.Surveillance) return NotFound();
         if (!await MayAsync(userId, ct)) return NotFound();
-        if (FacePhotos.Url((await FacePhotos.ReadAsync(db, [userId], log, ct)).GetValueOrDefault(userId.Trim())) is not null)
-            return this.Problem400(AlreadyRegisteredMessage);
+        var replacing = FacePhotos.Url((await FacePhotos.ReadAsync(db, [userId], log, ct)).GetValueOrDefault(userId.Trim())) is not null;
+        if (replacing && !IsRole(UserRole.Admin)) return this.Problem400(AlreadyRegisteredMessage);
         var (_, error) = await MasterUploads.CheckAsync(file, FacePhotos.Types, FacePhotos.MaxBytes, ct);
         if (error is not null) return this.Problem400(error);
         byte[] upload;
@@ -255,7 +262,8 @@ public sealed class StaffFacePhotosController(
                 log.LogWarning(ex, "Registered photo of {UserId} not copied to ZED_SURVEILLANCE", id);
             }
         }
-        log.LogInformation("Registered photo of {UserId} saved by {Actor}", id, UserId);
+        if (replacing) log.LogWarning("Registered photo of {UserId} replaced by the Admin {Actor}", id, UserId);
+        else log.LogInformation("Registered photo of {UserId} saved by {Actor}", id, UserId);
         return Ok(new MessageResponse("Photo saved. The punch selfies are matched with it from now on."));
     }
 }

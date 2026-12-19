@@ -427,8 +427,13 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
         }
     }
 
-    private Task<IReadOnlyList<Person>> AgenciesFor(string zedId, string level, CancellationToken ct) =>
-        AllotmentAgencies.ForAsync(db, host, zedId, level, log, ct);
+    /// <summary>The agencies offered for the unit; 2026-12-19 (security review L-08): an operation admin's only within its agencies.</summary>
+    private async Task<IReadOnlyList<Person>> AgenciesFor(string zedId, string level, CancellationToken ct)
+    {
+        var all = await AllotmentAgencies.ForAsync(db, host, zedId, level, log, ct);
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        return scope.Agencies.Count == 0 ? all : all.Where(a => scope.AllowsAgency(a.UserId)).ToList();
+    }
 }
 
 /// <summary>SP_ASSESSMENT_ALLOT_LIST and the helpers the allotment controllers share.</summary>

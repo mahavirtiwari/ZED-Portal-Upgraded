@@ -503,6 +503,8 @@ public sealed class StaffAgenciesController(
     {
         var agency = await StaffUserRules.LoadAsync(db, userId, UserRole.Agency, ct);
         if (agency is null || !StaffUserRules.CanManage(CurrentUser, agency, UserRole.Agency)) return null;
+        // 2026-12-19 (security review M-06): an operation admin only the agencies of its scope.
+        if (!await StaffUserRules.InLoginScopeAsync(HttpContext, agency, UserRole.Agency, ct)) return null;
         // 2026-11-20: an incentive verification agency (desktop or onsite) is managed on its own page (Incentive Verification Agencies), never here.
         if (!host.IsConsultancy() && (await global::Zed.Portal.Features.Incentives.Agencies.IncentiveAgencies.IdsAsync(db, log, ct)).Contains(agency.UserId.Trim())) return null;
         return agency;
