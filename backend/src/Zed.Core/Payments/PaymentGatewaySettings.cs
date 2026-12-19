@@ -166,6 +166,9 @@ public sealed class CcAvenueSettings(IOptionsMonitor<CcAvenueOptions> file, IPor
             MobileAccessCode = Plain(PaymentGatewayKeys.MobileAccessCode) ?? "",
             MobileWorkingKey = mobileKey ?? "",
             MobileServiceUrl = test ? PaymentGatewayKeys.TestServiceUrl : PaymentGatewayKeys.LiveServiceUrl,
+            // The server file's: how the Order Status API is used is not an Admin page setting.
+            VerifyOrderStatus = fromFile.VerifyOrderStatus,
+            StatusApiUrl = fromFile.StatusApiUrl is { Length: > 0 } ? fromFile.StatusApiUrl : (test ? CcAvenueOrderStatus.TestUrl : CcAvenueOrderStatus.LiveUrl),
         }, true, null);
     }
 }

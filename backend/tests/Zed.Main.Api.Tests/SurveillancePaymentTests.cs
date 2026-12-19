@@ -503,7 +503,8 @@ public sealed class SurveillancePaymentTests : IDisposable
         var plain = $"order_id={OrderId}&order_status=Shipped&order_mer_param1={Me}&order_mer_param2=Bronze&order_amt=1180.00";
 
         var webKey = await Gateway().PostAsync("/SurveillancePay/UpdatePaymentReconciliationStatus", Encrypted(plain, TestHost.WorkingKey));
-        Assert.Equal(HttpStatusCode.BadRequest, webKey.StatusCode);
+        // 2026-12-19 (security review H-01): the same answer as for a readable push, nothing recorded.
+        Assert.Equal(HttpStatusCode.OK, webKey.StatusCode);
         Assert.False(Called("SP_MSME_PAYMENT_GATEWAY_DETAILS_RECONCILIATION"));
 
         var ok = await Gateway().PostAsync("/SurveillancePay/UpdatePaymentReconciliationStatus", Encrypted(plain, TestHost.ReconciliationKey));

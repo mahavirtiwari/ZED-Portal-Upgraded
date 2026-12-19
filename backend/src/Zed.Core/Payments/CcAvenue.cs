@@ -30,6 +30,35 @@ public sealed class CcAvenueOptions
     /// production; test: https://test.ccavenue.com
     /// </summary>
     public string MobileServiceUrl { get; set; } = "https://secure.ccavenue.com";
+
+    /// <summary>
+    /// 2026-12-19 (security review H-01): CCAvenue's server-to-server Order Status API (command orderStatusTracker), asked
+    /// before an order is recorded as paid. Empty (the default): by the gateway in use, live
+    /// <see cref="CcAvenueOrderStatus.LiveUrl"/>, test <see cref="CcAvenueOrderStatus.TestUrl"/>.
+    /// </summary>
+    public string StatusApiUrl { get; set; } = "";
+
+    /// <summary>
+    /// 2026-12-19 (security review H-01): what the Order Status API's answer does (CcAvenue:VerifyOrderStatus). Monitor (the
+    /// default) asks and logs, but records as before; Enforce records a success only when the API confirms it.
+    /// </summary>
+    public OrderStatusCheckMode VerifyOrderStatus { get; set; } = OrderStatusCheckMode.Monitor;
+
+    /// <summary>The Order Status API address to use (<see cref="StatusApiUrl"/>, else by the gateway's mode).</summary>
+    public string EffectiveStatusApiUrl =>
+        StatusApiUrl is { Length: > 0 } url ? url
+        : GatewayUrl.Contains("test.ccavenue.com", StringComparison.OrdinalIgnoreCase) ? CcAvenueOrderStatus.TestUrl : CcAvenueOrderStatus.LiveUrl;
+}
+
+/// <summary>CcAvenue:VerifyOrderStatus.</summary>
+public enum OrderStatusCheckMode
+{
+    /// <summary>The API is not asked; the gateway's encrypted response alone is recorded (the behaviour before 2026-12-19).</summary>
+    Off,
+    /// <summary>The API is asked and a disagreement (or no answer) is logged as an error; the response is recorded as before.</summary>
+    Monitor,
+    /// <summary>A success is recorded only as the API confirms it (status, amount, order); no answer leaves the order pending.</summary>
+    Enforce,
 }
 
 /// <summary>

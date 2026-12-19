@@ -38,6 +38,13 @@ public static class RateLimitPolicies
     /// <summary>2026-12-04 (security review): Owner Video Byte uploads, 5 a minute per app user (per address without a token).</summary>
     public const string MobileOwnerVideo = "mobile-owner-video";
 
+    /// <summary>
+    /// 2026-12-19 (security review H-01/M-11): the anonymous CCAvenue callbacks (browser redirects, the app's result pages and
+    /// the reconciliation push), per client address: 30 a minute (RateLimits:PaymentCallback). Generous for CCAvenue's own
+    /// pushes and a family's browsers behind one address; it stops probing the callbacks as a padding oracle and flooding the log.
+    /// </summary>
+    public const string PaymentCallback = "payment-callback";
+
     /// <summary>The mobile policies, answered with the apps' legacy failure text when refused (mobile Program.cs).</summary>
     public static readonly IReadOnlySet<string> Mobile = new HashSet<string>(StringComparer.Ordinal) { MobileFaceCheck, MobileSiteTour, MobileOwnerVideo };
 }
@@ -90,6 +97,8 @@ public static class ZedHostingExtensions
         services.AddHostedService<CcAvenueSettingsRefresher>();
         services.AddTransient<Microsoft.Extensions.Options.IOptions<CcAvenueOptions>>(sp =>
             Microsoft.Extensions.Options.Options.Create(sp.GetRequiredService<CcAvenueSettings>().Current));
+        // 2026-12-19 (security review H-01): CCAvenue's Order Status API, asked before a payment is recorded (CcAvenue:VerifyOrderStatus).
+        services.AddHttpClient<CcAvenueOrderStatus>(c => c.Timeout = TimeSpan.FromSeconds(15));
         return services;
     }
 
@@ -187,6 +196,9 @@ public static class ZedHostingExtensions
             o.AddPolicy(RateLimitPolicies.Captcha, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(RateLimitPolicies.PaymentCallback, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "PaymentCallback", 30), Window = TimeSpan.FromMinutes(1) }));
             // 2026-12-04 (security review): the consultant app's face checks and uploads, per app user (MobileUserPartition).
             o.AddPolicy(RateLimitPolicies.MobileFaceCheck, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 MobileUserPartition(ctx),

@@ -19,6 +19,8 @@ namespace Zed.Portal.Features.Payments.Consultancy;
 /// </summary>
 [ApiController]
 [AllowAnonymous]
+// 2026-12-19 (security review H-01): per address, as the other callbacks.
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Zed.Core.Http.RateLimitPolicies.PaymentCallback)]
 // 2026-12-18 (settings review, maintenance): the gateway's answer for a payment made before the window is always recorded.
 [Zed.Core.Maintenance.AllowDuringMaintenance]
 [IgnoreAntiforgeryToken]
@@ -34,12 +36,13 @@ public sealed class ConsultancyCallbackController(
     public async Task<IActionResult> GatewayResponse([FromForm(Name = "encResp")] string? encResp, CancellationToken ct)
     {
         var module = ConsultancyGateway.Module(ConsultancyPaymentCompletion.Create(HttpContext.RequestServices), db);
-        var outcome = await new CcAvenueResponseProcessor(db, log)
+        var outcome = await CcAvenueResponseProcessor.For(HttpContext, db, log, options.Value)
             .ProcessAsync(encResp, options.Value.WorkingKey, module, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
 
         var paid = outcome.Result is CcAvenueResult.Paid or CcAvenueResult.AlreadyPaid;
         var query = $"?status={(paid ? "success" : "failure")}&certification={Uri.EscapeDataString(outcome.Certification ?? "")}";
-        if (outcome.Result != CcAvenueResult.Invalid && Milestone(outcome.Fields.GetValueOrDefault("merchant_param3")) is { } milestone)
+        // 2026-12-19 (security review H-01): a refused response (undecryptable or unmatched) has no fields, so one answer for both.
+        if (outcome.Result is not (CcAvenueResult.Invalid or CcAvenueResult.Unmatched) && Milestone(outcome.Fields.GetValueOrDefault("merchant_param3")) is { } milestone)
             query += "&milestone=" + milestone;
         var message = outcome.Result == CcAvenueResult.Failed && outcome.Fields.GetValueOrDefault("order_status") is "Success"
             ? "The payment could not be matched to the milestone due. Please contact zed.support@qcin.org."

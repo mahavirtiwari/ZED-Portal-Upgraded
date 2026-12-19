@@ -22,6 +22,8 @@ public sealed class TestHost : WebApplicationFactory<Program>
     public FakeGstin Gstin { get; } = new();
     /// <summary>The other portal's API of professional verification (Settings → Professional Verification, Api mode).</summary>
     public FakeHttp ProfessionalApi { get; } = new();
+    /// <summary>2026-12-19: CCAvenue's Order Status API (CcAvenue:VerifyOrderStatus); unanswered (404) unless a test sets it.</summary>
+    public FakeHttp CcAvenueStatusApi { get; } = new();
 
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "zed-tests-" + Guid.NewGuid().ToString("N"));
 
@@ -62,6 +64,9 @@ public sealed class TestHost : WebApplicationFactory<Program>
             // The real client (mapping, errors) over a fake handler.
             s.AddHttpClient<Zed.Portal.Features.Staff.Users.IProfessionalApiClient, Zed.Portal.Features.Staff.Users.ProfessionalApiClient>()
                 .ConfigurePrimaryHttpMessageHandler(() => new FakeHttp.Handler(ProfessionalApi));
+            // Never CCAvenue itself.
+            s.AddHttpClient<Zed.Core.Payments.CcAvenueOrderStatus>()
+                .ConfigurePrimaryHttpMessageHandler(() => new FakeHttp.Handler(CcAvenueStatusApi));
         });
     }
 

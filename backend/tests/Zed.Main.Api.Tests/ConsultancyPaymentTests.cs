@@ -590,7 +590,9 @@ public sealed class ConsultancyPaymentTests : IDisposable
         var mobileKey = await Gateway().PostAsync(Callback, Encrypted(Paid(), MobileKey));
 
         foreach (var r in new[] { forged, wrongKey, mobileKey })
-            Assert.Equal("/msme/payment/consultancy-result?status=failure&certification=&message=Invalid%20response%20from%20the%20payment%20gateway.", r.Headers.Location!.OriginalString);
+            // 2026-12-19 (security review H-01): the one answer of every refused response (undecryptable or unmatched).
+            Assert.Equal("/msme/payment/consultancy-result?status=failure&certification=&message=" +
+                Uri.EscapeDataString(Zed.Portal.Features.Payments.CcAvenueResponseProcessor.UnmatchedMessage), r.Headers.Location!.OriginalString);
         Assert.False(Called(ConsultancyGateway.Procedure));
     }
 

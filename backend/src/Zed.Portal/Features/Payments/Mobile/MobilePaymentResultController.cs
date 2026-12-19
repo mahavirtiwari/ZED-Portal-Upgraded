@@ -22,6 +22,8 @@ namespace Zed.Portal.Features.Payments.Mobile;
 /// </para>
 /// </summary>
 [AllowAnonymous]
+// 2026-12-19 (security review H-01): per address, as the web callbacks.
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Zed.Core.Http.RateLimitPolicies.PaymentCallback)]
 // 2026-12-18 (settings review, maintenance): the gateway's answer for a payment made before the window is always recorded.
 [Zed.Core.Maintenance.AllowDuringMaintenance]
 [IgnoreAntiforgeryToken]
@@ -58,8 +60,8 @@ public sealed class MobilePaymentResultController(
     {
         string? encResp = null;
         if (Request.HasFormContentType) encResp = (await Request.ReadFormAsync(ct))["encResp"].FirstOrDefault();
-        var outcome = await new CcAvenueResponseProcessor(db, log)
-            .ProcessAsync(encResp, options.Value.MobileWorkingKey, module, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        var outcome = await CcAvenueResponseProcessor.For(HttpContext, db, log, options.Value)
+            .ProcessAsync(encResp, options.Value.MobileWorkingKey, module, HttpContext.Connection.RemoteIpAddress?.ToString(), ct, mobile: true);
         log.LogInformation("Mobile CCAvenue response {Path}: order {OrderId}, {ZedId}/{Certification}, {Outcome}", Request.Path,
             outcome.Fields.GetValueOrDefault("order_id"), outcome.Fields.GetValueOrDefault("merchant_param1"), outcome.Certification, outcome.Result);
         return outcome;
@@ -68,6 +70,7 @@ public sealed class MobilePaymentResultController(
     private static ContentResult Page(CcAvenueOutcome outcome)
     {
         var paid = outcome.Result is CcAvenueResult.Paid or CcAvenueResult.AlreadyPaid;
+        // A refused response (undecryptable or unmatched) carries no fields: the same page for both.
         var trackingId = outcome.Fields.GetValueOrDefault("tracking_id") ?? "";
         var reported = outcome.Fields.GetValueOrDefault("order_status");
         var orderStatus = paid

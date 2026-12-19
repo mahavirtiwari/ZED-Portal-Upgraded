@@ -609,6 +609,155 @@ public sealed class PaymentTests : IDisposable
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS");
     }
 
+    // ----- 2026-12-19 (security review H-01): CCAvenue's Order Status API -----
+
+    private void StatusApi(string orderStatus, decimal amount, string orderNo = "100001") =>
+        _host.CcAvenueStatusApi.Respond = _ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("status=0&enc_response=" + CcAvenueCrypto.Encrypt(
+                JsonSerializer.Serialize(new { order_status = orderStatus, order_amt = amount, order_no = orderNo, reference_no = "999", status = 0 }),
+                TestHost.WorkingKey) + "&enc_error_code="),
+        };
+
+    private const string PaidResponse = $"order_id=100001&tracking_id=999&order_status=Success&amount=2360.00&merchant_param1={Me}&merchant_param2=Bronze";
+
+    [Fact]
+    public async Task Enforce_records_a_success_the_status_api_confirms()
+    {
+        _host.Settings["CcAvenue:VerifyOrderStatus"] = "Enforce";
+        PendingOrder();
+        StatusApi("Shipped", 2360.00m);
+        var r = await Gateway().PostAsync("/api/payments/ccavenue/response", Encrypted(PaidResponse));
+
+        Assert.Equal("/msme/payment/result?status=success&certification=Bronze", r.Headers.Location!.OriginalString);
+        Assert.Equal("Success", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS").Args, "PaymentStatus"));
+        // The request: orderStatusTracker with the web access code, the order and tracking id encrypted with the working key.
+        var request = Assert.Single(_host.CcAvenueStatusApi.Requests);
+        // The test gateway (the file's default) → CCAvenue's test API.
+        Assert.Equal(CcAvenueOrderStatus.TestUrl, request.Uri.ToString());
+        var form = System.Web.HttpUtility.ParseQueryString(request.Body!);
+        Assert.Equal(("orderStatusTracker", "AVTEST", "JSON", "1.2"), (form["command"], form["access_code"], form["request_type"], form["version"]));
+        var sent = JsonDocument.Parse(CcAvenueCrypto.Decrypt(form["enc_request"]!, TestHost.WorkingKey)).RootElement;
+        Assert.Equal(("100001", "999"), (sent.GetProperty("order_no").GetString(), sent.GetProperty("reference_no").GetString()));
+    }
+
+    [Theory]
+    [InlineData(null)]               // no answer (the fake answers 404)
+    [InlineData("Unsuccessful")]
+    [InlineData("Awaited")]
+    public async Task Enforce_leaves_an_unconfirmed_success_pending(string? apiStatus)
+    {
+        _host.Settings["CcAvenue:VerifyOrderStatus"] = "Enforce";
+        PendingOrder();
+        if (apiStatus is not null) StatusApi(apiStatus, 2360.00m);
+        var r = await Gateway().PostAsync("/api/payments/ccavenue/response", Encrypted(PaidResponse));
+
+        Assert.StartsWith("/msme/payment/result?status=pending&certification=Bronze", r.Headers.Location!.OriginalString);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS");
+        Assert.Empty(_host.Email.Sent);
+    }
+
+    [Fact]
+    public async Task Enforce_records_another_amount_as_a_mismatch()
+    {
+        _host.Settings["CcAvenue:VerifyOrderStatus"] = "Enforce";
+        PendingOrder();
+        StatusApi("Shipped", 1.00m);
+        var r = await Gateway().PostAsync("/api/payments/ccavenue/response", Encrypted(PaidResponse));
+        Assert.StartsWith("/msme/payment/result?status=failure", r.Headers.Location!.OriginalString);
+        Assert.Equal("AmountMismatch", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS").Args, "PaymentStatus"));
+        Assert.Empty(_host.Email.Sent);
+    }
+
+    [Fact]
+    public async Task Monitor_records_as_before_when_the_status_api_disagrees()
+    {
+        PendingOrder();       // the default mode is Monitor
+        StatusApi("Unsuccessful", 2360.00m);
+        var r = await Gateway().PostAsync("/api/payments/ccavenue/response", Encrypted(PaidResponse));
+        Assert.Equal("/msme/payment/result?status=success&certification=Bronze", r.Headers.Location!.OriginalString);
+        Assert.Single(_host.CcAvenueStatusApi.Requests);
+    }
+
+    [Fact]
+    public async Task Off_does_not_ask_the_status_api()
+    {
+        _host.Settings["CcAvenue:VerifyOrderStatus"] = "Off";
+        PendingOrder();
+        var r = await Gateway().PostAsync("/api/payments/ccavenue/response", Encrypted(PaidResponse));
+        Assert.Equal("/msme/payment/result?status=success&certification=Bronze", r.Headers.Location!.OriginalString);
+        Assert.Empty(_host.CcAvenueStatusApi.Requests);
+    }
+
+    [Fact]
+    public async Task Enforce_reconciliation_records_only_a_confirmed_push()
+    {
+        _host.Settings["CcAvenue:VerifyOrderStatus"] = "Enforce";
+        PendingOrder();
+        _host.Sql.Procs["SP_MSME_PAYMENT_GATEWAY_DETAILS_RECONCILIATION"] = _ => FakeSql.Sets([new { ModuleName = "ZED" }]);
+        var plain = $"order_id=100001&order_status=Shipped&order_mer_param1={Me}&order_mer_param2=Bronze&order_amt=2360.00";
+
+        Assert.Equal(HttpStatusCode.OK, (await Gateway().PostAsync(Reconcile, Encrypted(plain, TestHost.ReconciliationKey))).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS_RECONCILIATION");
+
+        StatusApi("Shipped", 2360.00m);
+        await Gateway().PostAsync(Reconcile, Encrypted(plain, TestHost.ReconciliationKey));
+        Assert.Equal("Success", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS_RECONCILIATION").Args, "PaymentStatus"));
+    }
+
+    [Fact]
+    public void Status_api_answers_are_read_in_both_shapes_and_errors_are_no_answer()
+    {
+        var key = TestHost.WorkingKey;
+        var wrapped = CcAvenueOrderStatus.Read("status=0&enc_response=" + CcAvenueCrypto.Encrypt(
+            """{"Order_Status_Result":{"order_status":"Successful","order_amt":"2360.00","order_no":"7","status":"0"}}""", key), key);
+        Assert.True(wrapped.Confirms("7", 2360.00m));
+        Assert.False(wrapped.Confirms("8", 2360.00m));
+        Assert.False(CcAvenueOrderStatus.Read("status=1&enc_response=Access_code: Invalid Parameter&enc_error_code=51407", key).Answered);
+        Assert.False(CcAvenueOrderStatus.Read("status=0&enc_response=" + CcAvenueCrypto.Encrypt("""{"status":1,"error_desc":"No records found"}""", key), key).Answered);
+        Assert.False(CcAvenueOrderStatus.Read("status=0&enc_response=" + CcAvenueCrypto.Encrypt("{}", "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"), key).Answered);
+        Assert.False(CcAvenueOrderStatus.Read("<html>", key).Answered);
+    }
+
+    [Fact]
+    public async Task Undecryptable_and_unmatched_responses_get_the_same_answer()
+    {
+        PendingOrder();
+        var badHex = await Gateway().PostAsync("/api/payments/ccavenue/response", new FormUrlEncodedContent(new Dictionary<string, string> { ["encResp"] = "zz" }));
+        var badPadding = await Gateway().PostAsync("/api/payments/ccavenue/response",
+            Encrypted("order_id=100001&order_status=Success", "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"));
+        var unmatched = await Gateway().PostAsync("/api/payments/ccavenue/response",
+            Encrypted("order_id=999999&order_status=Success&amount=2360.00&merchant_param1=ZEDMSME999999&merchant_param2=Gold"));
+        var garbage = await Gateway().PostAsync("/api/payments/ccavenue/response", Encrypted("\u0001x7&&==q"));
+
+        var answers = new[] { badHex, badPadding, unmatched, garbage }.Select(r => ((int)r.StatusCode, r.Headers.Location!.OriginalString)).Distinct().ToList();
+        var answer = Assert.Single(answers);
+        Assert.Equal(303, answer.Item1);
+        Assert.Equal("/msme/payment/result?status=failure&certification=&message=" + Uri.EscapeDataString(
+            Zed.Portal.Features.Payments.CcAvenueResponseProcessor.UnmatchedMessage), answer.Item2);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS");
+    }
+
+    [Fact]
+    public async Task Reconciliation_without_order_amount_marks_nothing_paid()
+    {
+        PendingOrder();
+        _host.Sql.Procs["SP_MSME_PAYMENT_GATEWAY_DETAILS_RECONCILIATION"] = _ => FakeSql.Sets([new { ModuleName = "ZED" }]);
+        await Gateway().PostAsync(Reconcile, Encrypted($"order_id=100001&order_status=Shipped&order_mer_param1={Me}&order_mer_param2=Bronze", TestHost.ReconciliationKey));
+        var call = Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS_RECONCILIATION");
+        Assert.Equal("AmountMismatch", FakeSql.Arg(call.Args, "PaymentStatus"));
+        Assert.Empty(_host.Email.Sent);
+    }
+
+    [Fact]
+    public async Task Reconciliation_garbage_that_decrypts_adds_no_row()
+    {
+        _host.Sql.Procs["SP_MSME_PAYMENT_GATEWAY_DETAILS_RECONCILIATION"] = _ => FakeSql.Sets([new { ModuleName = "ZED" }]);
+        var r = await Gateway().PostAsync(Reconcile, Encrypted("x\u0002y=z", TestHost.ReconciliationKey));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_PAYMENT_GATEWAY_DETAILS_RECONCILIATION");
+    }
+
     [Fact]
     public async Task Failed_payment_is_recorded_and_shows_the_gateway_message()
     {
@@ -636,7 +785,11 @@ public sealed class PaymentTests : IDisposable
         var plain = $"order_id=100001&order_status=Shipped&order_mer_param1={Me}&order_mer_param2=Bronze";
 
         var wrong = await Gateway().PostAsync("/Pay/UpdatePaymentReconciliationStatus", Encrypted(plain, TestHost.WorkingKey));
-        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+        // 2026-12-19 (security review H-01): one answer for every push (no padding oracle); nothing recorded.
+        Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        Assert.Equal(await (await Gateway().PostAsync("/Pay/UpdatePaymentReconciliationStatus", Encrypted(plain, TestHost.ReconciliationKey))).Content.ReadAsStringAsync(),
+            await wrong.Content.ReadAsStringAsync());
+        _host.Sql.Calls.Clear();
 
         var ok = await Gateway().PostAsync("/Pay/UpdatePaymentReconciliationStatus", Encrypted(plain, TestHost.ReconciliationKey));
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
