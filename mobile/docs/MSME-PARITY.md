@@ -163,7 +163,7 @@ server, or needs hardware/services the emulator lacks). Every reachable row has 
   - drawer items, Pending Uploads, dashboard back → "Are you sure you want to exit?".
 - Local database gaps met (not app or API issues): `dbo.CheckListReport` (above) and `dbo.V4LoginEvents` (V4 sign-in
   audit, migration 0013 not applied locally; the API only logs a warning) are missing from the local `ZED_SURVEILLANCE`.
-- Release APK: `./gradlew assembleRelease` (R8 on, debug-signed without the keystore) builds and starts on the emulator.
+- Release APK: `./gradlew assembleRelease` (R8 on; without the keystore add `-PzedAllowDebugSigning=true` for a debug-signed test build, 2026-12-19) builds and starts on the emulator.
 - Admin texts and forms (local MobileApi rebuilt from main with commit 04072da, migrations 0016/0017 on the local
   database, fake Admin changes from `tools/dev-seed/admin-changes-demo.sql`): the Basic Information screen showed the
   Admin's label and help, the custom "GST number" (required) and "Number of employees" fields, no "Processes

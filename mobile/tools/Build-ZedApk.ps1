@@ -159,6 +159,8 @@ try {
             $gradleArgs = @("-PzedEnvironment=$environment", '--no-daemon')
             if ($VersionCode) { $gradleArgs += "-PzedVersionCode=$VersionCode" }
             if ($VersionName) { $gradleArgs += "-PzedVersionName=$VersionName" }
+            # 2026-12-19 (L-15): a release build without the upload keystore stops unless it is a test build (debug key).
+            if (-not $Production) { $gradleArgs += '-PzedAllowDebugSigning=true' }
             $tasks = @('assembleRelease')
             if ($Bundle) { $tasks += 'bundleRelease' }
             $code = Invoke-Tool (Join-Path $android 'gradlew.bat') ($tasks + $gradleArgs)

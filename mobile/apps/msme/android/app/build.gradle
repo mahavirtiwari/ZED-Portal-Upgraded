@@ -40,7 +40,8 @@ def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
  *   ZED_UPLOAD_STORE_PASSWORD
  *   ZED_UPLOAD_KEY_ALIAS
  *   ZED_UPLOAD_KEY_PASSWORD
- * Without them the release build is signed with the local debug key (for testing only; Play refuses it).
+ * Without them the release build stops (2026-12-19), unless -PzedAllowDebugSigning=true: then it is signed with the
+ * local debug key (for testing only; Play refuses it).
  */
 def signingValue(String name) {
     def fromProps = project.findProperty(name)
@@ -99,10 +100,19 @@ android {
     }
 }
 
+// 2026-12-19 (security audit L-15): a release build without the upload keystore stops, instead of being signed with the
+// local debug key without notice. A test build for a phone (mobile/tools/Build-ZedApk.ps1 without -Production) passes
+// -PzedAllowDebugSigning=true and is then signed with the debug key, with a warning.
 if (!hasReleaseKey) {
+    def allowDebugSigning = (project.findProperty("zedAllowDebugSigning") ?: "false").toString() == "true"
     gradle.taskGraph.whenReady { graph ->
         if (graph.allTasks.any { it.name.toLowerCase().contains("release") }) {
-            logger.warn("ZED: ZED_UPLOAD_STORE_FILE not set or missing: the release build is signed with the DEBUG key (not for the Play Store).")
+            if (!allowDebugSigning) {
+                throw new GradleException("ZED: ZED_UPLOAD_STORE_FILE is not set or the file is missing. A release build needs the upload keystore " +
+                    "(ZED_UPLOAD_STORE_FILE, ZED_UPLOAD_STORE_PASSWORD, ZED_UPLOAD_KEY_ALIAS, ZED_UPLOAD_KEY_PASSWORD). For a test build signed " +
+                    "with the local debug key add -PzedAllowDebugSigning=true (never for the Play Store or a release).")
+            }
+            logger.warn("ZED: ZED_UPLOAD_STORE_FILE not set or missing: the release build is signed with the DEBUG key (-PzedAllowDebugSigning; not for the Play Store).")
         }
     }
 }

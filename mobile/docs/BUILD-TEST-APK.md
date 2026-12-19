@@ -104,19 +104,19 @@ Build the three test APKs (each takes 6-12 minutes the first time):
 Set-Location 'D:\ZED Portal Code\ZEDCS_V4\mobile\apps\msme\android'
 ```
 ```powershell
-.\gradlew.bat assembleRelease -PzedEnvironment=staging --no-daemon
+.\gradlew.bat assembleRelease -PzedEnvironment=staging -PzedAllowDebugSigning=true --no-daemon
 ```
 ```powershell
 Set-Location 'D:\ZED Portal Code\ZEDCS_V4\mobile\apps\assessor\android'
 ```
 ```powershell
-.\gradlew.bat assembleRelease -PzedEnvironment=staging --no-daemon
+.\gradlew.bat assembleRelease -PzedEnvironment=staging -PzedAllowDebugSigning=true --no-daemon
 ```
 ```powershell
 Set-Location 'D:\ZED Portal Code\ZEDCS_V4\mobile\apps\consultant\android'
 ```
 ```powershell
-.\gradlew.bat assembleRelease -PzedEnvironment=staging --no-daemon
+.\gradlew.bat assembleRelease -PzedEnvironment=staging -PzedAllowDebugSigning=true --no-daemon
 ```
 
 The APKs are written to (the date is the build date):

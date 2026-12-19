@@ -11,6 +11,10 @@
   Nothing is installed system-wide and no environment variable is changed for the machine: Build-ZedApk.ps1 sets them
   for its own run from the same -ToolsRoot. Safe to run again: a part already installed is skipped (-Force reinstalls).
   Needs Git on the PATH (the build script clones or updates the code) and about 8 GB free on the tools drive.
+  2026-12-19 (security audit L-16): each download is checked against the checksum pinned below (published by Adoptium,
+  nodejs.org SHASUMS256.txt and Google's repository2-3.xml, which gives SHA-1 only); a file that differs is deleted and
+  the setup stops. A different -JdkUrl / -NodeUrl / -CmdlineToolsUrl needs its own -JdkSha256 / -NodeSha256 /
+  -CmdlineToolsSha1.
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\Install-ZedApkTools.ps1
 .EXAMPLE
@@ -22,6 +26,9 @@ param(
     [string]$JdkUrl = 'https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.13%2B11/OpenJDK17U-jdk_x64_windows_hotspot_17.0.13_11.zip',
     [string]$NodeUrl = 'https://nodejs.org/dist/v24.19.0/node-v24.19.0-win-x64.zip',
     [string]$CmdlineToolsUrl = 'https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip',
+    [string]$JdkSha256 = '6b64255e1bd690b09a135d44ac6b0d6bd4490728a8bad81904941d2789d394c0',
+    [string]$NodeSha256 = '57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73',
+    [string]$CmdlineToolsSha1 = '3d2917302740f476999a091bc5558837c7a863c5',
     [switch]$Force
 )
 
@@ -49,12 +56,18 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git is not on
 $downloads = Join-Path $ToolsRoot 'downloads'
 New-Item -ItemType Directory -Force -Path $ToolsRoot, $downloads | Out-Null
 
-function Get-Download([string]$Url) {
+function Get-Download([string]$Url, [string]$Algorithm, [string]$Expected) {
+    if ($Expected -notmatch '^[0-9a-fA-F]{40,64}$') { throw "No $Algorithm checksum for $Url (give it as a parameter)." }
     $file = Join-Path $downloads ([Uri]::UnescapeDataString(($Url -split '/')[-1]))
     if ($Force -or -not (Test-Path $file)) {
         Write-Step "Downloading $Url"
         Invoke-WebRequest -Uri $Url -OutFile "$file.part" -UseBasicParsing
         Move-Item -Force "$file.part" $file
+    }
+    $actual = (Get-FileHash -LiteralPath $file -Algorithm $Algorithm).Hash
+    if ($actual -ne $Expected.ToUpperInvariant()) {
+        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+        throw "$([IO.Path]::GetFileName($file)): $Algorithm $actual, expected $($Expected.ToUpperInvariant()). The file was deleted; nothing was installed from it."
     }
     $file
 }
@@ -75,7 +88,7 @@ function Expand-Single([string]$Zip, [string]$Target) {
 $jdk = Join-Path $ToolsRoot 'jdk-17'
 if ($Force -or -not (Test-Path (Join-Path $jdk 'bin\java.exe'))) {
     Write-Step 'Installing JDK 17'
-    Expand-Single (Get-Download $JdkUrl) $jdk
+    Expand-Single (Get-Download $JdkUrl SHA256 $JdkSha256) $jdk
 }
 # java -version writes to stderr: through cmd, so Windows PowerShell does not turn it into an error.
 cmd /c "`"$(Join-Path $jdk 'bin\java.exe')`" -version 2>&1" | Select-Object -First 1 | ForEach-Object { Write-Host "    $_" }
@@ -84,7 +97,7 @@ cmd /c "`"$(Join-Path $jdk 'bin\java.exe')`" -version 2>&1" | Select-Object -Fir
 $node = Join-Path $ToolsRoot 'node'
 if ($Force -or -not (Test-Path (Join-Path $node 'node.exe'))) {
     Write-Step 'Installing Node.js'
-    Expand-Single (Get-Download $NodeUrl) $node
+    Expand-Single (Get-Download $NodeUrl SHA256 $NodeSha256) $node
 }
 Write-Host ("    node " + (& (Join-Path $node 'node.exe') --version))
 
@@ -94,7 +107,7 @@ $latest = Join-Path $sdk 'cmdline-tools\latest'
 if ($Force -or -not (Test-Path (Join-Path $latest 'bin\sdkmanager.bat'))) {
     Write-Step 'Installing the Android command-line tools'
     New-Item -ItemType Directory -Force (Join-Path $sdk 'cmdline-tools') | Out-Null
-    Expand-Single (Get-Download $CmdlineToolsUrl) $latest
+    Expand-Single (Get-Download $CmdlineToolsUrl SHA1 $CmdlineToolsSha1) $latest
 }
 
 $env:JAVA_HOME = $jdk
