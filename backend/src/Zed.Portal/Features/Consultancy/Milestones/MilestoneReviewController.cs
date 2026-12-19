@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,7 +44,6 @@ public sealed class MilestoneReviewController(
     ILogger<MilestoneReviewController> log) : StaffApiController
 {
     private const int MaxRemarks = 2000;
-    private const string QrChars = "123456789abcdefghijklmnopqrstuvwxyz";
     /// <summary>The "add more" placeholder rows of SP_ASSESSMENT_SA_DETAILS set 18.</summary>
     private const long PlaceholderBulletId = 999999999;
 
@@ -758,7 +756,8 @@ public sealed class MilestoneReviewController(
                 UserId = AssessmentInput.Ansi(UserId),
                 ZedId = AssessmentInput.Ansi(ctx.ZedId),
                 CertificationType = AssessmentInput.Ansi(ctx.Level),
-                QrCodeSeqNo = AssessmentInput.Ansi(RandomNumberGenerator.GetString(QrChars, 4)),
+                // 2026-12-19 (security review L-02): 12 random characters (was 4), see VerifyCodes.
+                QrCodeSeqNo = AssessmentInput.Ansi(Documents.VerifyCodes.Random()),
             }, ct);
             log.LogInformation("CO {UserId} completed milestone {Milestone} of {ZedId} {Level}", UserId, ctx.Milestone, ctx.ZedId, ctx.Level);
         }

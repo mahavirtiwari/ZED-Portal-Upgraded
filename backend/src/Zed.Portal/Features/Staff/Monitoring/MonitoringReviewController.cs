@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Zed.Core.Assessment;
@@ -39,7 +38,6 @@ namespace Zed.Portal.Features.Staff.Monitoring;
 public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<MonitoringReviewController> log) : StaffApiController
 {
     private const int MaxText = 2000;
-    private const string QrChars = "123456789abcdefghijklmnopqrstuvwxyz";
 
     /// <summary>
     /// One decision (final submit, send back, reject) at a time: the procedures read and write the status without locks, so
@@ -178,7 +176,8 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         await using (await db.LockAsync(DecisionLock, ct))
         {
             if (await StillOpen(zedId, certification, a => a.FinalSubmit, stage, ct) is { } decided) return decided;
-            var qr = RandomNumberGenerator.GetString(QrChars, 4);
+            // 2026-12-19 (security review L-02): 12 random characters (was 4), see VerifyCodes.
+            var qr = await Documents.VerifyCodes.ForPlantAsync(db, zedId!, log, ct);
             // 2026-11-15: the V4 procedures route by the level's flow (migration 0078: a desktop-only Silver / Gold is
             // certified at the desktop, a Bronze with a visit after it) and run the legacy ones otherwise; before 0078 is
             // applied, the legacy ones.

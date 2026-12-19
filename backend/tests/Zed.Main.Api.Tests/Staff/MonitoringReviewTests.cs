@@ -304,7 +304,7 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.Equal(Zed, FakeSql.Arg(call, "ZedId"));
         Assert.Equal("Bronze", FakeSql.Arg(call, "CertificationType"));
         Assert.Equal("AGENCY1", FakeSql.Arg(call, "UserId"));
-        Assert.Matches("^[1-9a-z]{4}$", FakeSql.Arg(call, "QrCodeSeqNo"));
+        Assert.Matches("^[1-9a-z]{12}$", FakeSql.Arg(call, "QrCodeSeqNo")); // 2026-12-19 (security review L-02): 12 characters
         // 2026-11-17: the agency's ticks recorded with the submission (the desktop items, as worded).
         var ticks = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("INSERT INTO dbo.AssessorComments", StringComparison.Ordinal) && c.Name.Contains("'SubmitChk'"));
         Assert.Equal(("agency-qc", "Desktop", "Agency", "AGENCY1"),

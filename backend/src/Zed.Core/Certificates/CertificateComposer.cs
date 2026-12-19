@@ -385,7 +385,19 @@ public static class CertificateComposer
     {
         const int quietZone = 4;
         using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(content, QRCodeGenerator.ECCLevel.M, requestedVersion: 4);
+        QRCodeData data;
+        try
+        {
+            data = generator.CreateQrCode(content, QRCodeGenerator.ECCLevel.M, requestedVersion: 4);
+        }
+        catch (QRCoder.Exceptions.DataTooLongException)
+        {
+            // 2026-12-19 (security review L-02): a longer verification address (12-character codes on a long site name) than
+            // version 4 holds: the version it needs, fitted in the same white square.
+            DrawFittedQr(canvas, content, x, y, QrSidePixels(scale));
+            return;
+        }
+        using var _ = data;
         using var white = new SKPaint { Color = SKColors.White, IsAntialias = false };
         using var paint = new SKPaint { Color = SKColors.Black, IsAntialias = false };
         var moduleSize = QrModulePixels(scale);

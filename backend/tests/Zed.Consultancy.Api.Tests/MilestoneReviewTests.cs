@@ -810,7 +810,7 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var call = CallsTo("SP_MONITORING_RA_FINAL_SUBMIT").Single();
         Assert.Equal(Co, FakeSql.Arg(call, "UserId"));
-        Assert.Matches("^[1-9a-z]{4}$", FakeSql.Arg(call, "QrCodeSeqNo"));
+        Assert.Matches("^[1-9a-z]{12}$", FakeSql.Arg(call, "QrCodeSeqNo")); // 2026-12-19 (security review L-02): 12 characters
         // 2026-11-15: the milestone report is a page, linked from the mail ("View report", on main's MSME sign-in); nothing drawn or stored.
         Assert.DoesNotContain(_docs.Calls, c => c.Kind == "report");
         var mail = Assert.Single(_host.Email.Sent);

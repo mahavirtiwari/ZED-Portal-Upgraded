@@ -95,6 +95,18 @@ public sealed class CertificateTests
     /// 96 dpi bitmap) at its physical size on the 300 dpi artwork, 300/96 larger: 308 px of modules on the old portal's
     /// certificates, on a white square of about 312 px. V4 had drawn 3 px modules (99 px) on the assessment certificates.
     /// </summary>
+    [Theory]
+    [InlineData("https://zedv3.qci.org.in/Verify/GC/PH314abcdefghjkm")]
+    [InlineData("https://zed-certification.example.gov.in/Verify/GC/PH31234567894abcdefghjkm")]
+    public void A_twelve_character_verification_code_still_draws_a_qr(string url)
+    {
+        // 2026-12-19 (security review L-02): the longer codes; an address past version 4 is fitted in the same square.
+        var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
+        var pdf = CertificateComposer.RenderPdf(new CertificateRequest(Path.Combine(assets, "Documents", "SaGold.jpg"),
+            CertificateComposer.LoadLayout(Path.Combine(assets, "Documents", "SaCertification.json")), [new("Name", "Acme Unit 1", Bold: true)], "QrCode", url));
+        Assert.True(pdf.Length > 1000);
+    }
+
     [Fact]
     public void The_qr_is_drawn_at_the_old_sites_size_on_every_certificate()
     {
