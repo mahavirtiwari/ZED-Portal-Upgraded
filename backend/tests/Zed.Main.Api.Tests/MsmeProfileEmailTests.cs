@@ -83,6 +83,33 @@ public sealed partial class MsmeProfileEmailTests : IDisposable
     }
 
     [Fact]
+    public async Task Parallel_requests_use_the_otp_once_and_count_every_wrong_guess()
+    {
+        // 2026-12-19 (security review L-01): read, check and write under one lock.
+        var client = await SignedInAsync();
+        (await client.PostAsJsonAsync("/api/msme/profile/email/otp", new { email = "new@acme.test" })).EnsureSuccessStatusCode();
+        var otp = OtpIn().Match(_host.Email.Sent.Last().HtmlBody).Groups[1].Value;
+        var wrongOtp = otp == "000000" ? "111111" : "000000";
+        var wrong = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => client.PostAsJsonAsync("/api/msme/profile/email/verify", new { otp = wrongOtp })));
+        var titles = await Task.WhenAll(wrong.Select(r => r.ProblemTitle()));
+        Assert.Equal(4, titles.Count(t => t == "Invalid OTP."));
+        // The rest: the 5th guess and later ones (or the per-address rate limit), never a right answer.
+        Assert.Contains(titles, t => t == "Too many wrong attempts. Please request a new OTP.");
+        Assert.DoesNotContain(wrong, r => r.IsSuccessStatusCode);
+    }
+
+    [Fact]
+    public async Task Parallel_requests_with_the_right_otp_change_the_address_once()
+    {
+        var client = await SignedInAsync();
+        (await client.PostAsJsonAsync("/api/msme/profile/email/otp", new { email = "new@acme.test" })).EnsureSuccessStatusCode();
+        var otp = OtpIn().Match(_host.Email.Sent.Last().HtmlBody).Groups[1].Value;
+        var right = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => client.PostAsJsonAsync("/api/msme/profile/email/verify", new { otp })));
+        Assert.Single(right, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("UPDATE dbo.Msme SET PledgeEmailId"));
+    }
+
+    [Fact]
     public async Task App_profile_email_change_and_history_need_the_units_sign_in_token()
     {
         var key = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray());

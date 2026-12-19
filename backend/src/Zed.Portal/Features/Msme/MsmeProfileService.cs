@@ -192,6 +192,8 @@ public sealed class MsmeProfileService(
             return Result<string>.Fail(limit.Text("ErrorMessage") is { Length: > 0 } m ? m : "This e-mail address cannot be used.");
 
         var key = StateKey(zedId);
+        // 2026-12-19 (security review L-01): read, change and write the OTP state under one lock (every server).
+        await using var gate = await db.LockAsync(key, ct);
         var now = DateTimeOffset.UtcNow;
         var state = await ReadAsync(key, ct) ?? new EmailChangeState();
         if (state.WindowStartUtc is null || now - state.WindowStartUtc > SendWindow)
@@ -233,6 +235,9 @@ public sealed class MsmeProfileService(
     public async Task<Result<string>> VerifyEmailOtpAsync(string zedId, string? otp, string channel, string? ip, CancellationToken ct)
     {
         var key = StateKey(zedId);
+        // 2026-12-19 (security review L-01): parallel guesses cannot all read the same failure count, and one right OTP is
+        // used up (removed below) before a second request can read it.
+        await using var gate = await db.LockAsync(key, ct);
         var state = await ReadAsync(key, ct);
         if (state?.OtpHash is null || state.OtpIssuedUtc is null) return Result<string>.Fail("Please request an OTP first.");
         if (DateTimeOffset.UtcNow - state.OtpIssuedUtc > OtpLifetime) return Result<string>.Fail("The OTP has expired. Please request a new one.");

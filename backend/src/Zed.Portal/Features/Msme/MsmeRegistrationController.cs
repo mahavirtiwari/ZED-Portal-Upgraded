@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Core.Data;
 
 namespace Zed.Portal.Features.Msme;
 
@@ -33,6 +34,13 @@ public sealed partial class MsmeRegistrationController(
     [GeneratedRegex(@"^\d{10}$")] internal static partial Regex MobilePattern();
 
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
+
+    /// <summary>
+    /// 2026-12-19 (security review L-01): one request at a time on a registration (every server): parallel OTP guesses cannot
+    /// all read the same failure count, and a double submit cannot register the unit twice.
+    /// </summary>
+    private Task<IAsyncDisposable> LockAsync(string id, CancellationToken ct) =>
+        HttpContext.RequestServices.GetRequiredService<ISqlExecutor>().LockAsync("v4:msme-registration:" + id, ct);
 
     public sealed record LookupRequest(string RegistrationNo, string MobileNo, string? CaptchaToken);
 
@@ -122,6 +130,7 @@ public sealed partial class MsmeRegistrationController(
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<MessageResponse>> SendOtp(string id, SendOtpRequest req, CancellationToken ct)
     {
+        await using var gate = await LockAsync(id, ct);
         if (await sessions.GetAsync(id, ct) is not { } s) return SessionExpired();
         if (s.Plant is null || s.Activity is null) return this.Problem400("Please select one Plant location and its activity first.");
 
@@ -158,6 +167,7 @@ public sealed partial class MsmeRegistrationController(
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<MessageResponse>> VerifyOtp(string id, VerifyOtpRequest req, CancellationToken ct)
     {
+        await using var gate = await LockAsync(id, ct);
         if (await sessions.GetAsync(id, ct) is not { } s) return SessionExpired();
         if (s.OtpHash is null || s.OtpIssuedUtc is null || DateTimeOffset.UtcNow - s.OtpIssuedUtc > OtpLifetime)
             return this.Problem400("The OTP has expired. Please request a new one.");
@@ -187,6 +197,7 @@ public sealed partial class MsmeRegistrationController(
     [LoginAudit(LoginChannels.Web, "MSME registration")]
     public async Task<ActionResult<SubmitResponse>> Submit(string id, SubmitRequest req, CancellationToken ct)
     {
+        await using var gate = await LockAsync(id, ct);
         if (await sessions.GetAsync(id, ct) is not { } s) return SessionExpired();
         if (!req.AcceptedDeclaration || !req.TookPledge) return this.Problem400("Please accept the declaration and take the pledge.");
         if (s.Plant is null || s.Activity is null) return this.Problem400("Please select one Plant location and its activity.");

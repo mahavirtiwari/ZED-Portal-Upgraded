@@ -53,6 +53,12 @@ public sealed class MilestoneOtp(
     public sealed record SendResult(string? Error, string? SentTo);
 
     private static string Key(string zedId) => "v4:hh-milestone-otp:" + zedId.Trim().ToUpperInvariant();
+
+    /// <summary>
+    /// 2026-12-19 (security review L-01): the unit's OTP state is read, changed and written under one lock (every server), so
+    /// parallel guesses cannot all read the same failure count and one right OTP cannot pass twice.
+    /// </summary>
+    private Task<IAsyncDisposable> LockAsync(string zedId, CancellationToken ct) => db.LockAsync(Key(zedId), ct);
     private static string Purpose(string zedId, string level, int milestone, string action) =>
         $"{zedId.Trim().ToUpperInvariant()}|{level}|{milestone}|{action}";
     private static string Hash(string purpose, string otp) => RegistrationSession.HashOtp("hh-milestone|" + purpose, otp);
@@ -75,6 +81,7 @@ public sealed class MilestoneOtp(
         if (address is null) return new("No contact e-mail is registered for your unit. Please contact zed.support@qcin.org.", null);
 
         var key = Key(zedId);
+        await using var gate = await LockAsync(zedId, ct);
         var now = DateTimeOffset.UtcNow;
         var state = await ReadAsync(key, ct) ?? new State();
         if (state.WindowStartUtc is null || now - state.WindowStartUtc > SendWindow)
@@ -121,6 +128,7 @@ public sealed class MilestoneOtp(
     public async Task<string?> VerifyAsync(string zedId, string level, int milestone, string action, string? otp, CancellationToken ct)
     {
         var key = Key(zedId);
+        await using var gate = await LockAsync(zedId, ct);
         var state = await ReadAsync(key, ct);
         var purpose = Purpose(zedId, level, milestone, action);
         if (state?.OtpHash is null || state.IssuedUtc is null || state.Purpose != purpose) return "Please request an OTP first.";
