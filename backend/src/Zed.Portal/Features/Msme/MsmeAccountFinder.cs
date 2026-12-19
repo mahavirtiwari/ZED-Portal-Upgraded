@@ -33,26 +33,8 @@ public sealed partial class MsmeAccountFinder(ISqlExecutor db, IDataProtectionPr
     /// <summary>The units found (at most 20), or the message to show when the input is not valid or nothing is found.</summary>
     public async Task<(IReadOnlyList<FoundUnit> Units, string? Error)> FindAsync(string? by, string? value, CancellationToken ct)
     {
-        var v = (value ?? "").Trim();
-        object args;
-        switch ((by ?? "").Trim().ToLowerInvariant())
-        {
-            case "zedid":
-                if (!ZedIdPattern().IsMatch(v)) return ([], InvalidZedId);
-                args = new { ZedId = v.ToUpperInvariant(), PanNo = (string?)null, Email = (string?)null };
-                break;
-            case "pan":
-                v = v.ToUpperInvariant();
-                if (!PanPattern().IsMatch(v)) return ([], InvalidPan);
-                args = new { ZedId = (string?)null, PanNo = v, Email = (string?)null };
-                break;
-            case "email":
-                if (v.Length > 100 || !new EmailAddressAttribute().IsValid(v)) return ([], InvalidEmail);
-                args = new { ZedId = (string?)null, PanNo = (string?)null, Email = v };
-                break;
-            default:
-                return ([], "Please choose ZED ID, PAN or e-mail.");
-        }
+        var (args, error) = Parse(by, value);
+        if (args is null) return ([], error);
 
         var rows = (await db.QueryProcMultipleAsync("SP_V4_MSME_FIND_ACCOUNTS", args, ct))[0];
         var units = rows
@@ -62,6 +44,29 @@ public sealed partial class MsmeAccountFinder(ISqlExecutor db, IDataProtectionPr
                 r.Text("DistrictName").Trim(), r.Text("StateName").Trim(), MaskZedId(r.Text("ZedId"))))
             .ToList();
         return units.Count == 0 ? ([], NotFound) : (units, null);
+    }
+
+    /// <summary>The message for a search that is not valid (checked without any lookup), or null.</summary>
+    public static string? InputError(string? by, string? value) => Parse(by, value).Error;
+
+    private static (object? Args, string? Error) Parse(string? by, string? value)
+    {
+        var v = (value ?? "").Trim();
+        switch ((by ?? "").Trim().ToLowerInvariant())
+        {
+            case "zedid":
+                if (!ZedIdPattern().IsMatch(v)) return (null, InvalidZedId);
+                return (new { ZedId = v.ToUpperInvariant(), PanNo = (string?)null, Email = (string?)null }, null);
+            case "pan":
+                v = v.ToUpperInvariant();
+                if (!PanPattern().IsMatch(v)) return (null, InvalidPan);
+                return (new { ZedId = (string?)null, PanNo = v, Email = (string?)null }, null);
+            case "email":
+                if (v.Length > 100 || !new EmailAddressAttribute().IsValid(v)) return (null, InvalidEmail);
+                return (new { ZedId = (string?)null, PanNo = (string?)null, Email = v }, null);
+            default:
+                return (null, "Please choose ZED ID, PAN or e-mail.");
+        }
     }
 
     /// <summary>The ZED ID behind a reference from <see cref="FindAsync"/>, or null when it is not valid or has expired.</summary>

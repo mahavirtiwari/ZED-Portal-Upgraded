@@ -23,6 +23,15 @@ public sealed class MsmeAppRegistrationOptions
     /// changing carrier addresses cannot finish (the per-e-mail and per-address limits still apply).
     /// </summary>
     public bool RequireCaptchaFromSameIp { get; set; } = true;
+
+    /// <summary>
+    /// 2026-12-19 (security review L-06): the app's "Forgot password" search (Msme/FindAccounts) has no captcha, and its list
+    /// tells which PANs and e-mail addresses are registered (with the unit names). True: the answer is the same for every
+    /// search ("if registered, a reset link has been sent"), and the reset link goes to the registered e-mail of each unit
+    /// found, in the background. The app (2.0) shows that answer as its message; its unit list is then not used. False
+    /// (default, as before): the list, limited per address and per searched value per day.
+    /// </summary>
+    public bool FindAccountsNeutral { get; set; }
 }
 
 /// <summary>
@@ -364,10 +373,28 @@ public sealed class MsmeAppRegistrationController(
             Audit("forgot password: daily search limit", by);
             return Fail(FindLimitReached);
         }
+        if (Options.FindAccountsNeutral)
+        {
+            if (MsmeAccountFinder.InputError(by, value) is { } invalid) return Fail(invalid);
+            var ip = ClientIp;
+            HttpContext.RequestServices.GetRequiredService<IBackgroundWork>().Enqueue("MSME app password reset search", async (sp, stop) =>
+            {
+                var found = sp.GetRequiredService<MsmeAccountFinder>();
+                foreach (var unit in (await found.FindAsync(by, value, stop)).Units)
+                    if (found.ZedIdOf(unit.Ref) is { } zedId)
+                        await sp.GetRequiredService<MsmePasswordResets>().SendForChosenUnitAsync(zedId, ip, stop);
+            });
+            Audit($"forgot password: neutral answer for a search by {by}", by);
+            return Fail(FindNeutralAnswer);
+        }
         var (units, error) = await finder.FindAsync(by, value, ct);
         Audit(error is null ? $"forgot password: {units.Count} unit(s) found by {by}" : $"forgot password: {error}", by);
         return error is null ? LegacyJson(new { status = "1", Units = units }) : Fail(error);
     }
+
+    /// <summary>The one answer of <see cref="MsmeAppRegistrationOptions.FindAccountsNeutral"/>.</summary>
+    public const string FindNeutralAnswer =
+        "If this is registered with ZED, a password reset link and the full ZED ID have been sent to the registered e-mail of each unit.";
 
     public const int FindDailyPerAddress = 20;
     public const int FindDailyPerValue = 5;

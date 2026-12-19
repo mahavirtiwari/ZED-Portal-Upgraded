@@ -104,6 +104,26 @@ public sealed class MsmeAccountFinderTests : IDisposable
     }
 
     [Fact]
+    public async Task App_search_can_give_one_answer_and_mail_every_unit_found()
+    {
+        // 2026-12-19 (security review L-06): MsmeAppRegistration:FindAccountsNeutral: the same answer whether or not the PAN /
+        // e-mail is registered; the links go to each active unit's registered e-mail in the background.
+        _host.Settings["MsmeAppRegistration:FindAccountsNeutral"] = "true";
+        var app = _host.CreateClient();
+        var found = await Json(await app.PostAsJsonAsync("/Msme/FindAccounts", new { by = "email", value = "owner@acme.test" }));
+        var none = await Json(await app.PostAsJsonAsync("/Msme/FindAccounts", new { by = "pan", value = "ZZZZZ9999Z" }));
+        Assert.Equal(found.ToString(), none.ToString());
+        Assert.Equal(MsmeAppRegistrationController.FindNeutralAnswer, found.GetProperty("errorMessage").GetString());
+        Assert.False(found.TryGetProperty("Units", out _));
+        for (var i = 0; i < 100 && _host.Email.Sent.Count == 0; i++) await Task.Delay(50);
+        await Task.Delay(200);
+        Assert.Equal("rakesh@gmail.com", Assert.Single(_host.Email.Sent).To); // the inactive unit gets none
+        // A search that is not valid is still told so (no lookup is needed for that).
+        var bad = await Json(await app.PostAsJsonAsync("/Msme/FindAccounts", new { by = "pan", value = "12345" }));
+        Assert.Equal(MsmeAccountFinder.InvalidPan, bad.GetProperty("errorMessage").GetString());
+    }
+
+    [Fact]
     public async Task App_search_of_one_value_is_capped_per_day()
     {
         // 2026-11-27 (permissions review): the app has no captcha; one PAN / e-mail can be searched FindDailyPerValue times a day.
