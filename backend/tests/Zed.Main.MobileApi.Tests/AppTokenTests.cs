@@ -351,6 +351,29 @@ public sealed class AppTokenTests : IDisposable
         Assert.Equal(AppTokenCheck.Invalid, await Standalone(WithSharedKeyStore(new FakeSql())).CheckAsync(token, MobileApps.Msme, null, null));
     }
 
+    /// <summary>2026-12-19 (security audit M-13): DatabaseKey = false drops the key kept in clear in dbo.V4Settings.</summary>
+    [Fact]
+    public async Task Without_the_database_key_only_the_settings_key_signs_and_is_taken()
+    {
+        var sql = WithSharedKeyStore(new FakeSql());
+        var databaseOnly = await Standalone(sql).IssueAsync(MobileApps.Msme, UnitA, UnitA);       // h2 with the database MAC only
+        var both = await Standalone(sql, Key).IssueAsync(MobileApps.Msme, UnitA, UnitA);          // h2 with both MACs
+        AppTokens Settings() => new(Options.Create(new MobileOptions { AppTokenKey = Key, AppTokens = new() { DatabaseKey = false } }),
+            new EphemeralDataProtectionProvider(), sql, new MemoryCache(new MemoryCacheOptions()), NullLogger<AppTokens>.Instance,
+            new PortalHost(PortalSystem.Main), null);
+
+        var tokens = Settings();
+        var issued = await tokens.IssueAsync(MobileApps.Msme, UnitA, UnitA);
+        Assert.StartsWith("h1.", issued);
+        Assert.Equal(AppTokenCheck.Valid, await tokens.CheckAsync(issued, MobileApps.Msme, null, UnitA));
+        Assert.Equal(AppTokenCheck.Valid, await tokens.CheckAsync(both, MobileApps.Msme, null, UnitA));
+        Assert.Equal(AppTokenCheck.Invalid, await tokens.CheckAsync(databaseOnly, MobileApps.Msme, null, UnitA));
+        // Without the settings key the switch changes nothing.
+        var keyless = new AppTokens(Options.Create(new MobileOptions { AppTokens = new() { DatabaseKey = false } }), new EphemeralDataProtectionProvider(), sql,
+            new MemoryCache(new MemoryCacheOptions()), NullLogger<AppTokens>.Instance, new PortalHost(PortalSystem.Main), null);
+        Assert.Equal(AppTokenCheck.Valid, await keyless.CheckAsync(databaseOnly, MobileApps.Msme, null, UnitA));
+    }
+
     [Fact]
     public async Task Without_the_settings_table_tokens_stay_as_before()
     {

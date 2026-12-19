@@ -41,6 +41,15 @@ public sealed class AppTokenOptions
 
     /// <summary><c>Mobile:AppTokens:Apps:SA = Enforce</c> etc. Only apps whose installed builds send the token may be enforced.</summary>
     public Dictionary<string, AppTokenMode> Apps { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 2026-12-19 (security audit M-13): <c>Mobile:AppTokens:DatabaseKey</c>. True (default): tokens are also signed with the key
+    /// kept in clear in <c>dbo.V4Settings</c> (anyone who can read that table could make tokens). False, on a host that has
+    /// <c>Mobile:AppTokenKey</c>: that key is neither used nor accepted; tokens are <c>h1.</c> under the settings key only, and
+    /// <c>h2.</c> tokens are taken only by their settings MAC. Every host of every deployment must then hold the same
+    /// <c>Mobile:AppTokenKey</c> (the Common section). Without the settings key this has no effect.
+    /// </summary>
+    public bool DatabaseKey { get; set; } = true;
 }
 
 public enum AppTokenCheck { Valid, Missing, Invalid, Expired, OtherApp, OtherUser, Revoked }
@@ -421,6 +430,7 @@ public sealed class AppTokens
     /// </summary>
     private async Task<byte[]?> SharedKeyAsync(ISqlExecutor? database, string issuer, bool create, CancellationToken ct)
     {
+        if (key is not null && !options.Value.AppTokens.DatabaseKey) return null;
         if (sharedKeys.TryGetValue(issuer, out var known)) return known;
         if (database is null) return null;
         var now = time.GetUtcNow();

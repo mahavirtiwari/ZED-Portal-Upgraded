@@ -6,7 +6,9 @@
     "Database__Prefix": "ZEDV4_",
     "Database__AllowPrefixInProduction": "true",
     "_AppTokenKey_comment": "Secret: base64 of 32 random bytes (e.g. [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))). Signs the mobile apps' sign-in tokens; the mobile hosts issue them and the portals check the apps' calls to them, so it is here for all. Set it before any app is enforced (docs/MOBILE-API.md, App sign-in token).",
-    "Mobile__AppTokenKey": ""
+    "Mobile__AppTokenKey": "",
+    "_AppTokensDatabaseKey_comment": "2026-12-19 (security audit M-13): true (default) also signs app tokens with a key kept in clear in each database's dbo.V4Settings (Mobile.AppTokenSigningKey). Once Mobile__AppTokenKey above is set (same value for every site), set this to false: that database key is then neither used nor accepted, and apps signed in before the key was set sign in once more. Then delete the three V4Settings rows (docs/SECURITY-STEPS.md).",
+    "Mobile__AppTokens__DatabaseKey": "true"
   },
   "Portals": {
     "_ContactUrl_comment": "Contact ZED until the Admin sets it in Administration -> Links.",
