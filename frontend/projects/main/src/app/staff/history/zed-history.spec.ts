@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService, SIGNED_IN_STORAGE_KEYS } from '@zed/shared';
+import { CASE_STUDY_PREVIEW_KEY } from '../../case-study/case-study.api';
 import { HistoryRow, RECENT_KEY, ZedHistoryPage, actorText, buildTimeline, cleanDescription, keyDates } from './zed-history';
 
 const row = (o: Partial<HistoryRow>): HistoryRow => ({
@@ -307,5 +309,22 @@ describe('ZedHistoryPage', () => {
     http.expectOne('/api/staff/history/ZEDMSME999999').flush([]);
     await settle();
     expect(el.textContent).toContain('No certification history found for this unit.');
+  });
+});
+
+describe('sign-out (2026-12-19, security audit I-12)', () => {
+  it('forgets the recent searches and the case study preview of this browser', async () => {
+    expect(SIGNED_IN_STORAGE_KEYS).toEqual([RECENT_KEY, CASE_STUDY_PREVIEW_KEY]);
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    localStorage.setItem(RECENT_KEY, JSON.stringify(['ZEDMSME000001']));
+    localStorage.setItem(CASE_STUDY_PREVIEW_KEY, '{}');
+    localStorage.setItem('preferredLanguage', 'hi');
+    const done = TestBed.inject(AuthService).logout();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/logout').flush(null);
+    await done;
+    expect(localStorage.getItem(RECENT_KEY)).toBeNull();
+    expect(localStorage.getItem(CASE_STUDY_PREVIEW_KEY)).toBeNull();
+    expect(localStorage.getItem('preferredLanguage')).toBe('hi');
+    localStorage.removeItem('preferredLanguage');
   });
 });

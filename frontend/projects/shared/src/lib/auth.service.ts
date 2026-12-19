@@ -24,6 +24,22 @@ export interface CurrentUser {
   permissionRoutes?: string[] | null;
 }
 
+/**
+ * 2026-12-19 (security audit I-12): what the signed-in pages keep in this browser (the staff History page's recent ZED IDs, the
+ * Admin's case study preview), removed at sign-out so the next person at a shared PC does not see it.
+ */
+export const SIGNED_IN_STORAGE_KEYS = ['zed.staff.history.recent', 'zed.caseStudy.preview'];
+
+export function clearSignedInStorage(): void {
+  for (const key of SIGNED_IN_STORAGE_KEYS) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Storage blocked: nothing was kept.
+    }
+  }
+}
+
 /** Signed-in user, held in a signal. The session itself is an HttpOnly cookie set by the API. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -68,6 +84,7 @@ export class AuthService {
     } finally {
       this.user.set(null);
       this.loaded = null;
+      clearSignedInStorage();
     }
   }
 }
