@@ -380,14 +380,9 @@ public sealed partial class RemoteAssessmentController(
         // 2026-12-09 (migration 0156): an exempted parameter's proof (verification URL, screenshots) from the desktop assessment.
         var sections = numbers.Numbered(Pick(da[3], SectionFields));
         ExemptionProofs.AttachTo(sections, await ExemptionProofs.LoadAsync(db, zedId, level!, log, ct), zedId, level!, host.System);
-        var msme = Pick(main, MeetingMode ? [.. MsmeFields, .. SurveillanceMsmeFields] : MsmeFields);
-        // 2026-12-19 (approved checkpoint rows design): the parts each checkpoint shows (desktop, site), by the case's flow (a
-        // surveillance round by its own steps).
-        msme["ParametersFlow"] = await CertLevels.CaseFlows.ParametersFlowAsync(db, host.System, zedId, level!,
-            await CertLevels.CaseFlows.StoredAsync(db, zedId, level!, log, ct), log, ct);
         return new RemoteDetails(
             zedId, level!,
-            msme,
+            Pick(main, MeetingMode ? [.. MsmeFields, .. SurveillanceMsmeFields] : MsmeFields),
             products,
             Pick(da[2], RawMaterialFields),
             sections,

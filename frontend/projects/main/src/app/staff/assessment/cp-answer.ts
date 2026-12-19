@@ -134,6 +134,21 @@ export class CheckpointAnswerRow {
    */
   protected readonly retired = computed(() => this.ticked().filter((a) => !this.actions().includes(a)));
   protected readonly valid = computed(() => this.ticked().filter((a) => this.actions().includes(a)));
+  /**
+   * 2026-12-19 (approved assessor pages design: "Saved" / "Not saved" on the part's bar): a choice, ticks or remark that differ
+   * from the stored answer (a Partial / No whose actions are still to tick, a remark typed but not saved).
+   */
+  protected readonly dirty = computed(() => {
+    const d = this.draft();
+    if (d && d !== this.value()) return true;
+    if (d && d !== 'Yes') {
+      const was = this.stored().filter((a) => this.actions().includes(a));
+      const now = this.valid();
+      if (was.length !== now.length || now.some((a) => !was.includes(a))) return true;
+    }
+    const r = this.remarkEdit();
+    return r !== null && r.trim() !== (this.remarks() ?? '').trim();
+  });
 
   protected label(v: CheckpointValue): string {
     return answerLabel(v);

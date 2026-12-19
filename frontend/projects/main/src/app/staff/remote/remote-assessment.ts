@@ -31,7 +31,8 @@ import { FREE_TEXT_STYLES } from '../free-text.styles';
 import { NC_LOG_STYLES } from '../nc-log.styles';
 import { QoSection, QoTarget, requirementTargets } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
-import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence, showsDesktop } from '../assessment/cp-card';
+import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
+import { AssessorFinal, AssessorNote, PunchCard } from '../assessment/assessor-page';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
 import { CheckpointAnswerRow, CheckpointAnswerSave } from '../assessment/cp-answer';
 import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
@@ -128,7 +129,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard, AssessorNote, AssessorFinal, PunchCard],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrl: './remote-assessment.css',
@@ -767,13 +768,10 @@ export class RemoteAssessmentPage {
   protected siteStageTitle(): string {
     return this.onsiteMode() ? t('staff.remote.params.stage.onsite', 'Onsite assessment') : t('staff.remote.params.stage.remote', 'Remote assessment');
   }
-  /** 2026-12-19 (approved checkpoint rows design): the site bar's small line ("Seen at the unit by the assessor" onsite). */
+  /** 2026-12-19 (approved assessor pages design): the site bar's small line, to the assessor ("Seen at the unit by you"). */
   protected siteStageSub(): string {
-    return this.onsiteMode() ? '' : t('staff.remote.params.stage.remoteSub', 'Seen by the assessor in the remote meeting');
-  }
-  /** 2026-12-19: the checkpoint's Desktop assessment part, by the case's flow (its documents are in the site part as well). */
-  protected deskShown(c: Checkpoint): boolean {
-    return showsDesktop(this.msme()['ParametersFlow'], c);
+    return this.onsiteMode() ? t('staff.remote.params.stage.onsiteSub', 'Seen at the unit by you')
+      : t('staff.remote.params.stage.remoteSub', 'Seen by you in the remote meeting');
   }
   /** A unit document opened from a checkpoint card: recorded as the evidence list records it. */
   protected docOpened(e: CpEvidence): void {
@@ -917,6 +915,9 @@ export class RemoteAssessmentPage {
     return f.confirmed && allTicked(f.check.checklist ?? [], f.ticked);
   }
 
+  /** 2026-12-19 (approved assessor pages design): the Final remarks typed under the parameters; the pop-up starts with them. */
+  protected readonly finalDraft = signal('');
+
   protected async openFinalSubmit(): Promise<void> {
     this.notice.set(null);
     this.busy.set(true);
@@ -930,7 +931,7 @@ export class RemoteAssessmentPage {
         return;
       }
       this.modalError.set('');
-      this.finalSubmit.set({ check, comments: '', confirmed: false, ticked: [] });
+      this.finalSubmit.set({ check, comments: this.finalDraft().trim(), confirmed: false, ticked: [] });
     } catch (err) {
       this.notice.set({ ok: false, text: apiErrorMessage(err) });
     } finally {

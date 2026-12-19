@@ -9,6 +9,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
 import { CpCard, CpEvidence, CpFile, checkpointFiles } from './cp-card';
+import { AssessorFinal, AssessorNote } from './assessor-page';
 import { ReviewActionsBar, ReviewRemarksDialog, RemarksTarget } from '../monitoring/review-actions';
 import { PartialRejectionNote } from '../monitoring/partial-rejection-note';
 import { NO_REVIEW, RemarksKind } from '../monitoring/review.api';
@@ -100,7 +101,7 @@ export function submitToast(status: number, ncAfter: number, reviewing: boolean,
 
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail],
+  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard, SentBackNoteComponent, PartialRejectionNote, RemarksTrail, AssessorNote, AssessorFinal],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES, QO_ADD_STYLES, FREE_TEXT_STYLES, NC_LOG_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css', './da-details.submit.css'],
@@ -1067,6 +1068,9 @@ export class DaDetailsPage {
     }
   }
 
+  /** 2026-12-19 (approved assessor pages design): the Final remarks typed under the parameters; the pop-up starts with them. */
+  protected readonly finalDraft = signal('');
+
   protected async openFinalSubmit(): Promise<void> {
     const d = this.data();
     if (!d) return;
@@ -1082,7 +1086,7 @@ export class DaDetailsPage {
         return;
       }
       this.modalError.set('');
-      this.finalSubmitEdit.set({ check, remarks: '', confirmed: false, ticked: [], eligible: '' });
+      this.finalSubmitEdit.set({ check, remarks: this.finalDraft().trim(), confirmed: false, ticked: [], eligible: '' });
     } catch (err) {
       this.submitGate.set({ message: apiErrorMessage(err), items: this.gateItems() });
       this.notice.set({ ok: false, text: apiErrorMessage(err) });

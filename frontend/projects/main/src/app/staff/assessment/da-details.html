@@ -307,6 +307,10 @@
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-3">
           <!-- 2026-12-02: the "Click on the uploaded documents (PDFs) to validate" note went with the per-document validate. -->
           @let cur = activeSection();
+          <!-- 2026-12-19 (approved assessor pages design): what the desktop assessor answers from, under the tabs. -->
+          @if (!previewMode() && canChange(0)) {
+            <zed-assessor-note side="desktop" [text]="'Answer each checkpoint from the documents the unit uploaded. Open every document before answering. Your answers are separate from the site assessment.' | t: 'staff.assessorPage.deskNote'" />
+          }
           <!-- 2026-12-11 (the user, approved Parameters design): checkpoints as cards. -->
           <div class="zp-layout zp-v3">
             <nav class="zp-nav" aria-labelledby="daParamNavTitle">
@@ -431,10 +435,11 @@
                           @let cps = cpList(r);
                           @let files = cpFiles(r, d.evidences);
                           <div class="zp-cps-label">{{ 'Checkpoints' | t: 'staff.daDetails.params.req.checkpoints.heading' }}</div>
-                          @if (openFirst(r)) { <p class="zp-open-first" data-open-first>{{ 'Open every uploaded document of this requirement to answer its checkpoints.' | t: 'staff.daDetails.params.req.openFirst' }}</p> }
+                          <!-- 2026-12-19 (approved assessor pages design): "Open every document before answering." on each checkpoint. -->
                           @for (c of cps; track c.id) {
                             <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)" [text]="c.text" [subs]="subNames(r, c, d.options, d.subOptions)"
-                              [site]="false" [desktopEvidence]="cpDocs(c, cps, files)" [desktopEditable]="!previewMode() && canAnswer(r)" [busy]="busy()"
+                              [site]="false" [desktopEvidence]="cpDocs(c, cps, files)" [desktopEditable]="!previewMode() && canAnswer(r)"
+                              [desktopTrack]="!previewMode() && canChange(0)" [desktopLocked]="openFirst(r)" [busy]="busy()"
                               (saveDesktop)="answerCheckpoint(r, c, $event)" (doc)="docOpened($event)" />
                           }
                         </div>
@@ -533,9 +538,11 @@
           <zed-partial-rejection-note [window]="d.partialRejection" />
           @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
           <div class="submit-bar">
+            <!-- 2026-12-19 (approved assessor pages design): the Final remarks box and Final Submit in plum, with what is left. -->
             @if (perms().canFinalSubmit && currentRound() === 0) {
-              @if (incompleteSections().length) { <span class="zc-left" data-left>{{ '{left} of {total} parameters left' | t: 'staff.daDetails.gate.left' : { left: incompleteSections().length, total: d.sections.length } }}</span> }
-              <input type="button" [value]="'Final Submit' | t: 'staff.daDetails.finalSubmitButton'" class="btn btn-primary btn-md" [disabled]="busy()" (click)="openFinalSubmit()" />
+              <zed-assessor-final side="desktop" [busy]="busy()" [(remarks)]="finalDraft" (submit)="openFinalSubmit()"
+                [hint]="'Answer every checkpoint and open every document to final submit.' | t: 'staff.assessorPage.deskLeft'"
+                [left]="incompleteSections().length ? ('{left} of {total} parameters left' | t: 'staff.daDetails.gate.left' : { left: incompleteSections().length, total: d.sections.length }) : ''" />
             }
             <zed-review-actions [zedId]="d.zedId" [certification]="d.certification" stage="desktop" [actions]="review()" (done)="reviewed($event)" />
           </div>

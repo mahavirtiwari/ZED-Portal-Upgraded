@@ -256,9 +256,11 @@ describe('RemoteAssessmentPage', () => {
     await create({ ...details(), checkpoints: [checkpoint] });
     await openTab('Parameters');
     const card = () => el.querySelector('.zp-main .zp-req')!;
-    // 2026-12-11 (approved design): the checkpoint as a card, desktop (read only) and remote side by side.
-    expect(card().querySelector('[data-checkpoint="701"] [data-side="desktop"] [data-answer-chip]')!.textContent!.trim()).toBe('Yes');
+    // 2026-12-19 (approved assessor pages design): only the site assessor's own part; the desktop answer is not shown or linked.
+    expect(card().querySelector('[data-checkpoint="701"] [data-side="desktop"]')).toBeNull();
     expect(card().querySelector('[data-checkpoint="701"] [data-side="site"] .cpk-st-t')!.textContent!.trim()).toBe('Onsite assessment');
+    expect(card().querySelector('[data-checkpoint="701"] [data-side="site"] .cpk-st-s')!.textContent!.trim()).toBe('Seen at the unit by you');
+    expect(el.querySelector('[data-assessor-note]')).not.toBeNull();
     expect(card().querySelector('.validate-requirement')).toBeNull();
     expect(card().querySelector('[data-req-status]')!.textContent!.trim()).toBe('Pending');
     card().querySelector<HTMLButtonElement>('[data-side="site"] [data-answer="Partial"]')!.click();

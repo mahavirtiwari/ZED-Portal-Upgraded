@@ -171,23 +171,30 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     .cpk-muted:not(:first-child) { margin-left: 6px; }
     .cpk-comment { margin: 8px 0 0; font-size: 13px; }
     .cpk-note { display: block; margin-top: 5px; font-size: 12px; color: #6f8487; }
-    .cpk-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #b9cdce; border-radius: 8px; overflow: hidden; background: #fff; vertical-align: middle; }
-    .cpk-opt { border: 0; background: #fff; padding: 4px 14px; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--zt-ink) 70%, #5a6566); }
-    .cpk-opt + .cpk-opt { border-left: 1px solid #b9cdce; }
+    .cpk-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #cfd9db; border-radius: 9px; overflow: hidden; background: #fff; vertical-align: middle; }
+    .cpk-opt { border: 0; background: #fff; padding: 7px 18px; font-size: 13px; font-weight: 600; color: #3d5558; }
+    .cpk-opt + .cpk-opt { border-left: 1px solid #cfd9db; }
     .cpk-opt.on.cpk-yes { background: #1f7a41; color: #fff; }
-    .cpk-opt.on.cpk-partial { background: #b7791f; color: #fff; }
-    .cpk-opt.on.cpk-no { background: #b8392f; color: #fff; }
+    .cpk-opt.on.cpk-partial { background: #b26a00; color: #fff; }
+    .cpk-opt.on.cpk-no { background: #b42323; color: #fff; }
     .cpk-opt:disabled { color: #a9b8b9; background: #f3f5f5; cursor: not-allowed; }
     .cpk-opt.on:disabled { opacity: 0.7; }
-    .cpk-hint { display: block; font-size: 12px; font-weight: 600; color: #875300; margin-bottom: 2px; }
+    .cpk-hint { display: block; font-size: 12px; color: #5c7072; margin-bottom: 6px; }
+    .cpr-chip { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 10px; background: #fff; color: var(--c); font-size: 12px; font-weight: 700; }
+    .cpr-chip svg, .cpr-lock svg, .cpr-tag svg { width: 13px; height: 13px; flex: none; }
+    .cpr-chip.cpr-pend, .cpr-tag.cpr-wait { background: #fdf1d9; color: #875300; }
+    .cpr-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 10px; background: #e3f4e8; color: #1f7a41; font-size: 12px; font-weight: 700; flex: none; }
+    .cpr-note { display: block; max-width: 620px; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #fdf3e1; color: #7a4b00; font-size: 12.5px; }
+    .cpr-lock { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: #5c7072; }
     .cpk-ck { display: flex; gap: 8px; align-items: flex-start; margin: 3px 0; line-height: 1.45; }
     .cpk-ck input { margin-top: 3px; flex: none; }
     .cpk-retired { display: block; color: #5c7072; }
     .cpk-retired small { display: block; margin: -2px 0 4px 22px; font-size: 12px; }
     .cpk-err { display: block; font-size: 12px; color: #a3271b; }
-    .cpk-ta { display: block; width: 100%; box-sizing: border-box; min-height: 56px; border: 1px solid #c9d8d9; border-radius: 8px; padding: 6px 8px; font: inherit; }
-    .cpk-sv { display: flex; justify-content: flex-end; margin-top: 6px; }
-    .cpk-save { border: 0; border-radius: 8px; background: var(--zt-ink); color: #fff; font-size: 12.5px; font-weight: 700; padding: 6px 14px; }
+    .cpk-ta { display: block; width: 100%; max-width: 720px; box-sizing: border-box; min-height: 56px; border: 1px solid #cfd9db; border-radius: 8px; padding: 8px 10px; font: inherit; resize: vertical; }
+    .cpk-sv { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 720px; margin-top: 6px; }
+    .cpr-cnt { font-size: 12px; color: #6f8487; }
+    .cpk-save { border: 0; border-radius: 8px; background: var(--c); color: #fff; font-size: 12.5px; font-weight: 600; padding: 5px 14px; }
     .cpk-save:disabled { background: #9fb0b2; }
     @media (max-width: 600px) { .cpr-kv { grid-template-columns: minmax(0, 1fr); } .cpr-lab { border-bottom: 0; padding-bottom: 2px; } }
   `,
@@ -205,6 +212,10 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
       <b class="cpk-st-t">{{ title() }}</b>
       @if (subtitle(); as s) { <small class="cpk-st-s">{{ s }}</small> }
       @if (badge(); as b) { <span class="cpk-badge" [attr.data-v]="b.v" data-side-badge>{{ b.text }}</span> }
+      @if (editable() && shown()) {
+        @if (dirty()) { <span class="cpr-chip cpr-pend" data-save-state="pending">{{ 'Not saved' | t: 'staff.cpCard.notSaved' }}</span> }
+        @else { <span class="cpr-chip" data-save-state="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>{{ 'Saved' | t: 'staff.cpCard.saved' }}</span> }
+      }
     </div>
     <div class="cpr-kv">
       <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></svg>{{ heading() || ('Evidence' | t: 'staff.cpCard.evidence') }}</div>
@@ -229,6 +240,10 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
             @if (e.url) {
               @if (e.photo) {
                 <button type="button" class="cpk-view" (click)="open.emit(e.url)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>{{ 'View' | t: 'staff.cpCard.view' }}</button>
+              } @else if (track()) {
+                <!-- 2026-12-19 (approved assessor pages design): the desktop assessor's own page marks each document Opened or Not opened yet. -->
+                <span class="cpr-tag" [class.cpr-wait]="!e.opened" [attr.data-opened]="e.opened ? 'yes' : 'no'">@if (e.opened) {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>{{ 'Opened' | t: 'staff.cpCard.opened' }} } @else { {{ 'Not opened yet' | t: 'staff.cpCard.notOpened' }} }</span>
+                <a class="cpk-view" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>{{ 'View' | t: 'staff.cpCard.view' }}</a>
               } @else {
                 <a class="cpk-view" [class.cpk-opened]="e.opened" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)">@if (!e.opened) {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}{{ e.opened ? ('Opened' | t: 'staff.cpCard.opened') : ('View' | t: 'staff.cpCard.view') }}</a>
               }
@@ -237,9 +252,10 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
         } @empty {
           <span class="cpk-none">{{ empty() || ('No evidence' | t: 'staff.cpCard.noEvidence') }}</span>
         }
+        @if (track() && (unopened() || locked())) { <span class="cpr-note" data-open-first>{{ 'Open every document before answering.' | t: 'staff.cpCard.openFirst' }}</span> }
         @if (comment()) { <p class="cpk-comment" data-side-comment>{{ comment() }}</p> }
       </div>
-      <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>{{ 'Conformance' | t: 'staff.cpCard.conformance' }}</div>
+      <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>{{ editable() || track() ? ('Answer' | t: 'staff.cpCard.answer') : ('Conformance' | t: 'staff.cpCard.conformance') }}</div>
       <div class="cpr-val" data-answer-row>
         @if (editable()) {
           <span class="cpk-seg" role="radiogroup" [attr.aria-label]="'Answer' | t: 'staff.cpCard.answer'">
@@ -249,6 +265,8 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
             }
           </span>
           @if (!shown()) { <small class="cpk-muted" data-not-answered>{{ 'Not answered' | t: 'staff.cpCard.notAnswered' }}</small> }
+          <!-- 2026-12-19 (approved assessor pages design): the ZED SA app's lock as a line under the buttons. -->
+          @if (yesLocked()) { <span class="cpr-lock" data-app-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ lockText() }}</span> }
         } @else if (value(); as v) {
           <span [class]="'cpk-chip cpk-' + v.toLowerCase()" data-answer-chip>{{ label(v) }}</span>
         } @else if (note()) {
@@ -263,7 +281,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
         @if ((shown() === 'Partial' || shown() === 'No') && actions().length) {
           @if (editable()) {
             <span data-actions-box>
-            <span class="cpk-hint">{{ 'Actions needed · tick at least one' | t: 'staff.cpCard.tickOne' }}</span>
+            <span class="cpk-hint">{{ 'Shown for Partial or No. Tick what the unit must do.' | t: 'staff.cpCard.tickHint' }}</span>
             @for (a of actions(); track a) {
               <label class="cpk-ck"><input type="checkbox" [checked]="ticked().includes(a)" [disabled]="busy()" (change)="toggle(a)" /> {{ a }}</label>
             }
@@ -276,6 +294,8 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           } @else {
             <ul class="cpk-list" data-action-items>@for (a of ticked(); track a) { <li>{{ a }}</li> } @empty { <li>—</li> }</ul>
           }
+        } @else if (editable() && shown() === 'Yes') {
+          <span class="cpk-muted" data-no-actions>{{ 'Not needed for Yes' | t: 'staff.cpCard.notNeededYes' }}</span>
         } @else {
           <span class="cpk-muted">{{ 'None' | t: 'staff.cpCard.noActions' }}</span>
         }
@@ -288,8 +308,8 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           @let ph = remarkRequired() ? ('What is needed' | t: 'staff.cpCard.whatNeeded') : ('Add remarks (optional)' | t: 'staff.cpCard.remarkOptional');
           <span data-remark-box><textarea class="cpk-ta" maxlength="1000" [value]="remarkText()" (input)="editRemark($any($event.target).value)"
                     [attr.aria-label]="ph" [attr.placeholder]="ph"></textarea>
-          <span class="cpk-sv"><button type="button" class="cpk-save" data-save-remark
-            [disabled]="!canSaveRemark()" (click)="saveRemark()">{{ 'Save remarks' | t: 'staff.cpCard.saveRemarks' }}</button></span></span>
+          <span class="cpk-sv"><span class="cpr-cnt" data-remark-count>{{ remarkText().length }} / 1000</span><button type="button" class="cpk-save" data-save-remark
+            [disabled]="!canSaveRemark()" (click)="saveRemark()">{{ 'Save' | t: 'staff.cpCard.save' }}</button></span></span>
         } @else if (remarks()) {
           <span class="cpk-text">{{ remarks() }}</span>
         } @else {
@@ -323,6 +343,13 @@ export class CpSide extends CheckpointAnswerRow {
       : look === 'site' ? t('staff.cpCard.siteSub', 'Seen at the unit by the assessor') : '';
   });
   readonly evidence = input<readonly CpEvidence[]>([]);
+  /**
+   * 2026-12-19 (approved assessor pages design): the desktop assessor's own page: each document's Opened / Not opened yet chip,
+   * "Open every document before answering." while one is not opened or the answer is locked for that (locked), "Answer" as the row's name.
+   */
+  readonly track = input(false);
+  readonly locked = input(false);
+  protected readonly unopened = computed(() => this.evidence().some((e) => !e.photo && !!e.url && !e.opened));
   /** A photo's address, to show it large. */
   readonly open = output<string>();
   /** A unit document opened (the remote assessment page records it). */
@@ -378,7 +405,7 @@ export class CpSide extends CheckpointAnswerRow {
       <div class="cpr-bands">
         @if (desktop()) {
           <zed-cp-side side="desktop" [tone]="desktopTone()" [title]="desktopTitle()" [heading]="desktopLabel()" [empty]="desktopEmpty()" [comment]="desktopComment()" [badge]="desktopBadge()" [value]="answer(cp().desktop)" [actions]="cp().actions" [stored]="cp().desktop?.actions ?? []"
-            [remarks]="cp().desktop?.remarks ?? null" [editable]="desktopEditable()" [busy]="busy()" [evidence]="desktopEvidence()"
+            [remarks]="cp().desktop?.remarks ?? null" [editable]="desktopEditable()" [track]="desktopTrack()" [locked]="desktopLocked()" [busy]="busy()" [evidence]="desktopEvidence()"
             (save)="saveDesktop.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
         }
         @if (site()) {
@@ -405,6 +432,9 @@ export class CpCard {
   readonly desktopEvidence = input<readonly CpEvidence[]>([]);
   readonly siteEvidence = input<readonly CpEvidence[]>([]);
   readonly desktopEditable = input(false);
+  /** 2026-12-19: the desktop assessor's own page (the documents' Opened chips) and its answer locked until they are opened. */
+  readonly desktopTrack = input(false);
+  readonly desktopLocked = input(false);
   /** 2026-12-15 (approved NC design): the columns' colours, evidence headings, empty text, unit's comment, locked note and head state. */
   readonly desktopTone = input<CpTone | null>(null);
   readonly siteTone = input<CpTone | null>(null);

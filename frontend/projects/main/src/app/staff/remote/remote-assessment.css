@@ -42,5 +42,3 @@
 .tabs-v2 > .tab-content > .tab-title { display: none; }
 
 /* 2026-12-01: the lead assessor's punch-in / punch-out bar of the Attendance tab. */
-.ra-punch { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: var(--zt-tint-2); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; color: #23474a; }
-.ra-punch > span { flex: 1 1 260px; }

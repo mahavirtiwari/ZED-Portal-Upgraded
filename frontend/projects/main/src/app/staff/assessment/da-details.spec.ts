@@ -176,7 +176,7 @@ describe('DaDetailsPage', () => {
     row1().querySelector<HTMLButtonElement>('[data-answer="No"]')!.click();
     await settle();
     expect(row1().querySelector('[data-answer="No"]')!.classList).toContain('on');
-    expect(row1().querySelector('[data-actions-box] .cpk-hint')!.textContent!.trim()).toBe('Actions needed · tick at least one');
+    expect(row1().querySelector('[data-actions-box] .cpk-hint')!.textContent!.trim()).toBe('Shown for Partial or No. Tick what the unit must do.');
     http.expectNone((r) => r.url.includes('/checkpoints/501'));
     row1().querySelector<HTMLInputElement>('[data-actions-box] input[type=checkbox]')!.click();
     await settle();
@@ -296,7 +296,7 @@ describe('DaDetailsPage', () => {
       await settle();
       const card = el.querySelector('[data-requirement="11"]')!;
       expect(card.querySelector('[data-checkpoint="501"] .cpk-opt')).toBeNull();
-      expect(card.querySelector('[data-open-first]')!.textContent!.trim()).toBe('Open every uploaded document of this requirement to answer its checkpoints.');
+      expect(card.querySelector('[data-open-first]')!.textContent!.trim()).toBe('Open every document before answering.');
     });
 
     it('shows actions ticked before the Admin changed the list, and sends only the current ones', async () => {

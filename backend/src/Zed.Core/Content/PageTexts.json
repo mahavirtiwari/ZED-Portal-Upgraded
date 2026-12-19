@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13482,
+  "count": 13496,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -42773,6 +42773,102 @@
       ]
     },
     {
+      "key": "staff.assessorPage.attendance",
+      "standard": "Attendance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessorPage",
+      "pageName": "Assessor page",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessor-page.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorPage.deskLeft",
+      "standard": "Answer every checkpoint and open every document to final submit.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessorPage",
+      "pageName": "Assessor page",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.assessorPage.deskNote",
+      "standard": "Answer each checkpoint from the documents the unit uploaded. Open every document before answering. Your answers are separate from the site assessment.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "assessorPage",
+      "pageName": "Assessor page",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.assessorPage.finalPlaceholder",
+      "standard": "Your overall remarks for the agency",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "assessorPage",
+      "pageName": "Assessor page",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessor-page.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorPage.finalRemarks",
+      "standard": "Final remarks",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessorPage",
+      "pageName": "Assessor page",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessor-page.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorPage.finalSubmit",
+      "standard": "Final Submit",
+      "kind": "button",
+      "portal": "staff",
+      "page": "assessorPage",
+      "pageName": "Assessor page",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessor-page.ts"
+      ]
+    },
+    {
+      "key": "staff.assessorPage.siteLeft",
+      "standard": "Answer every checkpoint and punch out to final submit.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessorPage",
+      "pageName": "Assessor page",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.assessorPage.siteNote",
+      "standard": "Answer each checkpoint from what you see at the unit. Answers sent from the ZED SA app show here; an app No or Partial cannot be changed to Yes on the web.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "assessorPage",
+      "pageName": "Assessor page",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.assessors.block.assessor.confirmButton",
       "standard": "Block assessor",
       "kind": "button",
@@ -49285,6 +49381,54 @@
       ]
     },
     {
+      "key": "staff.cpCard.notNeededYes",
+      "standard": "Not needed for Yes",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.notOpened",
+      "standard": "Not opened yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.notSaved",
+      "standard": "Not saved",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.openFirst",
+      "standard": "Open every document before answering.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.cpCard.opened",
       "standard": "Opened",
       "kind": "button",
@@ -49334,9 +49478,21 @@
       ]
     },
     {
-      "key": "staff.cpCard.saveRemarks",
-      "standard": "Save remarks",
+      "key": "staff.cpCard.save",
+      "standard": "Save",
       "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.saved",
+      "standard": "Saved",
+      "kind": "message",
       "portal": "staff",
       "page": "cpCard",
       "pageName": "Cp card",
@@ -49371,8 +49527,8 @@
       ]
     },
     {
-      "key": "staff.cpCard.tickNeeded",
-      "standard": "Tick at least one action to save this answer.",
+      "key": "staff.cpCard.tickHint",
+      "standard": "Shown for Partial or No. Tick what the unit must do.",
       "kind": "text",
       "portal": "staff",
       "page": "cpCard",
@@ -49383,8 +49539,8 @@
       ]
     },
     {
-      "key": "staff.cpCard.tickOne",
-      "standard": "Actions needed · tick at least one",
+      "key": "staff.cpCard.tickNeeded",
+      "standard": "Tick at least one action to save this answer.",
       "kind": "text",
       "portal": "staff",
       "page": "cpCard",
@@ -51581,7 +51737,8 @@
         "total"
       ],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.html",
+        "staff/remote/remote-assessment.html"
       ]
     },
     {
@@ -130674,7 +130831,7 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/assessment/assessor-page.ts"
       ]
     },
     {
@@ -130686,7 +130843,7 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/assessment/assessor-page.ts"
       ]
     },
     {
@@ -133094,6 +133251,18 @@
       ]
     },
     {
+      "key": "staff.remote.params.stage.onsiteSub",
+      "standard": "Seen at the unit by you",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
       "key": "staff.remote.params.stage.remote",
       "standard": "Remote assessment",
       "kind": "text",
@@ -133107,7 +133276,7 @@
     },
     {
       "key": "staff.remote.params.stage.remoteSub",
-      "standard": "Seen by the assessor in the remote meeting",
+      "standard": "Seen by you in the remote meeting",
       "kind": "text",
       "portal": "staff",
       "page": "remote",
