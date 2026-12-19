@@ -39,6 +39,10 @@ public static class ZedClaims
     public const string ActingStamp = "zed:acting_stamp";
     /// <summary>A Dashboard Admin's ticked screens (dbo.Users.ScreenAccess, <see cref="DashboardScreens"/>); absent = every screen.</summary>
     public const string Screens = "zed:screens";
+    /// <summary>2026-12-19 (security audit L-04): this sign-in's own id, revoked at logout (<see cref="SessionRevocations"/>).</summary>
+    public const string SessionId = "zed:sid";
+    /// <summary>2026-12-19 (security audit L-04): when this sign-in happened (Unix seconds), for Security:SessionAbsoluteHours.</summary>
+    public const string SignedInAt = "zed:signed_in";
 }
 
 /// <summary>
@@ -133,7 +137,8 @@ public static class ZedAuthenticationExtensions
 
     /// <summary>
     /// Cookie authentication for the Angular front end (HttpOnly, SameSite=Strict, 120 min sliding,
-    /// matching the old sessionState timeout) plus Angular-compatible anti-forgery.
+    /// matching the old sessionState timeout) plus Angular-compatible anti-forgery. 2026-12-19 (security audit L-04): logout ends
+    /// the sign-in on the server too, and a sign-in lasts at most Security:SessionAbsoluteHours (default 12) however active.
     /// </summary>
     public static IServiceCollection AddZedAuthentication(this IServiceCollection services, string cookieName)
     {
@@ -154,6 +159,7 @@ public static class ZedAuthenticationExtensions
             });
         services.AddMemoryCache();
         services.TryAddSingleton<SessionStampValidator>();
+        services.TryAddSingleton<SessionRevocations>();
         services.AddAuthorization(o =>
         {
             foreach (var sub in SubRoles.All)
@@ -220,6 +226,12 @@ public static class ZedAuthenticationExtensions
     public static async Task SignInZedUserAsync(this HttpContext context, ZedUser user, bool stampOnMain = false)
     {
         var principal = user.ToPrincipal();
+        // 2026-12-19 (security audit L-04): a sign-in of its own, ended on the server at logout and after the absolute lifetime.
+        if (principal.Identity is ClaimsIdentity identity)
+        {
+            identity.AddClaim(new Claim(ZedClaims.SessionId, Guid.NewGuid().ToString("N")));
+            identity.AddClaim(new Claim(ZedClaims.SignedInAt, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
         if (context.RequestServices.GetService<SessionStampValidator>() is { } stamps)
             await stamps.StampAsync(principal, user.UserId, stampOnMain, context.RequestAborted);
         await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
@@ -229,6 +241,9 @@ public static class ZedAuthenticationExtensions
 
     public static async Task SignOutZedUserAsync(this HttpContext context)
     {
+        // 2026-12-19 (security audit L-04): a copy of the cookie (another browser, a proxy) no longer works after logout.
+        if (context.User.FindFirst(ZedClaims.SessionId)?.Value is { Length: > 0 } sid && context.RequestServices.GetService<SessionRevocations>() is { } revocations)
+            await revocations.RevokeAsync(sid, context.RequestAborted);
         await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         context.User = new ClaimsPrincipal(new ClaimsIdentity());
         context.IssueXsrfCookie();

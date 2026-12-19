@@ -171,6 +171,8 @@ public sealed class SessionStampValidator
     private readonly IMemoryCache cache;
     private readonly ILogger<SessionStampValidator> log;
     private readonly TimeSpan lifetime;
+    /// <summary>Security:SessionAbsoluteHours; zero = no limit.</summary>
+    private readonly TimeSpan absolute;
     private readonly PortalSystem system;
     private ISqlExecutor? mainConnection;
 
@@ -180,6 +182,7 @@ public sealed class SessionStampValidator
         this.cache = cache;
         this.log = log;
         lifetime = int.TryParse(config[CacheSetting], out var seconds) && seconds >= 0 ? TimeSpan.FromSeconds(seconds) : DefaultCacheLifetime;
+        absolute = SessionRevocations.AbsoluteLifetime(config);
         system = services.GetService<PortalHost>()?.System ?? PortalSystem.Main;
     }
 
@@ -197,12 +200,29 @@ public sealed class SessionStampValidator
         if (onMain) identity.AddClaim(new Claim(ZedClaims.SessionStampSource, MainSource));
     }
 
-    /// <summary>OnValidatePrincipal: keeps the session while its stamp is the database's, else rejects it and signs out.</summary>
+    /// <summary>
+    /// OnValidatePrincipal: keeps the session while its stamp is the database's, else rejects it and signs out. 2026-12-19 (security
+    /// audit L-04): also ends a sign-in older than Security:SessionAbsoluteHours, or one ended by its logout (<see cref="SessionRevocations"/>).
+    /// </summary>
     public async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
         var principal = context.Principal;
         var userId = principal?.FindFirst(ZedClaims.UserId)?.Value;
         if (principal is null || string.IsNullOrEmpty(userId)) return;
+        if (SessionRevocations.TooOld(principal, absolute, DateTimeOffset.UtcNow))
+        {
+            log.LogInformation("Session of {UserId} ended: signed in more than {Hours} hours ago", userId, absolute.TotalHours);
+            await RejectAsync(context);
+            return;
+        }
+        if (principal.FindFirst(ZedClaims.SessionId)?.Value is { Length: > 0 } sid
+            && services.GetService<SessionRevocations>() is { } revocations
+            && await revocations.IsRevokedAsync(sid, context.HttpContext.RequestAborted))
+        {
+            log.LogInformation("Session of {UserId} ended: signed out", userId);
+            await RejectAsync(context);
+            return;
+        }
         var claimed = principal.FindFirst(ZedClaims.SessionStamp)?.Value ?? "";
         var onMain = system != PortalSystem.Main && principal.FindFirst(ZedClaims.SessionStampSource)?.Value == MainSource;
         if (lifetime > TimeSpan.Zero && cache.TryGetValue(Key(onMain, userId), out string? cached) && Same(cached, claimed)) return;
@@ -256,5 +276,69 @@ public sealed class SessionStampValidator
         if (services.GetRequiredService<IConfiguration>().GetConnectionString(name) is not { Length: > 0 } cs) return null;
         // Read intent, as the hand-over's Accept: only the SELECT of SessionStamps runs there.
         return mainConnection = new SqlExecutor(new SqlConnectionStringBuilder(cs) { ApplicationIntent = ApplicationIntent.ReadOnly }.ConnectionString);
+    }
+}
+
+/// <summary>
+/// 2026-12-19 (security audit L-04): sign-ins ended on the server. Logout puts the cookie's <see cref="ZedClaims.SessionId"/> in the
+/// distributed cache (in memory on one server, Cache:SqlServerTable for several) until the cookie could have expired anyway
+/// (<see cref="IdleLifetime"/> after its last use, plus a margin); every request of that cookie is then refused. Each server keeps
+/// the answer for a session for Security:SessionStampCacheSeconds (60), as the session stamps: a logout on one server ends the
+/// session there at once and on the others within that time. A cache that cannot be read keeps the session (logged).
+/// </summary>
+public sealed class SessionRevocations(IServiceProvider services, IMemoryCache memory, IConfiguration config, ILogger<SessionRevocations> log)
+{
+    public const string AbsoluteHoursSetting = "Security:SessionAbsoluteHours";
+    public const int DefaultAbsoluteHours = 12;
+    /// <summary>The sign-in cookie's sliding lifetime (AddZedAuthentication).</summary>
+    public static readonly TimeSpan IdleLifetime = TimeSpan.FromMinutes(120);
+    private static readonly TimeSpan Keep = IdleLifetime + TimeSpan.FromMinutes(15);
+
+    private readonly TimeSpan check = int.TryParse(config[SessionStampValidator.CacheSetting], out var s) && s >= 0
+        ? TimeSpan.FromSeconds(s) : SessionStampValidator.DefaultCacheLifetime;
+
+    /// <summary>Security:SessionAbsoluteHours (whole hours, 0 = no limit), default <see cref="DefaultAbsoluteHours"/>.</summary>
+    public static TimeSpan AbsoluteLifetime(IConfiguration config) =>
+        TimeSpan.FromHours(int.TryParse(config[AbsoluteHoursSetting], out var h) && h >= 0 ? h : DefaultAbsoluteHours);
+
+    /// <summary>Whether the sign-in is older than <paramref name="absolute"/> (a cookie from before this check has no time: kept).</summary>
+    public static bool TooOld(ClaimsPrincipal principal, TimeSpan absolute, DateTimeOffset now) =>
+        absolute > TimeSpan.Zero
+        && long.TryParse(principal.FindFirst(ZedClaims.SignedInAt)?.Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var at)
+        && now - DateTimeOffset.FromUnixTimeSeconds(at) > absolute;
+
+    private static string Key(string sid) => "zed-session-revoked:" + sid;
+
+    public async Task RevokeAsync(string sid, CancellationToken ct)
+    {
+        memory.Set(Key(sid), true, Keep);
+        try
+        {
+            if (services.GetService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>() is { } cache)
+                await cache.SetAsync(Key(sid), [1], new Microsoft.Extensions.Caching.Distributed.DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = Keep }, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Logout could not be shared with the other servers (distributed cache); it holds on this server");
+        }
+    }
+
+    public async Task<bool> IsRevokedAsync(string sid, CancellationToken ct)
+    {
+        if (memory.TryGetValue(Key(sid), out bool known)) return known;
+        var revoked = false;
+        try
+        {
+            if (services.GetService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>() is { } cache)
+                revoked = await cache.GetAsync(Key(sid), ct) is not null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Signed-out sessions could not be read (distributed cache); the session is kept");
+            return false;
+        }
+        if (revoked) memory.Set(Key(sid), true, Keep);
+        else if (check > TimeSpan.Zero) memory.Set(Key(sid), false, check);
+        return revoked;
     }
 }
