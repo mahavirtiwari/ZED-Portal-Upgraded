@@ -179,7 +179,7 @@ public sealed class FaceLivenessApiTests : IDisposable
         for (var i = _owned.Count - 1; i >= 0; i--) _owned[i].Dispose();
     }
 
-    private (HttpClient Client, WebApplicationFactory<Program> Factory, FakeSql Fake) Host(bool consultancy)
+    private (HttpClient Client, WebApplicationFactory<Program> Factory, FakeSql Fake) Host(bool consultancy, bool requireTurned = false)
     {
         FakeSql fake;
         WebApplicationFactory<Program> host;
@@ -200,7 +200,7 @@ public sealed class FaceLivenessApiTests : IDisposable
         }
         fake.Procs["SP_APP_SA_INSERT_DAILY_ATTENDANCE"] = _ => FakeSql.Sets([new { Status = 1, Message = "LOGIN ATTENDANCE SUBMITTED SUCCESSFULLY" }]);
         fake.Queries[FaceCheckTests.UserSql] = _ => [new FaceReferences.UserRow { FaceFeature = Reference, FacePhotoPath = "FacePhotos/x.jpg", FacePhotoSource = "Upload" }];
-        var factory = host.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        var factory = host.WithWebHostBuilder(b => (requireTurned ? b.UseSetting("Faces:RequireTurnedPhoto", "true") : b).ConfigureTestServices(s =>
         {
             s.RemoveAll<ISqlExecutor>();
             s.AddSingleton(sql);
@@ -276,6 +276,22 @@ public sealed class FaceLivenessApiTests : IDisposable
         var e = await Post(h, "/SA/CheckFace", Consultant, Form(Consultant, turned: false, ("attempt", "1")));
         Assert.Equal("Match", e.GetProperty("faceStatus").GetString());
         Assert.Single(_matcher.Calls);
+    }
+
+    /// <summary>2026-12-19 (security audit M-02): with Faces:RequireTurnedPhoto a selfie without the second shot is not taken as live.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task With_RequireTurnedPhoto_a_match_without_the_second_shot_is_Not_live(bool consultancy)
+    {
+        var user = consultancy ? Consultant : Assessor;
+        var h = Host(consultancy, requireTurned: true);
+        _matcher.Next = new(FaceStatus.Match, 0.8);
+        var e = await Post(h, "/SA/CheckFace", user, Form(user, turned: false, ("attempt", "1")));
+        Assert.Equal("NotLive", e.GetProperty("faceStatus").GetString());
+        Assert.True(e.GetProperty("retake").GetBoolean());
+        // With the second shot the live check runs as before.
+        Assert.Equal("Match", (await Post(h, "/SA/CheckFace", user, Form(user, turned: true, ("attempt", "1")))).GetProperty("faceStatus").GetString());
     }
 
     [Fact]

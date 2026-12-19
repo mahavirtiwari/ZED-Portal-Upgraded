@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Zed.Core.Data;
 using Zed.Core.Faces;
 using Zed.Core.Maintenance;
@@ -21,12 +23,15 @@ public sealed class CheckFaceRequest
 
 /// <summary>
 /// SA/CheckFace's answer: status "1" (checked; never a refusal for the face), faceStatus (Match, Mismatch, NoFace, MultipleFaces,
-/// NoReference, Error, NotLive), score, the attempt, the Admin's number of attempts, and retake (true: the app asks for another selfie).
+/// NoReference, Error, NotLive), the attempt, the Admin's number of attempts, and retake (true: the app asks for another selfie).
+/// 2026-12-19 (security audit L-12): the similarity score is no longer sent (no app shows it; it helped tune a spoof picture):
+/// it is logged on the server only.
 /// </summary>
 public sealed class FaceCheckResponse : ServiceResponse
 {
     public string? faceStatus { get; set; }
-    public double? score { get; set; }
+    /// <summary>For the server's log only; never sent.</summary>
+    [JsonIgnore] public double? score { get; set; }
     public int attempt { get; set; }
     public int attemptsAllowed { get; set; }
     public bool retake { get; set; }
@@ -55,6 +60,12 @@ internal static class FaceChecks
         var settings = await FaceCheckSettings.ReadAsync(services.GetRequiredService<IMainSettings>(), ct);
         var result = await FacePunch.CheckAsync(services.GetRequiredService<IFaceMatcher>(), services.GetRequiredService<FaceReferences>(), db, userId,
             selfie, turned, settings, ct);
+        // 2026-12-19 (security audit M-02): a matching selfie without the head-turned shot skipped the liveness check. With
+        // Faces:RequireTurnedPhoto = true (set it once the Admin's minimum ZED SA / Consultant versions are apps that send the
+        // shot, 2026-12-14 and later) it is "Not a live photo" instead. Default false: today's behaviour.
+        if (turned is not { Length: > 0 } && result.Status == FaceStatus.Match &&
+            services.GetService<IConfiguration>()?.GetValue("Faces:RequireTurnedPhoto", false) == true)
+            result = result with { Status = FaceStatus.NotLive };
         return (result, settings);
     }
 

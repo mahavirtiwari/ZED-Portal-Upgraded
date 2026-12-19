@@ -144,7 +144,8 @@ public sealed class FaceCheckTests : IDisposable
         var first = await Post("/SA/CheckFace", CheckForm(Lead, 1));
         Assert.Equal("1", first.GetProperty("status").GetString());
         Assert.Equal("Mismatch", first.GetProperty("faceStatus").GetString());
-        Assert.Equal(0.1234, first.GetProperty("score").GetDouble(), 4);
+        // 2026-12-19 (security audit L-12): the similarity score stays on the server.
+        Assert.False(first.TryGetProperty("score", out _));
         Assert.Equal(1, first.GetProperty("attempt").GetInt32());
         Assert.Equal(FaceCheckSettings.DefaultAttempts, first.GetProperty("attemptsAllowed").GetInt32());
         Assert.True(first.GetProperty("retake").GetBoolean());

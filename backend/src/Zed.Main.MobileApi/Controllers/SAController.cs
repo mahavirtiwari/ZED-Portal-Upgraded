@@ -712,6 +712,8 @@ public sealed partial class SAController(
         // 2026-12-13 (code review): a retry of a punch already stored (same selfie) is answered as saved; no second row.
         if (await PunchRecordedAsync(request, selfie.photoId, ct))
             return LegacyJson(new ServiceResponse { status = "1", errorMessage = request.attendanceType + " ATTENDANCE SUBMITTED SUCCESSFULLY" });
+        if (PunchClock.Refusal(HttpContext.RequestServices.GetService<IConfiguration>(), selfie.timeStamp, DateTime.Now, log) is { } clock)
+            return Fail(clock);
         // 2026-11-21: one onsite assessment at a time (AssessorBusyDays), checked on the day the punch was taken (an offline
         // punch synced later is not judged by the day it arrived); a punch-out never starts an assessment.
         if (!IsPunchOut(request.attendanceType)

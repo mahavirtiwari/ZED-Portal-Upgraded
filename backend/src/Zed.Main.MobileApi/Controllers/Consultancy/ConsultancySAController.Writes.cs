@@ -965,6 +965,9 @@ public sealed partial class ConsultancySAController
         }
         // The old code failed on a missing or unreadable selfieMetadata (exception text).
         if (selfie is null || string.IsNullOrWhiteSpace(selfie.photoId)) return Fail(ErrorText);
+        // 2026-12-19 (security audit M-01): the phone's time within the server's window, when set (PunchClock).
+        if (PunchClock.Refusal(HttpContext.RequestServices.GetService<IConfiguration>(), selfie.timeStamp, DateTime.Now, log) is { } clock)
+            return Fail(clock);
 
         await KeepEarlierRoundAsync(request.zedId, certification, ct);
         var folder = storage.Folder("Attendance", request.zedId, certification);

@@ -29,7 +29,9 @@
     "Mobile__AppTokens__Mode": "Monitor",
     "Mobile__AppTokenDays": "30",
     "_RefuseMissingDevice_comment": "2026-12-19 (security audit M-03): in an enforced one-phone app, also refuse a call that sends no device id. Per app in the application's own section: Mobile__RefuseMissingDeviceApps__SA = true (and __SURV) once Admin device events show no Missing for that app for a few weeks; leave MSME and RA unset (the old store apps never send it). Unset = Mobile__RefuseMissingDevice (false).",
-    "Mobile__RefuseMissingDevice": "false"
+    "Mobile__RefuseMissingDevice": "false",
+    "_Punch_comment": "2026-12-19 (security audit M-01, M-02): the ZED SA / Consultant punch. Mobile__Punch__MaxAheadMinutes (e.g. 15) refuses a punch dated ahead of the server's clock; Mobile__Punch__MaxAgeHours (e.g. 72) refuses an offline punch that arrives later than that. Faces__RequireTurnedPhoto = true marks a selfie without the head-turned shot Not a live photo: set it once Admin > Face Check's minimum ZED SA and Consultant versions are builds of 2026-12-14 or later. Empty / false = today's behaviour.",
+    "Faces__RequireTurnedPhoto": "false"
   },
   "Main": {
     "_comment": "IIS application /. Consultancy and Surveillance connections: a read-only login (EXECUTE on the report procedures).",

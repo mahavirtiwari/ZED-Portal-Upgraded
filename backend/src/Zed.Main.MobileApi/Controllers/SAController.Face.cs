@@ -1,7 +1,9 @@
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Caching.Memory;
 using Zed.Core.Faces;
+using Zed.Core.Http;
 using Zed.Core.Mobile;
 using Zed.Core.Security;
 using Zed.Main.MobileApi.Models.Assessor;
@@ -18,6 +20,7 @@ public sealed partial class SAController
     /// </summary>
     [HttpPost]
     [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
+    [EnableRateLimiting(RateLimitPolicies.MobileFaceCheck)] // 2026-12-19 (security audit L-12): as the consultancy copy
     public Task<IActionResult> CheckFace(CheckFaceRequest request, IFormFile? files, IFormFile? turned, CancellationToken ct) => Guarded(nameof(CheckFace), async () =>
     {
         // 2026-12-14: an app below the Admin's minimum version is asked to update.
