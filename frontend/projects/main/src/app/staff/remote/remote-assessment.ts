@@ -31,7 +31,8 @@ import { FREE_TEXT_STYLES } from '../free-text.styles';
 import { NC_LOG_STYLES } from '../nc-log.styles';
 import { QoSection, QoTarget, requirementTargets } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
-import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
+import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence } from '../assessment/cp-card';
+import * as NcCard from '../assessment/nc-card';
 import { AssessorFinal, AssessorNote, PunchCard } from '../assessment/assessor-page';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
 import { CheckpointAnswerRow, CheckpointAnswerSave } from '../assessment/cp-answer';
@@ -266,6 +267,8 @@ export class RemoteAssessmentPage {
   protected readonly nc = computed(() => this.data()?.nc ?? null);
   /** The NC round's rows (products, site exterior photos, requirements with the MSME's answers). */
   protected readonly ncRound = signal<SaNcRound | null>(null);
+  /** 2026-12-19: every NC round of the case (the earlier rounds' reviews on the NC checkpoint cards). */
+  protected readonly ncRounds = signal<SaNcRound[]>([]);
   /** The first assessment's tabs: read-only during an NC round. */
   /**
    * 2026-12-04 (one editing window per case): another window holding the case's edit lease makes this one read-only (the
@@ -473,12 +476,12 @@ export class RemoteAssessmentPage {
         return;
       }
       // The NC round's rows (with the MSME's answers and their files) are those of the site details page.
-      const round = details.nc
-        ? ((await firstValueFrom(this.siteReview.details(this.zedId, this.certification))).ncRounds ?? []).find((r) => r.ncCount === details.nc!.round) ?? null
-        : null;
+      const rounds = details.nc ? ((await firstValueFrom(this.siteReview.details(this.zedId, this.certification))).ncRounds ?? []) : [];
+      const round = details.nc ? rounds.find((r) => r.ncCount === details.nc!.round) ?? null : null;
       this.data.set(details);
       this.editGuard.start(details.permissions.canAssess);
       this.ncRound.set(round);
+      this.ncRounds.set(rounds);
       if (first && this.meetingMode()) this.tab.set('instructions');
       if (first && details.nc) this.tab.set('nc');
       this.error.set('');
@@ -620,6 +623,94 @@ export class RemoteAssessmentPage {
     const all = checkpointsOf(this.data()?.checkpoints, r['Id']);
     const count = (v: string) => all.filter((c) => c.site?.value === v).length;
     return { yes: count('Yes'), partial: count('Partial'), no: count('No'), total: all.length };
+  }
+
+  // ------------------------------------------------------------------ 2026-12-19: NC round checkpoints as checkpoint rows
+  // (the user: "Today's design change for parameter section is also implemented in NC round sections"; nc-card.ts). The site
+  // part only: the remote / onsite assessment raised NC 1, the site assessor reviews each round (never the desktop answers).
+
+  /** The requirement's row in the remote / onsite assessment (what raised NC 1). */
+  private ncOrigin(r: Row): Row | undefined {
+    return (this.data()?.requirements ?? []).find((x) => NcCard.sameRequirement(x, r));
+  }
+  /** The requirement's row in round `k`. */
+  private ncRoundRow(r: Row, k: number): Row | undefined {
+    return (this.ncRounds().find((x) => x.ncCount === k)?.requirements ?? []).find((x) => NcCard.sameRequirement(x, r));
+  }
+  /** The round's checkpoint answers of the row the card's first part shows (NC 1: the assessment; later: the previous round). */
+  private ncBefore(r: Row, c: Checkpoint): { row: Row; cp: Checkpoint; previous: boolean } | null {
+    const round = this.nc()?.round ?? 1;
+    const prev = round > 1 ? this.ncRoundRow(r, round - 1) : undefined;
+    const prevCp = prev ? NcCard.sameCheckpoint(this.siteCheckpoints(prev), c) : undefined;
+    if (prev && prevCp) return { row: prev, cp: prevCp, previous: true };
+    const o = this.ncOrigin(r);
+    const cp = o ? NcCard.sameCheckpoint(this.siteCheckpoints(o), c) : undefined;
+    return o && cp ? { row: o, cp, previous: false } : null;
+  }
+  /** The tab is shown once the unit replied: the round is to review until the site conformance follows the answers. */
+  protected ncPhase(r: Row): NcCard.NcPhase {
+    return text(r, 'SaConformance') ? 'done' : this.nc()?.submitted ? 'review' : 'waiting';
+  }
+  /** The requirement's checkpoints that raised the NC (the server asks only those again). */
+  protected ncCheckpoints(r: Row): { c: Checkpoint; no: number }[] {
+    return NcCard.raisedCheckpoints(this.siteCheckpoints(r), (c) => this.ncBefore(r, c)?.cp.site?.value);
+  }
+  /** The checkpoint on its card: the site answer that raised it (or the previous round's review), then this round's. */
+  protected ncCard(r: Row, c: Checkpoint): Checkpoint {
+    return NcCard.ncCardOf(c, this.ncBefore(r, c)?.cp.site, c.site);
+  }
+  /** The card's first part: NC 1 the remote / onsite assessment with its evidence; later rounds the previous round's review with that reply. */
+  protected ncLeft(r: Row, c: Checkpoint): { title: string; tone: CpTone; evidence: CpEvidence[]; label: string; comment: string } {
+    const before = this.ncBefore(r, c);
+    const round = this.nc()?.round ?? 1;
+    if (before?.previous) {
+      const k = round - 1;
+      const rows = (this.ncRounds().find((x) => x.ncCount === k)?.evidences ?? []).filter((e) => NcCard.sameRequirement(e, r) && this.inRound(e, k));
+      return { title: NcCard.ncPreviousTitle(k), tone: 'nc-prev', evidence: NcCard.ncReplyFiles(rows), label: NcCard.ncReplyLabel(), comment: text(before.row, 'MsmeComments') };
+    }
+    const docs = before ? this.cpDocs(before.cp, this.siteCheckpoints(before.row), this.cpFiles(before.row)) : [];
+    return {
+      title: this.siteStageTitle(), tone: 'site', label: '', comment: '',
+      evidence: before ? NcCard.readOnlyEvidence(this.siteEvidenceOf(docs, this.cpPhotos(before.row))) : [],
+    };
+  }
+  /** A reply file of round `k` (as the site details page reads a round's files). */
+  private inRound(e: Row, k: number): boolean {
+    const n = num(e, 'NcCount');
+    return n === k || n < 1 || n > k;
+  }
+  /** The unit's reply of the round shown. */
+  protected ncReply(r: Row): CpEvidence[] {
+    const k = this.nc()?.round ?? 1;
+    return NcCard.ncReplyFiles(this.ncEvidencesOf(r).filter((e) => this.inRound(e, k)));
+  }
+  /** The checkpoint's way from the remote / onsite assessment through the rounds. */
+  protected ncHistory(r: Row, c: Checkpoint): CpStep[] {
+    const round = this.nc()?.round ?? 1;
+    const o = this.ncOrigin(r);
+    const first = o ? NcCard.sameCheckpoint(this.siteCheckpoints(o), c)?.site?.value : null;
+    const rounds = [];
+    for (let k = 1; k <= round; k++) {
+      const row = k === round ? r : this.ncRoundRow(r, k);
+      const value = k === round ? c.site?.value : row ? NcCard.sameCheckpoint(this.siteCheckpoints(row), c)?.site?.value : null;
+      rounds.push({ round: k, value, phase: k === round ? this.ncPhase(r) : ('done' as const), current: k === round });
+    }
+    return NcCard.ncHistory(true, first, rounds);
+  }
+  protected ncStatus(r: Row, c: Checkpoint): CpStatus {
+    return NcCard.ncStatus(c.site?.value, this.ncPhase(r));
+  }
+  protected ncBadge(r: Row): CpBadge {
+    return NcCard.ncBadge(this.ncPhase(r));
+  }
+  protected ncTitle(): string {
+    return NcCard.ncPartTitle(this.nc()?.round ?? 1);
+  }
+  protected ncLabel(): string {
+    return NcCard.ncReplyLabel();
+  }
+  protected cpFallback(n: number): string {
+    return t('staff.remote.nc.checkpointFallback', 'Checkpoint {number}', { number: n });
   }
 
   protected openNcProduct(p: SaNcProduct): void {

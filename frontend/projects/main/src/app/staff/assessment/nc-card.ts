@@ -1,0 +1,130 @@
+import { t } from '../../content/page-text';
+import { flag, text } from './assessment-shared';
+import { Checkpoint, CheckpointAnswer, CheckpointValue } from './checkpoint-dialog';
+import { answerLabel } from './cp-answer';
+import { CpBadge, CpEvidence, CpStatus, CpStep } from './cp-card';
+
+type Row = Record<string, unknown>;
+
+/**
+ * 2026-12-19 (the user: "Today's design change for parameter section is also implemented in NC round sections. If not, please
+ * do the same in similar design."): what the desktop assessor's NC round page (da-details, "By round") and the site assessor's
+ * NC round (remote-assessment) share to show an NC checkpoint as the site details page's NC rounds tab does (zed-cp-card): the
+ * part that raised it on the left (NC 1: the page's own assessment; later rounds: the previous round's review), then the
+ * round's "NC {round} reply and review" part with the unit's reply and the assessor's answer. Desktop and site are never mixed:
+ * each page passes its own answers (memory: desktop-site-separate).
+ */
+
+const PICTURE = /\.(jpe?g|png|gif|webp|bmp)(\?|#|$)/i;
+
+/** Where the round stands for a requirement: the unit has not replied, it replied (to review), or the assessor has decided it. */
+export type NcPhase = 'waiting' | 'review' | 'done';
+
+/** The same requirement (section and requirement codes) in another row (the first assessment, another round). */
+export function sameRequirement(a: Row | undefined, b: Row): boolean {
+  return !!a && text(a, 'SectionCode').trim() === text(b, 'SectionCode').trim() && text(a, 'RequirementCode').trim() === text(b, 'RequirementCode').trim();
+}
+
+/** The same checkpoint (by its code) among another row's checkpoints. */
+export function sameCheckpoint(list: readonly Checkpoint[], c: Checkpoint): Checkpoint | undefined {
+  return list.find((x) => x.optionCode === c.optionCode);
+}
+
+/**
+ * The unit's reply files of a round as evidence rows. With <code>track</code> the row and its opened state go with it (the
+ * desktop assessor's page records each file opened, as its old list did).
+ */
+export function ncReplyFiles(rows: readonly Row[], track = false): CpEvidence[] {
+  return rows
+    .filter((e) => !!text(e, 'FileUrl'))
+    .map((e) => {
+      const url = text(e, 'FileUrl');
+      const date = text(e, 'SyncedDate');
+      const ev: CpEvidence = {
+        name: text(e, 'EvidenceName') || t('staff.ncCard.file', 'File sent by the unit'),
+        detail: date ? t('staff.ncCard.sent', 'Sent {date}', { date }) : t('staff.ncCard.sentByUnit', 'Sent by the unit'),
+        url, photo: PICTURE.test(url),
+      };
+      return track ? { ...ev, row: e, opened: flag(e, 'Opened') } : ev;
+    });
+}
+
+/** Evidence shown for reading only (an earlier part): no row to record as opened, no "Opened" state. */
+export function readOnlyEvidence(list: readonly CpEvidence[]): CpEvidence[] {
+  return list.map((e) => ({ ...e, row: undefined, opened: undefined }));
+}
+
+/** The round part's bar title. */
+export function ncPartTitle(round: number): string {
+  return t('staff.ncCard.review', 'NC {round} reply and review', { round });
+}
+/** An earlier round's part, on the left from NC 2 on. */
+export function ncPreviousTitle(round: number): string {
+  return t('staff.ncCard.previous', 'NC {round} review', { round });
+}
+/** The round part's evidence row name. */
+export function ncReplyLabel(): string {
+  return t('staff.ncCard.reply', "Unit's reply");
+}
+/** The round part's evidence row while the unit has not replied. */
+export function ncNotSubmitted(): string {
+  return t('staff.ncCard.notSubmitted', 'Not submitted yet. The unit replies in the ZED MSME app.');
+}
+/** Under the locked answer while the unit has not replied. */
+export function ncLockedNote(): string {
+  return t('staff.ncCard.locked', 'Opens when the unit submits');
+}
+/** Under the locked answer on the desktop assessor's own round: the reply's files are to be opened first (the old Validate rule). */
+export function ncOpenFirstNote(): string {
+  return t('staff.ncCard.openFirst', "Open every file of the unit's reply to answer.");
+}
+
+/** The round part's state on its bar. */
+export function ncBadge(phase: NcPhase): CpBadge {
+  if (phase === 'waiting') return { text: t('staff.ncCard.badge.waiting', 'Waiting for the unit'), v: 'wait' };
+  if (phase === 'review') return { text: t('staff.ncCard.badge.review', 'Replied · to review'), v: 'review' };
+  return { text: t('staff.ncCard.badge.done', 'Reviewed'), v: 'done' };
+}
+
+/** The checkpoint's state after its text: Closed (Yes in the round), Open (Partial / No), else Waiting or To review. */
+export function ncStatus(value: CheckpointValue | null | undefined, phase: NcPhase): CpStatus {
+  if (value === 'Yes') return { text: t('staff.ncCard.state.closed', 'Closed'), v: 'Yes' };
+  if (value) return { text: t('staff.ncCard.state.open', 'Open'), v: 'No' };
+  if (phase === 'waiting') return { text: t('staff.ncCard.state.waiting', 'Waiting'), v: '' };
+  if (phase === 'review') return { text: t('staff.ncCard.state.toReview', 'To review'), v: 'Partial' };
+  return { text: t('staff.ncCard.state.open', 'Open'), v: 'No' };
+}
+
+/**
+ * The checkpoint's way through the rounds under its text: the assessment that raised it ("Desktop: No" or "Site: No"), then
+ * each round's answer up to the one shown ("NC 1: Partial → NC 2: to review").
+ */
+export function ncHistory(site: boolean, first: CheckpointValue | null | undefined, rounds: readonly { round: number; value: CheckpointValue | null | undefined; phase: NcPhase; current: boolean }[]): CpStep[] {
+  const step = (label: string, v: CheckpointValue | null | undefined, pending: string): CpStep =>
+    v ? { label, value: answerLabel(v), v: v.toLowerCase() } : { label, value: pending, v: 'wait' };
+  const out = [step(site ? t('staff.ncCard.history.site', 'Site') : t('staff.ncCard.history.desktop', 'Desktop'), first, '—')];
+  for (const r of rounds) {
+    const pending = !r.current || r.phase === 'done' ? '—'
+      : r.phase === 'waiting' ? t('staff.ncCard.history.waiting', 'waiting') : t('staff.ncCard.history.toReview', 'to review');
+    out.push(step(t('staff.ncCard.history.round', 'NC {round}', { round: r.round }), r.value, pending));
+  }
+  return out;
+}
+
+/**
+ * The checkpoints that raised the NC (Partial or No before the round), each with its number in the requirement; all of them
+ * where no answer says which (as the site details page's NC rounds tab).
+ */
+export function raisedCheckpoints(cps: readonly Checkpoint[], raising: (c: Checkpoint) => CheckpointValue | null | undefined): { c: Checkpoint; no: number }[] {
+  const all = cps.map((c, i) => ({ c, no: i + 1 }));
+  const raised = all.filter((x) => {
+    const v = raising(x.c);
+    return v === 'No' || v === 'Partial';
+  });
+  return raised.length ? raised : all;
+}
+
+/** The checkpoint as zed-cp-card shows it in a round: the raising answer as its first part, the round's answer as its second. */
+export function ncCardOf(c: Checkpoint, left: CheckpointAnswer | null | undefined, round: CheckpointAnswer | null | undefined): Checkpoint {
+  return { ...c, desktop: left ?? null, site: round ?? null };
+}

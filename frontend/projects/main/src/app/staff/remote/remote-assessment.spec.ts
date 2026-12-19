@@ -685,6 +685,51 @@ describe('RemoteAssessmentPage', () => {
       expect(el.querySelector('.modal img')!.getAttribute('src')).toBe('/files/nc1-board.jpg');
     });
 
+    // 2026-12-19 (the user: "Today's design change for parameter section is also implemented in NC round sections").
+    it('shows the NC checkpoints as checkpoint rows: the site assessment that raised them, then the round reply answered on its row', async () => {
+      const cp = (id: number, requirementId: number, optionCode: string, site: { value: 'Yes' | 'Partial' | 'No'; actions: string[]; remarks: string | null } | null) => ({
+        id, requirementId, optionCode, text: optionCode === '1' ? 'Policy on display' : 'Staff know the policy', actions: ['Display the policy'], evidences: [],
+        desktop: { value: 'Partial' as const, actions: ['Display the policy'], remarks: 'Desktop remark' }, site, baseline: null, review1: null, review2: null,
+      });
+      const checkpoints = (answer: Parameters<typeof cp>[3]) => [
+        cp(701, 51, '1', { value: 'No', actions: ['Display the policy'], remarks: 'Not displayed' }), cp(702, 51, '2', { value: 'Yes', actions: [], remarks: null }),
+        cp(801, 52, '1', answer), cp(802, 52, '2', null),
+      ];
+      await createNc({ ...ncDetails(true), checkpoints: checkpoints(null) });
+      const req = el.querySelector('.zp-req.nc-requirement')!;
+      expect(req.querySelector('.zp-cps-label')!.textContent!.trim()).toBe('NC checkpoints');
+      expect(req.querySelector('[data-nc-log]')).toBeNull();
+      expect(req.querySelector('.zp-foot')).toBeNull();
+      // Only the checkpoint that raised the NC (the server does not ask the others again).
+      expect([...req.querySelectorAll('[data-checkpoint]')].map((c) => c.getAttribute('data-checkpoint'))).toEqual(['801']);
+      const row = req.querySelector('[data-checkpoint="801"]')!;
+      expect(row.querySelector('.cpk-num')!.textContent!.trim()).toBe('1.1.1');
+      // First the site assessment (blue) with its answer and remarks; the desktop answer is never shown here.
+      const site = row.querySelector('[data-tone="site"]')!;
+      expect(site.querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
+      expect(site.querySelector('[data-remarks-row]')!.textContent).toContain('Not displayed');
+      expect(row.querySelector('[data-tone="desktop"]')).toBeNull();
+      expect(row.textContent).not.toContain('Desktop remark');
+      // Then the round's reply and review: the unit's file and comment, answered on the row.
+      const nc = row.querySelector('[data-tone="nc"]')!;
+      expect(nc.querySelector('.cpk-st-t')!.textContent!.trim()).toBe('NC 1 reply and review');
+      expect(nc.querySelector('[data-side-badge]')!.textContent!.trim()).toBe('Replied · to review');
+      expect(nc.querySelector('a.cpk-view')!.getAttribute('href')).toBe('/files/nc1.pdf');
+      expect(nc.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Policy signed');
+      expect(row.querySelector('[data-cp-history]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Site No→NC 1 to review');
+
+      nc.querySelector<HTMLButtonElement>('[data-answer="Yes"]')!.click();
+      await settle(fixture);
+      const save = http.expectOne(BASE + '/requirements/52/checkpoints/801');
+      expect(save.request.body).toEqual({ answer: 'Yes', actions: [], remarks: null });
+      save.flush({ message: 'Data Updated', conformance: 'Yes' });
+      await reload({ ...ncDetails(true), checkpoints: checkpoints({ value: 'Yes', actions: [], remarks: null }) });
+      http.expectOne(SITE).flush({ ncRounds: [{ ...round, requirements: [{ ...round.requirements[0], SaConformance: 'Yes' }] }] });
+      await settle(fixture);
+      expect(el.querySelector('[data-checkpoint="801"] [data-cp-status]')!.textContent!.trim()).toBe('Closed');
+      expect(el.querySelector('[data-checkpoint="801"] [data-tone="nc"] [data-side-badge]')!.textContent!.trim()).toBe('Reviewed');
+    });
+
     it('final-submits the round and shows the server message', async () => {
       await createNc(ncDetails(true));
       (el.querySelector('.nc-final-submit') as HTMLButtonElement).click();

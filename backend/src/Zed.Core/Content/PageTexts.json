@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13496,
+  "count": 13521,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -49252,6 +49252,7 @@
       "placeholders": [],
       "files": [
         "staff/assessment/cp-card.ts",
+        "staff/assessment/da-details.ts",
         "staff/site-review/sa-details.ts"
       ]
     },
@@ -52929,6 +52930,32 @@
       "key": "staff.daDetails.round.assessorComments.label",
       "standard": "Assessor Comments:",
       "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.round.checkpointFallback",
+      "standard": "Checkpoint {number}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.round.checkpoints.heading",
+      "standard": "NC checkpoints",
+      "kind": "heading",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -114887,6 +114914,266 @@
       ]
     },
     {
+      "key": "staff.ncCard.badge.done",
+      "standard": "Reviewed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.badge.review",
+      "standard": "Replied · to review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.badge.waiting",
+      "standard": "Waiting for the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.file",
+      "standard": "File sent by the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.history.desktop",
+      "standard": "Desktop",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.history.round",
+      "standard": "NC {round}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.history.site",
+      "standard": "Site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.history.toReview",
+      "standard": "to review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.history.waiting",
+      "standard": "waiting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.locked",
+      "standard": "Opens when the unit submits",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.notSubmitted",
+      "standard": "Not submitted yet. The unit replies in the ZED MSME app.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.openFirst",
+      "standard": "Open every file of the unit's reply to answer.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.previous",
+      "standard": "NC {round} review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.reply",
+      "standard": "Unit's reply",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.review",
+      "standard": "NC {round} reply and review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.sent",
+      "standard": "Sent {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.sentByUnit",
+      "standard": "Sent by the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.state.closed",
+      "standard": "Closed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.state.open",
+      "standard": "Open",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.state.toReview",
+      "standard": "To review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.state.waiting",
+      "standard": "Waiting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
       "key": "staff.neft.allStates.sub",
       "standard": "Financial assistance reimbursements of the units of every state, paid by NEFT.",
       "kind": "note",
@@ -132391,6 +132678,32 @@
       "placeholders": [],
       "files": [
         "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.nc.checkpointFallback",
+      "standard": "Checkpoint {number}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.nc.checkpoints.heading",
+      "standard": "NC checkpoints",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
       ]
     },
     {

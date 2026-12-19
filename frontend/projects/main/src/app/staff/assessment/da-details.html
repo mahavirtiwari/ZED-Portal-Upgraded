@@ -800,7 +800,7 @@
             }
 
             @let rcur = rn.active();
-            <div class="zp-layout zp-round mt-3">
+            <div class="zp-layout zp-round zp-v3 mt-3">
               <nav class="zp-nav" [attr.aria-labelledby]="'daNcNavTitle' + nc">
                 <div class="zp-nav-head" [id]="'daNcNavTitle' + nc">{{ 'NC{round} · {done} of {total} closed' | t: 'staff.daDetails.round.nav.heading' : { round: nc, done: rn.complete(), total: ncSections().length } }}</div>
                 <div class="zp-nav-list">
@@ -852,7 +852,24 @@
                           <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
                         </div>
 
+                        @let cps = cpList(r);
                         <div class="zp-req-body">
+                          @if (cps.length) {
+                            <!-- 2026-12-19 (the user: "Today's design change for parameter section is also implemented in NC round
+                                 sections"): each checkpoint as on the site details page's NC rounds tab: the desktop assessment that
+                                 raised it (later rounds: the previous round's review) above this round's reply and review, answered on
+                                 its row. Every checkpoint is shown: the desktop round asks them all (the server's checkpoint rule). -->
+                            <div class="zp-cps-label">{{ 'NC checkpoints' | t: 'staff.daDetails.round.checkpoints.heading' }}</div>
+                            @for (c of cps; track c.id) {
+                              @let left = ncLeft(r, c, nc);
+                              <zed-cp-card [cp]="ncCard(r, c, nc)" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)" [text]="c.text || cpFallback($index + 1)"
+                                [subs]="subNames(r, c, rd?.options, rd?.subOptions)" [history]="ncHistory(r, c, nc)" [status]="ncStatus(r, c, nc)"
+                                [desktopTitle]="left.title" [desktopTone]="left.tone" [desktopEvidence]="left.evidence" [desktopLabel]="left.label" [desktopComment]="left.comment"
+                                [siteTitle]="ncTitle(nc)" siteTone="nc" [siteLabel]="ncLabel()" [siteBadge]="ncBadge(r, nc)" [siteEmpty]="ncEmpty(r, nc)" [siteNote]="ncNote(r, nc)"
+                                [siteEvidence]="ncReply(r, nc)" [siteComment]="ncComment(r, nc)" [siteEditable]="ncEditable(r, nc)" [busy]="busy()"
+                                (saveSite)="answerCheckpoint(r, c, $event)" (open)="ncOpenFile($event, r, nc)" (doc)="docOpened($event)" />
+                            }
+                          } @else {
                           <div class="zp-block zp-checkpoints">
                             <div class="zp-block-head">{{ 'Checkpoints' | t: 'staff.daDetails.params.req.checkpoints.heading' }}</div>
                             @for (o of optionsOf(r, rd?.options); track $index) {
@@ -904,9 +921,14 @@
                               }
                             </div>
                           </div>
+                          }
                         </div>
 
+                        <!-- 2026-12-19: a requirement with checkpoints is answered on its cards (its conformance follows them); its
+                             foot stays only for the agency's Edit Remarks on the requirement's remarks. -->
+                        @if (!cps.length || (review().editRemarks && current.length)) {
                         <div class="zp-foot">
+                          @if (!cps.length) {
                           <div class="zp-conf">
                             <div class="zp-label">{{ 'NC{round} conformance' | t: 'staff.daDetails.round.conformance.label' : { round: nc } }}</div>
                             <div class="zp-row">
@@ -916,6 +938,7 @@
                               }
                             </div>
                           </div>
+                          }
                           <div class="zp-remarks">
                             <div class="zp-label">{{ 'Assessor remarks' | t: 'staff.daDetails.params.req.remarks.label' }}</div>
                             <div class="zp-row">
@@ -926,6 +949,7 @@
                             </div>
                           </div>
                         </div>
+                        }
                       </article>
                     }
                   </div>

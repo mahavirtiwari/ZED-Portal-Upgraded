@@ -947,6 +947,93 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('.zp-round .zp-foot input[type=button]')).toBeNull();
   });
 
+  // 2026-12-19 (the user: "Today's design change for parameter section is also implemented in NC round sections"): an NC round
+  // requirement with a checkpoint; the round's row 111 with or without the unit's reply.
+  function ncCheckpointData(replied: boolean, answer: { value: 'Yes' | 'Partial' | 'No'; actions: string[]; remarks: string | null } | null = null): DaDetails {
+    const cp = (id: number, requirementId: number, desktop: typeof answer) => ({
+      id, requirementId, optionCode: '1', text: 'Has a quality policy', actions: ['Write the policy'],
+      evidences: [{ id: 31, name: 'Policy', mandatory: true, uploaded: true, verified: null }], desktop, site: null, baseline: null, review1: null, review2: null,
+    });
+    const evidences = [
+      { Id: 901, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Policy v2', NcCount: 1, SyncedDate: 'May 2', FileUrl: BASE + '/files/nc/1.pdf', RequirementMsmeRemarks: 'Uploaded new policy', Opened: true },
+      { Id: 902, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Board photo', NcCount: 1, SyncedDate: 'May 2', FileUrl: BASE + '/files/nc/2.jpg', RequirementMsmeRemarks: 'Uploaded new policy', Opened: false },
+    ];
+    return details({
+      msme: { ...details().msme, CertificationStatus: 4, NcCount: 1, SecNcCount: 1 },
+      requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: 'No', AssessorRemarks: 'Policy is not signed', OpenedFlag: true }],
+      ncRounds: [{
+        ncCount: 1, products: [], oldProducts: [], photos: [], assessorRemarks: null, subOptions: [],
+        options: [{ SectionCode: '1', RequirementCode: '2', OptionCode: '1', OptionName: 'Has a quality policy' }],
+        sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership' }],
+        requirements: [{ Id: 111, SectionCode: '1', RequirementCode: '2', RequirementName: 'Quality policy', Conformance: null, OpenedFlag: replied, AssessorRemarks: null }],
+        evidences: replied ? evidences : [],
+      }],
+      checkpoints: [cp(501, 11, { value: 'No', actions: ['Write the policy'], remarks: 'Not signed' }), cp(601, 111, answer)],
+    });
+  }
+
+  it('keeps an NC round checkpoint waiting until the unit replies', async () => {
+    await open(ncCheckpointData(false));
+    tab('Non-conformances');
+    await settle();
+    const row = el.querySelector('.zp-round [data-requirement="111"] [data-checkpoint="601"]')!;
+    expect(row.querySelector('[data-tone="nc"] [data-side-badge]')!.textContent!.trim()).toBe('Waiting for the unit');
+    expect(row.querySelector('[data-tone="nc"] [data-evidence-cell]')!.textContent).toContain('Not submitted yet. The unit replies in the ZED MSME app.');
+    expect(row.querySelector('[data-tone="nc"] [data-side-note]')!.textContent!.trim()).toBe('Opens when the unit submits');
+    expect(row.querySelector('[data-tone="nc"] [data-answer]')).toBeNull();
+    expect(row.querySelector('[data-cp-status]')!.textContent!.trim()).toBe('Waiting');
+  });
+
+  it('shows an NC round requirement with checkpoints as checkpoint rows: the desktop assessment, then the round reply answered on its row', async () => {
+    const data = ncCheckpointData;
+    await open(data(true));
+    tab('Non-conformances');
+    await settle();
+    const card = el.querySelector('.zp-round [data-requirement="111"]')!;
+    expect(card.querySelector('.zp-cps-label')!.textContent!.trim()).toBe('NC checkpoints');
+    // No conversation log and no requirement foot: the checkpoint rows hold the reply and the answer.
+    expect(card.querySelector('[data-nc-log]')).toBeNull();
+    expect(card.querySelector('.zp-foot')).toBeNull();
+    const row = card.querySelector('[data-checkpoint="601"]')!;
+    expect(row.querySelector('.cpk-num')!.textContent!.trim()).toBe('1.2.1');
+    // First the desktop assessment that raised it (plum, its documents, its answer and remarks); never a site part.
+    const desk = row.querySelector('[data-tone="desktop"]')!;
+    expect(desk.querySelector('.cpk-st-t')!.textContent!.trim()).toBe('Desktop assessment');
+    expect(desk.querySelector('a.cpk-view')!.getAttribute('href')).toContain('Evidences/5551.pdf');
+    expect(desk.querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
+    expect(desk.querySelector('[data-remarks-row]')!.textContent).toContain('Not signed');
+    expect(row.querySelector('[data-tone="site"]')).toBeNull();
+    // Then the round's reply and review (amber): the unit's files and comment, answered on the row.
+    const nc = row.querySelector('[data-tone="nc"]')!;
+    expect(nc.querySelector('.cpk-st-t')!.textContent!.trim()).toBe('NC 1 reply and review');
+    expect(nc.querySelector('[data-side-badge]')!.textContent!.trim()).toBe('Replied · to review');
+    expect([...nc.querySelectorAll('[data-evidence-row]')].map((e) => e.getAttribute('data-evidence-row'))).toEqual(['doc', 'photo']);
+    expect(nc.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Uploaded new policy');
+    expect(row.querySelector('[data-cp-history]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Desktop No→NC 1 to review');
+    expect(row.querySelector('[data-cp-status]')!.textContent!.trim()).toBe('To review');
+
+    // A picture of the reply opens large and is recorded as opened, as the old list did.
+    nc.querySelector<HTMLButtonElement>('[data-evidence-row="photo"] .cpk-view')!.click();
+    await settle();
+    expect(el.querySelector<HTMLImageElement>('.preview-img')!.getAttribute('src')).toBe(BASE + '/files/nc/2.jpg');
+    http.expectOne(BASE + '/opened').flush({ message: 'ok' });
+    await settle();
+    http.expectOne(BASE).flush(data(true));
+    await settle();
+    el.querySelector<HTMLButtonElement>('.modal .btn-close')!.click();
+    await settle();
+
+    el.querySelector<HTMLButtonElement>('.zp-round [data-checkpoint="601"] [data-tone="nc"] [data-answer="Yes"]')!.click();
+    await settle();
+    const req = http.expectOne(BASE + '/requirements/111/checkpoints/601');
+    expect(req.request.body).toEqual({ answer: 'Yes', actions: [], remarks: null });
+    req.flush({ message: 'Data Updated', conformance: 'Yes' });
+    await settle();
+    http.expectOne(BASE).flush(data(true, { value: 'Yes', actions: [], remarks: null }));
+    await settle();
+    expect(el.querySelector('.zp-round [data-checkpoint="601"] [data-cp-status]')!.textContent!.trim()).toBe('Closed');
+  });
+
   // 2026-12-17 (certification test): the agency's review of a case with NCs was offered on the Parameters tab only.
   it('offers the agency review on the Non-conformances tab too', async () => {
     const review = { editRemarks: true, finalSubmit: true, sendBack: true, reject: false, any: true };

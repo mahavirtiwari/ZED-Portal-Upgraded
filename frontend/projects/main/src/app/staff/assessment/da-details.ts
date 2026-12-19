@@ -8,7 +8,8 @@ import { AuthService as QoAuth } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
-import { CpCard, CpEvidence, CpFile, checkpointFiles } from './cp-card';
+import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles } from './cp-card';
+import * as NcCard from './nc-card';
 import { AssessorFinal, AssessorNote } from './assessor-page';
 import { ReviewActionsBar, ReviewRemarksDialog, RemarksTarget } from '../monitoring/review-actions';
 import { PartialRejectionNote } from '../monitoring/partial-rejection-note';
@@ -843,6 +844,98 @@ export class DaDetailsPage {
       out.push(message('assessor', t('staff.daDetails.thread.round.label', 'NC{round}', { round: nc }), { text: text(r, 'AssessorRemarks'), conformance: text(r, 'Conformance') }));
     }
     return out.filter(hasContent);
+  }
+
+  // ------------------------------------------------------------------ 2026-12-19: NC round checkpoints as checkpoint rows
+  // (the user: "Today's design change for parameter section is also implemented in NC round sections"; nc-card.ts). The
+  // desktop part only: the desktop assessment raised NC 1, the desktop assessor reviews each round (never the site's answers).
+
+  /** The requirement's row in the desktop assessment (what raised NC 1). */
+  private ncOrigin(r: Row): Row | undefined {
+    return (this.data()?.requirements ?? []).find((x) => NcCard.sameRequirement(x, r));
+  }
+  /** The requirement's row in round `k`. */
+  private ncRoundRow(r: Row, k: number): Row | undefined {
+    return (this.round(k)?.requirements ?? []).find((x) => NcCard.sameRequirement(x, r));
+  }
+  /** Where round `nc` stands for a requirement: decided (its conformance given), replied (to review) or waiting for the unit. */
+  protected ncPhase(r: Row, nc: number): NcCard.NcPhase {
+    if (text(r, 'Conformance')) return 'done';
+    return this.currentRoundEvidences(r, this.round(nc), nc).length ? 'review' : 'waiting';
+  }
+  /** The checkpoint on its card: the desktop answer that raised it (NC 1, or the previous round's review), then this round's. */
+  protected ncCard(r: Row, c: Checkpoint, nc: number): Checkpoint {
+    const before = nc > 1 ? (this.ncRoundRow(r, nc - 1) ?? this.ncOrigin(r)) : this.ncOrigin(r);
+    return NcCard.ncCardOf(c, before ? NcCard.sameCheckpoint(this.cpList(before), c)?.desktop : null, c.desktop);
+  }
+  /** The card's first part: NC 1 the desktop assessment with its documents; later rounds the previous round's review with that reply. */
+  protected ncLeft(r: Row, c: Checkpoint, nc: number): { title: string; tone: CpTone; evidence: CpEvidence[]; label: string; comment: string } {
+    const prev = nc > 1 ? this.ncRoundRow(r, nc - 1) : undefined;
+    if (prev && NcCard.sameCheckpoint(this.cpList(prev), c)) {
+      const rows = this.currentRoundEvidences(prev, this.round(nc - 1), nc - 1);
+      return { title: NcCard.ncPreviousTitle(nc - 1), tone: 'nc-prev', evidence: NcCard.readOnlyEvidence(NcCard.ncReplyFiles(rows)), label: NcCard.ncReplyLabel(), comment: this.ncReplyText(rows) };
+    }
+    const o = this.ncOrigin(r);
+    const all = o ? this.cpList(o) : [];
+    const oc = NcCard.sameCheckpoint(all, c);
+    const files = o ? this.cpFiles(o, this.data()?.evidences).filter((f) => num(f.row, 'NcCount') === 0) : [];
+    return { title: t('staff.cpCard.desktop', 'Desktop assessment'), tone: 'desktop', evidence: oc ? NcCard.readOnlyEvidence(this.cpDocs(oc, all, files)) : [], label: '', comment: '' };
+  }
+  /** The unit's reply of round `nc` (its files, recorded as opened from the card as the old list did). */
+  protected ncReply(r: Row, nc: number): CpEvidence[] {
+    return NcCard.ncReplyFiles(this.currentRoundEvidences(r, this.round(nc), nc), true);
+  }
+  /** The unit's comment with a round's reply. */
+  protected ncReplyText(rows: Row[]): string {
+    return rows.map((e) => text(e, 'RequirementMsmeRemarks')).find(Boolean) ?? '';
+  }
+  protected ncComment(r: Row, nc: number): string {
+    return this.ncReplyText(this.currentRoundEvidences(r, this.round(nc), nc));
+  }
+  /** The checkpoint's way from the desktop assessment through the rounds up to `nc`. */
+  protected ncHistory(r: Row, c: Checkpoint, nc: number): CpStep[] {
+    const o = this.ncOrigin(r);
+    const first = o ? NcCard.sameCheckpoint(this.cpList(o), c)?.desktop?.value : null;
+    const rounds = [];
+    for (let k = 1; k <= nc; k++) {
+      const row = k === nc ? r : this.ncRoundRow(r, k);
+      const value = k === nc ? c.desktop?.value : row ? NcCard.sameCheckpoint(this.cpList(row), c)?.desktop?.value : null;
+      rounds.push({ round: k, value, phase: k === nc ? this.ncPhase(r, nc) : ('done' as const), current: k === nc });
+    }
+    return NcCard.ncHistory(false, first, rounds);
+  }
+  protected ncStatus(r: Row, c: Checkpoint, nc: number): CpStatus {
+    return NcCard.ncStatus(c.desktop?.value, this.ncPhase(r, nc));
+  }
+  protected ncBadge(r: Row, nc: number): CpBadge {
+    return NcCard.ncBadge(this.ncPhase(r, nc));
+  }
+  /** The round's checkpoints are answered on the card under the old Validate rule: the unit replied and its files are opened. */
+  protected ncEditable(r: Row, nc: number): boolean {
+    return this.canChange(nc) && this.currentRoundEvidences(r, this.round(nc), nc).length > 0 && (!!text(r, 'Conformance') || this.f(r, 'OpenedFlag'));
+  }
+  /** The line under a locked answer: the unit has not replied, or (the assessor's own round) its files are to be opened first. */
+  protected ncNote(r: Row, nc: number): string {
+    if (this.ncEditable(r, nc)) return '';
+    if (this.ncPhase(r, nc) === 'waiting') return NcCard.ncLockedNote();
+    return this.canChange(nc) ? NcCard.ncOpenFirstNote() : '';
+  }
+  protected ncEmpty(r: Row, nc: number): string {
+    return this.ncPhase(r, nc) === 'waiting' ? NcCard.ncNotSubmitted() : '';
+  }
+  protected ncTitle(nc: number): string {
+    return NcCard.ncPartTitle(nc);
+  }
+  protected ncLabel(): string {
+    return NcCard.ncReplyLabel();
+  }
+  /** A picture opened from a card: shown large; one of the round's reply is recorded as opened (as the old list did). */
+  protected ncOpenFile(url: string, r: Row, nc: number): void {
+    const row = this.currentRoundEvidences(r, this.round(nc), nc).find((e) => text(e, 'FileUrl') === url);
+    this.openImage(url, row ? 'Evidence' : undefined, row);
+  }
+  protected cpFallback(n: number): string {
+    return t('staff.daDetails.round.checkpointFallback', 'Checkpoint {number}', { number: n });
   }
 
   protected screenshots(e: Row): string[] {

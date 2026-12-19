@@ -762,7 +762,7 @@
             }
 
             @let rcur = rn.active();
-            <div class="zp-layout zp-round mt-3">
+            <div class="zp-layout zp-round zp-v3 mt-3">
               <nav class="zp-nav" aria-labelledby="raNcNavTitle">
                 <div class="zp-nav-head" id="raNcNavTitle">{{ 'NC {round} · {done} of {total} closed' | t: 'staff.remote.nc.nav.heading' : { round: nc.round, done: rn.complete(), total: ncSections().length } }}</div>
                 <div class="zp-nav-list">
@@ -808,7 +808,24 @@
                           <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
                         </div>
 
+                        @let cps = siteCheckpoints(r);
                         <div class="zp-req-body">
+                          @if (cps.length) {
+                            <!-- 2026-12-19 (the user: "Today's design change for parameter section is also implemented in NC round
+                                 sections"): the NC checkpoints as on the site details page's NC rounds tab: the remote / onsite
+                                 assessment that raised it (later rounds: the previous round's review) above this round's reply and
+                                 review, answered on its row; the requirement's conformance follows them. -->
+                            <div class="zp-cps-label">{{ 'NC checkpoints' | t: 'staff.remote.nc.checkpoints.heading' }}</div>
+                            @for (x of ncCheckpoints(r); track x.c.id) {
+                              @let left = ncLeft(r, x.c);
+                              <zed-cp-card [cp]="ncCard(r, x.c)" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + x.no" [text]="x.c.text || cpFallback(x.no)" [subs]="subNames(r, x.c)"
+                                [history]="ncHistory(r, x.c)" [status]="ncStatus(r, x.c)"
+                                [desktopTitle]="left.title" [desktopTone]="left.tone" [desktopEvidence]="left.evidence" [desktopLabel]="left.label" [desktopComment]="left.comment"
+                                [siteTitle]="ncTitle()" siteTone="nc" [siteLabel]="ncLabel()" [siteBadge]="ncBadge(r)" [siteEvidence]="ncReply(r)" [siteComment]="t(r, 'MsmeComments')"
+                                [siteEditable]="canAssessNc()" [busy]="busy()" [app]="x.c.siteApp ?? null"
+                                (saveSite)="answerCheckpoint(r, x.c, $event)" (open)="preview.set($event)" />
+                            }
+                          } @else {
                           <div class="zp-block zp-checkpoints">
                             <div class="zp-block-head">{{ 'Checkpoints' | t: 'staff.remote.params.checkpoints.heading' }}</div>
                             @for (o of ncOptionsOf(r); track $index) {
@@ -861,8 +878,11 @@
                               }
                             </div>
                           </div>
+                          }
                         </div>
 
+                        <!-- 2026-12-19: a requirement with checkpoints is answered on its cards; its foot stays for one without. -->
+                        @if (!cps.length) {
                         <div class="zp-foot">
                           <div class="zp-conf">
                             <div class="zp-label">{{ 'NC {round} conformance' | t: 'staff.remote.nc.conformance.label' : { round: nc.round } }}</div>
@@ -877,6 +897,7 @@
                             <div class="zp-row"><span>{{ t(r, 'SaAssessorRemarks') || '—' }}</span></div>
                           </div>
                         </div>
+                        }
                       </article>
                     }
                   </div>
