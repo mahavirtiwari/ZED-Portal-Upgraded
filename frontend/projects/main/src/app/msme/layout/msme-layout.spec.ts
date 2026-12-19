@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthService, PortalLinksService } from '@zed/shared';
-import { BHASHINI_PLUGIN_SRC, BhashiniMenu } from './bhashini-menu';
+import { BHASHINI_LANGUAGE_KEY, BHASHINI_PLUGIN_SRC, BhashiniMenu } from './bhashini-menu';
 import { MsmeLayout, sectionOf } from './msme-layout';
 import { NOTIFICATIONS_API, NotificationBell } from './notification-bell';
 
@@ -37,6 +37,10 @@ describe('MsmeLayout (2026-11-17 applicant designs)', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect([...el.querySelectorAll('#msme-menu .me-auto .nav-link')].map((a) => a.textContent!.trim()))
       .toEqual(['Home', 'Certifications', 'Incentives', 'My Documents', 'Profile', 'Feedback', 'Help']);
+    // 2026-12-19 (security audit M-10): only the language button until the applicant presses it.
+    expect(el.querySelector('zed-bhashini-menu .bh-open')).not.toBeNull();
+    expect(document.querySelector(`script[src="${BHASHINI_PLUGIN_SRC}"]`)).toBeNull();
+    (el.querySelector('zed-bhashini-menu .bh-open') as HTMLButtonElement).click();
     expect(el.querySelector('zed-bhashini-menu .bhashini-plugin-container')).not.toBeNull();
     expect(document.querySelector(`script[src="${BHASHINI_PLUGIN_SRC}"]`)!.getAttribute('language-icon-color')).toBe('#ffffff');
     expect(el.querySelector('zed-notification-bell')).not.toBeNull();
@@ -110,9 +114,18 @@ describe('BhashiniMenu', () => {
     delete (window as { __zedBhashiniHost?: HTMLElement }).__zedBhashiniHost;
   });
 
-  it('loads the plugin once and gives its menu back to the next header', async () => {
+  afterEach(() => localStorage.removeItem(BHASHINI_LANGUAGE_KEY));
+
+  it('loads the plugin only when asked, once, and gives its menu back to the next header', async () => {
     const fixture = TestBed.configureTestingModule({ imports: [BhashiniHost] }).createComponent(BhashiniHost);
     fixture.detectChanges();
+    expect(document.querySelectorAll('script[data-zed-bhashini]').length).toBe(0);
+    (fixture.nativeElement.querySelector('.bh-open') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const script = document.querySelector('script[data-zed-bhashini]') as HTMLScriptElement;
+    script.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.bh-open')).toBeNull();
     const container = fixture.nativeElement.querySelector('.bhashini-plugin-container') as HTMLElement;
     container.textContent = 'menu built by the plugin';
     fixture.componentInstance.show = false;
@@ -121,6 +134,24 @@ describe('BhashiniMenu', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.bhashini-plugin-container')).toBe(container);
     expect(document.querySelectorAll('script[data-zed-bhashini]').length).toBe(1);
+  });
+
+  it('loads at once when the applicant chose another language before', () => {
+    localStorage.setItem(BHASHINI_LANGUAGE_KEY, 'hi');
+    const fixture = TestBed.configureTestingModule({ imports: [BhashiniHost] }).createComponent(BhashiniHost);
+    fixture.detectChanges();
+    expect(document.querySelectorAll('script[data-zed-bhashini]').length).toBe(1);
+  });
+
+  it('keeps the button when the plugin cannot be reached', () => {
+    const fixture = TestBed.configureTestingModule({ imports: [BhashiniHost] }).createComponent(BhashiniHost);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.bh-open') as HTMLButtonElement).click();
+    (document.querySelector('script[data-zed-bhashini]') as HTMLScriptElement).dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(document.querySelectorAll('script[data-zed-bhashini]').length).toBe(0);
+    expect(fixture.nativeElement.querySelector('.bhashini-plugin-container')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.bh-open')).not.toBeNull();
   });
 });
 
