@@ -310,7 +310,9 @@ function Restart-Pools([string[]]$Names) {
 function Copy-Folder([string]$From, [string]$To, [string[]]$KeepFiles = @()) {
     New-Item -ItemType Directory -Force -Path $To | Out-Null
     # Files named in KeepFiles (and app_offline.htm) are neither copied nor removed: the server's copy stays.
-    & robocopy $From $To /MIR /R:3 /W:5 /NFL /NDL /NJH /NJS /NP /XD logs /XF app_offline.htm @KeepFiles | Out-Null
+    # 2026-12-19 (security audit L-22): App_Data (uploads when a StorageRoot is left at its default) is never copied into a
+    # backup nor removed by a rollback.
+    & robocopy $From $To /MIR /R:3 /W:5 /NFL /NDL /NJH /NJS /NP /XD logs App_Data /XF app_offline.htm @KeepFiles | Out-Null
     # robocopy: 0-7 is success (files copied, extra files removed, ...), 8 and above is a failure.
     if ($LASTEXITCODE -ge 8) { throw "robocopy $From -> $To failed (exit code $LASTEXITCODE)." }
     $global:LASTEXITCODE = 0

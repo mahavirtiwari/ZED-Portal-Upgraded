@@ -338,7 +338,7 @@ function Write-ZedUnsignedWarning {
 # and files matching $ExcludeFiles, at any depth, are left out on both sides). Returns $null when identical, else a
 # short reason naming a few of the files. Same size and time stamp counts as identical (robocopy keeps the package's
 # time stamps); otherwise the contents are compared by SHA-256.
-function Compare-ZedFolder([string]$Source, [string]$Dest, [string[]]$ExcludeDirs = @('logs'), [string[]]$ExcludeFiles = @('app_offline.htm')) {
+function Compare-ZedFolder([string]$Source, [string]$Dest, [string[]]$ExcludeDirs = @('logs', 'App_Data'), [string[]]$ExcludeFiles = @('app_offline.htm')) {
     if (-not (Test-Path -LiteralPath $Source)) { return "package folder $Source is missing" }
     if (-not (Test-Path -LiteralPath $Dest)) { return 'not installed yet' }
     function Get-Files([string]$Root) {

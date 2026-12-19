@@ -538,12 +538,14 @@ foreach ($name in $Apps) {
     }
 
     # Files.
-    Step "copy $source -> $dest (app_offline.htm while copying; logs\ kept)" {
+    Step "copy $source -> $dest (app_offline.htm while copying; logs\ and App_Data\ kept)" {
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         $offline = Join-Path $dest 'app_offline.htm'
         Set-Content $offline '<!doctype html><title>ZED</title><p>The portal is being updated. Please try again in a few minutes.</p>' -Encoding UTF8
         Start-Sleep -Seconds 3
-        & robocopy $source $dest /MIR /R:3 /W:5 /NFL /NDL /NJH /NP /XD logs /XF app_offline.htm | Out-Null
+        # 2026-12-19 (security audit L-22): App_Data (the hosts' default storage when a StorageRoot is not set) is never mirrored
+        # away: /MIR would delete uploads there.
+        & robocopy $source $dest /MIR /R:3 /W:5 /NFL /NDL /NJH /NP /XD logs App_Data /XF app_offline.htm | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE) for $dest" }
         $global:LASTEXITCODE = 0
     }
@@ -558,12 +560,31 @@ foreach ($name in $Apps) {
             if ($LASTEXITCODE -ne 0) { throw "icacls failed on $folder" }
         }
     }
-    # 2026-11-21 (server logs): every app pool may read the logs folders, so Admin → Server Logs on a portal also lists the
-    # mobile API hosts' logs (Zed.Core.Logging; read-only for the others, Modify for the app's own pool above).
-    Step "let the app pools read $(Join-Path $dest 'logs')" {
-        & icacls (Join-Path $dest 'logs') /grant 'IIS_IUSRS:(OI)(CI)RX' /Q | Out-Null
-        if ($LASTEXITCODE -ne 0) { Write-Host "    could not grant IIS_IUSRS read on the logs folder (exit code $LASTEXITCODE)" -ForegroundColor Yellow }
+    # 2026-11-21 (server logs): Admin → Server Logs on the main portal also lists the other applications' logs.
+    # 2026-12-19 (security audit L-24): read by the main pool only (Admin works from main), no longer by every pool
+    # (IIS_IUSRS); Modify for the app's own pool above.
+    Step "let the main pool read $(Join-Path $dest 'logs')" {
+        & icacls (Join-Path $dest 'logs') /remove:g '*S-1-5-32-568' /Q | Out-Null
+        if ($app.Pool -ne $catalog['Main'].Pool) {
+            & icacls (Join-Path $dest 'logs') /grant "IIS AppPool\$($catalog['Main'].Pool):(OI)(CI)RX" /Q | Out-Null
+            if ($LASTEXITCODE -ne 0) { Write-Host "    could not grant the main pool read on the logs folder (exit code $LASTEXITCODE): install Main first" -ForegroundColor Yellow }
+        }
         $global:LASTEXITCODE = 0
+    }
+    # 2026-12-19 (security audit H-09): once deploy\Set-ZedServerAcl.ps1 -Apply has closed the install folder (its access no
+    # longer inherited), each application folder installed here gets the same shape: Administrators, SYSTEM and its own
+    # pool read (main: the other pools read its own files, for main\web.config). Before that, nothing changes here.
+    if ((Get-Acl -LiteralPath $InstallRoot).AreAccessRulesProtected) {
+        Step "keep $dest readable by $identity only (the install folder is closed)" {
+            # App_Data (default storage): its current access kept, plus the pool's Modify, before the folder above changes.
+            $appData = Join-Path $dest 'App_Data'
+            if (Test-Path -LiteralPath $appData) { & icacls $appData /inheritance:d /grant "$($identity):(OI)(CI)M" /Q | Out-Null }
+            $grants = @('/inheritance:r', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', "$($identity):(OI)(CI)RX")
+            & icacls $dest @grants /Q | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "icacls failed on $dest" }
+            if ($app.Pool -eq $catalog['Main'].Pool) { & icacls $dest /grant '*S-1-5-32-568:(OI)(NP)(RX)' /Q | Out-Null }
+            $global:LASTEXITCODE = 0
+        }
     }
     Step "restrict $keys to Administrators, SYSTEM and $identity" {
         & icacls $keys /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' "$($identity):(OI)(CI)M" /Q | Out-Null
