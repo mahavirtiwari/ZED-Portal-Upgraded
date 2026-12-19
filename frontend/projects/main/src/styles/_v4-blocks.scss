@@ -225,3 +225,7 @@ td .row-actions .btn:not(.btn-link):disabled, td.text-center > .btn:not(.btn-lin
 .fields-table tr.column td { background: #f8fbfb; }
 .fields-table .column-cell { padding-left: 28px !important; border-left: 3px solid var(--zt-soft-2); font-size: 14px; color: #232527; }
 .fields-table .scope-all { font-size: 11px; color: #5f6f70; border: 1px dashed #cbd9da; border-radius: 10px; padding: 0 8px; margin: 2px 4px 2px 0; }
+/* 2026-12-19 (the user, Registered MSMEs: "fonts ... looking bigger"): the staff lists' rows at their table's 13.5px ink
+   (v4-skin). The legacy rule ".zed-legacy table tbody tr td" set every cell to 16px black. Same weight as that rule and
+   later in the file order, so a page's own cell rule (one class more) still wins. */
+:where(.staff-page) table:where(.table-zed, .list-card .table) tbody tr td { font-size: inherit; color: inherit; }
