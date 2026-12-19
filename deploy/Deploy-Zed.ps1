@@ -80,7 +80,9 @@ param(
     [string]$Settings = 'E:\ZedV4\settings.json',
     [string]$SqlServer = '.\SQLEXPRESS',
     [string]$DatabasePrefix = 'ZEDV4_',
-    [string]$BaseUrl = 'https://zedv3.qci.org.in'
+    [string]$BaseUrl = 'https://zedv3.qci.org.in',
+    # 2026-12-19 (security audit H-08): the package public key; default <InstallRoot>\package-signing.public.xml when it exists.
+    [string]$PackagePublicKey
 )
 
 $ErrorActionPreference = 'Stop'
@@ -114,7 +116,14 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "git pull failed in $repo (local changes?). Resolve it, then run again." }
         $head = (git log -1 --format='%h %s').Trim()
         Ok "Repository $repo on $branch, now at $head"
+        # 2026-12-19 (H-08): the deploy scripts run from this checkout; compare the commit above with the one the developer
+        # pushed (docs/SECURITY-STEPS.md). The package itself is checked by its signature when a public key is set up.
+        $full = (git rev-parse HEAD).Trim()
+        Ok "Deploy scripts from commit $full"
     } finally { Pop-Location }
+    $keyFile = if ($PackagePublicKey) { $PackagePublicKey } else { Join-Path $InstallRoot 'package-signing.public.xml' }
+    if (Test-Path -LiteralPath $keyFile) { Ok "Package signature required (public key $keyFile)" }
+    else { Write-Host "  WARN  No package public key ($keyFile): packages are taken without a signature check. docs/SECURITY-STEPS.md (H-08)." -ForegroundColor Yellow }
     Ok "Installing $Ref to $BaseUrl (databases $DatabasePrefix* on $SqlServer)"
 
     $common = @{ Environment = 'Production'; Ref = $Ref; Settings = $Settings; InstallRoot = $InstallRoot }
@@ -124,6 +133,7 @@ try {
     if ($NoPrebuilt) { $common.NoPrebuilt = $true }
     if ($RunAllMigrations) { $common.RunAllMigrations = $true }
     if ($InstallAll) { $common.InstallAll = $true }
+    if ($PackagePublicKey) { $common.PackagePublicKey = $PackagePublicKey }
 
     # ---------------------------------------------------------------- 2. Dry run
     Step '2. Dry run (nothing changes)'

@@ -10,7 +10,8 @@
     1. Checks       administrator, Git / .NET 10 SDK / Node.js (when it builds), the settings file, free disk space,
                     no folder on a temporary disk; shows the installed version and the commit to install.
     2. Build        Build-ZedRelease.ps1 -Ref <branch, tag or commit> into <ReleasesRoot> (tests included unless
-                    -SkipTests). Or -Package: an existing package folder or .zip (its .sha256 is checked when present).
+                    -SkipTests). Or -Package: an existing package folder or .zip (its .sha256 is checked when present;
+                    with a package public key, its .sig too: docs/SECURITY-STEPS.md H-08).
     3. Backup       copies each application folder to be replaced (and Zed.Jobs with -IncludeJobs) to
                     <InstallRoot>\backups\<time>\ (logs\ left out) with backup.json. Then, before the migrations, a
                     database backup (BACKUP DATABASE ... WITH COPY_ONLY, and COMPRESSION where the edition has it; the
@@ -41,6 +42,9 @@
       <ReleasesRoot>\downloads (a dry run downloads it too; the update then reuses it), its SHA-256 is checked, and its
       VERSION.txt must name that commit; it is then installed as with -Package, and nothing is built here. No release, no
       credential, a download error or a check that fails: the reason is shown and the commit is built here as before.
+      2026-12-19 (H-08): with a package public key (<InstallRoot>\package-signing.public.xml or -PackagePublicKey) the
+      release must also hold zed-<version>.zip.sig, signed by the development PC's key for that zip and that commit; a
+      missing or invalid signature counts as a failed check (built here instead). Without a key: as before, with a warning.
     - Changed applications only. The package is compared with what is installed (Install-ZedIis.ps1 -ListChanged: the
       files, the app pool settings and environment variables, the IIS application; for Zed.Jobs its files, the kept
       settings left out). Only the applications that differ are backed up, stopped, copied and restarted; the others are
@@ -99,6 +103,12 @@ param(
     [Parameter(ParameterSetName = 'Update')][switch]$NoAutoRollback,
     # Build on this server even when GitHub has a prebuilt package of the commit (release pkg-<commit>).
     [Parameter(ParameterSetName = 'Update')][switch]$NoPrebuilt,
+    # 2026-12-19 (security audit H-08): the package public key (New-ZedPackageSigningKey.ps1). Default:
+    # <InstallRoot>\package-signing.public.xml when it exists. With a key, only packages signed by it are installed: an
+    # unsigned or changed prebuilt package is refused and the commit is built here instead; -Package needs its .sig too.
+    [Parameter(ParameterSetName = 'Update')][string]$PackagePublicKey,
+    # With a package public key: install a -Package that carries no valid signature anyway (a package built by hand).
+    [Parameter(ParameterSetName = 'Update')][switch]$AllowUnsignedPackage,
     # Install every application (and Zed.Jobs with -IncludeJobs), also those already installed exactly as in the package.
     [Parameter(ParameterSetName = 'Update')][switch]$InstallAll,
     # Run every migration, also those unchanged since they last succeeded on the database.
@@ -139,6 +149,7 @@ if (-not $SqlServer) { $SqlServer = $preset.SqlServer }
 if (-not $BaseUrl) { $BaseUrl = $preset.BaseUrl }
 if (-not $JobsDir) { $JobsDir = Join-Path $InstallRoot 'ZedJobs' }
 if ($IncludeMobile) { $Apps = @($Apps + 'MobileMain', 'MobileConsultancy', 'MobileSurveillance' | Select-Object -Unique) }
+if ($PSCmdlet.ParameterSetName -eq 'Update') { $PackagePublicKey = Resolve-ZedPackagePublicKey $PackagePublicKey $InstallRoot }
 
 # Install-ZedIis.ps1's folder and pool per application.
 $catalog = [ordered]@{
@@ -182,13 +193,28 @@ function Get-InstalledVersion {
 # A package folder from -Package: a folder as it is; a .zip (its .sha256 checked when present) unpacked once into
 # <ReleasesRoot>\<zip name> (into a temporary folder first, so a stopped unpack is never taken for a package).
 function Resolve-Package([string]$Path) {
-    if ($Path -notlike '*.zip') { return $Path }
+    if ($Path -notlike '*.zip') {
+        # A folder cannot carry a signature.
+        if ($PackagePublicKey -and -not $AllowUnsignedPackage) { throw "$Path is a folder: with a package public key ($PackagePublicKey) only a signed .zip is installed (or add -AllowUnsignedPackage)." }
+        return $Path
+    }
     $hashFile = "$Path.sha256"
     if (Test-Path $hashFile) {
         $expected = ((Get-Content $hashFile -TotalCount 1) -split '\s+')[0]
         $actual = (Get-FileHash $Path -Algorithm SHA256).Hash
         if ($expected -ne $actual) { throw "$Path does not match $hashFile." }
         Write-Ok 'package checksum matches'
+    }
+    # 2026-12-19 (H-08): the signature of the development PC's key, for this zip and the commit its VERSION.txt names.
+    if ($PackagePublicKey) {
+        try {
+            $signedCommit = Test-ZedPackageSignature $Path "$Path.sig" (Get-ZedVersionCommit (Get-ZedZipVersionText $Path)) $PackagePublicKey
+            Write-Ok "package signature valid (commit $($signedCommit.Substring(0, 12)), key $PackagePublicKey)"
+        }
+        catch {
+            if (-not $AllowUnsignedPackage) { throw "${Path}: $($_.Exception.Message) Use a signed package, or add -AllowUnsignedPackage for a package built by hand." }
+            Write-Host "   WARNING: $($_.Exception.Message) Installed anyway (-AllowUnsignedPackage)." -ForegroundColor Yellow
+        }
     }
     $name = [System.IO.Path]::GetFileNameWithoutExtension($Path)
     $unzipped = Join-Path $ReleasesRoot $name
@@ -506,10 +532,11 @@ try {
         else {
             $watch = [System.Diagnostics.Stopwatch]::StartNew()
             try {
-                $prebuilt = Get-ZedPrebuiltPackage $RepoUrl $commit (Join-Path $ReleasesRoot 'downloads')
+                $prebuilt = Get-ZedPrebuiltPackage $RepoUrl $commit (Join-Path $ReleasesRoot 'downloads') $PackagePublicKey
                 $Package = $prebuilt.Zip
-                Write-Ok ("prebuilt package from GitHub release {0}: {1} ({2} MB; SHA-256 and commit checked; {3} in {4} s)" -f
-                    $prebuilt.Tag, $prebuilt.Version, $prebuilt.SizeMb, $(if ($prebuilt.Reused) { 'already downloaded' } else { 'downloaded' }), [int]$watch.Elapsed.TotalSeconds)
+                Write-Ok ("prebuilt package from GitHub release {0}: {1} ({2} MB; {5} checked; {3} in {4} s)" -f
+                    $prebuilt.Tag, $prebuilt.Version, $prebuilt.SizeMb, $(if ($prebuilt.Reused) { 'already downloaded' } else { 'downloaded' }), [int]$watch.Elapsed.TotalSeconds,
+                    $(if ($prebuilt.Signed) { 'signature, SHA-256 and commit' } else { 'SHA-256 and commit (not signed)' }))
             }
             catch {
                 Write-Host "   Prebuilt package not used: $($_.Exception.Message)" -ForegroundColor Yellow
@@ -709,7 +736,7 @@ try {
     $downloads = Join-Path $ReleasesRoot 'downloads'
     if (Test-Path $downloads) {
         Get-ChildItem $downloads -File -Filter 'zed-*.zip' | Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepReleases |
-            ForEach-Object { Remove-Item $_.FullName, "$($_.FullName).sha256" -Force -ErrorAction SilentlyContinue; Write-Note "removed old $($_.FullName)" }
+            ForEach-Object { Remove-Item $_.FullName, "$($_.FullName).sha256", "$($_.FullName).sig" -Force -ErrorAction SilentlyContinue; Write-Note "removed old $($_.FullName)" }
     }
     # Database backups are large: those in the backup folders (the default place) stay for the newest -KeepDatabaseBackups
     # updates only. A -DatabaseBackupDir elsewhere is the DBA's to tidy.

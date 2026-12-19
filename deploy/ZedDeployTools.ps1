@@ -2,7 +2,9 @@
 .SYNOPSIS
   Shared functions of the deploy scripts (dot-sourced; runs nothing by itself):
     - the GitHub release that holds a prebuilt package (Publish-ZedPackage.ps1 writes it, Update-ZedFromGit.ps1 reads it),
-    - the comparison of a package folder with an installed folder (Install-ZedIis.ps1, Update-ZedFromGit.ps1).
+    - the comparison of a package folder with an installed folder (Install-ZedIis.ps1, Update-ZedFromGit.ps1),
+    - the package signature (2026-12-19, security audit H-08): Publish-ZedPackage.ps1 signs the zip with the private key
+      kept on the development PC (New-ZedPackageSigningKey.ps1); the server checks it with the public key.
   The GitHub token is the one git already holds for github.com (git credential fill). It is kept in a variable only:
   never printed, logged or written to a file. Windows PowerShell 5.1 or later.
 #>
@@ -152,7 +154,10 @@ function Get-ZedVersionCommit([string]$VersionText) {
 # Finds release pkg-<commit>, downloads its zip into $DownloadDir (or reuses one already there with the right SHA-256),
 # checks the SHA-256 and that VERSION.txt names $Commit. Returns @{ Zip; Version; Tag; Reused }. Throws with the reason
 # on anything missing or wrong; the caller then builds on the server.
-function Get-ZedPrebuiltPackage([string]$RepoUrl, [string]$Commit, [string]$DownloadDir) {
+# $PublicKey (2026-12-19, H-08): the server's package public key. Given: the release must hold zed-*.zip.sig, signed by
+# that key for this zip and this commit, else the package is refused (the caller then builds the commit here). Not given:
+# as before (SHA-256 and commit only), with a warning.
+function Get-ZedPrebuiltPackage([string]$RepoUrl, [string]$Commit, [string]$DownloadDir, [string]$PublicKey) {
     $Commit = $Commit.ToLowerInvariant()
     if ($Commit -notmatch '^[0-9a-f]{40}$') { throw "the commit to install is not known in full ('$Commit')." }
     $repo = Get-ZedGitHubRepo $RepoUrl
@@ -161,6 +166,7 @@ function Get-ZedPrebuiltPackage([string]$RepoUrl, [string]$Commit, [string]$Down
     # Without a stored credential GitHub is asked anonymously: a public repository's releases need none (a private one
     # then answers 404, reported below as no release).
     if (-not $token) { Write-Host '   No GitHub credential stored here: asking GitHub anonymously (public repository).' }
+    if (-not $PublicKey) { Write-ZedUnsignedWarning }
     try {
         $release = Invoke-ZedGitHub GET "repos/$repo/releases/tags/$tag" $token
     }
@@ -174,11 +180,16 @@ function Get-ZedPrebuiltPackage([string]$RepoUrl, [string]$Commit, [string]$Down
     $zipAsset = $zipAsset[0]; $shaAsset = $shaAsset[0]
     if ($shaAsset.name -ne "$($zipAsset.name).sha256") { throw "release ${tag}: $($shaAsset.name) does not belong to $($zipAsset.name)." }
     if ($zipAsset.name -notmatch '^zed-[A-Za-z0-9._-]+\.zip$') { throw "release ${tag}: unexpected file name $($zipAsset.name)." }
+    $sigAsset = @($release.assets | Where-Object { $_.name -eq "$($zipAsset.name).sig" })
+    if ($PublicKey -and $sigAsset.Count -ne 1) { throw "release $tag holds no signature ($($zipAsset.name).sig): an unsigned package is refused on a server with a package public key." }
 
     New-Item -ItemType Directory -Force -Path $DownloadDir | Out-Null
     $zip = Join-Path $DownloadDir $zipAsset.name
     $shaFile = "$zip.sha256"
     Save-ZedGitHubAsset $shaAsset.url $token $shaFile
+    $sigFile = "$zip.sig"
+    Remove-Item -LiteralPath $sigFile -Force -ErrorAction SilentlyContinue
+    if ($sigAsset.Count -eq 1) { Save-ZedGitHubAsset $sigAsset[0].url $token $sigFile }
     $expected = ((Get-Content -LiteralPath $shaFile -TotalCount 1) -split '\s+')[0].ToUpperInvariant()
     if ($expected -notmatch '^[0-9A-F]{64}$') { throw "release $tag`: $($shaAsset.name) holds no SHA-256." }
     $reused = $false
@@ -188,11 +199,137 @@ function Get-ZedPrebuiltPackage([string]$RepoUrl, [string]$Commit, [string]$Down
         $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
         if ($actual -ne $expected) { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue; throw "the downloaded $($zipAsset.name) does not match its SHA-256 ($actual, expected $expected)." }
     }
+    $signed = $false
+    if ($PublicKey) {
+        try { Test-ZedPackageSignature $zip $sigFile $Commit $PublicKey | Out-Null }
+        catch { Remove-Item -LiteralPath $zip, $shaFile, $sigFile -Force -ErrorAction SilentlyContinue; throw "release ${tag}: $($_.Exception.Message)" }
+        $signed = $true
+    }
     $versionText = Get-ZedZipVersionText $zip
     $built = Get-ZedVersionCommit $versionText
     if (-not $Commit.StartsWith($built)) { throw "the package in $tag was built from $built, not from $Commit." }
     $version = (($versionText -split "`r?`n") | Select-Object -First 1).Trim()
-    @{ Zip = $zip; Version = $version; Tag = $tag; Reused = $reused; SizeMb = [math]::Round($zipAsset.size / 1MB, 1) }
+    @{ Zip = $zip; Version = $version; Tag = $tag; Reused = $reused; Signed = $signed; SizeMb = [math]::Round($zipAsset.size / 1MB, 1) }
+}
+
+# ---------------------------------------------------------------- package signature (2026-12-19, security audit H-08)
+
+# The .sig file next to a zip (a release asset zed-<version>.zip.sig), plain text:
+#   ZED-PACKAGE-SIGNATURE v1
+#   file: zed-<version>.zip
+#   sha256: <SHA-256 of the zip, 64 hex digits>
+#   commit: <the full commit it was built from>
+#   key: <fingerprint of the public key>
+#   signature: <base64 RSA-PSS SHA-256 signature of the five lines above, each ending with a line feed>
+# The keys are RSA 3072 (System.Security.Cryptography.RSACng, part of Windows; no extra module). The private key file is
+# its XML protected with Windows DPAPI for the Windows user who made it (it opens only for that user on that PC); the
+# public key file is the plain XML of the public half.
+
+function Get-ZedRsa {
+    # RSACng: Windows' own provider; RSACryptoServiceProvider cannot do PSS.
+    New-Object System.Security.Cryptography.RSACng
+}
+
+function Get-ZedKeyFingerprint([string]$PublicXml) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { $h = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($PublicXml.Trim())) } finally { $sha.Dispose() }
+    (([BitConverter]::ToString($h) -replace '-', '').Substring(0, 32)).ToLowerInvariant()
+}
+
+function Read-ZedPublicKey([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { throw "the package public key $Path does not exist." }
+    $xml = (Get-Content -LiteralPath $Path -Raw).Trim()
+    if ($xml -notmatch '^<RSAKeyValue>' -or $xml -match '<D>') { throw "$Path is not an RSA public key (an <RSAKeyValue> without private parts)." }
+    $rsa = Get-ZedRsa
+    $rsa.FromXmlString($xml)
+    if ($rsa.KeySize -lt 3072) { $rsa.Dispose(); throw "$Path holds a $($rsa.KeySize)-bit key; 3072 bits or more are needed." }
+    @{ Rsa = $rsa; Fingerprint = (Get-ZedKeyFingerprint $xml) }
+}
+
+function Read-ZedPrivateKey([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { throw "the package signing key $Path does not exist (New-ZedPackageSigningKey.ps1)." }
+    Add-Type -AssemblyName System.Security
+    try {
+        $bytes = [System.Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String((Get-Content -LiteralPath $Path -Raw).Trim()),
+            $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+    }
+    catch { throw "the package signing key $Path cannot be opened by $([Environment]::UserName) on this PC (DPAPI): it opens only for the Windows user who made it." }
+    try {
+        $xml = [System.Text.Encoding]::UTF8.GetString($bytes)
+        $rsa = Get-ZedRsa
+        $rsa.FromXmlString($xml)
+        @{ Rsa = $rsa; Fingerprint = (Get-ZedKeyFingerprint $rsa.ToXmlString($false)) }
+    }
+    finally { [Array]::Clear($bytes, 0, $bytes.Length) }
+}
+
+function Get-ZedSignedLines([string]$FileName, [string]$Sha256, [string]$Commit, [string]$Fingerprint) {
+    "ZED-PACKAGE-SIGNATURE v1`nfile: $FileName`nsha256: $($Sha256.ToUpperInvariant())`ncommit: $($Commit.ToLowerInvariant())`nkey: $Fingerprint`n"
+}
+
+# Writes <zip>.sig. Returns its path.
+function New-ZedPackageSignature([string]$Zip, [string]$Commit, [string]$SigningKey) {
+    if ($Commit -notmatch '^[0-9a-f]{40}$') { throw "the commit to sign is not known in full ('$Commit')." }
+    $key = Read-ZedPrivateKey $SigningKey
+    try {
+        $name = [System.IO.Path]::GetFileName($Zip)
+        $hash = (Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash
+        $text = Get-ZedSignedLines $name $hash $Commit $key.Fingerprint
+        $signature = $key.Rsa.SignData([System.Text.Encoding]::UTF8.GetBytes($text), [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pss)
+        $sigFile = "$Zip.sig"
+        [System.IO.File]::WriteAllText($sigFile, $text + 'signature: ' + [Convert]::ToBase64String($signature) + "`n", (New-Object System.Text.UTF8Encoding($false)))
+        $sigFile
+    }
+    finally { $key.Rsa.Dispose() }
+}
+
+# Checks <zip>.sig (or $SigFile) against the public key. $Commit: the full commit expected, or the start of it as
+# VERSION.txt names it. Throws with the reason; returns the signed commit.
+function Test-ZedPackageSignature([string]$Zip, [string]$SigFile, [string]$Commit, [string]$PublicKey) {
+    if (-not $SigFile) { $SigFile = "$Zip.sig" }
+    if (-not (Test-Path -LiteralPath $SigFile)) { throw "$([System.IO.Path]::GetFileName($Zip)) has no signature ($([System.IO.Path]::GetFileName($SigFile)) missing): the package is not signed." }
+    $lines = @((Get-Content -LiteralPath $SigFile -Raw) -split "`r?`n" | Where-Object { $_ -ne '' })
+    if ($lines.Count -ne 6 -or $lines[0] -ne 'ZED-PACKAGE-SIGNATURE v1') { throw "$SigFile is not a ZED package signature." }
+    $field = @{}
+    foreach ($l in $lines[1..5]) { if ($l -match '^([a-z0-9]+): (.+)$') { $field[$Matches[1]] = $Matches[2] } }
+    foreach ($f in 'file', 'sha256', 'commit', 'key', 'signature') { if (-not $field[$f]) { throw "$SigFile has no '$f' line." } }
+    $pub = Read-ZedPublicKey $PublicKey
+    try {
+        if ($field.key -ne $pub.Fingerprint) { throw "the package was signed with key $($field.key), not with the server's key $($pub.Fingerprint) ($PublicKey)." }
+        try { $sigBytes = [Convert]::FromBase64String($field.signature) } catch { throw "$SigFile holds no valid signature." }
+        $text = Get-ZedSignedLines $field.file $field.sha256 $field.commit $field.key
+        $ok = $pub.Rsa.VerifyData([System.Text.Encoding]::UTF8.GetBytes($text), $sigBytes, [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            [System.Security.Cryptography.RSASignaturePadding]::Pss)
+        if (-not $ok) { throw "the signature in $([System.IO.Path]::GetFileName($SigFile)) is not valid: the package or its signature was changed after signing." }
+    }
+    finally { $pub.Rsa.Dispose() }
+    if ($field.file -ne [System.IO.Path]::GetFileName($Zip)) { throw "the signature is for $($field.file), not for $([System.IO.Path]::GetFileName($Zip))." }
+    $actual = (Get-FileHash -LiteralPath $Zip -Algorithm SHA256).Hash
+    if ($actual -ne $field.sha256.ToUpperInvariant()) { throw "$([System.IO.Path]::GetFileName($Zip)) is not the signed file (SHA-256 $actual, signed $($field.sha256))." }
+    $signedCommit = $field.commit.ToLowerInvariant()
+    if ($Commit -and -not $signedCommit.StartsWith($Commit.ToLowerInvariant())) { throw "the package was signed as commit $signedCommit, not $Commit." }
+    $signedCommit
+}
+
+# The server's public key: -PackagePublicKey when given, else <InstallRoot>\package-signing.public.xml when it exists.
+# Returns $null when none is set up (packages are then taken unsigned, with a warning).
+function Resolve-ZedPackagePublicKey([string]$Explicit, [string]$InstallRoot) {
+    if ($Explicit) {
+        if (-not (Test-Path -LiteralPath $Explicit)) { throw "-PackagePublicKey $Explicit does not exist." }
+        return (Resolve-Path -LiteralPath $Explicit).ProviderPath
+    }
+    if ($InstallRoot) {
+        $default = Join-Path $InstallRoot 'package-signing.public.xml'
+        if (Test-Path -LiteralPath $default) { return $default }
+    }
+    $null
+}
+
+function Write-ZedUnsignedWarning {
+    Write-Host '   WARNING: no package public key on this server (<InstallRoot>\package-signing.public.xml): the prebuilt package is' -ForegroundColor Yellow
+    Write-Host '            checked against its own SHA-256 only, which whoever can change the GitHub release can also change.' -ForegroundColor Yellow
+    Write-Host '            Set up package signing: docs/SECURITY-STEPS.md (H-08).' -ForegroundColor Yellow
 }
 
 # ---------------------------------------------------------------- folder comparison
