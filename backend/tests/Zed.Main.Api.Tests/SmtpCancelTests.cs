@@ -52,4 +52,15 @@ public sealed class SmtpCancelTests
             try { await server; } catch (Exception) { /* closed */ }
         }
     }
+
+    /// <summary>2026-12-19 (security audit I-05): Email:RequireTls refuses a connection without TLS; off, as before (Auto).</summary>
+    [Theory]
+    [InlineData(true, 587, false, MailKit.Security.SecureSocketOptions.StartTls)]
+    [InlineData(false, 25, false, MailKit.Security.SecureSocketOptions.Auto)]
+    [InlineData(false, 465, false, MailKit.Security.SecureSocketOptions.Auto)]
+    [InlineData(false, 587, true, MailKit.Security.SecureSocketOptions.StartTls)]
+    [InlineData(false, 25, true, MailKit.Security.SecureSocketOptions.StartTls)]
+    [InlineData(false, 465, true, MailKit.Security.SecureSocketOptions.SslOnConnect)]
+    public void Tls_is_required_only_when_the_setting_says_so(bool startTls, int port, bool require, MailKit.Security.SecureSocketOptions expected) =>
+        Assert.Equal(expected, SmtpEmailSender.TlsMode(startTls, port, require));
 }

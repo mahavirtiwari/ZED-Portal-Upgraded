@@ -57,6 +57,13 @@ public sealed class EmailOptions
     public string? AllowedRecipientDomains { get; set; }
 
     /// <summary>
+    /// 2026-12-19 (security audit I-05): Email:RequireTls = true refuses to send over a connection without TLS: a profile without
+    /// "STARTTLS" then uses implicit TLS on port 465 and STARTTLS (required) on any other port. False (the default, as before):
+    /// TLS when the server offers it (MailKit's Auto), so a server without TLS still gets the mail.
+    /// </summary>
+    public bool RequireTls { get; set; }
+
+    /// <summary>
     /// Not for Production (where mail always reaches its recipients): a test environment whose database holds no real
     /// people's contact details may send to the real recipients, as Production does. Its hosts then start without
     /// <see cref="RedirectAllTo"/> or <see cref="AllowedRecipientDomains"/>; either of them, when set, still applies.
@@ -206,8 +213,7 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smtp
         using var smtp = new SmtpClient();
         try
         {
-            await smtp.ConnectAsync(profile.Host, profile.Port,
-                profile.UseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto, ct);
+            await smtp.ConnectAsync(profile.Host, profile.Port, TlsMode(profile.UseStartTls, profile.Port, o.RequireTls), ct);
             if (!string.IsNullOrEmpty(profile.UserName))
                 await smtp.AuthenticateAsync(profile.UserName, profile.Password ?? "", ct);
             await smtp.SendAsync(mime, ct);
@@ -221,6 +227,13 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smtp
             throw new OperationCanceledException("The mail was not sent: the request was cancelled.", ex, ct);
         }
     }
+
+    /// <summary>How the connection is secured (<see cref="EmailOptions.RequireTls"/>).</summary>
+    public static SecureSocketOptions TlsMode(bool useStartTls, int port, bool requireTls) =>
+        useStartTls ? SecureSocketOptions.StartTls
+        : !requireTls ? SecureSocketOptions.Auto
+        : port == 465 ? SecureSocketOptions.SslOnConnect
+        : SecureSocketOptions.StartTls;
 
     private sealed record Routed(EmailMessage Message, IReadOnlyList<KeyValuePair<string, string>> Headers);
 
