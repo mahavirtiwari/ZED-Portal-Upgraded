@@ -1,11 +1,11 @@
--- database\migrations\0254_failed_logins_no_password.sql  (ZEDCS_V2_LIVE, ZED_SURVEILLANCE). Safe to re-run.
+-- database\migrations\0255_failed_logins_no_password.sql  (ZEDCS_V2_LIVE, ZED_SURVEILLANCE). Safe to re-run.
 --
 -- 2026-12-19 (security audit H-07 d): the legacy login procedure SP_GET_USER_DETAILS (main and surveillance; consultancy has no
 -- FailedLogins row) wrote the typed password of every failed sign-in into dbo.FailedLogins.Password, so a mistyped password,
 -- often the user's password of another site, stayed in plain text. The row is kept (the lockout counts rows of the last 30
 -- minutes; nothing reads the column), with NULL as the password. The rows written before are blanked on every run (as
 -- SP_V4_PURGE_PLAIN_PASSWORDS @ClearFailedLogins does).
--- Pattern edit of the live definition (the marker "V4 0254"); a definition whose text differs from the reviewed one is left
+-- Pattern edit of the live definition (the marker "V4 0255"); a definition whose text differs from the reviewed one is left
 -- as it is with a WARNING (it never stops the deploy), and the blanking still runs. The marker comment avoids the words that
 -- 0172 / 0174 strip from comments (pass, key, token ...), so a re-run of those keeps it.
 SET ANSI_NULLS ON;
@@ -13,7 +13,7 @@ SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
 GO
 IF NOT (DB_NAME() LIKE N'%ZEDCS_V2_LIVE' OR DB_NAME() LIKE N'%ZED_SURVEILLANCE')
-    THROW 50254, '0254 runs on ZEDCS_V2_LIVE and ZED_SURVEILLANCE.', 1;
+    THROW 50255, '0255 runs on ZEDCS_V2_LIVE and ZED_SURVEILLANCE.', 1;
 GO
 
 IF OBJECT_ID('tempdb..#V4_EDITS') IS NOT NULL DROP TABLE #V4_EDITS;
@@ -122,12 +122,12 @@ GO
 INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
 (N'dbo.SP_GET_USER_DETAILS', 1,
  N'INSERT INTO FailedLogins (UserId, Password, CreatedDate) values (@UserId,@Password,getdate())',
- N'INSERT INTO FailedLogins (UserId, Password, CreatedDate) values (@UserId,NULL,getdate())   /* V4 0254: nothing typed is kept */', 1);
+ N'INSERT INTO FailedLogins (UserId, Password, CreatedDate) values (@UserId,NULL,getdate())   /* V4 0255: nothing typed is kept */', 1);
 GO
 
-EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_GET_USER_DETAILS', @Marker = N'V4 0254', @Optional = 1;
+EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_GET_USER_DETAILS', @Marker = N'V4 0255', @Optional = 1;
 IF OBJECT_ID(N'dbo.SP_GET_USER_DETAILS', N'P') IS NOT NULL
-   AND CHARINDEX(N'V4 0254', OBJECT_DEFINITION(OBJECT_ID(N'dbo.SP_GET_USER_DETAILS'))) = 0
+   AND CHARINDEX(N'V4 0255', OBJECT_DEFINITION(OBJECT_ID(N'dbo.SP_GET_USER_DETAILS'))) = 0
    AND CHARINDEX(N'values (@UserId,@Password,getdate())', OBJECT_DEFINITION(OBJECT_ID(N'dbo.SP_GET_USER_DETAILS'))) > 0
     PRINT CONCAT(N'WARNING: ', DB_NAME(), N'.dbo.SP_GET_USER_DETAILS may still write the typed password into FailedLogins: its text differs from the reviewed one. See docs/SECURITY-STEPS.md (H-07).');
 GO
