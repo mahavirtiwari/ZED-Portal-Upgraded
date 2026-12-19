@@ -44,6 +44,23 @@ public sealed class LoginThrottleTests : IDisposable
     }
 
     [Fact]
+    public void With_a_shared_cache_every_server_sees_the_same_counter()
+    {
+        // 2026-12-19 (security review M-07): two servers (two throttles) on one distributed cache share the count.
+        var cache = new Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache(
+            Microsoft.Extensions.Options.Options.Create(new Microsoft.Extensions.Caching.Memory.MemoryDistributedCacheOptions()));
+        var a = new LoginThrottle(cache);
+        var b = new LoginThrottle(cache);
+        for (var i = 0; i < LoginThrottle.MaxFailures; i++) (i % 2 == 0 ? a : b).Failed(" zedmsme000001 ");
+        Assert.True(a.IsLocked("ZEDMSME000001"));
+        Assert.True(b.IsLocked("ZEDMSME000001"));
+        Assert.False(b.IsLocked("ZEDMSME000001", LoginThrottle.Counter.PasswordReset));
+        Assert.Equal(0, a.Count);
+        b.Succeeded("ZEDMSME000001");
+        Assert.False(a.IsLocked("ZEDMSME000001"));
+    }
+
+    [Fact]
     public void Reset_requests_have_their_own_counter()
     {
         var throttle = new LoginThrottle(new Clock());

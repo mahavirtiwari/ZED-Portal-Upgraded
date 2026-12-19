@@ -144,13 +144,18 @@ public sealed class SessionStampTests : IDisposable
     }
 
     [Fact]
-    public async Task An_account_locked_by_wrong_passwords_loses_its_sessions()
+    public async Task An_account_locked_by_wrong_passwords_keeps_its_sessions_and_the_lock_is_not_told()
     {
+        // 2026-12-19 (security review M-07, L-09): anyone could lock an account and so sign its user out everywhere; and the
+        // lock message told that the user id exists.
         _host.Sql.Procs["SP_GET_USER_DETAILS"] = _ => FakeSql.Sets([], [new { ERRORMSG = "ACCOUNT LOCKED. PLEASE LOGIN AFTER 15 MINUTES." }]);
         var client = await _host.CreateBrowserAsync();
         var r = await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "ZEDAA0001", password = "Wrong#Pass1" });
+        Assert.Equal("Invalid credentials.", await r.ProblemTitle());
+        Assert.False(Bumped(SessionStamps.BumpSql, "ZEDAA0001"));
+        r = await client.PostAsJsonAsync("/api/msme/auth/login", new { userId = "ZEDM000001", password = "Wrong#Pass1" });
         Assert.Equal("ACCOUNT LOCKED. PLEASE LOGIN AFTER 15 MINUTES.", await r.ProblemTitle());
-        Assert.True(Bumped(SessionStamps.BumpSql, "ZEDAA0001"));
+        Assert.False(Bumped(SessionStamps.BumpSql, "ZEDM000001"));
 
         _host.Sql.Procs["SP_GET_USER_DETAILS"] = _ => FakeSql.Sets([], [new { ERRORMSG = "INVALID CREDENTIAILS" }]);
         await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "ZEDAA0002", password = "Wrong#Pass1" });

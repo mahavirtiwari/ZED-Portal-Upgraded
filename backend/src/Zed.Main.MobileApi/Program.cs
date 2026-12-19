@@ -21,7 +21,8 @@ builder.Services.AddSingleton(host);
 builder.Services.AddZedServices(builder.Configuration, host.Database);
 builder.Services.AddZedDataProtection(builder.Configuration, "zed.mobile." + system.ToString().ToLowerInvariant());
 builder.Services.AddLegacyMobile(builder.Configuration);
-builder.Services.AddSingleton<LoginThrottle>();
+// 2026-12-19 (security review M-07): the per-user login counters in the distributed cache, shared by every server.
+builder.Services.AddSingleton(sp => new LoginThrottle(sp.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>()));
 // 2026-11-15: a down app (Admin → Maintenance mode) gets its message instead of an answer.
 // 2026-12-01: text with emoji is refused (400) on every action; the legacy varchar columns would store "?" (NoEmoji.cs).
 builder.Services.AddControllers(o =>

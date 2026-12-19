@@ -33,6 +33,8 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
     /// <summary>Wrong passwords per client address and account in <see cref="FailureWindow"/> (the procedure locks at 11).</summary>
     public const int FailuresPerAddress = 5;
     public static readonly TimeSpan FailureWindow = TimeSpan.FromMinutes(30);
+    /// <summary>2026-12-19 (security review L-09): the one answer to every failed staff sign-in.</summary>
+    public const string InvalidCredentials = "Invalid credentials.";
     public const string TooManyFailures = "Too many failed sign-in attempts. Please try again after 30 minutes.";
 
     [HttpPost("login")]
@@ -65,15 +67,18 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         if (row is null)
         {
             await failures.AddAsync(ct);
-            // The procedure's own message (e.g. "ACCOUNT LOCKED ...") when it gives one.
             var message = sets.Scalar(1);
-            // M12: an account locked by wrong passwords also loses its open sessions.
+            // 2026-12-19 (security review M-07, L-09): a lock by wrong passwords no longer ends the account's open sessions (anyone
+            // could sign a user out that way), and every failed sign-in gets the same answer: "ACCOUNT LOCKED ..." told that the
+            // user id exists. The lock is in the server log; it lifts by itself after the procedure's minutes.
             if (IsLocked(message))
-                await SessionStamps.EndSessionsAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, req.UserId.Trim(), log, ct);
+                log.LogWarning("Staff login for {UserId} from {Ip}: the account is locked by wrong passwords", req.UserId.Trim(), ClientIp);
             // 2026-12-10: a blocked login with the right password is told until when ("Your login is blocked until 10 Mar 2027.").
             else if (await BlockExpiry.BlockedAsync(db, req.UserId.Trim(), login.ProcedurePassword, log, ct) is { } blocked)
                 return this.Problem400(BlockExpiry.Message(blocked.Until));
-            return this.Problem400(string.IsNullOrEmpty(message) || message.StartsWith("INVALID", StringComparison.OrdinalIgnoreCase) ? "Invalid credentials." : message);
+            else if (!string.IsNullOrEmpty(message) && !message.StartsWith("INVALID", StringComparison.OrdinalIgnoreCase))
+                log.LogWarning("Staff login for {UserId} refused by the procedure: {Message}", req.UserId.Trim(), message);
+            return this.Problem400(InvalidCredentials);
         }
         if (!await passwords.CompleteLoginAsync(login, row, ct))
         {
@@ -210,8 +215,12 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
     /// </summary>
     private async Task<ActionResult<CurrentUserResponse>> SubUserLoginAsync(SubUserStore store, SubUserRow sub, string password, CancellationToken ct)
     {
+        // 2026-12-19 (security review L-09): the same answer as a wrong password (the lock told that the id exists).
         if (sub.LockedUntil is { } until && until > DateTime.UtcNow)
-            return this.Problem400("ACCOUNT LOCKED. PLEASE LOGIN AFTER 15 MINUTES.");
+        {
+            log.LogWarning("Sub-user login for {UserId} from {Ip}: the account is locked by wrong passwords", sub.UserId, ClientIp);
+            return this.Problem400(InvalidCredentials);
+        }
         if (sub.PasswordHash is not { Length: > 0 } hash || PasswordStore.Verify(hash, password) == PasswordVerificationResult.Failed)
         {
             await store.LoginFailedAsync(sub.UserId, ct);

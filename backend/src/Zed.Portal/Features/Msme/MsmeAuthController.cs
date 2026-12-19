@@ -35,9 +35,10 @@ public sealed class MsmeAuthController(
         var row = sets[0].FirstOrDefault();
         if (row is null)
         {
-            // M12: an account locked by wrong passwords also loses its open sessions.
+            // 2026-12-19 (security review M-07): a lock by wrong passwords no longer ends the account's open sessions: anyone
+            // could lock a ZED ID and so sign its owner out everywhere, again and again.
             if (Staff.StaffAuthController.IsLocked(sets.Scalar(1)))
-                await SessionStamps.EndSessionsAsync(db, PortalSystem.Main, userId, log, ct);
+                log.LogWarning("MSME login for {UserId} from {Ip}: the account is locked by wrong passwords", userId, HttpContext.Connection.RemoteIpAddress?.ToString());
             return this.Problem400(sets.Scalar(1) ?? "Invalid credentials.");
         }
         if (!await passwords.CompleteLoginAsync(login, row, ct))

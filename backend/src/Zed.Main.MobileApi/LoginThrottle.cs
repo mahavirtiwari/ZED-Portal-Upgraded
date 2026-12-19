@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Globalization;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace Zed.Main.MobileApi;
 
@@ -9,9 +11,16 @@ namespace Zed.Main.MobileApi;
 /// trimmed, upper-cased and full-width letters folded, so "zedmsme1" and "ＺＥＤＭＳＭＥ1" are the same user.
 /// Password reset requests have their own counter. Logins are also limited per client IP
 /// (<see cref="Zed.Core.Http.RateLimitPolicies.Sensitive"/>).
+/// <para>
+/// 2026-12-19 (security review M-07): with the host's distributed cache (Program.cs) the counters are shared by every
+/// server of the deployment (Cache:SqlServerTable), so N servers no longer allow N × 5 guesses; without one (unit tests)
+/// they stay in this process.
+/// </para>
 /// </summary>
-public sealed class LoginThrottle(TimeProvider clock)
+public sealed class LoginThrottle(TimeProvider clock, IDistributedCache? shared = null)
 {
+    private const string SharedPrefix = "zed:login-throttle:";
+
     public const int MaxFailures = 5;
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
 
@@ -28,11 +37,14 @@ public sealed class LoginThrottle(TimeProvider clock)
 
     public LoginThrottle() : this(TimeProvider.System) { }
 
+    public LoginThrottle(IDistributedCache shared) : this(TimeProvider.System, shared) { }
+
     public int Count => failures.Count;
 
     public bool IsLocked(string? user, Counter counter = Counter.Login)
     {
         if (Key(counter, user) is not { } key) return false;
+        if (shared is not null) return Read(key) is { } s && clock.GetUtcNow() - s.First <= Window && s.Count >= MaxFailures;
         if (!failures.TryGetValue(key, out var f)) return false;
         if (clock.GetUtcNow() - f.First > Window)
         {
@@ -46,6 +58,13 @@ public sealed class LoginThrottle(TimeProvider clock)
     {
         if (Key(counter, user) is not { } key) return;
         var now = clock.GetUtcNow();
+        if (shared is not null)
+        {
+            var old = Read(key);
+            var next = old is { } o && now - o.First <= Window ? (o.Count + 1, o.First) : (1, now);
+            Write(key, next);
+            return;
+        }
         failures.AddOrUpdate(key, _ => (1, now),
             (_, f) => now - f.First > Window ? (1, now) : (f.Count + 1, f.First));
         if (failures.Count > MaxEntries) Evict(now);
@@ -53,7 +72,34 @@ public sealed class LoginThrottle(TimeProvider clock)
 
     public void Succeeded(string? user, Counter counter = Counter.Login)
     {
-        if (Key(counter, user) is { } key) failures.TryRemove(key, out _);
+        if (Key(counter, user) is not { } key) return;
+        if (shared is not null) Guard(() => shared.Remove(SharedPrefix + key));
+        else failures.TryRemove(key, out _);
+    }
+
+    /// <summary>"count|first (UTC ticks)" in the shared cache; null when absent, unreadable or the cache is down.</summary>
+    private (int Count, DateTimeOffset First)? Read(string key)
+    {
+        string? text = null;
+        Guard(() => text = shared!.GetString(SharedPrefix + key));
+        var parts = text?.Split('|');
+        return parts is { Length: 2 }
+               && int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
+               && long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var ticks)
+            ? (count, new DateTimeOffset(ticks, TimeSpan.Zero))
+            : null;
+    }
+
+    private void Write(string key, (int Count, DateTimeOffset First) value) =>
+        Guard(() => shared!.SetString(SharedPrefix + key,
+            value.Count.ToString(CultureInfo.InvariantCulture) + "|" + value.First.UtcTicks.ToString(CultureInfo.InvariantCulture),
+            new DistributedCacheEntryOptions { AbsoluteExpiration = value.First + Window }));
+
+    /// <summary>A cache that is down must not stop sign-ins (as before, when the counters were only in memory).</summary>
+    private static void Guard(Action action)
+    {
+        try { action(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { }
     }
 
     /// <summary>
