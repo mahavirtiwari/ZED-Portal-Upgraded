@@ -1,0 +1,55 @@
+# 2026-12-19 (security audit L-17): weekly update proposals (pull requests only; nothing merges by itself).
+# The workflow actions are pinned to full commits (.github/workflows/apks.yml); Dependabot keeps those pins current.
+# npm and Gradle: security updates and minor/patch versions, a few pull requests at a time; major versions (React Native,
+# Angular, Android Gradle Plugin) are left for a planned upgrade. Every pull request needs the usual checks before a merge
+# (ng build, the targeted tests, an APK build for the apps).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /mobile
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      mobile-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: gradle
+    directories:
+      - /mobile/apps/zedmsme/android
+      - /mobile/apps/assessor/android
+      - /mobile/apps/consultant/android
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
