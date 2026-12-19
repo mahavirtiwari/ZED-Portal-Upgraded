@@ -23,3 +23,9 @@ publish/
 
 # 2026-11-21: the server log files (Zed.Core.Logging) written next to a host when run locally
 backend/src/*/logs/
+
+# 2026-12-19 (security audit M-21): exports with personal data, filled server settings, key files, backups
+zed-users-*/
+deploy/settings.json
+*.keys.json
+*.bak

@@ -12,6 +12,9 @@
     summary.csv              the number of active and blocked logins per portal and role (MSMEs included)
   MSME logins (role 5) are counted in summary.csv; with -IncludeMsme they are also listed (one row per ZED ID).
   No password, password hash or token is read. Nothing is changed.
+  2026-12-19 (security audit M-21): the files hold names, e-mails and mobiles. The default folder is
+  %USERPROFILE%\zed-exports\zed-users-<time> (not the current folder); a folder inside a Git working tree is refused,
+  and the folder is made readable by the current user (and SYSTEM) only. Delete it when done.
 
 .EXAMPLE
   .\deploy\Export-ZedUsers.ps1
@@ -27,8 +30,17 @@ param(
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
-if (-not $OutDir) { $OutDir = Join-Path (Get-Location) ('zed-users-' + (Get-Date -Format 'yyyyMMdd-HHmm')) }
+if (-not $OutDir) { $OutDir = Join-Path $env:USERPROFILE ('zed-exports\zed-users-' + (Get-Date -Format 'yyyyMMdd-HHmm')) }
+# Never inside a Git working tree (the files must not end up in a commit); readable by this user only.
+$OutDir = [IO.Path]::GetFullPath($OutDir)
+$probe = $OutDir
+while ($probe) {
+    if (Test-Path (Join-Path $probe '.git')) { throw "$OutDir is inside the Git working tree $probe. Choose a folder outside any repository (-OutDir)." }
+    $probe = Split-Path -Parent $probe
+}
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+& icacls $OutDir /inheritance:r /grant:r "$($env:USERDOMAIN)\$($env:USERNAME):(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not restrict $OutDir to $($env:USERNAME) (icacls exit code $LASTEXITCODE)." }
 
 $Portals = [ordered]@{
     'ZED Certification' = @{ Db = 'ZEDCS_V2_LIVE';    File = 'zed-certification' }
@@ -167,4 +179,4 @@ foreach ($portal in $Portals.Keys) {
 $summaryFile = Join-Path $OutDir 'summary.csv'
 $summary | Export-Csv -NoTypeInformation -Encoding UTF8 -Path $summaryFile
 $summary | Format-Table -AutoSize
-Write-Host "Done. Files in $OutDir"
+Write-Host "Done. Files in $OutDir (readable by $($env:USERNAME) only; personal data: delete the folder when done)"
