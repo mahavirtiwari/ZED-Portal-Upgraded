@@ -14,7 +14,8 @@ namespace Zed.Portal.Features.Msme;
 /// (read-only, <see cref="MsmeAssessmentReportController"/>) and on the ZED MSME app's NC screen (<see cref="MsmeAppNcHelpController"/>).
 /// Per requirement of the open NC round: its purpose (dbo.Requirements.Purpose) and the Admin's video (dbo.Requirements.VideoUrl,
 /// one per requirement, played inside the page / app, never a download). Per checkpoint the assessor answered No or Partial: the
-/// answer, the assessor's remark, "What to do" (the ticked actions, else the Admin's actions needed, dbo.Options.ActionsNeeded) and
+/// answer, the assessor's remark, "What to do" (the ticked actions, else the Admin's actions needed: the unit's copy made when the level
+/// was paid, MsmeOptions.PaidActionsNeeded of migration 0253, else dbo.Options.ActionsNeeded) and
 /// the "Suggested templates": the Admin's sample copies of the checkpoint's evidences (dbo.Evidences.SampleFile, files in
 /// Uploads/EvidenceSamples). Only what the Admin entered is sent. Nothing is written. 2026-12-15 (the user: the NC screen "is not as per instruction
 /// (checkpoint wise)" on a Bronze Desktop + Onsite case): every level, Bronze too; since 2026-11-15 any level can have a flow
@@ -63,14 +64,15 @@ public static partial class MsmeNcHelp
     /// </summary>
     public static string CheckpointsSql(string db) => OpenRound(db) + $"""
         , X AS (
-            SELECT x.Id, x.OptionId, x.OptionCode, x.OptionName, x.SectionType, x.DaAnswer, x.DaActions, x.DaRemarks, x.SaAnswer, x.SaActions, x.SaRemarks,
+            SELECT x.Id, x.ZedId, x.OptionId, x.OptionCode, x.OptionName, x.SectionType, x.DaAnswer, x.DaActions, x.DaRemarks, x.SaAnswer, x.SaActions, x.SaRemarks,
                 LTRIM(RTRIM(x.SectionCode)) AS Sc, LTRIM(RTRIM(x.RequirementCode)) AS Rc, ISNULL(x.NcCount, 0) AS Nc
             FROM {db}.MsmeOptions x WHERE x.ZedId = @ZedId AND x.SectionType = @Certification
         )
         SELECT R.RequirementRowId, CAST(X.Id AS bigint) AS Id, LTRIM(RTRIM(X.OptionCode)) AS OptionCode, X.OptionName,
-            X.DaAnswer, X.DaActions, X.DaRemarks, X.SaAnswer, X.SaActions, X.SaRemarks, m.ActionsNeeded, m.MasterOptionCode
+            X.DaAnswer, X.DaActions, X.DaRemarks, X.SaAnswer, X.SaActions, X.SaRemarks, COALESCE(p.PaidActionsNeeded, m.ActionsNeeded) AS ActionsNeeded, m.MasterOptionCode
         FROM R JOIN X ON X.Sc = R.Sc AND X.Rc = R.Rc
             AND X.Nc = CASE WHEN EXISTS (SELECT 1 FROM X y WHERE y.Sc = R.Sc AND y.Rc = R.Rc AND y.Nc = R.Nc - 1) THEN R.Nc - 1 ELSE 0 END
+        {CheckpointAnswers.PaidActionsApply(db)}
         OUTER APPLY (SELECT TOP 1 o.ActionsNeeded, CAST(LTRIM(RTRIM(o.OptionCode)) AS varchar(50)) AS MasterOptionCode FROM {db}.Options o
             WHERE o.SectionType = X.SectionType AND LTRIM(RTRIM(o.SectionCode)) = X.Sc AND LTRIM(RTRIM(o.RequirementCode)) = X.Rc
               AND (o.Id = X.OptionId OR o.OptionName = X.OptionName OR LTRIM(RTRIM(o.OptionCode)) = LTRIM(RTRIM(X.OptionCode)))

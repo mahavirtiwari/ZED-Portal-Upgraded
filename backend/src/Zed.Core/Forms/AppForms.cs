@@ -37,6 +37,35 @@ public sealed record AppFormFieldRow(string FormKey, string FieldKey, bool Custo
 /// </summary>
 public sealed record AppFormUnit(string Level, string? NicSector)
 {
+    /// <summary>
+    /// 2026-12-19 (migration 0253, the user: "Whatever I am adding in between will not be applicable for the application paid. It
+    /// will be applicable to the new ones"): the Admin's rows of every form (dbo.V4AppFormFields) as they were when the case was
+    /// paid, the case's copy (MsmeCertifications.PaidAppForms); null = no copy (before payment, or before 0253): the rows now.
+    /// Set by <see cref="ForAsync"/>; <see cref="AppForms.GetAsync"/> builds the case's forms from them.
+    /// </summary>
+    public IReadOnlyList<AppFormFieldRow>? PaidFields { get; init; }
+
+    /// <summary>The case's copy of the Admin's rows (<see cref="PaidFields"/>): the newest record of the unit's level.</summary>
+    public const string PaidFieldsSql =
+        "SELECT TOP 1 PaidAppForms FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id DESC;";
+
+    private static readonly System.Text.Json.JsonSerializerOptions PaidJson = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>The rows of a copy (a JSON array of <see cref="AppFormFieldRow"/>); null when it cannot be read.</summary>
+    public static IReadOnlyList<AppFormFieldRow>? ParsePaidFields(string? json)
+    {
+        if (json is null) return null;
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<AppFormFieldRow>>(json, PaidJson)?
+                .Where(r => !string.IsNullOrWhiteSpace(r.FormKey) && !string.IsNullOrWhiteSpace(r.FieldKey)).ToList();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     public static string LevelOf(string certificationType)
     {
         var t = certificationType.Trim();
@@ -53,7 +82,10 @@ public sealed record AppFormUnit(string Level, string? NicSector)
 
     public const string SectorSql = "SELECT TOP 1 TwoDigitActivity FROM dbo.Msme WHERE ZedId = @ZedId;";
 
-    /// <summary>The unit of a request, its sector read from the database (null when it cannot be read).</summary>
+    /// <summary>
+    /// The unit of a request, its sector read from the database (null when it cannot be read), with the case's copy of the
+    /// Admin's rows (<see cref="PaidFields"/>; none when it cannot be read).
+    /// </summary>
     public static async Task<AppFormUnit> ForAsync(ISqlExecutor db, string zedId, string certificationType, CancellationToken ct)
     {
         string? sector = null;
@@ -65,7 +97,20 @@ public sealed record AppFormUnit(string Level, string? NicSector)
         {
             // This system's database has no Msme sector (consultancy): the level limits still apply.
         }
-        return new AppFormUnit(LevelOf(certificationType), sector);
+        IReadOnlyList<AppFormFieldRow>? paid = null;
+        try
+        {
+            paid = ParsePaidFields((await db.QuerySqlAsync<string?>(PaidFieldsSql, new
+            {
+                ZedId = new DbString { Value = zedId.Trim(), IsAnsi = true, Length = 50 },
+                Certification = new DbString { Value = certificationType.Trim(), IsAnsi = true, Length = 50 },
+            }, ct)).FirstOrDefault());
+        }
+        catch (System.Data.Common.DbException)
+        {
+            // Before migration 0253: the Admin's rows now.
+        }
+        return new AppFormUnit(LevelOf(certificationType), sector) { PaidFields = paid };
     }
 
     public static IReadOnlyList<string> Split(string? csv) =>
@@ -577,9 +622,24 @@ public sealed class AppForms(IAppFormStore store)
 {
     public IAppFormStore Store => store;
 
-    /// <summary>Null when the form is not one of this system's.</summary>
+    /// <summary>
+    /// Null when the form is not one of this system's. With a unit: the fields asked of it, and since 2026-12-19 (migration 0253)
+    /// the Admin's rows as they were when its case was paid (<see cref="AppFormUnit.PaidFields"/>), else those now.
+    /// </summary>
     public async Task<EffectiveAppForm?> GetAsync(PortalSystem system, string? formKey, CancellationToken ct = default, AppFormUnit? unit = null) =>
-        AppFormCatalogue.Find(system, formKey) is { } spec ? EffectiveAppForm.Build(spec, system, await store.FieldsAsync(spec.Key, ct), unit) : null;
+        AppFormCatalogue.Find(system, formKey) is { } spec ? EffectiveAppForm.Build(spec, system, await RowsAsync(spec, unit, ct), unit) : null;
+
+    /// <summary>
+    /// The form of a case on every level and sector (the answers it already has: NCs, corrections, the staff's lists), with the
+    /// Admin's rows of its payment (<see cref="AppFormUnit.PaidFields"/>), else those now.
+    /// </summary>
+    public async Task<EffectiveAppForm?> GetEveryLevelAsync(PortalSystem system, string? formKey, AppFormUnit? unit, CancellationToken ct = default) =>
+        AppFormCatalogue.Find(system, formKey) is { } spec ? EffectiveAppForm.Build(spec, system, await RowsAsync(spec, unit, ct), null) : null;
+
+    private async Task<IReadOnlyList<AppFormFieldRow>> RowsAsync(AppFormSpec spec, AppFormUnit? unit, CancellationToken ct) =>
+        unit?.PaidFields is { } paid
+            ? paid.Where(r => string.Equals(r.FormKey, spec.Key, StringComparison.OrdinalIgnoreCase)).ToList()
+            : await store.FieldsAsync(spec.Key, ct);
 }
 
 /// <summary>

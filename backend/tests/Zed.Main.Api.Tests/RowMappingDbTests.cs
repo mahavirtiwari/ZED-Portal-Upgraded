@@ -412,6 +412,132 @@ public sealed class RowMappingDbTests
         Assert.Equal(new PaidCaseRow(1, 1, null, 1), Assert.Single(rows));
     }
 
+    private sealed record PaidCopyRow(int Options, int OptionsCopied, int Evidences, int EvidencesCopied, int TourCopied, int FormsCopied);
+
+    /// <summary>
+    /// 2026-12-19 (migration 0253, the user: "Whatever I am adding in between will not be applicable for the application paid"): the
+    /// readers of the case's copies (actions needed, evidence ties, site tour sections, App Forms rows) run on real units, and a
+    /// payment as the portal runs it (then dbo.SP_V4_PAID_COPY, twice) leaves every checkpoint, evidence and the case's record with
+    /// its copy. Rolled back.
+    /// </summary>
+    [Fact]
+    public async Task A_paid_case_keeps_its_copy_of_the_admins_settings()
+    {
+        if (Db() is not { } db) return;
+        foreach (var zedId in (await SomeZedIdsAsync(db)).Take(5))
+            foreach (var level in new[] { "Bronze", "Silver", "Gold" })
+            {
+                var args = new { ZedId = zedId, Certification = level, RequirementId = (long?)null };
+                await db.QuerySqlAsync<Zed.Core.Assessment.CheckpointAnswers.CheckpointRow>(Zed.Core.Assessment.CheckpointAnswers.CheckpointSql("dbo"), args);
+                await db.QuerySqlAsync<Zed.Core.Assessment.CheckpointAnswers.EvidenceRow>(Zed.Core.Assessment.CheckpointAnswers.EvidenceSql("dbo"), args);
+                await db.QuerySqlAsync<Zed.Core.Assessment.CheckpointAnswers.EvidenceRow>(Zed.Core.Assessment.CheckpointAnswers.UntiedEvidenceSql("dbo"), args);
+                await db.QuerySqlAsync<Zed.Core.Assessment.SiteEvidenceChecks.Row>(Zed.Core.Assessment.SiteEvidenceChecks.Sql("dbo"), args);
+                await db.QuerySqlAsync<string?>(Zed.Core.Assessment.SiteTourSections.PaidSql, new { ZedId = zedId, Certification = level });
+                var unit = await Zed.Core.Forms.AppFormUnit.ForAsync(db, zedId, level, default);
+                if (unit.PaidFields is null)
+                    Assert.Null((await db.QuerySqlAsync<string?>(Zed.Core.Forms.AppFormUnit.PaidFieldsSql, new { ZedId = zedId, Certification = level })).FirstOrDefault());
+            }
+
+        var fresh = await db.QuerySqlAsync<IdRow>(
+            "SELECT TOP (1) M.ZedId FROM dbo.Msme M WHERE ISNULL(M.IsBronzePaymentDone, 0) = 0 AND CHARINDEX('_', M.ZedId) = 0 " +
+            "AND NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications C WHERE C.ZedId LIKE M.ZedId + '%') " +
+            "AND NOT EXISTS (SELECT 1 FROM dbo.MsmePaymentInfo P WHERE P.ZedId LIKE M.ZedId + '%') AND M.TwoDigitActivity IS NOT NULL ORDER BY M.ZedId DESC;");
+        if (fresh.Count == 0) return;
+        var rows = await db.QuerySqlAsync<PaidCopyRow>(
+            "SET XACT_ABORT ON; BEGIN TRAN; " +
+            "EXEC dbo.SP_MSME_ZERO_PAYMENT_DETAILS @ZedId = @ZedId, @Certification = 'Bronze', @UseCoupon = 'No', @UnitGstin = NULL, @Gstin = 'No', " +
+            "  @TdsDeductible = 'No', @Tds = NULL, @Tan = NULL, @PaymentRefId = '13'; " +
+            $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.Procedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+            $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+            $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.CopyProcedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+            $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.CopyProcedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+            "DECLARE @R TABLE (Options int, OptionsCopied int, Evidences int, EvidencesCopied int, TourCopied int, FormsCopied int); " +
+            "INSERT @R SELECT (SELECT COUNT(*) FROM dbo.MsmeOptions WHERE ZedId = @ZedId AND SectionType = 'Bronze'), " +
+            "  (SELECT COUNT(*) FROM dbo.MsmeOptions WHERE ZedId = @ZedId AND SectionType = 'Bronze' AND PaidActionsNeeded IS NOT NULL), " +
+            "  (SELECT COUNT(*) FROM dbo.MsmeEvidences WHERE ZedId = @ZedId AND SectionType = 'Bronze'), " +
+            "  (SELECT COUNT(*) FROM dbo.MsmeEvidences WHERE ZedId = @ZedId AND SectionType = 'Bronze' AND PaidOptionCode IS NOT NULL), " +
+            "  (SELECT COUNT(*) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = 'Bronze' AND PaidSiteTour IS NOT NULL), " +
+            "  (SELECT COUNT(*) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = 'Bronze' AND PaidAppForms IS NOT NULL); " +
+            "ROLLBACK; SELECT * FROM @R;", new { ZedId = fresh[0].ZedId!.Trim() });
+        var r = Assert.Single(rows);
+        Assert.True(r.Options > 0, "the paid unit has its checkpoints");
+        Assert.Equal((r.Options, r.Evidences, 1, 1), (r.OptionsCopied, r.EvidencesCopied, r.TourCopied, r.FormsCopied));
+    }
+
+    private sealed class RolledBack : Exception;
+
+    private sealed record CaseView(string Actions, string EvidenceCheckpoints, string Tour, string Fields);
+
+    private static async Task<CaseView> ViewAsync(Zed.Core.Data.ISqlExecutor tx, string zedId, string level)
+    {
+        var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        var checkpoints = await Zed.Core.Assessment.CheckpointAnswers.LoadAsync(tx, zedId, level, null, "dbo", log, default);
+        var evidences = await tx.QuerySqlAsync<Zed.Core.Assessment.CheckpointAnswers.EvidenceRow>(Zed.Core.Assessment.CheckpointAnswers.EvidenceSql("dbo"),
+            new { ZedId = zedId, Certification = level, RequirementId = (long?)null });
+        var settings = new Zed.Core.Data.PortalSettings(tx, Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Data.PortalSettings>.Instance);
+        var tour = await Zed.Core.Assessment.SiteTourSections.CaseAsync(settings, tx, zedId, level, default);
+        var forms = new Zed.Core.Forms.AppForms(new Zed.Core.Forms.SqlAppFormStore(tx, Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Forms.SqlAppFormStore>.Instance));
+        var form = await forms.GetEveryLevelAsync(Zed.Core.Http.PortalSystem.Main, Zed.Core.Forms.AppFormCatalogue.MsmeBasicInfo,
+            await Zed.Core.Forms.AppFormUnit.ForAsync(tx, zedId, level, default));
+        return new CaseView(string.Join("|", checkpoints.Select(c => string.Join(";", c.Actions)).Distinct()),
+            string.Join("|", evidences.Select(e => e.OptionCode ?? "").Distinct()),
+            string.Join("|", tour.Select(t => t.Id)), string.Join("|", form!.Fields.Where(f => f.Custom).Select(f => f.Key)));
+    }
+
+    /// <summary>
+    /// 2026-12-19 (migration 0253) end to end: a case paid earlier, then the Admin changes a checkpoint's actions needed, ties the
+    /// evidences to a checkpoint, saves site tour sections and adds an App Forms field (through the Admin's own writes); the case
+    /// paid earlier reads what it had, a unit paid afterwards reads the new values. Inside a transaction that is rolled back.
+    /// </summary>
+    [Fact]
+    public async Task Admin_changes_reach_only_applications_paid_afterwards()
+    {
+        if (Db() is not { } db) return;
+        var old = (await db.QuerySqlAsync<IdRow>(
+            "SELECT TOP (1) o.ZedId FROM dbo.MsmeOptions o WHERE o.SectionType = 'Bronze' AND CHARINDEX('_', o.ZedId) = 0 AND o.PaidActionsNeeded IS NOT NULL " +
+            "AND EXISTS (SELECT 1 FROM dbo.MsmeEvidences e WHERE e.ZedId = o.ZedId AND e.SectionType = 'Bronze' AND e.PaidOptionCode IS NOT NULL) ORDER BY o.ZedId;"))
+            .FirstOrDefault()?.ZedId?.Trim();
+        var fresh = (await db.QuerySqlAsync<IdRow>(
+            "SELECT TOP (1) M.ZedId FROM dbo.Msme M WHERE ISNULL(M.IsBronzePaymentDone, 0) = 0 AND CHARINDEX('_', M.ZedId) = 0 " +
+            "AND NOT EXISTS (SELECT 1 FROM dbo.MsmeCertifications C WHERE C.ZedId LIKE M.ZedId + '%') " +
+            "AND NOT EXISTS (SELECT 1 FROM dbo.MsmePaymentInfo P WHERE P.ZedId LIKE M.ZedId + '%') AND M.TwoDigitActivity IS NOT NULL ORDER BY M.ZedId DESC;"))
+            .FirstOrDefault()?.ZedId?.Trim();
+        if (old is null || fresh is null) return;
+        CaseView? before = null, oldAfter = null, freshAfter = null;
+        await Assert.ThrowsAsync<RolledBack>(() => db.InTransactionAsync<bool>(async tx =>
+        {
+            before = await ViewAsync(tx, old, "Bronze");
+            // The Admin's changes, through the Admin pages' own writes where there are some.
+            await tx.ExecuteSqlAsync("UPDATE dbo.Options SET ActionsNeeded = N'E2E actions added later' WHERE SectionType = 'Bronze';");
+            await tx.ExecuteSqlAsync("UPDATE e SET OptionCode = (SELECT TOP (1) o.OptionCode FROM dbo.Options o WHERE o.SectionType = e.SectionType " +
+                "AND o.SectionCode = e.SectionCode AND o.RequirementCode = e.RequirementCode ORDER BY o.Id) FROM dbo.Evidences e WHERE e.SectionType = 'Bronze';");
+            var settings = new Zed.Core.Data.PortalSettings(tx, Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Data.PortalSettings>.Instance);
+            await settings.SetAsync(Zed.Core.Assessment.SiteTourSections.Key,
+                """[{"id":"e2e","title":"Added later","min":1,"max":2,"levels":[],"nicSectors":[],"active":true}]""", "ADMIN");
+            await new Zed.Core.Forms.SqlAppFormStore(tx, Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Forms.SqlAppFormStore>.Instance).SaveFieldAsync(
+                new Zed.Core.Forms.AppFormFieldRow(Zed.Core.Forms.AppFormCatalogue.MsmeBasicInfo, "e2eAddedLater", true, "Added later", null, "text", false, true, 900,
+                    "basic", null, "ADMIN", DateTime.UtcNow), "ADMIN");
+            // A unit pays afterwards, as the portal runs it.
+            await tx.ExecuteSqlAsync(
+                "EXEC dbo.SP_MSME_ZERO_PAYMENT_DETAILS @ZedId = @ZedId, @Certification = 'Bronze', @UseCoupon = 'No', @UnitGstin = NULL, @Gstin = 'No', " +
+                "  @TdsDeductible = 'No', @Tds = NULL, @Tan = NULL, @PaymentRefId = '13'; " +
+                $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.Procedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+                $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure} @ZedId = @ZedId, @Certification = 'Bronze'; " +
+                $"EXEC dbo.{Zed.Portal.Features.Payments.CertificationPaid.CopyProcedure} @ZedId = @ZedId, @Certification = 'Bronze';", new { ZedId = fresh });
+            oldAfter = await ViewAsync(tx, old, "Bronze");
+            freshAfter = await ViewAsync(tx, fresh, "Bronze");
+            throw new RolledBack();
+        }));
+        Console.WriteLine($"E2E old {old}: before {before} / after {oldAfter}; new {fresh}: {freshAfter}");
+        Assert.Equal(before, oldAfter);
+        Assert.DoesNotContain("E2E actions added later", before!.Actions);
+        Assert.Equal("E2E actions added later", freshAfter!.Actions);
+        Assert.NotEqual("", freshAfter.EvidenceCheckpoints);
+        Assert.Equal("e2e", freshAfter.Tour);
+        Assert.Contains("e2eAddedLater", freshAfter.Fields);
+        Assert.DoesNotContain("e2eAddedLater", oldAfter!.Fields);
+    }
+
     [Fact]
     public async Task The_requirements_pdf_reads_the_real_questionnaire()
     {

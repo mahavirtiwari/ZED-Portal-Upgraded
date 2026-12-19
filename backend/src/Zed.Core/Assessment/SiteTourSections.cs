@@ -56,9 +56,12 @@ public static partial class SiteTourSections
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The saved sections in their order, or <see cref="Defaults"/> (also when the saved text cannot be read).</summary>
-    public static async Task<IReadOnlyList<SiteTourSection>> LoadAsync(IPortalSettings settings, CancellationToken ct)
+    public static async Task<IReadOnlyList<SiteTourSection>> LoadAsync(IPortalSettings settings, CancellationToken ct) =>
+        Parse(await settings.GetAsync(Key, ct));
+
+    /// <summary>The sections of a saved text (the setting, or a case's copy); <see cref="Defaults"/> when empty or unreadable.</summary>
+    public static IReadOnlyList<SiteTourSection> Parse(string? text)
     {
-        var text = await settings.GetAsync(Key, ct);
         if (string.IsNullOrWhiteSpace(text)) return Defaults;
         try
         {
@@ -69,6 +72,36 @@ public static partial class SiteTourSections
         {
             return Defaults;
         }
+    }
+
+    /// <summary>
+    /// 2026-12-19 (migration 0253, the user: "Whatever I am adding in between will not be applicable for the application paid. It
+    /// will be applicable to the new ones"): the Admin's sections as they were when the case was paid, copied from this setting
+    /// into the case's record (MsmeCertifications.PaidSiteTour; '[]' = the standard sections). The newest record of the unit's
+    /// level (a surveillance round's, a handholding case's). NULL (no copy: a case paid before its copy could be made) = the
+    /// setting now.
+    /// </summary>
+    public const string PaidSql =
+        "SELECT TOP 1 PaidSiteTour FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id DESC;";
+
+    /// <summary>Every section the Admin had when the case was paid (<see cref="PaidSql"/>), else the setting now (<see cref="LoadAsync"/>).</summary>
+    public static async Task<IReadOnlyList<SiteTourSection>> CaseAsync(IPortalSettings settings, ISqlExecutor db, string zedId, string certificationType,
+        CancellationToken ct)
+    {
+        string? paid = null;
+        try
+        {
+            paid = (await db.QuerySqlAsync<string?>(PaidSql, new
+            {
+                ZedId = new Dapper.DbString { Value = zedId.Trim(), IsAnsi = true, Length = 50 },
+                Certification = new Dapper.DbString { Value = certificationType.Trim(), IsAnsi = true, Length = 50 },
+            }, ct)).FirstOrDefault();
+        }
+        catch (System.Data.Common.DbException)
+        {
+            // Before migration 0253: the setting now.
+        }
+        return paid is null ? await LoadAsync(settings, ct) : Parse(paid);
     }
 
     public static Task SaveAsync(IPortalSettings settings, IReadOnlyList<SiteTourSection> sections, string userId, CancellationToken ct) =>
@@ -144,10 +177,13 @@ public static partial class SiteTourSections
     /// <summary>A section of the unit's site tour on the staff pages: its number in the unit's list, its limits and its photos' ids.</summary>
     public sealed record Group(string Id, int Number, string Title, int Min, int Max, IReadOnlyList<long> PhotoIds);
 
-    /// <summary>The sections asked of the unit (Admin → Site Tour Sections, by level and NIC sector), in order.</summary>
+    /// <summary>
+    /// The sections asked of the unit (Admin → Site Tour Sections, by level and NIC sector), in order: those the Admin had when
+    /// the case was paid (<see cref="CaseAsync"/>, 2026-12-19).
+    /// </summary>
     public static async Task<IReadOnlyList<SiteTourSection>> UnitAsync(IPortalSettings settings, ISqlExecutor db, string zedId, string certificationType,
         CancellationToken ct) =>
-        For(await LoadAsync(settings, ct), await AppFormUnit.ForAsync(db, zedId, certificationType, ct));
+        For(await CaseAsync(settings, db, zedId, certificationType, ct), await AppFormUnit.ForAsync(db, zedId, certificationType, ct));
 
     /// <summary>
     /// 2026-11-30 (the owner): the staff pages' site tour by section, in the unit's order, each with the photos the app filed

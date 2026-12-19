@@ -41,6 +41,8 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
           : onMain
           ? ('The {level} questionnaire: each parameter, the NIC sectors it applies to and whether surveillance assesses it again. Consultancy has its own questionnaire. Requirements opens its questions.' | t: 'staff.parameters.main.sub' : { level: levelName() })
           : ('The {level} surveillance questionnaire: each parameter and the NIC sectors it applies to. Which parameters surveillance assesses again is set in the ZED Certification questionnaire. Requirements opens its questions.' | t: 'staff.parameters.surveillance.sub' : { level: levelName() }) }}</p>
+        <!-- 2026-12-19 (migration 0253): a case keeps the questionnaire of its payment. -->
+        <p class="page-sub">{{ 'Changes apply to applications paid from now on. Applications already paid keep the questionnaire they were paid with.' | t: 'staff.parameters.paidNote' }}</p>
       </div>
       <div class="page-actions">
         <span class="xl-group"><span class="xl-group-label">{{ 'Parameters' | t: 'staff.parameters.excel.parameters.label' }}</span>

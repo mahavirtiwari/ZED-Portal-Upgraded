@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13521,
+  "count": 13525,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -37573,6 +37573,18 @@
       "key": "staff.appForms.formsEmpty",
       "standard": "No app forms on this portal",
       "kind": "text",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.paidNote",
+      "standard": "Changes apply to applications paid from now on. Applications already paid keep the fields they were paid with.",
+      "kind": "note",
       "portal": "staff",
       "page": "appForms",
       "pageName": "App forms",
@@ -119395,6 +119407,18 @@
       ]
     },
     {
+      "key": "staff.parameters.paidNote",
+      "standard": "Changes apply to applications paid from now on. Applications already paid keep the questionnaire they were paid with.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
       "key": "staff.parameters.portalSwitch.label",
       "standard": "Questionnaire of",
       "kind": "label",
@@ -137164,6 +137188,18 @@
       ]
     },
     {
+      "key": "staff.requirements.paidNote",
+      "standard": "Changes to requirements, checkpoints, actions needed and evidences apply to applications paid from now on. Applications already paid keep what they were paid with.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
       "key": "staff.requirements.portalSwitch.label",
       "standard": "Questionnaire of",
       "kind": "label",
@@ -148551,6 +148587,18 @@
     {
       "key": "staff.siteTour.noSectionsNote",
       "standard": "A unit whose level and NIC sector no section is in use for has no site tour: the apps skip it and the closing meeting goes ahead.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "siteTour",
+      "pageName": "Site tour",
+      "placeholders": [],
+      "files": [
+        "staff/settings/site-tour-sections.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTour.paidNote",
+      "standard": "Changes apply to applications paid from now on. Applications already paid keep the sections they were paid with.",
       "kind": "note",
       "portal": "staff",
       "page": "siteTour",

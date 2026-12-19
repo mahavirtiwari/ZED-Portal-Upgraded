@@ -236,8 +236,9 @@ public sealed partial class ConsultancySAController
             new { AssessorId = Ansi(assessorId.Trim()), ZedId = Ansi(zedId), Certification = Ansi(certificationType), Milestone = milestone }, ct);
 
     /// <summary>The site tour sections asked of the unit (Admin → Site Tour Sections of this system; its level and NIC sector).</summary>
-    private async Task<IReadOnlyList<SiteTourSection>> UnitSiteTourSectionsAsync(string zedId, string certificationType, CancellationToken ct) =>
-        SiteTourSections.For(await SiteTourSections.LoadAsync(settings, ct), await AppFormUnit.ForAsync(db, zedId, certificationType, ct));
+    private Task<IReadOnlyList<SiteTourSection>> UnitSiteTourSectionsAsync(string zedId, string certificationType, CancellationToken ct) =>
+        // 2026-12-19 (migration 0253): the sections the Admin had when the case was paid.
+        SiteTourSections.UnitAsync(settings, db, zedId, certificationType, ct);
 
     private Task<IReadOnlyList<SiteTourSections.PhotoRow>> SiteTourPhotosAsync(string zedId, string certificationType, int milestone, CancellationToken ct) =>
         db.QuerySqlAsync<SiteTourSections.PhotoRow>(SiteTourPhotosSql, new { ZedId = Ansi(zedId), Certification = Ansi(certificationType), Milestone = milestone }, ct);

@@ -17,7 +17,7 @@ namespace Zed.Portal.Features.Msme;
 [PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
 [Route("api/msme/assessment/{certification}/app-form-values")]
 public sealed class MsmeAppFormValuesController(AppForms forms, PortalHost host, IWebHostEnvironment env, IOptions<PortalOptions> portal,
-    ILogger<MsmeAppFormValuesController> log) : MsmeApiController
+    ILogger<MsmeAppFormValuesController> log, Zed.Core.Data.ISqlExecutor db) : MsmeApiController
 {
     /// <summary>An answer to an Admin's own field: its label, type, the answer as text and, for a photo field, its photos.</summary>
     public sealed record Value(string Key, string Label, string Type, string Text, IReadOnlyList<string> PhotoUrls);
@@ -61,7 +61,8 @@ public sealed class MsmeAppFormValuesController(AppForms forms, PortalHost host,
     /// <summary>The unit's answers to the Admin's own fields of the ZED MSME app's form, in the form's order (a field disabled since included).</summary>
     private async Task<List<(AppField Field, string Raw)>> AnswersAsync(string type, CancellationToken ct)
     {
-        if (await forms.GetAsync(host.System, AppFormCatalogue.MsmeBasicInfo, ct) is not { } form) return [];
+        // 2026-12-19 (migration 0253): the fields as the Admin had them when the case was paid.
+        if (await forms.GetEveryLevelAsync(host.System, AppFormCatalogue.MsmeBasicInfo, await AppFormUnit.ForAsync(db, ZedId, type, ct), ct) is not { } form) return [];
         var order = form.Fields.ToList();
         var rows = await forms.Store.ValuesAsync(ZedId, type, ct);
         return rows

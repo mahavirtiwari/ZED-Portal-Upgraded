@@ -67,6 +67,14 @@ public static class ConsultancyParameters
         END
         """;
 
+    /// <summary>
+    /// 2026-12-19 (migration 0253, the user: "Whatever I am adding in between will not be applicable for the application paid. It
+    /// will be applicable to the new ones"): the handholding case keeps what the Admin had set when it was paid: each checkpoint's
+    /// actions needed and evidences (the case's earlier milestone's copy, else the Consultancy questionnaire's), the site tour
+    /// sections and the consultant app's App Forms fields (taken at the first milestone payment, kept for the next milestones).
+    /// </summary>
+    internal const string CopySql = "EXEC ZED_CONSULTANT.dbo.SP_V4_PAID_COPY @ZedId = @ZedId, @Certification = @Certification;";
+
     /// <summary>Never fails the payment: an error (e.g. migration 0113 not applied) is logged and the full copy stays.</summary>
     public static async Task ApplyAsync(ISqlExecutor db, string zedId, string certification, ILogger log, CancellationToken ct)
     {
@@ -85,6 +93,14 @@ public static class ConsultancyParameters
         catch (DbException ex)
         {
             log.LogError(ex, "Disabled requirements were not removed from the handholding copy of {ZedId}/{Level} (is migration 0150 applied?)", zedId, certification);
+        }
+        try
+        {
+            await db.ExecuteSqlAsync(CopySql, new { ZedId = zedId, Certification = certification }, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "The Admin's settings were not copied into the handholding case {ZedId}/{Level} (is migration 0253 applied?)", zedId, certification);
         }
     }
 }

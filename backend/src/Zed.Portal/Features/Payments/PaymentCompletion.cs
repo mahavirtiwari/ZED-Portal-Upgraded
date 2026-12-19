@@ -140,6 +140,15 @@ public static class CertificationPaid
     /// </summary>
     public const string ApplicationProcedure = "SP_V4_PAID_APPLICATION";
 
+    /// <summary>
+    /// 2026-12-19 (the user: "Whatever I am adding in between will not be applicable for the application paid. It will be
+    /// applicable to the new ones"): the case keeps what the Admin had set when it was paid: each checkpoint's actions needed
+    /// and evidences (MsmeOptions.PaidActionsNeeded, MsmeEvidences.PaidOptionCode), the site tour sections and the App Forms
+    /// fields (MsmeCertifications.PaidSiteTour, PaidAppForms). Only what has no copy yet is copied (migration 0253); after
+    /// <see cref="ApplicationProcedure"/>, which makes the case's record.
+    /// </summary>
+    public const string CopyProcedure = "SP_V4_PAID_COPY";
+
     public static async Task RunAsync(ISqlExecutor db, string zedId, string certification, ILogger log, CancellationToken ct)
     {
         try
@@ -157,6 +166,14 @@ public static class CertificationPaid
         catch (System.Data.Common.DbException ex)
         {
             log.LogError(ex, "{Procedure} failed for {ZedId}/{Certification} (is migration 0204 applied?)", ApplicationProcedure, zedId, certification);
+        }
+        try
+        {
+            await db.ExecuteProcAsync(CopyProcedure, new { ZedId = zedId, Certification = certification }, ct);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogError(ex, "{Procedure} failed for {ZedId}/{Certification} (is migration 0253 applied?)", CopyProcedure, zedId, certification);
         }
     }
 }

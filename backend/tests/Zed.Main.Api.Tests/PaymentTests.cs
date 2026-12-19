@@ -212,6 +212,10 @@ public sealed class PaymentTests : IDisposable
         var application = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure);
         Assert.Equal((Me, "ZEDX"), (FakeSql.Arg(application.Args, "ZedId"), FakeSql.Arg(application.Args, "Certification")));
         Assert.True(names.IndexOf(Zed.Portal.Features.Payments.CertificationPaid.Procedure) < names.IndexOf(Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure));
+        // 2026-12-19 (migration 0253): then the case's copy of the Admin's settings, once its record is made.
+        var copy = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.CertificationPaid.CopyProcedure);
+        Assert.Equal((Me, "ZEDX"), (FakeSql.Arg(copy.Args, "ZedId"), FakeSql.Arg(copy.Args, "Certification")));
+        Assert.True(names.IndexOf(Zed.Portal.Features.Payments.CertificationPaid.ApplicationProcedure) < names.IndexOf(Zed.Portal.Features.Payments.CertificationPaid.CopyProcedure));
     }
 
     /// <summary>

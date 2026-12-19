@@ -175,6 +175,8 @@ const TYPE_GLYPHS: Record<string, string> = {
       <div>
         <h3 class="registration-title">{{ 'App Forms' | t: 'staff.appForms.title' }}</h3>
         <p class="page-sub">{{ 'The Basic Information forms of the mobile apps: rename, reorder, make required, limit to levels and NIC sectors, or add fields of your own.' | t: 'staff.appForms.sub' }}</p>
+        <!-- 2026-12-19 (migration 0253): a case keeps the fields of its payment. -->
+        <p class="page-sub">{{ 'Changes apply to applications paid from now on. Applications already paid keep the fields they were paid with.' | t: 'staff.appForms.paidNote' }}</p>
       </div>
       @if (details()) {
         <div class="page-actions">

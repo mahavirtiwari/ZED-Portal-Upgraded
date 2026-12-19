@@ -1006,8 +1006,9 @@ public sealed partial class SAController(
     }
 
     /// <summary>The site tour sections asked of the unit (Admin → Site Tour Sections; its level and NIC sector).</summary>
-    private async Task<IReadOnlyList<SiteTourSection>> UnitSiteTourSectionsAsync(string zedId, string certificationType, CancellationToken ct) =>
-        SiteTourSections.For(await SiteTourSections.LoadAsync(settings, ct), await AppFormUnit.ForAsync(db, zedId.Trim(), certificationType, ct));
+    private Task<IReadOnlyList<SiteTourSection>> UnitSiteTourSectionsAsync(string zedId, string certificationType, CancellationToken ct) =>
+        // 2026-12-19 (migration 0253): the sections the Admin had when the case was paid.
+        SiteTourSections.UnitAsync(settings, db, zedId.Trim(), certificationType, ct);
 
     /// <summary>An app without checkpoint answers (before V4) for a requirement that has checkpoints.</summary>
     internal const string CheckpointsNeedUpdate =

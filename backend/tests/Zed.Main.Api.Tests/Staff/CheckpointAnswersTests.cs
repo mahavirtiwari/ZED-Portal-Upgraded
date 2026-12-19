@@ -76,6 +76,26 @@ public sealed class CheckpointAnswersTests
         Assert.Contains("X.Sc AS SectionCode, X.Rc AS RequirementCode", EvidenceSql("dbo"));
     }
 
+    /// <summary>
+    /// 2026-12-19 (migration 0253, the user: "Whatever I am adding in between will not be applicable for the application paid"): the
+    /// actions needed and the evidences' checkpoints are the unit's copies of its payment; the questionnaire's only without one.
+    /// </summary>
+    [Fact]
+    public void The_loader_reads_the_copies_made_at_payment()
+    {
+        Assert.Contains("COALESCE(p.PaidActionsNeeded, m.ActionsNeeded) AS ActionsNeeded", CheckpointSql("dbo"));
+        Assert.Contains("FROM dbo.MsmeOptions c", CheckpointSql("ZED_CONSULTANT.dbo"));
+        foreach (var sql in new[] { EvidenceSql("dbo"), UntiedEvidenceSql("dbo"), SiteEvidenceChecks.Sql("dbo") })
+        {
+            Assert.Contains("COALESCE(X.PaidOptionCode, m.OptionCode)", sql);
+            Assert.Contains("X.PaidOptionCode IS NULL AND e.SectionType", sql);
+            Assert.DoesNotContain("CROSS APPLY", sql);
+        }
+        Assert.Contains("COALESCE(p.PaidActionsNeeded, m.ActionsNeeded) AS ActionsNeeded",
+            Zed.Portal.Features.Msme.MsmeNcHelp.CheckpointsSql("ZED_SURVEILLANCE.dbo"));
+        Assert.Contains("FROM ZED_SURVEILLANCE.dbo.MsmeOptions c", Zed.Portal.Features.Msme.MsmeNcHelp.CheckpointsSql("ZED_SURVEILLANCE.dbo"));
+    }
+
     [Fact]
     public void Handholding_needs_a_photo_for_a_yes_with_mandatory_evidence()
     {

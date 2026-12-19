@@ -531,6 +531,12 @@ public sealed class ConsultancyPaymentTests : IDisposable
         // One Admin: the parameters not used in consultancy come out of the milestone's copy, once.
         var removed = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.Consultancy.ConsultancyParameters.RemoveSql);
         Assert.Equal((Me, "Silver"), (FakeSql.Arg(removed.Args, "ZedId"), FakeSql.Arg(removed.Args, "Certification")));
+        // 2026-12-19 (migration 0253): then the case's copy of the Admin's settings (its milestone 1 copy kept).
+        var copy = Assert.Single(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Payments.Consultancy.ConsultancyParameters.CopySql);
+        Assert.Equal((Me, "Silver"), (FakeSql.Arg(copy.Args, "ZedId"), FakeSql.Arg(copy.Args, "Certification")));
+        var names = _host.Sql.Calls.Select(c => c.Name).ToList();
+        Assert.True(names.IndexOf(Zed.Portal.Features.Payments.Consultancy.ConsultancyParameters.RemoveSql)
+            < names.IndexOf(Zed.Portal.Features.Payments.Consultancy.ConsultancyParameters.CopySql));
     }
 
     [Theory]

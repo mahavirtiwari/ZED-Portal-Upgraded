@@ -7,8 +7,9 @@ namespace Zed.Core.Assessment;
 
 /// <summary>
 /// Yes / Partial / No for each checkpoint of a requirement (V4, migration 0039). A unit's checkpoints are its rows of
-/// dbo.MsmeOptions (copied from the questionnaire at payment); the Admin's actions needed come from dbo.Options.ActionsNeeded
-/// and the evidence of each checkpoint from dbo.Evidences.OptionCode (migration 0034; handholding reads main's questionnaire).
+/// dbo.MsmeOptions (copied from the questionnaire at payment); the Admin's actions needed (dbo.Options.ActionsNeeded) and the
+/// evidence of each checkpoint (dbo.Evidences.OptionCode, migration 0034) are the unit's copies made when the level was paid
+/// (MsmeOptions.PaidActionsNeeded, MsmeEvidences.PaidOptionCode; migration 0253), the questionnaire's only without a copy.
 /// The desktop assessor, the site assessor (remote assessment page, and the SA app's SubmitParameter) and the handholding
 /// consultant answer; the requirement's legacy conformance
 /// is then Yes when every checkpoint is Yes, otherwise No (a Partial is not conforming). A requirement without checkpoint
@@ -99,11 +100,12 @@ public static class CheckpointAnswers
     /// and the Admin's edits renumber and re-create rows on both. An id that points into another requirement is never used.
     /// </remarks>
     public static string CheckpointSql(string master) => Rows(
-        "CAST(X.Id AS bigint) AS Id, LTRIM(RTRIM(X.OptionCode)) AS OptionCode, X.OptionName, m.ActionsNeeded, " +
+        "CAST(X.Id AS bigint) AS Id, LTRIM(RTRIM(X.OptionCode)) AS OptionCode, X.OptionName, COALESCE(p.PaidActionsNeeded, m.ActionsNeeded) AS ActionsNeeded, " +
         "X.DaAnswer, X.DaActions, X.DaRemarks, X.SaAnswer, X.SaActions, X.SaRemarks, X.HhAnswer, X.HhActions, X.HhRemarks, X.HhReview1, X.HhReview2, " +
         AnswerVersions.Hash(AnswerVersions.Kind.Checkpoint, "X") + " AS Version",
         "MsmeOptions",
         $"""
+        {PaidActionsApply("dbo")}
         OUTER APPLY (SELECT TOP 1 o.ActionsNeeded FROM {master}.Options o
             WHERE o.SectionType = X.SectionType AND LTRIM(RTRIM(o.SectionCode)) = X.Sc AND LTRIM(RTRIM(o.RequirementCode)) = X.Rc
               AND (o.Id = X.OptionId OR o.OptionName = X.OptionName OR LTRIM(RTRIM(o.OptionCode)) = LTRIM(RTRIM(X.OptionCode)))
@@ -113,22 +115,43 @@ public static class CheckpointAnswers
         """);
 
     /// <summary>
+    /// 2026-12-19 (migration 0253, the user: "Whatever I am adding in between will not be applicable for the application paid. It
+    /// will be applicable to the new ones"): the checkpoint's actions needed as the Admin had them when the level was paid, the
+    /// unit's own copy (MsmeOptions.PaidActionsNeeded, '' = none). A row an NC round copied later has none of its own: the same
+    /// checkpoint's copy of the unit's earlier row is used. Alias <c>p</c>; X is the unit's row (X.Sc, X.Rc as in <see cref="Rows"/>).
+    /// No copy (a row of a database before 0253): the questionnaire's now.
+    /// </summary>
+    /// <param name="schema">The schema of the unit's rows: "dbo", or e.g. "ZED_SURVEILLANCE.dbo".</param>
+    public static string PaidActionsApply(string schema) => $"""
+        OUTER APPLY (SELECT TOP 1 c.PaidActionsNeeded FROM {schema}.MsmeOptions c
+            WHERE c.ZedId = X.ZedId AND c.SectionType = X.SectionType AND LTRIM(RTRIM(c.SectionCode)) = X.Sc AND LTRIM(RTRIM(c.RequirementCode)) = X.Rc
+              AND LTRIM(RTRIM(c.OptionCode)) = LTRIM(RTRIM(X.OptionCode)) AND c.PaidActionsNeeded IS NOT NULL
+            ORDER BY CASE WHEN c.Id = X.Id THEN 0 ELSE 1 END, ISNULL(c.NcCount, 0), c.Id) p
+        """;
+
+    /// <summary>
+    /// 2026-12-19 (migration 0253): the checkpoint an evidence belongs to as the Admin had it when the level was paid, the unit's
+    /// copy (MsmeEvidences.PaidOptionCode, '' = of the whole requirement), else the questionnaire's now (<c>m.OptionCode</c>).
+    /// </summary>
+    public const string EvidenceCheckpoint = "COALESCE(X.PaidOptionCode, m.OptionCode)";
+
+    /// <summary>
     /// The unit's evidences that belong to a checkpoint. The Admin's edit renumbers the questionnaire's evidences, and
     /// surveillance's copies carry main's ids (the second surveillance id + 100), so an evidence is looked for within its
     /// requirement: id and name, then number and name, then id, then name.
     /// </summary>
     public static string EvidenceSql(string master) => Rows(
-        "CAST(X.Id AS bigint) AS Id, LTRIM(RTRIM(m.OptionCode)) AS OptionCode, X.Sc AS SectionCode, X.Rc AS RequirementCode, X.EvidenceName, CAST(ISNULL(X.EvidenceType, 0) AS bit) AS Mandatory, " +
+        $"CAST(X.Id AS bigint) AS Id, LTRIM(RTRIM({EvidenceCheckpoint})) AS OptionCode, X.Sc AS SectionCode, X.Rc AS RequirementCode, X.EvidenceName, CAST(ISNULL(X.EvidenceType, 0) AS bit) AS Mandatory, " +
         "CAST(CASE WHEN X.SyncedDate IS NULL THEN 0 ELSE 1 END AS bit) AS Uploaded, X.IsVerified",
         "MsmeEvidences",
         $"""
-        CROSS APPLY (SELECT TOP 1 e.OptionCode FROM {master}.Evidences e
-            WHERE e.SectionType = X.SectionType AND LTRIM(RTRIM(e.SectionCode)) = X.Sc AND LTRIM(RTRIM(e.RequirementCode)) = X.Rc
+        OUTER APPLY (SELECT TOP 1 e.OptionCode FROM {master}.Evidences e
+            WHERE X.PaidOptionCode IS NULL AND e.SectionType = X.SectionType AND LTRIM(RTRIM(e.SectionCode)) = X.Sc AND LTRIM(RTRIM(e.RequirementCode)) = X.Rc
               AND (e.Id = X.EvidenceId OR e.EvidenceName = X.EvidenceName)
             ORDER BY CASE WHEN e.Id = X.EvidenceId AND e.EvidenceName = X.EvidenceName THEN 0
                           WHEN e.EvidenceCode = X.EvidenceCode AND e.EvidenceName = X.EvidenceName THEN 1
                           WHEN e.Id = X.EvidenceId THEN 2 ELSE 3 END) m
-        WHERE NULLIF(LTRIM(RTRIM(m.OptionCode)), '') IS NOT NULL
+        WHERE NULLIF(LTRIM(RTRIM({EvidenceCheckpoint})), '') IS NOT NULL
         ORDER BY R.RequirementRowId, TRY_CAST(X.EvidenceCode AS int);
         """);
 
@@ -163,12 +186,12 @@ public static class CheckpointAnswers
         "MsmeEvidences",
         $"""
         OUTER APPLY (SELECT TOP 1 e.OptionCode FROM {master}.Evidences e
-            WHERE e.SectionType = X.SectionType AND LTRIM(RTRIM(e.SectionCode)) = X.Sc AND LTRIM(RTRIM(e.RequirementCode)) = X.Rc
+            WHERE X.PaidOptionCode IS NULL AND e.SectionType = X.SectionType AND LTRIM(RTRIM(e.SectionCode)) = X.Sc AND LTRIM(RTRIM(e.RequirementCode)) = X.Rc
               AND (e.Id = X.EvidenceId OR e.EvidenceName = X.EvidenceName)
             ORDER BY CASE WHEN e.Id = X.EvidenceId AND e.EvidenceName = X.EvidenceName THEN 0
                           WHEN e.EvidenceCode = X.EvidenceCode AND e.EvidenceName = X.EvidenceName THEN 1
                           WHEN e.Id = X.EvidenceId THEN 2 ELSE 3 END) m
-        WHERE NULLIF(LTRIM(RTRIM(m.OptionCode)), '') IS NULL AND NULLIF(LTRIM(RTRIM(X.EvidenceName)), '') IS NOT NULL
+        WHERE NULLIF(LTRIM(RTRIM({EvidenceCheckpoint})), '') IS NULL AND NULLIF(LTRIM(RTRIM(X.EvidenceName)), '') IS NOT NULL
         ORDER BY R.RequirementRowId, TRY_CAST(X.EvidenceCode AS int), X.Id;
         """);
 

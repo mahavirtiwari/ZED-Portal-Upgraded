@@ -88,6 +88,8 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
         } @else {
           <h3 class="registration-title">{{ 'Requirements' | t: 'staff.requirements.title' }}</h3>
         }
+        <!-- 2026-12-19 (migration 0253): a case keeps the requirements, checkpoints, actions and evidences of its payment. -->
+        <p class="page-sub">{{ 'Changes to requirements, checkpoints, actions needed and evidences apply to applications paid from now on. Applications already paid keep what they were paid with.' | t: 'staff.requirements.paidNote' }}</p>
       </div>
       <div class="page-actions">
         @if (data()?.checklistReady !== false) {

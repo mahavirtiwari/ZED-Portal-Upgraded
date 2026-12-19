@@ -14,7 +14,8 @@ namespace Zed.Core.Assessment;
 /// </summary>
 public static class SiteEvidenceChecks
 {
-    /// <param name="Checkpoint">The checkpoint's option code (dbo.Evidences.OptionCode), or null for an evidence of the requirement.</param>
+    /// <param name="Checkpoint">The checkpoint's option code (dbo.Evidences.OptionCode; since migration 0253 the unit's copy made when the
+    /// level was paid, MsmeEvidences.PaidOptionCode), or null for an evidence of the requirement.</param>
     public sealed record Listed(long Id, long RequirementId, string? Checkpoint, string Name, bool Mandatory, bool Uploaded, string? Verified,
         string? Available, IReadOnlyList<string> PhotoIds);
 
@@ -24,13 +25,13 @@ public static class SiteEvidenceChecks
 
     /// <summary>Every evidence of the unit's requirement rows, with the checkpoint it belongs to (if any) and the site answers.</summary>
     public static string Sql(string master) => CheckpointAnswers.Rows(
-        "CAST(X.Id AS bigint) AS Id, NULLIF(LTRIM(RTRIM(m.OptionCode)), '') AS OptionCode, X.EvidenceName, " +
+        $"CAST(X.Id AS bigint) AS Id, NULLIF(LTRIM(RTRIM({CheckpointAnswers.EvidenceCheckpoint})), '') AS OptionCode, X.EvidenceName, " +
         "CAST(ISNULL(X.EvidenceType, 0) AS bit) AS Mandatory, CAST(CASE WHEN X.SyncedDate IS NULL THEN 0 ELSE 1 END AS bit) AS Uploaded, " +
         "X.IsVerified, X.SaAvailable, X.SaPhotoIds",
         "MsmeEvidences",
         $"""
         OUTER APPLY (SELECT TOP 1 e.OptionCode FROM {master}.Evidences e
-            WHERE e.SectionType = X.SectionType AND LTRIM(RTRIM(e.SectionCode)) = X.Sc AND LTRIM(RTRIM(e.RequirementCode)) = X.Rc
+            WHERE X.PaidOptionCode IS NULL AND e.SectionType = X.SectionType AND LTRIM(RTRIM(e.SectionCode)) = X.Sc AND LTRIM(RTRIM(e.RequirementCode)) = X.Rc
               AND (e.Id = X.EvidenceId OR e.EvidenceName = X.EvidenceName)
             ORDER BY CASE WHEN e.Id = X.EvidenceId AND e.EvidenceName = X.EvidenceName THEN 0
                           WHEN e.EvidenceCode = X.EvidenceCode AND e.EvidenceName = X.EvidenceName THEN 1

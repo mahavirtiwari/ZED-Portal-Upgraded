@@ -47,13 +47,15 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
 
         var rows = await forms.Store.ValuesAsync(zedId, level, ct);
         var result = new List<FormValues>();
+        // 2026-12-19 (migration 0253): the labels and fields as the Admin had them when the case was paid.
+        var unit = rows.Count == 0 ? null : await AppFormUnit.ForAsync(db, zedId, level, ct);
         foreach (var spec in AppFormCatalogue.For(host.System))
         {
             // 2026-11-16: not the copies of standard answers made for the check (the page shows those with the basic information).
             var answers = rows.Where(r => string.Equals(r.FormKey, spec.Key, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(r.Value)
                                           && !AppFormStandardAnswers.CanValidate(r.FormKey, r.FieldKey)).ToList();
             if (answers.Count == 0) continue;
-            var form = (await forms.GetAsync(host.System, spec.Key, ct))!;
+            var form = (await forms.GetEveryLevelAsync(host.System, spec.Key, unit, ct))!;
             var values = answers
                 .Select(r => (Row: r, Field: form.Find(r.FieldKey)))
                 .OrderBy(x => x.Field is null ? int.MaxValue : form.Fields.ToList().IndexOf(x.Field))

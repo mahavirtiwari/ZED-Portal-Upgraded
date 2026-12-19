@@ -89,6 +89,8 @@ export function sectionId(title: string, taken: readonly string[]): string {
         <p class="page-sub">{{ consultantApp()
           ? ('The sections the consultant app (milestone 1 and milestone 3 visits) files site tour photos under, with the photos each needs. Limit a section to levels and NIC sectors.' | t: 'staff.siteTour.subConsultant')
           : ('The sections the site assessor app files site tour photos under, with the photos each needs. Limit a section to levels and NIC sectors.' | t: 'staff.siteTour.sub') }}</p>
+        <!-- 2026-12-19 (migration 0253): a case keeps the sections of its payment. -->
+        <p class="page-sub">{{ 'Changes apply to applications paid from now on. Applications already paid keep the sections they were paid with.' | t: 'staff.siteTour.paidNote' }}</p>
       </div>
       @if (data(); as d) {
         <div class="page-actions">

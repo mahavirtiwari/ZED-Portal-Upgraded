@@ -259,11 +259,13 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
     {
         var rows = (await RowsAsync(zedId, certification, ct)).Where(r => r.ValidStage == AppFormStages.Agency && r.ValidStatus == "No").ToList();
         var result = new List<AppFormCorrection>();
+        // 2026-12-19 (migration 0253): the fields as the Admin had them when the case was paid.
+        var unit = rows.Count == 0 ? null : await AppFormUnit.ForAsync(db, zedId, certification, ct);
         foreach (var spec in AppFormCatalogue.For(system).Where(s => s.AgencyChecked.Contains(system)))
         {
             var mine = rows.Where(r => string.Equals(r.FormKey, spec.Key, StringComparison.OrdinalIgnoreCase)).ToList();
             if (mine.Count == 0) continue;
-            var form = (await forms.GetAsync(system, spec.Key, ct))!;
+            var form = (await forms.GetEveryLevelAsync(system, spec.Key, unit, ct))!;
             foreach (var row in mine)
             {
                 var f = form.Find(row.FieldKey);
@@ -283,7 +285,7 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
             .FirstOrDefault(i => string.Equals(i.Form, form?.Trim(), StringComparison.OrdinalIgnoreCase) && string.Equals(i.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (item is null) return "This answer is not sent back for correction. Please refresh.";
         var spec = AppFormCatalogue.Find(system, item.Form)!;
-        var field = (await forms.GetAsync(system, spec.Key, ct))!.Find(item.Key)
+        var field = (await forms.GetEveryLevelAsync(system, spec.Key, await AppFormUnit.ForAsync(db, zedId, certification, ct), ct))!.Find(item.Key)
                     ?? new AppField { Key = item.Key, Label = item.Label, Type = item.Type, Section = spec.Sections[0].Key, Custom = true };
         var (stored, error) = AppFormRules.Normalise(field, value);
         if (error is not null) return $"{item.Label}: {error}";
@@ -307,12 +309,14 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
         var rows = (await RowsAsync(zedId, certification, ct)).Where(r => r.NcRound == ncRound).ToList();
         if (rows.Count == 0) return [];
         var result = new List<AppFormNcItem>();
+        // 2026-12-19 (migration 0253): the fields as the Admin had them when the case was paid.
+        var unit = await AppFormUnit.ForAsync(db, zedId, certification, ct);
         foreach (var spec in AppFormCatalogue.For(system))
         {
             var mine = rows.Where(r => string.Equals(r.FormKey, spec.Key, StringComparison.OrdinalIgnoreCase)).ToList();
             if (mine.Count == 0) continue;
             // Every level and sector: an NC raised on a field stays answerable even if the field was limited since.
-            var form = (await forms.GetAsync(system, spec.Key, ct))!;
+            var form = (await forms.GetEveryLevelAsync(system, spec.Key, unit, ct))!;
             foreach (var row in mine.OrderBy(r => form.Fields.ToList().FindIndex(f => string.Equals(f.Key, r.FieldKey, StringComparison.OrdinalIgnoreCase))))
             {
                 var f = form.Find(row.FieldKey);
@@ -359,7 +363,7 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
             .FirstOrDefault(i => string.Equals(i.Form, form?.Trim(), StringComparison.OrdinalIgnoreCase) && string.Equals(i.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (item is null) return "This non-conformance is not open. Please refresh.";
         var spec = AppFormCatalogue.Find(system, item.Form)!;
-        var field = (await forms.GetAsync(system, spec.Key, ct))!.Find(item.Key)
+        var field = (await forms.GetEveryLevelAsync(system, spec.Key, await AppFormUnit.ForAsync(db, zedId, certification, ct), ct))!.Find(item.Key)
                     ?? new AppField { Key = item.Key, Label = item.Label, Type = item.Type, Section = spec.Sections[0].Key, Custom = true };
         var (stored, error) = AppFormRules.Normalise(field, value);
         if (error is not null) return $"{item.Label}: {error}";
