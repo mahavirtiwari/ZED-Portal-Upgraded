@@ -70,6 +70,23 @@ switched off; docs/mobile/MSME-APP.md).
 | `app.msme.assessment.complianceUndertaking` | Assessment: undertaking of compliances | strings.xml:2–3 `compliance_text` (the heading strings.xml:14 `undertaking_of_compliances` stays in the app); `fragment_compliance.xml` | | Main |
 | `app.msme.assessment.requirementsAccepted.checkbox` | Assessment: certification requirements read (checkbox) | DNT:21 `certification_req_check_text`; `fragment_certification_requirements.xml` | | Main, Surveillance |
 | `app.msme.evidences.finalSubmit.confirm` | Evidences: final submit confirmation | DNT:89 `final_submit_confirmation_text`; `activity_evidences.xml` | | Main, Surveillance |
+| `app.msme.evidences.facilitator.question` | Evidences: ZED Facilitator question | V4 2026-11-08 (Documents Upload, before Final Submit; `src/screens/EvidencesScreen.tsx`) | | Main |
+| `app.msme.evidences.facilitator.title` | Evidences: final submit card heading | V4 2026-12-20 ("Before you submit" card; `src/screens/EvidencesScreen.tsx`) | | Main |
+| `app.msme.evidences.facilitator.help` | Evidences: ZED Facilitator question help | V4 2026-12-20 ("Before you submit" card; `src/screens/EvidencesScreen.tsx`) | | Main |
+| `app.msme.evidences.facilitator.yes` | Evidences: ZED Facilitator answer Yes | V4 2026-12-20 ("Before you submit" card; `src/screens/EvidencesScreen.tsx`) | | Main |
+| `app.msme.evidences.facilitator.no` | Evidences: ZED Facilitator answer No | V4 2026-12-20 ("Before you submit" card; `src/screens/EvidencesScreen.tsx`) | | Main |
+| `app.msme.evidences.facilitator.autoAllotNote` | Evidences: agency allotted automatically (answer No) | V4 2026-12-20 ("Before you submit" card; `src/screens/EvidencesScreen.tsx`) | | Main |
+| `app.msme.evidences.agency.label` | Evidences: assessment agency label | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`) | | Main |
+| `app.msme.evidences.agency.count` | Evidences: number of agencies | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`) | `{{Count}}` | Main |
+| `app.msme.evidences.agency.countOne` | Evidences: number of agencies (one) | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`) | | Main |
+| `app.msme.evidences.agency.search` | Evidences: agency search box hint | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`) | | Main |
+| `app.msme.evidences.agency.chosen` | Evidences: chosen agency line | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`; the name is shown bold) | `{{Name}}`, `{{Code}}` | Main |
+| `app.msme.evidences.agency.loading` | Evidences: agencies loading | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`) | | Main |
+| `app.msme.evidences.agency.retry` | Evidences: agencies try again | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`) | | Main |
+| `app.msme.evidences.agency.none` | Evidences: no agency can take the application | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`) | | Main |
+| `app.msme.evidences.agency.noMatch` | Evidences: no agency matches the search | V4 2026-12-20 (agency list for Yes; `src/components/AgencyPicker.tsx`) | | Main |
+| `app.msme.evidences.agency.offline` | Evidences: agencies need the internet | V4 2026-12-20 (agency list for Yes; `src/screens/EvidencesScreen.tsx`) | | Main |
+| `app.msme.evidences.agency.loadFailed` | Evidences: agencies could not be loaded | V4 2026-12-20 (agency list for Yes; `src/screens/EvidencesScreen.tsx`) | | Main |
 | `app.msme.certification.readOnly` | Certification: read-only message | DNT:374 `certification_read_only_message`; `CertificationOptionsFragment.kt:79, :82` | | Main, Surveillance |
 | `app.msme.nc.whatIsNc` | Non-conformances: what is a non-conformance | DNT:231 `nc_text`; `NonConformancesActivity.kt:138` | | Main, Surveillance |
 | `app.msme.nc.help.heading` | NC help: heading | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |

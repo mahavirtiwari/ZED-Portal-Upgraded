@@ -27,7 +27,7 @@ import {
 import { icons } from '../assets/icons';
 import { useMsme } from '../app/context';
 import { useOnline } from '../app/online';
-import { AgencyPicker } from '../components/AgencyPicker';
+import { AgencyPicker, usePlainText } from '../components/AgencyPicker';
 import type { FacilitatorAgency } from '../api';
 import { useScreenCapture } from '../components/capture';
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
@@ -66,10 +66,12 @@ export function EvidencesScreen() {
   const [agenciesLoading, setAgenciesLoading] = useState(false);
   const [agenciesError, setAgenciesError] = useState<string | null>(null);
   const canFinalSubmit = (confirmed || !confirmText) && (assisted === 'no' || (assisted === 'yes' && !!agencyId));
+  const offlineAgencies = usePlainText('app.msme.evidences.agency.offline') || 'Please connect to the Internet to see the agencies.';
+  const agenciesFailed = usePlainText('app.msme.evidences.agency.loadFailed') || 'The agencies could not be loaded.';
   const loadAgencies = async () => {
     if (!app.loginId) return;
     if (!(await isNetworkAvailable())) {
-      setAgenciesError('Please connect to the Internet to see the agencies.');
+      setAgenciesError(offlineAgencies);
       return;
     }
     setAgenciesLoading(true);
@@ -77,9 +79,9 @@ export function EvidencesScreen() {
     try {
       const r = await app.api.getFacilitatorAgencies(app.loginId, type);
       if (isSuccess(r)) setAgencies(r.agencies ?? []);
-      else setAgenciesError(r.errorMessage?.trim() || 'The agencies could not be loaded.');
+      else setAgenciesError(r.errorMessage?.trim() || agenciesFailed);
     } catch (e) {
-      setAgenciesError(isNetworkError(e) ? 'Please connect to the Internet to see the agencies.' : 'The agencies could not be loaded.');
+      setAgenciesError(isNetworkError(e) ? offlineAgencies : agenciesFailed);
     } finally {
       setAgenciesLoading(false);
     }
@@ -93,6 +95,12 @@ export function EvidencesScreen() {
   const [, rerender] = useState(0);
   const refresh = () => rerender(x => x + 1);
   const facilitatorQuestion = useAppText('app.msme.evidences.facilitator.question');
+  // 2026-12-20 (approved design): the question and the agency in one "Before you submit" card; every wording an Admin text.
+  const cardTitle = usePlainText('app.msme.evidences.facilitator.title');
+  const questionHelp = usePlainText('app.msme.evidences.facilitator.help');
+  const yesLabel = usePlainText('app.msme.evidences.facilitator.yes') || 'Yes';
+  const noLabel = usePlainText('app.msme.evidences.facilitator.no') || 'No';
+  const autoAllotNote = usePlainText('app.msme.evidences.facilitator.autoAllotNote');
 
   // updateFinalSubmitState (also onResume)
   const finalSubmitVisible = evidences.every(e => e.available === false || e.status === Status.SUBMITTED);
@@ -215,21 +223,36 @@ export function EvidencesScreen() {
         />
         {finalSubmitVisible ? (
           <ScrollView style={{ flexGrow: 0, maxHeight: '60%' }} keyboardShouldPersistTaps="handled">
-            <View style={[shapes.greyOutlineRectangle, styles.assisted]} testID="facilitator-question">
-              <Text style={styles.assistedText}>{facilitatorQuestion ? htmlToPlain(facilitatorQuestion.html) : 'Were you assisted by a ZED Facilitator?'}</Text>
-              <RadioButton label="Yes" selected={assisted === 'yes'} onPress={() => answer('yes')} style={{ margin: dimens.padding1 }} testID="facilitator-yes" />
-              <RadioButton label="No" selected={assisted === 'no'} onPress={() => answer('no')} style={{ margin: dimens.padding1 }} testID="facilitator-no" />
+            <View style={styles.card} testID="facilitator-question">
+              {cardTitle ? <Text style={styles.cardTitle}>{cardTitle}</Text> : null}
+              <Text style={styles.question}>{facilitatorQuestion ? htmlToPlain(facilitatorQuestion.html) : 'Were you assisted by a ZED Facilitator?'}</Text>
+              {questionHelp ? <Text style={styles.questionHelp}>{questionHelp}</Text> : null}
+              <View style={styles.choices} accessibilityRole="radiogroup">
+                <Choice label={yesLabel} selected={assisted === 'yes'} onPress={() => answer('yes')} testID="facilitator-yes" />
+                <Choice label={noLabel} selected={assisted === 'no'} onPress={() => answer('no')} testID="facilitator-no" />
+              </View>
+              {assisted === 'yes' ? (
+                <>
+                  <View style={styles.divider} />
+                  <AgencyPicker
+                    agencies={agencies}
+                    selected={agencyId}
+                    onSelect={setAgencyId}
+                    loading={agenciesLoading}
+                    error={agenciesError}
+                    onRetry={() => void loadAgencies()}
+                  />
+                </>
+              ) : null}
+              {assisted === 'no' && autoAllotNote ? (
+                <View style={styles.info} testID="facilitator-auto-note">
+                  <View style={styles.infoIcon}>
+                    <Text style={styles.infoIconText}>i</Text>
+                  </View>
+                  <Text style={styles.infoText}>{autoAllotNote}</Text>
+                </View>
+              ) : null}
             </View>
-            {assisted === 'yes' ? (
-              <AgencyPicker
-                agencies={agencies}
-                selected={agencyId}
-                onSelect={setAgencyId}
-                loading={agenciesLoading}
-                error={agenciesError}
-                onRetry={() => void loadAgencies()}
-              />
-            ) : null}
             {/* Switched off by the Admin (Admin → Texts): no confirmation to tick. */}
             {confirmText ? <CheckBox label={htmlToPlain(confirmText.html)} checked={confirmed} onChange={setConfirmed} testID="confirm" /> : null}
             <ZedButton title="Final Submit" disabled={!canFinalSubmit} onPress={finalSubmit} testID="final-submit" />
@@ -250,6 +273,22 @@ export function EvidencesScreen() {
         />
       ) : null}
     </ScreenFrame>
+  );
+}
+
+/** A wide Yes / No answer of the facilitator question (2026-12-20 design): tinted with a tick when chosen. */
+function Choice({ label, selected, onPress, testID }: { label: string; selected: boolean; onPress: () => void; testID: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.choice, selected && styles.choiceOn]}
+      accessibilityRole="radio"
+      accessibilityState={{ selected, checked: selected }}
+      accessibilityLabel={label}
+      testID={testID}>
+      {selected ? <Text style={[styles.choiceText, styles.choiceTextOn, styles.choiceTick]}>✓</Text> : null}
+      <Text style={[styles.choiceText, selected && styles.choiceTextOn]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -402,7 +441,42 @@ const styles = StyleSheet.create({
   },
   uploadText: { color: colors.white, fontWeight: 'bold', fontSize: 14, marginLeft: 6 },
   available: { flexDirection: 'row', alignItems: 'center', margin: dimens.padding1, paddingHorizontal: dimens.padding2 },
-  assisted: { flexDirection: 'row', alignItems: 'center', margin: dimens.padding1, paddingHorizontal: dimens.padding2, flexWrap: 'wrap' },
-  assistedText: { flex: 1, minWidth: 160, fontSize: dimens.textSize, color: colors.black, paddingVertical: dimens.padding2 },
-  facilitatorNote: { marginHorizontal: dimens.padding2, marginBottom: dimens.padding1, fontSize: dimens.textSize14, color: colors.appColorDark },
+  // 2026-12-20 (approved design): the "Before you submit" card. A thin full border, never a coloured side/top stripe.
+  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: '#dde3e6', borderRadius: 12, margin: dimens.padding1, padding: 14 },
+  cardTitle: { fontSize: 12, fontWeight: 'bold', letterSpacing: 0.6, textTransform: 'uppercase', color: '#1a7f78', marginBottom: 10 },
+  question: { fontSize: 15, fontWeight: 'bold', color: colors.black, lineHeight: 20, marginBottom: 4 },
+  questionHelp: { fontSize: 12, color: '#6b7680', lineHeight: 17, marginBottom: 10 },
+  choices: { flexDirection: 'row', marginTop: 4, marginHorizontal: -6 },
+  choice: {
+    flex: 1,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    borderWidth: 1.5,
+    borderColor: '#dde3e6',
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    marginHorizontal: 6,
+  },
+  choiceOn: { backgroundColor: '#e1f2ef', borderColor: '#1a7f78' },
+  choiceText: { fontSize: 14, fontWeight: '600', color: '#4a5560', textAlign: 'center', flexShrink: 1 },
+  choiceTextOn: { color: '#135e58', fontWeight: 'bold' },
+  choiceTick: { marginRight: 8 },
+  divider: { height: 1, backgroundColor: '#e8ecee', marginVertical: 14, marginHorizontal: -14 },
+  info: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: '#cfe2ef',
+    borderRadius: 10,
+    backgroundColor: '#eef6fb',
+  },
+  infoIcon: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#1a6aa6', alignItems: 'center', justifyContent: 'center', marginRight: 8, marginTop: 1 },
+  infoIconText: { color: colors.white, fontSize: 12, fontWeight: 'bold', fontStyle: 'normal' },
+  infoText: { flex: 1, fontSize: 13, color: '#24506e', lineHeight: 18 },
 });

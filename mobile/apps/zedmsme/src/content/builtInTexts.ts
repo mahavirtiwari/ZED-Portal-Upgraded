@@ -77,6 +77,38 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.assessment.requirementsAccepted.checkbox": "I have read the certification requirements and are following all the requirements to the fullest extent possible.",
   // Evidences: ZED Facilitator question (Main)
   "app.msme.evidences.facilitator.question": "Were you assisted by a ZED Facilitator?",
+  // Evidences: final submit card heading (Main)
+  "app.msme.evidences.facilitator.title": "Before you submit",
+  // Evidences: ZED Facilitator question help (Main)
+  "app.msme.evidences.facilitator.help": "If yes, you choose the assessment agency. If no, an agency is allotted automatically.",
+  // Evidences: ZED Facilitator answer Yes (Main)
+  "app.msme.evidences.facilitator.yes": "Yes",
+  // Evidences: ZED Facilitator answer No (Main)
+  "app.msme.evidences.facilitator.no": "No",
+  // Evidences: agency allotted automatically (answer No) (Main)
+  "app.msme.evidences.facilitator.autoAllotNote": "An assessment agency will be allotted to your application automatically after Final Submit.",
+  // Evidences: assessment agency label (Main)
+  "app.msme.evidences.agency.label": "Assessment agency",
+  // Evidences: number of agencies (Main)
+  "app.msme.evidences.agency.count": "{{Count}} agencies",
+  // Evidences: number of agencies (one) (Main)
+  "app.msme.evidences.agency.countOne": "1 agency",
+  // Evidences: agency search box hint (Main)
+  "app.msme.evidences.agency.search": "Search by name or code",
+  // Evidences: chosen agency line (Main)
+  "app.msme.evidences.agency.chosen": "Your application will go to {{Name}} ({{Code}}).",
+  // Evidences: agencies loading (Main)
+  "app.msme.evidences.agency.loading": "Loading the agencies…",
+  // Evidences: agencies try again (Main)
+  "app.msme.evidences.agency.retry": "Tap to try again.",
+  // Evidences: no agency can take the application (Main)
+  "app.msme.evidences.agency.none": "No agency can take this application now.",
+  // Evidences: no agency matches the search (Main)
+  "app.msme.evidences.agency.noMatch": "No agency matches the search.",
+  // Evidences: agencies need the internet (Main)
+  "app.msme.evidences.agency.offline": "Please connect to the Internet to see the agencies.",
+  // Evidences: agencies could not be loaded (Main)
+  "app.msme.evidences.agency.loadFailed": "The agencies could not be loaded.",
   // Remote assessment: submit button (Main)
   "app.msme.remote.submit": "Submit",
   // Remote assessment: submitted message (Main)

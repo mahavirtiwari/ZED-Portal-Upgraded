@@ -186,10 +186,21 @@ describe('EvidencesActivity', () => {
     });
     expect(byTestId(r, 'facilitator-question')).toHaveLength(1);
     expect(texts(r)).toContain('Were you assisted by a ZED Facilitator?');
+    // 2026-12-20 design: one "Before you submit" card, the question on its own line, a help line, two wide radio answers.
+    expect(texts(r)).toEqual(
+      expect.arrayContaining(['Before you submit', 'If yes, you choose the assessment agency. If no, an agency is allotted automatically.']),
+    );
+    const radio = (id: string) => r.root.findAll(n => n.props.testID === id && n.props.accessibilityRole === 'radio')[0]!;
+    expect(radio('facilitator-yes').props.accessibilityState).toMatchObject({ selected: false });
+    expect(radio('facilitator-no').props.accessibilityState).toMatchObject({ selected: false });
+    expect(byTestId(r, 'facilitator-auto-note')).toHaveLength(0);
     await act(async () => handler(r, 'confirm', 'onPress').props.onPress());
     expect(handler(r, 'final-submit', 'onPress').props.disabled).toBe(true); // no answer yet
 
     await act(async () => handler(r, 'facilitator-no', 'onPress').props.onPress());
+    expect(radio('facilitator-no').props.accessibilityState).toMatchObject({ selected: true });
+    expect(texts(r)).toContain('An assessment agency will be allotted to your application automatically after Final Submit.');
+    expect(byTestId(r, 'agency-picker')).toHaveLength(0);
     expect(handler(r, 'final-submit', 'onPress').props.disabled).toBe(true); // a changed answer unticks the confirmation
     await act(async () => handler(r, 'confirm', 'onPress').props.onPress());
     expect(handler(r, 'final-submit', 'onPress').props.disabled).toBe(false);
@@ -208,9 +219,17 @@ describe('EvidencesActivity', () => {
     expect(r.root.findAll(n => n.props.testID === 'facilitator-dialog')).toHaveLength(0);
     await act(async () => handler(r, 'confirm', 'onPress').props.onPress());
     expect(handler(r, 'final-submit', 'onPress').props.disabled).toBe(true); // no agency yet
+    expect(byTestId(r, 'facilitator-auto-note')).toHaveLength(0);
+    expect(texts(r)).toEqual(expect.arrayContaining(['2 agencies', 'AA', 'Alpha Assessors', 'AGENCY1', 'ZA']));
+    expect(handler(r, 'agency-search', 'onChangeText').props.placeholder).toBe('Search by name or code');
+    expect(byTestId(r, 'agency-chosen')).toHaveLength(0);
     await act(async () => handler(r, 'agency-search', 'onChangeText').props.onChangeText('zeta'));
     expect(byTestId(r, 'agency-AGENCY1')).toHaveLength(0);
     await act(async () => handler(r, 'agency-AGENCY2', 'onPress').props.onPress());
+    expect(radio('agency-AGENCY2').props.accessibilityState).toMatchObject({ selected: true });
+    const chosen = r.root.findAll(n => n.props.testID === 'agency-chosen' && typeof n.type === 'string')[0]!;
+    expect(chosen.findAll(n => (n.type as unknown) === 'Text' && n.props.children === 'Zeta Assessors')).toHaveLength(1);
+    expect(chosen.findAll(n => (n.type as unknown) === 'Text' && Array.isArray(n.props.children) && n.props.children.includes(' (AGENCY2).'))).toHaveLength(1);
     expect(handler(r, 'final-submit', 'onPress').props.disabled).toBe(false);
     server.responder = () => ({ status: '1', errorMessage: null });
     await act(async () => handler(r, 'final-submit', 'onPress').props.onPress());
