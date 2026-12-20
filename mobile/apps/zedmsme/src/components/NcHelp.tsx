@@ -121,8 +121,11 @@ function usePlain(key: string): string {
   return t ? htmlToPlain(t.html).trim() : '';
 }
 
-/** The top of the NC requirement screen: what the requirement is for and its video. */
-export function NcHelpHeader({ help, video, onPlay }: { help: NcHelpRequirement | null; video: NcHelpVideo | null; onPlay: () => void }) {
+/**
+ * The top of the NC requirement screen: what the requirement is for and its video. `hideName`: 2026-12-20, the requirement card
+ * above already shows the requirement's name.
+ */
+export function NcHelpHeader({ help, video, onPlay, hideName }: { help: NcHelpRequirement | null; video: NcHelpVideo | null; onPlay: () => void; hideName?: boolean }) {
   const heading = usePlain('app.msme.nc.help.heading');
   const purposeLabel = usePlain('app.msme.nc.help.purposeLabel');
   const videoButton = usePlain('app.msme.nc.help.videoButton');
@@ -131,7 +134,7 @@ export function NcHelpHeader({ help, video, onPlay }: { help: NcHelpRequirement 
   return (
     <View style={styles.header} testID="nc-help-header">
       <Text style={styles.kicker}>{heading}</Text>
-      {help?.requirementName ? <Text style={styles.name}>{help.requirementName}</Text> : null}
+      {help?.requirementName && !hideName ? <Text style={styles.name}>{help.requirementName}</Text> : null}
       {purpose ? (
         <Text style={styles.purpose}>
           <Text style={styles.bold}>{`${purposeLabel}: `}</Text>

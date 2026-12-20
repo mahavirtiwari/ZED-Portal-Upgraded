@@ -289,6 +289,12 @@ public sealed class RequirementDetails
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? videoUrl { get; set; }
     public string? code { get; set; }
+    /// <summary>
+    /// 2026-12-20 (the user: the app showed each checkpoint as a requirement): the requirement's name (RequirementName of the
+    /// unit's copy), shown once above its checkpoints. Absent when blank; older apps ignore it.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? label { get; set; }
     public List<OptionInfo>? options { get; set; }
 
     public string? answerCode { get; set; }
@@ -319,6 +325,12 @@ public sealed class OptionInfo
     public string? label { get; set; }
     public string? image { get; set; }
     public List<SubOption>? subOptions { get; set; }
+    /// <summary>
+    /// 2026-12-20 (GetNcDetailsByType only): true on the checkpoints the NC round raised (<see cref="Zed.Core.Assessment.NcRaisedCheckpoints"/>);
+    /// absent on the others and wherever it is not known (an old round), when the app shows every checkpoint. Older apps ignore it.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ncRaised { get; set; }
 }
 
 public sealed class SubOption

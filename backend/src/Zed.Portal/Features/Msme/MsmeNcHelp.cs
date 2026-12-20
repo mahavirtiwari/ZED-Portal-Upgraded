@@ -197,7 +197,8 @@ public static partial class MsmeNcHelp
             // 2026-12-15 (the user: "Both are different assessment, do not link ... We treat site assessment as a own entity"): the
             // NC comes from one stage, so its answers only. A requirement the visit answered is the visit's NC (a case with a visit
             // raises NCs there only); else the desktop's. Before, a checkpoint the visit left blank showed the desktop's answer.
-            var fromVisit = rows.Any(c => CheckpointAnswers.Normalise(c.SaAnswer) is not null);
+            // 2026-12-20: the same rule picks the checkpoints the ZED MSME app's NC screens show (NcRaisedCheckpoints).
+            var fromVisit = NcRaisedCheckpoints.FromVisit(rows.Select(c => c.SaAnswer));
             foreach (var c in rows)
             {
                 var answer = CheckpointAnswers.Normalise(fromVisit ? c.SaAnswer : c.DaAnswer);

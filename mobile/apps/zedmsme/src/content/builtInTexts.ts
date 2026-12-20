@@ -113,6 +113,14 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.report.signInAgain": "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
   // Non-conformances: what is a non-conformance (MainAndSurveillance)
   "app.msme.nc.whatIsNc": "<p>What is <b>Non-Conformance</b>?</p><p>Any deviation from the requirements of each parameter, as mentioned in the ZED Standard, will be a Non-Conformance (NC). The status of action taken by you on the NC(s) will be as follows:</p>",
+  // Requirements: checkpoints heading inside a requirement (MainAndSurveillance)
+  "app.msme.requirements.checkpointsLabel": "Checkpoints ({{Count}})",
+  // Non-conformances: View NC (opens a requirement's NC) (MainAndSurveillance)
+  "app.msme.nc.viewNc": "View NC",
+  // Non-conformances: requirement still open (MainAndSurveillance)
+  "app.msme.nc.statusOpen": "Open",
+  // Non-conformances: requirement answered (MainAndSurveillance)
+  "app.msme.nc.statusSubmitted": "Submitted",
   // NC help: heading (Main)
   "app.msme.nc.help.heading": "Help to close this NC",
   // NC help: purpose label (Main)

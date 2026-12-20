@@ -6,6 +6,7 @@ using Dapper;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Email;
 using Zed.Core.Http;
@@ -330,6 +331,29 @@ public sealed partial class MsmeController
     private static bool SameCode(IDictionary<string, object?> row, string column, string? code) =>
         string.Equals(row.Text(column).TrimEnd(), (code ?? "").TrimEnd(), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The requirement row's RequirementName (the unit's copy, as the procedures return it), trimmed; null when blank or absent.</summary>
+    internal static string? RequirementName(IDictionary<string, object?> row) =>
+        row.Text("RequirementName").Trim() is { Length: > 0 } name ? name : null;
+
+    /// <summary>
+    /// 2026-12-20 (the user: "the NC section only show the relevant NC section on which NC raised. All checkpoints are not need to
+    /// show"): marks <c>ncRaised</c> on the checkpoints NC round <paramref name="ncCount"/> raised (<see cref="NcRaisedCheckpoints"/>:
+    /// the visit's answers for a requirement the visit answered, else the desktop's). A requirement with none marked (an old round)
+    /// is shown whole by the app. <paramref name="level"/> is the level as the unit's rows store it (SectionType).
+    /// </summary>
+    internal static async Task MarkNcRaisedAsync(ISqlExecutor db, string? zedId, string? level, string? ncCount, List<ParameterDetails>? parameters,
+        ILogger? log, CancellationToken ct)
+    {
+        if (parameters is not { Count: > 0 } || zedId is null || level is null) return;
+        if (!int.TryParse(ncCount, NumberStyles.Integer, CultureInfo.InvariantCulture, out var round) || round <= 0) return;
+        var raised = await NcRaisedCheckpoints.LoadAsync(db, "dbo", zedId, level, round, log, ct);
+        if (raised.Count == 0) return;
+        foreach (var p in parameters)
+            foreach (var r in p.requirements ?? [])
+                foreach (var o in r.options ?? [])
+                    if (raised.IsRaised(p.code, r.code, o.code)) o.ncRaised = true;
+    }
+
     /// <summary>
     /// Sections, requirements, options, sub-options and (optionally) evidences from consecutive
     /// result sets starting at <paramref name="first"/>, nested by their codes as the old
@@ -353,6 +377,8 @@ public sealed partial class MsmeController
                 {
                     id = rowReq.Int("Id"),
                     code = rowReq.Text("RequirementCode"),
+                    // 2026-12-20: the requirement's name, shown once above its checkpoints (the app showed each checkpoint as a requirement).
+                    label = RequirementName(rowReq),
                     assessorRemarks = withAssessorRemarks ? rowReq.Text("AssessorRemarks") : null,
                     options = [],
                     evidences = [],

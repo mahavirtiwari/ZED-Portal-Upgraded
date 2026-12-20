@@ -46,6 +46,7 @@ public sealed partial class MsmeController
         if (sets[2].Count > 0) res.parameters = BuildParameters(sets, 2, withEvidences: false, withAssessorRemarks: true);
         await AppRequirementVideos.FillAsync(db, "dbo", certificationType, res.parameters, log, ct);
         await AppParameterNumbers.FillAsync(db, "dbo", certificationType, res.parameters, log, ct);   // 2026-12-03 (migration 0126)
+        await MarkNcRaisedAsync(db, userName, certificationType, ncCount, res.parameters, log, ct);   // 2026-12-20: the raised checkpoints
         // V4 (migration 0080): the NCs on the Admin's "Validation required" fields of that round.
         if (int.TryParse(ncCount, NumberStyles.Integer, CultureInfo.InvariantCulture, out var round) && round > 0)
             res.formFields = (await FormChecks.NcItemsAsync(PortalSystem.Main, userName ?? "", AppFormSubmission.Certification(certificationType), round, ct))

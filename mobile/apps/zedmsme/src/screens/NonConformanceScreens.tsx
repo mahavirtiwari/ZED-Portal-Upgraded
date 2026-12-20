@@ -34,7 +34,8 @@ import { icons } from '../assets/icons';
 import { useMsme } from '../app/context';
 import { useScreenCapture } from '../components/capture';
 import { MSME_BASIC_INFO } from '../forms';
-import { OptionsList } from '../components/OptionsList';
+import { NcStatusChip, ncCheckpoints, ParameterBlock, RequirementCard, requirementNo, ViewNcRow } from '../components/RequirementCard';
+import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { NcHelpCheckpoints, NcHelpHeader, useNcHelp, useNcHelpActions } from '../components/NcHelp';
 import {
   elementNo,
@@ -267,34 +268,48 @@ export function NcDetailsScreen() {
     // 2026-12-03: the parameter's number on screen (its "Shown as", else its code); display only.
     const major = elementNo(element);
     sections.push(
-      <NcRow key={`e${element.id}`} title={`${major}. ${element.label}`}>
-        <View>
-          {(element.requirements ?? []).map(r => {
-            if (requirementStatus(r) !== Status.SUBMITTED) anyUnsubmitted = true;
+      <View key={`e${element.id}`} style={styles.parameter}>
+        <ParameterBlock title={`${major}. ${element.label}`}>
+          {/* 2026-12-20 (approved design): each requirement with an NC once, its number, name and Open / Submitted, only the
+              checkpoints the round raised (all of them when that is not known), and "View NC" to answer it. */}
+          {(element.requirements ?? []).map((r, i) => {
+            const submitted = requirementStatus(r) === Status.SUBMITTED;
+            if (!submitted) anyUnsubmitted = true;
             return (
-              <View key={r.id}>
-                <OptionsList options={r.options ?? []} major={major} requirementIndex={Number(r.code) - 1} videoUrl={r.videoUrl} code={r.code} />
-                <NcOption
-                  label="View NC"
-                  submitted={requirementStatus(r) === Status.SUBMITTED}
-                  onPress={() =>
-                    nav.push('NcRequirement', {
-                      certificationType: type,
-                      isSurveillance: surveillance,
-                      requirementId: r.id,
-                      elementName: element.label ?? '',
-                      elementCode: major,
-                      // 2026-12-04: the parameter's own code, to find the requirement's help (Msme/AppNcHelp).
-                      sectionCode: element.code,
-                    })
-                  }
-                  testID={`nc-requirement-${r.id}`}
-                />
-              </View>
+              <RequirementCard
+                key={r.id}
+                no={requirementNo(major, r.code, i)}
+                name={r.label}
+                checkpoints={ncCheckpoints(r.options)}
+                tone="amber"
+                headRight={
+                  <>
+                    <NcStatusChip submitted={submitted} />
+                    <RequirementVideoButton url={r.videoUrl} code={r.code} />
+                  </>
+                }
+                footer={
+                  <ViewNcRow
+                    onPress={() =>
+                      nav.push('NcRequirement', {
+                        certificationType: type,
+                        isSurveillance: surveillance,
+                        requirementId: r.id,
+                        elementName: element.label ?? '',
+                        elementCode: major,
+                        // 2026-12-04: the parameter's own code, to find the requirement's help (Msme/AppNcHelp).
+                        sectionCode: element.code,
+                      })
+                    }
+                    testID={`nc-requirement-${r.id}`}
+                  />
+                }
+                testID={`nc-card-${r.id}`}
+              />
             );
           })}
-        </View>
-      </NcRow>,
+        </ParameterBlock>
+      </View>,
     );
   }
 
@@ -598,15 +613,18 @@ export function NcRequirementScreen() {
 
   return (
     <NcFormFrame title={`${elementCode}. ${elementName}`} testID="nc-requirement">
-      <NcHelpHeader help={help} video={helpActions.video} onPlay={helpActions.play} />
-      {/* With the help, the video plays from its button above (inside the app), not from the options' link. */}
-      <OptionsList
-        options={requirement.options ?? []}
-        major={elementCode}
-        requirementIndex={Number(requirement.code) - 1}
-        videoUrl={withHelp ? null : requirement.videoUrl}
-        code={requirement.code}
+      {/* 2026-12-20 (approved design): the requirement at the top, its number and name, only the checkpoints the round raised
+          (all when not known). With the help, the video plays from its button below (inside the app), not from this link. */}
+      <RequirementCard
+        no={requirementNo(elementCode, requirement.code, Math.max(0, element?.requirements?.indexOf(requirement) ?? 0))}
+        name={requirement.label}
+        checkpoints={ncCheckpoints(requirement.options)}
+        tone="amber"
+        headRight={<RequirementVideoButton url={withHelp ? null : requirement.videoUrl} code={requirement.code} />}
+        style={styles.requirementCard}
+        testID="nc-requirement-card"
       />
+      <NcHelpHeader help={help} video={helpActions.video} onPlay={helpActions.play} hideName={!!requirement.label?.trim()} />
       <StaticText label="Assessor Remarks" value={requirement.assessorRemarks ?? ''} onViewMore={t => ui.alert('Assessor Remarks', t, [{ text: 'OK' }], false)} />
       <NcHelpCheckpoints help={help} onDownload={helpActions.download} />
       <TextField label="MSME Remarks" value={remarks} onChange={v => (setRemarks(v), setError(undefined))} multiline error={error} testID="nc-remarks" />
@@ -639,6 +657,8 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.progressBarColor },
   whatIsNc: { textAlign: 'center', padding: dimens.padding2, fontSize: dimens.textSize, color: colors.black },
   legend: { flexDirection: 'row', alignItems: 'center', padding: dimens.padding3 },
+  parameter: { marginHorizontal: dimens.padding2 },
+  requirementCard: { marginTop: dimens.padding2 },
   option: { flexDirection: 'row', alignItems: 'center', margin: dimens.padding2, backgroundColor: colors.lightGrey2, borderRadius: 5, padding: dimens.padding2 },
   optionText: { flex: 1, marginHorizontal: dimens.padding2, fontSize: dimens.textSize, color: colors.black },
 });

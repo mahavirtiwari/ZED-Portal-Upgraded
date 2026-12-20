@@ -15,7 +15,7 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
     {
         Host.Sql.Procs["SP_APP_MSME_GET_QUESTIONS_BY_TYPE"] = _ => FakeSql.Sets(
             [new { Id = 10, SectionCode = "1", SectionName = "Leadership" }, new { Id = 11, SectionCode = "2", SectionName = "Swachh" }],
-            [new { Id = 100, SectionCode = "1", RequirementCode = "A" }, new { Id = 101, SectionCode = "2 ", RequirementCode = "a" }],
+            [new { Id = 100, SectionCode = "1", RequirementCode = "A", RequirementName = " Organisation structure is defined " }, new { Id = 101, SectionCode = "2 ", RequirementCode = "a" }],
             [new { Id = 1000, SectionCode = "1", RequirementCode = "A", OptionCode = "L1", OptionName = "Level 1" }],
             [new { Id = 5000, SectionCode = "1", RequirementCode = "A", OptionCode = "L1", SubOptionCode = "x", SubOptionName = "Sub" }],
             [new { Id = 9000, SectionCode = "1", RequirementCode = "A", EvidenceCode = "E1", EvidenceName = "Photo", EvidenceHelpText = "help", ValidationRequired = true }]);
@@ -27,6 +27,10 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
         var req = p[0].GetProperty("requirements")[0];
         Assert.Equal(100, req.GetProperty("id").GetInt32());
         Assert.Equal(JsonValueKind.Null, req.GetProperty("assessorRemarks").ValueKind);
+        // 2026-12-20: the requirement's name, shown once above its checkpoints; absent when the row has none.
+        Assert.Equal("Organisation structure is defined", req.GetProperty("label").GetString());
+        Assert.False(p[1].GetProperty("requirements")[0].TryGetProperty("label", out _));
+        Assert.False(req.GetProperty("options")[0].TryGetProperty("ncRaised", out _));
         Assert.Equal("Sub", req.GetProperty("options")[0].GetProperty("subOptions")[0].GetProperty("label").GetString());
         var ev = req.GetProperty("evidences")[0];
         Assert.Equal("help", ev.GetProperty("iButton").GetString());

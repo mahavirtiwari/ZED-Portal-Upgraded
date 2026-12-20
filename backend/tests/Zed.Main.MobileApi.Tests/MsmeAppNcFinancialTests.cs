@@ -28,6 +28,71 @@ public sealed class MsmeAppNcTests : MsmeAppTestBase
         Assert.Equal(0, req.GetProperty("evidences").GetArrayLength());
     }
 
+    /// <summary>
+    /// 2026-12-20 (the user: "the NC section only show the relevant NC section on which NC raised"): the requirement's name and
+    /// <c>ncRaised</c> on the checkpoints the round raised: the visit's No / Partial for a requirement the visit answered (never the
+    /// desktop's there), else the desktop's; nothing on a requirement without such answers (the app then shows every checkpoint).
+    /// </summary>
+    [Fact]
+    public async Task GetNcDetailsByType_names_the_requirements_and_marks_the_raised_checkpoints()
+    {
+        Host.Sql.Procs["SP_APP_MSME_GET_NC_DETAILS_BY_TYPE"] = _ => FakeSql.Sets(
+            [],
+            [],
+            [new { Id = 1, SectionCode = "1", SectionName = "Leadership" }, new { Id = 2, SectionCode = "2", SectionName = "Safety" }],
+            [new { Id = 20, SectionCode = "1", RequirementCode = "1", RequirementName = "Organisation structure is defined", AssessorRemarks = "chart" },
+             new { Id = 21, SectionCode = "1", RequirementCode = "2", RequirementName = "Legal compliance", AssessorRemarks = "licences" },
+             new { Id = 22, SectionCode = "2", RequirementCode = "1", RequirementName = "Housekeeping", AssessorRemarks = "old" }],
+            [new { Id = 30, SectionCode = "1", RequirementCode = "1", OptionCode = "1", OptionName = "Chart approved" },
+             new { Id = 31, SectionCode = "1", RequirementCode = "1", OptionCode = "2", OptionName = "Roles communicated" },
+             new { Id = 32, SectionCode = "1", RequirementCode = "2", OptionCode = "1", OptionName = "Laws identified" },
+             new { Id = 33, SectionCode = "1", RequirementCode = "2", OptionCode = "2", OptionName = "Renewals reviewed" },
+             new { Id = 34, SectionCode = "2", RequirementCode = "1", OptionCode = "1", OptionName = "Cleaning SOP" }],
+            []);
+        Host.Sql.Queries[Zed.Core.Assessment.NcRaisedCheckpoints.Sql("dbo")] = _ =>
+        [
+            // 1.1: the visit answered it: its No only (the desktop's Partial on checkpoint 2 is another assessment).
+            new { RequirementRowId = 20L, SectionCode = "1", RequirementCode = "1", OptionCode = "1", DaAnswer = "Yes", SaAnswer = "No" },
+            new { RequirementRowId = 20L, SectionCode = "1", RequirementCode = "1", OptionCode = "2", DaAnswer = "Partial", SaAnswer = "Yes" },
+            // 1.2: desktop only: both raised.
+            new { RequirementRowId = 21L, SectionCode = "1", RequirementCode = "2", OptionCode = "1", DaAnswer = "partial", SaAnswer = (string?)null },
+            new { RequirementRowId = 21L, SectionCode = "1", RequirementCode = "2", OptionCode = "2", DaAnswer = "No", SaAnswer = (string?)null },
+            // 2.1: an old round without checkpoint answers.
+            new { RequirementRowId = 22L, SectionCode = "2", RequirementCode = "1", OptionCode = "1", DaAnswer = (string?)null, SaAnswer = (string?)null },
+        ];
+        var e = await Post("/Msme/GetNcDetailsByType", Json($$"""{"userName":"{{ZedId}}","certificationType":"Silver","ncCount":"2"}"""));
+        Assert.Equal("1", e.GetProperty("status").GetString());
+        var (zed, level, round) = Host.Sql.Calls.Where(c => c.Name.StartsWith("WITH R AS", StringComparison.Ordinal))
+            .Select(c => (FakeSql.Arg(c.Args, "ZedId"), FakeSql.Arg(c.Args, "Certification"), FakeSql.Arg(c.Args, "NcCount"))).Single();
+        Assert.Equal((ZedId, "Silver", "2"), (zed, level, round));
+
+        static bool?[] Flags(JsonElement requirement) => requirement.GetProperty("options").EnumerateArray()
+            .Select(o => o.TryGetProperty("ncRaised", out var f) ? f.GetBoolean() : (bool?)null).ToArray();
+        var leadership = e.GetProperty("parameters")[0].GetProperty("requirements");
+        Assert.Equal("Organisation structure is defined", leadership[0].GetProperty("label").GetString());
+        Assert.Equal([true, null], Flags(leadership[0]));
+        Assert.Equal([true, true], Flags(leadership[1]));
+        var housekeeping = e.GetProperty("parameters")[1].GetProperty("requirements")[0];
+        Assert.Equal("Housekeeping", housekeeping.GetProperty("label").GetString());
+        Assert.Equal([null], Flags(housekeeping));
+    }
+
+    [Fact]
+    public async Task GetNcDetailsByType_shows_every_checkpoint_when_the_raised_ones_cannot_be_read()
+    {
+        Host.Sql.Procs["SP_APP_MSME_GET_NC_DETAILS_BY_TYPE"] = _ => FakeSql.Sets(
+            [], [],
+            [new { Id = 1, SectionCode = "1", SectionName = "Leadership" }],
+            [new { Id = 20, SectionCode = "1", RequirementCode = "1", RequirementName = "Organisation", AssessorRemarks = "chart" }],
+            [new { Id = 30, SectionCode = "1", RequirementCode = "1", OptionCode = "1", OptionName = "Chart approved" }],
+            []);
+        Host.Sql.Queries[Zed.Core.Assessment.NcRaisedCheckpoints.Sql("dbo")] = _ => throw new FakeDbException("database down");
+        var e = await Post("/Msme/GetNcDetailsByType", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze","ncCount":"1"}"""));
+        Assert.Equal("1", e.GetProperty("status").GetString());
+        var option = e.GetProperty("parameters")[0].GetProperty("requirements")[0].GetProperty("options")[0];
+        Assert.False(option.TryGetProperty("ncRaised", out _));
+    }
+
     private void EvidenceId(string? id) =>
         Host.Sql.Procs["SP_APP_MSME_GET_EVIDENCE_ID"] = _ => id is null ? FakeSql.Sets([]) : FakeSql.Sets([new { EvidenceId = id }]);
 

@@ -125,7 +125,15 @@ export const plantAddress = (p: PlantDetails) => fullAddress(p.PAddress, p.DISTR
 
 // ---------- Parameters (elements) ----------
 
-export type Option = { code: string; id: string; label?: string | null; subOptions?: Option[] | null; image?: string | null };
+export type Option = {
+  code: string;
+  id: string;
+  label?: string | null;
+  subOptions?: Option[] | null;
+  image?: string | null;
+  /** 2026-12-20 (GetNcDetailsByType): a checkpoint the NC round raised; absent on the others and where not known (all shown). */
+  ncRaised?: boolean | null;
+};
 
 export type Evidence = {
   code: string;
@@ -142,6 +150,7 @@ export type Evidence = {
 export type Requirement = {
   code: string;
   id: string;
+  /** 2026-12-20: the requirement's name (GetParametersByType / GetNcDetailsByType); absent from an older server. */
   label?: string | null;
   answerCode?: string | null;
   remarks?: string | null;

@@ -296,6 +296,7 @@ public abstract class SurveillanceControllerBase : LegacyMobileController
         if (sets.Count > 2 && sets[2].Count > 0) res.parameters = BuildParameters(sets, 2, withEvidences: false, withAssessorRemarks: true);
         await AppRequirementVideos.FillAsync(Db, "dbo", certificationType, res.parameters, null, ct);
         await AppParameterNumbers.FillAsync(Db, "dbo", certificationType, res.parameters, null, ct);   // 2026-12-03 (migration 0126)
+        await MsmeController.MarkNcRaisedAsync(Db, zedId, certificationType, ncCount, res.parameters, Log, ct);   // 2026-12-20, as main's
         return LegacyJson(res);
     }
 
@@ -478,6 +479,7 @@ public abstract class SurveillanceControllerBase : LegacyMobileController
                 {
                     id = rowReq.Int("Id"),
                     code = rowReq.Text("RequirementCode"),
+                    label = MsmeController.RequirementName(rowReq),   // 2026-12-20, as main's
                     assessorRemarks = withAssessorRemarks ? rowReq.Text("AssessorRemarks") : null,
                     options = [],
                     evidences = [],

@@ -18,7 +18,8 @@ import {
 import { icons } from '../assets/icons';
 import { useMsme } from '../app/context';
 import { openDocument } from '../components/documents';
-import { RequirementVideoButton, requirementVideoUrl } from '../components/RequirementVideoButton';
+import { RequirementVideoButton } from '../components/RequirementVideoButton';
+import { ParameterBlock, RequirementCard, requirementNo } from '../components/RequirementCard';
 import { certificationDetailsOf, type CertificationType } from '../models';
 import { useLevelName } from '../levels';
 import { EnterpriseCard } from './DashboardScreen';
@@ -124,34 +125,27 @@ export function CertificationRequirementsScreen() {
           // 2026-12-03 (migration 0126): the parameter's "Shown as" number when the Admin set one, else its position as before.
           const major = parameter.shownAs?.trim() || String(p + 1);
           return (
-            <View key={`${parameter.id}-${p}`} style={styles.section} testID={`requirements-parameter-${p}`}>
-              <Text style={styles.sectionHead}>{`${major}. ${parameter.label ?? ''}`}</Text>
-              {(parameter.requirements ?? []).map((requirement, r) =>
-                (requirement.options ?? []).map((option, o) => (
-                  <View key={`${requirement.id}-${o}`} style={styles.option}>
-                    <View style={[styles.optionBox, o === 0 && requirementVideoUrl(requirement.videoUrl) ? styles.optionBoxWithVideo : null]}>
-                      <View style={styles.optionBody}>
-                        <Text style={styles.optionText}>{option.label}</Text>
-                        {(option.subOptions ?? []).map((s, j) => (
-                          <View key={`${s.id}-${j}`} style={styles.subRow}>
-                            <Text style={styles.optionText}>•</Text>
-                            <Text style={[styles.optionText, styles.subText]}>{s.label}</Text>
-                          </View>
-                        ))}
-                      </View>
-                      {/* 2026-11-08: the Admin's video for the requirement, on its first option. */}
-                      {o === 0 ? <RequirementVideoButton url={requirement.videoUrl} code={requirement.code} style={styles.video} /> : null}
-                    </View>
-                    <Text style={styles.badge}>{`${major}.${requirement.code?.trim() || r + 1}`}</Text>
-                  </View>
-                )),
-              )}
-            </View>
+            <ParameterBlock key={`${parameter.id}-${p}`} title={`${major}. ${parameter.label ?? ''}`} testID={`requirements-parameter-${p}`}>
+              {/* 2026-12-20 (approved design): each requirement once, its number and name, its checkpoints inside it, with the
+                  Admin's video (2026-11-08) in its head. */}
+              {(parameter.requirements ?? []).map((requirement, r) => (
+                <RequirementCard
+                  key={`${requirement.id}-${r}`}
+                  no={requirementNo(major, requirement.code, r)}
+                  name={requirement.label}
+                  checkpoints={(requirement.options ?? []).map((option, o) => ({ option, no: o + 1 }))}
+                  tone="teal"
+                  headRight={<RequirementVideoButton url={requirement.videoUrl} code={requirement.code} />}
+                  testID={`requirement-${requirement.id}`}
+                />
+              ))}
+            </ParameterBlock>
           );
         })}
-        <Pressable style={styles.pdf} onPress={openPdf} testID="requirements-pdf">
+        {/* 2026-12-20 (the user: "put color in the open PDF"): a filled teal button. */}
+        <Pressable style={({ pressed }) => [styles.pdf, pressed && styles.pdfPressed]} onPress={openPdf} accessibilityRole="button" testID="requirements-pdf">
           <Text style={styles.pdfText}>Open PDF</Text>
-          <Icon icon={icons.ic_external_link} />
+          <Icon icon={icons.ic_external_link} tint={colors.white} />
         </Pressable>
         {/* Switched off by the Admin: no check box to tick. */}
         {checkboxText ? (
@@ -187,32 +181,17 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   body: { fontSize: dimens.textSize, color: colors.black, lineHeight: 24, padding: dimens.padding2 },
-  option: { paddingBottom: dimens.padding1 },
-  optionBox: { ...shapes.greyOutlineRectangle, marginTop: dimens.padding3, marginHorizontal: dimens.padding1, padding: dimens.padding1 },
-  optionBoxWithVideo: { flexDirection: 'row', alignItems: 'flex-start' },
-  optionBody: { flexShrink: 1, flexGrow: 1 },
-  video: { marginTop: dimens.padding1, marginRight: dimens.padding1 },
-  optionText: { padding: dimens.padding1, fontSize: dimens.textSize, color: colors.black },
-  subRow: { flexDirection: 'row', paddingLeft: dimens.padding2 },
-  subText: { flexShrink: 1 },
-  badge: {
-    position: 'absolute',
-    top: 0,
-    left: dimens.padding2 * 2,
-    backgroundColor: colors.appColor,
-    color: colors.white,
-    paddingHorizontal: 3,
-    fontSize: dimens.textSize14,
-    fontWeight: 'bold',
-  },
   pdf: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 6,
+    justifyContent: 'center',
+    backgroundColor: '#39a7a0',
+    borderRadius: 8,
     margin: dimens.padding1,
     marginTop: dimens.padding2 * 2,
-    padding: dimens.padding2 * 1.5,
+    paddingVertical: dimens.padding3,
+    paddingHorizontal: dimens.padding4,
   },
-  pdfText: { flex: 1, fontSize: dimens.textSize, color: colors.black },
+  pdfPressed: { opacity: 0.8 },
+  pdfText: { fontSize: dimens.textSize, fontWeight: 'bold', color: colors.white, marginRight: dimens.padding2 },
 });

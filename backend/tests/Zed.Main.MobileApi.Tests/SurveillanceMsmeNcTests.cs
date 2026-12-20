@@ -156,6 +156,33 @@ public sealed class SurveillanceMsmeNcTests : IDisposable
 
     // ---------------------------------------------------------------- NC replies
 
+    /// <summary>2026-12-20: as main's, the requirement's name and the checkpoints the surveillance round raised (its own database).</summary>
+    [Fact]
+    public async Task Nc_details_name_the_requirements_and_mark_the_raised_checkpoints()
+    {
+        OpenNc();
+        _t.Fake.Procs["SP_APP_MSME_GET_NC_DETAILS_BY_TYPE"] = _ => FakeSql.Sets(
+            [], [],
+            [new { Id = 1, SectionCode = "1", SectionName = "Leadership" }],
+            [new { Id = 20, SectionCode = "1", RequirementCode = "1", RequirementName = "Organisation structure", AssessorRemarks = "chart" }],
+            [new { Id = 30, SectionCode = "1", RequirementCode = "1", OptionCode = "1", OptionName = "Chart approved" },
+             new { Id = 31, SectionCode = "1", RequirementCode = "1", OptionCode = "2", OptionName = "Roles communicated" }],
+            []);
+        _t.Fake.Queries[global::Zed.Core.Assessment.NcRaisedCheckpoints.Sql("dbo")] = _ =>
+        [
+            new { RequirementRowId = 20L, SectionCode = "1", RequirementCode = "1", OptionCode = "1", DaAnswer = "Yes", SaAnswer = (string?)null },
+            new { RequirementRowId = 20L, SectionCode = "1", RequirementCode = "1", OptionCode = "2", DaAnswer = "No", SaAnswer = (string?)null },
+        ];
+        var details = await Post("/Msme/GetNcDetailsByType", new { userName = Zed, certificationType = "Bronze", ncCount = "1" }, await MainToken());
+        var requirement = details.GetProperty("parameters")[0].GetProperty("requirements")[0];
+        Assert.Equal("Organisation structure", requirement.GetProperty("label").GetString());
+        var options = requirement.GetProperty("options");
+        Assert.False(options[0].TryGetProperty("ncRaised", out _));
+        Assert.True(options[1].GetProperty("ncRaised").GetBoolean());
+        var call = _t.Fake.Calls.Single(c => c.Name.StartsWith("WITH R AS", StringComparison.Ordinal));
+        Assert.Equal(("Bronze", "1"), (FakeSql.Arg(call.Args, "Certification"), FakeSql.Arg(call.Args, "NcCount")));
+    }
+
     [Fact]
     public async Task Nc_replies_are_stored_on_the_surveillance_host_while_the_nc_is_open()
     {

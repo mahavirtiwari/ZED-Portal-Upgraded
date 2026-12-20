@@ -245,6 +245,13 @@ public static partial class ContentCatalogue
             <p>What is <b>Non-Conformance</b>?</p>
             <p>Any deviation from the requirements of each parameter, as mentioned in the ZED Standard, will be a Non-Conformance (NC). The status of action taken by you on the NC(s) will be as follows:</p>
             """),
+        // 2026-12-20 (approved design): each requirement once, with its name, and its checkpoints inside it (Certification
+        // Requirements and the NC screens); on the NC screens only the checkpoints the round raised.
+        App("app.msme.requirements.checkpointsLabel", "Requirements: checkpoints heading inside a requirement", MsmeApp, MainAndSurveillance,
+            "Checkpoints ({{Count}})", "Count"),
+        App("app.msme.nc.viewNc", "Non-conformances: View NC (opens a requirement's NC)", MsmeApp, MainAndSurveillance, "View NC"),
+        App("app.msme.nc.statusOpen", "Non-conformances: requirement still open", MsmeApp, MainAndSurveillance, "Open"),
+        App("app.msme.nc.statusSubmitted", "Non-conformances: requirement answered", MsmeApp, MainAndSurveillance, "Submitted"),
         // 2026-12-04 (approved by the product owner): the help on an NC requirement's screen (video, what to do, suggested templates).
         App("app.msme.nc.help.heading", "NC help: heading", MsmeApp, Main, "Help to close this NC"),
         App("app.msme.nc.help.purposeLabel", "NC help: purpose label", MsmeApp, Main, "Purpose"),

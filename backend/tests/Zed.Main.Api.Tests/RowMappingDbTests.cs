@@ -652,6 +652,47 @@ public sealed class RowMappingDbTests
         }
     }
 
+    private sealed record NcRoundRow(string? ZedId, string? SectionType, int NcCount);
+
+    /// <summary>
+    /// 2026-12-20: the checkpoints an NC round raised (NcRaisedCheckpoints, the ZED MSME app's NC screens) on main and
+    /// ZED_SURVEILLANCE: each column's declared type is the row property's type, and the statement runs for the units' real rounds
+    /// (a raised checkpoint is one the round's answers found No or Partial).
+    /// </summary>
+    [Fact]
+    public async Task The_nc_raised_checkpoint_rows_map()
+    {
+        if (Db() is not { } db) return;
+        var catalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ZED_TEST_SQL")).InitialCatalog;
+        var surveillance = catalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase) + ".dbo";
+        foreach (var schema in new[] { "dbo", surveillance })
+        {
+            var columns = await db.QuerySqlAsync<DescribedColumn>(
+                "SELECT name AS Name, system_type_name AS SystemTypeName FROM sys.dm_exec_describe_first_result_set(@Sql, N'@ZedId varchar(50), @Certification varchar(50), @NcCount int', 0);",
+                new { Sql = Zed.Core.Assessment.NcRaisedCheckpoints.Sql(schema) });
+            var properties = typeof(Zed.Core.Assessment.NcRaisedCheckpoints.Row).GetProperties();
+            Assert.Equal(properties.Length, columns.Count);
+            foreach (var c in columns)
+            {
+                var p = properties.Single(x => x.Name == c.Name);
+                var type = c.SystemTypeName!.Split('(')[0];
+                var expected = type switch { "bigint" => typeof(long), "int" => typeof(int), "varchar" or "nvarchar" => typeof(string), _ => null };
+                Assert.True(expected == p.PropertyType, $"NcRaisedCheckpoints.Row.{c.Name}: column {c.SystemTypeName}, property {p.PropertyType.Name}");
+            }
+
+            var rounds = await db.QuerySqlAsync<NcRoundRow>(
+                $"SELECT DISTINCT TOP (20) LTRIM(RTRIM(ZedId)) AS ZedId, LTRIM(RTRIM(SectionType)) AS SectionType, CAST(NcCount AS int) AS NcCount FROM {schema}.MsmeRequirements WHERE NcCount > 0;");
+            foreach (var r in rounds)
+            {
+                var rows = await db.QuerySqlAsync<Zed.Core.Assessment.NcRaisedCheckpoints.Row>(Zed.Core.Assessment.NcRaisedCheckpoints.Sql(schema),
+                    new { r.ZedId, Certification = r.SectionType, r.NcCount });
+                var raised = Zed.Core.Assessment.NcRaisedCheckpoints.Build(rows);
+                Assert.All(rows.Where(x => raised.IsRaised(x.SectionCode, x.RequirementCode, x.OptionCode)),
+                    x => Assert.Contains(Zed.Core.Assessment.CheckpointAnswers.Normalise(x.SaAnswer) ?? Zed.Core.Assessment.CheckpointAnswers.Normalise(x.DaAnswer), new[] { "No", "Partial" }));
+            }
+        }
+    }
+
     /// <summary>2026-12-02: a procedure that selects nothing (ZED_CONSULTANT's SP_INSERT_USER) reads as no result sets, not a 500.</summary>
     [Fact]
     public async Task A_procedure_without_a_result_set_reads_empty()

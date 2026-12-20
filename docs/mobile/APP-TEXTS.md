@@ -87,6 +87,10 @@ switched off; docs/mobile/MSME-APP.md).
 | `app.msme.nc.help.openFailed` | NC help: template downloaded but not opened | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
 | `app.msme.nc.help.videoOffline` | NC help: video needs the internet | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
 | `app.msme.nc.help.updateApp` | NC help: video needs a newer app | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.requirements.checkpointsLabel` | Requirements: checkpoints heading inside a requirement | V4 2026-12-20 (requirement cards with their checkpoints; `CertificationRequirementsScreen`, `src/components/RequirementCard.tsx`, `NcDetailsScreen`, `NcRequirementScreen`) | `{{Count}}` | Main, Surveillance |
+| `app.msme.nc.viewNc` | Non-conformances: View NC (opens a requirement's NC) | V4 2026-12-20 (requirement cards with their checkpoints; `CertificationRequirementsScreen`, `src/components/RequirementCard.tsx`, `NcDetailsScreen`, `NcRequirementScreen`) |  | Main, Surveillance |
+| `app.msme.nc.statusOpen` | Non-conformances: requirement still open | V4 2026-12-20 (requirement cards with their checkpoints; `CertificationRequirementsScreen`, `src/components/RequirementCard.tsx`, `NcDetailsScreen`, `NcRequirementScreen`) |  | Main, Surveillance |
+| `app.msme.nc.statusSubmitted` | Non-conformances: requirement answered | V4 2026-12-20 (requirement cards with their checkpoints; `CertificationRequirementsScreen`, `src/components/RequirementCard.tsx`, `NcDetailsScreen`, `NcRequirementScreen`) |  | Main, Surveillance |
 | `app.msme.offline.note` | Offline: banner | DNT:225 `offline_note`; `activity_base.xml` | | Main, Surveillance |
 | `app.msme.offline.evidenceNote` | Offline: evidence not synced | DNT:226 `offline_note_2`; `utils/EvidenceListAdapter.kt:91` | | Main, Surveillance |
 
