@@ -119,6 +119,26 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.basicInfo.updated": "Basic Information updated.",
   // Basic Information: utilization more than the capacity (MainAndSurveillance)
   "app.msme.basicInfo.utilizationAboveCapacity": "The monthly utilization cannot be more than the monthly manufacturing capacity.",
+  // Basic Information: section progress, questions answered (MainAndSurveillance)
+  "app.msme.basicInfo.answered": "{{Answered}} of {{Total}}",
+  // Basic Information: unit and value question, value label (MainAndSurveillance)
+  "app.msme.basicInfo.value": "Value",
+  // Basic Information: unit and value question, unit label (MainAndSurveillance)
+  "app.msme.basicInfo.unit": "Unit",
+  // Basic Information: drop-down placeholder (MainAndSurveillance)
+  "app.msme.basicInfo.selectPlaceholder": "Select",
+  // Basic Information: choose from the list (dialog title) (MainAndSurveillance)
+  "app.msme.basicInfo.pickTitle": "Select one",
+  // Basic Information: Yes button (MainAndSurveillance)
+  "app.msme.basicInfo.yes": "Yes",
+  // Basic Information: No button (MainAndSurveillance)
+  "app.msme.basicInfo.no": "No",
+  // Basic Information: points, Add more button (MainAndSurveillance)
+  "app.msme.basicInfo.bullet.addMore": "Add more",
+  // Basic Information: points, remove a point (MainAndSurveillance)
+  "app.msme.basicInfo.bullet.remove": "Remove point",
+  // Basic Information: points, box placeholder (MainAndSurveillance)
+  "app.msme.basicInfo.bullet.placeholder": "Type or speak (up to 100 characters)",
   // Handholding payment: Consultant Organisation question (milestone 1) (Main)
   "app.msme.handholding.payment.coQuestion": "Did any Consultant Organisation assist you?",
   // Handholding payment: disclaimer (Main)

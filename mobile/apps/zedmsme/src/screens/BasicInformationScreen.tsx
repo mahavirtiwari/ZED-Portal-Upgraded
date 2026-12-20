@@ -1,29 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
-  CheckBoxGroup,
   CustomFormField,
   DATA_ERROR,
-  dimens,
-  FieldHelp,
   htmlToPlain,
   isFormChangedRefusal,
   isNetworkAvailable,
   isNetworkError,
   isSuccess,
+  isUnitValuePair,
   MultiRow,
+  pairTitle,
   PhotosField,
+  plainFieldLabel,
   REQUIRED,
   RowsFormField,
   ScreenFrame,
-  SelectionPicker,
-  TextField,
-  textStyles,
   useAppText,
   useNavigation,
   useRoute,
   useUi,
-  YesNo,
   ZedButton,
   type FormDefinition,
   type FormField,
@@ -31,6 +27,7 @@ import {
 import countries from '../assets/countries.json';
 import { useMsme } from '../app/context';
 import type { MsmeApp } from '../app/MsmeApp';
+import { BI, BulletList, CheckChips, Labelled, NumberBox, QuestionCard, SectionBand, Select, useBasicInfoText, YesNoButtons, type Base } from '../components/BasicInfoCards';
 import { useScreenCapture } from '../components/capture';
 import { basicInfoValue, CAPACITY_UNITS, ENERGY_SOURCES, isShown, MSME_BASIC_INFO, stampFormAnswers, validateBasicInformation } from '../forms';
 import {
@@ -65,6 +62,9 @@ function useBasicInfoForm(app: MsmeApp): FormDefinition {
  * BasicInformationActivity. New in V4: built from the Admin's form (docs/mobile/APP-FORMS.md): fields, labels, help,
  * order and required come from the definition; standard fields keep their legacy controls; the Admin's own fields
  * are added. The answers are kept in the draft as they are entered (the legacy screen kept them only on Proceed).
+ * 2026-12-20 (the user approved design-mockups/msme-app-basic-info-design.html): entered the ZED SA way (numbered cards,
+ * section bands with progress, Yes/No buttons, unit and value side by side, tick chips, customers / processes as points);
+ * the keys, rules, autosave and what is sent are unchanged.
  */
 export function BasicInformationScreen() {
   const app = useMsme();
@@ -81,6 +81,9 @@ export function BasicInformationScreen() {
       : nav.replace('EsgChecklist', { certificationType: type });
   const capturer = useScreenCapture('toast');
   const def = useBasicInfoForm(app);
+  // 2026-12-20: the unit and value question's two boxes (Admin → Texts).
+  const valueLabel = useBasicInfoText('value', 'Value');
+  const unitLabel = useBasicInfoText('unit', 'Unit');
 
   // The details' basic information is created on first visit and edited in place, as before.
   const info: BasicInformation | null = useMemo(() => {
@@ -116,11 +119,12 @@ export function BasicInformationScreen() {
   }
 
   /** Changes the draft and keeps it (typing is saved after a short pause). */
-  const change = (apply: (b: BasicInformation) => void, key?: string, immediate = false) => {
+  const change = (apply: (b: BasicInformation) => void, key?: string | string[], immediate = false) => {
     apply(info);
-    if (key && errors.has(key)) {
+    const keys = key == null ? [] : Array.isArray(key) ? key : [key];
+    if (keys.some(k => errors.has(k))) {
       const e = new Map(errors);
-      e.delete(key);
+      keys.forEach(k => e.delete(k));
       setErrors(e);
     }
     rerender(x => x + 1);
@@ -180,18 +184,51 @@ export function BasicInformationScreen() {
     }
   };
 
-  const renderField = (f: FormField) => {
-    if (!isShown(def, info, f)) return null;
+  /** Sets an Admin field's answer (photos and entries are kept at once, as before). */
+  const setCustom = (f: FormField, v: unknown) => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key, f.type === 'photo' || f.type === 'rows');
+  /** New (2026-11-07): the utilization is in the capacity's unit: choosing the capacity unit sets both. */
+  const setUnit = (key: string, v: string) => {
+    if (key !== 'monthlyManufacturingCapacityUnits') return setValue(key, v);
+    change(
+      b => {
+        b.monthlyManufacturingCapacityUnits = v;
+        b.monthlyUtilizationUnits = v;
+      },
+      [key, 'monthlyUtilizationUnits'],
+    );
+  };
+  const lockedNote = utilizationNote ? htmlToPlain(utilizationNote.html) : 'The utilization is in the same unit as the manufacturing capacity.';
+  const unitTestId = (f: FormField) => (f.key === 'monthlyUtilizationUnits' ? 'util-units' : f.key === 'monthlyManufacturingCapacityUnits' ? 'capacity-units' : `field-${f.key}`);
+  const valueTestId = (f: FormField) => (f.key === 'monthlyUtilizationValue' ? 'util-value' : f.key === 'monthlyManufacturingCapacityValue' ? 'capacity-value' : `field-${f.key}`);
+  /** A unit drop-down's value: the utilization's shows the capacity's unit. */
+  const unitValue = (f: FormField) => (f.custom ? asText(info.customAnswers?.[f.key]) : f.key === 'monthlyUtilizationUnits' ? str('monthlyManufacturingCapacityUnits') || str(f.key) : str(f.key));
+  const unitSelect = (f: FormField, error: string | null | undefined, title: string | null | undefined) => (
+    <Select
+      items={f.options?.length ? f.options : f.custom ? optionsOf(f) : CAPACITY_UNITS}
+      value={unitValue(f)}
+      onChange={v => (f.custom ? setCustom(f, v) : setUnit(f.key, v))}
+      title={title}
+      locked={!f.custom && f.key === 'monthlyUtilizationUnits'}
+      lockedNote={lockedNote}
+      error={error}
+      testID={unitTestId(f)}
+    />
+  );
+  const optionsOf = (f: FormField) => (f.options?.length ? f.options : f.optionsSource === 'countries' ? countryNames() : []);
+
+  /** One question in its card: the number chip, the label (red * when required), the help and the control. */
+  const renderField = (f: FormField, number: number) => {
     const error = errors.get(f.key);
-    const help = <FieldHelp text={f.help} />;
+    const base: Base = { label: f.label, required: f.required, error, help: f.help, heading: f.heading, number };
+    // The shared controls print their own error: the label only turns red here.
+    const wrapped: Base = { ...base, error: error != null ? '' : null };
     if (f.custom && f.type === 'rows') {
-      // 2026-11-16: the Admin's repeating entries ("Add more"), photos captured as the Basic Information photos.
+      // 2026-11-16: the Admin's repeating entries ("Add more"), photos captured as the Basic Information photos; numbered as ZED SA.
       return (
         <RowsFormField
-          key={f.key}
-          field={f}
+          field={{ ...f, label: `${number}. ${plainFieldLabel(f.label)}` }}
           value={info.customAnswers?.[f.key]}
-          onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key, true)}
+          onChange={v => setCustom(f, v)}
           error={error}
           capturer={capturer}
           store={app.photos}
@@ -200,125 +237,109 @@ export function BasicInformationScreen() {
       );
     }
     if (f.custom) {
+      const v = info.customAnswers?.[f.key];
+      if (f.type === 'yesno') return <YesNoButtons {...base} value={typeof v === 'string' ? v : null} onChange={x => setCustom(f, x)} testID={`field-${f.key}`} />;
+      if (f.type === 'checkboxes') return <CheckChips {...base} options={optionsOf(f)} value={asList(v)} onChange={x => setCustom(f, x)} testID={`field-${f.key}`} />;
+      if (f.type === 'dropdown')
+        return (
+          <Labelled {...base}>
+            <Select items={optionsOf(f)} value={asText(v)} onChange={x => setCustom(f, x)} title={f.label} error={error} testID={`field-${f.key}`} />
+          </Labelled>
+        );
       // 2026-12-09: an own photo field is captured as the Basic Information photos and kept at once, as the entries.
       return (
-        <CustomFormField
-          key={f.key}
-          field={f}
-          value={info.customAnswers?.[f.key]}
-          onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key, f.type === 'photo')}
-          error={error}
-          sourceOptions={src => (src === 'countries' ? countryNames() : [])}
-          capturer={capturer}
-          store={app.photos}
-        />
+        <Labelled {...wrapped}>
+          <CustomFormField
+            field={{ ...f, help: null, heading: null }}
+            label=""
+            value={v}
+            onChange={x => setCustom(f, x)}
+            error={error}
+            sourceOptions={src => (src === 'countries' ? countryNames() : [])}
+            capturer={capturer}
+            store={app.photos}
+          />
+        </Labelled>
       );
     }
-    let control: React.ReactNode;
     switch (f.key) {
       case 'assessorSelfie':
-        control = (
-          <PhotosField
-            label={f.label}
-            photos={info.assessorSelfie ? [info.assessorSelfie] : []}
-            maxPhotos={f.maxItems ?? 1}
-            onChange={list => change(b => (b.assessorSelfie = list[0] ?? null), f.key, true)}
-            capturer={capturer}
-            store={app.photos}
-            testID="selfie"
-          />
+        return (
+          <Labelled {...base}>
+            <PhotosField
+              photos={info.assessorSelfie ? [info.assessorSelfie] : []}
+              maxPhotos={f.maxItems ?? 1}
+              onChange={list => change(b => (b.assessorSelfie = list[0] ?? null), f.key, true)}
+              capturer={capturer}
+              store={app.photos}
+              testID="selfie"
+            />
+          </Labelled>
         );
-        break;
       case 'siteExteriorPhotos':
-        control = (
-          <PhotosField
-            label={f.label}
-            photos={info.siteExteriorPhotos}
-            maxPhotos={f.maxItems ?? 2}
-            onChange={list => change(b => (b.siteExteriorPhotos = list), f.key, true)}
-            capturer={capturer}
-            store={app.photos}
-            testID="site-photos"
-          />
+        return (
+          <Labelled {...base}>
+            <PhotosField
+              photos={info.siteExteriorPhotos}
+              maxPhotos={f.maxItems ?? 2}
+              onChange={list => change(b => (b.siteExteriorPhotos = list), f.key, true)}
+              capturer={capturer}
+              store={app.photos}
+              testID="site-photos"
+            />
+          </Labelled>
         );
-        break;
       case 'auditsConducted':
       case 'rawMaterialImported':
-        control = (
-          <YesNo
-            label={f.label}
+        return (
+          <YesNoButtons
+            {...base}
             value={info[f.key] ?? null}
             onChange={v => change(b => (b[f.key as 'auditsConducted'] = v), f.key, true)}
-            error={error}
             testID={f.key === 'auditsConducted' ? 'audits' : 'raw-imported'}
           />
         );
-        break;
       case 'productDetailsList':
-        control = (
-          <MultiRow
-            label={f.label}
-            rows={info.productDetailsList}
-            rowText={p => p.productName ?? 'ProductDetails'}
-            onAdd={() => setProductDialog({ row: null })}
-            onEdit={row => setProductDialog({ row })}
-            onDelete={row => change(b => (b.productDetailsList = b.productDetailsList.filter(p => p.id !== row.id)), f.key, true)}
-            testID="products"
-          />
+        return (
+          <Labelled {...base}>
+            <MultiRow
+              rows={info.productDetailsList}
+              rowText={p => p.productName ?? 'ProductDetails'}
+              onAdd={() => setProductDialog({ row: null })}
+              onEdit={row => setProductDialog({ row })}
+              onDelete={row => change(b => (b.productDetailsList = b.productDetailsList.filter(p => p.id !== row.id)), f.key, true)}
+              testID="products"
+            />
+          </Labelled>
         );
-        break;
       case 'rawMaterialsList':
-        control = (
-          <MultiRow
-            label={f.label}
-            rows={info.rawMaterialsList}
-            rowText={m => m.rawMaterialName ?? 'RawMaterialDetails'}
-            onAdd={() => setMaterialDialog({ row: null })}
-            onEdit={row => setMaterialDialog({ row })}
-            onDelete={row => change(b => (b.rawMaterialsList = b.rawMaterialsList.filter(m => m.id !== row.id)), f.key, true)}
-            testID="raw-materials"
-          />
+        return (
+          <Labelled {...base}>
+            <MultiRow
+              rows={info.rawMaterialsList}
+              rowText={m => m.rawMaterialName ?? 'RawMaterialDetails'}
+              onAdd={() => setMaterialDialog({ row: null })}
+              onEdit={row => setMaterialDialog({ row })}
+              onDelete={row => change(b => (b.rawMaterialsList = b.rawMaterialsList.filter(m => m.id !== row.id)), f.key, true)}
+              testID="raw-materials"
+            />
+          </Labelled>
         );
-        break;
       case 'monthlyManufacturingCapacityUnits':
-      case 'monthlyUtilizationUnits': {
-        // New (2026-11-07): the utilization is in the capacity's unit: choosing the capacity unit sets both, and the
-        // utilization unit cannot be chosen on its own.
-        const utilization = f.key === 'monthlyUtilizationUnits';
-        control = (
-          <SelectionPicker
-            label={f.label}
-            items={f.options?.length ? f.options : CAPACITY_UNITS}
-            value={utilization ? str('monthlyManufacturingCapacityUnits') || str(f.key) : str(f.key)}
-            onChange={v => {
-              setValue(f.key, v);
-              if (!utilization) setValue('monthlyUtilizationUnits', v);
-            }}
-            locked={utilization}
-            lockedNote={utilizationNote ? htmlToPlain(utilizationNote.html) : 'The utilization is in the same unit as the manufacturing capacity.'}
-            error={error}
-            testID={utilization ? 'util-units' : 'capacity-units'}
-          />
-        );
-        break;
-      }
+      case 'monthlyUtilizationUnits':
+        // A unit whose value is not right after it (the Admin's order): its own card.
+        return <Labelled {...base}>{unitSelect(f, error, f.label)}</Labelled>;
       case 'monthlyManufacturingCapacityValue':
       case 'monthlyUtilizationValue':
-        control = (
-          <TextField
-            label={f.label}
-            value={str(f.key)}
-            onChange={v => setValue(f.key, v)}
-            numeric
-            error={error}
-            testID={f.key === 'monthlyUtilizationValue' ? 'util-value' : 'capacity-value'}
-          />
+        return (
+          <Labelled {...base}>
+            <NumberBox value={str(f.key)} onChange={v => setValue(f.key, v)} error={error} testID={valueTestId(f)} />
+          </Labelled>
         );
-        break;
       case 'energySources':
-        control = (
-          <CheckBoxGroup
-            label={f.label}
+        return (
+          <CheckChips
+            {...base}
             options={f.options?.length ? f.options : ENERGY_SOURCES}
             value={info.energySources}
             onChange={v => change(b => (b.energySources = v), f.key, true)}
@@ -326,52 +347,110 @@ export function BasicInformationScreen() {
             testID="energy"
           />
         );
-        break;
       case 'domesticCustomers':
       case 'internationalCustomers':
       case 'outsourcedProcesses':
-        control = (
-          <TextField
-            label={f.label}
+        // 2026-12-20: as points, kept and sent as ZED SA keeps them ("• point" per line).
+        return (
+          <BulletList
+            {...base}
             value={str(f.key)}
             onChange={v => setValue(f.key, v)}
-            error={error}
             testID={{ domesticCustomers: 'domestic', internationalCustomers: 'international', outsourcedProcesses: 'outsourced' }[f.key]}
           />
         );
-        break;
       default:
         // A standard field this build does not know: shown with the control of its type, sent in its property.
-        return <CustomFormField key={f.key} field={f} value={basicInfoValue(info, f)} onChange={v => setValue(f.key, v)} error={error} />;
+        return (
+          <Labelled {...wrapped}>
+            <CustomFormField field={{ ...f, help: null, heading: null }} label="" value={basicInfoValue(info, f)} onChange={v => setValue(f.key, v)} error={error} />
+          </Labelled>
+        );
     }
+  };
+
+  /** A unit drop-down and its value as one question: Value and Unit side by side, still two answers. */
+  const renderPair = (unit: FormField, value: FormField, number: number) => {
+    const unitError = errors.get(unit.key);
+    const valueError = errors.get(value.key);
+    const title = pairTitle(unit, value);
+    const valueOf = value.custom ? asText(info.customAnswers?.[value.key]) : str(value.key);
     return (
-      <View key={f.key}>
-        {control}
-        {help}
-      </View>
+      <Labelled
+        label={title}
+        required={unit.required || value.required}
+        error={unitError != null || valueError != null ? '' : null}
+        help={value.help ?? unit.help}
+        number={number}
+        testID={`pair-${value.key}`}>
+        <View style={styles.pairRow}>
+          <View style={styles.pairCol}>
+            <Text style={styles.smallLabel}>{valueLabel}</Text>
+            <NumberBox
+              value={valueOf}
+              onChange={v => (value.custom ? change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [value.key]: v }), value.key) : setValue(value.key, v))}
+              decimal={value.type === 'decimal'}
+              maxLength={value.custom ? value.maxLength : undefined}
+              error={valueError}
+              testID={valueTestId(value)}
+            />
+            {valueError ? <Text style={styles.pairError}>{valueError}</Text> : null}
+          </View>
+          <View style={styles.pairCol}>
+            <Text style={styles.smallLabel}>{unitLabel}</Text>
+            {unitSelect(unit, unitError, title)}
+            {unitError ? <Text style={styles.pairError}>{unitError}</Text> : null}
+          </View>
+        </View>
+      </Labelled>
     );
   };
+
+  // The visible questions by section in the form's order, numbered 1, 2, … without gaps; a unit drop-down followed by its value is one card.
+  const answeredOf = (f: FormField) => {
+    const v = f.custom ? info.customAnswers?.[f.key] : f.key === 'monthlyUtilizationUnits' ? unitValue(f) : basicInfoValue(info, f);
+    return Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== '';
+  };
+  const groups = [
+    ...def.sections.map(s => ({ key: s.key, label: s.label, fields: def.fields.filter(f => f.section === s.key) })),
+    // Fields of a section the definition does not list.
+    { key: '', label: def.name, fields: def.fields.filter(f => !def.sections.some(s => s.key === f.section)) },
+  ];
+  let number = 0;
+  const body: React.ReactNode[] = [];
+  for (const g of groups) {
+    const visible = g.fields.filter(f => isShown(def, info, f));
+    if (visible.length === 0) continue;
+    const cards: FormField[][] = [];
+    for (let i = 0; i < visible.length; i++) {
+      const f = visible[i]!;
+      const nextField = visible[i + 1];
+      if (nextField && isUnitValuePair(f, nextField)) {
+        cards.push([f, nextField]);
+        i++;
+      } else cards.push([f]);
+    }
+    const requiredCards = cards.filter(c => c.some(f => f.required));
+    const answered = requiredCards.filter(c => c.filter(f => f.required).every(answeredOf)).length;
+    body.push(<SectionBand key={`band-${g.key}`} title={g.label || def.name} answered={answered} total={requiredCards.length} testID={`band-${g.key || 'other'}`} />);
+    for (const c of cards) {
+      number++;
+      const f = c[0]!;
+      body.push(
+        <QuestionCard key={f.key} error={c.some(x => errors.has(x.key))} testID={`card-${f.key}`}>
+          {c.length === 2 ? renderPair(f, c[1]!, number) : renderField(f, number)}
+        </QuestionCard>,
+      );
+    }
+  }
 
   const columnsOf = (key: string) => def.fields.find(x => x.key === key)?.columns ?? undefined;
 
   return (
     <ScreenFrame title={certificationLabel(type)} backBar={{ zedId: app.user?.MsmeDetails?.ZedId, onBack: () => nav.pop() }} testID="basic-information">
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <View style={styles.container}>
-          {def.sections.map(section => {
-            const fields = def.fields.filter(f => f.section === section.key);
-            if (fields.length === 0) return null;
-            return (
-              <View key={section.key}>
-                <Text style={textStyles.subheading}>{section.label}</Text>
-                {fields.map(renderField)}
-              </View>
-            );
-          })}
-          {/* Fields of a section the definition does not list. */}
-          {def.fields.filter(f => !def.sections.some(s => s.key === f.section)).map(renderField)}
-          <ZedButton title="Proceed" small onPress={onProceed} testID="basic-proceed" />
-        </View>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.page} contentContainerStyle={styles.content}>
+        {body}
+        <ZedButton title="Proceed" small onPress={onProceed} style={styles.proceed} testID="basic-proceed" />
       </ScrollView>
       {productDialog ? (
         <ProductDialog
@@ -406,6 +485,15 @@ export function BasicInformationScreen() {
   );
 }
 
+const asText = (v: unknown) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
+const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typeof v === 'string' && v ? v.split(', ') : []);
+
 const styles = StyleSheet.create({
-  container: { margin: dimens.padding2, padding: dimens.padding1 },
+  page: { backgroundColor: BI.page },
+  content: { paddingTop: 12, paddingBottom: 16 },
+  proceed: { marginHorizontal: 14 },
+  pairRow: { flexDirection: 'row', gap: 10 },
+  pairCol: { flex: 1 },
+  smallLabel: { fontSize: 11, fontWeight: '600', color: BI.muted, marginBottom: 5 },
+  pairError: { color: BI.error, fontSize: 12, marginTop: 4 },
 });

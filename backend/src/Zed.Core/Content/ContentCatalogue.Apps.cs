@@ -222,6 +222,18 @@ public static partial class ContentCatalogue
         // 2026-12-03: the monthly utilization cannot be more than the monthly manufacturing capacity.
         App("app.msme.basicInfo.utilizationAboveCapacity", "Basic Information: utilization more than the capacity", MsmeApp, MainAndSurveillance,
             "The monthly utilization cannot be more than the monthly manufacturing capacity."),
+        // 2026-12-20 (the user approved): Basic Information entered the ZED SA way (numbered cards, points, unit and value side by side).
+        App("app.msme.basicInfo.answered", "Basic Information: section progress, questions answered", MsmeApp, MainAndSurveillance,
+            "{{Answered}} of {{Total}}", "Answered", "Total"),
+        App("app.msme.basicInfo.value", "Basic Information: unit and value question, value label", MsmeApp, MainAndSurveillance, "Value"),
+        App("app.msme.basicInfo.unit", "Basic Information: unit and value question, unit label", MsmeApp, MainAndSurveillance, "Unit"),
+        App("app.msme.basicInfo.selectPlaceholder", "Basic Information: drop-down placeholder", MsmeApp, MainAndSurveillance, "Select"),
+        App("app.msme.basicInfo.pickTitle", "Basic Information: choose from the list (dialog title)", MsmeApp, MainAndSurveillance, "Select one"),
+        App("app.msme.basicInfo.yes", "Basic Information: Yes button", MsmeApp, MainAndSurveillance, "Yes"),
+        App("app.msme.basicInfo.no", "Basic Information: No button", MsmeApp, MainAndSurveillance, "No"),
+        App("app.msme.basicInfo.bullet.addMore", "Basic Information: points, Add more button", MsmeApp, MainAndSurveillance, "Add more"),
+        App("app.msme.basicInfo.bullet.remove", "Basic Information: points, remove a point", MsmeApp, MainAndSurveillance, "Remove point"),
+        App("app.msme.basicInfo.bullet.placeholder", "Basic Information: points, box placeholder", MsmeApp, MainAndSurveillance, "Type or speak (up to 100 characters)"),
         // 2026-11-21 (the product owner's rule): the handholding milestone 1 payment asks who assisted the unit (Yes = pick the organisation).
         App("app.msme.handholding.payment.coQuestion", "Handholding payment: Consultant Organisation question (milestone 1)", MsmeApp, Main,
             "Did any Consultant Organisation assist you?"),

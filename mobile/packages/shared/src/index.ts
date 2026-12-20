@@ -38,6 +38,7 @@ export * from './branding/appBranding';
 export * from './branding/AppBrandingContext';
 export * from './forms/appForms';
 export * from './forms/basicInfoForm';
+export * from './forms/basicInfoPoints';
 
 // Forms, UI, navigation
 export * from './forms/validation';

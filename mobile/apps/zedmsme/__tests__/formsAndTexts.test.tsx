@@ -74,7 +74,8 @@ const byTestId = (r: ReactTestRenderer.ReactTestRenderer, id: string) => r.root.
 const texts = (r: ReactTestRenderer.ReactTestRenderer) =>
   r.root
     .findAll(n => (n.type as unknown) === 'Text')
-    .map(n => (Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '')));
+    // 2026-12-20: a required question's red * is a Text inside its label, so only the label's own words are joined.
+    .map(n => (Array.isArray(n.props.children) ? n.props.children.filter((c: unknown) => typeof c === 'string' || typeof c === 'number').join('') : String(n.props.children ?? '')));
 
 describe('server content (Content/Texts, Forms/Definition)', () => {
   it('asks the main mobile host for the texts and the form and keeps them for offline use', async () => {
