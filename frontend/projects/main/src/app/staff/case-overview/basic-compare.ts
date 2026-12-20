@@ -477,7 +477,7 @@ export function tidyCountry(v: string): string {
       } @else if (yesNo(c.text)) {
         <span class="zb-chip" [class.ok]="yesNo(c.text) === 'yes'" data-yes-no>{{ c.text }}</span>
       } @else {
-        <span class="zb-text">{{ c.text || '—' }}</span>
+        <span class="zb-text zed-lines">{{ c.text || '—' }}</span>
       }
     </ng-template>
   `,

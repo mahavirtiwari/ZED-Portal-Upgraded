@@ -582,7 +582,7 @@
 <!-- An answer: Yes / No as a chip, other values in bold, "-" when empty. -->
 <ng-template #answer let-v>
   @let c = chipOf(v);
-  @if (c) { <span [class]="'bi-chip ' + c">{{ shown(v) }}</span> } @else { <span class="bi-val" [class.bi-dash]="shown(v) === '-'">{{ shown(v) }}</span> }
+  @if (c) { <span [class]="'bi-chip ' + c">{{ shown(v) }}</span> } @else { <span class="bi-val zed-lines" [class.bi-dash]="shown(v) === '-'">{{ shown(v) }}</span> }
 </ng-template>
 
 <!-- An ESG / Social question with its follow-up. -->

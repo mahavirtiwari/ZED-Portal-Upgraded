@@ -117,6 +117,8 @@ describe('zed-basic-compare', () => {
     expect([...el.querySelectorAll('[data-group]')].filter((q) => !(q as HTMLElement).hidden).length).toBe(1);
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-da .own-cell')!.textContent).toBe('photos here');
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-da .zb-text')!.textContent!.trim()).toBe('Tata');
+    // 2026-12-20: answers kept as points ("• point" per line) show a line each.
+    expect(el.querySelector('[data-q="domesticCustomers"] .zb-da .zb-text')!.classList).toContain('zed-lines');
     expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da th')].map((h) => h.textContent!.trim())).toEqual(['#', 'Name of Raw Material', '% of raw material imported', 'Name of Country']);
     // The imported share with "%", a country typed "AndorrA" as "Andorra".
     expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-da td')].map((h) => h.textContent!.trim())).toEqual(['1', 'Steel', '20%', 'Andorra']);

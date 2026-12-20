@@ -125,6 +125,8 @@ describe('Assessment pages (MSME, read-only)', () => {
     const card = (f: string) => el.querySelector<HTMLElement>(`.bi-card[data-field="${f}"]`)!;
     expect(card('domestic').querySelector('.bi-head')!.textContent!.trim()).toBe('Key Domestic Customers');
     expect(card('domestic').querySelector('.bi-val')!.textContent!.trim()).toBe('Tata Motors');
+    // 2026-12-20: answers kept as points ("• point" per line) show a line each.
+    expect(card('domestic').querySelector('.bi-val')!.classList).toContain('zed-lines');
     expect(card('capacity').querySelector('.bi-val')!.textContent!.trim()).toBe('100 Tons');
     expect(card('audits').querySelector('.bi-chip.bi-yes')!.textContent!.trim()).toBe('Yes');
     expect(card('international').querySelector('.bi-dash')!.textContent!.trim()).toBe('-');

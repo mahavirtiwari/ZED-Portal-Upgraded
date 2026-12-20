@@ -219,9 +219,9 @@
               <tbody>
                 @for (b of r.basicInfo; track $index) {
                   <tr [class.rv-diff]="visitStep(r) && !same(b)">
-                    <td class="rv-no">{{ $index + 1 }}</td><td>{{ b.label }}</td><td>{{ b.unit || '—' }}</td>
+                    <td class="rv-no">{{ $index + 1 }}</td><td>{{ b.label }}</td><td class="zed-lines">{{ b.unit || '—' }}</td>
                     @if (visitStep(r)) {
-                      <td class="rv-va">{{ b.assessor || '—' }}</td>
+                      <td class="rv-va zed-lines">{{ b.assessor || '—' }}</td>
                       <td>@if (same(b)) { <span class="rv-pill t-y">{{ 'Same' | t: 'common.report.v3.same' }}</span> } @else { <span class="rv-pill t-p">{{ 'Differs' | t: 'common.report.v3.differs' }}</span> }</td>
                     }
                   </tr>
@@ -229,7 +229,7 @@
               </tbody>
             </table>
           } @else if (r.unitInfo.length) {
-            <table class="rv-grid"><tbody>@for (i of r.unitInfo; track $index) { <tr><td class="rv-no">{{ $index + 1 }}</td><td>{{ i.label }}</td><td>{{ i.value }}</td></tr> }</tbody></table>
+            <table class="rv-grid"><tbody>@for (i of r.unitInfo; track $index) { <tr><td class="rv-no">{{ $index + 1 }}</td><td>{{ i.label }}</td><td class="zed-lines">{{ i.value }}</td></tr> }</tbody></table>
           }
           @if (r.rawMaterials.length) {
             <h3 class="rv-lbl">{{ 'Imported raw materials' | t: 'common.report.v3.rawMaterials' }}</h3>
@@ -527,7 +527,7 @@
             @if (r.unitInfo.length) {
               <div class="rp-h"><span class="n"></span><b>CUSTOMERS, RAW MATERIALS, ENERGY</b></div>
               <table class="rp-kv">
-                @for (i of r.unitInfo; track $index) { <tr><td>{{ i.label }}</td><td>{{ i.value }}</td></tr> }
+                @for (i of r.unitInfo; track $index) { <tr><td>{{ i.label }}</td><td class="zed-lines">{{ i.value }}</td></tr> }
               </table>
               @if (r.rawMaterials.length) {
                 <table class="rp-t rp-mt8">

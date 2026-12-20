@@ -117,6 +117,9 @@ body {
   font-size: 14px;
 }
 
+// 2026-12-20: an answer kept as points ("• point" per line, the ZED SA and ZED MSME apps' customers / processes) shows a line per point.
+.zed-lines { white-space: pre-line; }
+
 // A PDF link (2026-11-12): a small red "PDF" tag with its name, tinted once opened (the old icon pictures did not exist).
 .pdf-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border: 1px solid #cfe0e2; border-radius: 7px;

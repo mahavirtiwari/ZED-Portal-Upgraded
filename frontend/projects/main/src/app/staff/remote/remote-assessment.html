@@ -367,7 +367,7 @@
                     @default {
                       <td class="bi-q">{{ r.field.label }}@if (r.field.help) { <span class="bi-sub">{{ r.field.help }}</span> }</td>
                       <td>
-                        @if (r.field.da) { {{ shownAnswer(r.field, t(msme(), r.field.da)) || '—' }} }
+                        @if (r.field.da) { <span class="zed-lines">{{ shownAnswer(r.field, t(msme(), r.field.da)) || '—' }}</span> }
                         @if ((r.field.key === 'rawMaterialImported' || r.field.key === 'rawMaterialsList') && d.rawMaterials.length) {
                           <ul class="bi-list">
                             @for (m of d.rawMaterials; track $index) { <li>{{ t(m, 'RawMaterialName') }} · {{ t(m, 'Percentage') }}% · {{ t(m, 'CountryName') }}</li> }
@@ -375,7 +375,7 @@
                         }
                       </td>
                       <td>
-                        @if (r.field.sa && t(msme(), r.field.sa)) { {{ shownAnswer(r.field, t(msme(), r.field.sa)) }} }
+                        @if (r.field.sa && t(msme(), r.field.sa)) { <span class="zed-lines">{{ shownAnswer(r.field, t(msme(), r.field.sa)) }}</span> }
                         @else if (r.field.editable) { <span class="muted">{{ 'Not captured' | t: 'staff.remote.basic.notCaptured' }}</span> }
                         @else { <span class="muted">{{ 'Not asked in the remote assessment' | t: 'staff.remote.basic.notAsked' }}</span> }
                       </td>

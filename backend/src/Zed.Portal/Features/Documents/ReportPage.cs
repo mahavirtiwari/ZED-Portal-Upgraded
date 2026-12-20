@@ -253,9 +253,14 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         // ----- unit details
         var unitInfo = new List<ReportPageRow>();
         Add(unitInfo, "3rd party financial audits", unit.Text("AuditsConducted"));
-        Add(unitInfo, "Customers", Join(" · ",
-            unit.Text("DomesticCustomers") is { Length: > 0 } d ? $"Domestic: {d}" : "",
-            unit.Text("InternationalCustomers") is { Length: > 0 } i ? $"International: {i}" : ""));
+        // 2026-12-20: customers kept as points ("• point" per line, ZED SA and ZED MSME apps) are shown a line each, so each
+        // list then starts on its own line under its name.
+        var domestic = unit.Text("DomesticCustomers") ?? "";
+        var international = unit.Text("InternationalCustomers") ?? "";
+        var points = domestic.Contains('\n') || international.Contains('\n');
+        Add(unitInfo, "Customers", Join(points ? "\n" : " · ",
+            domestic.Length > 0 ? (points ? $"Domestic:\n{domestic}" : $"Domestic: {domestic}") : "",
+            international.Length > 0 ? (points ? $"International:\n{international}" : $"International: {international}") : ""));
         Add(unitInfo, "Raw material imported", unit.Text("RawMaterialImported"));
         Add(unitInfo, "Processes outsourced", unit.Text("OutsourcedProcesses"));
         Add(unitInfo, "Energy sources", unit.Text("EnergySources"));
