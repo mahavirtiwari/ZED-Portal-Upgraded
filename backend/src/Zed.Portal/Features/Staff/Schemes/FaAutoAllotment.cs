@@ -159,7 +159,8 @@ public sealed class FaAutoAllotment(
 
         // The unit's kind, the level switches and the agencies that returned it.
         var category = await UserSectorActivity.UnitCategoryAsync(db, zedId, log, ct);
-        var activities = await UserSectorActivity.ByRoleAsync(db, (int)Zed.Core.Security.UserRole.Agency, log, ct);
+        // 2026-12-20 (migration 0258): the agency's sector narrowed by the sector of the Master Admin who created it.
+        var activities = await UserSectorActivity.AgenciesAsync(db, log, ct);
         var disabled = await AgencyLevels.DisabledAsync(db, certification, log, ct);
         var rejected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try

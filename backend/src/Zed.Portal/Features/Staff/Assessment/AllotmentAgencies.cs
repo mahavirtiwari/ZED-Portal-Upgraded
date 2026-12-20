@@ -43,9 +43,12 @@ internal static class AllotmentAgencies
         if (host.System == PortalSystem.Surveillance)
             columns = [await CertLevels.CaseFlows.StoredAsync(db, zedId, level, log, ct) == CertLevels.LevelFlows.Desktop
                 ? (level == "Bronze" ? "AllowBronzeSurveillance" : "DesktopVerification") : "SiteVerification"];
-        // V4: only agencies that assess the unit's kind (Manufacturing / Services; not set = no limit).
+        // V4: only agencies that assess the unit's kind (Manufacturing / Services; not set = no limit). 2026-12-20 (the user, migration
+        // 0258): on main and surveillance that sector is narrowed by the sector of the Master Admin who created the agency.
         var category = await Users.UserSectorActivity.UnitCategoryAsync(db, zedId, log, ct);
-        var activities = await Users.UserSectorActivity.ByRoleAsync(db, (int)UserRole.Agency, log, ct);
+        var activities = host.System is PortalSystem.Main or PortalSystem.Surveillance
+            ? await Users.UserSectorActivity.AgenciesAsync(db, log, ct)
+            : await Users.UserSectorActivity.ByRoleAsync(db, (int)UserRole.Agency, log, ct);
         // V4 (2026-11-08): not the agencies the Master Admin disabled this level for (Silver, Gold, ZED-X; Bronze is in the procedure).
         var disabled = host.System == PortalSystem.Main ? await Users.AgencyLevels.DisabledAsync(db, level, log, ct)
             : new HashSet<string>(StringComparer.OrdinalIgnoreCase);

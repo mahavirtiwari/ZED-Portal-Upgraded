@@ -43,6 +43,25 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>
+    /// 2026-12-20 (migration 0258): each agency's own and effective sector (main's FN_V4_AGENCY_SECTOR), on main and on Surveillance
+    /// (its own copy of the agency's sector, narrowed by the creator kept on main).
+    /// </summary>
+    [Fact]
+    public async Task The_agencies_sector_narrowed_by_their_creator_reads_on_main_and_surveillance()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        foreach (var logical in new[] { "ZEDCS_V2_LIVE", "ZED_SURVEILLANCE" })
+        {
+            var db = new SqlExecutor(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + logical }.ConnectionString);
+            var rows = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserSectorActivity.AgencyRow>(
+                ZedDatabaseNames.Map(Zed.Portal.Features.Staff.Users.UserSectorActivity.AgenciesSql, prefix));
+            Assert.All(rows, r => Assert.True(r.Effective is null or "Manufacturing" or "Services" or "Both" or "None", r.Effective));
+        }
+    }
+
     private sealed record FullFeeRow(int Id, decimal? AssessmentFee, decimal? Gst, decimal? Total, decimal? Coupon, decimal? SubsidyPer,
         decimal? GstAfterSubsidy, decimal? ApplicantContributionAfterSubsidy, decimal? Tds15, decimal? NetPaybleTds15, decimal? SubsidyPercentage);
 

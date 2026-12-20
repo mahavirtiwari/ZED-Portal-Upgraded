@@ -356,6 +356,56 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
     }
 
     /// <summary>
+    /// 2026-12-20 (the user: the Master Admin switched to Manufacturing only, yet its agencies set to Both were still offered to a
+    /// Services unit; migration 0258): an agency's sector is its own narrowed by its creator's (FN_V4_AGENCY_SECTOR), in the list and
+    /// in the final submit's check of the chosen agency. A Manufacturing unit still gets the Manufacturing-only Master Admin's agency.
+    /// </summary>
+    [Theory]
+    [InlineData("Services", new[] { "AGENCY3" }, "AGENCY1")]
+    [InlineData("Manufacturing", new[] { "AGENCY1", "AGENCY3" }, "AGENCY2")]
+    public async Task An_agency_follows_the_sector_of_the_master_admin_who_created_it(string unitKind, string[] offered, string refused)
+    {
+        await UseAppTokenAsync();
+        Host.Sql.Procs["SP_ASSESSMENT_AGENCIES_TO_ALLOT"] = _ => FakeSql.Sets([
+            new { UserId = "AGENCY1", UserName = "Alpha (Both; its Master Admin Manufacturing)", DesktopVerification = true },
+            new { UserId = "AGENCY2", UserName = "Beta (Services; its Master Admin Manufacturing)", DesktopVerification = true },
+            new { UserId = "AGENCY3", UserName = "Gamma (Both; its Master Admin Both)", DesktopVerification = true }]);
+        // Main's FN_V4_AGENCY_SECTOR: Both narrowed to Manufacturing, Services against Manufacturing = None, Both kept.
+        Host.Sql.Queries["SELECT UserId, dbo.FN_V4_AGENCY_SECTOR(UserId, SectorActivity)"] = _ =>
+            [new { UserId = "AGENCY1", SectorActivity = "Manufacturing" }, new { UserId = "AGENCY2", SectorActivity = "None" },
+             new { UserId = "AGENCY3", SectorActivity = "Both" }];
+        Host.Sql.Queries["SELECT TOP 1 m.Activity, s.SectorType"] = _ => [new { Activity = unitKind, SectorType = unitKind }];
+
+        var list = await Post("/Msme/GetFacilitatorAgencies", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze"}"""));
+        AssertOk(list);
+        Assert.Equal(offered, list.GetProperty("agencies").EnumerateArray().Select(a => a.GetProperty("userId").GetString()).ToArray());
+
+        FinalSubmitProcs(0);
+        Stage("Bronze", 1);
+        AssertFail(await Post("/Msme/FinalSubmit", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze","facilitatorAgencyId":"{{refused}}"}""")),
+            "The agency you chose cannot take this application. Please choose the agency again.");
+        Assert.Empty(CallsTo("SP_APP_MSME_FINAL_SUBMIT"));
+        AssertOk(await Post("/Msme/FinalSubmit", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze","facilitatorAgencyId":"{{offered[^1]}}"}""")));
+        Assert.Equal(offered[^1], FakeSql.Arg(Assert.Single(CallsTo("SP_ASSESSMENT_ALLOT_TO_AGENCY")).Args, "CertificationBodyUserId"));
+    }
+
+    [Fact]
+    public async Task Without_migration_0258_the_facilitator_list_keeps_each_agencys_own_sector()
+    {
+        await UseAppTokenAsync();
+        Host.Sql.Procs["SP_ASSESSMENT_AGENCIES_TO_ALLOT"] = _ => FakeSql.Sets([
+            new { UserId = "AGENCY1", UserName = "Alpha", DesktopVerification = true },
+            new { UserId = "AGENCY2", UserName = "Beta", DesktopVerification = true }]);
+        Host.Sql.Queries["SELECT UserId, dbo.FN_V4_AGENCY_SECTOR(UserId, SectorActivity)"] = _ => throw new FakeDbException("Cannot find either column \"dbo\" or the user-defined function");
+        Host.Sql.Queries["SELECT UserId, SectorActivity FROM dbo.Users WHERE RoleId = 2"] = _ =>
+            [new { UserId = "AGENCY1", SectorActivity = "Manufacturing" }, new { UserId = "AGENCY2", SectorActivity = "Both" }];
+        Host.Sql.Queries["SELECT TOP 1 m.Activity, s.SectorType"] = _ => [new { Activity = "Services", SectorType = "Services" }];
+
+        var list = await Post("/Msme/GetFacilitatorAgencies", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze"}"""));
+        Assert.Equal(["AGENCY2"], list.GetProperty("agencies").EnumerateArray().Select(a => a.GetProperty("userId").GetString()));
+    }
+
+    /// <summary>
     /// 2026-12-03 (migration 0132): an evidence the Admin does not ask in the app is not listed, and the final submit does not wait for it
     /// (the procedure still counts it); any other missing evidence still stops the submit.
     /// </summary>

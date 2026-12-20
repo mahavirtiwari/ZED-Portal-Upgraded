@@ -327,12 +327,20 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
             new { UserId = "AGENCYS", UserName = "Services agency", SiteVerification = true },
             new { UserId = "AGENCYB", UserName = "Both", SiteVerification = true },
             new { UserId = "AGENCYN", UserName = "Not set yet", SiteVerification = true },
+            // 2026-12-20 (migration 0258): set to Both, but created by a Manufacturing-only Master Admin; and one set to Services by it.
+            new { UserId = "AGENCYBM", UserName = "Both, Master Admin Manufacturing", SiteVerification = true },
+            new { UserId = "AGENCYSM", UserName = "Services, Master Admin Manufacturing", SiteVerification = true },
         ]);
         // The unit: NIC 62, a Services sector in Master → Sectors.
         _host.Sql.Queries[Zed.Portal.Features.Staff.Users.UserSectorActivity.UnitSql] = _ => [new { Activity = "Manufacturing", TwoDigitActivity = "62 - IT" }];
         _host.Sql.Queries[Zed.Portal.Features.Staff.Users.UserSectorActivity.SectorTypesSql] = _ => [new { SectorCode = "62", SectorType = "Services" }];
-        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.UserSectorActivity.ByRoleSql] = _ =>
-            [new { UserId = "AGENCYM", SectorActivity = "Manufacturing" }, new { UserId = "AGENCYS", SectorActivity = "Services" }, new { UserId = "AGENCYB", SectorActivity = "Both" }];
+        // Own sector and the effective one (main's FN_V4_AGENCY_SECTOR: narrowed by the creator's sector).
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.UserSectorActivity.AgenciesSql] = _ =>
+            [new { UserId = "AGENCYM", SectorActivity = "Manufacturing", Effective = "Manufacturing" },
+             new { UserId = "AGENCYS", SectorActivity = "Services", Effective = "Services" },
+             new { UserId = "AGENCYB", SectorActivity = "Both", Effective = "Both" },
+             new { UserId = "AGENCYBM", SectorActivity = "Both", Effective = "Manufacturing" },
+             new { UserId = "AGENCYSM", SectorActivity = "Services", Effective = "None" }];
         // The unit waits for an agency on the Allot list.
         _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([new { ZedId = "ZEDMSME000001", Certification = "ZEDX", CertificationStatus = 2 }]);
         var client = await DaTestUsers.SignInAsync(_host, "MADMIN");
@@ -341,6 +349,8 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
         Assert.Equal(["AGENCYS", "AGENCYB", "AGENCYN"], agencies.EnumerateArray().Select(a => a.GetProperty("userId").GetString()));
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/staff/assessment/allot",
             new { zedId = "ZEDMSME000001", certification = "ZEDX", agencyUserId = "AGENCYM" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/staff/assessment/allot",
+            new { zedId = "ZEDMSME000001", certification = "ZEDX", agencyUserId = "AGENCYBM" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/staff/assessment/allot",
             new { zedId = "ZEDMSME000001", certification = "ZEDX", agencyUserId = "AGENCYS" })).StatusCode);
         Assert.Equal("ZEDX", FakeSql.Arg(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_ALLOT_TO_AGENCY").Single().Args, "Certification"));

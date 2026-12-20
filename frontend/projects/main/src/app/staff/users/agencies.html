@@ -100,6 +100,12 @@
                   @if (mode === 'levels' && !a.IsActive) { <span class="is-unset">{{ blockedLabel(a.BlockedUntil) }}</span> }
                   @if (a.SectorActivity) { <span class="is-sector" [title]="'Sector type' | t: 'staff.agencies.filter.sector'">{{ a.SectorActivity }}</span> }
                   @else { <span class="is-unset">{{ 'Sector type not set' | t: 'staff.agencies.row.noSector' }}</span> }
+                  <!-- 2026-12-20 (migration 0258): the sector of the Master Admin who created it narrows the agency's own. -->
+                  @if (a.SectorLimitedTo === 'None') {
+                    <span class="is-unset" data-sector-limit>{{ 'Serves no unit: its Master Admin covers the other sector only' | t: 'staff.agencies.row.sectorNone' }}</span>
+                  } @else if (a.SectorLimitedTo) {
+                    <span class="is-unset" data-sector-limit>{{ 'Serves {sector} only: its Master Admin covers {sector} only' | t: 'staff.agencies.row.sectorLimited' : { sector: a.SectorLimitedTo } }}</span>
+                  }
                 </div>
               </td>
             }

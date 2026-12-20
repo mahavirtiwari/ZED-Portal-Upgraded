@@ -190,6 +190,21 @@ describe('AgenciesPage', () => {
     expect(ids().length).toBe(4);
   });
 
+  it('says when the sector of the Master Admin who created an agency narrows its own (2026-12-20, migration 0258)', async () => {
+    await create('all');
+    http.expectOne('/api/staff/users/agencies').flush([
+      agency('ZEDAA0001', { SectorActivity: 'Both', SectorLimitedTo: 'Manufacturing' }),
+      agency('ZEDAA0002', { SectorActivity: 'Services', SectorLimitedTo: 'None' }),
+      agency('ZEDAA0003', { SectorActivity: 'Manufacturing', SectorLimitedTo: null }),
+    ]);
+    await settle();
+    const note = (i: number) => rows()[i].querySelector('[data-sector-limit]')?.textContent?.trim() ?? null;
+    expect(rows()[0].textContent).toContain('Both');
+    expect(note(0)).toBe('Serves Manufacturing only: its Master Admin covers Manufacturing only');
+    expect(note(1)).toBe('Serves no unit: its Master Admin covers the other sector only');
+    expect(note(2)).toBeNull();
+  });
+
   it('tells the Master Admin which agencies have no SPOC name and shows only them (2026-12-17)', async () => {
     await create('all');
     http.expectOne('/api/staff/users/agencies').flush([

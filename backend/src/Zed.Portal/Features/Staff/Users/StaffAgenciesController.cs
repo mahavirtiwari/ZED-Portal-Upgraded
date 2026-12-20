@@ -77,7 +77,8 @@ public sealed class StaffAgenciesController(
         {
             log.LogWarning(ex, "Agencies of other creators not listed");
         }
-        var activities = host.IsConsultancy() ? [] : await UserSectorActivity.ByRoleAsync(db, (int)UserRole.Agency, log, ct);
+        // 2026-12-20 (migration 0258): with the sector each agency really serves, narrowed by the Master Admin who created it.
+        var activities = host.IsConsultancy() ? [] : await UserSectorActivity.AgencySectorsAsync(db, log, ct);
         var levels = host.IsConsultancy() ? new Dictionary<string, AgencyLevels.Row>() : await AgencyLevels.ListAsync(db, log, ct);
         IReadOnlyList<AgencyLevels.Level> addedLevels = [];
         var addedByUser = new Dictionary<string, Dictionary<string, AgencyLevels.AddedRow>>(StringComparer.OrdinalIgnoreCase);
@@ -97,7 +98,10 @@ public sealed class StaffAgenciesController(
             var row = StaffUserRules.Pick(r, ListColumns);
             row["IsActive"] = StaffUserRules.Bool(r, "IsActive");
             row["AllowBronzeAssessments"] = StaffUserRules.Bool(r, "AllowBronzeAssessments");
-            row["SectorActivity"] = activities.GetValueOrDefault(r.Text("UserId"));
+            var sector = activities.GetValueOrDefault(r.Text("UserId").Trim());
+            row["SectorActivity"] = sector?.SectorActivity;
+            // The sector its creator leaves it (Manufacturing, Services or None) when that differs from its own; null otherwise.
+            row["SectorLimitedTo"] = SectorLimit(sector);
             row["BlockedUntil"] = row["IsActive"] is true ? null : StaffBlockStore.Of(blockEnds, r.Text("UserId"));
             if (host.IsConsultancy()) row["MilestoneCounts"] = milestones is null ? null : UserLevelCounts.MilestonesOf(milestones, r.Text("UserId"));
             if (!host.IsConsultancy())
@@ -370,6 +374,19 @@ public sealed class StaffAgenciesController(
     /// A Master Admin with a scope (migration 0057) creates agencies inside it: the same category (Manufacturing or Services,
     /// not Both) and states among its own.
     /// </summary>
+    /// <summary>
+    /// 2026-12-20 (the user: a Master Admin switched to Manufacturing only, its agencies set to Both still got Services units;
+    /// migration 0258): what the agency really serves when its creator's sector narrows its own: "Manufacturing", "Services" or
+    /// "None" (no unit: the two do not overlap); null when its own sector stands.
+    /// </summary>
+    internal static string? SectorLimit(UserSectorActivity.AgencyRow? sector)
+    {
+        if (sector?.Effective?.Trim() is not { Length: > 0 } effective) return null;
+        var own = UserSectorActivity.Canonical(sector.SectorActivity);
+        if (UserSectorActivity.IsNone(effective)) return UserSectorActivity.None;
+        return UserSectorActivity.Canonical(effective) is { } e && e != UserSectorActivity.Both && e != own ? e : null;
+    }
+
     private async Task<string?> ScopeErrorAsync(AgencyRequest req, string? activity, CancellationToken ct)
     {
         var scope = await HttpContext.LoginScopeAsync(ct);

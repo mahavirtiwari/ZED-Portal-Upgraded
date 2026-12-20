@@ -334,8 +334,8 @@ public sealed class SchemesFaTests : IDisposable
         _host.Sql.Queries[global::Zed.Portal.Features.Staff.Schemes.FaAutoAllotment.AgencyIdsSql] = _ =>
             [new { UserId = "AGENCY2", Id = 20L }, new { UserId = "AGENCY3", Id = 30L }];
         _host.Sql.Queries[global::Zed.Portal.Features.Staff.Users.UserSectorActivity.UnitSql] = _ => [new { Activity = "Manufacturing", TwoDigitActivity = "24 - Metals" }];
-        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Users.UserSectorActivity.ByRoleSql] = _ =>
-            [new { UserId = "AGENCY3", SectorActivity = "Services" }];
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Users.UserSectorActivity.AgenciesSql] = _ =>
+            [new { UserId = "AGENCY3", SectorActivity = "Services", Effective = "Services" }];
         At(1, agency: "AGENCY1");
         var agency = await SignIn("AGENCY1");
 

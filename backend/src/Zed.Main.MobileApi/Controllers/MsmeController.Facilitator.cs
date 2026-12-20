@@ -13,7 +13,9 @@ namespace Zed.Main.MobileApi.Controllers;
 /// accepts or rejects it in DA Allotment as today). No keeps today's logic (the automatic allotment).
 /// The agencies are those the Master Admin could give the case (SP_ASSESSMENT_AGENCIES_TO_ALLOT: active, the unit's state and
 /// NIC sector), with the verification type the level needs, not disabled for the level (Users.Allow{Level}Assessments), and
-/// assessing the unit's kind (Users.SectorActivity: Manufacturing / Services / Both; not set = no limit).
+/// assessing the unit's kind (Users.SectorActivity: Manufacturing / Services / Both; not set = no limit). 2026-12-20 (migration
+/// 0258): that sector narrowed by the sector of the Master Admin who created the agency (FN_V4_AGENCY_SECTOR): a Manufacturing-only
+/// Master Admin's agencies are not offered to a Services unit, and an agency whose sector and its creator's do not overlap to none.
 /// </summary>
 public sealed partial class MsmeController
 {
@@ -43,7 +45,7 @@ public sealed partial class MsmeController
             .Where(r => r.Bool(column))
             .Select(r => (Id: r.Text("UserId").Trim(), Name: r.Text("UserName").Trim()))
             .Where(a => a.Id.Length > 0 && !disabled.Contains(a.Id))
-            .Where(a => category is null || !activities.TryGetValue(a.Id, out var act) || act is "Both" || act == category)
+            .Where(a => !activities.TryGetValue(a.Id, out var act) || (act != "None" && (category is null || act is "Both" || act == category)))
             .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
             .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
             .Select(a => new FacilitatorAgency(a.Id, a.Name)).ToList();
@@ -66,20 +68,30 @@ public sealed partial class MsmeController
     private sealed record ActivityRow(string? UserId, string? SectorActivity);
     private sealed record UnitRow(string? Activity, string? SectorType);
 
+    /// <summary>Each agency's sector narrowed by its creator's (migration 0258): Manufacturing, Services, Both or None.</summary>
+    internal const string EffectiveActivitiesSql =
+        "SELECT UserId, dbo.FN_V4_AGENCY_SECTOR(UserId, SectorActivity) AS SectorActivity FROM dbo.Users WHERE RoleId = 2;";
+    internal const string OwnActivitiesSql = "SELECT UserId, SectorActivity FROM dbo.Users WHERE RoleId = 2 AND SectorActivity IS NOT NULL;";
+
     private async Task<Dictionary<string, string>> ActivitiesAsync(CancellationToken ct)
     {
-        try
+        foreach (var sql in new[] { EffectiveActivitiesSql, OwnActivitiesSql })
         {
-            return (await db.QuerySqlAsync<ActivityRow>("SELECT UserId, SectorActivity FROM dbo.Users WHERE RoleId = 2 AND SectorActivity IS NOT NULL;", null, ct))
-                .Where(r => !string.IsNullOrWhiteSpace(r.UserId) && !string.IsNullOrWhiteSpace(r.SectorActivity))
-                .GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.First().SectorActivity!.Trim(), StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                return (await db.QuerySqlAsync<ActivityRow>(sql, null, ct))
+                    .Where(r => !string.IsNullOrWhiteSpace(r.UserId) && !string.IsNullOrWhiteSpace(r.SectorActivity))
+                    .GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().SectorActivity!.Trim(), StringComparer.OrdinalIgnoreCase);
+            }
+            catch (DbException ex)
+            {
+                log.LogWarning(ex, sql == EffectiveActivitiesSql
+                    ? "Agencies' sector narrowed by their creator not read (is migration 0258 applied?): their own sector is used"
+                    : "Agencies' sector type not read (is migration 0028 applied?)");
+            }
         }
-        catch (DbException ex)
-        {
-            log.LogWarning(ex, "Agencies' sector type not read (is migration 0028 applied?)");
-            return new(StringComparer.OrdinalIgnoreCase);
-        }
+        return new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The unit's kind: its NIC sector's type (Master → Sectors), else its Udyam activity; null when unknown.</summary>

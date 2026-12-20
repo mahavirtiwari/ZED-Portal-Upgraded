@@ -187,6 +187,47 @@ public sealed class UsersTests : IDisposable
     }
 
     [Fact]
+    public async Task Agencies_list_shows_when_the_creators_sector_narrows_the_agencys_own()
+    {
+        // 2026-12-20 (the user: a Master Admin switched to Manufacturing only; its agencies set to Both still got Services units;
+        // migration 0258): the list keeps the agency's own sector and says what it really serves.
+        _host.Sql.Procs["SP_GET_USERS_BY_ROLE"] = _ => FakeSql.Sets([
+            Agency1,
+            new Dictionary<string, object?>(Agency1) { ["UserId"] = "ZEDAA0002", ["UserName"] = "Services agency" },
+            new Dictionary<string, object?>(Agency1) { ["UserId"] = "ZEDAA0003", ["UserName"] = "Not narrowed" }]);
+        _host.Sql.Queries[UserSectorActivity.AgenciesSql] = _ =>
+            [new UserSectorActivity.AgencyRow("ZEDAA0001", "Both", "Manufacturing"), new UserSectorActivity.AgencyRow("ZEDAA0002", "Services", "None"),
+             new UserSectorActivity.AgencyRow("ZEDAA0003", "Services", "Services")];
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var list = await client.GetFromJsonAsync<List<Dictionary<string, JsonElement>>>("/api/staff/users/agencies");
+        string? V(string id, string key) => list!.Single(r => r["UserId"].GetString() == id)[key] is { ValueKind: JsonValueKind.String } v ? v.GetString() : null;
+        Assert.Equal(("Both", "Manufacturing"), (V("ZEDAA0001", "SectorActivity"), V("ZEDAA0001", "SectorLimitedTo")));
+        Assert.Equal(("Services", "None"), (V("ZEDAA0002", "SectorActivity"), V("ZEDAA0002", "SectorLimitedTo")));
+        Assert.Equal(("Services", null), (V("ZEDAA0003", "SectorActivity"), V("ZEDAA0003", "SectorLimitedTo")));
+    }
+
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("Both", "Both", null)]
+    [InlineData("Manufacturing", "Manufacturing", null)]
+    [InlineData("Both", "Manufacturing", "Manufacturing")]
+    [InlineData(null, "Services", "Services")]
+    [InlineData("Services", "None", "None")]
+    public void Sector_limit_is_shown_only_when_the_creator_narrows_the_agency(string? own, string? effective, string? expected) =>
+        Assert.Equal(expected, Zed.Portal.Features.Staff.Users.StaffAgenciesController.SectorLimit(new UserSectorActivity.AgencyRow("A", own, effective)));
+
+    [Fact]
+    public void An_agency_that_serves_no_unit_is_never_offered()
+    {
+        Assert.False(UserSectorActivity.Serves(UserSectorActivity.None, null));
+        Assert.False(UserSectorActivity.Serves(UserSectorActivity.None, "Manufacturing"));
+        Assert.False(UserSectorActivity.Covers(UserSectorActivity.None, "Services"));
+        Assert.True(UserSectorActivity.Serves("Manufacturing", null));
+        Assert.True(UserSectorActivity.Serves(null, "Services"));
+        Assert.False(UserSectorActivity.Serves("Manufacturing", "Services"));
+    }
+
+    [Fact]
     public async Task Creating_an_agency_mails_a_set_password_link_and_never_the_password()
     {
         var resets = new Zed.TestSupport.FakeStaffResets().Attach(_host.Sql.Procs);

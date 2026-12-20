@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13526,
+  "count": 13528,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -31032,6 +31032,32 @@
       "key": "staff.agencies.row.poButton",
       "standard": "Purchase orders",
       "kind": "button",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
+      "key": "staff.agencies.row.sectorLimited",
+      "standard": "Serves {sector} only: its Master Admin covers {sector} only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
+      "key": "staff.agencies.row.sectorNone",
+      "standard": "Serves no unit: its Master Admin covers the other sector only",
+      "kind": "text",
       "portal": "staff",
       "page": "agencies",
       "pageName": "Agencies",

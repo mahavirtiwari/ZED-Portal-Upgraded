@@ -33,6 +33,11 @@ export interface AgencyRow {
   LevelReasons?: Partial<Record<AgencyLevel, string | null>>;
   /** Main (V4): Manufacturing, Services or Both; null when not set yet. */
   SectorActivity?: SectorActivity | null;
+  /**
+   * 2026-12-20 (migration 0258): what the agency really serves when the sector of the Master Admin who created it narrows its own
+   * ('None': the two do not overlap, no unit); null when its own sector stands.
+   */
+  SectorLimitedTo?: 'Manufacturing' | 'Services' | 'None' | null;
   /** Main (2026-11-18): units allocated per enabled level; null when they could not be counted. */
   LevelCounts?: LevelCount[] | null;
   /** Consultancy (2026-12-15): cases allotted to the Consultant Organisation per milestone (code 1, 2, 3); null when not counted. */
