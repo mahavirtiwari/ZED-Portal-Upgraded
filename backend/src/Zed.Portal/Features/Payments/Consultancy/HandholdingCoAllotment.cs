@@ -88,14 +88,19 @@ public static class HandholdingCoChoice
         public string? UserName { get; init; }
     }
 
-    /// <summary>The organisations the unit may name for the level: active, with a purchase order for the level (while the Admin's rule is on) not used up; by name.</summary>
-    public static async Task<IReadOnlyList<Organisation>> ListAsync(ISqlExecutor consultancy, string level, ILogger log, CancellationToken ct) =>
-        (await ReadAsync(consultancy, level, log, ct)).List;
+    /// <summary>
+    /// The organisations the unit may name for the level: active, with a purchase order for the level (while the Admin's rule is on)
+    /// not used up, and (2026-12-20, migration 0260) whose creator, the Consultancy Master Admin, is active and covers the unit's
+    /// sector, plant state and the level; by name.
+    /// </summary>
+    public static async Task<IReadOnlyList<Organisation>> ListAsync(ISqlExecutor consultancy, string zedId, string level, ILogger log, CancellationToken ct) =>
+        (await ReadAsync(consultancy, zedId, level, log, ct)).List;
 
     /// <summary><see cref="ListAsync"/>, and whether the purchase orders could not be read (2026-12-13, code review).</summary>
-    private static async Task<(IReadOnlyList<Organisation> List, bool PoFailed)> ReadAsync(ISqlExecutor consultancy, string level, ILogger log, CancellationToken ct)
+    private static async Task<(IReadOnlyList<Organisation> List, bool PoFailed)> ReadAsync(ISqlExecutor consultancy, string zedId, string level, ILogger log, CancellationToken ct)
     {
         var users = await consultancy.QuerySqlAsync<UserRow>(ActiveSql, null, ct);
+        var outside = await Staff.Users.OwnerChain.OutsideAsync(consultancy, (int)Zed.Core.Security.UserRole.Agency, zedId, level, log, ct);
         var (status, poFailed) = await PoLimits.ReadStatusAsync(consultancy, ConsultancyDatabase.Host, null, level, log, ct);
         var stopped = status.Where(s => s.Stopped).Select(s => s.PartyId.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         // 2026-12-11 (the user): while the Admin's rule is on, only organisations with a PO for the level.
@@ -103,7 +108,7 @@ public static class HandholdingCoChoice
         var poRequired = await PoLimits.RequiredAsync(consultancy, ConsultancyDatabase.Host, log, ct);
         return (users
             .Select(u => new Organisation(u.UserId?.Trim() ?? "", u.UserName?.Trim() ?? ""))
-            .Where(o => o.UserId.Length > 0 && !stopped.Contains(o.UserId) && (!poRequired || withPo.Contains(o.UserId)))
+            .Where(o => o.UserId.Length > 0 && !stopped.Contains(o.UserId) && !outside.Contains(o.UserId) && (!poRequired || withPo.Contains(o.UserId)))
             .GroupBy(o => o.UserId, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
             .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
             .ToList(), poFailed && poRequired);
@@ -117,7 +122,7 @@ public static class HandholdingCoChoice
     /// else the checked answer or the reason it is refused.
     /// </summary>
     public static async Task<(Answer? Answer, string? Refusal)> CheckAsync(
-        ISqlExecutor? consultancy, string level, int milestone, bool? assisted, string? coId, ILogger log, CancellationToken ct)
+        ISqlExecutor? consultancy, string zedId, string level, int milestone, bool? assisted, string? coId, ILogger log, CancellationToken ct)
     {
         if (milestone != 1) return (null, null);
         if (assisted is null) return (null, Required);
@@ -125,7 +130,7 @@ public static class HandholdingCoChoice
         var id = coId?.Trim() ?? "";
         if (id.Length is 0 or > 50) return (null, ChooseOne);
         if (consultancy is null) return (null, NotAvailable);
-        var (list, poFailed) = await ReadAsync(consultancy, level, log, ct);
+        var (list, poFailed) = await ReadAsync(consultancy, zedId, level, log, ct);
         var chosen = list.FirstOrDefault(o => string.Equals(o.UserId, id, StringComparison.OrdinalIgnoreCase));
         if (chosen is null && poFailed)
         {
@@ -134,7 +139,7 @@ public static class HandholdingCoChoice
         }
         if (chosen is null)
         {
-            log.LogWarning("Handholding milestone 1 of {Level}: Consultant Organisation {Co} refused (not active, or its purchase order is used up)", level, id);
+            log.LogWarning("Handholding milestone 1 of {Level}: Consultant Organisation {Co} refused (not active, its purchase order used up, or its Master Admin leaves the unit out)", level, id);
             return (null, NotAvailable);
         }
         return (new Answer(true, chosen.UserId), null);
@@ -326,7 +331,7 @@ public sealed class HandholdingAutoAllotment(
         string? refusedChoice = null;
         if (answer is { AssistedByCo: true, AssistedCoId: { Length: > 0 } coId })
         {
-            var chosen = (await HandholdingCoChoice.ListAsync(db, level, log, ct))
+            var chosen = (await HandholdingCoChoice.ListAsync(db, zedId, level, log, ct))
                 .FirstOrDefault(o => string.Equals(o.UserId, coId.Trim(), StringComparison.OrdinalIgnoreCase));
             if (chosen is not null) return await AllotToAsync(db, zedId, level, Way.Chosen, chosen.UserId, chosen.Name, null, ct);
             refusedChoice = coId.Trim();

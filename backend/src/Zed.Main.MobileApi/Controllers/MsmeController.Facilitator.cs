@@ -39,6 +39,9 @@ public sealed partial class MsmeController
         // As the Master Admin's list: desktop levels need the desktop-verification sub-role, the others site verification.
         var column = LevelRegistry.IsDesktop(level) ? "DesktopVerification" : "SiteVerification";
         var disabled = await IdsAsync($"SELECT UserId FROM dbo.Users WHERE RoleId = 2 AND {LevelRegistry.AgencyColumn(level)} = 0;", null, ct);
+        // 2026-12-20 (migration 0259): nor an agency whose creator (the Master Admin above it) is disabled or blocked, or whose
+        // sector, plant states or levels leave the unit's level out.
+        disabled.UnionWith(await IdsAsync(OwnerOutsideSql, new { ZedId = zedId, Level = level }, ct));
         var category = await UnitCategoryAsync(zedId, ct);
         var activities = await ActivitiesAsync(ct);
         return rows
@@ -63,6 +66,9 @@ public sealed partial class MsmeController
             return new(StringComparer.OrdinalIgnoreCase);
         }
     }
+
+    /// <summary>The agencies whose owners leave the case out (migration 0259; before it, nobody: IdsAsync logs the error).</summary>
+    internal const string OwnerOutsideSql = "SELECT UserId FROM dbo.Users WHERE RoleId = 2 AND dbo.FN_V4_OWNER_COVERS(UserId, @ZedId, @Level) = 0;";
 
     private sealed record IdRow(string? UserId);
     private sealed record ActivityRow(string? UserId, string? SectorActivity);

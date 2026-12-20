@@ -98,6 +98,10 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
             d["TechnicalExpertNames"] = Names(te, experts);
             return d;
         }).ToList();
+        // 2026-12-20 (migration 0260): a consultant covers no more than its CO: when the CO (or the Master Admin above it) no longer
+        // covers the unit's level, none of its consultants or experts is offered for it.
+        foreach (var d in units)
+            d["OwnerBlocked"] = !await Users.OwnerChain.AgencyCoversAsync(db, UserId, d.Text("ZedId").Trim(), d.Text("Certification").Trim(), log, ct);
         // 2026-12-10 (the user: "duplicate cases like in assessment is not being shown ... before acceptance he can see that with this
         // number of units with the same PAN number"): how many other ZED units the main registrations have with the unit's PAN, as main counts.
         await AddSamePanCountAsync(db, units, log, ct);
@@ -154,6 +158,9 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
             return this.Problem400("Please select consultants of your Consultant Organisation.");
         if (experts.Any(e => !Contains(technical, e)))
             return this.Problem400("Please select technical experts of your Consultant Organisation.");
+        // 2026-12-20 (migration 0260): the CO's own cover and its Master Admin's limit its consultants and experts.
+        if (!await Users.OwnerChain.AgencyCoversAsync(db, UserId, zedId!, certification!, log, ct))
+            return this.Problem400(Users.OwnerChain.ConsultantRefusal);
 
         // The procedure stores the lists as CSV in MsmeCertifications and splits them into AllotedCoAssessors / AllotedTechExperts.
         var coCsv = co.Count == 0 ? null : string.Join(',', co.Select(c => Canonical(consultants, c)));

@@ -192,13 +192,18 @@ interface CoForm {
                                     [value]="f.technicalExpertIds" (valueChange)="f.technicalExpertIds = $event" />
                 </div>
               </section>
+              <!-- 2026-12-20 (migration 0260): a consultant covers no more than its organisation, nor the organisation more than the
+                   Master Admin above it; the server refuses such an allotment too. -->
+              @if (f.unit['OwnerBlocked']) {
+                <div class="alert alert-warning mt-2 mb-0" role="alert" data-owner-blocked>{{ 'Your organisation cannot take new allotments for this unit and level: its own cover, or the cover of the Master Admin above it, leaves it out.' | t: 'staff.coAllotment.dialog.ownerBlocked' }}</div>
+              }
               @if (formError()) {
                 <div class="alert alert-danger mt-2 mb-0" role="alert">{{ formError() }}</div>
               }
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-light" (click)="close()">{{ 'Cancel' | t: 'staff.coAllotment.dialog.cancelButton' }}</button>
-              <button type="button" class="btn btn-primary submit" [disabled]="busy()" (click)="allot(f)">{{ 'Allot' | t: 'staff.coAllotment.dialog.allotButton' }}</button>
+              <button type="button" class="btn btn-primary submit" [disabled]="busy() || !!f.unit['OwnerBlocked']" (click)="allot(f)">{{ 'Allot' | t: 'staff.coAllotment.dialog.allotButton' }}</button>
             </div>
           </div>
         </div>

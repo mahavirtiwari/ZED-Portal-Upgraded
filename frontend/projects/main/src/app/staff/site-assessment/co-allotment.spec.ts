@@ -69,4 +69,27 @@ describe('CoAllotmentPage', () => {
     expect(chip('2')).toBe(1);
     http.verify();
   });
+  // 2026-12-20 (migration 0260): the CO, or the Consultancy Master Admin above it, no longer covers the unit: a note, no Allot.
+  it('says why a unit the owner chain leaves out cannot get a team, and keeps Allot off', async () => {
+    await TestBed.configureTestingModule({
+      imports: [CoAllotmentPage],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(CoAllotmentPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({
+      units: [{ ZedId: 'ZEDMSME000001', Certification: 'Silver', NcCount: 1, OwnerBlocked: true }],
+      consultants: [],
+      technicalExperts: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button.allot') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-owner-blocked]')?.textContent).toContain('Master Admin above it');
+    expect((el.querySelector('button.submit') as HTMLButtonElement).disabled).toBe(true);
+    http.verify();
+  });
 });

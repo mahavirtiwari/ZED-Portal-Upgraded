@@ -336,7 +336,7 @@ public sealed partial class ConsultancyMobilePaymentController(
         if (!state.CanPay) return Refuse(state.Refusal!);
         if (state.NextMilestone != 1) return Refuse(ConsultancyPaymentController.NotMilestone1);
         if (ConsultancyDatabase.Open(HttpContext.RequestServices) is not { } consultancy) return Refuse("The Consultant Organisations could not be loaded. Please try again later.");
-        var organisations = (await HandholdingCoChoice.ListAsync(consultancy, level, log, ct)).Select(o => new { userId = o.UserId, userName = o.Name }).ToList();
+        var organisations = (await HandholdingCoChoice.ListAsync(consultancy, zedId, level, log, ct)).Select(o => new { userId = o.UserId, userName = o.Name }).ToList();
         return LegacyJson(new { status = "1", errorMessage = (string?)null, organisations });
     }
 
@@ -418,7 +418,7 @@ public sealed partial class ConsultancyMobilePaymentController(
         // 2026-11-21: milestone 1's answer about the Consultant Organisation, checked as the web checkout's (active, PO not used up).
         var consultancy = state.NextMilestone == 1 ? ConsultancyDatabase.Open(HttpContext.RequestServices) : null;
         var assistedByCo = IsYes(model.AssistedByCo) ? true : IsNo(model.AssistedByCo) ? false : (bool?)null;
-        var (assisted, coRefusal) = await HandholdingCoChoice.CheckAsync(consultancy, level, state.NextMilestone, assistedByCo, model.AssistedCoId, log, ct);
+        var (assisted, coRefusal) = await HandholdingCoChoice.CheckAsync(consultancy, zedId, level, state.NextMilestone, assistedByCo, model.AssistedCoId, log, ct);
         if (coRefusal is not null) return (null, coRefusal);
 
         // Last, as it asks Protean: the GSTIN must be verified, as in the web checkout's GSTIN step.

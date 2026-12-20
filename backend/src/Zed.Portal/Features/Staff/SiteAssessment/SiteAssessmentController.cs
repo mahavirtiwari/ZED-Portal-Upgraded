@@ -112,6 +112,9 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
                 // 2026-11-30: the unit's plant state and NIC sector, for the assessors' states and sectors (Users.AssessorAreas).
                 row["PlantState"] = raw.Text("PStateName").Trim();
                 row["NicSector"] = Users.AssessorAreas.UnitSector(raw.Text("TwoDigitActivity"));
+                // 2026-12-20 (migration 0259): an assessor covers no more than its agency: when the agency (or the Master Admin above
+                // it) no longer covers the unit's level, none of its assessors is offered for it.
+                row["OwnerBlocked"] = !await Users.OwnerChain.AgencyCoversAsync(db, UserId, raw.Text("ZedId").Trim(), raw.Text("Certification").Trim(), log, ct);
             }
             var activities = await Users.UserSectorActivity.ByRoleAsync(db, (int)UserRole.DesktopAssessor, log, ct);
             // 2026-11-14: each assessor's levels and modes; the page offers, for each unit, those ticked for its level onsite.
@@ -148,6 +151,9 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         }
 
         var units = Pick(scoped, SurveillanceAllotmentFields);
+        // 2026-12-20 (migration 0259): as on main, no assessor for a unit its agency (or the Master Admin above it) no longer covers.
+        foreach (var u in units)
+            u["OwnerBlocked"] = !await Users.OwnerChain.AgencyCoversAsync(db, UserId, u.Text("ZedId").Trim(), u.Text("Certification").Trim(), log, ct);
         var allotted = units.Where(u => u.Text("SiteAssessorId").Length > 0).ToList();
         if (allotted.Count > 0)
         {
@@ -352,6 +358,9 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         if (!assessors.Any(a => string.Equals(a.UserId, lead, StringComparison.OrdinalIgnoreCase)) ||
             (co is not null && !assessors.Any(a => string.Equals(a.UserId, co, StringComparison.OrdinalIgnoreCase))))
             return this.Problem400("Please select an assessor of your agency.");
+        // 2026-12-20 (migration 0259): the agency's own cover and its Master Admin's limit its assessors.
+        if (!await Users.OwnerChain.AgencyCoversAsync(db, UserId, zedId!, certification!, log, ct))
+            return this.Problem400(Users.OwnerChain.AssessorRefusal);
         if (onsiteVisit)
         {
             // The assessors must be ticked for the level onsite (their surveillance copy of Users.AssessmentModes).

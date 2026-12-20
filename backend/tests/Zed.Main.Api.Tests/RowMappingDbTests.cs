@@ -62,6 +62,39 @@ public sealed class RowMappingDbTests
         }
     }
 
+    private sealed record OwnerIdRow(string? UserId);
+    private sealed record OwnerCoversRow(bool? Covers);
+    private sealed record UnitIdRow(string? ZedId);
+
+    /// <summary>
+    /// 2026-12-20 (migrations 0259 / 0260): the owner chain's reads, on each database's own FN_V4_OWNER_COVERS / FN_V4_AGENCY_COVERS
+    /// (main, ZED_SURVEILLANCE, ZED_CONSULTANT); ids and a bit come back for a real unit.
+    /// </summary>
+    [Fact]
+    public async Task The_owner_chain_reads_on_main_surveillance_and_consultancy()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        SqlExecutor Open(string logical) =>
+            new(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + logical }.ConnectionString);
+        var unit = (await Open("ZEDCS_V2_LIVE").QuerySqlAsync<UnitIdRow>("SELECT TOP (1) ZedId FROM dbo.Msme ORDER BY ZedId;")).FirstOrDefault()?.ZedId ?? "ZEDNONE";
+        var args = new { RoleId = 2, ZedId = unit, Level = "Gold", AgencyId = "ZEDNONE" };
+        foreach (var (logical, outside, covers) in new[]
+                 {
+                     ("ZEDCS_V2_LIVE", Zed.Portal.Features.Staff.Users.OwnerChain.OutsideSql, Zed.Portal.Features.Staff.Users.OwnerChain.AgencyCoversSql),
+                     ("ZED_SURVEILLANCE", Zed.Portal.Features.Staff.Users.OwnerChain.OutsideSql, Zed.Portal.Features.Staff.Users.OwnerChain.AgencyCoversSql),
+                     ("ZED_CONSULTANT", Zed.Portal.Features.Staff.Users.OwnerChain.OutsideSql, Zed.Portal.Features.Staff.Users.OwnerChain.AgencyCoversSql),
+                 })
+        {
+            var db = Open(logical);
+            var ids = await db.QuerySqlAsync<OwnerIdRow>(ZedDatabaseNames.Map(outside, prefix), args);
+            Assert.All(ids, r => Assert.False(string.IsNullOrWhiteSpace(r.UserId)));
+            // Not an agency / CO: no limit.
+            Assert.True(Assert.Single(await db.QuerySqlAsync<OwnerCoversRow>(ZedDatabaseNames.Map(covers, prefix), args)).Covers);
+        }
+    }
+
     private sealed record FullFeeRow(int Id, decimal? AssessmentFee, decimal? Gst, decimal? Total, decimal? Coupon, decimal? SubsidyPer,
         decimal? GstAfterSubsidy, decimal? ApplicantContributionAfterSubsidy, decimal? Tds15, decimal? NetPaybleTds15, decimal? SubsidyPercentage);
 

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13528,
+  "count": 13531,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -48595,6 +48595,18 @@
       ]
     },
     {
+      "key": "staff.coAllotment.dialog.ownerBlocked",
+      "standard": "Your organisation cannot take new allotments for this unit and level: its own cover, or the cover of the Master Admin above it, leaves it out.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
       "key": "staff.coAllotment.dialog.reallotTitle",
       "standard": "Re-allot unit",
       "kind": "heading",
@@ -49704,6 +49716,18 @@
       "key": "staff.daAllotment.actions.closeAria",
       "standard": "Close",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "daAllotment",
+      "pageName": "Da allotment",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.daAllotment.actions.ownerBlocked",
+      "standard": "Your agency cannot take new allotments for this unit and level: its own cover, or the cover of the Master Admin above it, leaves it out.",
+      "kind": "text",
       "portal": "staff",
       "page": "daAllotment",
       "pageName": "Da allotment",
@@ -137993,6 +138017,18 @@
       "key": "staff.saAllotment.actions.original.lead.label",
       "standard": "Onsite Lead Assessor:",
       "kind": "label",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allot-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.actions.ownerBlocked",
+      "standard": "Your agency cannot take new allotments for this unit and level: its own cover, or the cover of the Master Admin above it, leaves it out.",
+      "kind": "text",
       "portal": "staff",
       "page": "saAllotment",
       "pageName": "Sa allotment",

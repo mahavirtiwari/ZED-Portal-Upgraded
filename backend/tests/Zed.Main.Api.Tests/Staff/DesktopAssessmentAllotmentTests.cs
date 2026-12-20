@@ -359,6 +359,52 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
     }
 
     [Fact]
+    public async Task Master_admin_list_leaves_out_an_agency_whose_creator_no_longer_covers_the_case()
+    {
+        // 2026-12-20 (migration 0259): the owner chain, read live from main's FN_V4_OWNER_COVERS (here: AGENCYOWN's Master Admin is
+        // disabled, or its sector, states or levels leave the unit's Gold out).
+        _host.Sql.Procs["SP_ASSESSMENT_AGENCIES_TO_ALLOT"] = _ => FakeSql.Sets([
+            new { UserId = "AGENCYA", UserName = "Covered", SiteVerification = true },
+            new { UserId = "AGENCYOWN", UserName = "Its Master Admin leaves the unit out", SiteVerification = true },
+        ]);
+        object? asked = null;
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.OwnerChain.OutsideSql] = args => { asked = args; return [new { UserId = "AGENCYOWN " }]; };
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([new { ZedId = "ZEDMSME000001", Certification = "Gold", CertificationStatus = 2 }]);
+        var client = await DaTestUsers.SignInAsync(_host, "MADMIN");
+
+        var agencies = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/allot/agencies?zedId=ZEDMSME000001&certification=Gold");
+        Assert.Equal(["AGENCYA"], agencies.EnumerateArray().Select(a => a.GetProperty("userId").GetString()));
+        Assert.Equal("2", FakeSql.Arg(asked, "RoleId"));
+        Assert.Equal("ZEDMSME000001", FakeSql.Arg(asked, "ZedId"));
+        Assert.Equal("Gold", FakeSql.Arg(asked, "Level"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/staff/assessment/allot",
+            new { zedId = "ZEDMSME000001", certification = "Gold", agencyUserId = "AGENCYOWN" })).StatusCode);
+        Assert.Empty(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_ALLOT_TO_AGENCY"));
+    }
+
+    [Fact]
+    public async Task An_agency_its_master_admin_no_longer_covers_gets_no_assessor_for_the_case()
+    {
+        var client = await DaTestUsers.SignInAsync(_host, "AGENCY1");
+        // Covered (nothing read = no limit): the row is not blocked.
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/da-allotment");
+        Assert.False(json.GetProperty("rows")[0].GetProperty("OwnerBlocked").GetBoolean());
+
+        // 2026-12-20 (migration 0259): the agency (its own cover, or its Master Admin's) no longer covers the unit's level.
+        object? asked = null;
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.OwnerChain.AgencyCoversSql] = args => { asked = args; return [new { Covers = false }]; };
+        json = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/da-allotment");
+        Assert.True(json.GetProperty("rows")[0].GetProperty("OwnerBlocked").GetBoolean());
+        Assert.Equal("AGENCY1", FakeSql.Arg(asked, "AgencyId"));
+        Assert.Equal("ZEDMSME000001", FakeSql.Arg(asked, "ZedId"));
+        var r = await client.PostAsJsonAsync("/api/staff/assessment/da-allotment/allot",
+            new { zedId = "ZEDMSME000001", certification = "bronze", desktopAssessorId = "assessor1" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("Master Admin above it", await r.Content.ReadAsStringAsync());
+        Assert.Empty(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_ACCEPT_UNIT_FOR_DA"));
+    }
+
+    [Fact]
     public async Task Master_admin_cannot_allot_a_level_the_agency_was_disabled_for()
     {
         _host.Sql.Procs["SP_ASSESSMENT_AGENCIES_TO_ALLOT"] = _ => FakeSql.Sets([

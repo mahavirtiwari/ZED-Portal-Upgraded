@@ -61,6 +61,13 @@ internal static class AllotmentAgencies
         // this check (its other levels already had it).
         if (host.System == PortalSystem.Main)
             disabled.UnionWith(await OutsideAreaAsync(db, zedId, log, ct));
+        // 2026-12-20 (the user: "If owner is not there, then how can employee work?", migration 0259): never an agency whose creator
+        // (the Master Admin above it) is disabled or blocked, or whose sector, plant states or levels leave the case out.
+        // Handholding (migration 0260): a Consultant Organisation by its creator, the Consultancy Master Admin (ZED_CONSULTANT's
+        // functions): the unit's own pick at milestone 1 aside, the round robin, the rejection and lapse re-allotments and the
+        // Master Admin's Allot list all come here.
+        if (host.System is PortalSystem.Main or PortalSystem.Surveillance or PortalSystem.Consultancy)
+            disabled.UnionWith(await Users.OwnerChain.OutsideAsync(db, (int)UserRole.Agency, zedId, level, log, ct));
         // 2026-12-04 (agency acceptance window, migration 0136): never an agency that let the unit's level lapse (did not accept or
         // reject it in time), in the Master Admin's list as in the automatic re-allotment.
         if (AgencyAcceptance.Supported(host.System))

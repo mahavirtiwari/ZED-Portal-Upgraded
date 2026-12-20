@@ -32,6 +32,8 @@ export function siteNeedsLink(unit: Row, surveillance: boolean): boolean {
 
 /** V4: only assessors who assess the unit's kind and (2026-11-14) are ticked for its level in its mode. */
 export function siteAssessorsFor(unit: Row, assessors: Assessor[], surveillance: boolean): Assessor[] {
+  // 2026-12-20 (migration 0259): none when the agency (or the Master Admin above it) no longer covers the unit's level.
+  if (unit['OwnerBlocked']) return [];
   const category = unit['SectorCategory'];
   const level = str(unit['Certification']);
   return assessors.filter((a) => (!category || !a.sectorActivity || a.sectorActivity === 'Both' || a.sectorActivity === category)
@@ -134,6 +136,8 @@ export interface SiteAllotChoice {
                 <div><span class="muted">{{ 'Onsite Co Assessor:' | t: 'staff.saAllotment.actions.original.co.label' }}</span> {{ u['CoInCertification'] }} - {{ u['CoNameInCertification'] }}</div>
               </div>
             }
+            <!-- 2026-12-20 (migration 0259): an assessor covers no more than its agency, nor the agency more than its Master Admin. -->
+            @if (u['OwnerBlocked']) { <div class="alert alert-warning mt-3 mb-0" role="alert" data-owner-blocked>{{ 'Your agency cannot take new allotments for this unit and level: its own cover, or the cover of the Master Admin above it, leaves it out.' | t: 'staff.saAllotment.actions.ownerBlocked' }}</div> }
             @if (missing() || failed()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ missing() || failed() }}</div> }
           </div>
           <div class="modal-footer">

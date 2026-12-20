@@ -60,6 +60,9 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
             // 2026-11-30: the unit's plant state and NIC sector, for the assessors' states and sectors (Users.AssessorAreas).
             row["PlantState"] = raw.Text("PStateName").Trim();
             row["NicSector"] = Users.AssessorAreas.UnitSector(raw.Text("TwoDigitActivity"));
+            // 2026-12-20 (migration 0259): an assessor covers no more than its agency: when the agency (or the Master Admin above
+            // it) no longer covers the unit's level, none of its assessors is offered for it.
+            row["OwnerBlocked"] = !await Users.OwnerChain.AgencyCoversAsync(db, UserId, raw.Text("ZedId").Trim(), raw.Text("Certification").Trim(), log, ct);
         }
         var activities = await Users.UserSectorActivity.ByRoleAsync(db, (int)UserRole.DesktopAssessor, log, ct);
         List<Person> WithActivity(List<Person> people) => people.Select(p => p with { SectorActivity = activities.GetValueOrDefault(p.UserId) }).ToList();
@@ -103,6 +106,9 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
         var assessors = Surveillance ? People(sets[1]) : AllAssessors(sets);
         var assessor = assessors.FirstOrDefault(a => string.Equals(a.UserId, req.DesktopAssessorId, StringComparison.OrdinalIgnoreCase));
         if (assessor is null) return this.Problem400("Please select valid data.");
+        // 2026-12-20 (migration 0259): the agency's own cover and its Master Admin's limit its assessors.
+        if (!await Users.OwnerChain.AgencyCoversAsync(db, UserId, req.ZedId!, level, log, ct))
+            return this.Problem400(Users.OwnerChain.AssessorRefusal);
         if (!Surveillance && !Users.AssessorScope.Has(await Users.AssessorScope.OfUserAsync(db, assessor.UserId, log, ct), level, Users.AssessorScope.DesktopMode))
             return this.Problem400($"{assessor.UserName} is not ticked for {Zed.Core.Data.LevelRegistry.NameOf(level)} desktop assessment. The agency can tick it on the assessor's page.");
         var category = Users.UserSectorActivity.UnitCategory(row.Text("Activity"), row.Text("TwoDigitActivity"), await Users.UserSectorActivity.SectorTypesAsync(db, log, ct));

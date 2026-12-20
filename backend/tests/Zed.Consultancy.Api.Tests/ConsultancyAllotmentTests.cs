@@ -131,6 +131,29 @@ public sealed class ConsultancyAllotmentTests : IDisposable
         Assert.Equal("SA", FakeSql.Arg(args, "AllotmentType"));
     }
 
+    /// <summary>
+    /// 2026-12-20 (migration 0260): a consultant covers no more than its Consultant Organisation, nor the organisation more than the
+    /// Consultancy Master Admin above it (ZED_CONSULTANT's FN_V4_AGENCY_COVERS): the unit is flagged and its team cannot be named.
+    /// </summary>
+    [Fact]
+    public async Task A_CO_its_master_admin_no_longer_covers_cannot_name_a_team_for_the_unit()
+    {
+        var client = await Co();
+        Assert.False((await client.GetFromJsonAsync<JsonElement>(Base + "/allotments")).GetProperty("units")[0].GetProperty("OwnerBlocked").GetBoolean());
+
+        object? asked = null;
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Users.OwnerChain.AgencyCoversSql] = args => { asked = args; return [new { Covers = false }]; };
+        var json = await client.GetFromJsonAsync<JsonElement>(Base + "/allotments");
+        Assert.True(json.GetProperty("units")[0].GetProperty("OwnerBlocked").GetBoolean());
+        Assert.Equal("CO1", FakeSql.Arg(asked, "AgencyId"));
+        Assert.Equal(Zed, FakeSql.Arg(asked, "ZedId"));
+
+        var r = await client.PostAsJsonAsync(Base + "/allotments", Allot(co: ["CC2"], experts: []));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("Master Admin above it", await r.Content.ReadAsStringAsync());
+        Assert.Empty(CallsTo("SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA"));
+    }
+
     // ----- allot -----
 
     [Fact]

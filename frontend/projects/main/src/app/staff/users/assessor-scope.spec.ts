@@ -41,4 +41,14 @@ describe('assessor levels and modes (2026-11-14)', () => {
     expect(siteAssessorsFor(unit, [karnataka, everywhere, otherSector], false).map((a) => a.userId)).toEqual(['A2']);
     expect(assessorsForUnit(unit, [], [karnataka, everywhere, otherSector]).map((a) => a.userId)).toEqual(['A2']);
   });
+
+  // 2026-12-20 (migration 0259): the agency, or the Master Admin above it, no longer covers the unit: no assessor is offered.
+  it('offers no assessor for a unit the owner chain leaves out', () => {
+    const unit = { Certification: 'Bronze', AssessmentMode: 'Onsite', OwnerBlocked: true };
+    const ticks = [{ level: 'Bronze', modes: ['Desktop', 'Onsite'] }];
+    const anyone = { userId: 'A1', userName: 'One', assessments: ticks, states: [], nicSectors: [] };
+    expect(siteAssessorsFor(unit, [anyone], false)).toEqual([]);
+    expect(assessorsForUnit(unit, [], [anyone])).toEqual([]);
+    expect(assessorsForUnit({ ...unit, OwnerBlocked: false }, [], [anyone]).map((a) => a.userId)).toEqual(['A1']);
+  });
 });

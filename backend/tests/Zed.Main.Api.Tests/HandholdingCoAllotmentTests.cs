@@ -264,6 +264,31 @@ public sealed class HandholdingCoAllotmentTests : IDisposable
 
     // ----- at the payment -----
 
+    /// <summary>
+    /// 2026-12-20 (the user: the owner chain in handholding too, migration 0260): a Consultant Organisation whose creator, the
+    /// Consultancy Master Admin, is disabled or blocked or leaves the unit's sector, state or level out (ZED_CONSULTANT's
+    /// FN_V4_OWNER_COVERS) is not in the unit's list, not allotted as the unit's pick and skipped by the round robin.
+    /// </summary>
+    [Fact]
+    public async Task An_organisation_whose_master_admin_no_longer_covers_the_case_is_neither_offered_nor_allotted()
+    {
+        object? asked = null;
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.OwnerChain.OutsideSql] = args => { asked = args; return [new { UserId = "CO_A" }]; };
+        var client = await SignedInAsync();
+
+        var list = await client.GetFromJsonAsync<JsonElement>($"{Api}/Silver/consultant-organisations");
+        Assert.Equal(new string?[] { "CO_C" }, list.EnumerateArray().Select(o => o.GetProperty("userId").GetString()).ToArray());
+        Assert.Equal("2", FakeSql.Arg(asked, "RoleId"));
+        Assert.Equal("Silver", FakeSql.Arg(asked, "Level"));
+
+        _answer = (true, "CO_A");
+        _offered.AddRange([("CO_A", "Alpha Consultants", 3, true), ("CO_C", "Gamma Partners", 9, true)]);
+        var outcome = await RunAsync();
+
+        Assert.Equal(new HandholdingAutoAllotment.Outcome(HandholdingAutoAllotment.Way.RoundRobin, "CO_C", "Gamma Partners"), outcome);
+        Assert.Equal("CO_C", FakeSql.Arg(Assert.Single(Calls("SP_ASSESSMENT_ALLOT_TO_AGENCY")).Args, "CertificationBodyUserId"));
+    }
+
     [Fact]
     public async Task The_list_offers_the_active_organisations_without_a_used_up_purchase_order_only_at_milestone_1()
     {

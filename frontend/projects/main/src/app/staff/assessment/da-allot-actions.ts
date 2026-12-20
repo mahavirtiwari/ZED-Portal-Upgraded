@@ -17,6 +17,8 @@ import { TextPipe, t } from '../../content/page-text';
  * with the ticks). Surveillance keeps its own list. V4: only those who assess the unit's kind (Manufacturing / Services).
  */
 export function assessorsForUnit(unit: Row, assessors: Person[], bronzeAssessors: Person[]): Person[] {
+  // 2026-12-20 (migration 0259): none when the agency (or the Master Admin above it) no longer covers the unit's level.
+  if (unit['OwnerBlocked']) return [];
   const level = text(unit, 'Certification');
   const list = level === 'Bronze' ? bronzeAssessors : assessors;
   // 2026-11-30: and who cover the unit's plant state and NIC sector.
@@ -87,6 +89,8 @@ export interface AllotChoice {
               <option value="">{{ '--Select--' | t: 'staff.daAllotment.actions.selectLabel' }}</option>
               @for (a of assessors(); track a.userId) { <option [value]="a.userId">{{ a.userName }}</option> }
             </select>
+            <!-- 2026-12-20 (migration 0259): an assessor covers no more than its agency, nor the agency more than its Master Admin. -->
+            @if (c['OwnerBlocked']) { <div class="alert alert-warning mt-2 mb-0" role="alert" data-owner-blocked>{{ 'Your agency cannot take new allotments for this unit and level: its own cover, or the cover of the Master Admin above it, leaves it out.' | t: 'staff.daAllotment.actions.ownerBlocked' }}</div> }
             @if (missing() || failed()) { <div class="alert alert-danger mt-2 mb-0" role="alert">{{ missing() || failed() }}</div> }
           </div>
           <div class="modal-footer">

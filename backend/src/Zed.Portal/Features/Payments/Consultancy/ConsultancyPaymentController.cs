@@ -144,7 +144,7 @@ public sealed class ConsultancyPaymentController(
         if (state.NextMilestone != 1) return this.Problem400(NotMilestone1);
         if (ConsultancyDatabase.Open(HttpContext.RequestServices) is not { } consultancy)
             return Problem(title: "The Consultant Organisations could not be loaded. Please try again later.", statusCode: StatusCodes.Status502BadGateway);
-        return (await HandholdingCoChoice.ListAsync(consultancy, level, log, ct)).ToList();
+        return (await HandholdingCoChoice.ListAsync(consultancy, ZedId, level, log, ct)).ToList();
     }
 
     internal const string NotMilestone1 = "The Consultant Organisation is asked only at the payment of milestone 1.";
@@ -247,7 +247,7 @@ public sealed class ConsultancyPaymentController(
 
         // 2026-11-21: milestone 1's answer about the Consultant Organisation, checked on the server (active, PO not used up).
         var consultancy = state.NextMilestone == 1 ? ConsultancyDatabase.Open(HttpContext.RequestServices) : null;
-        var (assisted, coRefusal) = await HandholdingCoChoice.CheckAsync(consultancy, level, state.NextMilestone, req.AssistedByCo, req.AssistedCoId, log, ct);
+        var (assisted, coRefusal) = await HandholdingCoChoice.CheckAsync(consultancy, ZedId, level, state.NextMilestone, req.AssistedByCo, req.AssistedCoId, log, ct);
         if (coRefusal is not null) return this.Problem400(coRefusal);
 
         var fees = await ConsultancyFees.LoadAsync(db, ZedId, level, ct);

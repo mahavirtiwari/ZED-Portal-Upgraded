@@ -389,6 +389,39 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
         Assert.Equal(offered[^1], FakeSql.Arg(Assert.Single(CallsTo("SP_ASSESSMENT_ALLOT_TO_AGENCY")).Args, "CertificationBodyUserId"));
     }
 
+    /// <summary>
+    /// 2026-12-20 (the user: "If owner is not there, then how can employee work?", migration 0259): an agency whose Master Admin is
+    /// disabled or blocked, or whose sector, plant states or levels leave the unit's level out (main's FN_V4_OWNER_COVERS), is not
+    /// offered in the app and the final submit refuses it.
+    /// </summary>
+    [Fact]
+    public async Task An_agency_whose_master_admin_no_longer_covers_the_case_is_not_offered()
+    {
+        await UseAppTokenAsync();
+        Host.Sql.Procs["SP_ASSESSMENT_AGENCIES_TO_ALLOT"] = _ => FakeSql.Sets([
+            new { UserId = "AGENCY1", UserName = "Alpha (its Master Admin disabled)", DesktopVerification = true },
+            new { UserId = "AGENCY3", UserName = "Gamma (covered)", DesktopVerification = true }]);
+        object? asked = null;
+        Host.Sql.Queries["SELECT UserId FROM dbo.Users WHERE RoleId = 2 AND dbo.FN_V4_OWNER_COVERS(UserId, @ZedId, @Level) = 0"] = args =>
+        {
+            asked = args;
+            return [new { UserId = "AGENCY1" }];
+        };
+
+        var list = await Post("/Msme/GetFacilitatorAgencies", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze"}"""));
+        AssertOk(list);
+        Assert.Equal(["AGENCY3"], list.GetProperty("agencies").EnumerateArray().Select(a => a.GetProperty("userId").GetString()));
+        Assert.Equal(ZedId, FakeSql.Arg(asked, "ZedId"));
+        Assert.Equal("Bronze", FakeSql.Arg(asked, "Level"));
+
+        FinalSubmitProcs(0);
+        Stage("Bronze", 1);
+        AssertFail(await Post("/Msme/FinalSubmit", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze","facilitatorAgencyId":"AGENCY1"}""")),
+            "The agency you chose cannot take this application. Please choose the agency again.");
+        Assert.Empty(CallsTo("SP_APP_MSME_FINAL_SUBMIT"));
+        AssertOk(await Post("/Msme/FinalSubmit", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze","facilitatorAgencyId":"AGENCY3"}""")));
+    }
+
     [Fact]
     public async Task Without_migration_0258_the_facilitator_list_keeps_each_agencys_own_sector()
     {
