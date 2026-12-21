@@ -228,6 +228,33 @@ public sealed class CheckpointAnswersTests
         Assert.Contains("please tick the actions needed", Decide(list, Answers(new AnswerRequest(1, "No", null, "x")), Stage.Site).Problem);
     }
 
+    // 2026-12-21 (the user: "When actionable item is click as completed ... The conformance automatically will be yes. In case of any
+    // pending, it should not be yes."): every actionable item completed makes the checkpoint Yes; Partial / No are refused then.
+    [Fact]
+    public void Progress_reviews_refuse_partial_or_no_when_every_actionable_item_is_completed()
+    {
+        var point = Point(1, "1") with { Baseline = new Answer(No, ["Write it", "Display it"], null) };
+        foreach (var stage in new[] { Stage.Review1, Stage.Review2 })
+            foreach (var answer in new[] { "Partial", "No" })
+                Assert.Equal("Checkpoint 1: every actionable item is completed, so the answer is Yes.",
+                    Decide([point], Answers(new AnswerRequest(1, answer, ["display it", "Write it"], null)), stage).Problem);
+        // All completed and Yes: saved (conforms); one pending: Partial / No saved, Yes refused as before.
+        var yes = Decide([point], Answers(new AnswerRequest(1, "Yes", ["Write it", "Display it"], null)), Stage.Review1);
+        Assert.Equal(Yes, yes.Decision!.Conformance);
+        Assert.Null(Decide([point], Answers(new AnswerRequest(1, "Partial", ["Write it"], null)), Stage.Review1).Problem);
+        Assert.Null(Decide([point], Answers(new AnswerRequest(1, "No", null, null)), Stage.Review2).Problem);
+        Assert.Contains("Yes needs every actionable item completed", Decide([point], Answers(new AnswerRequest(1, "Yes", ["Write it"], null)), Stage.Review1).Problem);
+        // No item planned: any answer, as before.
+        Assert.Null(Decide([Point(2, "2")], Answers(new AnswerRequest(2, "Partial", null, null)), Stage.Review1).Problem);
+        // The baseline is not touched: Partial with every action ticked is still a gap there.
+        Assert.Null(Decide([Point(3, "3", ["Write it"])], Answers(new AnswerRequest(3, "Partial", ["Write it"], null)), Stage.Baseline).Problem);
+        // Stored review answers read again carry no items, so the rule never refuses them (the other checkpoint decides).
+        var stored = new[] { point with { Review1 = Partial }, Point(4, "4") with { Baseline = new Answer(No, ["Train"], null) } };
+        var one = DecideOne(stored, new AnswerRequest(4, "Yes", ["Train"], null), Stage.Review1, null);
+        Assert.Null(one.Problem);
+        Assert.Equal(No, one.Decision!.Conformance);
+    }
+
     // 2026-12-04 (the user): a checkpoint confirmed Yes at the baseline (or at review 1) is not asked at the later progress reviews.
     [Fact]
     public void A_checkpoint_confirmed_yes_is_not_asked_at_the_later_reviews()

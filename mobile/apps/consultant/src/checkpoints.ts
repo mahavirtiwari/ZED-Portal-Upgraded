@@ -96,6 +96,49 @@ export function reviewOptions(q: RequirementDetails, stage: CheckpointStage): Op
 /** A checkpoint's actionable items at a progress review: the actions the baseline ticked for it (its action plan items). */
 export const actionItems = (c: CheckpointInfo): string[] => (c.baselineActions ?? []).filter(a => !!a?.trim());
 
+/**
+ * Where a progress review checkpoint's actionable items stand: none planned, every one marked Completed, any marked Pending, or
+ * some not marked yet (none Pending).
+ */
+export type ItemsState = 'none' | 'allCompleted' | 'anyPending' | 'unmarked';
+
+export function itemsState(c: CheckpointInfo, a: CheckpointAnswer): ItemsState {
+  const items = actionItems(c);
+  if (items.length === 0) return 'none';
+  if (items.every(i => a.actions.includes(i))) return 'allCompleted';
+  return items.some(i => (a.pending ?? []).includes(i)) ? 'anyPending' : 'unmarked';
+}
+
+/**
+ * 2026-12-21 (the user: "When actionable item is click as completed, in a particular checkpoint means all the actionable item is
+ * completed. The conformance automatically will be yes. In case of any pending, it should not be yes."): the answers a progress
+ * review checkpoint may take. Every item Completed: Yes only; any item Pending or not marked yet: Partial or No; no items
+ * planned: any (server: CheckpointAnswers.CheckReview).
+ */
+export function reviewChoices(c: CheckpointInfo, a: CheckpointAnswer): readonly string[] {
+  const state = itemsState(c, a);
+  return state === 'none' ? ANSWERS : state === 'allCompleted' ? [YES] : [PARTIAL, NO];
+}
+
+/**
+ * The answer as the items stand (reviewChoices): Yes once every item is Completed; a Yes is cleared when an item is Pending or
+ * not marked, and the consultant chooses Partial or No. A checkpoint without items is left as it is.
+ */
+export function autoReviewAnswer(c: CheckpointInfo, a: CheckpointAnswer): CheckpointAnswer {
+  const state = itemsState(c, a);
+  if (state === 'allCompleted') return a.answer === YES ? a : { ...a, answer: YES };
+  return state !== 'none' && a.answer === YES ? { ...a, answer: null } : a;
+}
+
+/** An actionable item marked Completed (done) or Pending, and the answer that follows from the items (autoReviewAnswer). */
+export function markReviewItem(c: CheckpointInfo, a: CheckpointAnswer, item: string, done: boolean): CheckpointAnswer {
+  return autoReviewAnswer(c, {
+    ...a,
+    actions: done ? [...a.actions.filter(x => x !== item), item] : a.actions.filter(x => x !== item),
+    pending: done ? (a.pending ?? []).filter(x => x !== item) : [...(a.pending ?? []).filter(x => x !== item), item],
+  });
+}
+
 /** The progress review answers to start from: those saved in the requirement, else the server's (with the items it has done). */
 export function initialReviewAnswers(q: RequirementDetails, stage: CheckpointStage): CheckpointAnswer[] {
   return reviewOptions(q, stage).map(o => {

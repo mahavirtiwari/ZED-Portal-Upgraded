@@ -6,6 +6,7 @@ import { useSaPhotoCapture } from '../photo/capture';
 import {
   addActionsToPlan,
   answerLabel,
+  autoReviewAnswer,
   baselineCounts,
   baselineState,
   checkpointOptions,
@@ -15,11 +16,14 @@ import {
   actionItems,
   initialAnswers,
   initialReviewAnswers,
+  itemsState,
+  markReviewItem,
   parameterState,
   plannedFrom,
   proposedOf,
   remarkPoints,
   requirementCode,
+  reviewChoices,
   reviewOptions,
   stageOf,
   stageOptions,
@@ -749,7 +753,8 @@ export function ReviewRequirementScreen() {
     if (!question || !stage) return [];
     const start = initialReviewAnswers(question, stage);
     const kept = draft?.answers;
-    return kept ? start.map(a => kept.find(k => k.id === a.id) ?? a) : start;
+    // 2026-12-21: each answer as its items stand (every item Completed: Yes; a Yes with an item not completed: cleared).
+    return (kept ? start.map(a => kept.find(k => k.id === a.id) ?? a) : start).map((a, k) => (options[k]?.checkpoint ? autoReviewAnswer(options[k]!.checkpoint!, a) : a));
   });
   const [proposed, setProposed] = useState<string | null>(draft?.proposed !== undefined ? draft.proposed : (question?.isProposedActivityCompleted ?? null));
   const remarks = useBulletComment(REMARKS_MAX, draft?.remarks ?? question?.comments ?? '');
@@ -850,18 +855,16 @@ export function ReviewRequirementScreen() {
       true,
     );
 
+  /** 2026-12-21: only an answer the items allow (reviewChoices); the others are disabled. */
   const pick = (k: number, value: string) => {
+    if (!reviewChoices(options[k]!.checkpoint!, answers[k]!).includes(value)) return;
     update(k, a => ({ ...a, answer: value }));
     clearError(`${k}.answer`, `${k}.items`, `${k}.evidence`);
   };
-  /** An actionable item marked Completed (done) or Pending. */
+  /** An actionable item marked Completed (done) or Pending; every item Completed makes the answer Yes, a Pending one clears a Yes. */
   const mark = (k: number, item: string, done: boolean) => {
-    update(k, a => ({
-      ...a,
-      actions: done ? [...a.actions.filter(x => x !== item), item] : a.actions.filter(x => x !== item),
-      pending: done ? (a.pending ?? []).filter(x => x !== item) : [...(a.pending ?? []).filter(x => x !== item), item],
-    }));
-    clearError(`${k}.items`);
+    update(k, a => markReviewItem(options[k]!.checkpoint!, a, item, done));
+    clearError(`${k}.answer`, `${k}.items`);
   };
 
   /** The problems of checkpoint k: its answer, every item marked (all Completed for Yes), Yes: its evidence. */
@@ -929,21 +932,23 @@ export function ReviewRequirementScreen() {
       </View>
     ) : null;
 
-  /** Yes / Partial / No buttons. */
-  const answerButtons = (value: string | null, onPick: (v: string) => void, testID: string) => (
+  /** Yes / Partial / No buttons; those not in allowed are disabled. */
+  const answerButtons = (value: string | null, onPick: (v: string) => void, testID: string, allowed: readonly string[] = [YES, PARTIAL, NO]) => (
     <View style={styles.answers}>
       {[YES, PARTIAL, NO].map(v => {
         const on = value === v;
+        const off = !allowed.includes(v);
         return (
           <Pressable
             key={v}
-            style={[styles.answer, on && { backgroundColor: ANSWER_FILL[v], borderColor: ANSWER_FILL[v] }]}
+            style={[styles.answer, on && { backgroundColor: ANSWER_FILL[v], borderColor: ANSWER_FILL[v] }, off && styles.answerOff]}
             onPress={() => onPick(v)}
+            disabled={off}
             accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
+            accessibilityState={off ? { selected: on, disabled: true } : { selected: on }}
             testID={`${testID}-${v.toLowerCase()}`}
           >
-            <Text style={[styles.answerText, on && { color: C.tInverse }]}>{t(ANSWER_LABEL[v]!)}</Text>
+            <Text style={[styles.answerText, on && { color: C.tInverse }, off && styles.answerTextOff]}>{t(ANSWER_LABEL[v]!)}</Text>
           </Pressable>
         );
       })}
@@ -1013,7 +1018,12 @@ export function ReviewRequirementScreen() {
                   {t('cpflow.proposed')}
                   <Text style={styles.star}> *</Text>
                 </Text>
-                {answerButtons(a.answer, v => pick(k, v), `rv-checkpoint-${k}-answer`)}
+                {answerButtons(a.answer, v => pick(k, v), `rv-checkpoint-${k}-answer`, reviewChoices(c, a))}
+                {ITEMS_NOTE[itemsState(c, a)] ? (
+                  <Text style={styles.answerNote} testID={`rv-checkpoint-${k}-answer-note`}>
+                    {t(ITEMS_NOTE[itemsState(c, a)]!)}
+                  </Text>
+                ) : null}
                 {errors[`${k}.answer`] ? <Text style={styles.error}>{errors[`${k}.answer`]}</Text> : null}
               </View>
 
@@ -1208,6 +1218,16 @@ function PhotoStrip({ photos, max, onRemove, testID }: { photos: ConsultantPhoto
   );
 }
 
+/**
+ * 2026-12-21: a progress review checkpoint's line under its answer: why some answers are disabled, by its actionable items'
+ * state (checkpoints.ts itemsState / reviewChoices). None without items.
+ */
+const ITEMS_NOTE: Readonly<Partial<Record<string, string>>> = {
+  allCompleted: 'cpflow.itemsAllDone',
+  anyPending: 'cpflow.itemsPendingNotYes',
+  unmarked: 'cpflow.itemsMarkForYes',
+};
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // checklist
@@ -1255,6 +1275,10 @@ const styles = StyleSheet.create({
   answers: { flexDirection: 'row', gap: 8, marginTop: 12 },
   answer: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   answerText: { fontSize: 14, fontWeight: '700', color: C.tPrimary },
+  // 2026-12-21: an answer the actionable items do not allow.
+  answerOff: { backgroundColor: C.muted, borderColor: C.muted },
+  answerTextOff: { color: C.tMuted },
+  answerNote: { fontSize: 12, fontWeight: '600', color: C.tSecondary, marginTop: 6, lineHeight: 17 },
   error: { fontSize: 12, fontWeight: '600', color: C.danger, marginTop: 6 },
   section: { marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.divider },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },

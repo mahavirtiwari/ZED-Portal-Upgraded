@@ -180,16 +180,27 @@ describe('progress review: one screen per requirement (2026-12-14), each checkpo
     // Nothing given: each checkpoint's answer, its items and a point are asked.
     await press(r, 'cp-submit');
     expect(texts(r)).toEqual(expect.arrayContaining(['Please choose Yes, Partial or No.', 'Please mark each actionable item Completed or Pending.', 'Please add at least one point.']));
-    // Yes with the item pending: every item must be completed.
+    // 2026-12-21: Yes is disabled until every actionable item is Completed; a pending item keeps it disabled.
+    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    expect(textOf(r, 'rv-checkpoint-0-answer-note')).toBe('Mark each actionable item Completed or Pending. When every item is completed, this checkpoint is Yes.');
     await press(r, 'rv-checkpoint-0-answer-yes');
-    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: true });
+    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: false, disabled: true });
     await press(r, 'rv-checkpoint-0-item-0-pending');
+    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    expect(textOf(r, 'rv-checkpoint-0-answer-note')).toBe('An actionable item is pending, so this checkpoint cannot be Yes. Choose Partial or No.');
+    // 903 has no actionable item: Yes / Partial / No by hand, no line.
     await press(r, 'rv-checkpoint-1-answer-yes');
+    expect(has(r, 'rv-checkpoint-1-answer-note')).toBe(false);
     await addPoint(r, 'Records now kept');
-    await press(r, 'cp-submit');
-    expect(texts(r)).toContain('Yes needs every actionable item completed.');
+    // Every item Completed: Yes by itself, Partial and No disabled.
     await press(r, 'rv-checkpoint-0-item-0-done');
     expect(byTestId(r, 'rv-checkpoint-0-item-0-done')[0]!.props.accessibilityState).toEqual({ selected: true });
+    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: true });
+    expect(byTestId(r, 'rv-checkpoint-0-answer-partial')[0]!.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    expect(byTestId(r, 'rv-checkpoint-0-answer-no')[0]!.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    expect(textOf(r, 'rv-checkpoint-0-answer-note')).toBe('All actionable items are completed, so this checkpoint is Yes.');
+    await press(r, 'rv-checkpoint-0-answer-no');
+    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: true });
     // Yes: each linked evidence captured, else (no evidence linked) a free photo.
     await press(r, 'cp-submit');
     expect(texts(r)).toEqual(expect.arrayContaining(['Please capture the evidence: Register.', 'Please add at least one evidence photo.']));
@@ -248,15 +259,50 @@ describe('progress review: one screen per requirement (2026-12-14), each checkpo
     const app = await openReview(2);
     const r = await openModule(app, 'progressReview');
     await press(r, 'module-param-0-req-0');
+    await press(r, 'rv-checkpoint-0-item-0-pending');
     await press(r, 'rv-checkpoint-0-answer-partial');
-    await press(r, 'rv-checkpoint-0-item-0-done');
     await addPoint(r, 'Half done');
     await press(r, 'cp-back');
     expect(has(r, 'review-requirement')).toBe(false);
     await press(r, 'module-param-0-req-0');
     expect(texts(r)).toContain('Half done');
     expect(byTestId(r, 'rv-checkpoint-0-answer-partial')[0]!.props.accessibilityState).toEqual({ selected: true });
-    expect(byTestId(r, 'rv-checkpoint-0-item-0-done')[0]!.props.accessibilityState).toEqual({ selected: true });
+    expect(byTestId(r, 'rv-checkpoint-0-item-0-pending')[0]!.props.accessibilityState).toEqual({ selected: true });
+  });
+
+  // 2026-12-21 (the user: "In case of any pending, it should not be yes."): the Yes set by the items is cleared when one turns
+  // Pending, and the consultant chooses Partial or No; the answer kept on the phone opens as the items stand.
+  it('a Yes set by the items is cleared when an item turns Pending; Partial or No is then chosen', async () => {
+    const app = await openReview(2);
+    const r = await openModule(app, 'progressReview');
+    await press(r, 'module-param-0-req-0');
+    await press(r, 'rv-checkpoint-0-item-0-done');
+    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: true });
+    await press(r, 'rv-checkpoint-0-item-0-pending');
+    for (const v of ['yes', 'partial', 'no']) expect(byTestId(r, `rv-checkpoint-0-answer-${v}`)[0]!.props.accessibilityState.selected).toBe(false);
+    expect(byTestId(r, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    await addPoint(r, 'Register not started');
+    await press(r, 'cp-submit');
+    expect(texts(r)).toContain('Please choose Yes, Partial or No.');
+    await press(r, 'rv-checkpoint-0-answer-no');
+    expect(byTestId(r, 'rv-checkpoint-0-answer-no')[0]!.props.accessibilityState).toEqual({ selected: true });
+    await press(r, 'rv-checkpoint-1-answer-no');
+    await press(r, 'cp-submit');
+    expect(has(r, 'review-requirement')).toBe(false);
+    const q = moduleData(app, 'progressReview')!.parameters[0]!.requirements![0]!;
+    expect(q.checkpointAnswers!.map(a => [a.id, a.answer, a.actions])).toEqual([[902, 'No', []], [903, 'No', []]]);
+
+    // A Partial kept on the phone with every item completed (before 2026-12-21) opens as Yes.
+    const old = await openReview(2);
+    const r2 = await openModule(old, 'progressReview');
+    const req = moduleData(old, 'progressReview')!.parameters[0]!.requirements![0]!;
+    req.checkpointAnswers = [
+      { id: 902, answer: 'Partial', actions: ['Keep a register'], remarks: null, pending: [] },
+      { id: 903, answer: 'Partial', actions: [], remarks: null },
+    ];
+    await press(r2, 'module-param-0-req-0');
+    expect(byTestId(r2, 'rv-checkpoint-0-answer-yes')[0]!.props.accessibilityState).toEqual({ selected: true });
+    expect(byTestId(r2, 'rv-checkpoint-1-answer-partial')[0]!.props.accessibilityState).toEqual({ selected: true });
   });
 
   it('the fourth milestone (technology upgradation, view only) keeps its list', async () => {

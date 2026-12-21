@@ -1,6 +1,7 @@
 import {
   addActionsToPlan,
   allRemarks,
+  autoReviewAnswer,
   baselineCounts,
   baselineState,
   checkpointProblem,
@@ -9,16 +10,19 @@ import {
   hasCheckpoints,
   initialAnswers,
   isCarriedRequirement,
+  itemsState,
+  markReviewItem,
   plannedFrom,
   proposedOf,
   proposedResult,
+  reviewChoices,
   reviewOptions,
   setAnswer,
   stageOf,
   stageOptions,
   toggleAction,
 } from '../src/checkpoints';
-import { numberedParameter, SUBMITTED, type BaselineDiagnosticStudyData, type RequirementDetails } from '../src/models';
+import { numberedParameter, SUBMITTED, type BaselineDiagnosticStudyData, type CheckpointAnswer, type CheckpointInfo, type RequirementDetails } from '../src/models';
 
 /** 2026-11-16 (approved): checkpoints in the consultant app, and their actions in the Handholding Action Plan. */
 function requirement(): RequirementDetails {
@@ -235,5 +239,56 @@ describe('the progress review checklist (2026-12-04, as the baseline)', () => {
       ]),
     ).toBe('• Seen\n• Missing');
     expect(allRemarks([{ id: 1, answer: 'Yes', actions: [], remarks: null }])).toBeNull();
+  });
+});
+
+/**
+ * 2026-12-21 (the user: "When actionable item is click as completed, in a particular checkpoint means all the actionable item is
+ * completed. The conformance automatically will be yes. In case of any pending, it should not be yes."; server: CheckReview).
+ */
+describe('progress review: the answer follows the actionable items', () => {
+  const c: CheckpointInfo = { id: 902, actions: [], evidences: [], baselineAnswer: 'No', baselineActions: ['Keep a register', 'Train staff'] };
+  const none: CheckpointInfo = { id: 903, actions: [], evidences: [], baselineAnswer: 'Partial' };
+  const blank: CheckpointAnswer = { id: 902, answer: null, actions: [], remarks: null, pending: [] };
+
+  it('every item Completed: Yes automatically, Partial and No disabled', () => {
+    const one = markReviewItem(c, blank, 'Keep a register', true);
+    expect(one.answer).toBeNull();
+    expect(itemsState(c, one)).toBe('unmarked');
+    expect(reviewChoices(c, one)).toEqual(['Partial', 'No']);
+    const all = markReviewItem(c, one, 'Train staff', true);
+    expect(all).toMatchObject({ answer: 'Yes', actions: ['Keep a register', 'Train staff'], pending: [] });
+    expect(itemsState(c, all)).toBe('allCompleted');
+    expect(reviewChoices(c, all)).toEqual(['Yes']);
+    // A Partial chosen before the last item was completed becomes Yes too.
+    expect(markReviewItem(c, { ...one, answer: 'Partial' }, 'Train staff', true).answer).toBe('Yes');
+  });
+
+  it('any item Pending: Yes disabled; a Yes set before is cleared to choose Partial or No', () => {
+    const all = markReviewItem(c, markReviewItem(c, blank, 'Keep a register', true), 'Train staff', true);
+    const left = markReviewItem(c, all, 'Train staff', false);
+    expect(left).toMatchObject({ answer: null, actions: ['Keep a register'], pending: ['Train staff'] });
+    expect(itemsState(c, left)).toBe('anyPending');
+    expect(reviewChoices(c, left)).toEqual(['Partial', 'No']);
+    // A Partial / No is kept when an item turns Pending.
+    expect(markReviewItem(c, { ...all, answer: 'No' }, 'Train staff', false).answer).toBe('No');
+    const partial = markReviewItem(c, { ...left, answer: 'Partial' }, 'Keep a register', false);
+    expect(partial).toMatchObject({ answer: 'Partial', actions: [], pending: ['Train staff', 'Keep a register'] });
+  });
+
+  it('items not all marked: Yes stays disabled; a stored Yes is cleared', () => {
+    expect(reviewChoices(c, blank)).toEqual(['Partial', 'No']);
+    expect(autoReviewAnswer(c, { ...blank, answer: 'Yes' }).answer).toBeNull();
+    expect(autoReviewAnswer(c, { ...blank, answer: 'No' }).answer).toBe('No');
+    // A stored Partial with every item completed (before 2026-12-21) opens as Yes.
+    expect(autoReviewAnswer(c, { ...blank, answer: 'Partial', actions: ['Train staff', 'Keep a register'] }).answer).toBe('Yes');
+  });
+
+  it('no actionable items: Yes, Partial or No by hand, as before', () => {
+    const a: CheckpointAnswer = { id: 903, answer: 'Partial', actions: [], remarks: null };
+    expect(itemsState(none, a)).toBe('none');
+    expect(reviewChoices(none, a)).toEqual(['Yes', 'Partial', 'No']);
+    expect(autoReviewAnswer(none, a)).toBe(a);
+    expect(autoReviewAnswer(none, { ...a, answer: 'Yes' }).answer).toBe('Yes');
   });
 });

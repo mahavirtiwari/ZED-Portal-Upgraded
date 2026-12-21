@@ -831,6 +831,12 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.cpflow.error.items": "Please mark each actionable item Completed or Pending.",
   // Progress review checkpoint: error, Yes with an item pending (Consultancy)
   "app.consultant.cpflow.error.itemsYes": "Yes needs every actionable item completed.",
+  // Progress review checkpoint: under its answer, every actionable item completed (Yes is set, Partial and No disabled) (Consultancy)
+  "app.consultant.cpflow.itemsAllDone": "All actionable items are completed, so this checkpoint is Yes.",
+  // Progress review checkpoint: under its answer, an actionable item pending (Yes disabled) (Consultancy)
+  "app.consultant.cpflow.itemsPendingNotYes": "An actionable item is pending, so this checkpoint cannot be Yes. Choose Partial or No.",
+  // Progress review checkpoint: under its answer, actionable items not all marked yet (Yes disabled) (Consultancy)
+  "app.consultant.cpflow.itemsMarkForYes": "Mark each actionable item Completed or Pending. When every item is completed, this checkpoint is Yes.",
   // Progress review requirement: summary above the buttons (Consultancy)
   "app.consultant.cpflow.reviewSummary": "This requirement: {{Yes}} of {{Total}} checkpoints Yes · {{Pending}} item(s) pending.",
   // Progress review requirement: a checkpoint's baseline answer (Consultancy)

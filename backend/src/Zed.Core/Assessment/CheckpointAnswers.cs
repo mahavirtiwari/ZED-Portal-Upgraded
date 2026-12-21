@@ -365,6 +365,10 @@ public static class CheckpointAnswers
     /// Yes / Partial / No) and marks the actionable items, the actions the baseline ticked for it (its Handholding Action Plan
     /// items), Completed or Pending. <paramref name="a"/>'s actions are the completed ones (an item not sent is Pending). A Yes
     /// needs every item completed and, as the baseline, the mandatory evidence photographed; Partial / No take the items as they are.
+    /// 2026-12-21 (the user: "When actionable item is click as completed, in a particular checkpoint means all the actionable item
+    /// is completed. The conformance automatically will be yes. In case of any pending, it should not be yes."): with every item
+    /// completed the answer is Yes, a Partial / No is refused. Only an answer being saved carries its items: a stored review answer
+    /// read again (<see cref="StoredAnswers"/>) has none, so this never refuses one. A checkpoint without items answers freely.
     /// </summary>
     private static (Answer? Answer, string? Problem) CheckReview(Checkpoint c, AnswerRequest a, string value, bool hasPhoto, string name)
     {
@@ -373,6 +377,8 @@ public static class CheckpointAnswers
             .Select(x => items.FirstOrDefault(y => string.Equals(y.Trim(), x, StringComparison.OrdinalIgnoreCase))).ToList();
         if (done.Any(x => x is null)) return (null, $"{name}: please mark the actionable items of its action plan.");
         if (value == Yes && done.Count < items.Count) return (null, $"{name}: Yes needs every actionable item completed.");
+        if (value != Yes && items.Count > 0 && items.All(i => done.Contains(i)))
+            return (null, $"{name}: every actionable item is completed, so the answer is Yes.");
         if (value == Yes && c.Evidences.Any(e => e.Mandatory) && !hasPhoto)
             return (null, $"{name}: Yes needs the mandatory evidence; please add a photo of it to this parameter first.");
         return (new Answer(value, done.Select(x => x!).ToList(), null), null);
