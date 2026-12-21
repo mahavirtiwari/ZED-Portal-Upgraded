@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13541,
+  "count": 13545,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -28150,6 +28150,18 @@
       ]
     },
     {
+      "key": "public.register.summary.asOnUdyam",
+      "standard": "As registered on Udyam",
+      "kind": "note",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
       "key": "public.register.summary.changeActivityAria",
       "standard": "Change activity",
       "kind": "tooltip",
@@ -28234,6 +28246,18 @@
       ]
     },
     {
+      "key": "public.register.summary.sizeLabel",
+      "standard": "Enterprise size",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
       "key": "public.register.summary.stepText",
       "standard": "Step 3 of 4",
       "kind": "text",
@@ -28246,9 +28270,33 @@
       ]
     },
     {
+      "key": "public.register.summary.udyamLabel",
+      "standard": "Udyam Registration Number",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
       "key": "public.register.summary.unitTitle",
       "standard": "Selected unit",
       "kind": "heading",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.summary.validatedChip",
+      "standard": "✓ Validated",
+      "kind": "text",
       "portal": "public",
       "page": "register",
       "pageName": "Register",

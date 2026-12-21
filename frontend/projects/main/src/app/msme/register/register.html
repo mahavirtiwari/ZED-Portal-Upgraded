@@ -186,10 +186,28 @@
     @case ('summary') {
       <div class="reg-sum">
         <section class="reg-card" aria-labelledby="reg-sum-ent">
-          <div class="reg-ch"><span class="reg-ico" aria-hidden="true">{{ enterpriseInitial(basic()['EnterpriseType']) }}</span><h3 id="reg-sum-ent">{{ 'Enterprise' | t: 'public.register.summary.enterpriseTitle' }}</h3></div>
+          <div class="reg-ch"><span class="reg-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18" /><path d="M5 21V8l7-4 7 4v13" /><path d="M9 21v-5h6v5" /><path d="M9 11h.01M15 11h.01" /></svg></span><h3 id="reg-sum-ent">{{ 'Enterprise' | t: 'public.register.summary.enterpriseTitle' }}</h3></div>
+          <!-- 2026-12-22 (the user: "lot of vacant space ... break the size and [Udyam] number in 2 rows with their designer icons"): the name
+               with the size badge, then the size and the Udyam number as rows in the Contact person card's style. -->
           <div class="reg-cb reg-sum-body">
-            <b class="reg-sum-name">{{ basic()['EnterpriseName'] }}</b>
-            <div class="reg-hint">{{ basic()['EnterpriseType'] }}{{ basic()['EnterpriseType'] ? ' · ' : '' }}{{ basic()['UdyogAadharNo'] }}</div>
+            <div class="reg-sum-ent-head">
+              <span class="reg-sum-badge" [class.ent-micro]="basic()['EnterpriseType'] === 'Micro'" [class.ent-small]="basic()['EnterpriseType'] === 'Small'"
+                    [class.ent-medium]="basic()['EnterpriseType'] === 'Medium'" aria-hidden="true">{{ enterpriseInitial(basic()['EnterpriseType']) }}</span>
+              <span class="reg-contact-val"><b class="reg-sum-name">{{ basic()['EnterpriseName'] }}</b><small class="reg-contact-sub">{{ 'As registered on Udyam' | t: 'public.register.summary.asOnUdyam' }}</small></span>
+            </div>
+            <div class="reg-contacts">
+              @if (basic()['EnterpriseType']) {
+                <div class="reg-contact" data-ent="size">
+                  <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10" /><path d="M10 20V6" /><path d="M16 20v-7" /><path d="M2 20h20" /></svg></span>
+                  <span class="reg-contact-val"><small class="reg-row-label">{{ 'Enterprise size' | t: 'public.register.summary.sizeLabel' }}</small><span class="reg-chip reg-chip-size">{{ basic()['EnterpriseType'] }}</span></span>
+                </div>
+              }
+              <div class="reg-contact" data-ent="udyam">
+                <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8.5" cy="11" r="2" /><path d="M5.5 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4" /><path d="M14 10h4M14 13h4" /></svg></span>
+                <span class="reg-contact-val"><small class="reg-row-label">{{ 'Udyam Registration Number' | t: 'public.register.summary.udyamLabel' }}</small><b class="reg-udyam-no">{{ basic()['UdyogAadharNo'] }}</b></span>
+                <span class="reg-verified">{{ '✓ Validated' | t: 'public.register.summary.validatedChip' }}</span>
+              </div>
+            </div>
           </div>
         </section>
         <section class="reg-card" aria-labelledby="reg-sum-mail">

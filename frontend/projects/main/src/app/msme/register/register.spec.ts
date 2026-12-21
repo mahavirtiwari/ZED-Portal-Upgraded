@@ -229,6 +229,13 @@ describe('RegisterPage', () => {
     expect(card.querySelector('[data-contact="mobile"]')!.textContent).toContain('9876543210');
     expect(card.querySelector('[data-contact="email"]')!.textContent).toContain('pledge@acme.test');
     expect(card.querySelector('[data-contact="email"] .reg-verified')!.textContent).toContain('Verified by OTP');
+    // 2026-12-22: the Enterprise card: name with the size badge, then the size and the Udyam number on rows of their own.
+    const ent = el.querySelector('[aria-labelledby="reg-sum-ent"]')!;
+    expect(ent.querySelector('.reg-sum-name')!.textContent).toContain('Acme Castings');
+    expect(ent.querySelector('.reg-sum-badge')).not.toBeNull();
+    expect(ent.querySelector('[data-ent="udyam"]')!.textContent).toContain('Udyam Registration Number');
+    expect(ent.querySelector('[data-ent="udyam"] .reg-udyam-no')!.textContent).toContain('UDYAM-UP-29-0003915');
+    expect(ent.querySelector('[data-ent="udyam"] .reg-verified')!.textContent).toContain('Validated');
     // The Udyam mobile row is gone: the contact mobile replaces it.
     expect(card.textContent).not.toContain('As in Udyam');
     expect(card.textContent).not.toContain('9999999999');

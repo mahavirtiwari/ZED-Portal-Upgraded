@@ -73,7 +73,15 @@
 // Summary: four cards two by two, then the confirm card.
 .reg-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .reg-sum-body { font-size: 14px; overflow-wrap: anywhere; }
-.reg-sum-name { font-size: 16px; }
+.reg-sum-name { font-size: 17px; }
+// 2026-12-22: the summary's Enterprise card: name with the size badge, then size and Udyam number rows (as the contact rows).
+.reg-sum-ent-head { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #edf2f2; }
+.reg-sum-badge {
+  flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center;
+  font-weight: 800; font-size: 18px; background: var(--zt-tint-2); color: var(--zt-ink);
+}
+.reg-row-label { display: block; color: #5f6f70; font-size: 11.5px; font-weight: 600; }
+.reg-udyam-no { font-family: SFMono-Regular, Consolas, monospace; letter-spacing: .02em; }
 // 2026-12-03 (the owner: "make Change like button"): a small dark button with a pencil, as the applicant pages' buttons.
 .reg-change {
   margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 0; border-radius: 8px;
