@@ -347,11 +347,43 @@ public sealed partial class MsmeController
         if (parameters is not { Count: > 0 } || zedId is null || level is null) return;
         if (!int.TryParse(ncCount, NumberStyles.Integer, CultureInfo.InvariantCulture, out var round) || round <= 0) return;
         var raised = await NcRaisedCheckpoints.LoadAsync(db, "dbo", zedId, level, round, log, ct);
-        if (raised.Count == 0) return;
+        // 2026-12-21 (migration 0263): the unit's complete replies of this round per checkpoint (another phone, a reinstall).
+        var replies = (await NcCheckpointReplies.LoadAsync(db, zedId, level, log, ct)).Where(x => x.NcCount == round).ToList();
+        if (raised.Count == 0 && replies.Count == 0) return;
         foreach (var p in parameters)
             foreach (var r in p.requirements ?? [])
                 foreach (var o in r.options ?? [])
-                    if (raised.IsRaised(p.code, r.code, o.code)) o.ncRaised = true;
+                {
+                    if (raised.IsRaised(p.code, r.code, o.code))
+                    {
+                        o.ncRaised = true;
+                        o.ncAnswer = raised.Answer(p.code, r.code, o.code);
+                        o.ncRemarks = raised.Remarks(p.code, r.code, o.code);
+                    }
+                    if (replies.FirstOrDefault(x => Same(x.SectionCode, p.code) && Same(x.RequirementCode, r.code) && Same(x.OptionCode, o.code)) is { } reply)
+                    {
+                        o.ncReply = reply.Comment ?? "";
+                        o.ncReplyPhotos = reply.Photos.Count;
+                    }
+                }
+
+        static bool Same(string? a, string? b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>2026-12-21: the NC replies' last day (MsmeCertifications.NcFinalClosureDt) as yyyy-MM-dd; null when not set or not read.</summary>
+    internal static async Task<string?> NcDueDateAsync(ISqlExecutor db, string? zedId, string? level, ILogger? log, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(zedId) || string.IsNullOrWhiteSpace(level)) return null;
+        try
+        {
+            var due = (await db.QuerySqlAsync<DateTime?>(NcClosesSql, new { ZedId = zedId.Trim(), Level = level.Trim() }, ct)).FirstOrDefault();
+            return due?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidCastException or FormatException)
+        {
+            log?.LogDebug(ex, "NC due date of {ZedId} {Level} not read", zedId, level);
+            return null;
+        }
     }
 
     /// <summary>

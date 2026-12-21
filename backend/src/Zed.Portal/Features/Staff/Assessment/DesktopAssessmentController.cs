@@ -186,6 +186,9 @@ public sealed partial class DesktopAssessmentController(
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Monitoring.PartialRejection.Window? PartialRejection { get; init; }
+
+        /// <summary>2026-12-21 (migration 0263): the unit's replies per raised checkpoint, every round (shown next to the checkpoint).</summary>
+        public IReadOnlyList<NcCheckpointReplyView> NcCheckpointReplies { get; init; } = [];
     }
 
     // ======================================================================== read
@@ -325,7 +328,10 @@ public sealed partial class DesktopAssessmentController(
                 : null)
         { Checkpoints = checkpoints, Allotment = allotment, Versions = versions, SentBack = await Monitoring.SentBackNote.ReadAsync(db, log, zedId, level, ct),
           RemarksTrail = surveillance ? [] : await Monitoring.SentBackNote.ReadTrailAsync(db, log, zedId, level, ct),
-          PartialRejection = surveillance ? null : await Monitoring.PartialRejection.ForAsync(db, record, log, ct) };
+          PartialRejection = surveillance ? null : await Monitoring.PartialRejection.ForAsync(db, record, log, ct),
+          NcCheckpointReplies = ncCount > 0
+              ? await NcCheckpointReplyView.LoadAsync(db, zedId, level, f => DaFiles.AppUpload(zedId, level, moved, "Evidences", f, system), log, ct)
+              : [] };
     }
 
     private static bool SameUser(string? column, string userId) =>

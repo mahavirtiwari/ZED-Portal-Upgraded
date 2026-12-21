@@ -75,11 +75,12 @@ describe('NCs on Basic Information fields (Validation required)', () => {
     withFieldNc(app);
     const r = render(app, 'NcDetails', { certificationType: 'Bronze' });
     expect(byTestId(r, 'nc-field-cf_pollution_consent').length).toBeGreaterThan(0);
-    expect(byTestId(r, 'nc-close')).toHaveLength(0);
+    // 2026-12-21 (NC design): Close is shown, disabled, until every NC has a reply.
+    expect(byTestId(r, 'nc-close')[0]!.props.disabled).toBe(true);
 
     withFieldNc(app, true);
     const answered = render(app, 'NcDetails', { certificationType: 'Bronze' });
-    expect(byTestId(answered, 'nc-close').length).toBeGreaterThan(0);
+    expect(byTestId(answered, 'nc-close')[0]!.props.disabled).toBe(false);
   });
 
   it('sends the new answer to SubmitNcFormField and marks the NC answered', async () => {

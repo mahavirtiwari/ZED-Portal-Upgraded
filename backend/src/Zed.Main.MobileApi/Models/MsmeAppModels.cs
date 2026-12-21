@@ -146,6 +146,22 @@ public sealed class NcRequirementSubmitRequest : BaseServiceRequest
     public string? msmeRemarks { get; set; }
 }
 
+/// <summary>
+/// 2026-12-21 (migration 0263): one photo of the unit's reply to one raised checkpoint (Msme/SubmitNcCheckpoint), one request per
+/// photo as SubmitNcRequirement; <c>optionCode</c> is the checkpoint's code in the open round, <c>msmeRemarks</c> its comment.
+/// </summary>
+public sealed class NcCheckpointSubmitRequest : BaseServiceRequest
+{
+    public string? requirementId { get; set; }
+    public string? optionCode { get; set; }
+    /// <summary>A PhotoInformation as a JSON string.</summary>
+    public string? photo { get; set; }
+    public PhotoInformation? photoObj { get; set; }
+    public bool isFirst { get; set; }
+    public bool isLast { get; set; }
+    public string? msmeRemarks { get; set; }
+}
+
 public sealed class NcProductSubmitRequest : BaseServiceRequest
 {
     /// <summary>A ProductDetails as a JSON string.</summary>
@@ -244,6 +260,9 @@ public sealed class NcResponse : ServiceResponse
     public List<ParameterDetails>? parameters { get; set; }
     /// <summary>V4 (migration 0080): answers to the Admin's "Validation required" fields the assessor found not valid.</summary>
     public List<NcFormField>? formFields { get; set; }
+    /// <summary>2026-12-21: the last day for the NC replies (MsmeCertifications.NcFinalClosureDt, yyyy-MM-dd); absent when not set.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ncDueDate { get; set; }
 }
 
 /// <summary>An NC on an App Forms answer: the field, the assessor's remark, the answer found not valid and the new one.</summary>
@@ -331,6 +350,17 @@ public sealed class OptionInfo
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? ncRaised { get; set; }
+    /// <summary>2026-12-21 (with ncRaised): "No" or "Partial", the answer that raised the checkpoint.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ncAnswer { get; set; }
+    /// <summary>2026-12-21 (with ncRaised): the assessor's own remark on the checkpoint; absent when none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ncRemarks { get; set; }
+    /// <summary>2026-12-21 (migration 0263): the unit's complete reply to the checkpoint in this round: its comment and number of photos.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ncReply { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? ncReplyPhotos { get; set; }
 }
 
 public sealed class SubOption

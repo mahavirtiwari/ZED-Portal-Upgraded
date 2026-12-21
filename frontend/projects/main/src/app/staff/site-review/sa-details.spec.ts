@@ -1226,6 +1226,58 @@ describe('SaDetailsPage', () => {
     expect(items.querySelector('[data-nc-not-sent]')).not.toBeNull();
   });
 
+  // 2026-12-21: the ZED MSME app replies per checkpoint (live photos and a comment); an older reply stays per requirement.
+  it('shows a checkpoint\'s own NC reply on its card and on the next round\'s left side; others keep the requirement reply (2026-12-21)', async () => {
+    const req = (id: number) => ({ Id: id, SectionCode: '1', RequirementCode: '2', RequirementName: 'Quality policy', SaConformance: null, PreviousAssessorRemarks: 'Not displayed', MsmeComments: id === 211 ? 'Put up' : null });
+    const round = (nc: number, id: number) => ({ ncCount: nc, products: [], oldProducts: [], options: [], subOptions: [], commentsId: 80 + nc, assessorComments: null, photos: [],
+      sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership' }], requirements: [req(id)],
+      evidences: nc === 1 ? [{ Id: 1, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Notice board', NcCount: 1, SyncedDate: 'May 3', FileUrl: FILES + 'nc/2.pdf' }] : [] });
+    const cp = (id: number, reqId: number, optionCode: string, site: Checkpoint['site']): Checkpoint => ({ id, requirementId: reqId, optionCode, text: 'Policy displayed ' + optionCode,
+      actions: [], evidences: [], desktop: null, site, baseline: null, review1: null, review2: null });
+    const no = { value: 'No' as const, actions: [], remarks: null };
+    const partial = { value: 'Partial' as const, actions: [], remarks: null };
+    await open(details({
+      msme: { ...details().msme, CertificationStatus: 4, NcCount: 2, Nc1Raised: '2026-12-01', Nc1Submitted: '2026-12-05', Nc2Raised: '2026-12-08', NcFinalClosureDt: '2099-01-01' },
+      ncRounds: [round(1, 211), round(2, 311)] as SaDetails['ncRounds'],
+      checkpoints: [cp(601, 11, '1', no), cp(605, 11, '2', no), cp(602, 211, '1', partial), cp(606, 211, '2', partial), cp(603, 311, '1', null), cp(607, 311, '2', null)],
+      ncCheckpointReplies: [
+        { ncCount: 1, sectionCode: '1', requirementCode: '02', optionCode: ' 1 ', comment: 'Board put up at the gate', repliedOn: '2026-12-05T09:00:00',
+          photos: [{ url: FILES + 'nc/cp/1.jpg', takenAt: '2026-12-05T08:55:00', latitude: null, longitude: null }] },
+        // Another round's reply of the same checkpoint: not round 1's.
+        { ncCount: 3, sectionCode: '1', requirementCode: '2', optionCode: '2', comment: 'Later', repliedOn: null, photos: [] },
+      ],
+    }));
+    tab('NC rounds');
+    await settle();
+    el.querySelector<HTMLButtonElement>('.zc-round[data-round="1"]')!.click();
+    await settle();
+    const names = (side: Element) => [...side.querySelectorAll('[data-evidence-row] .cpk-evn b')].map((b) => b.textContent!.trim());
+    const own = el.querySelector('.zp-round [data-checkpoint="602"] [data-side="site"]')!;
+    expect(names(own)).toEqual(['Photo 1', 'Notice board']);
+    expect(own.querySelector('[data-evidence-row]')!.getAttribute('data-evidence-row')).toBe('photo');
+    expect(own.querySelector('.cpk-tag')!.textContent!.trim()).toBe('All checkpoints of the requirement');
+    expect(own.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Board put up at the gate');
+    own.querySelector<HTMLButtonElement>('[data-evidence-row="photo"] .cpk-view')!.click();
+    await settle();
+    expect(el.querySelector<HTMLImageElement>('.preview-img')!.getAttribute('src')).toBe(FILES + 'nc/cp/1.jpg');
+    el.querySelector<HTMLButtonElement>('.modal .btn-close')?.click();
+    await settle();
+    const old = el.querySelector('.zp-round [data-checkpoint="606"] [data-side="site"]')!;
+    expect(names(old)).toEqual(['Notice board']);
+    expect(old.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Put up');
+
+    // NC 2: the left side is round 1's review with that checkpoint's own reply.
+    el.querySelector<HTMLButtonElement>('.zc-round[data-round="2"]')!.click();
+    await settle();
+    const left = el.querySelector('.zp-round [data-checkpoint="603"] [data-side="desktop"]')!;
+    expect(left.querySelector('.cpk-st-h')!.textContent).toContain('NC 1 review');
+    expect(names(left)).toEqual(['Photo 1', 'Notice board']);
+    expect(left.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Board put up at the gate');
+    const leftOld = el.querySelector('.zp-round [data-checkpoint="607"] [data-side="desktop"]')!;
+    expect(names(leftOld)).toEqual(['Notice board']);
+    expect(leftOld.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Put up');
+  });
+
   // 2026-12-15 (the user: "if the NC file is not closed by the applicant during the stipulated timeline, it will be rejected and go
   // to the partial rejection ... If agency or admin have not reviewed the case, it will be rejected after that stipulated time").
   const ncCase = (msme: Record<string, unknown>, extra: Partial<SaDetails> = {}) => {

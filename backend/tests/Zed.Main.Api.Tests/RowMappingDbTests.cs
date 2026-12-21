@@ -783,6 +783,78 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>
+    /// 2026-12-21 (migration 0263): an NC reply per checkpoint on the real tables of main and Surveillance, inside a transaction that is
+    /// rolled back: the photo (with its checkpoint), the comment, the requirement's reply, then the reads of the round, the replies and
+    /// the photos into their row types.
+    /// </summary>
+    [Fact]
+    public async Task The_nc_checkpoint_reply_writes_and_rows_map()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var main = b.InitialCatalog;
+        var checkedRounds = 0;
+        foreach (var catalog in new[] { main, main.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase) }.Distinct())
+        {
+            b.InitialCatalog = catalog;
+            await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+            try { await conn.OpenAsync(); }
+            catch (Microsoft.Data.SqlClient.SqlException) { continue; }   // that portal's database is not on this server
+            // The newest open round of each level that has a requirement with checkpoints.
+            var rounds = (await Dapper.SqlMapper.QueryAsync<(string ZedId, string Certification, int RequirementId, int NcCount)>(conn, """
+                SELECT TOP (4) LTRIM(RTRIM(r.ZedId)), LTRIM(RTRIM(r.SectionType)), CAST(r.RequirementId AS int), CAST(r.NcCount AS int)
+                FROM dbo.MsmeRequirements r
+                JOIN dbo.MsmeCertifications c ON c.ZedId = r.ZedId AND c.Certification = r.SectionType AND ISNULL(c.NcCount, 0) = r.NcCount
+                WHERE r.NcCount BETWEEN 1 AND 5 AND EXISTS (SELECT 1 FROM dbo.MsmeOptions o WHERE o.ZedId = r.ZedId AND o.SectionType = r.SectionType
+                    AND o.NcCount = r.NcCount AND LTRIM(RTRIM(o.SectionCode)) = LTRIM(RTRIM(r.SectionCode)) AND LTRIM(RTRIM(o.RequirementCode)) = LTRIM(RTRIM(r.RequirementCode)))
+                ORDER BY CASE WHEN r.SectionType = 'Bronze' THEN 0 ELSE 1 END, r.Id DESC;
+                """)).ToList();
+            foreach (var round in rounds.GroupBy(r => r.Certification == "Bronze").Select(g => g.First()))
+            {
+                await using var tx = conn.BeginTransaction();
+                var key = new { ZedId = Zed.Core.Assessment.NcCheckpointReplies.Ansi(round.ZedId), Certification = Zed.Core.Assessment.NcCheckpointReplies.Ansi(round.Certification) };
+                var requirement = (await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcCheckpointReplies.RequirementRow>(conn,
+                    Zed.Core.Assessment.NcCheckpointReplies.RequirementSql, new { key.ZedId, key.Certification, round.RequirementId }, tx)).Single();
+                Assert.Equal(round.NcCount, requirement.NcCount);
+                var before = (await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcCheckpointReplies.RoundRow>(conn,
+                    Zed.Core.Assessment.NcCheckpointReplies.RoundSql, new { key.ZedId, key.Certification, RequirementId = (int?)round.RequirementId }, tx)).ToList();
+                var option = before[0].OptionCode!;
+                var write = new
+                {
+                    key.ZedId, key.Certification, round.RequirementId, round.NcCount, SectionCode = requirement.SectionCode, RequirementCode = requirement.RequirementCode,
+                    OptionCode = option, IsFirst = true, PhotoId = "rowmap0263", Name = "rowmap0263", TimeStamp = "Dec 21, 2026 4:05 PM", Latitude = "22.3",
+                    Longitude = "70.8", Extension = "jpg", Comment = "row mapping check", Remarks = "Checkpoint 1: row mapping check",
+                    Complete = true,
+                };
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcCheckpointReplies.PhotoSql, write, tx);
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcCheckpointReplies.PhotoSql, write with { }, tx);   // IsFirst again: replaced, not added
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcCheckpointReplies.CommentSql, write, tx);
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcCheckpointReplies.RequirementReplySql, write, tx);
+
+                var after = (await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcCheckpointReplies.RoundRow>(conn,
+                    Zed.Core.Assessment.NcCheckpointReplies.RoundSql, new { key.ZedId, key.Certification, RequirementId = (int?)null }, tx)).ToList();
+                var mine = after.First(r => r.RequirementId == round.RequirementId && r.OptionCode == option);
+                Assert.True(mine.Replied);
+                Assert.Equal("row mapping check", mine.Comment);
+                var replies = (await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcCheckpointReplies.ReplyRow>(conn,
+                    Zed.Core.Assessment.NcCheckpointReplies.RepliesSql, key, tx)).ToList();
+                Assert.Contains(replies, r => r.NcCount == round.NcCount && r.OptionCode == option && r.RepliedOn is not null);
+                var photos = (await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcCheckpointReplies.PhotoRow>(conn,
+                    Zed.Core.Assessment.NcCheckpointReplies.PhotosSql, key, tx)).Where(p => p.PhotoId == "rowmap0263").ToList();
+                var photo = Assert.Single(photos);
+                Assert.Equal((round.NcCount, option, "22.3"), (photo.NcCount, photo.OptionCode, photo.Latitude));
+                var remarks = await Dapper.SqlMapper.ExecuteScalarAsync<string>(conn,
+                    "SELECT TOP (1) MsmeRemarks FROM dbo.MsmeRequirements WHERE ZedId = @ZedId AND SectionType = @Certification AND RequirementId = @RequirementId AND NcCount = @NcCount;",
+                    write, tx);
+                Assert.Equal("Checkpoint 1: row mapping check", remarks);
+                checkedRounds++;
+                await tx.RollbackAsync();
+            }
+        }
+        Assert.True(checkedRounds > 0 || Environment.GetEnvironmentVariable("ZED_TEST_SQL_ALLOW_EMPTY") is not null, "no open NC round with checkpoints on this database");
+    }
+
     /// <summary>2026-12-02: a procedure that selects nothing (ZED_CONSULTANT's SP_INSERT_USER) reads as no result sets, not a 500.</summary>
     [Fact]
     public async Task A_procedure_without_a_result_set_reads_empty()

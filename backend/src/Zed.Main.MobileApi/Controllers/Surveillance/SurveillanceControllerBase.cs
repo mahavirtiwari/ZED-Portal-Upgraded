@@ -297,6 +297,7 @@ public abstract class SurveillanceControllerBase : LegacyMobileController
         await AppRequirementVideos.FillAsync(Db, "dbo", certificationType, res.parameters, null, ct);
         await AppParameterNumbers.FillAsync(Db, "dbo", certificationType, res.parameters, null, ct);   // 2026-12-03 (migration 0126)
         await MsmeController.MarkNcRaisedAsync(Db, zedId, certificationType, ncCount, res.parameters, Log, ct);   // 2026-12-20, as main's
+        res.ncDueDate = await MsmeController.NcDueDateAsync(Db, zedId, certificationType, Log, ct);   // 2026-12-21, as main's
         return LegacyJson(res);
     }
 
@@ -357,6 +358,32 @@ public abstract class SurveillanceControllerBase : LegacyMobileController
         args.Add("MsmeRemarks", request.msmeRemarks);
         AddTable(args, "PhotoList", table, "DynamicPhotoList2");
         return Answer(await TryExecuteAsync("SP_APP_MSME_INSERT_REQUIREMENT", args, ct));
+    }
+
+    /// <summary>
+    /// 2026-12-21 (migration 0263, as main's Msme/SubmitNcCheckpoint): one camera photo of the unit's reply to one raised checkpoint
+    /// of the open NC, with its comment on the last photo (<see cref="NcCheckpointReplyFlow"/>).
+    /// </summary>
+    private protected async Task<IActionResult> SaveNcCheckpointAsync(string action, string zedId, NcCheckpointSubmitRequest request, IFormFile? file_data,
+        CancellationToken ct)
+    {
+        var cert = CertificationSegment(request.certificationType);
+        request.photoObj = ParseEmbedded<PhotoInformation>(request.photo);
+        if (request.photoObj is null) return Fail(InvalidData);
+        var result = await NcCheckpointReplyFlow.SaveAsync(Db, Log, zedId, cert, request, request.photoObj,
+            async photo =>
+            {
+                var uploads = new Uploads(Storage);
+                var table = PhotoTable();
+                CollectPhotos(uploads, [photo], zedId, cert, "Evidences", table, file_data);
+                await uploads.SaveAsync(ct);
+                return table.Rows[^1];
+            },
+            (names, pdfName) => WriteEvidencePdfAsync(Storage.Folder("Photos", zedId, cert, "Evidences"), names,
+                MobileStorage.FileName(Path.GetFileNameWithoutExtension(pdfName), ".pdf"), ct),
+            ct);
+        if (result.Refused) Log.LogWarning("{Area}/{Action} refused for {ZedId} {Certification}: {Reason}", LogArea, action, zedId, cert, result.Error);
+        return Answer(result.Error);
     }
 
     /// <summary>New product photos for an NC (<paramref name="product"/> parsed from productDetailsNc; files = the photo files for BasicInfo).</summary>

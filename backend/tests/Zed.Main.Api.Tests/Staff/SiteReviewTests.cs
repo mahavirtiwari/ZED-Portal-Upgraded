@@ -211,6 +211,34 @@ public sealed class SiteReviewTests : IDisposable
         Assert.Equal(JsonValueKind.Null, json.GetProperty("msme").GetProperty("SaAssessorRemarks").ValueKind);
     }
 
+    /// <summary>
+    /// 2026-12-21 (migration 0263): the unit's reply to each raised checkpoint of the round (comment, camera photos with their stamp)
+    /// for the page to show under that checkpoint; a photo name that is not a plain file name is dropped.
+    /// </summary>
+    [Fact]
+    public async Task Review_page_returns_the_units_reply_to_each_raised_checkpoint()
+    {
+        _host.Sql.Queries[NcCheckpointReplies.RepliesSql] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { NcCount = 1, SectionCode = "1", RequirementCode = "2", OptionCode = "3", Comment = "Chart signed", RepliedOn = (DateTime?)new DateTime(2026, 12, 21, 16, 5, 0) }]
+            : [];
+        _host.Sql.Queries[NcCheckpointReplies.PhotosSql] = _ =>
+        [
+            new { NcCount = 1, SectionCode = "1", RequirementCode = "2", OptionCode = "3", PhotoId = "c1", Extension = "jpg", TimeStamp = "Dec 21, 2026 4:05 PM",
+                Latitude = "22.3", Longitude = "70.8", Id = 5L },
+            new { NcCount = 1, SectionCode = "1", RequirementCode = "2", OptionCode = "3", PhotoId = "../x", Extension = "jpg", TimeStamp = (string?)null,
+                Latitude = (string?)null, Longitude = (string?)null, Id = 6L },
+        ];
+
+        var json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+
+        var reply = Assert.Single(json.GetProperty("ncCheckpointReplies").EnumerateArray());
+        Assert.Equal((1, "1", "2", "3", "Chart signed"), (reply.GetProperty("ncCount").GetInt32(), reply.GetProperty("sectionCode").GetString(),
+            reply.GetProperty("requirementCode").GetString(), reply.GetProperty("optionCode").GetString(), reply.GetProperty("comment").GetString()));
+        var photo = Assert.Single(reply.GetProperty("photos").EnumerateArray());
+        Assert.Equal(Base + "/files/mobileapi/Photos/ZEDMSME000001/Silver/Evidences/c1.jpg", photo.GetProperty("url").GetString());
+        Assert.Equal(("Dec 21, 2026 4:05 PM", 22.3), (photo.GetProperty("takenAt").GetString(), photo.GetProperty("latitude").GetDouble()));
+    }
+
     [Fact]
     public async Task Review_page_returns_shown_columns_and_authorised_addresses()
     {

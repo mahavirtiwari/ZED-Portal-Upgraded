@@ -1059,6 +1059,48 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('.zp-round [data-checkpoint="601"] [data-cp-status]')!.textContent!.trim()).toBe('Closed');
   });
 
+  // 2026-12-21: the ZED MSME app replies per checkpoint (live photos and a comment); an older reply stays per requirement.
+  it('shows a checkpoint\'s own NC reply (photos and comment) on its card; a checkpoint without one keeps the requirement reply', async () => {
+    const base = ncCheckpointData(true);
+    const cp2 = (id: number, requirementId: number, desktop: { value: 'No'; actions: string[]; remarks: string | null } | null) => ({
+      id, requirementId, optionCode: '2', text: 'Policy is displayed', actions: [], evidences: [], desktop, site: null, baseline: null, review1: null, review2: null,
+    });
+    const photo = (n: number) => ({ url: BASE + `/files/nc/cp/${n}.jpg`, takenAt: '2026-12-20T10:15:00', latitude: 28.6, longitude: 77.2 });
+    await open({
+      ...base,
+      checkpoints: [...base.checkpoints!, cp2(502, 11, { value: 'No', actions: [], remarks: null }), cp2(602, 111, null)],
+      ncCheckpointReplies: [
+        // Checkpoint 1 in round 1: codes trimmed, case ignored and "01" the same as "1".
+        { ncCount: 1, sectionCode: ' 1 ', requirementCode: '2', optionCode: '01', comment: 'Signed policy on the wall', repliedOn: '2026-12-20T10:16:00', photos: [photo(1), photo(2)] },
+        // Another round and another requirement: not this card's.
+        { ncCount: 2, sectionCode: '1', requirementCode: '2', optionCode: '2', comment: 'Round 2 reply', repliedOn: null, photos: [photo(3)] },
+        { ncCount: 1, sectionCode: '1', requirementCode: '3', optionCode: '2', comment: 'Other requirement', repliedOn: null, photos: [photo(4)] },
+      ],
+    });
+    tab('Non-conformances');
+    await settle();
+    const own = el.querySelector('.zp-round [data-checkpoint="601"] [data-tone="nc"]')!;
+    const names = (side: Element) => [...side.querySelectorAll('[data-evidence-row] .cpk-evn b')].map((b) => b.textContent!.trim());
+    // Its photos first, then the requirement's reply files (every checkpoint's photos together), tagged as such.
+    expect(names(own)).toEqual(['Photo 1', 'Photo 2', 'Policy v2', 'Board photo']);
+    expect([...own.querySelectorAll('[data-evidence-row]')].map((e) => e.getAttribute('data-evidence-row'))).toEqual(['photo', 'photo', 'doc', 'photo']);
+    expect(own.querySelectorAll('.cpk-tag')[0].textContent!.trim()).toBe('All checkpoints of the requirement');
+    expect(own.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Signed policy on the wall');
+    // The photo opens large; it is not an MsmeEvidences row, so nothing is recorded as opened.
+    own.querySelector<HTMLButtonElement>('[data-evidence-row="photo"] .cpk-view')!.click();
+    await settle();
+    expect(el.querySelector<HTMLImageElement>('.preview-img')!.getAttribute('src')).toBe(BASE + '/files/nc/cp/1.jpg');
+    expect(http.match(BASE + '/opened').length).toBe(0);
+    el.querySelector<HTMLButtonElement>('.modal .btn-close')!.click();
+    await settle();
+
+    // Checkpoint 2 has no reply of its own in round 1: the requirement's files and comment as before.
+    const old = el.querySelector('.zp-round [data-checkpoint="602"] [data-tone="nc"]')!;
+    expect(names(old)).toEqual(['Policy v2', 'Board photo']);
+    expect(old.querySelector('.cpk-tag')).toBeNull();
+    expect(old.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Uploaded new policy');
+  });
+
   // 2026-12-17 (certification test): the agency's review of a case with NCs was offered on the Parameters tab only.
   it('offers the agency review on the Non-conformances tab too', async () => {
     const review = { editRemarks: true, finalSubmit: true, sendBack: true, reject: false, any: true };

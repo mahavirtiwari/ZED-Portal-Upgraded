@@ -19,15 +19,13 @@ export function requirementNo(major: string, code: string | null | undefined, in
 }
 
 /**
- * The checkpoints an NC screen shows (the user: "only show the relevant NC section on which NC raised. All checkpoints are not
- * need to show"): those the round raised (`ncRaised`, GetNcDetailsByType since 2026-12-20); every checkpoint when none is
- * marked (an older server or round, NC details kept on the phone before), so a requirement is never shown empty. Each keeps
- * its number in the requirement.
+ * The checkpoints the NC round raised (`ncRaised`, GetNcDetailsByType since 2026-12-20; the user: "only show the relevant NC
+ * section on which NC raised. All checkpoints are not need to show"), each with its number in the requirement. 2026-12-21: never
+ * every checkpoint when none is marked (the NC screens then ask the NC help, else show one NC on the whole requirement:
+ * components/NcReplies.ts).
  */
 export function ncCheckpoints(options: Option[] | null | undefined): Array<{ option: Option; no: number }> {
-  const all = (options ?? []).map((option, i) => ({ option, no: i + 1 }));
-  const raised = all.filter(x => x.option.ncRaised === true);
-  return raised.length > 0 ? raised : all;
+  return (options ?? []).map((option, i) => ({ option, no: i + 1 })).filter(x => x.option.ncRaised === true);
 }
 
 export type RequirementTone = 'teal' | 'amber';

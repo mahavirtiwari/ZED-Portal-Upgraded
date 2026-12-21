@@ -763,6 +763,35 @@ export class MsmeApi {
     return this.http.postMultipart<BaseServiceResponse>(this.ncBase(surveillance) + 'SubmitNcRequirement', fields);
   }
 
+  /**
+   * 2026-12-21 (migration 0263): SubmitNcCheckpoint, the reply to one raised checkpoint: one live camera photo per request, as
+   * SubmitNcRequirement, with the comment (`msmeRemarks`); the last photo completes the reply.
+   */
+  submitNcCheckpoint(
+    username: string,
+    certificationType: string,
+    requirementId: string,
+    optionCode: string,
+    photo: PhotoData,
+    isFirst: boolean,
+    isLast: boolean,
+    comment: string | null | undefined,
+    surveillance = false,
+  ) {
+    const fields: MultipartField[] = [
+      { name: 'userName', value: username },
+      { name: 'certificationType', value: certificationType },
+      { name: 'requirementId', value: requirementId },
+      { name: 'optionCode', value: optionCode },
+      { name: 'photo', value: metadata(photo) },
+      { name: 'isFirst', value: String(isFirst) },
+      { name: 'isLast', value: String(isLast) },
+    ];
+    if (comment != null) fields.push({ name: 'msmeRemarks', value: comment });
+    fields.push(...contextFields(this.ctx()), filePart('file_data', photo, uploadFileName(photo)));
+    return this.http.postMultipart<BaseServiceResponse>(this.ncBase(surveillance) + 'SubmitNcCheckpoint', fields);
+  }
+
   changePassword(request: { userName: string; oldPassword: string; newPassword: string }) {
     return this.http.postJson<BaseServiceResponse>(this.msme + 'ChangePassword', this.req(request.userName, request));
   }

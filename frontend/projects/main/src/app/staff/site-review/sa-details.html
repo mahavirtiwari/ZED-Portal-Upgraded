@@ -1004,6 +1004,7 @@
                                  later: the previous round's review), right this round's reply and review; the way through the rounds under the text. -->
                             @for (x of ncCheckpoints(r, cps, nc); track x.c.id) {
                               @let left = ncLeft(r, x.c, nc);
+                              @let own = ncCardReply(r, x.c, nc, reply);
                               <zed-cp-card [cp]="ncCard(r, x.c, nc)" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + x.no"
                                 [text]="checkpointText(r, x.c) || cpFallback(x.no)" [subs]="subNames(r, x.c, rd?.options, rd?.subOptions)"
                                 [history]="ncHistory(r, x.c, nc)" [status]="ncStatus(x.c, nc)"
@@ -1012,7 +1013,7 @@
                                 [siteLabel]="ncReplyLabel()" [siteBadge]="ncBadge(nc)"
                                 [siteEmpty]="waiting ? ('Not submitted yet. The unit replies in the ZED MSME app.' | t: 'staff.saDetails.ncRound.card.notSubmitted') : ''"
                                 [siteNote]="waiting ? ('Opens when the unit submits' | t: 'staff.saDetails.ncRound.card.locked') : ''"
-                                [siteEvidence]="reply" [siteComment]="t(r, 'MsmeComments')" [siteEditable]="liveNc" [busy]="!!sa()?.busy()"
+                                [siteEvidence]="own.evidence" [siteComment]="own.comment" [siteEditable]="liveNc" [busy]="!!sa()?.busy()"
                                 (saveSite)="sa()?.answerCheckpoint(r['Id'], x.c.id, $event)" (open)="openImage($event)" />
                             }
                           } @else {

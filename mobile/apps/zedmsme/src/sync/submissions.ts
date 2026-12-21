@@ -24,6 +24,7 @@ import {
   type CertificationType,
   type Evidence,
   type MsmeStatus,
+  type Option,
   type ProductDetailsNc,
   type Requirement,
 } from '../models';
@@ -219,6 +220,48 @@ export async function submitNcProduct(
   } catch (e) {
     return failure(e);
   }
+}
+
+/**
+ * 2026-12-21 (migration 0263): the reply to one raised checkpoint (Msme/SubmitNcCheckpoint), one request per photo; the last one
+ * carries the comment and completes it. Sent once (SUBMITTED), as the requirement's reply.
+ */
+export async function submitNcCheckpoint(
+  app: MsmeApp,
+  type: CertificationType,
+  requirement: Requirement,
+  option: Option,
+  surveillance = false,
+): Promise<BaseServiceResponse> {
+  if ((option.ncStatus ?? Status.TO_START) !== Status.COMPLETED) return errorResponse(null);
+  let photos: PhotoData[];
+  try {
+    photos = await app.photos.fillAvailable(option.ncPhotos ?? [], `${requirement.id}/${option.code} checkpoint photos missing, please capture again`);
+    if (photos.length < (option.ncPhotos ?? []).length) option.ncPhotos = (option.ncPhotos ?? []).filter(p => photos.some(x => x.photoId === p.photoId));
+  } catch (e) {
+    return errorResponse((e as Error).message);
+  }
+  let response: BaseServiceResponse | null = null;
+  for (let i = 0; i < photos.length; i++) {
+    try {
+      response = await app.api.submitNcCheckpoint(app.loginId!, type, requirement.id, option.code, photos[i]!, i === 0, i === photos.length - 1, option.ncComment, surveillance);
+      if (!isSuccess(response)) {
+        response = errorResponse(response?.errorMessage ?? UNKNOWN_ERROR);
+        break;
+      }
+      if (i === photos.length - 1) {
+        option.ncStatus = Status.SUBMITTED;
+        option.ncReply = option.ncComment ?? '';
+        option.ncReplyPhotos = photos.length;
+      }
+    } catch (e) {
+      if (isNetworkError(e)) throw e;
+      response = errorResponse(UNKNOWN_ERROR);
+      break;
+    }
+  }
+  await app.persist();
+  return response ?? errorResponse(UNKNOWN_ERROR);
 }
 
 /** NonConformanceViewModel.submitRequirement: one request per photo. */

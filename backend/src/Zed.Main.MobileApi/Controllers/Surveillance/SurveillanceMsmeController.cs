@@ -85,6 +85,16 @@ public sealed class SurveillanceMsmeController(
         return await SaveNcRequirementAsync(nameof(SubmitNcRequirement), zedId, request, file_data, ct);
     }
 
+    /// <summary>2026-12-21 (migration 0263): one photo of the reply to one raised checkpoint of the open NC, as main's.</summary>
+    [HttpPost]
+    public async Task<IActionResult> SubmitNcCheckpoint(NcCheckpointSubmitRequest request, IFormFile? file_data, CancellationToken ct)
+    {
+        var zedId = request.userName?.Trim() ?? "";
+        var (_, refused) = await UnitAsync(nameof(SubmitNcCheckpoint), zedId, request.certificationType, ncOpen: true, ct);
+        if (refused is not null) return refused;
+        return await SaveNcCheckpointAsync(nameof(SubmitNcCheckpoint), zedId, request, file_data, ct);
+    }
+
     /// <summary>New product photos for the open NC (productDetailsNc = ProductDetails JSON; files = the photo files).</summary>
     [HttpPost]
     public async Task<IActionResult> SubmitNcProduct(NcProductSubmitRequest request, List<IFormFile>? files, CancellationToken ct)
@@ -125,6 +135,8 @@ public sealed class SurveillanceMsmeController(
 
         var certification = unit!.Certification!.Trim();
         var args = new { CertificationType = certification, ZedId = zedId };
+        // 2026-12-21 (migration 0263, as main's): every checkpoint the round raised needs the unit's reply.
+        if (await NcCheckpointReplyFlow.UnansweredAsync(db, log, zedId, certification, unit.NcCount ?? 0, ct) is { } waiting) return Fail(waiting);
         if (await PhotosNotSyncedAsync(args, ct) is { } missing) return Fail(missing);
         var error = await TryExecuteAsync("SP_APP_MSME_FINAL_SUBMIT", args, ct);
         if (error is not null) return Fail(error);

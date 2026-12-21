@@ -877,7 +877,8 @@ export class DaDetailsPage {
     const prev = nc > 1 ? this.ncRoundRow(r, nc - 1) : undefined;
     if (prev && NcCard.sameCheckpoint(this.cpList(prev), c)) {
       const rows = this.currentRoundEvidences(prev, this.round(nc - 1), nc - 1);
-      return { title: NcCard.ncPreviousTitle(nc - 1), tone: 'nc-prev', evidence: NcCard.readOnlyEvidence(NcCard.ncReplyFiles(rows)), label: NcCard.ncReplyLabel(), comment: this.ncReplyText(rows) };
+      const reply = this.ncCardReply(prev, c, nc - 1, NcCard.ncReplyFiles(rows), this.ncReplyText(rows));
+      return { title: NcCard.ncPreviousTitle(nc - 1), tone: 'nc-prev', evidence: NcCard.readOnlyEvidence(reply.evidence), label: NcCard.ncReplyLabel(), comment: reply.comment };
     }
     const o = this.ncOrigin(r);
     const all = o ? this.cpList(o) : [];
@@ -885,16 +886,32 @@ export class DaDetailsPage {
     const files = o ? this.cpFiles(o, this.data()?.evidences).filter((f) => num(f.row, 'NcCount') === 0) : [];
     return { title: t('staff.cpCard.desktop', 'Desktop assessment'), tone: 'desktop', evidence: oc ? NcCard.readOnlyEvidence(this.cpDocs(oc, all, files)) : [], label: '', comment: '' };
   }
-  /** The unit's reply of round `nc` (its files, recorded as opened from the card as the old list did). */
-  protected ncReply(r: Row, nc: number): CpEvidence[] {
-    return NcCard.ncReplyFiles(this.currentRoundEvidences(r, this.round(nc), nc), true);
+  /**
+   * The unit's reply of round `nc` on the checkpoint's card (its files, recorded as opened from the card as the old list did).
+   * 2026-12-21: a checkpoint the unit replied to on its own (ZED MSME app) shows its photos and comment first.
+   */
+  protected ncReply(r: Row, c: Checkpoint, nc: number): CpEvidence[] {
+    const rows = this.currentRoundEvidences(r, this.round(nc), nc);
+    return this.ncCardReply(r, c, nc, NcCard.ncReplyFiles(rows, true), '').evidence;
+  }
+  /** 2026-12-21: the unit's address point, for how far from the unit a reply photo was taken. */
+  private readonly unitPoint = computed(() => {
+    const loc = this.data()?.location;
+    const a = Number(loc?.['Latitude']);
+    const b = Number(loc?.['Longitude']);
+    return loc?.['Latitude'] && loc?.['Longitude'] && Number.isFinite(a) && Number.isFinite(b) ? { lat: a, lng: b } : null;
+  });
+  /** The checkpoint's own reply in a round (photos, comment), else the requirement's files and comment as before. */
+  private ncCardReply(r: Row, c: Checkpoint, nc: number, files: CpEvidence[], comment: string): { evidence: CpEvidence[]; comment: string } {
+    const own = NcCard.checkpointReply(this.data()?.ncCheckpointReplies, r, c, nc);
+    return NcCard.ncCardReply(own, files, comment, this.unitPoint());
   }
   /** The unit's comment with a round's reply. */
   protected ncReplyText(rows: Row[]): string {
     return rows.map((e) => text(e, 'RequirementMsmeRemarks')).find(Boolean) ?? '';
   }
-  protected ncComment(r: Row, nc: number): string {
-    return this.ncReplyText(this.currentRoundEvidences(r, this.round(nc), nc));
+  protected ncComment(r: Row, c: Checkpoint, nc: number): string {
+    return this.ncCardReply(r, c, nc, [], this.ncReplyText(this.currentRoundEvidences(r, this.round(nc), nc))).comment;
   }
   /** The checkpoint's way from the desktop assessment through the rounds up to `nc`. */
   protected ncHistory(r: Row, c: Checkpoint, nc: number): CpStep[] {

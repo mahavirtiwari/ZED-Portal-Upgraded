@@ -12,18 +12,19 @@ import {
   certification,
   findEvidence,
   submitBasicInformation,
+  submitNcCheckpoint,
   submitNcProduct,
   submitNcRequirement,
   submitNcSitePhotos,
   syncEvidence,
 } from './submissions';
 
-export type QueueKind = 'basicInfo' | 'evidence' | 'ncSitePhotos' | 'ncProduct' | 'ncRequirement';
+export type QueueKind = 'basicInfo' | 'evidence' | 'ncSitePhotos' | 'ncProduct' | 'ncRequirement' | 'ncCheckpoint';
 
 const result = (r: BaseServiceResponse | null): HandlerResult =>
   isSuccess(r) ? { ok: true } : { ok: false, error: r?.errorMessage ?? 'Unknown Error Occurred' };
 
-type Payload = { cert: CertificationType; surveillance?: boolean; evidenceId?: string; index?: number; requirementId?: string };
+type Payload = { cert: CertificationType; surveillance?: boolean; evidenceId?: string; index?: number; requirementId?: string; optionCode?: string };
 
 export function registerHandlers(app: MsmeApp): void {
   const q = app.queue;
@@ -70,6 +71,17 @@ export function registerHandlers(app: MsmeApp): void {
       return submitNcRequirement(app, p.cert, req, !!p.surveillance);
     }),
   );
+  // 2026-12-21 (migration 0263): the reply to one raised checkpoint.
+  q.register(
+    'ncCheckpoint',
+    wrap(async p => {
+      const nc = activeNc(app, p.cert, !!p.surveillance);
+      const req = nc?.parameters?.flatMap(e => e.requirements ?? []).find(r => r.id === p.requirementId);
+      const option = req?.options?.find(o => o.code === p.optionCode);
+      if (!req || !option || option.ncStatus !== Status.COMPLETED) return { status: '1' };
+      return submitNcCheckpoint(app, p.cert, req, option, !!p.surveillance);
+    }),
+  );
 }
 
 function enqueue(app: MsmeApp, kind: QueueKind, id: string, label: string, payload: Payload) {
@@ -102,6 +114,9 @@ export const queueNcProduct = (app: MsmeApp, cert: CertificationType, index: num
 export const queueNcRequirement = (app: MsmeApp, cert: CertificationType, requirementId: string, label: string, surveillance = false) =>
   enqueue(app, 'ncRequirement', requirementId, `${ncLabel(surveillance)}: ${label}`, { cert, requirementId, surveillance });
 
+export const queueNcCheckpoint = (app: MsmeApp, cert: CertificationType, requirementId: string, optionCode: string, label: string, surveillance = false) =>
+  enqueue(app, 'ncCheckpoint', `${requirementId}/${optionCode}`, `${ncLabel(surveillance)}: ${label}`, { cert, requirementId, optionCode, surveillance });
+
 /**
  * After sign-in: queue whatever the local data shows as done but not sent (also data the legacy app left behind),
  * so that nothing pending waits for the user to find the right screen.
@@ -130,11 +145,17 @@ export async function queueOutstanding(app: MsmeApp): Promise<number> {
           n++;
         }
       for (const e of nc.parameters ?? [])
-        for (const r of e.requirements ?? [])
+        for (const r of e.requirements ?? []) {
           if (r.status === Status.COMPLETED) {
             await queueNcRequirement(app, cert, r.id, `${elementNo(e)}. ${e.label ?? ''}`, surveillance);
             n++;
           }
+          for (const o of r.options ?? [])
+            if (o.ncStatus === Status.COMPLETED) {
+              await queueNcCheckpoint(app, cert, r.id, o.code, `${elementNo(e)}. ${e.label ?? ''} (${o.code})`, surveillance);
+              n++;
+            }
+        }
     }
   }
   return n;

@@ -168,7 +168,8 @@ describe('Surveillance non-conformances (NonConformancesActivity, isSurveillance
     expect(surveillanceBronze(app).activeNcDetails?.assessorRemarksSite).toBe('Board faded');
     expect(surveillanceBronze(app).ncOneDetails).toBe(surveillanceBronze(app).activeNcDetails);
     expect(mainBronze(app).activeNcDetails ?? null).toBeNull();
-    expect(urls(server).every(u => u.startsWith(SURVEILLANCE))).toBe(true);
+    // 2026-12-21: but the NC help (the raised checkpoints of NC details without the server's flags), from the portal as on the reply screen.
+    expect(urls(server).filter(u => !u.includes('/Msme/AppNcHelp')).every(u => u.startsWith(SURVEILLANCE))).toBe(true);
   });
 
   it('shows the statuses kept on the phone when offline, and leaves when the host refuses', async () => {

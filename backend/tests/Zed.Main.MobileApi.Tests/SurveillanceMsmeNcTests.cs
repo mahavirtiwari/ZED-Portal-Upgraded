@@ -304,6 +304,65 @@ public sealed class SurveillanceMsmeNcTests : IDisposable
         Assert.Empty(_t.CallsTo("SP_APP_MSME_FINAL_SUBMIT"));
     }
 
+    private static string RealPng()
+    {
+        using var bmp = new SkiaSharp.SKBitmap(2, 2);
+        bmp.Erase(SkiaSharp.SKColors.Teal);
+        using var image = SkiaSharp.SKImage.FromBitmap(bmp);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        return Convert.ToBase64String(data.ToArray());
+    }
+
+    /// <summary>2026-12-21 (migration 0263): the reply per raised checkpoint on the surveillance host, and the close waiting for every one.</summary>
+    [Fact]
+    public async Task A_checkpoint_reply_is_stored_on_the_surveillance_host_and_the_close_waits_for_every_raised_checkpoint()
+    {
+        OpenNc();
+        var token = await MainToken();
+        var replies = new Dictionary<string, string>();
+        _t.Fake.Queries[global::Zed.Core.Assessment.NcCheckpointReplies.RequirementSql] = _ => [new { SectionCode = "1", RequirementCode = "2", NcCount = 1 }];
+        _t.Fake.Procs["SP_APP_MSME_GET_EVIDENCE_ID"] = _ => FakeSql.Sets([new { EvidenceId = "77001" }]);
+        _t.Fake.Queries[global::Zed.Core.Assessment.NcRaisedCheckpoints.Sql("dbo")] = _ =>
+        [
+            new { RequirementRowId = 220L, SectionCode = "1", RequirementCode = "2", OptionCode = "1", DaAnswer = "No", SaAnswer = (string?)null },
+            new { RequirementRowId = 220L, SectionCode = "1", RequirementCode = "2", OptionCode = "2", DaAnswer = "Partial", SaAnswer = (string?)null },
+        ];
+        _t.Fake.Queries[global::Zed.Core.Assessment.NcCheckpointReplies.RoundSql] = _ => new[] { "1", "2" }
+            .Select(o => (object)new { RequirementId = 220, SectionCode = "1", RequirementCode = "2", OptionCode = o, Comment = replies.GetValueOrDefault(o),
+                Replied = replies.ContainsKey(o), RequirementReplied = false })
+            .ToList();
+        _t.Fake.Procs[global::Zed.Core.Assessment.NcCheckpointReplies.CommentSql] = args =>
+        {
+            replies[FakeSql.Arg(args, "OptionCode")!] = FakeSql.Arg(args, "Comment")!;
+            return FakeSql.Sets();
+        };
+        _t.Fake.Procs["SP_APP_MSME_GET_REQUIREMENT_PHOTOS"] = _ => FakeSql.Sets([new { PhotoPath = "c1.jpg" }]);
+
+        AssertFail(await Post("/Msme/FinalSubmit", new { userName = Zed, certificationType = "Bronze" }, token),
+            "Please reply to all 2 non-conformances before you close them (1.2 checkpoint 1, 1.2 checkpoint 2).");
+
+        var reply = new MultipartFormDataContent
+        {
+            { new StringContent(Zed), "userName" },
+            { new StringContent("Bronze"), "certificationType" },
+            { new StringContent("220"), "requirementId" },
+            { new StringContent("1"), "optionCode" },
+            { new StringContent("Board repainted"), "msmeRemarks" },
+            { new StringContent("true"), "isFirst" },
+            { new StringContent("true"), "isLast" },
+            { new StringContent($$"""{"photoId":"c1","photo":"{{RealPng()}}"}"""), "photo" },
+        };
+        // The evidence PDF is built from the photo: a real image.
+        AssertOk(await Multipart("/Msme/SubmitNcCheckpoint", reply, token));
+        Assert.True(File.Exists(_t.FileUnderRoot("Photos", Zed, "Bronze", "Evidences", "c1.jpg")));
+        Assert.Equal("1", SurveillanceAppHost.Arg(_t.Args(global::Zed.Core.Assessment.NcCheckpointReplies.PhotoSql), "OptionCode"));
+        Assert.Equal("Board repainted", replies["1"]);
+
+        AssertFail(await Post("/Msme/FinalSubmit", new { userName = Zed, certificationType = "Bronze" }, token),
+            "Please reply to the non-conformance on 1.2 checkpoint 2 before you close the non-conformances.");
+        Assert.Empty(_t.CallsTo("SP_APP_MSME_FINAL_SUBMIT"));
+    }
+
     // ---------------------------------------------------------------- What is served where
 
     [Theory]

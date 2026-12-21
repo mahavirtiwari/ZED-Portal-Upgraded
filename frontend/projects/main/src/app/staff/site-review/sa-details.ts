@@ -48,6 +48,7 @@ import { SentBackNoteComponent } from '../sent-back-note';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
 import { CpBadge, CpCard, CpEvidence, CpFile, CpStatus, CpStep, CpTone, checkpointFiles, photoEvidence, showsDesktop } from '../assessment/cp-card';
 import { openFileChecked } from '../assessment/open-file';
+import * as NcCard from '../assessment/nc-card';
 
 
 /** The onsite mode of a case (MsmeCertifications.ModeOfAssessment). */
@@ -557,9 +558,10 @@ export class SaDetailsPage {
   protected ncLeft(r: Row, c: Checkpoint, nc: number): { title: string; tone: CpTone; evidence: CpEvidence[]; label: string; comment: string } {
     const prev = nc > 1 ? this.ncRoundRow(r, nc - 1) : undefined;
     if (prev && this.ncCp(prev, c)) {
+      const reply = this.ncCardReply(prev, c, nc - 1, this.ncReplyEvidence(prev, nc - 1));
       return {
         title: t('staff.saDetails.ncRound.card.previous', 'NC {round} review', { round: nc - 1 }), tone: 'nc-prev',
-        evidence: this.ncReplyEvidence(prev, nc - 1), label: t('staff.saDetails.ncRound.card.reply', "Unit's reply"), comment: text(prev, 'MsmeComments'),
+        evidence: reply.evidence, label: t('staff.saDetails.ncRound.card.reply', "Unit's reply"), comment: reply.comment,
       };
     }
     const o = this.ncOrigin(r);
@@ -646,6 +648,14 @@ export class SaDetailsPage {
         url: text(e, 'FileUrl'),
         photo: PICTURE.test(text(e, 'FileUrl')),
       }));
+  }
+  /**
+   * 2026-12-21: the round's reply on a checkpoint's card. A checkpoint the unit replied to on its own (ZED MSME app) shows its
+   * photos and comment (the requirement's reply file after them); otherwise the requirement's files and comment as before.
+   */
+  protected ncCardReply(r: Row, c: Checkpoint, nc: number, files: CpEvidence[]): { evidence: CpEvidence[]; comment: string } {
+    const own = NcCard.checkpointReply(this.data()?.ncCheckpointReplies, r, c, nc);
+    return NcCard.ncCardReply(own, files, text(r, 'MsmeComments'), this.unitPoint());
   }
   /**
    * 2026-12-15 (the user: "If NC raised on site exterior, show the site exterior only"): the round's Basic Information items

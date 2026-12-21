@@ -373,7 +373,13 @@ public sealed partial class MsmeController
 
         // 2026-12-17 (certification test): past the NC date or partially rejected, the reason in words (the procedure's answer was
         // "Cannot allow final submit right now. Please check with Assessor Once.").
-        if (await StageAsync(request.userName ?? "", request.certificationType, ct) is { LateReason: { } late }) return Fail(late);
+        var current = await StageAsync(request.userName ?? "", request.certificationType, ct);
+        if (current is { LateReason: { } late }) return Fail(late);
+        // 2026-12-21 (migration 0263): an NC round closes only once every checkpoint it raised has the unit's reply (the app replies
+        // per checkpoint); an old case whose raised checkpoints are not known, or a requirement answered as a whole, is not held.
+        if (current is { NcOpen: true } &&
+            await NcCheckpointReplyFlow.UnansweredAsync(db, log, request.userName, LevelRegistry.Canonical(request.certificationType?.Trim()), current.NcCount, ct) is { } waiting)
+            return Fail(waiting);
         var allow = (await db.QueryProcMultipleAsync("SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT", args, ct)).FirstRow(0);
         if (allow.Count == 0) return Fail(InvalidDetails);
         // 2026-12-03 (migration 0132): an evidence not asked in the app is not waited for (the procedure counts every evidence).

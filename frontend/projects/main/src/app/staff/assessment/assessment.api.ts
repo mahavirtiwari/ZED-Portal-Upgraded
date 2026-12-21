@@ -157,6 +157,8 @@ export interface DaDetails {
   sentBack?: SentBack | null;
   /** 2026-12-15: every final remarks and send back of the desktop stage, newest first. */
   remarksTrail?: RemarksTrailEntry[] | null;
+  /** 2026-12-21: the unit's NC reply per checkpoint (ZED MSME app); absent from older servers / empty for older replies. */
+  ncCheckpointReplies?: import('./nc-card').NcCheckpointReply[];
 }
 
 /** The agency's allotment of a unit it has not accepted yet (DesktopAssessmentController.AgencyAllotment). */

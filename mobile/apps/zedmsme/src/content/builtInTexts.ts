@@ -173,6 +173,108 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.nc.statusOpen": "Open",
   // Non-conformances: requirement answered (MainAndSurveillance)
   "app.msme.nc.statusSubmitted": "Submitted",
+  // NC list: heading (MainAndSurveillance)
+  "app.msme.nc.list.heading": "Close your non-conformances",
+  // NC list: line below the heading (MainAndSurveillance)
+  "app.msme.nc.list.lead": "For each NC below, take photos of the evidence with the camera and write a short comment.",
+  // NC list: line below the heading when every NC has a reply (MainAndSurveillance)
+  "app.msme.nc.list.leadDone": "Every NC has a reply. Check them once, then close.",
+  // NC list: progress (NCs replied of all) (MainAndSurveillance)
+  "app.msme.nc.list.progress": "{{Done}} of {{Total}} NCs replied",
+  // NC list: progress when every NC has a reply (MainAndSurveillance)
+  "app.msme.nc.list.allReplied": "All {{Total}} NCs replied",
+  // NC list: NCs still to reply (MainAndSurveillance)
+  "app.msme.nc.list.left": "{{Left}} NCs still need your reply",
+  // NC list: one NC still to reply (MainAndSurveillance)
+  "app.msme.nc.list.leftOne": "1 NC still needs your reply",
+  // NC list: every NC replied (MainAndSurveillance)
+  "app.msme.nc.list.ready": "Ready to close",
+  // NC list: round and last day (MainAndSurveillance)
+  "app.msme.nc.list.due": "Round {{Round}} · reply by {{Date}} ({{Days}} days left)",
+  // NC list: round, last day is today (MainAndSurveillance)
+  "app.msme.nc.list.dueToday": "Round {{Round}} · reply by {{Date}} (last day)",
+  // NC list: round, last day passed (MainAndSurveillance)
+  "app.msme.nc.list.duePassed": "Round {{Round}} · the reply date {{Date}} has passed",
+  // NC list: close button (MainAndSurveillance)
+  "app.msme.nc.list.close": "Close Non-Conformance",
+  // NC list: why close is not yet possible (MainAndSurveillance)
+  "app.msme.nc.list.closeWaiting": "Reply to all {{Total}} NCs to close them ({{Left}} left)",
+  // NC list: line below the close button (MainAndSurveillance)
+  "app.msme.nc.list.closeHint": "After closing, the assessor checks your replies",
+  // NC list: closed toast (MainAndSurveillance)
+  "app.msme.nc.list.closed": "Closed successfully",
+  // NC list: checkpoint number (MainAndSurveillance)
+  "app.msme.nc.node.checkpoint": "Checkpoint {{No}}",
+  // NC list: an NC on the whole requirement (checkpoints not known) (MainAndSurveillance)
+  "app.msme.nc.node.whole": "Whole requirement",
+  // NC list: chip, reply needed (MainAndSurveillance)
+  "app.msme.nc.node.replyNeeded": "Reply needed",
+  // NC list: chip, replied (MainAndSurveillance)
+  "app.msme.nc.node.replied": "✓ Replied",
+  // NC list: chip, saved on the phone, not yet sent (MainAndSurveillance)
+  "app.msme.nc.node.saved": "Saved, not sent",
+  // NC list: conformance label (MainAndSurveillance)
+  "app.msme.nc.node.conformance": "Conformance:",
+  // NC list: conformance No (MainAndSurveillance)
+  "app.msme.nc.node.answerNo": "No",
+  // NC list: conformance Partial (MainAndSurveillance)
+  "app.msme.nc.node.answerPartial": "Partial",
+  // NC list: no reply yet (MainAndSurveillance)
+  "app.msme.nc.node.noReply": "No reply yet",
+  // NC list: reply summary (photos, comment) (MainAndSurveillance)
+  "app.msme.nc.node.summary": "{{Photos}} photos · comment added",
+  // NC list: reply summary (one photo, comment) (MainAndSurveillance)
+  "app.msme.nc.node.summaryOne": "1 photo · comment added",
+  // NC list: reply saved on the phone, sent when online (MainAndSurveillance)
+  "app.msme.nc.node.summarySaved": "Saved on the phone; sent when you are online",
+  // NC list: reply button (MainAndSurveillance)
+  "app.msme.nc.node.reply": "Reply",
+  // NC list: view / edit button (MainAndSurveillance)
+  "app.msme.nc.node.viewEdit": "View / edit",
+  // NC reply: previous NC (MainAndSurveillance)
+  "app.msme.nc.reply.previous": "‹ Previous",
+  // NC reply: next NC (MainAndSurveillance)
+  "app.msme.nc.reply.next": "Next ›",
+  // NC reply: which NC of all (MainAndSurveillance)
+  "app.msme.nc.reply.position": "NC {{No}} of {{Total}}",
+  // NC reply: section 1 heading (MainAndSurveillance)
+  "app.msme.nc.reply.found": "What the assessor found",
+  // NC reply: assessor's remark label (MainAndSurveillance)
+  "app.msme.nc.reply.remark": "Assessor's remark",
+  // NC reply: section 2 heading (MainAndSurveillance)
+  "app.msme.nc.reply.howTo": "How to close it",
+  // NC reply: template download button (MainAndSurveillance)
+  "app.msme.nc.reply.download": "Download",
+  // NC reply: video button (MainAndSurveillance)
+  "app.msme.nc.reply.watch": "Watch how to close it",
+  // NC reply: section 3 heading (MainAndSurveillance)
+  "app.msme.nc.reply.yours": "Your reply",
+  // NC reply: photos label (MainAndSurveillance)
+  "app.msme.nc.reply.photos": "Photos of the evidence",
+  // NC reply: photos taken of the most (MainAndSurveillance)
+  "app.msme.nc.reply.photoCount": "{{Count}} of {{Max}}",
+  // NC reply: camera button (MainAndSurveillance)
+  "app.msme.nc.reply.takePhoto": "📷 Take photo with camera",
+  // NC reply: camera hint (MainAndSurveillance)
+  "app.msme.nc.reply.photoHint": "Taken live with the camera; date, time and location are stamped on each photo.",
+  // NC reply: add photo tile (MainAndSurveillance)
+  "app.msme.nc.reply.addPhoto": "Add",
+  // NC reply: camera opening (MainAndSurveillance)
+  "app.msme.nc.reply.opening": "Opening…",
+  // NC reply: comment label (MainAndSurveillance)
+  "app.msme.nc.reply.comment": "Your comment",
+  // NC reply: back button (MainAndSurveillance)
+  "app.msme.nc.reply.back": "Back",
+  // NC reply: save button (MainAndSurveillance)
+  "app.msme.nc.reply.save": "Save reply",
+  // NC reply: line below the buttons (how the reply is sent) (MainAndSurveillance)
+  "app.msme.nc.reply.hint": "Sent now; kept on the phone and sent later when offline",
+  // NC reply: no photo yet (MainAndSurveillance)
+  "app.msme.nc.reply.needPhoto": "Please take at least one photo of the evidence with the camera.",
+  // NC reply: no comment yet (MainAndSurveillance)
+  "app.msme.nc.reply.needComment": "Please write your comment.",
+  // NC reply: sent toast (MainAndSurveillance)
+  "app.msme.nc.reply.sent": "Reply sent",
   // NC help: heading (Main)
   "app.msme.nc.help.heading": "Help to close this NC",
   // NC help: purpose label (Main)

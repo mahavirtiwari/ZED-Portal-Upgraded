@@ -50,31 +50,43 @@ export function videoOf(url: string | null | undefined): NcHelpVideo | null {
 }
 
 /**
- * The open NC's help on one requirement (asked from the portal once per screen); null offline or without help. 2026-12-15: Bronze too
- * (a Bronze Desktop + Onsite case has NC rounds; the checkpoints were missing on its NC screen).
+ * 2026-12-21: the open NC's help on every requirement (asked from the portal once per screen); null offline, without help or until
+ * it arrives. The NC list uses it to find a requirement's raised checkpoints when the NC details on the phone do not say.
  */
-export function useNcHelp(app: MsmeApp, type: CertificationType, surveillance: boolean, sectionCode: string | null | undefined, requirementCode: string | null | undefined) {
-  const [help, setHelp] = useState<NcHelpRequirement | null>(null);
+export function useNcHelpAll(app: MsmeApp, type: CertificationType, surveillance: boolean, enabled = true) {
+  const [help, setHelp] = useState<NcHelpRequirement[] | null>(null);
   useEffect(() => {
     let live = true;
-    if (!sectionCode || !requirementCode) return;
+    if (!enabled) return;
     (async () => {
       try {
         if (!(await isNetworkAvailable())) return;
         const r = await withRenewedSignIn(app, () => app.api.getNcHelp(type, surveillance));
-        const found = r?.status === '1'
-          ? r.help?.requirements?.find(h => String(h.sectionCode).trim() === String(sectionCode).trim() && String(h.requirementCode).trim() === String(requirementCode).trim())
-          : null;
-        if (live) setHelp(found ?? null);
+        if (live) setHelp(r?.status === '1' ? (r.help?.requirements ?? []) : null);
       } catch {
-        // The help is an extra: the NC screen works without it.
+        // The help is an extra: the NC screens work without it.
       }
     })();
     return () => {
       live = false;
     };
-  }, [app, type, surveillance, sectionCode, requirementCode]);
+  }, [app, type, surveillance, enabled]);
   return help;
+}
+
+/** The help of one requirement among all of them (parameter and requirement codes, trimmed). */
+export function helpOf(all: NcHelpRequirement[] | null | undefined, sectionCode: string | null | undefined, requirementCode: string | null | undefined) {
+  if (!all || !sectionCode || !requirementCode) return null;
+  return all.find(h => String(h.sectionCode).trim() === String(sectionCode).trim() && String(h.requirementCode).trim() === String(requirementCode).trim()) ?? null;
+}
+
+/**
+ * The open NC's help on one requirement (asked from the portal once per screen); null offline or without help. 2026-12-15: Bronze too
+ * (a Bronze Desktop + Onsite case has NC rounds; the checkpoints were missing on its NC screen).
+ */
+export function useNcHelp(app: MsmeApp, type: CertificationType, surveillance: boolean, sectionCode: string | null | undefined, requirementCode: string | null | undefined) {
+  const all = useNcHelpAll(app, type, surveillance, !!sectionCode && !!requirementCode);
+  return helpOf(all, sectionCode, requirementCode);
 }
 
 /** Plays the requirement video full screen inside the app (ZedVideoActivity of @zed/shared). */
@@ -116,8 +128,8 @@ export async function downloadTemplate(app: MsmeApp, ui: Ui, type: Certification
 }
 
 /** An Admin text as plain text, re-rendered when the server's arrive. */
-function usePlain(key: string): string {
-  const t = useAppText(key);
+export function usePlain(key: string, fields?: Record<string, string | number | null | undefined>): string {
+  const t = useAppText(key, fields);
   return t ? htmlToPlain(t.html).trim() : '';
 }
 

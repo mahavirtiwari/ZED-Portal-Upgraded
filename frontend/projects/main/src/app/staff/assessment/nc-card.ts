@@ -2,7 +2,7 @@ import { t } from '../../content/page-text';
 import { flag, text } from './assessment-shared';
 import { Checkpoint, CheckpointAnswer, CheckpointValue } from './checkpoint-dialog';
 import { answerLabel } from './cp-answer';
-import { CpBadge, CpEvidence, CpStatus, CpStep } from './cp-card';
+import { CpBadge, CpEvidence, CpStatus, CpStep, photoEvidence } from './cp-card';
 
 type Row = Record<string, unknown>;
 
@@ -47,6 +47,68 @@ export function ncReplyFiles(rows: readonly Row[], track = false): CpEvidence[] 
       };
       return track ? { ...ev, row: e, opened: flag(e, 'Opened') } : ev;
     });
+}
+
+/** A live camera photo of the unit's NC reply to one checkpoint (ZED MSME app, 2026-12-21). */
+export interface NcCheckpointReplyPhoto {
+  url: string;
+  takenAt: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+/**
+ * 2026-12-21: the unit's NC reply to one checkpoint (the ZED MSME app replies per checkpoint: live camera photos and a comment).
+ * Older app versions reply per requirement (the round's evidence rows and the requirement's comment); those have none.
+ */
+export interface NcCheckpointReply {
+  /** The NC round (1..5) the reply answers. */
+  ncCount: number;
+  /** The parameter's code (= the requirement row's SectionCode). */
+  sectionCode: string;
+  /** = the requirement row's RequirementCode. */
+  requirementCode: string;
+  /** The checkpoint's OptionCode in that round. */
+  optionCode: string;
+  comment: string | null;
+  repliedOn: string | null;
+  photos: NcCheckpointReplyPhoto[];
+}
+
+/** A code compared loosely: trimmed, case ignored, and "01" the same as "1". */
+function codeKey(v: unknown): string {
+  const s = String(v ?? '').trim().toLowerCase();
+  return /^\d+$/.test(s) ? String(Number(s)) : s;
+}
+
+/** The checkpoint's own reply in round <code>nc</code> (matched by round, the requirement row's codes and the checkpoint's code). */
+export function checkpointReply(list: readonly NcCheckpointReply[] | null | undefined, r: Row | undefined, c: Checkpoint, nc: number): NcCheckpointReply | undefined {
+  if (!r || !list?.length) return undefined;
+  const section = codeKey(text(r, 'SectionCode'));
+  const requirement = codeKey(text(r, 'RequirementCode'));
+  const option = codeKey(c.optionCode);
+  return list.find((x) => Number(x.ncCount) === nc && codeKey(x.sectionCode) === section && codeKey(x.requirementCode) === requirement
+    && codeKey(x.optionCode) === option);
+}
+
+/** The checkpoint reply's photos as picture evidence ("Photo 1", where and when it was taken, how far from the unit). */
+export function ncReplyPhotos(reply: NcCheckpointReply, unit: { lat: number; lng: number } | null): CpEvidence[] {
+  return (reply.photos ?? []).filter((p) => !!p?.url).map((p, i) =>
+    photoEvidence({ name: t('staff.ncCard.photoNo', 'Photo {number}', { number: i + 1 }), url: p.url, createdDate: p.takenAt, latitude: p.latitude, longitude: p.longitude }, unit));
+}
+
+/**
+ * The round's reply on a checkpoint's card. With the checkpoint's own reply: its photos, then the requirement's reply files of
+ * the round (the file that puts every checkpoint's photos together, tagged as such; still opened before answering), and its
+ * own comment. Without one (older data, an older app): the requirement's files and comment as before.
+ */
+export function ncCardReply(own: NcCheckpointReply | undefined, files: CpEvidence[], comment: string, unit: { lat: number; lng: number } | null): { evidence: CpEvidence[]; comment: string } {
+  if (!own) return { evidence: files, comment };
+  const all = t('staff.ncCard.allCheckpoints', 'All checkpoints of the requirement');
+  return {
+    evidence: [...ncReplyPhotos(own, unit), ...files.map((f) => ({ ...f, tags: [...(f.tags ?? []), all] }))],
+    comment: (own.comment ?? '').trim(),
+  };
 }
 
 /** Evidence shown for reading only (an earlier part): no row to record as opened, no "Opened" state. */

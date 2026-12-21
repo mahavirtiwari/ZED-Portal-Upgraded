@@ -227,6 +227,9 @@ public sealed class SiteReviewController(
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public Monitoring.PartialRejection.Window? PartialRejection { get; init; }
+
+        /// <summary>2026-12-21 (migration 0263): the unit's replies per raised checkpoint, every round (shown next to the checkpoint).</summary>
+        public IReadOnlyList<NcCheckpointReplyView> NcCheckpointReplies { get; init; } = [];
     }
 
     /// <summary>
@@ -508,6 +511,9 @@ public sealed class SiteReviewController(
             SentBack = await SentBackNote.ReadAsync(db, log, zedId, level, ct),
             PartialRejection = surveillance ? null : await PartialRejection.ForAsync(db, record, log, ct),
             NcRoundLimit = ncCount > 0 ? (await CertLevels.LevelNcRules.ForAsync(db, level, log, ct)).Rounds : CertLevels.LevelNcRules.DefaultRounds,
+            NcCheckpointReplies = ncCount > 0
+                ? await NcCheckpointReplyView.LoadAsync(db, zedId, level, f => SiteReviewFiles.AppUpload(zedId, level, moved, "Evidences", f), log, ct)
+                : [],
         };
     }
 

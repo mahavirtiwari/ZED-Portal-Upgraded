@@ -6,7 +6,7 @@ import { MsmeAppProvider } from '../src/app/context';
 import { AppDrawerHost, AppDrawerOverlay } from '../src/app/AppDrawer';
 import type { MsmeApp } from '../src/app/MsmeApp';
 import { ncCheckpoints, requirementNo } from '../src/components/RequirementCard';
-import { certificationDetailsOf, Status, type Option, type Requirement } from '../src/models';
+import { certificationDetailsOf, type Option } from '../src/models';
 import { SCREENS } from '../App';
 import { FakeServer, makeApp } from './helpers/harness';
 import { memoryDb } from './helpers/sqljs';
@@ -119,76 +119,7 @@ describe('Requirement cards (2026-12-20)', () => {
     expect(all).toContain('Organisation chart is approved');
   });
 
-  /** NC 1 on two requirements: 1.1 raised on checkpoint 1 only (open), 1.2 without the server's flags (answered). */
-  function withNc(app: MsmeApp) {
-    const r1: Requirement = {
-      id: '9301',
-      code: '1',
-      label: 'Organisation structure and responsibilities are defined',
-      assessorRemarks: 'Chart not approved',
-      options: [option('1', 'Organisation chart is approved', { ncRaised: true }), option('2', 'Responsibilities are communicated')],
-    };
-    const r2: Requirement = {
-      id: '9302',
-      code: '2',
-      label: 'Legal compliance is maintained',
-      status: Status.SUBMITTED,
-      options: [option('3', 'Licences are valid'), option('4', 'Renewals are reviewed')],
-    };
-    bronze(app).activeNcDetails = { products: [], parameters: [{ id: '41', code: '1', label: 'Service 1', requirements: [r1, r2] }], sitePhotosSubmitted: true };
-  }
-
-  it('NC list: the requirement cards with Open / Submitted, only the raised checkpoints, and View NC opens the requirement', async () => {
-    const app = await signedInApp();
-    withNc(app);
-    const r = render(app, 'NcDetails', { certificationType: 'Bronze', isSurveillance: false });
-    const all = texts(r);
-    expect(all).toContain('1. Service 1');
-    expect(count(all, '1.1')).toBe(1);
-    expect(count(all, '1.2')).toBe(1);
-    expect(all).toContain('Organisation structure and responsibilities are defined');
-    // 1.1: the raised checkpoint only, with its own number.
-    expect(nodes(r, 'checkpoint-1')).toHaveLength(1);
-    expect(nodes(r, 'checkpoint-2')).toHaveLength(0);
-    expect(all).not.toContain('Responsibilities are communicated');
-    expect(all).toContain('Checkpoints (1)');
-    // 1.2: not marked by the server: every checkpoint.
-    expect(nodes(r, 'checkpoint-3')).toHaveLength(1);
-    expect(nodes(r, 'checkpoint-4')).toHaveLength(1);
-    expect(nodes(r, 'nc-chip-open')).toHaveLength(1);
-    expect(nodes(r, 'nc-chip-submitted')).toHaveLength(1);
-    expect(count(all, 'View NC')).toBe(2);
-    // One requirement still open: no close yet.
-    expect(pressables(r, 'nc-close')).toHaveLength(0);
-
-    await act(async () => pressables(r, 'nc-requirement-9301')[0]!.props.onPress());
-    await settle();
-    expect(nodes(r, 'nc-requirement').length).toBeGreaterThan(0);
-  });
-
-  it('NC requirement: the card at the top with only the raised checkpoints, then the remarks, photos and submit as before', async () => {
-    const app = await signedInApp();
-    withNc(app);
-    const r = render(app, 'NcRequirement', { certificationType: 'Bronze', isSurveillance: false, requirementId: '9301', elementName: 'Service 1', elementCode: '1', sectionCode: '1' });
-    await settle();
-    const all = texts(r);
-    expect(nodes(r, 'nc-requirement-card')).toHaveLength(1);
-    expect(count(all, '1.1')).toBe(1);
-    expect(all).toContain('Organisation structure and responsibilities are defined');
-    expect(nodes(r, 'checkpoint-1')).toHaveLength(1);
-    expect(nodes(r, 'checkpoint-2')).toHaveLength(0);
-    expect(all).toContain('Chart not approved');
-    expect(pressables(r, 'nc-submit').length).toBeGreaterThan(0);
-  });
-
-  it('NC requirement without the server flags: every checkpoint of the requirement', async () => {
-    const app = await signedInApp();
-    withNc(app);
-    const r = render(app, 'NcRequirement', { certificationType: 'Bronze', isSurveillance: false, requirementId: '9302', elementName: 'Service 1', elementCode: '1', sectionCode: '1' });
-    await settle();
-    expect(nodes(r, 'checkpoint-3')).toHaveLength(1);
-    expect(nodes(r, 'checkpoint-4')).toHaveLength(1);
-  });
+  // 2026-12-21: the NC screens' tests are in ncReply.test.tsx (one NC per raised checkpoint).
 
   it('numbers and the checkpoints to show', () => {
     expect(requirementNo('1', '2', 0)).toBe('1.2');
@@ -197,7 +128,8 @@ describe('Requirement cards (2026-12-20)', () => {
     expect(requirementNo('4', null, 2)).toBe('4.3');
     const options = [option('1', 'a'), option('2', 'b', { ncRaised: true }), option('3', 'c', { ncRaised: true })];
     expect(ncCheckpoints(options).map(x => [x.option.id, x.no])).toEqual([['2', 2], ['3', 3]]);
-    expect(ncCheckpoints([option('1', 'a'), option('2', 'b', { ncRaised: false })]).map(x => x.no)).toEqual([1, 2]);
+    // 2026-12-21: never every checkpoint when none is marked.
+    expect(ncCheckpoints([option('1', 'a'), option('2', 'b', { ncRaised: false })])).toEqual([]);
     expect(ncCheckpoints(null)).toEqual([]);
   });
 });

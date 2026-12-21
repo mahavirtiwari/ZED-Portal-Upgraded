@@ -133,6 +133,17 @@ export type Option = {
   image?: string | null;
   /** 2026-12-20 (GetNcDetailsByType): a checkpoint the NC round raised; absent on the others and where not known (all shown). */
   ncRaised?: boolean | null;
+  /** 2026-12-21 (with ncRaised): "No" or "Partial", the answer that raised the checkpoint. */
+  ncAnswer?: string | null;
+  /** 2026-12-21 (with ncRaised): the assessor's own remark on the checkpoint. */
+  ncRemarks?: string | null;
+  /** 2026-12-21 (migration 0263): the unit's reply the server has for this round (another phone too): comment and number of photos. */
+  ncReply?: string | null;
+  ncReplyPhotos?: number | null;
+  /** 2026-12-21: the reply on this phone (NcReplyScreen): comment, live camera photos and its state (COMPLETED saved, SUBMITTED sent). */
+  ncComment?: string | null;
+  ncPhotos?: PhotoData[] | null;
+  ncStatus?: Status | null;
 };
 
 export type Evidence = {
@@ -280,6 +291,8 @@ export type NcDetails = BaseServiceResponse & {
   parameters?: Element[] | null;
   /** NCs on the Admin's "Validation required" Basic Information fields (V4, migration 0080). */
   formFields?: NcFormField[] | null;
+  /** 2026-12-21: the last day for the replies (yyyy-MM-dd); absent when not set. */
+  ncDueDate?: string | null;
 };
 
 /** An NC on a Basic Information field: the unit enters the field again (MsmeController.SubmitNcFormField). */
@@ -621,6 +634,11 @@ export function normalizeElements(list: Element[] | null | undefined): Element[]
 function normalizeOption(o: Option) {
   o.id = str(o.id);
   o.code = str(o.code);
+  // 2026-12-21: a reply the server already has (sent from this or another phone) counts as sent.
+  if (o.ncReply != null && o.ncStatus == null) {
+    o.ncStatus = Status.SUBMITTED;
+    o.ncComment ??= o.ncReply;
+  }
   for (const s of o.subOptions ?? []) normalizeOption(s);
 }
 

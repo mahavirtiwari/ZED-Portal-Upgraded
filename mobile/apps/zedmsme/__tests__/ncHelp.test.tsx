@@ -94,7 +94,8 @@ describe('NC help (2026-12-04)', () => {
   });
   afterEach(() => openURL.mockRestore());
 
-  it('Silver: purpose and video at the top, the Partial checkpoint with remark, what to do and its template', async () => {
+  // 2026-12-21 (NC design): one NC per raised checkpoint; "How to close it" lists what to do, the template (Download) and the video.
+  it('Silver: the checkpoint the help names, its remark once, what to do, its template and the video', async () => {
     const server = new FakeServer(req => (req.url.includes('/Msme/AppNcHelp') ? { status: '1', help: { certification: 'Silver', ncCount: 1, requirements: [HELP] } } : { status: '1' }));
     const app = await signedInApp(server);
     withNc(app, 'Silver');
@@ -103,13 +104,16 @@ describe('NC help (2026-12-04)', () => {
 
     const asked = server.requests.find(q => q.url.includes('/Msme/AppNcHelp'))!;
     expect(asked.url).toContain('certification=Silver&surveillance=false');
-    expect(nodes(r, 'nc-help-header').length).toBeGreaterThan(0);
-    expect(nodes(r, 'nc-help-checkpoint-1').length).toBeGreaterThan(0);
+    expect(nodes(r, 'nc-how-to').length).toBeGreaterThan(0);
+    // The NC details on the phone do not mark the checkpoint: the help does (checkpoint 1, Partial).
+    expect(nodes(r, 'checkpoint-1').length).toBeGreaterThan(0);
     const all = texts(r);
-    expect(all).toContain('Shows who leads quality in the unit.');
+    expect(all).toContain('Checkpoint 1');
+    expect(all).toContain('Partial');
+    // The checkpoint's own remark, not the requirement's.
     expect(all).toContain('Only two roles are written down');
+    expect(all).not.toContain('missing');
     expect(all).toContain('Write the roles of every head of section');
-    expect(all).toContain('Suggested template');
     expect(all).toContain('Quality policy');
     // The options' link out is gone on this screen; the submit is unchanged.
     expect(pressables(r, 'req-video-1')).toHaveLength(0);
@@ -152,19 +156,22 @@ describe('NC help (2026-12-04)', () => {
     const r = render(app, 'NcRequirement', { certificationType: 'Bronze', ...PAGE });
     await settle();
     expect(server.requests.some(q => q.url.includes('AppNcHelp'))).toBe(true);
-    expect(nodes(r, 'nc-help-checkpoint-1').length).toBeGreaterThan(0);
+    expect(nodes(r, 'nc-how-to').length).toBeGreaterThan(0);
     expect(texts(r)).toContain('Write the roles of every head of section');
   });
 
-  it('Bronze without help from the portal: the screen stays as it was (the options video button)', async () => {
+  // 2026-12-21: neither the server nor the help says which checkpoints: one NC on the whole requirement (never every checkpoint),
+  // with the requirement's video under "How to close it", for Bronze too.
+  it('Bronze without help from the portal: one NC on the whole requirement, the requirement video in the app', async () => {
     const server = new FakeServer(req => (req.url.includes('/Msme/AppNcHelp') ? { status: '1', help: { certification: 'Bronze', ncCount: 0, requirements: [] } } : { status: '1' }));
     const app = await signedInApp(server);
     withNc(app, 'Bronze');
     const r = render(app, 'NcRequirement', { certificationType: 'Bronze', ...PAGE });
     await settle();
-    expect(nodes(r, 'nc-help-header')).toHaveLength(0);
-    expect(nodes(r, 'nc-help-checkpoints')).toHaveLength(0);
-    expect(pressables(r, 'req-video-1')).toHaveLength(1);
+    expect(texts(r)).toContain('Whole requirement');
+    expect(nodes(r, 'checkpoint-1')).toHaveLength(0);
+    expect(pressables(r, 'nc-help-video')).toHaveLength(1);
+    expect(pressables(r, 'req-video-1')).toHaveLength(0);
   });
 
   it('without the help (older portal): the requirement video still plays inside the app', async () => {

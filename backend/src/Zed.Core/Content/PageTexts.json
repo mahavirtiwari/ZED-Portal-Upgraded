@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13541,
+  "count": 13543,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -114840,6 +114840,18 @@
       ]
     },
     {
+      "key": "staff.ncCard.allCheckpoints",
+      "standard": "All checkpoints of the requirement",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
       "key": "staff.ncCard.badge.done",
       "standard": "Reviewed",
       "kind": "text",
@@ -114981,6 +114993,20 @@
       "page": "ncCard",
       "pageName": "Nc card",
       "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.photoNo",
+      "standard": "Photo {number}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [
+        "number"
+      ],
       "files": [
         "staff/assessment/nc-card.ts"
       ]

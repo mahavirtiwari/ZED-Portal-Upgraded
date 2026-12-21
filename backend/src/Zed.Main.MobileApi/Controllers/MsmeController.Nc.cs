@@ -47,6 +47,7 @@ public sealed partial class MsmeController
         await AppRequirementVideos.FillAsync(db, "dbo", certificationType, res.parameters, log, ct);
         await AppParameterNumbers.FillAsync(db, "dbo", certificationType, res.parameters, log, ct);   // 2026-12-03 (migration 0126)
         await MarkNcRaisedAsync(db, userName, certificationType, ncCount, res.parameters, log, ct);   // 2026-12-20: the raised checkpoints
+        res.ncDueDate = await NcDueDateAsync(db, userName, LevelRegistry.Canonical(certificationType?.Trim()) ?? certificationType, log, ct);   // 2026-12-21
         // V4 (migration 0080): the NCs on the Admin's "Validation required" fields of that round.
         if (int.TryParse(ncCount, NumberStyles.Integer, CultureInfo.InvariantCulture, out var round) && round > 0)
             res.formFields = (await FormChecks.NcItemsAsync(PortalSystem.Main, userName ?? "", AppFormSubmission.Certification(certificationType), round, ct))
@@ -142,6 +143,37 @@ public sealed partial class MsmeController
         AddTable(args, "PhotoList", table, "DynamicPhotoList2");
         var error = await TryExecuteAsync("SP_APP_MSME_INSERT_REQUIREMENT", args, ct);
         return LegacyJson(error is null ? new ServiceResponse { status = "1" } : ServiceResponse.Fail(error));
+    }
+
+    /// <summary>
+    /// 2026-12-21 (migration 0263, the approved NC design): one camera photo of the unit's reply to one raised checkpoint, with its
+    /// comment on the last photo (<see cref="NcCheckpointReplyFlow"/>). SubmitNcRequirement stays for the apps in the field.
+    /// </summary>
+    [HttpPost]
+    [DeviceBound(MobileApps.Msme, "userName")]
+    [MsmeEditAudit("App: NC checkpoint reply submitted")]
+    public async Task<IActionResult> SubmitNcCheckpoint(NcCheckpointSubmitRequest request, IFormFile? file_data, CancellationToken ct)
+    {
+        var zedId = request.userName ?? "";
+        var stage = await StageAsync(zedId, request.certificationType, ct);
+        if (stage is not { NcOpen: true }) return StageRefused(nameof(SubmitNcCheckpoint), zedId, request.certificationType, stage);
+        var cert = CertificationSegment(request.certificationType);
+        request.photoObj = ParseEmbedded<PhotoInformation>(request.photo);
+        if (request.photoObj is null) return Fail(InvalidData);
+
+        var result = await NcCheckpointReplyFlow.SaveAsync(db, log, zedId, cert, request, request.photoObj,
+            async photo =>
+            {
+                var uploads = new Uploads(Storage);
+                var table = PhotoTable();
+                CollectPhotos(uploads, [photo], zedId, cert, "Evidences", table, file_data);
+                await uploads.SaveAsync(ct);
+                return table.Rows[^1];
+            },
+            (names, pdfName) => WriteEvidencePdfAsync(Storage.Folder("Photos", zedId, cert, "Evidences"), names, MobileStorage.FileName(Path.GetFileNameWithoutExtension(pdfName), ".pdf"), ct),
+            ct);
+        if (result.Refused) log.LogWarning("Msme/SubmitNcCheckpoint refused for {ZedId} {Certification}: {Reason}", zedId, cert, result.Error);
+        return LegacyJson(result.Error is null ? new ServiceResponse { status = "1" } : ServiceResponse.Fail(result.Error));
     }
 
     /// <summary>

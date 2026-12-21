@@ -23,11 +23,12 @@ public static class NcRaisedCheckpoints
             FROM {db}.MsmeRequirements r
             WHERE r.ZedId = @ZedId AND r.SectionType = @Certification AND @NcCount > 0 AND ISNULL(r.NcCount, 0) = @NcCount
         ), X AS (
-            SELECT x.OptionCode, x.DaAnswer, x.SaAnswer, LTRIM(RTRIM(x.SectionCode)) AS Sc, LTRIM(RTRIM(x.RequirementCode)) AS Rc, ISNULL(x.NcCount, 0) AS Nc
+            SELECT x.OptionCode, x.DaAnswer, x.SaAnswer, x.DaRemarks, x.SaRemarks, LTRIM(RTRIM(x.SectionCode)) AS Sc, LTRIM(RTRIM(x.RequirementCode)) AS Rc, ISNULL(x.NcCount, 0) AS Nc
             FROM {db}.MsmeOptions x WHERE x.ZedId = @ZedId AND x.SectionType = @Certification
         )
         SELECT R.RequirementRowId, CAST(R.Sc AS varchar(50)) AS SectionCode, CAST(R.Rc AS varchar(50)) AS RequirementCode,
-            CAST(LTRIM(RTRIM(X.OptionCode)) AS varchar(50)) AS OptionCode, X.DaAnswer, X.SaAnswer
+            CAST(LTRIM(RTRIM(X.OptionCode)) AS varchar(50)) AS OptionCode, X.DaAnswer, X.SaAnswer,
+            CAST(X.DaRemarks AS nvarchar(2000)) AS DaRemarks, CAST(X.SaRemarks AS nvarchar(2000)) AS SaRemarks
         FROM R JOIN X ON X.Sc = R.Sc AND X.Rc = R.Rc
             AND X.Nc = CASE WHEN EXISTS (SELECT 1 FROM X y WHERE y.Sc = R.Sc AND y.Rc = R.Rc AND y.Nc = R.Nc - 1) THEN R.Nc - 1 ELSE 0 END
         ORDER BY R.RequirementRowId, TRY_CAST(X.OptionCode AS int), X.OptionCode;
@@ -41,6 +42,9 @@ public static class NcRaisedCheckpoints
         public string? OptionCode { get; init; }
         public string? DaAnswer { get; init; }
         public string? SaAnswer { get; init; }
+        /// <summary>2026-12-21: the assessor's remark on the checkpoint (the desktop's or the visit's, as the answer).</summary>
+        public string? DaRemarks { get; init; }
+        public string? SaRemarks { get; init; }
     }
 
     /// <summary>
@@ -52,17 +56,45 @@ public static class NcRaisedCheckpoints
     /// <summary>The raised checkpoints, by parameter code, requirement code and checkpoint (option) code.</summary>
     public sealed class Map
     {
-        private readonly HashSet<string> _raised = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, (string Answer, string? Remarks)> _raised = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<string>> _byRequirement = new(StringComparer.OrdinalIgnoreCase);
 
         public static readonly Map None = new();
 
         public int Count => _raised.Count;
 
-        internal void Add(string? section, string? requirement, string? option) => _raised.Add(Key(section, requirement, option));
+        internal void Add(string? section, string? requirement, string? option, string answer = CheckpointAnswers.No, string? remarks = null)
+        {
+            if (!_raised.TryAdd(Key(section, requirement, option), (answer, string.IsNullOrWhiteSpace(remarks) ? null : remarks.Trim()))) return;
+            var r = RequirementKey(section, requirement);
+            if (!_byRequirement.TryGetValue(r, out var list)) _byRequirement[r] = list = [];
+            list.Add(option?.Trim() ?? "");
+        }
 
-        public bool IsRaised(string? section, string? requirement, string? option) => _raised.Contains(Key(section, requirement, option));
+        public bool IsRaised(string? section, string? requirement, string? option) => _raised.ContainsKey(Key(section, requirement, option));
 
-        private static string Key(string? s, string? r, string? o) => $"{s?.Trim()}|{r?.Trim()}|{o?.Trim()}";
+        /// <summary>2026-12-21: "No" or "Partial", the answer that raised the checkpoint; null when not raised.</summary>
+        public string? Answer(string? section, string? requirement, string? option) =>
+            _raised.TryGetValue(Key(section, requirement, option), out var e) ? e.Answer : null;
+
+        /// <summary>2026-12-21: the assessor's remark on the raised checkpoint (its own; null when none or not raised).</summary>
+        public string? Remarks(string? section, string? requirement, string? option) =>
+            _raised.TryGetValue(Key(section, requirement, option), out var e) ? e.Remarks : null;
+
+        /// <summary>2026-12-21: the raised checkpoints (option codes) of one requirement; empty when none is known.</summary>
+        public IReadOnlyList<string> Of(string? section, string? requirement) =>
+            _byRequirement.TryGetValue(RequirementKey(section, requirement), out var list) ? list : [];
+
+        private static string Key(string? s, string? r, string? o) => $"{s?.Trim()}|{r?.Trim()}|{Code(o)}";
+
+        private static string RequirementKey(string? s, string? r) => $"{s?.Trim()}|{r?.Trim()}";
+
+        /// <summary>A checkpoint code as compared: trimmed, a number without leading zeros ("01" = "1").</summary>
+        private static string Code(string? o)
+        {
+            var c = o?.Trim() ?? "";
+            return c.Length > 0 && c.All(char.IsAsciiDigit) ? c.TrimStart('0') is { Length: > 0 } n ? n : "0" : c;
+        }
     }
 
     /// <summary>The rule on rows read by <see cref="Sql"/> (one requirement row's checkpoints together).</summary>
@@ -73,8 +105,11 @@ public static class NcRaisedCheckpoints
         {
             var visit = FromVisit(requirement.Select(c => c.SaAnswer));
             foreach (var c in requirement)
-                if (CheckpointAnswers.Normalise(visit ? c.SaAnswer : c.DaAnswer) is CheckpointAnswers.No or CheckpointAnswers.Partial)
-                    map.Add(c.SectionCode, c.RequirementCode, c.OptionCode);
+            {
+                var answer = CheckpointAnswers.Normalise(visit ? c.SaAnswer : c.DaAnswer);
+                if (answer is CheckpointAnswers.No or CheckpointAnswers.Partial)
+                    map.Add(c.SectionCode, c.RequirementCode, c.OptionCode, answer, visit ? c.SaRemarks : c.DaRemarks);
+            }
         }
         return map;
     }
