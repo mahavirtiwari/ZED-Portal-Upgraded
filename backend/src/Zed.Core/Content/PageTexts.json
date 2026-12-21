@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13547,
+  "count": 13555,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -94422,9 +94422,63 @@
       ]
     },
     {
-      "key": "staff.linkage.byStatus.title",
-      "standard": "Open cases by status ({n})",
+      "key": "staff.linkage.byStatus.fewer",
+      "standard": "Show fewer statuses",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/open-cases.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.byStatus.heading",
+      "standard": "Open cases by status",
       "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/open-cases.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.byStatus.more",
+      "standard": "+ {n} more statuses ({cases} cases)",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n",
+        "cases"
+      ],
+      "files": [
+        "staff/linkage/open-cases.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.byStatus.showing",
+      "standard": "Showing {shown} of {n}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "shown",
+        "n"
+      ],
+      "files": [
+        "staff/linkage/open-cases.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.byStatus.viewAll",
+      "standard": "View all {n} cases in the list →",
+      "kind": "button",
       "portal": "staff",
       "page": "linkage",
       "pageName": "Linkage",
@@ -94432,7 +94486,7 @@
         "n"
       ],
       "files": [
-        "staff/linkage/linkage-panel.html"
+        "staff/linkage/open-cases.html"
       ]
     },
     {
@@ -94444,7 +94498,7 @@
       "pageName": "Linkage",
       "placeholders": [],
       "files": [
-        "staff/linkage/linkage-panel.html"
+        "staff/linkage/case-card.html"
       ]
     },
     {
@@ -94456,7 +94510,7 @@
       "pageName": "Linkage",
       "placeholders": [],
       "files": [
-        "staff/linkage/linkage-panel.html"
+        "staff/linkage/case-card.html"
       ]
     },
     {
@@ -94468,7 +94522,7 @@
       "pageName": "Linkage",
       "placeholders": [],
       "files": [
-        "staff/linkage/linkage-panel.html"
+        "staff/linkage/case-card.html"
       ]
     },
     {
@@ -94482,7 +94536,83 @@
         "part"
       ],
       "files": [
-        "staff/linkage/linkage-panel.html"
+        "staff/linkage/case-card.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.case.since",
+      "standard": "since {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/linkage/case-card.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.caseSearch.aria",
+      "standard": "Find a case of this organisation by ZED ID or unit name",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/open-cases.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.caseSearch.empty",
+      "standard": "No open case of this organisation matches “{text}”.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "text"
+      ],
+      "files": [
+        "staff/linkage/open-cases.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.caseSearch.error",
+      "standard": "Could not search the cases. Please try again.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/open-cases.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.caseSearch.placeholder",
+      "standard": "Find a case: ZED ID or unit name",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/open-cases.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.caseSearch.searching",
+      "standard": "Searching…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/open-cases.html"
       ]
     },
     {
@@ -94494,34 +94624,8 @@
       "pageName": "Linkage",
       "placeholders": [],
       "files": [
-        "staff/linkage/linkage-panel.html"
-      ]
-    },
-    {
-      "key": "staff.linkage.cases.show",
-      "standard": "Show the open cases",
-      "kind": "text",
-      "portal": "staff",
-      "page": "linkage",
-      "pageName": "Linkage",
-      "placeholders": [],
-      "files": [
-        "staff/linkage/linkage-panel.html"
-      ]
-    },
-    {
-      "key": "staff.linkage.cases.showSome",
-      "standard": "Show the latest {shown} of {n} open cases",
-      "kind": "text",
-      "portal": "staff",
-      "page": "linkage",
-      "pageName": "Linkage",
-      "placeholders": [
-        "shown",
-        "n"
-      ],
-      "files": [
-        "staff/linkage/linkage-panel.html"
+        "staff/linkage/linkage-panel.html",
+        "staff/linkage/open-cases.html"
       ]
     },
     {

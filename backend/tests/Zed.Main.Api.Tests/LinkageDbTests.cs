@@ -99,6 +99,7 @@ public sealed class LinkageDbTests
                          (LinkageSql.MsmeSql, typeof(LinkageSql.MsmeRow)),
                          (LinkageSql.PersonCasesSql(consultancy), typeof(LinkageSql.CaseRow)),
                          (LinkageSql.OrganisationCasesSql, typeof(LinkageSql.CaseRow)),
+                         (LinkageSql.OrganisationCaseSearchSql, typeof(LinkageSql.CaseRow)),
                          (LinkageSql.MsmeCasesSql, typeof(LinkageSql.CaseRow)),
                          (LinkageSql.OpenCountsSql(consultancy), typeof(LinkageSql.CountRow)),
                          (LinkageSql.NamesSql, typeof(LinkageSql.NameRow)),
@@ -124,6 +125,7 @@ public sealed class LinkageDbTests
                 await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.MembersSql, new { UserId = id });
                 await db.QuerySqlAsync<LinkageSql.CaseRow>(LinkageSql.PersonCasesSql(consultancy), new { UserId = id, Final });
                 await db.QuerySqlAsync<LinkageSql.CaseRow>(LinkageSql.OrganisationCasesSql, new { UserId = id, Final });
+                await db.QuerySqlAsync<LinkageSql.CaseRow>(LinkageSql.OrganisationCaseSearchSql, new { UserId = id, Final, Like = LinkageSql.Like("ZED"), Text = "ZED" });
                 await db.QuerySqlAsync<LinkageSql.CountRow>(consultancy ? LinkageSql.AllottedFromLinesSql : LinkageSql.AllottedFromTableSql,
                     new { UserId = id, From = new DateTime(2026, 1, 1) });
                 if (!consultancy) await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.LapsesSql, new { UserId = id });
@@ -171,6 +173,13 @@ public sealed class LinkageDbTests
                 var view = (await controller.UserOf(org.Id, default)).Value!;
                 Assert.Equal("organisation", view.Kind);
                 Assert.Equal(view.OpenCases, view.ByStatus.Sum(s => s.Cases));
+                // 2026-12-22: each status with at most 5 of its newest cases, all in that status.
+                Assert.All(view.ByStatus, s => Assert.Equal(Math.Min(StaffLinkageController.StatusCasesShown, s.Cases), s.Latest!.Count));
+                Assert.All(view.ByStatus, s => Assert.All(s.Latest!, c => Assert.Equal(s.Status, c.Status)));
+                var found = (await controller.OrganisationCases(org.Id, "ZED", default)).Value!;
+                Assert.False(found.TooShort);
+                Assert.True(found.Cases.Count <= StaffLinkageController.CaseSearchShown);
+                Assert.All(found.Cases, c => Assert.True(c.Open));
                 Assert.All(view.Members, m => Assert.Contains(tree.Organisations.Single(o => o.Id == org.Id).Members, x => x.Id == m.Id));
             }
             var person = tree.Organisations.SelectMany(o => o.Members).Concat(tree.Unlinked).FirstOrDefault();

@@ -4,7 +4,8 @@ import { AuthService } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { PORTAL_SYSTEM } from '../../portal-system';
 import { t } from '../../content/page-text';
-import { isIncentivesAdmin, StaffRole } from '../staff-menu';
+import { isIncentivesAdmin, menuScreenAllows, StaffRole } from '../staff-menu';
+import { blockedScreen } from '../sub-user-screens';
 import { BlockHistoryEntry } from '../users/users.api';
 
 /**
@@ -32,6 +33,15 @@ export interface LinkCase {
   statusDate: string | null;
 }
 
+/**
+ * An organisation's open cases in one status (code and name: main names a code by the case's flow, so a code may come twice).
+ * 2026-12-22 (approved "Open cases by status" redesign): with its 5 newest cases (StaffLinkageController.StatusCasesShown).
+ */
+export interface LinkStatus { status: number; name: string; cases: number; latest?: LinkCase[] | null }
+
+/** 2026-12-22: "Find a case" in an organisation's panel (api/staff/linkage/users/{id}/cases). */
+export interface LinkCaseSearch { text: string; cases: LinkCase[]; tooShort: boolean }
+
 export interface LinkMember { id: string; name: string; roleId: number; active: boolean; email: string | null; mobile: string | null; openCases: number }
 
 export interface LinkUser {
@@ -54,7 +64,7 @@ export interface LinkUser {
   sectors: { code: string; name: string | null }[];
   cases: LinkCase[];
   openCases: number;
-  byStatus: { status: number; name: string; cases: number }[];
+  byStatus: LinkStatus[];
   members: LinkMember[];
   purchaseOrders: { level: string; levelName: string; cases: number; used: number; inProgress: number; left: number; state: 'NoPo' | 'Open' | 'Low' | 'Stopped' | string }[];
   busy: { zedId: string; level: string; source: string; from: string; to: string }[];
@@ -119,6 +129,11 @@ export class LinkageApi {
 
   user(id: string): Promise<LinkUser> {
     return firstValueFrom(this.http.get<LinkUser>(`/api/staff/linkage/users/${encodeURIComponent(id)}`));
+  }
+
+  /** 2026-12-22: an organisation's open cases whose ZED ID or unit name has the text (scoped as its panel; up to 10). */
+  organisationCases(id: string, q: string): Promise<LinkCaseSearch> {
+    return firstValueFrom(this.http.get<LinkCaseSearch>(`/api/staff/linkage/users/${encodeURIComponent(id)}/cases`, { params: { q } }));
   }
 
   msme(zedId: string): Promise<LinkMsme> {
@@ -218,4 +233,95 @@ export function partWord(part: string): string {
     case 'Lead': return consultancy ? t('staff.linkage.part.leadConsultant', 'Lead consultant') : t('staff.linkage.part.lead', 'Lead assessor');
     default: return consultancy ? t('staff.linkage.part.coConsultant', 'Co-consultant') : t('staff.linkage.part.co', 'Co-assessor');
   }
+}
+
+/** The level colour of a level chip (Bronze, Silver, Gold, ZED-X); '' for the other levels. */
+export function levelTone(code: string, name = ''): string {
+  const key = `${code} ${name}`.toLowerCase();
+  if (key.includes('bronze')) return 'bronze';
+  if (key.includes('silver')) return 'silver';
+  if (key.includes('gold')) return 'gold';
+  if (key.includes('zedx') || key.includes('zed-x')) return 'zedx';
+  return '';
+}
+
+const SMALL_WORDS = new Set(['and', 'of', 'the']);
+
+/** A state as written in the masters (often capitals) in normal case: "ANDAMAN AND NICOBAR ISLANDS" → "Andaman and Nicobar Islands". */
+export function niceName(value: string): string {
+  if (value !== value.toUpperCase()) return value;
+  return value.toLowerCase().split(/(\s+)/)
+    .map((w, i) => (i > 0 && SMALL_WORDS.has(w)) || !w.trim() ? w : w[0].toUpperCase() + w.slice(1)).join('');
+}
+
+// ---- 2026-12-22 (approved "Open cases by status" redesign): View all on Monitoring, and the status colours ----------------------
+
+/** The Monitoring page ("View all N cases in the list"). */
+export const MONITORING_ROUTE = '/staff/monitoring';
+
+/**
+ * The Monitoring stage (its ?status= tab: 2 not started, 3 in progress, 5 quality check, 4 non-conformance, 7 rejected) that lists
+ * the cases of a case status (MonitoringInsights.StageOf); null when it depends on the case (9: by the mode and the remote
+ * room) or no stage lists it: Monitoring then opens on the agency only.
+ */
+export function monitoringStage(status: number, system: string = PORTAL_SYSTEM): number | null {
+  const stages: Record<number, number> = system === 'consultancy' ? { 8: 2, 13: 3, 15: 5 }
+    : system === 'surveillance' ? { 1: 2, 8: 2, 2: 3, 3: 3, 13: 3, 4: 4, 14: 4, 5: 5, 15: 5, 7: 7, 17: 7 }
+    : { 2: 2, 6: 2, 8: 2, 3: 3, 13: 3, 4: 4, 14: 4, 5: 5, 15: 5, 7: 7, 17: 7 };
+  return stages[status] ?? null;
+}
+
+/** Monitoring's address for an organisation's status: ?agency= and, when one stage lists the status, ?status=. */
+export function monitoringParams(agencyId: string, status: number, system: string = PORTAL_SYSTEM): Record<string, string | number> {
+  const stage = monitoringStage(status, system);
+  return stage === null ? { agency: agencyId } : { status: stage, agency: agencyId };
+}
+
+/** The signed-in login may open Monitoring (its route guard and, for an operation admin, the screens it was given). */
+export function canOpenMonitoring(user: { roleId: number; subRoles?: string[] | null; permissionRoutes?: string[] | null } | null | undefined): boolean {
+  if (!user || (user.roleId !== StaffRole.MasterAdmin && user.roleId !== StaffRole.Agency)) return false;
+  const subs = user.subRoles ?? [];
+  return menuScreenAllows(MONITORING_ROUTE, user.roleId, subs) !== false && blockedScreen(MONITORING_ROUTE, user.roleId, subs, user.permissionRoutes) === null;
+}
+
+/** A status colour: the bar and dot (solid), the count chip (tint background, ink text). */
+export interface StatusColour { solid: string; tint: string; ink: string }
+
+/** The fixed palette (the approved design's first six, then six more); the grey is for the statuses behind "+ N more". */
+export const STATUS_PALETTE: readonly StatusColour[] = [
+  { solid: '#4e8fd0', tint: '#e3eef8', ink: '#2563a8' },
+  { solid: '#8a5cc2', tint: '#efe6f8', ink: '#6a3fa0' },
+  { solid: '#2e9a6b', tint: '#e3f4e8', ink: '#1f7a3d' },
+  { solid: '#e08a2e', tint: '#fdeedd', ink: '#a35a10' },
+  { solid: '#c0392b', tint: '#fde4e1', ink: '#b03a2e' },
+  { solid: '#2b8a9a', tint: '#def1f3', ink: '#1f6f7b' },
+  { solid: '#c2577e', tint: '#fbe6ee', ink: '#9b3560' },
+  { solid: '#7a8f2e', tint: '#eef3dc', ink: '#56661c' },
+  { solid: '#4f5fbf', tint: '#e6e8f8', ink: '#3a479a' },
+  { solid: '#b5892a', tint: '#f8efd9', ink: '#7d5c12' },
+  { solid: '#a0522d', tint: '#f6e6dc', ink: '#7c3d1f' },
+  { solid: '#5b7f9e', tint: '#e4ecf3', ink: '#3e5c76' },
+];
+export const REST_COLOUR: StatusColour = { solid: '#9aa7a8', tint: '#eceff0', ink: '#4c5a5b' };
+
+/** A status's key (code and name). */
+export const statusKey = (s: Pick<LinkStatus, 'status' | 'name'>): string => `${s.status}|${s.name}`;
+
+/**
+ * Each status's colour: the same status keeps its colour whatever the counts or the order (its palette place from its code and
+ * name); two statuses of one panel that would share a place take the next free one, in the order of their codes.
+ */
+export function statusColours(list: readonly Pick<LinkStatus, 'status' | 'name'>[]): Map<string, StatusColour> {
+  const taken = new Set<number>();
+  const result = new Map<string, StatusColour>();
+  const n = STATUS_PALETTE.length;
+  for (const s of [...list].sort((a, b) => a.status - b.status || a.name.localeCompare(b.name))) {
+    const key = statusKey(s);
+    if (result.has(key)) continue;
+    let place = [...key].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % n;
+    for (let i = 0; i < n && taken.has(place); i++) place = (place + 1) % n;
+    taken.add(place);
+    result.set(key, STATUS_PALETTE[place]);
+  }
+  return result;
 }

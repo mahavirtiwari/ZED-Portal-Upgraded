@@ -1,0 +1,29 @@
+<!-- 2026-12-22 (approved "Open cases by status" redesign): one case card, the same in every linkage panel list. -->
+@let c = item();
+<div class="cc-top">
+  <a [routerLink]="link()" class="cc-id">{{ c.zedId }}</a>
+  <span class="cc-lvl" [attr.data-level]="tone()">{{ c.levelName }}</span>
+  @if (showStatus()) { <span class="cc-chip" [class.info]="c.open">{{ c.statusName }}</span> }
+  @if (showClosed() && !c.open) { <span class="cc-chip">{{ 'Closed' | t: 'staff.linkage.case.closed' }}</span> }
+  @if (c.statusDate) { <span class="cc-since">{{ 'since {date}' | t: 'staff.linkage.case.since' : { date: (c.statusDate | date: 'dd MMM yyyy') } }}</span> }
+</div>
+@if (c.unitName) { <div class="cc-unit">{{ c.unitName }}@if (state()) { <span> · {{ state() }}</span> }</div> }
+@if (myParts()) { <small>{{ 'Part: {part}' | t: 'staff.linkage.case.part' : { part: myParts() } }}</small> }
+@if (showOrg() && c.organisation) {
+  <small>{{ consultancy ? ('Consultant organisation:' | t: 'staff.linkage.case.co') : ('Agency:' | t: 'staff.linkage.case.agency') }} <zed-person-link [id]="c.organisation.id" [name]="c.organisation.name" [bold]="false" [chain]="true" /></small>
+}
+@if (others().length) {
+  <dl class="cc-ppl">
+    @for (p of others(); track p.id + p.part) {
+      <dt [attr.data-part]="p.part">
+        @switch (p.part) {
+          @case ('Desktop') { <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg> }
+          @case ('Lead') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z" /><circle cx="12" cy="11" r="2" /></svg> }
+          @default { <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 6" /></svg> }
+        }
+        {{ partWord(p.part) }}
+      </dt>
+      <dd><zed-person-link [id]="p.id" [name]="p.name" [chain]="true" /></dd>
+    }
+  </dl>
+}

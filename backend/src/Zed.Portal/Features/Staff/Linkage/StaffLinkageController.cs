@@ -20,7 +20,8 @@ namespace Zed.Portal.Features.Staff.Linkage;
 /// <item><c>search</c>: "Find anyone" in the staff header: assessors, consultants, technical experts, agencies / consultant
 /// organisations (ID, name, SPOC, e-mail, mobile, PAN) and MSMEs (ZED ID, names, e-mail, mobile, PAN).</item>
 /// <item><c>users/{id}</c>: a person (organisation, levels, sectors, states, open cases, busy days, rating, linkage history) or an
-/// organisation (contact, purchase orders, its people, open cases by status, states and sectors).</item>
+/// organisation (contact, purchase orders, its people, open cases by status with each status's newest cases, states and sectors).</item>
+/// <item><c>users/{id}/cases?q=</c>: 2026-12-22, "Find a case" in an organisation's panel (ZED ID or unit name).</item>
 /// <item><c>msme/{zedId}</c>: a unit and its cases with their organisation and people.</item>
 /// <item><c>tree</c>: the Organisation tree tab of the Users pages: each organisation with its people and their open cases.</item>
 /// </list>
@@ -42,8 +43,14 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
     /// <summary>How far ahead busy days are read.</summary>
     public const int BusyDaysAhead = 90;
 
-    /// <summary>The open cases listed in an organisation's panel (its counts by status cover all of them).</summary>
-    public const int OrganisationCasesShown = 100;
+    /// <summary>
+    /// 2026-12-22 (approved "Open cases by status" redesign, the user: "in future there will be lot of such cases"): the newest open
+    /// cases sent with each status of an organisation's panel (its counts cover all of them; the rest are on Monitoring).
+    /// </summary>
+    public const int StatusCasesShown = 5;
+
+    /// <summary>2026-12-22: the cases "Find a case" returns.</summary>
+    public const int CaseSearchShown = 10;
 
     /// <summary>The history fields that are about links: organisation, partner, levels, states, sectors and kinds.</summary>
     public static readonly IReadOnlySet<string> LinkFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -61,7 +68,11 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         string ZedId, string? UnitName, string Level, string LevelName, int Status, string StatusName, bool Open, string? State,
         Ref? Organisation, IReadOnlyList<PersonRef> People, DateTime? AssessmentDate, DateTime? StatusDate);
 
-    public sealed record StatusCount(int Status, string Name, int Cases);
+    /// <param name="Latest">2026-12-22: the status's <see cref="StatusCasesShown"/> newest cases (by the date they reached it).</param>
+    public sealed record StatusCount(int Status, string Name, int Cases, IReadOnlyList<CaseView>? Latest = null);
+
+    /// <summary>2026-12-22 ("Find a case" in an organisation's panel): its open cases matching a ZED ID or unit name.</summary>
+    public sealed record CaseSearchResponse(string Text, IReadOnlyList<CaseView> Cases, bool TooShort);
 
     public sealed record SectorView(string Code, string? Name);
 
@@ -184,11 +195,16 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
             var rows = (await CasesAsync(LinkageSql.OrganisationCasesSql, new { UserId = Arg(id, 50), Final = FinalStatuses() }, ct))
                 .Where(c => InScope(c, scope)).ToList();
             var open = rows.Where(IsOpen).ToList();
-            var cases = await ViewsAsync(open.Take(OrganisationCasesShown).ToList(), [], ct);
             // 2026-12-08 (STATUS-NAMESv2): main names each case's status by its flow, so a code may give two groups (SA / RA scheduled).
             var nameOf = await CaseNamesAsync(open, ct);
-            var byStatus = open.GroupBy(c => (Status: c.CertificationStatus ?? 0, Name: nameOf(c))).OrderBy(g => Order(g.Key.Status)).ThenBy(g => g.Key.Name)
-                .Select(g => new StatusCount(g.Key.Status, g.Key.Name, g.Count())).ToList();
+            var groups = open.GroupBy(c => (Status: c.CertificationStatus ?? 0, Name: nameOf(c))).OrderBy(g => Order(g.Key.Status)).ThenBy(g => g.Key.Name).ToList();
+            // 2026-12-22 (approved redesign): the counts per status plus each status's newest cases (the rows come newest first), not
+            // the latest-N overall list; Cases carries the same cases for older callers.
+            var latest = groups.SelectMany(g => g.Take(StatusCasesShown)).ToList();
+            var cases = await ViewsAsync(latest, [], ct);
+            var viewOf = new Dictionary<LinkageSql.CaseRow, CaseView>(ReferenceEqualityComparer.Instance);
+            for (var i = 0; i < latest.Count; i++) viewOf[latest[i]] = cases[i];
+            var byStatus = groups.Select(g => new StatusCount(g.Key.Status, g.Key.Name, g.Count(), g.Take(StatusCasesShown).Select(r => viewOf[r]).ToList())).ToList();
             var members = await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.MembersSql, new { UserId = Arg(id, 50) }, ct);
             var counts = await OpenCountsAsync(ct);
             return new UserView("organisation", id, NameOf(user.UserName, id), 2, active, blockReason, Clean(user.Email), Clean(user.MobileNo), Clean(user.PanNo),
@@ -212,6 +228,28 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
             null, Clean(user.Address), Clean(user.SectorActivity), user.CreatedDate, organisation, await PersonLevelsAsync(id, ct),
             areas.States, areas.Sectors, await ViewsAsync(mine, coConsultants, ct), mine.Count, [], [], [],
             await BusyAsync(id, user.RoleId ?? 3, ct), await RatingAsync(id, ct), history, null, await AllStatesAsync(areas.States, ct));
+    }
+
+    /// <summary>
+    /// 2026-12-22 (approved "Open cases by status" redesign, Find a case): up to <see cref="CaseSearchShown"/> open cases of an
+    /// organisation whose ZED ID or unit name has the text (at least <see cref="MinSearch"/> characters), with the same checks and
+    /// scope as its panel (<see cref="UserOf"/>).
+    /// </summary>
+    [HttpGet("users/{userId}/cases")]
+    public async Task<ActionResult<CaseSearchResponse>> OrganisationCases(string userId, string? q, CancellationToken ct)
+    {
+        if (!StaffUserRules.IsUserId(userId)) return NotFound();
+        var user = (await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.UserSql, new { UserId = Arg(userId.Trim(), 50) }, ct)).FirstOrDefault();
+        if (user is not { RoleId: 2 } || Clean(user.UserId) is not { } id) return NotFound();
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        if ((await HiddenAgenciesAsync(ct)).Contains(id) || !scope.AllowsAgency(id)) return NotFound();
+        var text = (q ?? "").Trim();
+        if (text.Length > 100) text = text[..100];
+        if (text.Length < MinSearch) return new CaseSearchResponse(text, [], true);
+        var rows = (await CasesAsync(LinkageSql.OrganisationCaseSearchSql,
+                new { UserId = Arg(id, 50), Final = FinalStatuses(), Like = Arg(LinkageSql.Like(text), 110), Text = Arg(text, 100) }, ct))
+            .Where(c => IsOpen(c) && InScope(c, scope)).Take(CaseSearchShown).ToList();
+        return new CaseSearchResponse(text, await ViewsAsync(rows, [], ct), false);
     }
 
     // ---- a unit -------------------------------------------------------------------------------------------------------------------

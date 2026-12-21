@@ -60,11 +60,7 @@ h4.lk-first { margin-top: 0; }
 .lk-list small { font-size: 12px; color: #5d7477; }
 .lk-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13.5px; color: var(--zt-ink); }
 .lk-contact { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.lk-case { font-weight: 700; color: var(--zt-dark); }
-.lk-status-list { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12.5px; }
-.lk-status-list li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dashed #e6eeef; color: #3d5559; }
-.lk-status-list b { color: var(--zt-ink); }
-.lk-more summary { cursor: pointer; color: var(--zt-dark); font-size: 12.5px; font-weight: 600; }
+.lk-cards { display: grid; gap: 8px; }
 .lk-history { list-style: none; margin: 0 0 6px 6px; padding: 0 0 0 16px; border-left: 2px solid #dde7e8; }
 .lk-history li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0 0 14px; font-size: 12.5px; color: #3d5559; overflow-wrap: anywhere; }
 .lk-history li::before { content: ''; position: absolute; left: -23px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #3b6fd8; box-shadow: 0 0 0 2px #fff; }

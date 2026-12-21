@@ -8,7 +8,11 @@ import { SideDrawer } from '../side-drawer';
 import { blockHistoryItems } from '../users/history-panel';
 import { PORTAL_SYSTEM } from '../../portal-system';
 import { PersonLink } from './person-link';
-import { LinkCase, LinkMsme, LinkSearch, LinkUser, LinkageApi, LinkageService, MIN_SEARCH, caseLink, partWord, roleWord, userPageLink } from './linkage.api';
+import { LinkCase, LinkMsme, LinkSearch, LinkUser, LinkageApi, LinkageService, MIN_SEARCH, levelTone, niceName, roleWord, userPageLink } from './linkage.api';
+import { LinkCaseCard } from './case-card';
+import { LinkOpenCases } from './open-cases';
+
+export { levelTone, niceName } from './linkage.api';
 
 type Loaded = { kind: 'user'; data: LinkUser } | { kind: 'msme'; data: LinkMsme } | { kind: 'search'; data: LinkSearch | null };
 
@@ -31,7 +35,7 @@ type Loaded = { kind: 'user'; data: LinkUser } | { kind: 'msme'; data: LinkMsme 
  */
 @Component({
   selector: 'zed-linkage-panel',
-  imports: [SideDrawer, TextPipe, PersonLink, RouterLink, DatePipe, DecimalPipe, NgTemplateOutlet],
+  imports: [SideDrawer, TextPipe, PersonLink, RouterLink, DatePipe, DecimalPipe, NgTemplateOutlet, LinkCaseCard, LinkOpenCases],
   templateUrl: './linkage-panel.html',
   styleUrl: './linkage-panel.scss',
 })
@@ -49,9 +53,7 @@ export class LinkagePanel {
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private requestNo = 0;
 
-  protected readonly caseLink = caseLink;
   protected readonly roleWord = roleWord;
-  protected readonly partWord = partWord;
   protected readonly minSearch = MIN_SEARCH;
   /** 2026-12-10 (agency panel redesign): states and sectors shown before "+N more". */
   protected readonly shortList = SHORT_LIST;
@@ -140,15 +142,10 @@ export class LinkagePanel {
     this.linkage.setSearch(this.text());
   }
 
-  /** The case's people other than the person shown (the panel's own person is not listed again). */
-  protected others(c: LinkCase): LinkCase['people'] {
-    const me = this.user()?.id.toUpperCase();
-    return c.people.filter((p) => p.id.toUpperCase() !== me);
-  }
-
-  protected myParts(c: LinkCase): string {
-    const me = this.user()?.id.toUpperCase();
-    return c.people.filter((p) => p.id.toUpperCase() === me).map((p) => partWord(p.part)).join(', ');
+  /** A case card's organisation line: a unit's cases, and a person's case of another organisation than the person's own. */
+  protected orgLine(c: LinkCase): boolean {
+    const u = this.user();
+    return !!c.organisation && (!u || (u.kind === 'person' && u.organisation?.id !== c.organisation.id));
   }
 
   protected shown<T>(list: readonly T[], name: string): readonly T[] {
@@ -182,23 +179,4 @@ export const SHORT_LIST = 8;
 export function initialsOf(name: string): string {
   const words = name.replace(/^M\/S\.?\s*/gi, '').split(/[^A-Za-z0-9]+/).filter((w) => w.length > 0);
   return words.slice(0, 2).map((w) => w[0].toUpperCase()).join('');
-}
-
-/** The level colour of a level chip (Bronze, Silver, Gold, ZED-X); '' for the other levels. */
-export function levelTone(code: string, name = ''): string {
-  const key = `${code} ${name}`.toLowerCase();
-  if (key.includes('bronze')) return 'bronze';
-  if (key.includes('silver')) return 'silver';
-  if (key.includes('gold')) return 'gold';
-  if (key.includes('zedx') || key.includes('zed-x')) return 'zedx';
-  return '';
-}
-
-const SMALL_WORDS = new Set(['and', 'of', 'the']);
-
-/** A state as written in the masters (often capitals) in normal case: "ANDAMAN AND NICOBAR ISLANDS" → "Andaman and Nicobar Islands". */
-export function niceName(value: string): string {
-  if (value !== value.toUpperCase()) return value;
-  return value.toLowerCase().split(/(\s+)/)
-    .map((w, i) => (i > 0 && SMALL_WORDS.has(w)) || !w.trim() ? w : w[0].toUpperCase() + w.slice(1)).join('');
 }

@@ -144,14 +144,8 @@
           </ul>
         } @else { <p class="lk-none">{{ 'None created yet.' | t: 'staff.linkage.members.none' }}</p> }
 
-        <h4>{{ 'Open cases by status ({n})' | t: 'staff.linkage.byStatus.title' : { n: u.openCases } }}</h4>
-        @if (u.byStatus.length) {
-          <ul class="lk-status-list">@for (s of u.byStatus; track s.status + s.name) { <li><span>{{ s.name }}</span><b>{{ s.cases }}</b></li> }</ul>
-          <details class="lk-more">
-            <summary>{{ u.cases.length < u.openCases ? ('Show the latest {shown} of {n} open cases' | t: 'staff.linkage.cases.showSome' : { shown: u.cases.length, n: u.openCases }) : ('Show the open cases' | t: 'staff.linkage.cases.show') }}</summary>
-            <ng-container *ngTemplateOutlet="caseList; context: { $implicit: u.cases }" />
-          </details>
-        } @else { <p class="lk-none">{{ 'No open case.' | t: 'staff.linkage.cases.none' }}</p> }
+        <!-- 2026-12-22 (approved "Open cases by status" redesign): one block of statuses, each opening to its newest cases. -->
+        <zed-link-open-cases [user]="u" />
       } @else {
         <h4>{{ 'Open cases ({n})' | t: 'staff.linkage.cases.title' : { n: u.openCases } }}</h4>
         @if (u.cases.length) { <ng-container *ngTemplateOutlet="caseList; context: { $implicit: u.cases }" /> }
@@ -214,27 +208,13 @@
   </zed-side-drawer>
 }
 
+<!-- 2026-12-22 (approved "Open cases by status" redesign): a person's and a unit's cases as the same cards as an organisation's. -->
 <ng-template #caseList let-cases let-all="all">
-  <ul class="lk-list lk-cases" data-cases>
+  <div class="lk-cards" data-cases>
     @for (c of cases; track c.zedId + c.level) {
-      <li>
-        <div class="lk-line">
-          <a [routerLink]="caseLink(c)" class="lk-case">{{ c.zedId }}</a>
-          <span class="lk-tag">{{ c.levelName }}</span>
-          <span class="lk-chip" [class.info]="c.open">{{ c.statusName }}</span>
-          @if (all && !c.open) { <span class="lk-chip">{{ 'Closed' | t: 'staff.linkage.case.closed' }}</span> }
-        </div>
-        @if (c.unitName) { <small>{{ c.unitName }}@if (c.state) { · {{ c.state }} }</small> }
-        @if (user() && myParts(c)) { <small>{{ 'Part: {part}' | t: 'staff.linkage.case.part' : { part: myParts(c) } }}</small> }
-        @if (c.organisation && (!user() || (user()!.kind === 'person' && user()!.organisation?.id !== c.organisation.id))) {
-          <small>{{ consultancy ? ('Consultant organisation:' | t: 'staff.linkage.case.co') : ('Agency:' | t: 'staff.linkage.case.agency') }} <zed-person-link [id]="c.organisation.id" [name]="c.organisation.name" [bold]="false" [chain]="true" /></small>
-        }
-        @for (p of others(c); track p.id + p.part) {
-          <small>{{ partWord(p.part) }}: <zed-person-link [id]="p.id" [name]="p.name" [bold]="false" [chain]="true" /></small>
-        }
-      </li>
+      <zed-link-case-card [item]="c" [me]="user()?.id ?? ''" [showStatus]="true" [showClosed]="!!all" [showOrg]="orgLine(c)" />
     }
-  </ul>
+  </div>
 </ng-template>
 
 <!-- 2026-12-10: the e-mail and call shortcuts under the header. -->

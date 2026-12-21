@@ -185,6 +185,59 @@ public sealed class LinkageTests : IDisposable
     }
 
     [Fact]
+    public async Task An_organisation_sends_each_status_with_its_five_newest_cases()
+    {
+        // 2026-12-22 (approved "Open cases by status" redesign): counts per status plus at most 5 newest cases each (rows come newest first).
+        _host.Sql.Queries[LinkageSql.OrganisationCasesSql] = _ =>
+            Enumerable.Range(1, 7).Select(i => Case($"ZEDM00010{i}", "Silver", 8, "AGENCYA", site: "ZEDASA1"))
+                .Append(Case("ZEDM000201", "Silver", 3, "AGENCYA", desktop: "ZEDASA1")).ToList();
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var view = (await master.GetFromJsonAsync<StaffLinkageController.UserView>("/api/staff/linkage/users/AGENCYA"))!;
+        Assert.Equal(8, view.OpenCases);
+        var scheduled = view.ByStatus.Single(s => s.Status == 8);
+        Assert.Equal(7, scheduled.Cases);
+        Assert.Equal(["ZEDM000101", "ZEDM000102", "ZEDM000103", "ZEDM000104", "ZEDM000105"], scheduled.Latest!.Select(c => c.ZedId));
+        Assert.Equal(new StaffLinkageController.PersonRef("ZEDASA1", "Asha Rao", "Lead"), Assert.Single(scheduled.Latest![0].People));
+        Assert.Equal(["ZEDM000201"], view.ByStatus.Single(s => s.Status == 3).Latest!.Select(c => c.ZedId));
+        // The older Cases list carries the same cases.
+        Assert.Equal(6, view.Cases.Count);
+    }
+
+    [Fact]
+    public async Task Find_a_case_searches_the_organisations_open_cases_within_the_panels_scope()
+    {
+        _host.Sql.Queries[LinkageSql.OrganisationCaseSearchSql] = args => FakeSql.Arg(args, "UserId") == "AGENCYA"
+            ? Enumerable.Range(1, 12).Select(i => Case($"ZEDM0003{i:00}", "Silver", 8, "AGENCYA", site: "ZEDASA1"))
+                .Prepend(Case("ZEDM000399", "Silver", 16, "AGENCYA"))
+                .Prepend(Case("ZEDM000398", "Bronze", 6, "AGENCYA", daCertificate: "ZED/B/2")).ToList()
+            : [Case("ZEDM000401", "Gold", 8, "AGENCYB")];
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var r = (await master.GetFromJsonAsync<StaffLinkageController.CaseSearchResponse>("/api/staff/linkage/users/AGENCYA/cases?q=unit%20z"))!;
+        Assert.False(r.TooShort);
+        Assert.Equal(StaffLinkageController.CaseSearchShown, r.Cases.Count);
+        Assert.All(r.Cases, c => Assert.True(c.Open));
+        Assert.DoesNotContain(r.Cases, c => c.ZedId is "ZEDM000399" or "ZEDM000398");
+        Assert.Equal("%unit z%", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == LinkageSql.OrganisationCaseSearchSql).Args, "Like"));
+
+        var calls = _host.Sql.Calls.Count(c => c.Name == LinkageSql.OrganisationCaseSearchSql);
+        var shortOne = (await master.GetFromJsonAsync<StaffLinkageController.CaseSearchResponse>("/api/staff/linkage/users/AGENCYA/cases?q=ze"))!;
+        Assert.True(shortOne.TooShort);
+        Assert.Equal(calls, _host.Sql.Calls.Count(c => c.Name == LinkageSql.OrganisationCaseSearchSql));
+        // Organisations only, never an incentive verification agency.
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/linkage/users/ZEDASA1/cases?q=zedm")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/linkage/users/SCHEMEAG/cases?q=zedm")).StatusCode);
+
+        // An operation admin limited to AGENCYA: not another agency's cases.
+        SubUser("OPSA", "users", agencies: "AGENCYA");
+        var scoped = await SignInSubUserAsync("OPSA");
+        Assert.Equal(HttpStatusCode.NotFound, (await scoped.GetAsync("/api/staff/linkage/users/AGENCYB/cases?q=zedm")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await scoped.GetAsync("/api/staff/linkage/users/AGENCYA/cases?q=zedm")).StatusCode);
+        // Other roles are refused.
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await agency.GetAsync("/api/staff/linkage/users/AGENCYA/cases?q=zedm")).StatusCode);
+    }
+
+    [Fact]
     public async Task An_organisation_shows_its_workload_and_all_states_as_one()
     {
         // 2026-12-10 (agency panel redesign, approved): the Workload strip and "All states (n)".

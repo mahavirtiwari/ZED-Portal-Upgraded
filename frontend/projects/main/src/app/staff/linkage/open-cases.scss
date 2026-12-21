@@ -1,0 +1,31 @@
+/* 2026-12-22 (approved "Open cases by status" redesign): the organisation's statuses (thin borders and tints; no side stripes). */
+:host { display: block; }
+.oc-head { display: flex; align-items: center; gap: 8px; margin: 18px 0 10px; }
+.oc-head h4 { margin: 0; font-size: 14px; font-weight: 700; color: var(--zt-ink); }
+.oc-total { padding: 1px 9px; border-radius: 10px; background: var(--zt-dark); color: #fff; font-size: 11.5px; font-weight: 700; }
+.oc-none { margin: 0 0 8px; font-size: 12.5px; color: #6f8487; }
+.oc-bar { display: flex; height: 10px; margin: 0 0 12px; border-radius: 6px; overflow: hidden; background: #edf2f2; }
+.oc-bar span { display: block; height: 100%; }
+.oc-search { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0 11px; height: 36px; border: 1px solid #cfdcdd; border-radius: 9px;
+  background: #f6f9f9; color: #6f8487; }
+.oc-search:focus-within { border-color: var(--zt-mid); background: #fff; }
+.oc-search svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.oc-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--zt-ink); font-size: 13px; }
+.oc-found, .oc-cases { display: grid; gap: 8px; }
+.oc-grp { margin: 0 0 8px; border: 1px solid #e3ecec; border-radius: 10px; background: #fff; }
+.oc-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: none; text-align: left;
+  font-size: 12.5px; cursor: pointer; }
+.oc-row:hover, .oc-row:focus-visible { background: var(--zt-tint-2); }
+.oc-grp.open .oc-row { border-bottom: 1px solid #e3ecec; border-radius: 10px 10px 0 0; background: var(--zt-tint-2); }
+.oc-chev { flex: none; width: 12px; height: 12px; fill: none; stroke: #5f6f70; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .15s; }
+.oc-grp.open .oc-chev { transform: rotate(90deg); }
+.oc-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.oc-name { flex: 1; min-width: 0; font-weight: 600; color: #263738; overflow-wrap: anywhere; }
+.oc-cnt { flex: none; min-width: 26px; padding: 1px 8px; border-radius: 10px; text-align: center; font-size: 12px; font-weight: 700; }
+.oc-cases { padding: 8px 10px 10px; }
+.oc-all { display: block; padding: 8px; font-size: 12.5px; font-weight: 700; text-align: center; white-space: normal; }
+.oc-some { margin: 0; text-align: center; }
+.oc-more { display: block; width: 100%; margin: 4px 0 0; padding: 7px 12px; border: 1px dashed #c9d8d9; border-radius: 10px; background: #fff;
+  color: var(--zt-dark); font-size: 12.5px; font-weight: 600; }
+.oc-more:hover, .oc-more:focus-visible { background: var(--zt-tint-2); border-color: var(--zt-mid); }

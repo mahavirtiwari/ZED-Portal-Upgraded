@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { AuthService } from '@zed/shared';
 import { FindAnyone } from './find-anyone';
 import { LinkagePanel, initialsOf, levelTone, niceName } from './linkage-panel';
-import { LinkUser, LinkageService, canUseLinkage, caseLink, userPageLink } from './linkage.api';
+import { LinkCase, LinkStatus, LinkUser, LinkageService, STATUS_PALETTE, canOpenMonitoring, canUseLinkage, caseLink, monitoringParams, monitoringStage, statusColours, userPageLink } from './linkage.api';
 import { PersonLink } from './person-link';
 
 type User = { roleId: number; subRoles?: string[]; permissionRoutes?: string[] | null };
@@ -49,6 +49,42 @@ describe('canUseLinkage', () => {
     expect(caseLink({ zedId: 'ZED1', level: 'L2', status: 9 })).toBe('/staff/assessment/sa-details/ZED1/L2');
     expect(userPageLink('organisation', 'AGY001')).toBe('/staff/users/agencies/AGY001');
     expect(userPageLink('person', 'ASR001')).toBe('/staff/users/assessors/ASR001');
+  });
+});
+
+describe('2026-12-22: View all on Monitoring and the status colours', () => {
+  it('maps a case status to the Monitoring stage that lists it, per portal; else the agency only', () => {
+    expect(monitoringStage(8, 'main')).toBe(2);
+    expect(monitoringStage(6, 'main')).toBe(2);
+    expect(monitoringStage(13, 'main')).toBe(3);
+    expect(monitoringStage(14, 'main')).toBe(4);
+    expect(monitoringStage(15, 'main')).toBe(5);
+    expect(monitoringStage(9, 'main')).toBeNull();
+    expect(monitoringStage(1, 'main')).toBeNull();
+    expect(monitoringStage(1, 'surveillance')).toBe(2);
+    expect(monitoringStage(2, 'surveillance')).toBe(3);
+    expect(monitoringStage(8, 'consultancy')).toBe(2);
+    expect(monitoringStage(13, 'consultancy')).toBe(3);
+    expect(monitoringStage(15, 'consultancy')).toBe(5);
+    expect(monitoringStage(9, 'consultancy')).toBeNull();
+    expect(monitoringParams('AGY001', 15, 'main')).toEqual({ status: 5, agency: 'AGY001' });
+    expect(monitoringParams('AGY001', 9, 'main')).toEqual({ agency: 'AGY001' });
+  });
+
+  it('offers Monitoring to the Master Admin and an operation admin given it, not to one without it', () => {
+    expect(canOpenMonitoring({ roleId: 7 })).toBe(true);
+    expect(canOpenMonitoring({ roleId: 7, permissionRoutes: ['/staff/users/agencies', '/staff/monitoring'] })).toBe(true);
+    expect(canOpenMonitoring({ roleId: 7, permissionRoutes: ['/staff/users/agencies'] })).toBe(false);
+    expect(canOpenMonitoring({ roleId: 3 })).toBe(false);
+    expect(canOpenMonitoring(null)).toBe(false);
+  });
+
+  it('gives each status a fixed colour, whatever the counts, and different colours within a panel', () => {
+    const a = statusColours([{ status: 8, name: 'SA scheduled' }, { status: 3, name: 'Desktop in progress' }]);
+    const b = statusColours([{ status: 3, name: 'Desktop in progress' }, { status: 8, name: 'SA scheduled' }]);
+    expect(a.get('8|SA scheduled')).toBe(b.get('8|SA scheduled'));
+    const many = statusColours(Array.from({ length: STATUS_PALETTE.length }, (_, i) => ({ status: i, name: `S${i}` })));
+    expect(new Set(many.values()).size).toBe(STATUS_PALETTE.length);
   });
 });
 
@@ -239,6 +275,165 @@ describe('LinkagePanel', () => {
     expect(levelTone('L9', 'Platinum')).toBe('');
     expect(niceName('ANDAMAN AND NICOBAR ISLANDS')).toBe('Andaman and Nicobar Islands');
     expect(niceName('Kerala')).toBe('Kerala');
+  });
+
+  it('2026-12-22: a person\'s open cases are cards: ZED ID link, level chip, since, unit · state, Part and people rows', async () => {
+    const { service, http } = setup({ roleId: 7 });
+    const f = TestBed.createComponent(LinkagePanel);
+    service.start({ kind: 'user', id: 'ASR001' });
+    f.detectChanges();
+    const second: LinkCase = { ...person.cases[0], zedId: 'ZED2', level: 'L3', levelName: 'Gold', statusDate: '2026-12-12T10:00:00', state: 'MAHARASHTRA',
+      organisation: { id: 'AGY009', name: 'Other Agency' }, people: [{ id: 'ASR009', name: 'Desk Person', part: 'Desktop' }] };
+    http.expectOne('/api/staff/linkage/users/ASR001').flush({ ...person, cases: [...person.cases, second], openCases: 2 });
+    await settle(f);
+    const cards = Array.from((f.nativeElement as HTMLElement).querySelectorAll('[data-cases] zed-link-case-card')) as HTMLElement[];
+    expect(cards.length).toBe(2);
+    expect(cards[0].querySelector('a.cc-id')!.getAttribute('href')).toBe('/staff/assessment/sa-details/ZED1/L2');
+    expect(cards[0].querySelector('.cc-lvl')!.getAttribute('data-level')).toBe('silver');
+    expect(cards[0].querySelector('.cc-since')).toBeNull();
+    expect(cards[0].textContent).toContain('Part: Lead assessor');
+    expect(Array.from(cards[0].querySelectorAll('.cc-ppl dt')).map((d) => d.textContent!.trim())).toEqual(['Co-assessor']);
+    expect(cards[0].querySelector('.cc-ppl [data-link-id="ASR002"]')).not.toBeNull();
+    // The person's own organisation is not repeated; another organisation is.
+    expect(cards[0].textContent).not.toContain('Agency:');
+    expect(cards[1].querySelector('.cc-since')!.textContent).toContain('since 12 Dec 2026');
+    expect(cards[1].querySelector('.cc-unit')!.textContent).toContain('Unit One · Maharashtra');
+    expect(cards[1].querySelector('.cc-lvl')!.getAttribute('data-level')).toBe('gold');
+    expect(cards[1].querySelector('[data-part="Desktop"]')!.textContent).toContain('Desktop assessor');
+    expect(cards[1].textContent).toContain('Agency:');
+    expect(cards[1].querySelector('[data-link-id="AGY009"]')).not.toBeNull();
+  });
+
+  describe('2026-12-22: an organisation\'s open cases by status', () => {
+    const caseOf = (n: number, status: number, statusName: string): LinkCase => ({
+      zedId: `ZEDM${String(n).padStart(6, '0')}`, unitName: `Unit ${n}`, level: 'Bronze', levelName: 'Bronze', status, statusName, open: true, state: 'GUJARAT',
+      organisation: { id: 'AGY001', name: 'Alpha Agency' }, people: [{ id: 'ASR001', name: 'Asha Rao', part: 'Desktop' }], assessmentDate: null,
+      statusDate: '2026-12-20T00:00:00',
+    });
+    // Eight statuses in the server's order (by status code); counts not sorted.
+    const statuses: [number, string, number][] = [
+      [2, 'Desktop scheduled', 3], [3, 'Desktop in progress', 64], [4, 'Desktop NC', 1], [5, 'Desktop QC', 2],
+      [8, 'SA scheduled', 30], [13, 'SA submitted through mobile app', 37], [14, 'Site NC', 4], [15, 'Site QC', 45],
+    ];
+    let n = 0;
+    const byStatus: LinkStatus[] = statuses.map(([status, name, cases]) => ({
+      status, name, cases, latest: Array.from({ length: Math.min(5, cases) }, () => caseOf(++n, status, name)),
+    }));
+    const total = statuses.reduce((sum, s) => sum + s[2], 0);
+    const org = (openCases = total, list = byStatus): LinkUser => ({ ...person, kind: 'organisation', id: 'AGY001', name: 'Alpha Agency', roleId: 2, organisation: null, cases: [], openCases, byStatus: list });
+
+    async function openOrg(user: { roleId: number; permissionRoutes?: string[] | null }, view = org()) {
+      const { service, http } = setup(user);
+      const f = TestBed.createComponent(LinkagePanel);
+      service.start({ kind: 'user', id: 'AGY001' });
+      f.detectChanges();
+      http.expectOne('/api/staff/linkage/users/AGY001').flush(view);
+      await settle(f);
+      return { f, http, el: f.nativeElement as HTMLElement };
+    }
+    const names = (el: HTMLElement) => Array.from(el.querySelectorAll('[data-status] .oc-name')).map((x) => x.textContent!.trim());
+
+    it('shows the total, the bar, six closed rows by count and "+ N more statuses", which opens the rest', async () => {
+      const { f, el } = await openOrg({ roleId: 7 });
+      expect(el.querySelector('[data-total]')!.textContent!.trim()).toBe(String(total));
+      expect(names(el)).toEqual(['Desktop in progress', 'Site QC', 'SA submitted through mobile app', 'SA scheduled', 'Site NC', 'Desktop scheduled']);
+      expect(el.querySelectorAll('[data-status].open').length).toBe(0);
+      expect(el.querySelectorAll('zed-link-case-card').length).toBe(0);
+      expect(el.querySelectorAll('.oc-bar span').length).toBe(7);
+      // The dot and the count chip share the status's colour.
+      const first = el.querySelector('[data-status]')!;
+      expect((first.querySelector('.oc-dot') as HTMLElement).style.background).not.toBe('');
+      const more = el.querySelector('.oc-more') as HTMLButtonElement;
+      expect(more.textContent).toContain('+ 2 more statuses (3 cases)');
+      more.click();
+      await settle(f);
+      expect(names(el).length).toBe(8);
+      expect(names(el).slice(6)).toEqual(['Desktop QC', 'Desktop NC']);
+      expect(el.querySelectorAll('.oc-bar span').length).toBe(8);
+      expect(el.querySelector('.oc-more')!.textContent).toContain('Show fewer statuses');
+      // No old status list or hidden case list.
+      expect(el.querySelector('.lk-status-list')).toBeNull();
+      expect(el.querySelector('details')).toBeNull();
+    });
+
+    it('opens one status at a time with its 5 newest cards and View all on Monitoring', async () => {
+      const { f, el } = await openOrg({ roleId: 7 });
+      const row = (name: string) => Array.from(el.querySelectorAll('[data-status]')).find((g) => g.querySelector('.oc-name')!.textContent!.trim() === name)!;
+      (row('Site QC').querySelector('.oc-row') as HTMLButtonElement).click();
+      await settle(f);
+      expect(row('Site QC').classList).toContain('open');
+      expect(row('Site QC').querySelector('.oc-row')!.getAttribute('aria-expanded')).toBe('true');
+      expect(row('Site QC').querySelectorAll('zed-link-case-card').length).toBe(5);
+      expect(row('Site QC').querySelector('.cc-chip')).toBeNull();
+      const all = row('Site QC').querySelector('a.oc-all')!;
+      expect(all.textContent).toContain('View all 45 cases in the list');
+      expect(all.getAttribute('href')).toBe('/staff/monitoring?status=5&agency=AGY001');
+
+      (row('SA scheduled').querySelector('.oc-row') as HTMLButtonElement).click();
+      await settle(f);
+      expect(el.querySelectorAll('[data-status].open').length).toBe(1);
+      expect(row('SA scheduled').classList).toContain('open');
+      expect(row('Site QC').querySelectorAll('zed-link-case-card').length).toBe(0);
+      expect(row('SA scheduled').querySelector('a.oc-all')!.getAttribute('href')).toBe('/staff/monitoring?status=2&agency=AGY001');
+
+      // A status with 5 or fewer: its cards, no View all; a second click closes it.
+      (row('Site NC').querySelector('.oc-row') as HTMLButtonElement).click();
+      await settle(f);
+      expect(row('Site NC').querySelectorAll('zed-link-case-card').length).toBe(4);
+      expect(row('Site NC').querySelector('.oc-all')).toBeNull();
+      (row('Site NC').querySelector('.oc-row') as HTMLButtonElement).click();
+      await settle(f);
+      expect(el.querySelectorAll('[data-status].open').length).toBe(0);
+    });
+
+    it('says "Showing 5 of N" instead of View all to an operation admin without Monitoring', async () => {
+      const { f, el } = await openOrg({ roleId: 7, permissionRoutes: ['/staff/users/agencies'] });
+      (el.querySelector('[data-status] .oc-row') as HTMLButtonElement).click();
+      await settle(f);
+      expect(el.querySelector('a.oc-all')).toBeNull();
+      expect(el.querySelector('.oc-some')!.textContent).toContain('Showing 5 of 64');
+    });
+
+    it('above 10 open cases, Find a case searches the organisation on the server; clearing it returns to the statuses', async () => {
+      const { f, el, http } = await openOrg({ roleId: 7 });
+      const box = el.querySelector('.oc-search input') as HTMLInputElement;
+      expect(box.placeholder).toBe('Find a case: ZED ID or unit name');
+      box.value = 'ze';
+      box.dispatchEvent(new Event('input'));
+      await new Promise((r) => setTimeout(r, 350));
+      await settle(f);
+      http.expectNone((r) => r.url.includes('/cases'));
+      expect(names(el).length).toBe(6);
+
+      box.value = 'zedm1';
+      box.dispatchEvent(new Event('input'));
+      await new Promise((r) => setTimeout(r, 350));
+      await settle(f);
+      http.expectOne((r) => r.url === '/api/staff/linkage/users/AGY001/cases' && r.params.get('q') === 'zedm1')
+        .flush({ text: 'zedm1', tooShort: false, cases: [caseOf(1, 15, 'Site QC')] });
+      await settle(f);
+      expect(el.querySelectorAll('[data-status]').length).toBe(0);
+      const found = el.querySelectorAll('[data-found] zed-link-case-card');
+      expect(found.length).toBe(1);
+      expect(found[0].querySelector('.cc-chip')!.textContent).toContain('Site QC');
+
+      box.value = '';
+      box.dispatchEvent(new Event('input'));
+      await settle(f);
+      expect(el.querySelector('[data-found]')).toBeNull();
+      expect(names(el).length).toBe(6);
+    });
+
+    it('has no search box with 10 open cases or fewer, and says when there is no open case', async () => {
+      const few = byStatus.slice(2, 4);
+      const { el } = await openOrg({ roleId: 7 }, org(3, few));
+      expect(el.querySelector('.oc-search')).toBeNull();
+      expect(el.querySelector('.oc-more')).toBeNull();
+      TestBed.resetTestingModule();
+      const none = await openOrg({ roleId: 7 }, org(0, []));
+      expect(none.el.querySelector('zed-link-open-cases')!.textContent).toContain('No open case.');
+      expect(none.el.querySelector('.oc-bar')).toBeNull();
+    });
   });
 
   it('says when a record is outside what the login may see', async () => {

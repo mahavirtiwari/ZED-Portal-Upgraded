@@ -90,6 +90,17 @@ public static class LinkageSql
         "WHERE C.CertificationBodyUserId = @UserId AND ISNULL(C.ReasonForRejection, '') = '' AND " + Open +
         " ORDER BY C.CertificationStatusDate DESC, C.Id DESC;";
 
+    /// <summary>
+    /// 2026-12-22 (approved "Open cases by status" redesign, Find a case): the organisation's cases whose ZED ID or unit name matches
+    /// (@Like, as <see cref="Like"/>), the exact ZED ID first, then the newest; open and scope are checked by the controller as for
+    /// <see cref="OrganisationCasesSql"/>.
+    /// </summary>
+    public const string OrganisationCaseSearchSql =
+        "SELECT TOP (200) " + CaseColumns + " FROM dbo.MsmeCertifications C " + UnitOf +
+        "WHERE C.CertificationBodyUserId = @UserId AND ISNULL(C.ReasonForRejection, '') = '' AND " + Open +
+        " AND (C.ZedId LIKE @Like ESCAPE '\\' OR M.PUnitName LIKE @Like ESCAPE '\\')" +
+        " ORDER BY CASE WHEN C.ZedId = @Text THEN 0 ELSE 1 END, C.CertificationStatusDate DESC, C.Id DESC;";
+
     /// <summary>Every case of a unit (open and closed), latest first.</summary>
     public const string MsmeCasesSql =
         "SELECT TOP (50) " + CaseColumns + " FROM dbo.MsmeCertifications C " + UnitOf +

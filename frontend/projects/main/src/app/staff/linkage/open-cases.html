@@ -1,0 +1,61 @@
+<!-- 2026-12-22 (approved "Open cases by status" redesign): see open-cases.ts. -->
+<div class="oc-head">
+  <h4>{{ 'Open cases by status' | t: 'staff.linkage.byStatus.heading' }}</h4>
+  <span class="oc-total" data-total>{{ user().openCases }}</span>
+</div>
+@if (!rows().length) {
+  <p class="oc-none">{{ 'No open case.' | t: 'staff.linkage.cases.none' }}</p>
+} @else {
+  <div class="oc-bar" aria-hidden="true">@for (p of bar(); track p.key) { <span [style.width.%]="p.width" [style.background]="p.colour"></span> }</div>
+  @if (showSearch()) {
+    <form class="oc-search" role="search" (submit)="$event.preventDefault()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-4-4" /></svg>
+      <input type="search" name="caseSearch" [value]="query()" (input)="typed($any($event.target).value)" maxlength="100" autocomplete="off" spellcheck="false"
+             [placeholder]="'Find a case: ZED ID or unit name' | t: 'staff.linkage.caseSearch.placeholder'"
+             [attr.aria-label]="'Find a case of this organisation by ZED ID or unit name' | t: 'staff.linkage.caseSearch.aria'" />
+    </form>
+  }
+  @if (searchActive()) {
+    <div class="oc-found" data-found>
+      @if (searching()) {
+        <p class="oc-none" role="status">{{ 'Searching…' | t: 'staff.linkage.caseSearch.searching' }}</p>
+      } @else if (searchFailed()) {
+        <p class="oc-none" role="alert">{{ 'Could not search the cases. Please try again.' | t: 'staff.linkage.caseSearch.error' }}</p>
+      } @else if (found(); as f) {
+        @if (f.cases.length) {
+          @for (c of f.cases; track c.zedId + c.level) { <zed-link-case-card [item]="c" [me]="user().id" [showStatus]="true" /> }
+        } @else {
+          <p class="oc-none" role="status">{{ 'No open case of this organisation matches “{text}”.' | t: 'staff.linkage.caseSearch.empty' : { text: f.text } }}</p>
+        }
+      }
+    </div>
+  } @else {
+    @for (s of shown(); track s.key) {
+      <div class="oc-grp" [class.open]="openKey() === s.key" data-status>
+        <button type="button" class="oc-row" [attr.aria-expanded]="openKey() === s.key" (click)="toggle(s.key)">
+          <svg class="oc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          <span class="oc-dot" [style.background]="s.colour.solid"></span>
+          <span class="oc-name">{{ s.name }}</span>
+          <span class="oc-cnt" [style.background]="s.colour.tint" [style.color]="s.colour.ink">{{ s.cases }}</span>
+        </button>
+        @if (openKey() === s.key) {
+          <div class="oc-cases">
+            @for (c of s.latest; track c.zedId + c.level) { <zed-link-case-card [item]="c" [me]="user().id" /> }
+            @if (s.cases > s.latest.length) {
+              @if (canViewAll()) {
+                <a class="btn btn-primary oc-all" [routerLink]="monitoringRoute" [queryParams]="viewAllParams(s)">{{ 'View all {n} cases in the list →' | t: 'staff.linkage.byStatus.viewAll' : { n: s.cases } }}</a>
+              } @else {
+                <p class="oc-none oc-some">{{ 'Showing {shown} of {n}' | t: 'staff.linkage.byStatus.showing' : { shown: s.latest.length, n: s.cases } }}</p>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (rest().length) {
+      <button type="button" class="oc-more" [attr.aria-expanded]="allStatuses()" (click)="allStatuses.set(!allStatuses())">
+        {{ allStatuses() ? ('Show fewer statuses' | t: 'staff.linkage.byStatus.fewer') : ('+ {n} more statuses ({cases} cases)' | t: 'staff.linkage.byStatus.more' : { n: rest().length, cases: restCases() }) }}
+      </button>
+    }
+  }
+}

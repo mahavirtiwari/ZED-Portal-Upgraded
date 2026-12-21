@@ -183,6 +183,11 @@ export class MonitoringPage {
   /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
   protected readonly emails = new UnitEmailMatch(() => this.search());
   protected readonly agency = signal('');
+  /**
+   * 2026-12-22 (approved "Open cases by status" redesign): the agency of a linkage panel's "View all N cases in the list" (?agency=),
+   * kept as the filter (and offered in it) even when the stage has none of its units, until another agency is chosen.
+   */
+  private readonly linkedAgency = signal('');
   protected readonly modeFilter = signal('');
   /** Due column: soonest first (1), latest first (-1), or the list's order (0). */
   protected readonly dueSort = signal<1 | -1 | 0>(1);
@@ -214,13 +219,18 @@ export class MonitoringPage {
     });
   });
   /** Agencies and modes of the loaded list, for the filters. */
-  protected readonly agencies = computed(() => distinct(this.units().map((u) => [text(u, 'CertificationBodyUserId'), text(u, 'AgencyName') || text(u, 'CertificationBodyUserId')])));
+  protected readonly agencies = computed(() => {
+    const list = distinct(this.units().map((u) => [text(u, 'CertificationBodyUserId'), text(u, 'AgencyName') || text(u, 'CertificationBodyUserId')]));
+    const linked = this.linkedAgency();
+    return linked && !list.some((a) => a[0] === linked) ? [...list, [linked, linked] as [string, string]] : list;
+  });
   /** 2026-12-12 (the user: "Only the respective fields should be visible from the above one"): the modes of the chosen agency's units. */
   protected readonly modes = computed(() => distinct(this.units().filter((u) => !this.agency() || text(u, 'CertificationBodyUserId') === this.agency())
     .map((u) => [text(u, 'ModeOfAssessment'), text(u, 'ModeOfAssessment')])));
   /** Another agency: a mode it has no unit in is cleared. */
   protected setAgency(value: string): void {
     this.agency.set(value ?? '');
+    if (this.linkedAgency() && this.agency() !== this.linkedAgency()) this.dropLinkedAgency();
     if (this.modeFilter() && !this.modes().some((m) => m[0] === this.modeFilter())) this.modeFilter.set('');
   }
   /** The list searched and limited to the agency (before the sub-section). */
@@ -303,6 +313,13 @@ export class MonitoringPage {
     // The header bell opens a stage: ?status=4 (NC closures overdue) or ?status=5 (quality check).
     const asked = Number(this.route.snapshot.queryParamMap.get('status'));
     if (this.tabs.some((x) => x.status === asked)) this.status.set(asked);
+    // 2026-12-22: a linkage panel's "View all N cases in the list" opens on its agency (?agency=, with the status's stage when one
+    // lists it); an agency's own login lists only its units anyway.
+    const agency = (this.route.snapshot.queryParamMap.get('agency') ?? '').trim();
+    if (agency && !this.ownUnitsOnly) {
+      this.linkedAgency.set(agency);
+      this.agency.set(agency);
+    }
     void this.load();
   }
 
@@ -344,6 +361,7 @@ export class MonitoringPage {
     this.search.set('');
     this.certification.set('');
     this.agency.set('');
+    if (this.linkedAgency()) this.dropLinkedAgency();
     this.modeFilter.set('');
     this.from.set('');
     this.to.set('');
@@ -351,6 +369,12 @@ export class MonitoringPage {
     this.delay.set('');
     this.ncResponse.set('');
     if (reload) void this.load();
+  }
+
+  /** Another agency than the linked one: the address no longer names it (a reload keeps the choice made). */
+  private dropLinkedAgency(): void {
+    this.linkedAgency.set('');
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { agency: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /** A row in a step chip (the pending chip: the API's SubmissionPending). */

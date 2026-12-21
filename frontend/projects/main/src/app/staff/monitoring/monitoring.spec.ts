@@ -69,11 +69,11 @@ describe('MonitoringPage', () => {
     await settle();
   }
 
-  async function setup(status: string | null = null, roleId: number | null = null) {
+  async function setup(status: string | null = null, roleId: number | null = null, extra: Record<string, string> = {}) {
     await TestBed.configureTestingModule({
       imports: [MonitoringPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(status ? { status } : {}) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ ...(status ? { status } : {}), ...extra }) } } },
         ...(roleId ? [{ provide: AuthService, useValue: { currentUser: () => ({ roleId }) } }] : [])],
     }).compileComponents();
     fixture = TestBed.createComponent(MonitoringPage);
@@ -175,6 +175,50 @@ describe('MonitoringPage', () => {
     const rows = el.querySelectorAll('tbody tr');
     expect(rows.length).toBe(1);
     expect(rows[0].textContent).toContain('ZEDMSME000017');
+  });
+
+  it('2026-12-22: a linkage panel\'s "View all" opens on its agency and the status\'s stage (?status=&agency=)', async () => {
+    await setup('5', null, { agency: 'AG2' });
+    const req = listRequest();
+    expect(req.request.params.get('status')).toBe('5');
+    expect(req.request.params.has('agency')).toBe(false);
+    req.flush({
+      units: [unit(1, { CertificationStatus: 5, CertificationBodyUserId: 'AG1', AgencyName: 'Agency One' }),
+        unit(2, { CertificationStatus: 5, CertificationBodyUserId: 'AG2', AgencyName: 'Agency Two' })],
+      counts, canManage: false,
+    });
+    await settle();
+    expect(tile('Quality check').getAttribute('aria-pressed')).toBe('true');
+    expect((el.querySelector('#monitoringAgency') as HTMLSelectElement).value).toBe('AG2');
+    const rows = el.querySelectorAll('tbody tr');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('ZEDMSME000002');
+  });
+
+  it('2026-12-22: ?agency= stays chosen when the stage has none of its units, until another agency is picked', async () => {
+    await setup(null, null, { agency: 'AG9' });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const req = listRequest();
+    expect(req.request.params.get('status')).toBe('3');
+    req.flush({ units: [unit(1, { CertificationStatus: 9, CertificationBodyUserId: 'AG1', AgencyName: 'Agency One' })], counts, canManage: false });
+    await settle();
+    const agency = el.querySelector('#monitoringAgency') as HTMLSelectElement;
+    expect(agency.value).toBe('AG9');
+    expect([...agency.options].map((o) => o.value)).toEqual(['', 'AG1', 'AG9']);
+    expect(el.textContent).not.toContain('ZEDMSME000001');
+    agency.value = 'AG1';
+    agency.dispatchEvent(new Event('change'));
+    await settle();
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { agency: null }, queryParamsHandling: 'merge', replaceUrl: true }));
+    expect([...agency.options].map((o) => o.value)).toEqual(['', 'AG1']);
+  });
+
+  it('2026-12-22: an agency login ignores ?agency= (its own units only)', async () => {
+    await setup(null, 2, { agency: 'AG9' });
+    listRequest().flush({ units: [unit(1, { CertificationStatus: 9, CertificationBodyUserId: 'AG1' })], counts, canManage: false });
+    await settle();
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
   });
 
   it('Due: days left or overdue to the NC final closure date, soonest first, sortable', async () => {
