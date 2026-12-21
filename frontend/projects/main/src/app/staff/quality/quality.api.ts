@@ -74,6 +74,31 @@ export interface QoTarget {
 }
 
 /**
+ * 2026-12-22 (the user: "I am not able to see the assessment detail of the listed case"): a details page of a case, as the server worked it
+ * out for this login (QualityCaseLinks): the desktop details, the site details, or (Consultancy) the milestone page. An assessor gets them
+ * only while its own part of the case is open; none once it is on its Completed list.
+ */
+export interface QoDetailsLink {
+  kind: 'Desktop' | 'Site' | 'Milestone';
+  route: string;
+}
+
+/** A case of the list ("ZEDID|Level"): its flow, status and the details pages this login may open. */
+export interface QoCase {
+  flow: string | null;
+  status: number;
+  links: QoDetailsLink[];
+}
+
+export interface QoList {
+  items: QoObservation[];
+  canClose: boolean;
+  canRespond?: boolean;
+  units?: Record<string, string>;
+  cases?: Record<string, QoCase>;
+}
+
+/**
  * 2026-12-15: the requirements of a review page an observation can be about, from the page's parameter rows (`sections`) and
  * requirement rows: "{shown parameter number}.{requirement code} {name}", listed under "{shown parameter number} · {parameter
  * name}" (matched by SectionCode). The desktop, remote and site assessment pages and the handholding milestone page share it.
@@ -236,8 +261,8 @@ export class QualityApi {
     return this.http.post<MessageResponse>(`${API}/items/${id}/reopen`, { text });
   }
 
-  list(status: QoStatus | '' = '', filter: QoFilter = {}): Observable<{ items: QoObservation[]; canClose: boolean; canRespond?: boolean; units?: Record<string, string> }> {
-    return this.http.get<{ items: QoObservation[]; canClose: boolean; canRespond?: boolean; units?: Record<string, string> }>(withQuery(API, filter, status));
+  list(status: QoStatus | '' = '', filter: QoFilter = {}): Observable<QoList> {
+    return this.http.get<QoList>(withQuery(API, filter, status));
   }
 
   dashboard(filter: QoFilter = {}): Observable<QoDashboard> {
@@ -370,4 +395,13 @@ export function byTurn<T extends Pick<QoObservation, 'status'>>(items: readonly 
   const first = team ? 'Responded' : 'Open';
   const rank = (o: T) => (o.status === first ? 0 : o.status === 'Closed' ? 2 : 1);
   return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
+/** 2026-12-22: a details link's wording (the desktop, site or milestone page of the case). */
+export function detailsLabel(kind: QoDetailsLink['kind']): string {
+  switch (kind) {
+    case 'Desktop': return t('staff.quality.details.desktop.link', 'Desktop details');
+    case 'Site': return t('staff.quality.details.site.link', 'Site details');
+    default: return t('staff.quality.details.milestone.link', 'Milestone details');
+  }
 }

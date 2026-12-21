@@ -148,7 +148,21 @@
         <tbody>
           @for (u of units(); track u.key) {
             <tr [attr.data-qo-unit]="u.key" [attr.data-turn]="u.yours ? 'yours' : null" [class.on]="openUnit()?.key === u.key">
-              <td><b class="qo-uname">{{ u.unitName || u.zedId }}</b><small>{{ u.zedId }}</small></td>
+              <!-- 2026-12-22 (the user: "I am not able to see the assessment detail of the listed case"): the unit opens the case's details
+                   page (the later part when it has two, both listed below), only those this login may open; a new tab keeps the list. -->
+              <td>
+                @if (u.links.length) {
+                  <a class="qo-ulink" [routerLink]="u.links[u.links.length - 1].route" target="_blank" rel="noopener" data-qo-details
+                     [title]="'Open the assessment details' | t: 'staff.quality.details.open.tooltip'"><b class="qo-uname">{{ u.unitName || u.zedId }}</b><small>{{ u.zedId }}</small></a>
+                  @if (u.links.length > 1) {
+                    <span class="qo-dlinks">@for (l of u.links; track l.kind) {
+                      <a [routerLink]="l.route" target="_blank" rel="noopener" [attr.data-qo-details-link]="l.kind">{{ detailsLabel(l.kind) }}</a>
+                    }</span>
+                  }
+                } @else {
+                  <b class="qo-uname">{{ u.unitName || u.zedId }}</b><small>{{ u.zedId }}</small>
+                }
+              </td>
               <td class="qo-nowrap">{{ u.certification }}</td>
               <td class="qo-counts">
                 @if (u.yours) { <span class="qo-state" data-status="Open" data-qo-yours>{{ u.yoursLabel }}</span> }
@@ -170,6 +184,6 @@
     </div>
   </div>
   @if (openUnit(); as u) {
-    <zed-qo-panel [drawer]="true" [(open)]="panelOpen" [zedId]="u.zedId" [certification]="u.certification" [unitName]="u.unitName" />
+    <zed-qo-panel [drawer]="true" [(open)]="panelOpen" [zedId]="u.zedId" [certification]="u.certification" [unitName]="u.unitName" [details]="u.links" />
   }
 }

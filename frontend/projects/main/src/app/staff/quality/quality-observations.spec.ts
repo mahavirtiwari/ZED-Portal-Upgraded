@@ -674,6 +674,83 @@ describe('Quality observations (2026-11-16)', () => {
     expect(card.querySelector('[data-qo-state]')!.textContent!.trim()).toBe('Follow-up 1 · awaiting reply');
   });
 
+  describe("the case's assessment details (2026-12-22: the user could not open them from the list)", () => {
+    const desk = { kind: 'Desktop' as const, route: '/staff/assessment/da-details/ZEDMSME000001/Silver' };
+    const site = { kind: 'Site' as const, route: '/staff/assessment/sa-details/ZEDMSME000001/Silver' };
+    const unit = (el: HTMLElement, key: string) => el.querySelector<HTMLTableRowElement>(`[data-qo-unit="${key}"]`)!;
+
+    async function openList(roleId: number, cases: Record<string, unknown>, items = [obs(), obs({ id: 301, zedId: 'ZEDMSME000002', certification: 'Bronze' })]) {
+      role.set(roleId);
+      const f = TestBed.createComponent(QualityObservationsPage);
+      const el: HTMLElement = f.nativeElement;
+      await settle(f);
+      http.expectOne(`${API}?days=90`).flush({ canClose: roleId === 7, canRespond: roleId === 2, units: { ZEDMSME000001: 'Acme Castings' }, items, cases });
+      await settle(f);
+      if (roleId === 7) {
+        http.expectOne(`${API}/dashboard?days=90`).flush({ agencies: [], assessors: [], total: 2, open: 2, responded: 0, closed: 0, avgReplyHours: null, avgCloseHours: null, categories: [] });
+        await settle(f);
+        [...el.querySelectorAll<HTMLButtonElement>('.qo-seg button')][1].click();
+        await settle(f);
+      }
+      return { f, el };
+    }
+
+    async function openPanel(f: { detectChanges(): void; whenStable(): Promise<unknown> }, el: HTMLElement, key: string) {
+      unit(el, key).querySelector<HTMLButtonElement>('[data-qo-open-unit]')!.click();
+      await settle(f);
+      const [zedId, level] = key.split('|');
+      http.expectOne(`${API}/${zedId}/${level}`).flush(view({ items: [obs({ zedId, certification: level })] }));
+      await settle(f);
+      return el.querySelector('[data-drawer="qo-drawer"]')!;
+    }
+
+    it('the Master Admin (and its operation admins): the unit opens the later part, both parts listed, also in the side panel', async () => {
+      const { f, el } = await openList(7, { 'ZEDMSME000001|Silver': { flow: 'DesktopOnsite', status: 15, links: [desk, site] },
+        'ZEDMSME000002|Bronze': { flow: 'Desktop', status: 3, links: [] } });
+      const a = unit(el, 'ZEDMSME000001|Silver');
+      const name = a.querySelector<HTMLAnchorElement>('a[data-qo-details]')!;
+      expect(name.getAttribute('href')).toBe(site.route);
+      expect(name.getAttribute('target')).toBe('_blank');
+      expect([name.querySelector('.qo-uname')!.textContent!.trim(), name.querySelector('small')!.textContent!.trim()]).toEqual(['Acme Castings', 'ZEDMSME000001']);
+      expect([...a.querySelectorAll<HTMLAnchorElement>('.qo-dlinks a')].map((l) => [l.textContent!.trim(), l.getAttribute('href')]))
+        .toEqual([['Desktop details', desk.route], ['Site details', site.route]]);
+      // A case the server gives no page for: the name only, no link.
+      const b = unit(el, 'ZEDMSME000002|Bronze');
+      expect(b.querySelector('a')).toBeNull();
+      expect(b.querySelector('.qo-uname')!.textContent!.trim()).toBe('ZEDMSME000002');
+      const drawer = await openPanel(f, el, 'ZEDMSME000001|Silver');
+      expect([...drawer.querySelectorAll<HTMLAnchorElement>('[data-qo-details-bar] a')].map((l) => [l.textContent!.trim(), l.getAttribute('href'), l.className]))
+        .toEqual([['Desktop details', desk.route, 'btn btn-primary btn-sm'], ['Site details', site.route, 'btn btn-primary btn-sm']]);
+    });
+
+    it('an agency: one part, the unit opens it with no part list', async () => {
+      const { el } = await openList(2, { 'ZEDMSME000001|Silver': { flow: 'Remote', status: 9, links: [site] } }, [obs()]);
+      const a = unit(el, 'ZEDMSME000001|Silver');
+      expect(a.querySelector('a[data-qo-details]')!.getAttribute('href')).toBe(site.route);
+      expect(a.querySelector('.qo-dlinks')).toBeNull();
+    });
+
+    it("an assessor: the details while its case is open; once completed only the observations", async () => {
+      const open = await openList(3, { 'ZEDMSME000001|Silver': { flow: 'DesktopOnsite', status: 9, links: [site] },
+        'ZEDMSME000002|Bronze': { flow: 'Desktop', status: 6, links: [] } });
+      expect(unit(open.el, 'ZEDMSME000001|Silver').querySelector('a[data-qo-details]')!.getAttribute('href')).toBe(site.route);
+      expect(unit(open.el, 'ZEDMSME000002|Bronze').querySelector('a')).toBeNull();
+      const drawer = await openPanel(open.f, open.el, 'ZEDMSME000002|Bronze');
+      expect(drawer.querySelector('[data-qo-details-bar]')).toBeNull();
+      expect(drawer.querySelector('[data-qo="101"]')).not.toBeNull();
+    });
+
+    it('a details page itself shows no details links in its side panel', async () => {
+      const f = TestBed.createComponent(DrawerHost);
+      await settle(f);
+      http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [obs()] }));
+      f.componentInstance.open.set(true);
+      await settle(f);
+      expect(f.nativeElement.querySelector('[data-drawer="qo-drawer"]')).not.toBeNull();
+      expect(f.nativeElement.querySelector('[data-qo-details-bar]')).toBeNull();
+    });
+  });
+
   it('asks for nothing when the login cannot see observations (an MSME)', async () => {
     role.set(4);
     const f = TestBed.createComponent(Host);

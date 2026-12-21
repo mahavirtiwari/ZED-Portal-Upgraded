@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage, AuthService } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { HANDHOLDING_LEVEL_CODES, levelName, levelOptions } from '../../msme/shared/levels';
@@ -15,7 +15,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { QualityObservationsPanel } from './quality-observations-panel';
-import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, severityLabel, stepTitle } from './quality.api';
+import { QoCase, QoDashboard, QoDetailsLink, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, detailsLabel, severityLabel, stepTitle } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 import { LoginScopeService } from '../login-scope';
 
@@ -40,7 +40,7 @@ import { LoginScopeService } from '../login-scope';
  */
 @Component({
   selector: 'zed-staff-quality-observations',
-  imports: [FormsModule, DatePipe, QualityObservationsPanel, PageHead, ChipFilter, TextPipe, DashIcon],
+  imports: [FormsModule, DatePipe, RouterLink, QualityObservationsPanel, PageHead, ChipFilter, TextPipe, DashIcon],
   templateUrl: './quality-observations-page.html',
   styleUrl: './quality-observations-page.scss',
 })
@@ -147,8 +147,14 @@ export class QualityObservationsPage {
   }
 
   protected readonly severityLabel = severityLabel;
+  protected readonly detailsLabel = detailsLabel;
   /** The ZED ID's unit (plant) names, from the list. */
   protected readonly unitNames = signal<Record<string, string>>({});
+  /**
+   * 2026-12-22 (the user: "I am not able to see the assessment detail of the listed case… also for operation admin and assessment
+   * agencies… the assessor while open, not after completion"): each case's details pages this login may open, as the server says.
+   */
+  protected readonly cases = signal<Record<string, QoCase>>({});
 
   /**
    * 2026-12-14 (the user: one row per unit with an Observations button): the shown observations grouped by unit and level; a unit
@@ -177,6 +183,7 @@ export class QualityObservationsPage {
         summary: t('staff.quality.units.summary.label', '{total} in all · {open} awaiting reply · {replied} replied · {closed} closed',
           { total: list.length, open: count('Open'), replied: count('Responded'), closed: count('Closed') }),
         severity, lastStep: this.lastStep(last), lastAt: this.lastAt(last),
+        links: this.cases()[key]?.links ?? [],
       };
     });
     return rows.sort((a, b) => Number(b.yours) - Number(a.yours) || (b.lastAt ?? '').localeCompare(a.lastAt ?? ''));
@@ -290,6 +297,7 @@ export class QualityObservationsPage {
       this.canClose.set(list.canClose);
       this.canRespond.set(!!list.canRespond);
       this.unitNames.set(list.units ?? {});
+      this.cases.set(list.cases ?? {});
       if (this.master()) {
         const dash = await firstValueFrom(this.api.dashboard(filter));
         if (n === this.loads) this.dash.set(dash);
@@ -330,4 +338,6 @@ interface QoUnitRow {
   severity: QoSeverity | null;
   lastStep: string;
   lastAt: string | null;
+  /** 2026-12-22: the case's details pages this login may open (the unit's name opens the last one; both listed when two). */
+  links: QoDetailsLink[];
 }

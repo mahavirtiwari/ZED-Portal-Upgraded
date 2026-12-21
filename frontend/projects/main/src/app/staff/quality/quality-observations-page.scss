@@ -123,3 +123,7 @@ $green: #1e8a4c;
 .qo-counts .qo-state { margin-bottom: 3px; }
 .qo-obsbtn { white-space: nowrap; font-weight: 700; }
 .qo-list tbody tr[data-turn='yours'] .qo-uname { color: #92400e; }
+.qo-ulink { display: block; text-decoration: none; }
+.qo-ulink .qo-uname { color: $teal; text-decoration: underline; text-underline-offset: 2px; }
+.qo-dlinks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; font-weight: 700; }
+.qo-dlinks a { color: $teal; }

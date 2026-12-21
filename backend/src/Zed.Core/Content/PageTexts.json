@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13555,
+  "count": 13560,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -125108,6 +125108,54 @@
       ]
     },
     {
+      "key": "staff.quality.details.desktop.link",
+      "standard": "Desktop details",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.details.milestone.link",
+      "standard": "Milestone details",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.details.open.tooltip",
+      "standard": "Open the assessment details",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.details.site.link",
+      "standard": "Site details",
+      "kind": "button",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
       "key": "staff.quality.item.about.label",
       "standard": "About {who}",
       "kind": "label",
@@ -125767,6 +125815,18 @@
         "replied",
         "total"
       ],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.panel.details.label",
+      "standard": "Assessment details",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
       "files": [
         "staff/quality/quality-observations-panel.ts"
       ]

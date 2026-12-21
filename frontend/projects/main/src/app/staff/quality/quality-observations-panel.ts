@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { SideDrawer } from '../side-drawer';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
@@ -10,7 +11,7 @@ import { QoTargetPicker, qoKey } from './qo-target-picker';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { AttentionService } from '../attention';
 import { ToastService } from '../toast';
-import { QO_MILESTONE_SECTIONS, QO_SITE_SECTIONS, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, byTurn, sectionLabel, severityLabel } from './quality.api';
+import { QO_MILESTONE_SECTIONS, QO_SITE_SECTIONS, QoDetailsLink, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, byTurn, detailsLabel, sectionLabel, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /** Points of each severity in the ranking (QualityObservations.Points on the server). */
@@ -33,10 +34,20 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
  */
 @Component({
   selector: 'zed-qo-panel',
-  imports: [FormsModule, NgTemplateOutlet, QoTargetPicker, QualityObservationItem, SideDrawer, TextPipe],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, QoTargetPicker, QualityObservationItem, SideDrawer, TextPipe],
   host: { '(document:keydown.escape)': 'escape()' },
   template: `
     <ng-template #listTpl>
+      <!-- 2026-12-22 (the user: the assessment details from the observations too): the case's details pages this login may open, given by
+           the Quality Observations list (none on the details pages themselves). -->
+      @if (drawer() && details().length) {
+        <div class="qo-details" data-qo-details-bar>
+          <span>{{ 'Assessment details' | t: 'staff.quality.panel.details.label' }}</span>
+          @for (l of details(); track l.kind) {
+            <a class="btn btn-primary btn-sm" [routerLink]="l.route" target="_blank" rel="noopener" [attr.data-qo-details-link]="l.kind">{{ detailsLabel(l.kind) }}</a>
+          }
+        </div>
+      }
       @if (view(); as v) {
         <div class="qo-bar">
           <!-- 2026-12-14 (follow-ups): the open ones split into those awaiting the reply and those replied (to close or follow up). -->
@@ -251,6 +262,8 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-dlg-foot .btn { min-height: 40px; border-radius: 9px; padding: 0 22px; font-weight: 700; }
     .qo-dlg-foot .btn-default { min-width: 110px; background: #e7eeee; border-color: #e7eeee; color: var(--zt-ink); }
     .qo-drawer-list .qo-bar { padding: 0 0 4px; }
+    .qo-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--zt-ink); }
+    .qo-details span { margin-right: auto; }
     .qo-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--zt-tint-2); font-size: 12.5px; color: #24393b; }
     .qo-sel span { flex: 1 1 200px; }
     .qo-sel .form-control { order: 2; flex: 1 1 220px; height: 32px; font-size: 13px; }
@@ -283,6 +296,7 @@ export class QualityObservationsPanel {
   private readonly attention = inject(AttentionService);
   protected readonly system = inject(ASSESSMENT_SYSTEM);
   protected readonly severityLabel = severityLabel;
+  protected readonly detailsLabel = detailsLabel;
   /** The whole assessment (the whole milestone in handholding). */
   protected readonly overall = computed((): QoTarget => ({
     type: 'Overall', id: null,
@@ -301,6 +315,8 @@ export class QualityObservationsPanel {
   readonly certification = input.required<string>();
   /** The unit's name, for the pop-up's heading (optional). */
   readonly unitName = input<string | null>(null);
+  /** 2026-12-22: the case's details pages (the Quality Observations list gives them; a details page itself none). Drawer only. */
+  readonly details = input<QoDetailsLink[]>([]);
   /** The right rail of a details page. */
   readonly rail = input(false);
   /**

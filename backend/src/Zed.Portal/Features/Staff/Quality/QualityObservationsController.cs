@@ -45,8 +45,10 @@ public sealed class QualityObservationsController(
 
     /// <param name="CanRespond">2026-12-14: the agency (or its sub-user) replies on the list page; an assessor only reads.</param>
     /// <param name="Units">2026-12-14 (the user: one row per unit with an Observations button): the unit (plant) name of each ZED ID.</param>
+    /// <param name="Cases">2026-12-22 (the user: "I am not able to see the assessment detail of the listed case"): each case of the list
+    /// ("ZEDID|Level") with its flow, status and the details pages this login may open (<see cref="QualityCaseLinks"/>).</param>
     public sealed record ListView(IReadOnlyList<QualityObservations.Observation> Items, bool CanClose, bool CanRespond = false,
-        IReadOnlyDictionary<string, string>? Units = null);
+        IReadOnlyDictionary<string, string>? Units = null, IReadOnlyDictionary<string, QualityCaseLinks.CaseDetails>? Cases = null);
 
     public sealed record DashboardView(
         IReadOnlyList<QualityObservations.Standing> Agencies, IReadOnlyList<QualityObservations.Standing> Assessors,
@@ -222,7 +224,7 @@ public sealed class QualityObservationsController(
         if (Period(days, from, to, level, out var period) is { } bad) return bad;
         var items = await VisibleAsync(period, ct);
         if (status is not null) items = items.Where(o => string.Equals(o.Status, status, StringComparison.OrdinalIgnoreCase)).ToList();
-        return new ListView(items, IsMaster, RoleId == (int)UserRole.Agency, await UnitNamesAsync(items, ct));
+        return new ListView(items, IsMaster, RoleId == (int)UserRole.Agency, await UnitNamesAsync(items, ct), await CasesAsync(items, ct));
     }
 
     [HttpGet("dashboard")]
@@ -364,6 +366,64 @@ public sealed class QualityObservationsController(
         catch (Exception e) when (e is not OperationCanceledException)
         {
             log.LogWarning(e, "Quality observations: the unit names could not be read.");
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// 2026-12-22: the listed cases ("ZEDID|Level", as the page groups them) with the details pages this login may open. A case whose record
+    /// cannot be read gets no link (never one the details page would refuse); the whole list stays when this fails.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, QualityCaseLinks.CaseDetails>> CasesAsync(IReadOnlyList<QualityObservations.Observation> items,
+        CancellationToken ct)
+    {
+        var result = new Dictionary<string, QualityCaseLinks.CaseDetails>(StringComparer.OrdinalIgnoreCase);
+        var cases = items.Where(o => AssessmentInput.IsId(o.ZedId) && AssessmentInput.Level(o.Certification) is not null)
+            .Select(o => (o.ZedId, o.Certification)).Distinct().ToList();
+        if (cases.Count == 0) return result;
+        try
+        {
+            var user = CurrentUser;
+            var permissions = user.IsSubUser && HttpContext.RequestServices.GetService<SubUsers.SubUserStore>() is { } store
+                ? (await store.FindCachedAsync(user.ActingUserId!, ct))?.Permissions
+                : null;
+            var allowed = QualityCaseLinks.ApiFilter(user, permissions, host.System);
+            // An assessor's co-assessments whose own app final submit is in (its site part is done, as its Completed list counts it).
+            var coSubmitted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (RoleId == (int)UserRole.DesktopAssessor)
+            {
+                try
+                {
+                    foreach (var s in await db.QuerySqlAsync<Assessment.AssessmentResultsController.OwnSubmit>(
+                                 Assessment.AssessmentResultsController.OwnSurveillanceSubmitsSql, new { UserId = AssessmentInput.Ansi(UserId) }, ct))
+                        coSubmitted.Add($"{s.ZedId?.Trim()}|{s.Certification?.Trim()}");
+                }
+                catch (System.Data.Common.DbException ex)
+                {
+                    log.LogWarning(ex, "Quality observations: the assessor's own final submits could not be read; its co-assessments count as open");
+                }
+            }
+            var levelFlows = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (zedId, certification) in cases)
+            {
+                var level = AssessmentInput.Level(certification)!;
+                if (await AssessmentRecords.CertificationAsync(db, zedId, level, ct) is not { } record) continue;
+                string? flow = null;
+                if (host.System != PortalSystem.Consultancy)
+                {
+                    if (!levelFlows.TryGetValue(level, out var levelFlow))
+                        levelFlows[level] = levelFlow = await CertLevels.LevelFlows.FlowAsync(db, level, log, ct);
+                    flow = host.System == PortalSystem.Surveillance && record.SurveillanceDesktop
+                        ? CertLevels.LevelFlows.Desktop
+                        : CertLevels.CaseFlows.FlowOf(record.AssessmentFlow, levelFlow);
+                }
+                var links = QualityCaseLinks.For(host.System, user, record, level, flow ?? "", coSubmitted.Contains($"{zedId}|{level}"), allowed);
+                result[$"{zedId}|{certification}"] = new QualityCaseLinks.CaseDetails(flow, record.Status, links);
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogWarning(e, "Quality observations: the cases' details links could not be worked out");
         }
         return result;
     }
