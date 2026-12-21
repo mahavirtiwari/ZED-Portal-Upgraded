@@ -33,7 +33,10 @@
         } @else {
           <button type="button" class="btn btn-outline-primary" data-act="unblock" (click)="askUnblock()"><svg class="af-ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.unlock" /></svg>{{ 'Unblock' | t: 'staff.assessorForm.profile.unblockButton' }}</button>
         }
+        <!-- 2026-12-21 (the user: a blocked assessor's reset pop-up said ACTIVE): as on every list, only for an active login. -->
+        @if (isActive() !== false) {
         <button type="button" class="btn btn-outline-primary" data-act="reset" (click)="ask('reset')"><svg class="af-ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.mail" /></svg>{{ 'Reset link' | t: 'staff.assessorForm.profile.resetButton' }}</button>
+        }
         <button type="button" class="btn btn-default" data-act="history" (click)="openHistory()"><svg class="af-ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.clock" /></svg>{{ 'History' | t: 'staff.assessorForm.profile.historyButton' }}</button>
       </div>
     }

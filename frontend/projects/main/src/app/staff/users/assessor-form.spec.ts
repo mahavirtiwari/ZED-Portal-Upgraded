@@ -181,6 +181,7 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
     expect(dialog()!.querySelector('h3')!.textContent!.trim()).toBe('Send password reset link?');
     expect(dialog()!.querySelector('.cd-person')!.textContent).toContain('Assessor · ZEDAS0001');
     expect(dialog()!.querySelector('.cd-person')!.textContent).toContain('asha@zed.test');
+    expect(dialog()!.querySelector('.cd-person .status-badge')!.classList).toContain('is-active');
     expect(dialog()!.querySelector('textarea')).toBeNull();
     await confirm();
     const req = http.expectOne(`${BASE}/ZEDAS0001/password-reset`);
@@ -194,6 +195,8 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
   it('unblocks a blocked assessor through the reason pop-up', async () => {
     await open(StaffRole.MasterAdmin, 'ZEDAS0001', { isActive: false });
     expect(act('block')).toBeNull();
+    // 2026-12-21: no reset link for a blocked login (its pop-up said ACTIVE), as on the lists.
+    expect(act('reset')).toBeNull();
     act('unblock')!.click();
     await settle(fixture);
     expect(el.querySelector('zed-reason-dialog')).not.toBeNull();

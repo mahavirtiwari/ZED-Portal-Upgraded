@@ -55,7 +55,7 @@ export interface ConfirmAsk {
   /** A tick box above the buttons ("Tell the agency SPOC by e-mail"); its state comes with <code>decided</code>. */
   checkbox?: { label: string; checked?: boolean };
   /** The user the action is about, as a card before the points (popup-04): initials, name, "Assessor · ZEDBA3653", e-mail. */
-  person?: { name: string; line?: string | null; email?: string | null; status?: string | null; initials?: string | null };
+  person?: { name: string; line?: string | null; email?: string | null; status?: string | null; blocked?: boolean; initials?: string | null };
   /** A small grey line above the buttons (e.g. "The agency SPOC is told by e-mail."). */
   note?: string | null;
   /**
@@ -144,7 +144,7 @@ let nextId = 0;
                     @if (u.line) { <small>{{ u.line }}</small> }
                     @if (u.email) { <span class="cd-mail" [attr.title]="u.email">{{ u.email }}</span> }
                   </div>
-                  @if (u.status) { <span class="status-badge is-active">{{ u.status }}</span> }
+                  @if (u.status) { <span class="status-badge" [class.is-active]="!u.blocked" [class.is-rejected]="u.blocked">{{ u.status }}</span> }
                 </div>
               }
               @if (a.message) { <p class="cd-msg" [id]="id + '-msg'">{{ a.message }}</p> }

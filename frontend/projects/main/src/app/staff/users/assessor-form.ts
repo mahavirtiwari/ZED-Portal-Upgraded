@@ -290,7 +290,8 @@ export class AssessorFormPage implements HasUnsavedChanges {
     const kind = this.confirming();
     const name = this.model.userName || this.userId!;
     if (kind === 'reset') return resetLinkAsk(this.model.userName, this.userId!, this.model.emailId,
-      this.consultancy ? t('staff.assessorForm.reset.consultant', 'Consultant') : t('staff.assessorForm.reset.assessor', 'Assessor'));
+      this.consultancy ? t('staff.assessorForm.reset.consultant', 'Consultant') : t('staff.assessorForm.reset.assessor', 'Assessor'),
+      this.isActive() === false ? this.blockedLabel(this.blockedUntil()) : null);
     if (kind !== 'block') return null;
     const n = this.openCount();
     const who = this.consultancy ? t('staff.assessorForm.block.whoConsultant', 'consultant/expert') : t('staff.assessorForm.block.whoAssessor', 'assessor');

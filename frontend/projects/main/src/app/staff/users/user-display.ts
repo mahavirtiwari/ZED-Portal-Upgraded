@@ -25,7 +25,8 @@ export function plain(value: string | null | undefined): string {
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files'): as popup-04: a mail tile, "The user chooses the new
  * password." under the title, a card of the user (initials, name, "Assessor · ID", the e-mail, ACTIVE) and two ticks.
  */
-export function resetLinkAsk(name: string | null | undefined, userId: string, email: string | null | undefined, role?: string): ConfirmAsk {
+export function resetLinkAsk(name: string | null | undefined, userId: string, email: string | null | undefined, role?: string,
+  blockedLabel?: string | null): ConfirmAsk {
   return {
     title: t('staff.userLists.resetPopup.title', 'Send password reset link?'),
     subtitle: t('staff.userLists.resetPopup.subtitle', 'The user chooses the new password.'),
@@ -35,7 +36,9 @@ export function resetLinkAsk(name: string | null | undefined, userId: string, em
       initials: initialsOf(name || userId),
       line: t('staff.userLists.resetPopup.personLine', '{role} · {id}', { role: role ?? t('staff.userLists.resetPopup.roleUser', 'User'), id: userId }),
       email: plain(email) || t('staff.userLists.resetPopup.noEmail', 'The registered e-mail address'),
-      status: t('staff.userLists.resetPopup.statusActive', 'Active'),
+      // 2026-12-21: the user's real status (a blocked login was shown ACTIVE); red when blocked.
+      status: blockedLabel || t('staff.userLists.resetPopup.statusActive', 'Active'),
+      blocked: !!blockedLabel,
     },
     points: [t('staff.userLists.resetPopup.point1', 'The link works once, for a short time.'),
       t('staff.userLists.resetPopup.point2', 'A newer link replaces any link sent earlier.')],
