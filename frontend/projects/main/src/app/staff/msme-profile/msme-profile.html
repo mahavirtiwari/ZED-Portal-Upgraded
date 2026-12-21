@@ -36,16 +36,10 @@
             <span class="pf-tag"><small>{{ 'ZED ID' | t: 'staff.msmeProfile.zedIdLabel' }}</small>&ngsp;{{ zedId }}</span>
             @if (text(p.enterprise, 'UdyogAadharNo')) { <span class="pf-tag"><small>{{ 'Udyam' | t: 'staff.msmeProfile.udyamLabel' }}</small>&ngsp;{{ text(p.enterprise, 'UdyogAadharNo') }}</span> }
             @if (text(p.enterprise, 'EnterpriseTypee')) { <span class="pf-chip pf-type">{{ text(p.enterprise, 'EnterpriseTypee') }}</span> }
-            @for (c of p.certifications; track $index) {
-              <span class="pf-chip pf-level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>{{ c }}</span>
-            }
           </div>
         </div>
-        @if (historyLink || assessmentLinks().length) {
+        @if (historyLink) {
           <div class="pf-links">
-            @for (a of assessmentLinks(); track a.level) {
-              <a class="btn btn-primary" [routerLink]="a.link" target="_blank" rel="noopener">{{ a.label }}</a>
-            }
             @if (historyLink) {
               <a class="btn pf-btn-line" [routerLink]="historyLink" [queryParams]="{ zedId: zedId }" target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg> {{ 'ZED ID history' | t: 'staff.msmeProfile.historyLink' }}</a>

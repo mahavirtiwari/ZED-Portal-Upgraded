@@ -152,7 +152,7 @@ export function nicParts(value: string): { code: string; text: string } {
  * assessors, the allotment. On the main portal the SuperAdmin can EDIT PROFILE (names, e-mail, unit name, NIC codes),
  * as on the old page.
  * 2026-11-17 (the user's staff design 15): an identity header (the unit, its Udyam number, ZED ID, type and levels) with the
- * links to its ZED ID history and assessment details, the facts in four cards on a two-column grid, PAN / e-mail / mobile
+ * links to its ZED ID history, the facts in four cards on a two-column grid, PAN / e-mail / mobile
  * in full (2026-11-18, the user: no masking, no Show / Hide).
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files', staff-15): equal-height card pairs with the design's fields (the
  * others in a full-width card below), the NIC activity as one line, Back with its icon, the edit history as a table with paging.
@@ -192,13 +192,8 @@ export class StaffMsmeProfilePage {
   /** ZED ID history: the logins with that screen (Master Admin and the dashboard logins). */
   /** 2026-11-22 (Consultancy Operation Admin audit: the button opened a "no access" page): a sub-user only when it was given it. */
   protected readonly historyLink = [7, 10, 11, 17].includes(this.roleId) && this.mayOpen('/staff/history') ? ['/staff/history'] : null;
-  /** Assessment details of each level (not on the consultancy portal: handholding has no assessment pages; 2026-12-14 the
-   * user: not for an agency login). */
-  protected readonly assessmentLinks = computed(() => {
-    if (PORTAL_SYSTEM === 'consultancy' || ![7, 3, 10, 8, 11, 17].includes(this.roleId)) return [];
-    const levels = this.profile()?.certifications ?? [];
-    return levels.map((c) => ({ level: c, link: ['/staff/assessment/da-details', this.zedId, c], label: levels.length > 1 ? t('staff.msmeProfile.assessmentLevelLink', 'Assessment details · {level}', { level: c }) : t('staff.msmeProfile.assessmentLink', 'Assessment details') }));
-  });
+  /** 2026-12-22 (the user): the profile shows no certification level chip and no Assessment details button; only the
+   * profile and its ZED ID history. */
   protected readonly profile = signal<StaffMsmeProfile | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal('');

@@ -94,11 +94,11 @@ describe('staff MSME profile', () => {
     expect(head.querySelector('.pf-medal')?.getAttribute('data-level')).toBe('bronze');
     expect(head.textContent!.replace(/\s+/g, ' ')).toContain('Udyam UDYAM-UP-16-0001476');
     expect(head.textContent).toContain('ZEDMSME000001');
-    expect([...head.querySelectorAll('.pf-chip')].map((c) => c.textContent?.trim())).toEqual(['Micro', 'Bronze']);
+    // 2026-12-22 (the user): no certification level chip and no Assessment details button, only the ZED ID history.
+    expect([...head.querySelectorAll('.pf-chip')].map((c) => c.textContent?.trim())).toEqual(['Micro']);
     const links = [...head.querySelectorAll<HTMLAnchorElement>('.pf-links a')];
-    expect(links.map((a) => a.textContent?.trim())).toEqual(['Assessment details', 'ZED ID history']);
-    expect(links[0].getAttribute('href')).toBe('/staff/assessment/da-details/ZEDMSME000001/Bronze');
-    expect(links[1].getAttribute('href')).toBe('/staff/history?zedId=ZEDMSME000001');
+    expect(links.map((a) => a.textContent?.trim())).toEqual(['ZED ID history']);
+    expect(links[0].getAttribute('href')).toBe('/staff/history?zedId=ZEDMSME000001');
     const email = head.querySelector('[data-field="EmailId"] a')!;
     expect(email.textContent?.trim()).toBe('karan@mail.test');
     expect(email.getAttribute('href')).toBe('mailto:karan@mail.test');
@@ -121,7 +121,7 @@ describe('staff MSME profile', () => {
     expect(el.querySelector('[data-field="PUnitName"]')?.textContent).toContain('Unit One Renamed');
   });
 
-  it('shows an agency no ZED ID history link and no Assessment details (2026-12-14)', async () => {
+  it('shows an agency no ZED ID history link (2026-12-14)', async () => {
     const { fixture, http } = create('ZEDMSME000001', 2);
     http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({ unit: { ZedId: 'ZEDMSME000001' }, enterprise: {}, certifications: ['Silver'] });
     await fixture.whenStable();

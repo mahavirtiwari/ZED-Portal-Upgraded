@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13549,
+  "count": 13547,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -111724,32 +111724,6 @@
       "placeholders": [],
       "files": [
         "staff/msme-profile/msme-profile.html"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.assessmentLevelLink",
-      "standard": "Assessment details · {level}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [
-        "level"
-      ],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
-      ]
-    },
-    {
-      "key": "staff.msmeProfile.assessmentLink",
-      "standard": "Assessment details",
-      "kind": "text",
-      "portal": "staff",
-      "page": "msmeProfile",
-      "pageName": "Msme profile",
-      "placeholders": [],
-      "files": [
-        "staff/msme-profile/msme-profile.ts"
       ]
     },
     {
