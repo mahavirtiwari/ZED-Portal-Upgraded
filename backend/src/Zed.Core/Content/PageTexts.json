@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13545,
+  "count": 13549,
   "texts": [
     {
       "key": "common.alert.errorTitle",
