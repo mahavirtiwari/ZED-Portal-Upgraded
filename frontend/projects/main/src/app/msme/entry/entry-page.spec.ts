@@ -299,4 +299,30 @@ describe('EntryPage', () => {
     await settle();
     expect(el.querySelector('#finalSubmit')).toBeNull();
   });
+
+  it('shows an NC photo field read-only: the new photos and, smaller, the ones found not valid, each opening full size (2026-12-21)', async () => {
+    const photo = (id: string) => ({ id, url: `/api/msme/entry/ZEDX/files/BasicInfo/${id}.jpg`, isPdf: false });
+    await open(state({
+      basicInfoSaved: true, editable: false, submitted: true, certificationStatus: 14,
+      nc: {
+        number: 1, siteExterior: null, products: [], sections: [],
+        formFields: [
+          { key: 'cf_bill', label: 'Electricity bill', type: 'photo', assessorRemarks: 'The bill is blurred', previousValue: '1 photo', value: '2 photos', answered: true,
+            photos: [photo('nc1-a'), photo('nc1-b')], previousPhotos: [photo('bill1')] },
+          { key: 'cf_gst', label: 'GST number', type: 'text', assessorRemarks: 'Wrong GST', previousValue: '27AAACZ0000F1Z5', value: null, answered: false, photos: null, previousPhotos: null },
+        ],
+      },
+    }));
+    const bill = el.querySelector<HTMLElement>('[data-nc="field-cf_bill"]')!;
+    const links = (which: string) => Array.from(bill.querySelectorAll<HTMLAnchorElement>(`[data-nc="${which}"] a`));
+    expect(links('new-photos').map((a) => a.getAttribute('href'))).toEqual(['/api/msme/entry/ZEDX/files/BasicInfo/nc1-a.jpg', '/api/msme/entry/ZEDX/files/BasicInfo/nc1-b.jpg']);
+    expect(links('new-photos').every((a) => a.target === '_blank' && a.querySelector('img')!.getAttribute('src') === a.getAttribute('href'))).toBe(true);
+    expect(links('previous-photos').map((a) => a.getAttribute('href'))).toEqual(['/api/msme/entry/ZEDX/files/BasicInfo/bill1.jpg']);
+    expect(bill.textContent).toContain('The bill is blurred');
+    // Read-only: no upload, no delete.
+    expect(bill.querySelector('input, button')).toBeNull();
+    const gst = el.querySelector<HTMLElement>('[data-nc="field-cf_gst"]')!;
+    expect(gst.querySelector('img')).toBeNull();
+    expect(gst.textContent).toContain('To answer in the app');
+  });
 });

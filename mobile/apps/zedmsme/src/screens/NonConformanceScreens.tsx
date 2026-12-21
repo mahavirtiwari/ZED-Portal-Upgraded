@@ -52,6 +52,8 @@ import {
   type NcFormField,
   type ProductDetailsNc,
   ncFieldValue,
+  ncFieldMaxPhotos,
+  isNcPhotoField,
   certificationLabel,
 } from '../models';
 import { queueNcCheckpoint, queueNcProduct, queueNcRequirement, queueNcSitePhotos } from '../sync/queue';
@@ -268,6 +270,8 @@ export function NcDetailsScreen() {
   const closeWaiting = usePlain('app.msme.nc.list.closeWaiting', { Total: total, Left: left });
   const closeHint = usePlain('app.msme.nc.list.closeHint');
   const closed = usePlain('app.msme.nc.list.closed');
+  const repliedChip = usePlain('app.msme.nc.node.replied');
+  const neededChip = usePlain('app.msme.nc.node.replyNeeded');
 
   if (!nc) return <NcFrame title={certificationLabel(type)}>{null}</NcFrame>;
 
@@ -300,6 +304,12 @@ export function NcDetailsScreen() {
             submitted={f.answered}
             onPress={() => nav.push('NcFormField', { certificationType: type, isSurveillance: surveillance, form: f.form, fieldKey: f.key })}
             testID={`nc-field-${f.key}`}
+            chip={
+              // 2026-12-21: Replied once the new answer (or the new photos) reached the server.
+              <Text style={[styles.chip, f.answered ? styles.chipDone : styles.chipOpen]} testID={f.answered ? `nc-field-${f.key}-replied` : `nc-field-${f.key}-needed`}>
+                {f.answered ? repliedChip : neededChip}
+              </Text>
+            }
           />
         ))}
       </NcRow>,
@@ -501,11 +511,12 @@ function NcRow({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function NcOption({ label, submitted, onPress, testID }: { label: string; submitted: boolean; onPress: () => void; testID?: string }) {
+function NcOption({ label, submitted, onPress, testID, chip }: { label: string; submitted: boolean; onPress: () => void; testID?: string; chip?: React.ReactNode }) {
   return (
     <Pressable style={[styles.option, submitted && styles.optionDone]} onPress={onPress} testID={testID}>
       <Icon icon={submitted ? icons.nc_completed : icons.nc_to_start} />
       <Text style={styles.optionText}>{label}</Text>
+      {chip}
       <Icon icon={icons.ic_forward_arrow} />
     </Pressable>
   );
@@ -614,14 +625,21 @@ export function NcSitePhotosScreen() {
  * valid, and the field to enter again (sent at once; it needs the connection). The assessor checks it in the next round.
  */
 export function NcFormFieldScreen() {
-  const { app, type, details } = useNcContext();
-  const nav = useNavigation();
-  const ui = useUi();
+  const { details } = useNcContext();
   const { form, fieldKey } = useRoute<{ form: string; fieldKey: string }>().params;
   const item: NcFormField | undefined = details?.activeNcDetails?.formFields?.find(f => f.form === form && f.key === fieldKey);
-  const [value, setValue] = useState<unknown>(item ? ncFieldValue(item) : null);
-  const [error, setError] = useState<string | undefined>();
   if (!item) return null;
+  // 2026-12-21: an Admin's own photo field is answered with new camera photos, never typed.
+  return isNcPhotoField(item) ? <NcPhotoFieldForm item={item} /> : <NcTypedFieldForm item={item} />;
+}
+
+/** The field entered again (typed answers, as before 2026-12-21). */
+function NcTypedFieldForm({ item }: { item: NcFormField }) {
+  const { app, type } = useNcContext();
+  const nav = useNavigation();
+  const ui = useUi();
+  const [value, setValue] = useState<unknown>(ncFieldValue(item));
+  const [error, setError] = useState<string | undefined>();
   const field = { key: item.key, label: item.label, type: item.type, required: true, custom: true, section: '', order: 0, options: item.options ?? null };
 
   const submit = async () => {
@@ -656,6 +674,114 @@ export function NcFormFieldScreen() {
       <ZedButton title="Submit" small onPress={submit} testID="nc-submit" />
     </NcFormFrame>
   );
+}
+
+/**
+ * 2026-12-21 (the user: own photo fields can be "Validation required"): an NC on an Admin's own photo field. What the assessor
+ * found (the field, the remark, the photos found not valid, the field's help), then new photos taken live with the camera only
+ * (NcCameraPhotos: stamped thumbnails, removable before sending; at most the field's number), sent at once with
+ * Msme/SubmitNcFormFieldPhotos (it needs the connection, as the typed answer); the server's refusal is shown as it says it.
+ */
+function NcPhotoFieldForm({ item }: { item: NcFormField }) {
+  const { app, type } = useNcContext();
+  const nav = useNavigation();
+  const ui = useUi();
+  const capturer = useScreenCapture('toast');
+  const max = ncFieldMaxPhotos(item);
+  const [photos, setPhotos] = useState<PhotoData[]>(item.photos ?? []);
+  const [sending, setSending] = useState(false);
+  const found = usePlain('app.msme.nc.reply.found');
+  const remarkLabel = usePlain('app.msme.nc.reply.remark');
+  const yours = usePlain('app.msme.nc.reply.yours');
+  const back = usePlain('app.msme.nc.reply.back');
+  const saveTitle = usePlain('app.msme.nc.reply.save');
+  const previous = usePlain('app.msme.nc.field.previousPhotos', { Value: item.previousValue ?? '' });
+  const sentCount = usePlain('app.msme.nc.field.sentPhotos', { Count: sentPhotoCount(item) });
+  const needPhoto = usePlain('app.msme.nc.field.needPhoto');
+  const tooMany = usePlain('app.msme.nc.field.tooMany', { Max: max });
+  const offline = usePlain('app.msme.nc.field.offline');
+  const sent = usePlain('app.msme.nc.field.sent');
+  const hint = usePlain('app.msme.nc.field.hint');
+
+  const changePhotos = (list: PhotoData[]) => {
+    setPhotos(list);
+    item.photos = list;
+    app.persist();
+  };
+
+  const save = async () => {
+    if (sending || !app.loginId) return;
+    if (photos.length === 0) return ui.snackbar(needPhoto);
+    if (photos.length > max) return ui.snackbar(tooMany);
+    if (!(await isNetworkAvailable())) return ui.snackbar(offline);
+    setSending(true);
+    ui.showLoading();
+    let r: BaseServiceResponse & { photoIds?: string[] | null };
+    try {
+      r = await app.api.submitNcFormFieldPhotos(app.loginId, type, item.form, item.key, photos);
+    } catch (e) {
+      r = { status: '0', errorMessage: e instanceof Error ? e.message : null };
+    } finally {
+      ui.hideLoading();
+      setSending(false);
+    }
+    if (!isSuccess(r)) return ui.toast(r.errorMessage ?? UNKNOWN_ERROR, { long: true });
+    item.answered = true;
+    item.value = JSON.stringify(r.photoIds ?? []);
+    item.photos = photos;
+    await app.persist();
+    if (sent) ui.toast(sent, { long: true });
+    nav.pop();
+  };
+
+  return (
+    <NcFrame title={certificationLabel(type)} testID="nc-field">
+      <ScrollView keyboardShouldPersistTaps="handled">
+        <View style={styles.page} testID="nc-photo-field">
+          <Section no={1} title={found} testID="nc-found">
+            <Text style={styles.fieldLabel} testID="nc-field-label">{item.label}</Text>
+            {item.assessorRemarks ? (
+              <View style={styles.remark} testID="nc-remark">
+                <Text style={styles.remarkLabel}>{remarkLabel}</Text>
+                <Text style={styles.remarkText}>{item.assessorRemarks}</Text>
+              </View>
+            ) : null}
+            {item.previousValue && previous ? <Text style={styles.fieldNote} testID="nc-field-previous">{previous}</Text> : null}
+            {item.help ? <FieldHelp text={item.help} /> : null}
+          </Section>
+          <Section no={2} title={yours} testID="nc-yours">
+            <NcCameraPhotos photos={photos} onChange={changePhotos} capturer={capturer} store={app.photos} max={max} label={item.label} testID="nc-field-photos" />
+            {item.answered && sentCount ? <Text style={styles.fieldNote} testID="nc-field-sent">{sentCount}</Text> : null}
+          </Section>
+          <View style={styles.footer}>
+            <Pressable style={({ pressed }) => [styles.back, pressed && styles.pressed]} onPress={() => nav.pop()} accessibilityRole="button" testID="nc-back">
+              <Text style={styles.backText}>{back}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.save, pressed && styles.pressed, sending && styles.saveBusy]}
+              onPress={save}
+              disabled={sending}
+              accessibilityRole="button"
+              testID="nc-submit">
+              <Text style={styles.saveText}>{saveTitle}</Text>
+            </Pressable>
+          </View>
+          {hint ? <Text style={styles.footerHint}>{hint}</Text> : null}
+        </View>
+      </ScrollView>
+    </NcFrame>
+  );
+}
+
+/** How many photos the server took as a photo field's new answer (its stored JSON array of ids). */
+function sentPhotoCount(f: NcFormField): number {
+  if (!f.value) return 0;
+  try {
+    const list = JSON.parse(f.value);
+    return Array.isArray(list) ? list.length : 0;
+  } catch {
+    return 0;
+  }
 }
 
 /** NcProductFragment */
@@ -1050,4 +1176,8 @@ const styles = StyleSheet.create({
   save: { flex: 2, backgroundColor: GREEN, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   saveText: { color: '#ffffff', fontSize: 15, fontWeight: 'bold' },
   footerHint: { fontSize: 12, color: '#5b6b70', textAlign: 'center', marginTop: 6, marginBottom: 16 },
+  // NC on an Admin's photo field (2026-12-21)
+  fieldLabel: { fontSize: 16, fontWeight: 'bold', color: '#17363a', marginTop: 2 },
+  fieldNote: { fontSize: 13, color: '#3c474e', marginTop: 8 },
+  saveBusy: { opacity: 0.6 },
 });

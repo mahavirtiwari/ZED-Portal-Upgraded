@@ -48,6 +48,22 @@ export interface EntryFile {
   isPdf: boolean;
 }
 
+/**
+ * An NC on an App Forms answer (answered in the ZED MSME app; read-only here). 2026-12-21: `type`, and for a photo field its
+ * new photos (once answered) and the ones found not valid.
+ */
+export interface EntryNcFormField {
+  key: string;
+  label: string;
+  assessorRemarks: string | null;
+  previousValue: string | null;
+  value: string | null;
+  answered: boolean;
+  type?: string | null;
+  photos?: EntryFile[] | null;
+  previousPhotos?: EntryFile[] | null;
+}
+
 export interface EntryProduct {
   productName: string | null;
   exported: string | null;
@@ -118,7 +134,7 @@ export interface EntryNc {
     requirements: { id: number; code: string; name: string; assessorRemarks: string | null; answered: boolean; url: string | null }[];
   }[];
   /** NCs on the Admin's "Validation required" Basic Information fields (answered in the ZED MSME app only). */
-  formFields?: { key: string; label: string; assessorRemarks: string | null; previousValue: string | null; value: string | null; answered: boolean }[] | null;
+  formFields?: EntryNcFormField[] | null;
 }
 
 export interface EntryMessage {

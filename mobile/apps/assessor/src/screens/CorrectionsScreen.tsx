@@ -1,16 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { isNetworkAvailable, useNavigation, useUi, type FormField } from '@zed/shared';
+import { isNetworkAvailable, removePhoto, useNavigation, useUi, type FormField, type PhotoData } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { FormCorrection } from '../api';
 import { useT } from '../content/texts';
 import { Badge, C, Card, EmptyState, HeroHeader, Page, useBottomInset, z, ZButton, ZScroll } from '../ui/zed';
 import { FormFieldControl } from './BasicInfoScreens';
+import { useSaPhotoCapture } from '../photo/capture';
 
 /** The field of a correction, as the Basic Information form draws it (the Admin's own field: type, choices, help). */
 export const fieldOf = (c: FormCorrection): FormField => ({
   key: c.key, label: c.label, type: c.type, required: true, custom: true, section: 'basic', order: 0, help: c.help ?? null, options: c.options ?? null,
+  // 2026-12-21: a photo field takes 1 to the Admin's number of new photos (camera only).
+  ...(isPhoto(c) ? { maxItems: Math.min(5, Math.max(1, Math.trunc(Number(c.maxItems ?? 1)) || 1)) } : {}),
 });
+
+/** 2026-12-21: a photo field the agency sent back (answered with new camera photos, SA/SubmitFormCorrectionPhotos). */
+export const isPhoto = (c: FormCorrection) => c.type === 'photo';
+
+const photosOf = (v: unknown): PhotoData[] => (Array.isArray(v) ? (v as unknown[]).filter((p): p is PhotoData => !!p && typeof p === 'object') : []);
 
 const keyOf = (c: FormCorrection) => `${c.zedId}|${c.certificationType}|${c.form}|${c.key}`;
 
@@ -27,6 +35,8 @@ export function CorrectionsScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
+  // 2026-12-21: photo fields: the camera only (PhotosField without gallery or PDF), stamped as the Basic Information photos.
+  const capturer = useSaPhotoCapture();
   const [items, setItems] = useState<FormCorrection[] | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string | null>>({});
@@ -53,16 +63,22 @@ export function CorrectionsScreen() {
   const send = async (c: FormCorrection) => {
     const k = keyOf(c);
     const value = answers[k];
-    if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) {
-      setErrors(e => ({ ...e, [k]: t('corrections.enterAnswer') }));
+    const photos = isPhoto(c) ? photosOf(value) : [];
+    if (isPhoto(c) ? photos.length === 0 : value == null || value === '' || (Array.isArray(value) && value.length === 0)) {
+      setErrors(e => ({ ...e, [k]: t(isPhoto(c) ? 'corrections.takePhoto' : 'corrections.enterAnswer') }));
       return;
     }
     setBusy(k);
     try {
-      const refused = await app.submitFormCorrection(c, value);
+      const refused = isPhoto(c) ? await app.submitFormCorrectionPhotos(c, photos) : await app.submitFormCorrection(c, value);
       if (refused) {
         setErrors(e => ({ ...e, [k]: refused }));
         return;
+      }
+      if (isPhoto(c)) {
+        // Sent: the server keeps them; the phone's copies are not needed any more.
+        setAnswers(a => ({ ...a, [k]: undefined }));
+        for (const p of photos) await removePhoto(app.photos, p).catch(() => undefined);
       }
       ui.toast(t('corrections.sent'));
       await load();
@@ -103,13 +119,15 @@ export function CorrectionsScreen() {
               <View style={{ marginTop: 10 }}>
                 <FormFieldControl
                   field={fieldOf(c)}
-                  label={t('corrections.correctedAnswer')}
+                  label={t(isPhoto(c) ? 'corrections.newPhotos' : 'corrections.correctedAnswer')}
                   value={answers[k]}
                   error={errors[k]}
                   onChange={v => {
                     setAnswers(a => ({ ...a, [k]: v }));
                     setErrors(e => ({ ...e, [k]: null }));
                   }}
+                  capturer={capturer}
+                  store={app.photos}
                 />
               </View>
               <ZButton title={t('corrections.send')} onPress={() => send(c)} disabled={busy === k} testID={`correction-${c.key}-send`} />

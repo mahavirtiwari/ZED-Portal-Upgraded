@@ -85,6 +85,10 @@ const MAX_ROWS = 20;
     .doc-req .req-name { color: var(--zt-ink); }
     .doc-section h5 { border-radius: 6px; color: var(--zt-ink); font-weight: 700; }
     .checklist li { margin-bottom: 6px; }
+    /* 2026-12-21: an NC photo field's photos (read-only; the ones found not valid smaller), opened full size. */
+    .nc-photos { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+    .nc-photos img { width: 96px; height: 72px; object-fit: cover; border: 1px solid #dee2e6; border-radius: 4px; }
+    .nc-photos.old img { width: 64px; height: 48px; opacity: .8; }
   `,
 })
 export class EntryPage implements OnInit {

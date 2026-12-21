@@ -340,6 +340,15 @@ public static partial class ContentCatalogue
         App("app.msme.nc.reply.needPhoto", "NC reply: no photo yet", MsmeApp, MainAndSurveillance, "Please take at least one photo of the evidence with the camera."),
         App("app.msme.nc.reply.needComment", "NC reply: no comment yet", MsmeApp, MainAndSurveillance, "Please write your comment."),
         App("app.msme.nc.reply.sent", "NC reply: sent toast", MsmeApp, MainAndSurveillance, "Reply sent"),
+        // 2026-12-21 (the user: own photo fields can be "Validation required"): an NC on an Admin's own photo field, answered with
+        // new camera photos (sent at once; the section headings and buttons are the NC reply's).
+        App("app.msme.nc.field.previousPhotos", "NC photo field: the photos found not valid", MsmeApp, MainAndSurveillance, "Photos found not valid: {{Value}}", "Value"),
+        App("app.msme.nc.field.sentPhotos", "NC photo field: new photos already sent", MsmeApp, MainAndSurveillance, "New photos sent: {{Count}}. Take them again to replace them.", "Count"),
+        App("app.msme.nc.field.needPhoto", "NC photo field: no photo yet", MsmeApp, MainAndSurveillance, "Please take at least one photo with the camera."),
+        App("app.msme.nc.field.tooMany", "NC photo field: more photos than the field takes", MsmeApp, MainAndSurveillance, "Please keep at most {{Max}} photos.", "Max"),
+        App("app.msme.nc.field.offline", "NC photo field: no internet connection", MsmeApp, MainAndSurveillance, "Please connect to the internet to send these photos."),
+        App("app.msme.nc.field.sent", "NC photo field: sent toast", MsmeApp, MainAndSurveillance, "Photos sent"),
+        App("app.msme.nc.field.hint", "NC photo field: line below the buttons (how the photos are sent)", MsmeApp, MainAndSurveillance, "Sent now; this needs the internet connection"),
         // 2026-12-04 (approved by the product owner): the help on an NC requirement's screen (video, what to do, suggested templates).
         App("app.msme.nc.help.heading", "NC help: heading", MsmeApp, Main, "Help to close this NC"),
         App("app.msme.nc.help.purposeLabel", "NC help: purpose label", MsmeApp, Main, "Purpose"),
@@ -982,6 +991,9 @@ public static partial class ContentCatalogue
         App("app.assessor.corrections.enterAnswer", "Corrections: answer missing error", AssessorApp, Main, "Please enter the corrected answer."),
         App("app.assessor.corrections.sent", "Corrections: sent toast", AssessorApp, Main, "Sent. The agency checks the corrected answer again."),
         App("app.assessor.corrections.sendFailed", "Corrections: not sent error", AssessorApp, Main, "The answer could not be sent. Please try again."),
+        // 2026-12-21: a photo field the agency sent back is answered with new camera photos.
+        App("app.assessor.corrections.newPhotos", "Corrections: new photos field label (a photo field)", AssessorApp, Main, "New photos (camera)"),
+        App("app.assessor.corrections.takePhoto", "Corrections: no photo yet (a photo field)", AssessorApp, Main, "Please take at least one photo with the camera."),
         // Assessor app: Closing meeting and Final submission (src/screens/FinalCommentsScreen.tsx)
         App("app.assessor.finalComments.titleClosing", "Closing meeting: title", AssessorApp, Main, "Closing Meeting"),
         App("app.assessor.finalComments.titleFinal", "Closing meeting: title (final submission)", AssessorApp, Main, "Final Submission"),

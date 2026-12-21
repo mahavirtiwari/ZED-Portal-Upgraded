@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13540,
+  "count": 13541,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -13242,6 +13242,18 @@
       "key": "msme.entry.nc.fields.note",
       "standard": "Answer these in the ZED MSME app: open Non-Conformances and enter each field again.",
       "kind": "note",
+      "portal": "msme",
+      "page": "entry",
+      "pageName": "Entry",
+      "placeholders": [],
+      "files": [
+        "msme/entry/entry-page.html"
+      ]
+    },
+    {
+      "key": "msme.entry.nc.fields.openPhoto",
+      "standard": "Open the photo",
+      "kind": "tooltip",
       "portal": "msme",
       "page": "entry",
       "pageName": "Entry",

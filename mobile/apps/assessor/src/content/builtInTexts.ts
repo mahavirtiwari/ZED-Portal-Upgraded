@@ -741,6 +741,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.corrections.sent": "Sent. The agency checks the corrected answer again.",
   // Corrections: not sent error (Main)
   "app.assessor.corrections.sendFailed": "The answer could not be sent. Please try again.",
+  // Corrections: new photos field label (a photo field) (Main)
+  "app.assessor.corrections.newPhotos": "New photos (camera)",
+  // Corrections: no photo yet (a photo field) (Main)
+  "app.assessor.corrections.takePhoto": "Please take at least one photo with the camera.",
   // Closing meeting: title (Main)
   "app.assessor.finalComments.titleClosing": "Closing Meeting",
   // Closing meeting: title (final submission) (Main)

@@ -36,7 +36,12 @@ export type FormCorrection = {
   options?: string[] | null;
   remarks?: string | null;
   value?: string | null;
+  /** 2026-12-21: a photo field (`type` "photo"): the most photos (1 to 5); left out for the other types. */
+  maxItems?: number | null;
 };
+
+/** 2026-12-21: SA/SubmitFormCorrectionPhotos' answer: the stored photo ids (the corrected answer, in order). */
+export type FormCorrectionPhotosResponse = BaseServiceResponse & { photoIds?: string[] | null };
 
 export type FormCorrectionsResponse = BaseServiceResponse & { corrections?: FormCorrection[] | null };
 
@@ -64,6 +69,13 @@ const extensionOf = (path: string) => (path.lastIndexOf('.') >= 0 ? path.substri
 const selfieFile = (selfie: NonNullable<Attendance['selfie']>) => {
   const path = selfie.photoPath ?? '';
   return { uri: fileUri(path), name: selfie.photoId + extensionOf(path.split('/').pop() ?? ''), type: selfie.isPdf ? 'application/pdf' : 'image/*' };
+};
+
+/** A captured photo's file part (photoId + extension), as the Basic Information photos are named. */
+const photoFile = (p: PhotoData) => {
+  const path = p.photoPath ?? '';
+  const ext = extensionOf(path.split('/').pop() ?? '') || '.jpg';
+  return { uri: fileUri(path), name: p.photoId + ext, type: ext.toLowerCase() === '.png' ? 'image/png' : 'image/jpeg' };
 };
 
 export class SaApi {
@@ -132,6 +144,24 @@ export class SaApi {
   /** 2026-11-16: the corrected answer; the agency checks it again. */
   submitFormCorrection(request: { saId: string; zedId: string; certificationType: string; form: string; key: string; value: unknown }) {
     return this.retrofit.postJson<BaseServiceResponse>(this.base + 'SubmitFormCorrection', this.body(request));
+  }
+
+  /**
+   * 2026-12-21 (the user: own photo fields can be "Validation required"): new camera photos for a photo field the agency sent
+   * back: multipart saId, zedId, certificationType, form, key and the photos as `files` (1 to the field's maxItems, photoId +
+   * extension). The server stores them under its own ids, which become the corrected answer; the agency checks it again.
+   */
+  submitFormCorrectionPhotos(request: { saId: string; zedId: string; certificationType: string; form: string; key: string }, photos: PhotoData[]) {
+    const fields: MultipartField[] = [
+      { name: 'saId', value: request.saId },
+      { name: 'zedId', value: request.zedId },
+      { name: 'certificationType', value: request.certificationType },
+      { name: 'form', value: request.form },
+      { name: 'key', value: request.key },
+      ...contextFields(this.ctx()),
+      ...photos.map(p => ({ name: 'files', file: photoFile(p) })),
+    ];
+    return this.retrofit.postMultipart<FormCorrectionPhotosResponse>(this.base + 'SubmitFormCorrectionPhotos', fields);
   }
 
   notifications(saId: string) {

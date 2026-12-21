@@ -14,6 +14,7 @@ export function NcCameraPhotos({
   capturer,
   store,
   max = 5,
+  label: ownLabel,
   testID = 'nc-reply-photos',
 }: {
   photos: PhotoData[];
@@ -21,9 +22,12 @@ export function NcCameraPhotos({
   capturer: Capturer;
   store: PhotoStore;
   max?: number;
+  /** 2026-12-21: the heading instead of "Photos of the evidence" (an NC on an Admin's photo field: the field's own label). */
+  label?: string | null;
   testID?: string;
 }) {
-  const label = usePlain('app.msme.nc.reply.photos');
+  const evidenceLabel = usePlain('app.msme.nc.reply.photos');
+  const label = ownLabel?.trim() || evidenceLabel;
   const count = usePlain('app.msme.nc.reply.photoCount', { Count: photos.length, Max: max });
   const take = usePlain('app.msme.nc.reply.takePhoto');
   const hint = usePlain('app.msme.nc.reply.photoHint');

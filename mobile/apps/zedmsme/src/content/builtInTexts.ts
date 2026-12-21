@@ -275,6 +275,20 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.nc.reply.needComment": "Please write your comment.",
   // NC reply: sent toast (MainAndSurveillance)
   "app.msme.nc.reply.sent": "Reply sent",
+  // NC photo field: the photos found not valid (MainAndSurveillance)
+  "app.msme.nc.field.previousPhotos": "Photos found not valid: {{Value}}",
+  // NC photo field: new photos already sent (MainAndSurveillance)
+  "app.msme.nc.field.sentPhotos": "New photos sent: {{Count}}. Take them again to replace them.",
+  // NC photo field: no photo yet (MainAndSurveillance)
+  "app.msme.nc.field.needPhoto": "Please take at least one photo with the camera.",
+  // NC photo field: more photos than the field takes (MainAndSurveillance)
+  "app.msme.nc.field.tooMany": "Please keep at most {{Max}} photos.",
+  // NC photo field: no internet connection (MainAndSurveillance)
+  "app.msme.nc.field.offline": "Please connect to the internet to send these photos.",
+  // NC photo field: sent toast (MainAndSurveillance)
+  "app.msme.nc.field.sent": "Photos sent",
+  // NC photo field: line below the buttons (how the photos are sent) (MainAndSurveillance)
+  "app.msme.nc.field.hint": "Sent now; this needs the internet connection",
   // NC help: heading (Main)
   "app.msme.nc.help.heading": "Help to close this NC",
   // NC help: purpose label (Main)

@@ -306,10 +306,26 @@ export type NcFormField = {
   assessorRemarks?: string | null;
   /** The answer the assessor found not valid. */
   previousValue?: string | null;
-  /** The new answer as the server stored it (several choices: a JSON array), once answered. */
+  /** The new answer as the server stored it (several choices: a JSON array; a photo field: a JSON array of photo ids), once answered. */
   value?: string | null;
   answered: boolean;
+  /** 2026-12-21: a photo field (`type` "photo"): the most photos (1 to 5); left out for the other types. */
+  maxItems?: number | null;
+  /**
+   * 2026-12-21 (phone only, not from the server): a photo field's new camera photos, kept on the phone until they are sent with
+   * Msme/SubmitNcFormFieldPhotos (and after, as what was sent).
+   */
+  photos?: PhotoData[] | null;
 };
+
+/** 2026-12-21: whether an NC field is an Admin's own photo field (answered with new camera photos). */
+export const isNcPhotoField = (f: Pick<NcFormField, 'type'>) => f.type === 'photo';
+
+/** 2026-12-21: the most photos of an NC photo field: the server's number, 1 to 5 (1 when absent). */
+export function ncFieldMaxPhotos(f: Pick<NcFormField, 'maxItems'>): number {
+  const n = Math.trunc(Number(f.maxItems ?? 1));
+  return Number.isFinite(n) ? Math.min(5, Math.max(1, n)) : 1;
+}
 
 // ---------- Surveillance, remote assessment, final submit ----------
 

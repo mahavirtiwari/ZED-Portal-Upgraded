@@ -17,6 +17,7 @@ import {
   SyncQueue,
   verifyCredential,
   type Environment,
+  type PhotoData,
   type SqlDb,
 } from '@zed/shared';
 import { LOGIN_DB_NAME as BRONZE_DB_NAME, MEDIA_DB_NAME as BRONZE_MEDIA_DB_NAME, MsmeApp } from '@zed/bronze-surveillance';
@@ -374,6 +375,17 @@ export class SaApp {
     const id = this._assessor?.assessorId;
     if (!id) return appText(this.texts, 'messages.signInAgain');
     const r = await this.mainApi.submitFormCorrection({ saId: id, zedId: c.zedId, certificationType: c.certificationType, form: c.form, key: c.key, value });
+    return r && String(r.status ?? '') === '1' ? null : (r?.errorMessage || appText(this.texts, 'messages.answerNotSent'));
+  }
+
+  /**
+   * 2026-12-21: new camera photos for a photo field the agency sent back (SA/SubmitFormCorrectionPhotos); the server's refusal,
+   * or null.
+   */
+  async submitFormCorrectionPhotos(c: FormCorrection, photos: PhotoData[]): Promise<string | null> {
+    const id = this._assessor?.assessorId;
+    if (!id) return appText(this.texts, 'messages.signInAgain');
+    const r = await this.mainApi.submitFormCorrectionPhotos({ saId: id, zedId: c.zedId, certificationType: c.certificationType, form: c.form, key: c.key }, photos);
     return r && String(r.status ?? '') === '1' ? null : (r?.errorMessage || appText(this.texts, 'messages.answerNotSent'));
   }
 

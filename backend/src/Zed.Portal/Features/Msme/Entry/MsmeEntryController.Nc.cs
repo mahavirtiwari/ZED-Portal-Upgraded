@@ -76,10 +76,23 @@ public sealed partial class MsmeEntryController
         }), s => s.Code);
         var formFields = (await HttpContext.RequestServices.GetRequiredService<Zed.Core.Forms.AppFormChecks>().NcItemsAsync(PortalSystem.Main, ZedId, level, nc, ct))
             .Select(i => new EntryNcFormField(i.Key, i.Label, i.Remarks, i.PreviousValue,
-                i.Value is null ? null : Zed.Core.Forms.AppFormRules.Display(i.Type, i.Value), i.Answered))
+                i.Value is null ? null : Zed.Core.Forms.AppFormRules.Display(i.Type, i.Value), i.Answered)
+            {
+                Type = i.Type,
+                // 2026-12-21 (the user: own photo fields can be "Validation required"): the photos themselves, read-only.
+                Photos = i.Type == Zed.Core.Forms.AppFieldTypes.Photo ? BasicInfoPhotos(level, i.Value is null ? [] : Zed.Core.Forms.AppFormChecks.PhotoIdsOf(i.Value)) : null,
+                PreviousPhotos = i.Type == Zed.Core.Forms.AppFieldTypes.Photo ? BasicInfoPhotos(level, i.PreviousPhotoIds ?? []) : null,
+            })
             .ToList();
         return new EntryNc(nc, site, productList, sections, formFields);
     }
+
+    /// <summary>2026-12-21: photos of an App Forms photo field (well-formed ids only), as the unit's own Basic Information files still stored.</summary>
+    private List<EntryFile> BasicInfoPhotos(string level, IEnumerable<string> ids) =>
+        ids.Where(id => Zed.Core.Forms.AppFormRules.PhotoId().IsMatch(id))
+            .Select(id => File(level, MsmeEntry.BasicInfoFolder, $"{id}.jpg"))
+            .OfType<EntryFile>()
+            .ToList();
 
     private async Task<(MsmeEntry.Stage Stage, ActionResult? Error)> NcStageAsync(string certification, CancellationToken ct)
     {

@@ -198,7 +198,18 @@
                     {{ f.label }}
                     @if (f.assessorRemarks) { <span class="help"><b>{{ 'Assessor:' | t: 'msme.entry.nc.assessorLabel' }}</b> {{ f.assessorRemarks }}</span> }
                     @if (f.previousValue) { <span class="help">{{ 'Your answer was {value}' | t: 'msme.entry.nc.fields.previousNote' : { value: f.previousValue } }}</span> }
-                    @if (f.answered) { <span class="help">{{ 'New answer: {value}' | t: 'msme.entry.nc.fields.newNote' : { value: f.value } }}</span> <span class="doc-badge badge-ok">{{ 'Answered' | t: 'msme.entry.nc.answeredLabel' }}</span> }
+                    @if (f.previousPhotos?.length) {
+                      <span class="nc-photos old" data-nc="previous-photos">
+                        @for (p of f.previousPhotos; track p.id) { <a [href]="p.url" target="_blank" rel="noopener" [title]="'Open the photo' | t: 'msme.entry.nc.fields.openPhoto'"><img [src]="p.url" [alt]="f.label" /></a> }
+                      </span>
+                    }
+                    @if (f.answered) { <span class="help">{{ 'New answer: {value}' | t: 'msme.entry.nc.fields.newNote' : { value: f.value } }}</span>
+                      @if (f.photos?.length) {
+                        <span class="nc-photos" data-nc="new-photos">
+                          @for (p of f.photos; track p.id) { <a [href]="p.url" target="_blank" rel="noopener" [title]="'Open the photo' | t: 'msme.entry.nc.fields.openPhoto'"><img [src]="p.url" [alt]="f.label" /></a> }
+                        </span>
+                      }
+                      <span class="doc-badge badge-ok">{{ 'Answered' | t: 'msme.entry.nc.answeredLabel' }}</span> }
                     @else { <span class="doc-badge badge-req">{{ 'To answer in the app' | t: 'msme.entry.nc.fields.inAppLabel' }}</span> }
                   </div>
                 </div>

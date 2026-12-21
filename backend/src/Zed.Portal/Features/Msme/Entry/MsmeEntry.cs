@@ -203,4 +203,12 @@ public sealed record EntryNc(int Number, EntryNcSite? SiteExterior, IReadOnlyLis
     IReadOnlyList<EntryNcFormField>? FormFields = null);
 
 /// <summary>An NC on an App Forms answer: the field, the remark, the answer found not valid and the unit's new answer.</summary>
-public sealed record EntryNcFormField(string Key, string Label, string? AssessorRemarks, string? PreviousValue, string? Value, bool Answered);
+public sealed record EntryNcFormField(string Key, string Label, string? AssessorRemarks, string? PreviousValue, string? Value, bool Answered)
+{
+    /// <summary>2026-12-21: the field's type (text, number, …, photo).</summary>
+    public string? Type { get; init; }
+    /// <summary>2026-12-21: a photo field: the new photos (once answered) and the ones found not valid, served as the unit's own
+    /// Basic Information files (only those still stored); null for the other types.</summary>
+    public IReadOnlyList<EntryFile>? Photos { get; init; }
+    public IReadOnlyList<EntryFile>? PreviousPhotos { get; init; }
+}

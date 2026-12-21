@@ -415,6 +415,46 @@ public sealed class MsmeEntryTests : IDisposable
         Assert.Equal(MsmeEntryController.NcNotOpen, await (await client.PostAsync($"{Url}/nc/site-exterior", site)).ProblemTitle());
     }
 
+    /// <summary>
+    /// 2026-12-21 (the user: own photo fields can be "Validation required"): an NC on an Admin's photo field shows, read-only, the
+    /// new photos the unit sent from the app and the ones found not valid, served as the unit's own Basic Information files.
+    /// </summary>
+    [Fact]
+    public async Task An_nc_on_a_photo_field_shows_its_photos_read_only()
+    {
+        OpenNc();
+        const string Form = AppFormCatalogue.MsmeBasicInfo;
+        _host.Sql.Queries[SqlAppFormStore.FieldsSql] = args => FakeSql.Arg(args, "FormKey") != Form ? [] :
+        [
+            new AppFormFieldRow(Form, "cf_bill", true, "Electricity bill", null, "photo", true, true, 120, "basic", null, "ADMIN1", null, null, null, true, 2),
+            new AppFormFieldRow(Form, "cf_gst", true, "GST number", null, "text", true, true, 130, "basic", null, "ADMIN1", null, null, null, true),
+        ];
+        _host.Sql.Queries[AppFormChecks.RowsSql] = _ =>
+        [
+            new AppFormCheckRow { FormKey = Form, FieldKey = "cf_bill", Value = "[\"nc1-new\",\"nc1-gone\"]", NcRound = 1, NcValue = "[\"bill1\"]",
+                NcRemarks = "The bill is blurred", NcAnsweredOn = DateTime.UtcNow },
+            new AppFormCheckRow { FormKey = Form, FieldKey = "cf_gst", Value = "27AAACZ1234F1Z5", NcRound = 1, NcValue = "27AAACZ0000F1Z5", NcRemarks = "Wrong GST" },
+        ];
+        MsmeSchemesTestSupport.WriteFile(_host, $"mobileapi/Photos/{Me}/ZEDX/BasicInfo/nc1-new.jpg", Image());
+        MsmeSchemesTestSupport.WriteFile(_host, $"mobileapi/Photos/{Me}/ZEDX/BasicInfo/bill1.jpg", Image());
+        var client = await MsmeSchemesTestSupport.MsmeAsync(_host);
+
+        var fields = (await client.GetFromJsonAsync<JsonElement>(Url)).GetProperty("nc").GetProperty("formFields");
+        var bill = fields.EnumerateArray().Single(f => f.GetProperty("key").GetString() == "cf_bill");
+        Assert.Equal(("photo", "The bill is blurred", true), (bill.GetProperty("type").GetString(), bill.GetProperty("assessorRemarks").GetString(), bill.GetProperty("answered").GetBoolean()));
+        // The new photos (one no longer stored is left out) and the one found not valid.
+        Assert.Equal(["/api/msme/entry/ZEDX/files/BasicInfo/nc1-new.jpg"], bill.GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("url").GetString()));
+        Assert.Equal(["/api/msme/entry/ZEDX/files/BasicInfo/bill1.jpg"], bill.GetProperty("previousPhotos").EnumerateArray().Select(p => p.GetProperty("url").GetString()));
+        var gst = fields.EnumerateArray().Single(f => f.GetProperty("key").GetString() == "cf_gst");
+        Assert.Equal(("text", JsonValueKind.Null), (gst.GetProperty("type").GetString(), gst.GetProperty("photos").ValueKind));
+
+        // Served to the unit itself; nothing outside its folder.
+        var photo = await client.GetAsync("/api/msme/entry/ZEDX/files/BasicInfo/nc1-new.jpg");
+        Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/msme/entry/ZEDX/files/BasicInfo/nc1-gone.jpg")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/msme/entry/ZEDX/files/BasicInfo/..%2F..%2FBasicInfo%2Fbill1.jpg")).StatusCode);
+    }
+
     [Fact]
     public async Task Nc_answers_need_an_open_nc()
     {

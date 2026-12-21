@@ -213,3 +213,14 @@ them as `Photos/{ZedId}/{level}/BasicInfo/{id}.jpg` under ids it makes (`nc{roun
 (`SubmitPhotos`). On the site assessor's form, the agency's Not valid comes back in `SA/FormCorrections` with `type: "photo"` and
 `maxItems`, and the assessor app corrects it with `SA/SubmitFormCorrectionPhotos` (multipart: `saId`, `zedId`,
 `certificationType`, `form`, `key`, `files`; stored in `SaPhotos/{ZedId}/{level}/BasicInfo`; same answer shape).
+
+**The apps and the MSME web (2026-12-21).** ZED MSME app: an NC whose field is a photo field opens `NcPhotoFieldForm`
+(`NonConformanceScreens.tsx`): the field, the assessor's remark, the photos found not valid ("N photos") and the field's help,
+then new photos taken with the camera only (`NcCameraPhotos`: stamped thumbnails, removable before sending, at most `maxItems`;
+kept on the phone with the NC until sent) and Save, which sends them at once with `api.submitNcFormFieldPhotos` (it needs the
+connection, as the typed answer; the server's refusal is shown as it says it). The NC list's row then shows Replied. Typed
+fields keep the text box and `SubmitNcFormField`. ZED SA app: on Corrections from the agency a photo field takes 1 to `maxItems`
+camera photos (`PhotosField` without gallery or PDF) sent with `submitFormCorrectionPhotos`. Wording: `app.msme.nc.field.*`
+and `app.assessor.corrections.newPhotos` / `.takePhoto` (Admin texts). The MSME web's NC tab shows such a field read-only with
+its new photos and, smaller, the ones found not valid (`photos` / `previousPhotos` of `nc.formFields`, served by
+`api/msme/entry/{level}/files/BasicInfo/{id}.jpg`, the unit's own files only); no upload or delete there.

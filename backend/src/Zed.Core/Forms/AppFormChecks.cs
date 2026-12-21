@@ -75,6 +75,8 @@ public sealed record AppFormNcItem(string Form, string Key, string Label, string
 {
     /// <summary>2026-12-21: a photo field's most photos (the Admin's number, 1 to 5); null for the other types.</summary>
     public int? MaxItems { get; init; }
+    /// <summary>2026-12-21: a photo field's photo ids of the answer found not valid (the MSME web shows them); null for the other types.</summary>
+    [JsonIgnore] public IReadOnlyList<string>? PreviousPhotoIds { get; init; }
 }
 
 /// <summary>An NC raised on an App Forms answer, as the report lists it (<see cref="AppFormChecks.ReportNcsAsync"/>).</summary>
@@ -356,6 +358,7 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
                     AppFormRules.Display(type, row.NcValue), row.NcAnsweredOn is null ? null : row.Value, row.NcAnsweredOn is not null)
                 {
                     MaxItems = MaxPhotos(f, type),
+                    PreviousPhotoIds = type == AppFieldTypes.Photo ? PhotoIdsOf(row.NcValue) : null,
                 });
             }
         }

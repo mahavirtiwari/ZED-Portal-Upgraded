@@ -115,6 +115,8 @@ export type PaymentDetails = {
  * token is no web sign-in, so the portal answers the page's address with a signed token valid for 10 minutes.
  */
 export type ReportLinkResponse = BaseServiceResponse & { url?: string | null };
+/** 2026-12-21: Msme/SubmitNcFormFieldPhotos' answer: the stored photo ids (the field's new answer, in order). */
+export type NcFormFieldPhotosResponse = BaseServiceResponse & { photoIds?: string[] | null };
 
 export type PaymentDetailsResponse = BaseServiceResponse & {
   WithCoupon?: PaymentDetails[] | null;
@@ -718,6 +720,23 @@ export class MsmeApi {
   /** SubmitNcFormField (main system only): the new answer to an NC on a Basic Information field. */
   submitNcFormField(username: string, certificationType: string, form: string, key: string, value: unknown) {
     return this.http.postJson<BaseServiceResponse>(this.msme + 'SubmitNcFormField', this.req(username, { certificationType, form, key, value }));
+  }
+
+  /**
+   * 2026-12-21 (the user: own photo fields can be "Validation required"): SubmitNcFormFieldPhotos (main system only), the new
+   * camera photos for an NC on an Admin's own photo field: multipart userName, certificationType, form, key and the photos as
+   * `files` (1 to the field's maxItems), named photoId + extension. The server stores them under its own ids (`photoIds`), which
+   * become the field's new answer; a refusal is `status` "0" with the reason.
+   */
+  submitNcFormFieldPhotos(username: string, certificationType: string, form: string, key: string, photos: PhotoData[]) {
+    return this.http.postMultipart<NcFormFieldPhotosResponse>(this.msme + 'SubmitNcFormFieldPhotos', [
+      { name: 'userName', value: username },
+      { name: 'certificationType', value: certificationType },
+      { name: 'form', value: form },
+      { name: 'key', value: key },
+      ...contextFields(this.ctx()),
+      ...photos.map(p => filePart('files', p, p.photoId + uploadExtension(p))),
+    ]);
   }
 
   /** SubmitNcProduct: productDetailsNc as JSON (photos without base64) and both photos in `files`. */
