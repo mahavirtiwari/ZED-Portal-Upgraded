@@ -326,6 +326,9 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         await using (await db.LockAsync(DecisionLock, ct))
         {
             if (await StillOpen(zedId, certification, a => a.Reject, stage, ct) is { } decided) return decided;
+            // 2026-12-22 (the user): no rejection while the ZED team's observation waits (QualityObservations.RejectionHeldMessage);
+            // inside the lock, so an observation raised while this request waited holds it as well.
+            if (await Quality.QualityObservations.RejectionHoldAsync(db, zedId, level!, log, ct) is { } held) return this.Problem400(held);
             log.LogInformation("Agency {UserId} rejected {ZedId} {Certification}", UserId, zedId, level);
             // 2026-12-15: the same steps as the system's rejection of a partial rejection not reviewed in time (PartialRejection).
             (archived, details) = await PartialRejection.RejectAsync(db, log, completion, UserId, zedId, level!,

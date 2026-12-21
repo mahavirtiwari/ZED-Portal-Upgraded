@@ -11,6 +11,11 @@ export interface ReviewActions {
   sendBack: boolean;
   reject: boolean;
   any?: boolean;
+  /**
+   * 2026-12-22 (the user: "Till the clearance of the case, it could not be rejected"): with `reject`, the ZED team's open major /
+   * critical observations that hold the rejection (server: ReviewActions.RejectHeld); Reject is shown disabled while > 0.
+   */
+  rejectHeld?: number;
 }
 
 export const NO_REVIEW: ReviewActions = { editRemarks: false, finalSubmit: false, sendBack: false, reject: false, any: false };

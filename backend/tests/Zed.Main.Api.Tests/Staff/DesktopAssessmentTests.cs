@@ -515,6 +515,57 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.DoesNotContain(_host.Email.Sent, m => m.Subject.Contains("Non-conformance"));
     }
 
+    /// <summary>
+    /// 2026-12-22 (the user: "Till the clearance of the case, it could not be rejected"): the final submit that would partially reject
+    /// the case waits while the ZED team's open major / critical observation holds it (the confirm step says why), then goes through.
+    /// </summary>
+    [Fact]
+    public async Task A_partial_rejection_waits_for_an_open_quality_observation()
+    {
+        object Nc5(int status) => new
+        {
+            ZedId = Zed, Certification = "Bronze", CertificationStatus = status, NcCount = status == 7 ? 6 : 5, NcStatus = 2, Nc1Status = 2, Nc2Status = 2, Nc3Status = 2, Nc4Status = 2,
+            Nc5Status = 2, DesktopAssessorId = "ASSESSOR1", DesktopAccepted = true, DesktopReasonForRejection = (string?)null, CertificationBodyUserId = "AGENCY1",
+            SiteAssessorId = (string?)null, CoAssessorId = (string?)null,
+        };
+        _record = Nc5(4);
+        _host.Sql.Procs["SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets(
+            [new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }], [new { RaisedForNc = 1 }]);
+        _host.Sql.Procs["SP_ASSESSMENT_DA_FINAL_SUBMIT"] = _ => { _record = Nc5(7); return FakeSql.Sets(); };
+        var open = 1;
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [open];
+        var client = await As("ASSESSOR1");
+        var held = global::Zed.Portal.Features.Staff.Quality.QualityObservations.RejectionHeldMessage(1);
+
+        var check = await (await client.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("allowed").GetBoolean());
+        Assert.Equal(held, check.GetProperty("message").GetString());
+        var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "NC 5 reviewed", eligibleForHigherLevel = "No" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(held, await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
+
+        // Answered (or closed): the observation no longer holds it.
+        open = 0;
+        check = await (await client.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(check.GetProperty("allowed").GetBoolean());
+        r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "NC 5 reviewed", eligibleForHigherLevel = "No" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Single(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
+    }
+
+    /// <summary>2026-12-22: an observation does not hold a final submit that raises an NC or goes to the quality check (only rejections).</summary>
+    [Fact]
+    public async Task An_open_quality_observation_does_not_hold_an_nc_round()
+    {
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [2];
+        _host.Sql.Procs["SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 1 }]);
+        var client = await As("ASSESSOR1");
+        var check = await (await client.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(check.GetProperty("allowed").GetBoolean());
+        Assert.True(check.GetProperty("raisesNc").GetBoolean());
+    }
+
     /// <summary>2026-11-16 (approved): the NC mail names the rounds and days the Admin set for the level (migration 0086).</summary>
     [Fact]
     public async Task The_nc_mail_names_the_levels_rounds_and_days()

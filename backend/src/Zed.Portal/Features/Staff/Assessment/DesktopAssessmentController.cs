@@ -298,7 +298,8 @@ public sealed partial class DesktopAssessmentController(
             record.CanAssess(user),
             record.CanFinalSubmit(user),
             IsRole(UserRole.MasterAdmin) && !desktopOnly && await BeforeOpeningMeetingAsync(zedId, level, status, ct),
-            Monitoring.ReviewRules.For(user, record, Monitoring.ReviewStage.Desktop),
+            // 2026-12-22: Reject shown disabled while the ZED team's observation holds it.
+            await Monitoring.ReviewRules.For(user, record, Monitoring.ReviewStage.Desktop).WithRejectHoldAsync(db, zedId, level, log, ct),
             record.CanAssess(user) && status <= 3 && !desktopOnly);
 
         // 2026-11-21 (Assessment Agency UI audit, item 1): the checkpoint texts of the record's level as well.
@@ -903,7 +904,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!record!.CanFinalSubmit(CurrentUser)) return Forbidden("This assessment cannot be submitted now.");
-        var check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
+        var check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
         var asked = await SubmissionChecklists.AskedAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(),
             SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, ct);
         return check with
@@ -912,6 +913,15 @@ public sealed partial class DesktopAssessmentController(
             Summary = await Summary(zedId, level!, record, check, ct),
         };
     }
+
+    /// <summary>
+    /// 2026-12-22 (the user: "Till the clearance of the case, it could not be rejected"): a final submit that would partially reject
+    /// the case (the last NC round with items still not conforming) waits while the ZED team's open major / critical observation holds it.
+    /// </summary>
+    private async Task<FinalSubmitCheck> WithRejectionHold(FinalSubmitCheck check, string zedId, string level, CancellationToken ct) =>
+        check.Allowed && check.PartialRejection && await Quality.QualityObservations.RejectionHoldAsync(db, zedId, level, log, ct) is { } held
+            ? check with { Allowed = false, Message = held }
+            : check;
 
     /// <summary>
     /// The summary of the round: NC when the procedure says the submit raises non-conformities, Partial (2026-12-17) when the last NC
@@ -975,7 +985,7 @@ public sealed partial class DesktopAssessmentController(
         {
             if (await StillSubmittable(zedId, certification, record, ct) is { } submitted) return submitted;
             // The old page sent "isNcRaised" from the browser; the procedure's own answer is used instead.
-            check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
+            check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ExemptionAsked(record!, level!), ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, record, check, ct));

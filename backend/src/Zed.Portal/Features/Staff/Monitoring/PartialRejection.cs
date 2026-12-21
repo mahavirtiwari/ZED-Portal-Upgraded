@@ -237,6 +237,14 @@ public static class PartialRejection
                     // Claimed again inside the lock: the agency (or a second portal server) may have decided it meanwhile.
                     var r = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
                     if (r is null || r.Id != d.Id || !IsPartiallyRejected(r.CertificationStatus)) continue;
+                    // 2026-12-22 (the user: "Till the clearance of the case, it could not be rejected"): an open major / critical
+                    // observation of the ZED team (or one that could not be read) holds the case; it stays partially rejected and a
+                    // later sweep rejects it once the observation is answered or closed (its date still makes it due).
+                    if (await Quality.QualityObservations.BlockingAsync(db, zedId, level, log, ct) is not 0)
+                    {
+                        log.LogInformation("{ZedId} {Certification} not rejected by the sweep: a quality observation of the ZED team holds it", zedId, level);
+                        continue;
+                    }
                     var stage = r.CertificationStatus == ReviewRules.DesktopRejected ? "desktop" : "site";
                     (archived, details) = await RejectAsync(db, log, completion, SystemUser, zedId, level,
                         $"Rejected by the system at the {stage} assessment: the partial rejection was not reviewed within {DaysOfLevel(level)} days.", ct);

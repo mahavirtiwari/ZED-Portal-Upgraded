@@ -588,6 +588,97 @@ public sealed class MonitoringReviewTests : IDisposable
     }
 
     /// <summary>
+    /// 2026-12-22 (the user, ZEDM000042_D_27: "If any observation raised, the case could not be certified. Similarly, the same rule will
+    /// be applicable for the rejection also. Till the clearance of the case, it could not be rejected"): the agency's Reject waits while
+    /// the ZED team's open major / critical observation holds it (the same observations as the final submit), then goes through.
+    /// </summary>
+    [Fact]
+    public async Task Agency_reject_waits_for_an_open_quality_observation()
+    {
+        _records["Bronze"] = Record("Bronze", 7, 6, "AGENCY1", auto: true);
+        var open = 1;
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [open];
+        var client = await As("AGENCY1");
+
+        var r = await client.PostAsJsonAsync(Bronze + "/reject", new { confirmed = true });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(global::Zed.Portal.Features.Staff.Quality.QualityObservations.RejectionHeldMessage(1), await r.ProblemTitle());
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+        Assert.Empty(_host.Email.Sent);
+
+        // Not counted (the table unreadable): refused, never let through.
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => throw new ObservationsUnreadable();
+        r = await client.PostAsJsonAsync(Bronze + "/reject", new { confirmed = true });
+        Assert.Equal(global::Zed.Portal.Features.Staff.Quality.QualityObservations.NotChecked, await r.ProblemTitle());
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+
+        open = 0;
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [open];
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Bronze + "/reject", new { confirmed = true })).StatusCode);
+        Assert.Single(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+        // Counted for this case.
+        var args = CallsTo(global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql).Last();
+        Assert.Equal((Zed, "Bronze"), (FakeSql.Arg(args, "ZedId"), FakeSql.Arg(args, "Certification")));
+    }
+
+    private sealed class ObservationsUnreadable : System.Data.Common.DbException;
+
+    /// <summary>2026-12-22: the certification itself stays held by the same observations (unchanged).</summary>
+    [Fact]
+    public async Task Final_submit_still_waits_for_an_open_quality_observation()
+    {
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [1];
+        var r = await (await As("AGENCY1")).PostAsJsonAsync(Bronze + "/final-submit", new { checklist = AgencyTicks });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingMessage(1), await r.ProblemTitle());
+        Assert.Empty(CallsTo("SP_V4_DA_FINAL_SUBMIT"));
+    }
+
+    /// <summary>
+    /// 2026-12-22: the sweep leaves a partial rejection an open observation holds (logged, no mail), and rejects it on a later run once
+    /// the observation is answered or closed (its date still makes it due).
+    /// </summary>
+    [Fact]
+    public async Task The_sweep_skips_a_case_an_open_quality_observation_holds()
+    {
+        _records["Silver"] = Record("Silver", 17, 6, "AGENCYSV", auto: true);
+        _host.Sql.Queries[PartialRejection.DueSql] = _ =>
+            [new { Id = 0L, ZedId = Zed, Certification = "Silver", CertificationStatus = (int?)17, CertificationStatusDate = (DateTime?)new DateTime(2027, 3, 1) }];
+        var open = 1;
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [open];
+
+        await SweepAsync(new DateTime(2027, 3, 20, 10, 0, 0));
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_CERTIFICATION"));
+        Assert.Empty(_host.Email.Sent);
+
+        open = 0;
+        await SweepAsync(new DateTime(2027, 3, 20, 11, 0, 0));
+        Assert.Equal(PartialRejection.SystemUser, FakeSql.Arg(Assert.Single(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT")), "UserId"));
+        Assert.Single(_host.Email.Sent);
+    }
+
+    /// <summary>2026-12-22: the review page counts the observations holding Reject (the page shows it disabled with the reason).</summary>
+    [Fact]
+    public async Task Desktop_review_page_counts_the_observations_holding_reject()
+    {
+        _records["Bronze"] = Record("Bronze", 7, 6, "AGENCY1", auto: true);
+        _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = _ => FakeSql.Sets([new { ZedId = Zed, Certification = "Bronze", CertificationStatus = 7, NcCount = 6 }]);
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [2];
+        var review = (await (await As("AGENCY1")).GetFromJsonAsync<JsonElement>("/api/staff/assessment/da/ZEDMSME000001/Bronze"))
+            .GetProperty("permissions").GetProperty("review");
+        Assert.True(review.GetProperty("reject").GetBoolean());
+        Assert.Equal(2, review.GetProperty("rejectHeld").GetInt32());
+
+        // Not counted where Reject is not offered (the quality check).
+        _records["Bronze"] = Record("Bronze", 5, 0, "AGENCY1");
+        _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = _ => FakeSql.Sets([new { ZedId = Zed, Certification = "Bronze", CertificationStatus = 5, NcCount = 0 }]);
+        var qc = (await (await As("AGENCY1")).GetFromJsonAsync<JsonElement>("/api/staff/assessment/da/ZEDMSME000001/Bronze"))
+            .GetProperty("permissions").GetProperty("review");
+        Assert.Equal(0, qc.GetProperty("rejectHeld").GetInt32());
+    }
+
+    /// <summary>
     /// 2026-12-15 (the user: "If agency or admin have not reviewed the case, it will be rejected after that stipulated time from partial
     /// rejection, and report will be generated and shared with the MSME"): the sweep puts the NCs past their date into partial rejection,
     /// then rejects a partial rejection older than 15 days with the agency's own steps and the live report link.

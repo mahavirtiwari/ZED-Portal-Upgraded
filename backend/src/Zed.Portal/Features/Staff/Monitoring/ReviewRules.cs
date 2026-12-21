@@ -16,6 +16,17 @@ public sealed record ReviewActions(
     public static readonly ReviewActions None = new(false, false, false, false);
 
     public bool Any => EditRemarks || FinalSubmit || SendBack || Reject;
+
+    /// <summary>
+    /// 2026-12-22 (the user: no rejection until the observation is cleared): with <see cref="Reject"/>, the ZED team's open major /
+    /// critical observations that hold it (<see cref="Quality.QualityObservations.RejectionHeldMessage"/>); the page shows Reject
+    /// disabled with that line. 0 when none (or not counted: the server then refuses the Reject itself).
+    /// </summary>
+    public int RejectHeld { get; init; }
+
+    /// <summary>The actions with <see cref="RejectHeld"/> counted when Reject is offered.</summary>
+    public async Task<ReviewActions> WithRejectHoldAsync(Zed.Core.Data.ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct) =>
+        Reject ? this with { RejectHeld = await Quality.QualityObservations.BlockingAsync(db, zedId, level, log, ct) ?? 0 } : this;
 }
 
 /// <summary>

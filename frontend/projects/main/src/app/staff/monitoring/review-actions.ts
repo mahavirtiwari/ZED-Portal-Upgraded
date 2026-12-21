@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -27,7 +27,12 @@ type Dialog = 'finalSubmit' | 'sendBack' | 'reject' | null;
       <input type="button" [value]="'Send Back to Assessor' | t: 'staff.reviewActions.sendBackButton'" class="btn btn-outline-primary btn-md" [disabled]="busy()" (click)="open('sendBack')" />
     }
     @if (actions().reject) {
-      <input type="button" [value]="'Reject' | t: 'staff.reviewActions.rejectButton'" class="btn btn-outline-danger btn-md" [disabled]="busy()" (click)="open('reject')" />
+      <input type="button" [value]="'Reject' | t: 'staff.reviewActions.rejectButton'" class="btn btn-outline-danger btn-md" [disabled]="busy() || rejectHeld() > 0"
+        [attr.aria-describedby]="rejectHeld() > 0 ? 'reviewRejectHeld' : null" (click)="open('reject')" />
+      <!-- 2026-12-22 (the user): no rejection while the ZED team's observation waits; the server refuses it too. -->
+      @if (rejectHeld() > 0) {
+        <p class="zc-reject-held" id="reviewRejectHeld" role="note" data-reject-held>{{ rejectHeldLine() }}</p>
+      }
     }
 
     @if (dialog(); as d) {
@@ -79,7 +84,8 @@ type Dialog = 'finalSubmit' | 'sendBack' | 'reject' | null;
     }
   `,
   // The buttons side by side in the page's submit bar.
-  styles: `:host { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; }`,
+  styles: `:host { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .zc-reject-held { flex-basis: 100%; margin: 0; padding: 6px 10px; font-size: 13px; color: #7c2219; background: #fdecea; border: 1px solid #f0b9b2; border-radius: 8px; text-align: center; }`,
 })
 export class ReviewActionsBar {
   readonly zedId = input.required<string>();
@@ -100,6 +106,13 @@ export class ReviewActionsBar {
   protected readonly remarks = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+
+  /** 2026-12-22: the ZED team's open major / critical observations holding the rejection (server: ReviewActions.RejectHeld). */
+  protected readonly rejectHeld = computed(() => this.actions().rejectHeld ?? 0);
+  protected readonly rejectHeldLine = computed(() => this.rejectHeld() === 1
+    ? t('staff.reviewActions.rejectHeld.one', 'This case has an open major / critical ZED quality observation waiting for the agency\'s reply. It can\'t be rejected until the agency replies or the ZED team closes it.')
+    : t('staff.reviewActions.rejectHeld.many', 'This case has {count} open major / critical ZED quality observations waiting for the agency\'s reply. It can\'t be rejected until the agency replies to them or the ZED team closes them.',
+        { count: this.rejectHeld() }));
 
   protected open(d: Exclude<Dialog, null>): void {
     // The pop-ups start unticked every time they open.

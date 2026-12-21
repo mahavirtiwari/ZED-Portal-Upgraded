@@ -1049,7 +1049,7 @@ public sealed partial class RemoteAssessmentController(
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
         if (error is not null) return error;
-        var check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
+        var check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, ct);
         var (_, asked) = await ChecklistAsync(zedId, level!, record!, ct);
         return check with
         {
@@ -1057,6 +1057,15 @@ public sealed partial class RemoteAssessmentController(
             Summary = await Summary(zedId, level!, record!, check, ct),
         };
     }
+
+    /// <summary>
+    /// 2026-12-22 (the user: "Till the clearance of the case, it could not be rejected"): a final submit that would partially reject
+    /// the case (the last NC round with items still not conforming) waits while the ZED team's open major / critical observation holds it.
+    /// </summary>
+    private async Task<FinalSubmitCheck> WithRejectionHold(FinalSubmitCheck check, string zedId, string level, CancellationToken ct) =>
+        check.Allowed && check.PartialRejection && await Staff.Quality.QualityObservations.RejectionHoldAsync(db, zedId, level, log, ct) is { } held
+            ? check with { Allowed = false, Message = held }
+            : check;
 
     /// <summary>
     /// The summary of the round: NC when the procedure's check says the submit raises non-conformities, Partial (2026-12-17) when
@@ -1111,7 +1120,7 @@ public sealed partial class RemoteAssessmentController(
             await EditLease.RequireAsync(db, Slot(now), UserId, Request, ct);
 
             // The old FinalSubmit ran without these checks and took "NC raised" from the browser.
-            check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, now, ct);
+            check = await WithRejectionHold(await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
             // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
             if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, now, check, ct));

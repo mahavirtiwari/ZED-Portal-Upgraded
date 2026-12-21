@@ -468,7 +468,8 @@ public sealed class SiteReviewController(
         if (faces) await Staff.Users.FacePhotos.AttachAsync(db, attendanceAssessors, log, ct);
 
         var permissions = new Permissions(
-            ReviewRules.For(user, record, ReviewStage.Site),
+            // 2026-12-22: Reject shown disabled while the ZED team's observation holds it.
+            await ReviewRules.For(user, record, ReviewStage.Site).WithRejectHoldAsync(db, zedId, level, log, ct),
             // 2026-12-14 (the user): until the onsite opening meeting (DesktopAssessmentController's rule, same endpoint).
             user.RoleId == (int)UserRole.MasterAdmin && record.Status is >= 1 and <= 9 and not 7 &&
             (await db.QuerySqlAsync<int>(Assessment.DesktopAssessmentController.OpeningMeetingSql,

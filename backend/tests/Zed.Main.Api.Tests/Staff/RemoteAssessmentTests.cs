@@ -979,6 +979,37 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Contains("site assessment", agency.HtmlBody);
     }
 
+    /// <summary>
+    /// 2026-12-22 (the user: "Till the clearance of the case, it could not be rejected"): the site final submit that would partially
+    /// reject the case waits while the ZED team's open major / critical observation holds it, then goes through.
+    /// </summary>
+    [Fact]
+    public async Task A_site_partial_rejection_waits_for_an_open_quality_observation()
+    {
+        var lead = await As("ASSESSOR1");
+        NcRound(nc1Status: 2);
+        (_onsiteNc, _onsiteNc5Status) = (5, 2);
+        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets(
+            [new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }], [new { RaisedForNc = 1 }]);
+        var open = 1;
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Quality.QualityObservations.BlockingSql] = _ => [open];
+        var held = global::Zed.Portal.Features.Staff.Quality.QualityObservations.RejectionHeldMessage(1);
+
+        var check = await (await lead.PostAsJsonAsync(NcUnit + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("allowed").GetBoolean());
+        Assert.Equal(held, check.GetProperty("message").GetString());
+        var r = await lead.PostAsJsonAsync(NcUnit + "/final-submit", new { checklist = AssessorTicks, comments = "NC 5 reviewed" });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(held, await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_RA_FINAL_SUBMIT");
+
+        open = 0;
+        _host.Sql.Procs["SP_ASSESSMENT_RA_FINAL_SUBMIT"] = _ => { (_onsiteStatus, _onsiteNc) = (17, 6); return FakeSql.Sets(); };
+        r = await lead.PostAsJsonAsync(NcUnit + "/final-submit", new { checklist = AssessorTicks, comments = "NC 5 reviewed" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Single(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_RA_FINAL_SUBMIT");
+    }
+
     [Fact]
     public async Task Two_final_submits_at_once_run_the_procedure_once()
     {

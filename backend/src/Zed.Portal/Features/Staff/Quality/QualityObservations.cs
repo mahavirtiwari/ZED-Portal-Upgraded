@@ -145,7 +145,7 @@ public static class QualityObservations
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Quality observations of {ZedId} {Level} not readable (is migration 0088 applied?); final submit refused", zedId, level);
+            log.LogWarning(ex, "Quality observations of {ZedId} {Level} not readable (is migration 0088 applied?); decision refused", zedId, level);
             return null;
         }
     }
@@ -154,6 +154,27 @@ public static class QualityObservations
 
     public static string BlockingMessage(int n) =>
         $"There {(n == 1 ? "is 1 major / critical observation" : $"are {n} major / critical observations")} of the ZED team waiting for your reply. Please reply first.";
+
+    /// <summary>
+    /// 2026-12-22 (the user, on ZEDM000042_D_27, rejected with the Master Admin's observation on it: "If any observation raised, the
+    /// case could not be certified. Similarly, the same rule will be applicable for the rejection also. Till the clearance of the case,
+    /// it could not be rejected"): the observations that hold the certification (<see cref="BlockingSql"/>: open, major / critical)
+    /// hold every rejection too: the agency's Reject, the system's rejection of a partial rejection not reviewed in time
+    /// (<see cref="Monitoring.PartialRejection"/>, which skips the case until then), the assessor's final submit that would partially
+    /// reject it, and the NC closure job (SP_ASSESSMENT_DA_AUTO_REJECT, FN_V4_QO_HOLDS of migration 0265, the same test in SQL).
+    /// </summary>
+    public static string RejectionHeldMessage(int n) => n == 1
+        ? "This case has an open major / critical ZED quality observation waiting for the agency's reply. It can't be rejected until the agency replies or the ZED team closes it."
+        : $"This case has {n} open major / critical ZED quality observations waiting for the agency's reply. It can't be rejected until the agency replies to them or the ZED team closes them.";
+
+    /// <summary>The refusal of a rejection (<see cref="RejectionHeldMessage"/>, or <see cref="NotChecked"/>); null when nothing holds it.</summary>
+    public static async Task<string?> RejectionHoldAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct) =>
+        await BlockingAsync(db, zedId, level, log, ct) switch
+        {
+            null => NotChecked,
+            > 0 and var n => RejectionHeldMessage(n),
+            _ => null,
+        };
 
     // ------------------------------------------------------------------ the page's view
 

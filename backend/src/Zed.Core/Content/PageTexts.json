@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13572,
+  "count": 13574,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -137959,6 +137959,32 @@
       "key": "staff.reviewActions.rejectButton",
       "standard": "Reject",
       "kind": "button",
+      "portal": "staff",
+      "page": "reviewActions",
+      "pageName": "Review actions",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/review-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.reviewActions.rejectHeld.many",
+      "standard": "This case has {count} open major / critical ZED quality observations waiting for the agency's reply. It can't be rejected until the agency replies to them or the ZED team closes them.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "reviewActions",
+      "pageName": "Review actions",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/monitoring/review-actions.ts"
+      ]
+    },
+    {
+      "key": "staff.reviewActions.rejectHeld.one",
+      "standard": "This case has an open major / critical ZED quality observation waiting for the agency's reply. It can't be rejected until the agency replies or the ZED team closes it.",
+      "kind": "text",
       "portal": "staff",
       "page": "reviewActions",
       "pageName": "Review actions",
