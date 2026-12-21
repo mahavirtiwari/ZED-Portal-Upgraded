@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13565,
+  "count": 13544,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -23335,176 +23335,6 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.basic.auditsLabel",
-      "standard": "Whether 3rd Party Financial Audits are conducted?",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.column.description",
-      "standard": "Description",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.column.number",
-      "standard": "S.No",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.column.responses",
-      "standard": "Responses",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.descriptionPhotoLabel",
-      "standard": "Product Description Photo",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.domesticLabel",
-      "standard": "Key Domestic Customers",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.energyLabel",
-      "standard": "Energy Source(s) Used",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.exportedText",
-      "standard": "Exported: {value}",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [
-        "value"
-      ],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.internationalLabel",
-      "standard": "Key International Customers",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.outsourcedLabel",
-      "standard": "Processed Outsourced, if any?",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.productLabel",
-      "standard": "Product manufactured",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.productPhotoLabel",
-      "standard": "Product Photo",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.rawImportedLabel",
-      "standard": "Whether Raw Material is Imported?",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.basic.rawMaterialsLabel",
-      "standard": "Raw Materials",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
       "key": "msme.siteAssessment.checkpoints.empty",
       "standard": "No checkpoints.",
       "kind": "note",
@@ -23639,32 +23469,20 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.evidence.column.document",
-      "standard": "Document",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.evidence.heading",
-      "standard": "Evidences (desktop assessment)",
+      "key": "msme.siteAssessment.head.modeChip",
+      "standard": "Handholding",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
       "pageName": "Site assessment",
       "placeholders": [],
       "files": [
-        "msme/site-assessment/site-assessment.html"
+        "msme/site-assessment/site-assessment.ts"
       ]
     },
     {
-      "key": "msme.siteAssessment.head.modeChip",
-      "standard": "Handholding",
+      "key": "msme.siteAssessment.head.siteChip",
+      "standard": "Site assessment",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
@@ -23692,18 +23510,6 @@
       "key": "msme.siteAssessment.infoAria",
       "standard": "Information",
       "kind": "tooltip",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.levelLabel",
-      "standard": "Level",
-      "kind": "label",
       "portal": "msme",
       "page": "siteAssessment",
       "pageName": "Site assessment",
@@ -24074,6 +23880,18 @@
       ]
     },
     {
+      "key": "msme.siteAssessment.parameters.remarksHeading",
+      "standard": "Assessor remarks",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
       "key": "msme.siteAssessment.photo.generatedText",
       "standard": "Generated at {time}",
       "kind": "text",
@@ -24100,45 +23918,21 @@
       ]
     },
     {
+      "key": "msme.siteAssessment.preview.okButton",
+      "standard": "OK",
+      "kind": "button",
+      "portal": "msme",
+      "page": "siteAssessment",
+      "pageName": "Site assessment",
+      "placeholders": [],
+      "files": [
+        "msme/site-assessment/site-assessment.html"
+      ]
+    },
+    {
       "key": "msme.siteAssessment.preview.title",
       "standard": "Image",
       "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.raw.column.country",
-      "standard": "Name of Country",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.raw.column.name",
-      "standard": "Raw Material Name",
-      "kind": "label",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.raw.column.percentage",
-      "standard": "% of Raw Material Imported",
-      "kind": "label",
       "portal": "msme",
       "page": "siteAssessment",
       "pageName": "Site assessment",
@@ -24160,8 +23954,8 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.requirement.sitePhotosHeading",
-      "standard": "Photos (site assessment)",
+      "key": "msme.siteAssessment.requirement.surveillancePhotosHeading",
+      "standard": "Photos (surveillance)",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
@@ -24172,8 +23966,8 @@
       ]
     },
     {
-      "key": "msme.siteAssessment.requirement.surveillancePhotosHeading",
-      "standard": "Photos (surveillance)",
+      "key": "msme.siteAssessment.requirement.surveillanceTitle",
+      "standard": "Surveillance visit",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
@@ -24199,30 +23993,6 @@
       "key": "msme.siteAssessment.retryButton",
       "standard": "Try again",
       "kind": "button",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.source.da",
-      "standard": "DA",
-      "kind": "text",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.source.site",
-      "standard": "Site Assessment",
-      "kind": "text",
       "portal": "msme",
       "page": "siteAssessment",
       "pageName": "Site assessment",
@@ -24307,7 +24077,7 @@
     },
     {
       "key": "msme.siteAssessment.tour.heading",
-      "standard": "SITE TOUR PHOTOS",
+      "standard": "Site tour photos",
       "kind": "heading",
       "portal": "msme",
       "page": "siteAssessment",
@@ -24319,32 +24089,8 @@
     },
     {
       "key": "msme.siteAssessment.tour.surveillanceHeading",
-      "standard": "SURVEILLANCE SITE TOUR PHOTOS",
+      "standard": "Surveillance site tour photos",
       "kind": "heading",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.viewButton",
-      "standard": "View",
-      "kind": "button",
-      "portal": "msme",
-      "page": "siteAssessment",
-      "pageName": "Site assessment",
-      "placeholders": [],
-      "files": [
-        "msme/site-assessment/site-assessment.html"
-      ]
-    },
-    {
-      "key": "msme.siteAssessment.viewPdfLink",
-      "standard": "View PDF",
-      "kind": "text",
       "portal": "msme",
       "page": "siteAssessment",
       "pageName": "Site assessment",
@@ -45580,6 +45326,7 @@
       "pageName": "Basic compare",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/case-overview/basic-compare.ts",
         "staff/site-review/sa-details.html"
       ]
@@ -45593,6 +45340,7 @@
       "pageName": "Basic compare",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/assessment/da-details.html",
         "staff/case-overview/basic-compare.ts",
         "staff/site-review/sa-details.html"
@@ -49655,6 +49403,7 @@
       "pageName": "Cp card",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.ts",
         "staff/assessment/cp-card.ts"
       ]
     },
@@ -123175,6 +122924,7 @@
         "date"
       ],
       "files": [
+        "msme/site-assessment/site-assessment.ts",
         "staff/photo-caption.ts"
       ]
     },
@@ -139058,6 +138808,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.ts",
         "staff/site-review/sa-details.ts"
       ]
     },
@@ -139094,6 +138845,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139106,6 +138858,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139144,6 +138897,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139156,6 +138910,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139168,6 +138923,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139192,6 +138948,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139204,6 +138961,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139216,6 +138974,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139228,6 +138987,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139240,6 +139000,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -139368,6 +139129,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -140652,6 +140414,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "msme/site-assessment/site-assessment.html",
         "staff/site-review/sa-details.html"
       ]
     },
@@ -140678,6 +140441,7 @@
         "number"
       ],
       "files": [
+        "msme/site-assessment/site-assessment.ts",
         "staff/site-review/sa-details.html",
         "staff/site-review/sa-details.ts"
       ]

@@ -255,6 +255,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
         @if (track() && (unopened() || locked())) { <span class="cpr-note" data-open-first>{{ 'Open every document before answering.' | t: 'staff.cpCard.openFirst' }}</span> }
         @if (comment()) { <p class="cpk-comment" data-side-comment>{{ comment() }}</p> }
       </div>
+      @if (answers()) {
       <div class="cpr-lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>{{ editable() || track() ? ('Answer' | t: 'staff.cpCard.answer') : ('Conformance' | t: 'staff.cpCard.conformance') }}</div>
       <div class="cpr-val" data-answer-row>
         @if (editable()) {
@@ -316,6 +317,7 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           <span class="cpk-muted">—</span>
         }
       </div>
+      }
     </div>
   `,
 })
@@ -335,6 +337,11 @@ export class CpSide extends CheckpointAnswerRow {
   readonly note = input('');
   /** The part's state on the right of its bar. */
   readonly badge = input<CpBadge | null>(null);
+  /**
+   * 2026-12-21 (the applicant's site page in the approved checkpoint rows design): false leaves out the Conformance, Action items
+   * and Remarks rows, the part then lists its evidence only (the unit's page never showed the assessors' checkpoint answers).
+   */
+  readonly answers = input(true);
   protected readonly look = computed<CpTone>(() => this.tone() ?? this.side());
   protected readonly subtitle = computed(() => {
     if (this.sub()) return this.sub();
@@ -405,12 +412,12 @@ export class CpSide extends CheckpointAnswerRow {
       <div class="cpr-bands">
         @if (desktop()) {
           <zed-cp-side side="desktop" [tone]="desktopTone()" [title]="desktopTitle()" [heading]="desktopLabel()" [empty]="desktopEmpty()" [comment]="desktopComment()" [badge]="desktopBadge()" [value]="answer(cp().desktop)" [actions]="cp().actions" [stored]="cp().desktop?.actions ?? []"
-            [remarks]="cp().desktop?.remarks ?? null" [editable]="desktopEditable()" [track]="desktopTrack()" [locked]="desktopLocked()" [busy]="busy()" [evidence]="desktopEvidence()"
+            [remarks]="cp().desktop?.remarks ?? null" [answers]="answers()" [editable]="desktopEditable()" [track]="desktopTrack()" [locked]="desktopLocked()" [busy]="busy()" [evidence]="desktopEvidence()"
             (save)="saveDesktop.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
         }
         @if (site()) {
           <zed-cp-side side="site" [tone]="siteTone()" [title]="siteTitle()" [sub]="siteSub()" [heading]="siteLabel()" [empty]="siteEmpty()" [comment]="siteComment()" [note]="siteNote()" [badge]="siteBadge()" [value]="answer(cp().site)" [actions]="cp().actions" [stored]="cp().site?.actions ?? []"
-            [remarks]="cp().site?.remarks ?? null" [editable]="siteEditable()" [busy]="busy()" [app]="app()" [evidence]="siteEvidence()"
+            [remarks]="cp().site?.remarks ?? null" [answers]="answers()" [editable]="siteEditable()" [busy]="busy()" [app]="app()" [evidence]="siteEvidence()"
             (save)="saveSite.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
         }
       </div>
@@ -452,6 +459,8 @@ export class CpCard {
   /** The checkpoint's state, after its text. */
   readonly status = input<CpStatus | null>(null);
   readonly siteEditable = input(false);
+  /** 2026-12-21: false: each part lists its evidence only, no answer rows (the applicant's read-only site page). */
+  readonly answers = input(true);
   readonly busy = input(false);
   /** The site assessor's answer in the ZED SA app (Partial / No keeps Yes off on the web). */
   readonly app = input<CheckpointAnswer['value'] | null>(null);

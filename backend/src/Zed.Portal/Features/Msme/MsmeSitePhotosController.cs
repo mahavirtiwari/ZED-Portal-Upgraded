@@ -33,9 +33,12 @@ public sealed class MsmeSitePhotosController(
         var requested = SitePhotoPaths.Normalise(path);
         if (requested is null || !SitePhotoPaths.BelongsTo(requested, ZedId)) return NotFound();
 
-        var root = Path.GetFullPath(Path.Combine(env.ContentRootPath, portal.Value.StorageRoot));
-        var fullPath = SitePhotoPaths.StorageCandidates(requested)
-            .Select(c => MsmeFilePaths.Resolve(root, c))
+        // 2026-12-21 (the user: the applicant's site page showed broken product pictures on zedv3): the apps' files are in the
+        // assessment storage root (Portal:AssessmentStorageRoot) as well as the portal's, and the app's server writes them without
+        // its mobileapi folder ({root}\Photos\…, {root}\SaPhotos\…), as the staff pages already read them
+        // (MsmeFilePaths.AppFileRoots / AppLayoutCandidates). Only the portal's root was searched, in the mobileapi layout.
+        var fullPath = MsmeFilePaths.AppFileRoots(HttpContext.RequestServices, env, portal.Value)
+            .SelectMany(root => SitePhotoPaths.StorageCandidates(requested).SelectMany(MsmeFilePaths.AppLayoutCandidates).Select(c => MsmeFilePaths.Resolve(root, c)))
             .FirstOrDefault(p => p is not null && System.IO.File.Exists(p));
         // 2026-12-18 (the user: the handholding milestone pictures did not show on the unit's page): the consultant app writes
         // its photos under its own root (Consultancy:AppStorageRoot, without the consultancymobileapi folder), as the staff

@@ -141,11 +141,15 @@ export class PhotoMeta {
   selector: 'zed-photo-geo',
   imports: [TextPipe],
   host: { class: 'pg-host' },
-  template: `<span class="pg" [class.pg-none]="!coords()" [class.pg-shade]="shade()" data-geo>
-      @if (coords(); as c) { <b>{{ c }}</b> } @else { {{ 'Location not recorded' | t: 'staff.photoCaption.noLocationRecorded' }} }
-      @if (away(); as a) { · <span [class.pg-far]="far()">{{ '{distance} from the unit' | t: 'staff.photoCaption.fromUnit' : { distance: a } }}</span> }
-      @if (time()) { <br /><span class="pg-time">{{ time() }}</span> }
-    </span>`,
+  template: `@if (place()) {
+      <span class="pg" [class.pg-none]="!coords()" [class.pg-shade]="shade()" data-geo>
+        @if (coords(); as c) { <b>{{ c }}</b> } @else { {{ 'Location not recorded' | t: 'staff.photoCaption.noLocationRecorded' }} }
+        @if (away(); as a) { · <span [class.pg-far]="far()">{{ '{distance} from the unit' | t: 'staff.photoCaption.fromUnit' : { distance: a } }}</span> }
+        @if (time()) { <br /><span class="pg-time">{{ time() }}</span> }
+      </span>
+    } @else if (time()) {
+      <span class="pg" [class.pg-shade]="shade()" data-geo-time><span class="pg-time">{{ time() }}</span></span>
+    }`,
   styles: `
     :host { position: absolute; left: 0; right: 0; bottom: 0; display: block; }
     .pg { display: block; background: rgba(15, 40, 43, 0.8); color: #fff; font-size: 12px; line-height: 1.4; padding: 6px 10px; text-align: left; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -163,6 +167,11 @@ export class PhotoGeo {
   readonly unit = input<{ lat: number; lng: number } | null>(null);
   /** 2026-12-15 (approved Trainings mock-up): a light shade at the bottom of the picture instead of the band. */
   readonly shade = input(false);
+  /**
+   * 2026-12-21 (the applicant's site page in the staff design): false shows only when the photo was taken; the unit's own page
+   * gets no location of its certification photos (it never showed them), so it does not say "Location not recorded" either.
+   */
+  readonly place = input(true);
   protected readonly time = computed(() => photoTime(this.taken()));
   protected readonly coords = computed(() => photoCoordinates(this.lat(), this.lng()));
   private readonly metres = computed(() => {

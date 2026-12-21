@@ -5,33 +5,6 @@ table tbody tr td {
   font-size: 14px;
 }
 
-.sa-rule {
-  border: 1px solid var(--zt-mid) !important;
-  margin-top: 10px;
-  margin-bottom: 10px;
-}
-
-.sa-source {
-  width: 100px;
-}
-
-.sa-section {
-  padding-top: 20px;
-}
-
-.sa-requirement {
-  margin-bottom: 20px;
-}
-
-.sa-relative {
-  position: relative;
-}
-
-
-
-
-
-
 .sa-answer {
   margin-top: 4px;
 }
@@ -39,23 +12,6 @@ table tbody tr td {
 .sa-remarks {
   padding: 10px;
   min-height: 70px;
-}
-
-.sa-thumb {
-  height: 40px;
-  width: 40px;
-  object-fit: cover;
-  border-radius: 4px;
-}
-
-.sa-float-right {
-  float: right;
-}
-
-
-// The old page swapped to a blue PDF icon once the MSME had opened the description.
-.sa-pdf-icon.opened {
-  filter: hue-rotate(200deg) saturate(1.5);
 }
 
 // Site tour tiles: the photo opens the pop-up (an <img ng-click> before).
@@ -89,3 +45,28 @@ table tbody tr td {
 // 2026-12-18 (the user: "make it similar to the logins design"): a milestone's Basic Information and Site Tour are the staff
 // milestone page's components (zed-milestone-basic-info, zed-milestone-site-tour); this is the empty site tour's note.
 .ms-empty { color: #5f6f70; font-size: 13px; margin: 0; padding: 16px 20px; }
+
+// 2026-12-21 (the user: the applicant's site page "not as per instruction"): the Silver / Gold report in the staff site page's
+// design. The product tables and pictures as the staff page draws them (its own styles, sa-details.ts), pictures 200 px wide
+// with when they were taken under them; the site tour grid; the assessor's closing remarks as a card (no accent stripe).
+.zb-prods th { word-break: normal; overflow-wrap: normal; hyphens: none; }
+.zb-prods .zb-col-no { width: 44px; }
+.zb-prods td { font-size: 14px; }
+.zb-pno { font-weight: 700; color: #1b6b72; }
+.sa-shot { margin: 0; width: 200px; max-width: 100%; }
+.zb-shot { width: 200px; aspect-ratio: auto; overflow: visible; background: none; cursor: zoom-in; }
+.zb-shot img { aspect-ratio: 4 / 3; height: auto; border-radius: 8px; }
+.zb-prods .sa-shot, .zb-prods .zb-shot { width: 180px; }
+.zb-file { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 180px; border: 1px solid #dfe7ea; border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; font-weight: 600; color: #1f2d33; text-decoration: none; overflow-wrap: anywhere; }
+.zb-file .pdf-tag { background: #c0392b; color: #fff; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; }
+.sa-tour + .sa-tour { margin-top: 20px; }
+.sa-tour-h, .sa-final-h { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: var(--zt-ink); }
+.sa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.sa-tile { margin: 0; min-width: 0; border: 1px solid #dfe7ea; border-radius: 10px; overflow: hidden; background: #fff; }
+.sa-tile-img { display: block; width: 100%; padding: 0; border: 0; background: #eef3f3; cursor: zoom-in; }
+.sa-tile-img img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+span.sa-tile-img { width: 100%; border: 0; border-radius: 0; }
+.sa-tile figcaption { padding: 8px 10px; font-size: 13px; color: var(--zt-ink); overflow-wrap: anywhere; }
+.sa-final { margin-top: 16px; padding: 14px 18px; }
+.sa-final-t { margin: 0; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }

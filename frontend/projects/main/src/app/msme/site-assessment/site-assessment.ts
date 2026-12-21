@@ -3,10 +3,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { Row, SiteAssessmentApi, SiteAssessmentData, SitePhoto, SiteRequirement, SiteSection, canonicalSiteAssessment } from './site-assessment.api';
+import { Row, SiteAssessmentApi, SiteAssessmentData, SiteCheckpoint, SitePhoto, SiteProduct, SiteRequirement, SiteSection, canonicalSiteAssessment } from './site-assessment.api';
 import { TextPipe, t } from '../../content/page-text';
-import { Crumb, PageHead } from '../shared/page-head';
-import { UnitFacts } from '../shared/unit-facts';
+import { Crumb } from '../shared/page-head';
 import { levelName } from '../shared/levels';
 import { RequirementVideo } from '../shared/requirement-video';
 import { ParameterNav } from '../shared/parameter-status';
@@ -17,6 +16,11 @@ import { MilestoneBasicInfo } from '../../staff/consultancy/milestones/milestone
 import { MilestoneSiteTour } from '../../staff/consultancy/milestones/milestone-site-tour';
 import type { MilestonePhoto } from '../../staff/consultancy/milestones/milestones.api';
 import { DashIcon } from '../dashboard/dash-icon';
+import { BasicCellTemplate, BasicCompare, BasicInfo, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../../staff/case-overview/basic-compare';
+import { SiteTourCards, SiteTourPhoto } from '../../staff/site-tour-cards';
+import { PhotoMeta, PhotoName, photoTime } from '../../staff/photo-caption';
+import { CpCard, CpEvidence, CpFile, checkpointFiles } from '../../staff/assessment/cp-card';
+import type { Checkpoint } from '../../staff/assessment/checkpoint-dialog';
 
 export type SiteTab = 'basic' | 'tour' | 'parameters';
 
@@ -28,9 +32,10 @@ export type SiteTab = 'basic' | 'tour' | 'parameters';
  */
 @Component({
   selector: 'zed-msme-site-assessment',
-  imports: [RouterLink, NgTemplateOutlet, PageHead, UnitFacts, RequirementVideo, TextPipe, CaseHeader, DashIcon, MilestoneBasicInfo, MilestoneSiteTour],
+  imports: [RouterLink, NgTemplateOutlet, RequirementVideo, TextPipe, CaseHeader, DashIcon, MilestoneBasicInfo, MilestoneSiteTour,
+    BasicCompare, BasicCellTemplate, SiteTourCards, PhotoMeta, PhotoName, CpCard],
   // 2026-12-18 (the user: "make it similar to the logins design"): a handholding milestone has the staff milestone page's tab bar
-  // and cards (UNIT_VIEW_STYLES).
+  // and cards (UNIT_VIEW_STYLES); 2026-12-21 the Silver / Gold report too (the staff site page's design, read-only).
   styles: [UNIT_VIEW_STYLES],
   templateUrl: './site-assessment.html',
   styleUrls: ['../shared/msme-page.scss', './site-assessment.scss'],
@@ -81,7 +86,9 @@ export class SiteAssessmentPage {
     const chips: CaseChip[] = [];
     const zedId = this.text(this.msme(), 'ZedId');
     if (zedId) chips.push({ label: zedId, key: 'zed-id' });
-    chips.push({ label: t('msme.siteAssessment.head.modeChip', 'Handholding'), tone: 'info', key: 'mode' });
+    chips.push(this.isMilestone()
+      ? { label: t('msme.siteAssessment.head.modeChip', 'Handholding'), tone: 'info', key: 'mode' }
+      : { label: t('msme.siteAssessment.head.siteChip', 'Site assessment'), tone: 'info', key: 'mode' });
     chips.push({ label: this.levelTitle(), tone: 'info', key: 'result' });
     const udyam = this.text(this.basic(), 'UdyogAadharNo');
     if (udyam) chips.push({ label: t('msme.siteAssessment.head.udyamChip', 'UDYAM {value}', { value: udyam }), key: 'udyam' });
@@ -106,6 +113,110 @@ export class SiteAssessmentPage {
     conformance: (r) => r.milestone?.['SaConformance'],
     exempted: (s) => this.exempted(s),
   });
+
+  // ----- 2026-12-21 (the user: the applicant's site page "not as per instruction"): Silver / Gold in the staff site page's design,
+  // read-only: no Validate, Edit, Remarks or Capture; the unit sees its answers, the photos and the documents, never an
+  // assessor's verdict or checkpoint answer (the page never showed them). Desktop and site stay apart.
+
+  /** Both apps' Basic Information forms (labels, order); null until loaded or when they could not be read. */
+  protected readonly basicInfo = signal<BasicInfo | null>(null);
+  protected readonly basicFailed = signal(false);
+  /** The products the unit declared (desktop) and those seen at the unit (added there, or photographed). */
+  protected readonly daProducts = computed(() => (this.data()?.products ?? []).filter((p) => (p.source ?? 'da') === 'da'));
+  protected readonly siteProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'sa' || p.photos.length > 0));
+  /** 2026-12-21 (the user chose "Move to Site column"): the declared products the site assessor took no photo of. */
+  protected readonly siteUnphotographed = computed(() => this.daProducts().filter((p) => !p.photos.length));
+  /** The site assessor has filled the site side in (else the Site column says "Not captured yet"). */
+  protected readonly saCaptured = computed(() => {
+    const d = this.data();
+    return SA_COLUMNS.some((c) => this.text(this.assessment(), c).replace(/^-$/, '').trim() !== '')
+      || (d?.rawMaterials ?? []).some((r) => this.text(r, 'ModeOfAssessment') === 'SA')
+      || this.siteProducts().length > 0 || !!d?.saSiteExterior?.length;
+  });
+  protected readonly basicRowsAll = computed<BasicRow[]>(() => {
+    const d = this.data();
+    const a = this.assessment();
+    const raw = (mode: string) => (d?.rawMaterials ?? []).filter((r) => (this.text(r, 'ModeOfAssessment') || 'DA') === mode)
+      .map((r) => ({ rawMaterialName: this.text(r, 'RawMaterialName'), rawMaterialPercentage: this.text(r, 'Percentage'), countryName: this.text(r, 'CountryName') }));
+    const products = (list: SiteProduct[]) => list.map((p) => ({ name: p.productName ?? '', exported: p.exported ?? '' }));
+    const sitePhotos = !!d?.saSiteExterior?.length;
+    return basicRows(this.basicInfo(),
+      { column: (c) => this.text(a, c), products: products(this.daProducts()), raw: raw('DA'), custom: {} },
+      { column: (c) => this.text(a, c), products: products(this.siteProducts()), raw: raw('SA'), custom: {} },
+      this.saCaptured()).map((r) => (r.key === 'siteExteriorPhotos' && sitePhotos && !r.sa.asked ? { ...r, sa: { ...r.sa, asked: true } } : r));
+  });
+  protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.saDetails.basic.fallbackTitle', 'Basic Information'));
+  /** The site tour photos in the staff site tour's shape (filed under the Admin's sections by id). */
+  protected readonly tourCards = computed<SiteTourPhoto[]>(() => (this.data()?.siteTourPhotos ?? []).filter((p) => !!p.src)
+    .map((p) => ({ id: p.id ?? null, name: p.name, url: p.src, createdDate: p.createdDate })));
+
+  /** The two product tables' column widths (the same on both sides, so they line up), as the staff site page. */
+  protected productColumnWidth(key: string, count: number): string {
+    if (count !== 4) return `${92 / Math.max(1, count)}%`;
+    return key === 'productName' ? '30%' : key === 'exported' ? '14%' : '24%';
+  }
+
+  protected productColumnLabel(columns: { key: string; label: string }[], key: string): string {
+    return columns.find((c) => c.key === key)?.label ?? '';
+  }
+
+  /** A requirement without checkpoints (or the surveillance photos) as one row of the same design. */
+  protected readonly blankCp: Checkpoint = {
+    id: 0, requirementId: 0, optionCode: '', text: '', actions: [], evidences: [], desktop: null, site: null, baseline: null, review1: null, review2: null,
+  };
+
+  /** The requirement's checkpoints in the staff checkpoint card's shape (no answers). */
+  protected checkpointsOf(r: SiteRequirement): Checkpoint[] {
+    return (r.checkpoints ?? []).map((c: SiteCheckpoint) => ({
+      id: c.id, requirementId: 0, optionCode: c.optionCode, text: c.text, actions: [],
+      evidences: c.evidences.map((e) => ({ id: e.id, name: e.name, mandatory: e.mandatory, uploaded: false, verified: null })),
+      desktop: null, site: null, baseline: null, review1: null, review2: null,
+    }));
+  }
+
+  /** The unit's documents of one checkpoint (by the Admin's evidence names; the rest to the checkpoints without a list). */
+  protected cpDocs(c: Checkpoint, all: Checkpoint[], r: SiteRequirement): CpEvidence[] {
+    const files: CpFile[] = r.evidences.map((e) => ({ name: e.evidenceName ?? '', url: e.url, date: '' }));
+    return checkpointFiles(c, all, files);
+  }
+
+  /** The requirement's site photos as evidence rows: the photo's name and when it was taken (the unit's page gets no location). */
+  protected cpPhotos(photos: readonly SitePhoto[]): CpEvidence[] {
+    return photos.filter((p) => !!p.src).map((p) => {
+      const time = photoTime(p.createdDate);
+      return {
+        name: (p.name ?? '').trim() || t('staff.cpCard.photo', 'Photo taken on site'), photo: true, url: p.src, time,
+        detail: time ? t('staff.photoCaption.capturedOn', 'Captured on {date}', { date: time }) : '',
+      };
+    });
+  }
+
+  /** The checkpoint's sub-points (the option of the same text, else the one in its place). */
+  protected subsOf(r: SiteRequirement, c: Checkpoint, i: number): string[] {
+    const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase();
+    const o = r.options.find((x) => norm(x.optionName) === norm(c.text)) ?? (r.options.length === (r.checkpoints ?? []).length ? r.options[i] : undefined);
+    return (o?.subOptions ?? []).filter((x): x is string => !!x);
+  }
+
+  protected cpFallback(n: number): string {
+    return t('staff.saDetails.params.checkpoints.number', 'Checkpoint {number}', { number: n });
+  }
+
+  protected async loadBasicInfo(): Promise<void> {
+    const d = this.data();
+    if (!d || d.kind !== 'assessment') return;
+    const request = this.request;
+    this.basicFailed.set(false);
+    try {
+      // A surveillance visit asks the level's own forms.
+      const info = await firstValueFrom(this.api.basicInfo(d.certification.replace(/Surveillance$/, '')));
+      if (request === this.request) this.basicInfo.set(info);
+    } catch {
+      if (request !== this.request) return;
+      this.basicInfo.set(null);
+      this.basicFailed.set(true);
+    }
+  }
 
   constructor() {
     effect(() => {
@@ -160,7 +271,9 @@ export class SiteAssessmentPage {
       const data = await firstValueFrom(this.api.get(type));
       if (request !== this.request) return;
       this.data.set(data);
+      this.basicInfo.set(null);
       this.tab.set('basic');
+      if (data.kind === 'assessment') void this.loadBasicInfo();
     } catch (err) {
       if (request !== this.request) return;
       this.data.set(null);

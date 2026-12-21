@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Assessment;
 using Zed.Core.Data;
+using Zed.Core.Forms;
 using Zed.Core.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -24,7 +25,7 @@ namespace Zed.Portal.Features.Msme;
 /// ZED_SURVEILLANCE inside the main SP_ASSESSMENT_SA_DETAILS for Silver/Gold.
 /// </summary>
 [Route("api/msme/site-assessment")]
-public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiController
+public sealed class MsmeSiteAssessmentController(ISqlExecutor db, AppForms forms, PortalHost host) : MsmeApiController
 {
     /// <summary>
     /// Types the page is opened with. The certification page links Silver/Gold and the milestones;
@@ -70,9 +71,15 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
         "AuditsConducted", "DomesticCustomers", "SaDomesticCustomers", "InternationalCustomers", "SaInternationalCustomers",
         "RawMaterialImported", "SaRawMaterialImported", "OutsourcedProcesses", "SaOutsourcedProcesses",
         "EnergySources", "SaEnergySources", "AssessorRemarks",
+        // 2026-12-21 (the user: the applicant's site page "not as per instruction", the staff site page's Basic information): the
+        // other answers of both apps' Basic Information forms, the unit's desktop answer beside the site assessor's.
+        "SaAuditsConducted",
+        "ManufacturingCapacityUnits", "SaManufacturingCapacityUnits", "ManufacturingCapacityValue", "SaManufacturingCapacityValue",
+        "MonthlyUtilizationUnits", "SaMonthlyUtilizationUnits", "MonthlyUtilizationValue", "SaMonthlyUtilizationValue",
     ];
 
-    private static readonly string[] RawMaterialFields = ["RawMaterialName", "Percentage", "CountryName"];
+    /// <summary>2026-12-21: with whose list each raw material is (DA = the unit's desktop answer, SA = the site assessor's).</summary>
+    private static readonly string[] RawMaterialFields = ["ModeOfAssessment", "RawMaterialName", "Percentage", "CountryName"];
 
     /// <summary>Milestone answers per requirement (MsmeRequirements in ZED_CONSULTANT).</summary>
     private static readonly string[] MilestoneRequirementFields =
@@ -110,6 +117,9 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
         public string? Latitude { get; init; }
         public string? Longitude { get; init; }
         public string? TakenAt { get; init; }
+
+        /// <summary>2026-12-21: the file is a PDF (SaPhotos.PhotoExtension or the name), shown as a link instead of a picture.</summary>
+        public bool Pdf { get; init; }
     }
 
     public sealed record Product(
@@ -117,7 +127,26 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
         string? ProductPhoto, string? ProductDescriptionPhoto,
         // "pdf", "image" or null (the old page showed the description file only for .pdf and .jpg).
         string? ProductDescriptionKind, bool ProductDescriptionOpened,
-        IReadOnlyList<Photo> Photos);
+        IReadOnlyList<Photo> Photos)
+    {
+        /// <summary>2026-12-21: "da" a product the unit declared (MsmeProducts), "sa" one the site assessor added (SaProducts).</summary>
+        public string Source { get; init; } = "da";
+
+        /// <summary>
+        /// 2026-12-21 (as the staff site page): the Product Label/Description files the ZED SA app took (SaPhotos.PhotoType
+        /// 'ProductDescriptionPhotos'); <see cref="Photos"/> keeps the product photos only.
+        /// </summary>
+        public IReadOnlyList<Photo> DescriptionPhotos { get; init; } = [];
+    }
+
+    /// <summary>
+    /// 2026-12-21 (the applicant's Parameters in the approved checkpoint rows design): a checkpoint of the requirement, its text
+    /// and the names of the Admin's evidences for it (to file the unit's documents under it). No answers: the unit's page never
+    /// showed the assessors' checkpoint answers.
+    /// </summary>
+    public sealed record CheckpointEvidence(long Id, string Name, bool Mandatory);
+
+    public sealed record CheckpointItem(long Id, string OptionCode, string Text, IReadOnlyList<CheckpointEvidence> Evidences);
 
     public sealed record Option(string? OptionName, IReadOnlyList<string?> SubOptions);
 
@@ -139,6 +168,13 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
 
         /// <summary>The requirement's text, the card's title (2026-11-12).</summary>
         public string? RequirementName { get; init; }
+
+        /// <summary>2026-12-21: the requirement's checkpoints (Silver / Gold / site levels; empty before migration 0039).</summary>
+        public IReadOnlyList<CheckpointItem> Checkpoints { get; init; } = [];
+
+        /// <summary>MsmeRequirements.Id of the row (to find its checkpoints); not sent.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public long? RowId { get; init; }
     }
 
     public sealed record Section(
@@ -171,6 +207,19 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
         /// under each; empty when none apply or they cannot be read (the photos then show without sections).
         /// </summary>
         public IReadOnlyList<Consultancy.Milestones.MilestoneReviewController.TourSection> SiteTourSections { get; init; } = [];
+
+        /// <summary>
+        /// 2026-12-21 (the user: the applicant's site page "not as per instruction"; the staff site page's design): the site exterior
+        /// photos of the desktop assessment (the unit's own, ZED MSME app) and of the site assessment (ZED SA app), kept apart.
+        /// </summary>
+        public IReadOnlyList<Photo> DaSiteExterior { get; init; } = [];
+        public IReadOnlyList<Photo> SaSiteExterior { get; init; } = [];
+
+        /// <summary>
+        /// 2026-12-21: an onsite assessment's site tour under the Admin's sections (Admin → Site Tour Sections, the unit's), as the
+        /// staff site page shows it; null for a remote assessment or when the sections cannot be read.
+        /// </summary>
+        public IReadOnlyList<SiteTourSections.Group>? SiteTourGroups { get; init; }
     }
 
     [HttpGet("{certification}")]
@@ -202,6 +251,8 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
             : Assessment(type, zedId, msme, assessment, da, sa);
         if (milestone)
             response = response with { SiteTourSections = await TourSectionsAsync(zedId, type.Split("Milestone")[0], response.SiteTourPhotos, ct) };
+        else
+            response = await AssessmentExtrasAsync(response, type, zedId, assessment, ct);
         // The Admin's requirement videos (2026-11-08; handholding uses this questionnaire too).
         var level = type.Split("Milestone")[0].Replace("Surveillance", "", StringComparison.Ordinal);
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, null, ct);
@@ -220,6 +271,65 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
         };
     }
 
+    // ----- 2026-12-21: Basic information as the staff site page lays it out -----
+
+    public sealed record BasicField(string Key, string Label, string Type, bool Custom, AppFieldCondition? When, IReadOnlyList<BasicField>? Columns);
+
+    public sealed record BasicForm(string Form, string Name, string App, string Section, IReadOnlyList<BasicField> Fields);
+
+    public sealed record BasicValue(string Value, IReadOnlyList<string>? PhotoUrls);
+
+    public sealed record BasicInfoForms(IReadOnlyList<BasicForm> Forms, IReadOnlyDictionary<string, IReadOnlyDictionary<string, BasicValue>> Values);
+
+    /// <summary>
+    /// 2026-12-21 (the user: the applicant's site page "not as per instruction"; applicant pages follow the approved staff design):
+    /// the ZED MSME app's and the ZED SA app's Basic Information forms as they stand for the signed-in unit's case (labels, order,
+    /// conditions), as the staff site page builds its Basic information from them (Staff.Assessment.AppFormValuesController). The
+    /// Admin's own fields of the site assessor's form are left out (their answers were never shown to the unit); the answers to
+    /// the unit's own fields come with it (as the applicant's Basic Information page shows them).
+    /// </summary>
+    [HttpGet("{certification}/basic-info")]
+    public async Task<ActionResult<BasicInfoForms>> BasicInfo(string certification, CancellationToken ct)
+    {
+        var zedId = ZedId;
+        if (!CertificationTypes.TryGetValue(certification ?? "", out var type) || type.Contains("Milestone", StringComparison.Ordinal))
+        {
+            if (await Staff.SiteAssessment.AssessmentInputs.CaseSiteLevelAsync(db, zedId, certification,
+                    Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct) is not { } caseLevel)
+                return this.Problem400("Invalid certification.");
+            type = caseLevel;
+        }
+        var unit = await AppFormUnit.ForAsync(db, zedId, type, ct);
+        var rows = await forms.Store.ValuesAsync(zedId, type, ct);
+        var result = new List<BasicForm>();
+        var values = new Dictionary<string, IReadOnlyDictionary<string, BasicValue>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in new[] { AppFormCatalogue.MsmeBasicInfo, AppFormCatalogue.AssessorBasicInfo })
+        {
+            if (await forms.GetAsync(host.System, key, ct, unit) is not { } form) continue;
+            var own = key == AppFormCatalogue.MsmeBasicInfo;
+            static BasicField Field(AppField f) => new(f.Key, f.Label, f.Type, f.Custom, f.When, f.Columns?.Where(c => c.Active).Select(Field).ToList());
+            result.Add(new BasicForm(form.Spec.Key, form.Spec.Name, form.Spec.App, form.Spec.Sections.FirstOrDefault()?.Label ?? form.Spec.Name,
+                form.Fields.Where(f => f.Active && (own || !f.Custom)).Select(Field).ToList()));
+            var answers = new Dictionary<string, BasicValue>(StringComparer.OrdinalIgnoreCase);
+            if (own)
+            {
+                foreach (var r in rows.Where(r => string.Equals(r.FormKey, key, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(r.Value)
+                                                  && !AppFormStandardAnswers.CanValidate(r.FormKey, r.FieldKey)))
+                {
+                    // The unit's own answers as its Basic Information page shows them (MsmeAppFormValuesController), no repeating entries.
+                    if (form.Find(r.FieldKey) is not { Custom: true, Type: not AppFieldTypes.Rows } field) continue;
+                    answers[field.Key] = new BasicValue(AppFormRules.Display(field.Type, r.Value),
+                        field.Type == AppFieldTypes.Photo
+                            ? AppFormRules.ParseOptions(r.Value).Where(id => AppFormRules.PhotoId().IsMatch(id))
+                                .Select(id => $"/api/msme/assessment/{Uri.EscapeDataString(type)}/app-form-values/photos/{Uri.EscapeDataString(id)}").ToList()
+                            : null);
+                }
+            }
+            values[key] = answers;
+        }
+        return new BasicInfoForms(result, values);
+    }
+
     /// <summary>Silver/Gold: tabs Basic Info, Site Tour, Parameters.</summary>
     private static SiteAssessmentResponse Assessment(string type, string zedId, ResultSets msme, IDictionary<string, object?> assessment, ResultSets da, ResultSets sa)
     {
@@ -229,8 +339,13 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
             file.Length == 0 ? null : SitePhotoPaths.ToApiUrl($"mobileapi/{daStore}/{zedId}/{type}/{folder}/{file}", zedId);
 
         var productPhotos = sa[11];
+        // Set 11 has both kinds of product file (SaPhotos.PhotoType ProductPhotos / ProductDescriptionPhotos); each in its own list.
+        static bool IsDescription(IDictionary<string, object?> ph) =>
+            string.Equals(ph.Text("PhotoType").Trim(), "ProductDescriptionPhotos", StringComparison.OrdinalIgnoreCase);
         IReadOnlyList<Photo> PhotosOfProduct(IDictionary<string, object?> p) =>
-            Photos(productPhotos.Where(ph => Same(ph, "ProductId", p, "Id")), zedId);
+            Photos(productPhotos.Where(ph => Same(ph, "ProductId", p, "Id") && !IsDescription(ph)), zedId);
+        IReadOnlyList<Photo> DescriptionsOfProduct(IDictionary<string, object?> p) =>
+            Photos(productPhotos.Where(ph => Same(ph, "ProductId", p, "Id") && IsDescription(ph)), zedId);
 
         // DA products with their uploads, then the products added during the site assessment.
         var products = da[1].Select(p =>
@@ -243,10 +358,16 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
                     DaFile("BasicInfo", p.Text("ProductPhoto")),
                     kind is null ? null : DaFile("BasicInfo", description),
                     kind, p.Text("ProductDescOpenedTime").Length > 0,
-                    PhotosOfProduct(p));
+                    PhotosOfProduct(p)) { DescriptionPhotos = DescriptionsOfProduct(p) };
             })
-            .Concat(sa[9].Select(p => new Product(Str(p, "ProductName"), Str(p, "Exported"), null, null, null, false, PhotosOfProduct(p))))
+            .Concat(sa[9].Select(p => new Product(Str(p, "ProductName"), Str(p, "Exported"), null, null, null, false, PhotosOfProduct(p))
+                { Source = "sa", DescriptionPhotos = DescriptionsOfProduct(p) }))
             .ToList();
+
+        // 2026-12-21: the unit's own site exterior photos (MsmePhotos, ZED MSME app) for the desktop side of Basic information.
+        var daSiteExterior = da[8].Where(p => p.Text("PhotoType") == "SiteExteriorPhotos" && p.Text("PhotoId").Length > 0)
+            .Select(p => new Photo(Str(p, "Name"), DaFile("SiteExteriorPhotos", p.Text("PhotoId") + ".jpg"), Str(p, "CreatedDate"), null))
+            .Where(p => p.Src is not null).ToList();
 
         var sections = Sections(da, req => new Requirement(
             Str(req, "RequirementCode"),
@@ -257,7 +378,11 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
                 .ToList(),
             Photos(sa[7].Where(ph => Same(ph, "RequirementId", req, "RequirementId")), zedId),
             Photos(sa[14].Where(ph => Same(ph, "RequirementId", req, "RequirementId")), zedId),
-            null) { RequirementName = Str(req, "RequirementName") });
+            null)
+            {
+                RequirementName = Str(req, "RequirementName"),
+                RowId = long.TryParse(req.Text("Id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var rowId) ? rowId : null,
+            });
 
         return new SiteAssessmentResponse(
             type, "assessment",
@@ -270,7 +395,77 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
             Photos(sa[13], zedId),
             sections,
             [],
-            []);
+            [])
+        {
+            DaSiteExterior = daSiteExterior,
+            SaSiteExterior = Photos(sa[0], zedId),
+        };
+    }
+
+    /// <summary>
+    /// 2026-12-21 (Silver / Gold / site levels): what the staff site page adds from its own reads: the ZED SA app's site exterior
+    /// photos (SaPhotos "Site Exterior Photo 1/2"), the site tour under the Admin's sections (an onsite assessment) and each
+    /// requirement's checkpoints (texts and evidence names only).
+    /// </summary>
+    private async Task<SiteAssessmentResponse> AssessmentExtrasAsync(SiteAssessmentResponse response, string type, string zedId,
+        IDictionary<string, object?> assessment, CancellationToken ct)
+    {
+        var log = HttpContext.RequestServices.GetRequiredService<ILogger<MsmeSiteAssessmentController>>();
+        var moved = assessment.Text("PhotosPath").Length > 0;
+        var appExterior = await AppSiteExteriorAsync(zedId, type, moved, log, ct);
+
+        IReadOnlyList<SiteTourSections.Group>? groups = null;
+        if (string.Equals(assessment.Text("ModeOfAssessment").Trim(), Remote.RemoteAssessmentController.OnsiteMode, StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var settings = HttpContext.RequestServices.GetRequiredService<IPortalSettings>();
+                groups = SiteTourSections.Groups(await SiteTourSections.UnitAsync(settings, db, zedId, type, ct),
+                    response.SiteTourPhotos.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)));
+            }
+            catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
+            {
+                log.LogInformation("Site tour sections of {ZedId} {Level} not read ({Reason})", zedId, type, ex.GetType().Name);
+            }
+        }
+
+        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, type, null, "dbo", log, ct);
+        var byRequirement = checkpoints.GroupBy(c => c.RequirementId).ToDictionary(g => g.Key, g => g.ToList());
+        return response with
+        {
+            SaSiteExterior = [.. response.SaSiteExterior, .. appExterior],
+            SiteTourGroups = groups,
+            Sections = response.Sections.Select(s => s with
+            {
+                Requirements = s.Requirements.Select(r => r.RowId is { } id && byRequirement.TryGetValue(id, out var list)
+                    ? r with
+                    {
+                        Checkpoints = list.Select(c => new CheckpointItem(c.Id, c.OptionCode, c.Text,
+                            c.Evidences.Select(e => new CheckpointEvidence(e.Id, e.Name, e.Mandatory)).ToList())).ToList(),
+                    }
+                    : r).ToList(),
+            }).ToList(),
+        };
+    }
+
+    /// <summary>The ZED SA app's site exterior photos (as the staff site page reads them: Staff.SiteReview.SiteReviewController).</summary>
+    private async Task<IReadOnlyList<Photo>> AppSiteExteriorAsync(string zedId, string type, bool moved, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            var rows = await db.QuerySqlAsync<Staff.SiteReview.SiteReviewController.AppSitePhotoRow>(
+                Staff.SiteReview.SiteReviewController.AppSitePhotosSql, new { ZedId = zedId, Certification = type }, ct);
+            return rows.Where(r => !string.IsNullOrWhiteSpace(r.PhotoFileName))
+                .Select(r => new Photo(r.Name,
+                    SitePhotoPaths.ToApiUrl($"mobileapi/{(moved ? "SaCertifiedPhotos" : "SaPhotos")}/{zedId}/{type}/{r.PhotoFileName!.Trim()}.jpg", zedId),
+                    Display(r.CreatedDate), null))
+                .Where(p => p.Src is not null).ToList();
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Site exterior photos of {ZedId} {Level} not readable", zedId, type);
+            return [];
+        }
     }
 
     /// <summary>Handholding milestone: tabs Basic Information, Site Tour, Parameters.</summary>
@@ -328,9 +523,21 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
                     .Select(so => Str(so, "SubOptionName")).ToList()))
             .ToList();
 
-    /// <summary>Photo rows (name, src, CreatedDate, NcCount) with src turned into an authorised address.</summary>
+    /// <summary>
+    /// Photo rows (name, src, CreatedDate, NcCount) with src (else Photo, as the staff site page reads them) turned into an
+    /// authorised address; the row's id (its site tour section) and whether it is a PDF.
+    /// </summary>
     private static List<Photo> Photos(IEnumerable<IDictionary<string, object?>> rows, string zedId) =>
-        rows.Select(r => new Photo(Str(r, "name"), SitePhotoPaths.ToApiUrl(r.Text("src"), zedId), Str(r, "CreatedDate"), Int(r, "NcCount"))).ToList();
+        rows.Select(r =>
+        {
+            var file = r.Text("src") is { Length: > 0 } src ? src : r.Text("Photo");
+            return new Photo(Str(r, "name"), SitePhotoPaths.ToApiUrl(file, zedId), Str(r, "CreatedDate"), Int(r, "NcCount"))
+            {
+                Id = long.TryParse(r.Text("Id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null,
+                Pdf = string.Equals(r.Text("PhotoExtension").Trim().TrimStart('.'), "pdf", StringComparison.OrdinalIgnoreCase)
+                    || file.Trim().EndsWith(".pdf", StringComparison.OrdinalIgnoreCase),
+            };
+        }).ToList();
 
     /// <summary>
     /// 2026-12-18 (handholding milestones only, as the staff milestone page): the photo's id (its site tour section) and where and

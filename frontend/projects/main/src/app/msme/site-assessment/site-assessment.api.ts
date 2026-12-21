@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { levelMode, splitCertification } from '../shared/levels';
 import type { MilestoneTourSection } from '../../staff/consultancy/milestones/milestones.api';
+import type { BasicInfo } from '../../staff/case-overview/basic-compare';
+import type { SiteTourGroup } from '../../staff/site-tour-cards';
 
 /** Rows keep the procedure's column names (EnterpriseName, SaDomesticCustomers, TurnOver, ...). */
 export type Row = Record<string, string | number | boolean | null>;
@@ -18,6 +20,8 @@ export interface SitePhoto {
   latitude?: string | null;
   longitude?: string | null;
   takenAt?: string | null;
+  /** 2026-12-21: a PDF (a ZED SA app product file), shown as a link instead of a picture. */
+  pdf?: boolean;
 }
 
 export interface SiteProduct {
@@ -30,6 +34,18 @@ export interface SiteProduct {
   productDescriptionOpened: boolean;
   /** Photos taken during the site assessment. */
   photos: SitePhoto[];
+  /** 2026-12-21: "da" a product the unit declared, "sa" one the site assessor added at the unit. */
+  source?: 'da' | 'sa';
+  /** 2026-12-21: the Product Label/Description files the ZED SA app took (photos or PDFs). */
+  descriptionPhotos?: SitePhoto[];
+}
+
+/** 2026-12-21: a checkpoint of a requirement, its text and the Admin's evidences for it (no answers: the unit never saw them). */
+export interface SiteCheckpoint {
+  id: number;
+  optionCode: string;
+  text: string;
+  evidences: { id: number; name: string; mandatory: boolean }[];
 }
 
 export interface SiteOption {
@@ -60,6 +76,10 @@ export interface SiteRequirement {
   photos: SitePhoto[];
   surveillancePhotos: SitePhoto[];
   bullets: SiteBullets | null;
+  /** The requirement's text (2026-11-12). */
+  requirementName?: string | null;
+  /** 2026-12-21: the requirement's checkpoints (Silver / Gold / site levels). */
+  checkpoints?: SiteCheckpoint[];
 }
 
 export interface SiteSection {
@@ -97,6 +117,11 @@ export interface SiteAssessmentData {
    * under each (as the staff milestone page); empty when none apply.
    */
   siteTourSections?: MilestoneTourSection[];
+  /** 2026-12-21: the site exterior photos of the desktop assessment (the unit's) and of the site assessment, kept apart. */
+  daSiteExterior?: SitePhoto[];
+  saSiteExterior?: SitePhoto[];
+  /** 2026-12-21: an onsite assessment's site tour sections (Admin → Site Tour Sections, the unit's); null: none (remote). */
+  siteTourGroups?: SiteTourGroup[] | null;
 }
 
 /** The values the API accepts (MsmeSiteAssessmentController.CertificationTypes). */
@@ -131,5 +156,10 @@ export class SiteAssessmentApi {
 
   get(certification: string): Observable<SiteAssessmentData> {
     return this.http.get<SiteAssessmentData>(`/api/msme/site-assessment/${encodeURIComponent(certification)}`);
+  }
+
+  /** 2026-12-21: both apps' Basic Information forms for the unit's case, as the staff site page builds its tab from them. */
+  basicInfo(certification: string): Observable<BasicInfo> {
+    return this.http.get<BasicInfo>(`/api/msme/site-assessment/${encodeURIComponent(certification)}/basic-info`);
   }
 }

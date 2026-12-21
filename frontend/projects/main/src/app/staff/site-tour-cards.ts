@@ -74,7 +74,7 @@ interface Card<P> {
                     <div class="st-ph">
                       @if (pp.url) { <button type="button" class="st-open" (click)="open.emit(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.siteTourCards.photo.alt'" /></button> }
                       <span class="st-tag">{{ 'Photo {n}' | t: 'staff.siteTourCards.photoNo' : { n: i + 1 } }}</span>
-                      <zed-photo-geo [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" />
+                      <zed-photo-geo [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" [place]="place()" />
                     </div>
                     <div class="st-cap">
                       <span class="st-k">{{ 'Assessor remark' | t: 'staff.siteTourCards.remark' }}</span>
@@ -98,6 +98,8 @@ export class SiteTourCards<P extends SiteTourPhoto = SiteTourPhoto> {
   readonly photos = input.required<readonly P[]>();
   /** The unit address's point: each photo says how far from it it was taken. */
   readonly unit = input<{ lat: number; lng: number } | null>(null);
+  /** 2026-12-21: false: the photos say when they were taken only (the applicant's page, which gets no locations). */
+  readonly place = input(true);
   /** A photo's address, to show it large. */
   readonly open = output<string>();
 

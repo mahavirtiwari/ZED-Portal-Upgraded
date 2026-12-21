@@ -11,27 +11,18 @@
     }
 
     @if (data(); as d) {
-      @if (isMilestone()) {
-        <!-- 2026-12-18 (the user: "make it similar to the logins design"): the staff milestone page's header card (the unit as
-             the title; ZED ID, Handholding, the milestone and UDYAM as chips) in place of the four facts boxes. -->
-        <zed-case-header [crumbs]="crumbs()" [title]="headTitle()" [chips]="headChips()" [label]="'Handholding support' | t: 'msme.siteAssessment.milestoneTitle'">
-          <a class="btn btn-primary" routerLink="/msme/handholding"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'msme.siteAssessment.backButton' }}</a>
-          <button type="button" class="btn btn-primary" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'msme.siteAssessment.refreshButton' }}</button>
-        </zed-case-header>
-      } @else {
-        <!-- 2026-11-14 (approved): the shared header and the key facts strip in place of the unit side bar. -->
-        <zed-page-head [crumbs]="crumbs()" [title]="isMilestone() ? ('Handholding support' | t: 'msme.siteAssessment.milestoneTitle') : ('Site assessment information' | t: 'msme.siteAssessment.title')">
-          <a class="btn btn-outline-secondary btn-sm" [routerLink]="isMilestone() ? '/msme/handholding' : ['/msme/certification', certification()]"><img src="/Images/svgicons/back.svg" alt="" /> {{ 'Back' | t: 'msme.siteAssessment.backButton' }}</a>
-          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="refresh()"><img src="/Images/svgicons/refresh.svg" alt="" /> {{ 'Refresh' | t: 'msme.siteAssessment.refreshButton' }}</button>
-        </zed-page-head>
-        <zed-unit-facts [msme]="msme()" [udyam]="basic()['UdyogAadharNo']" [extra]="[{ label: ('Level' | t: 'msme.siteAssessment.levelLabel'), value: levelTitle() }]" />
-      }
+      <!-- 2026-12-18 (the user: "make it similar to the logins design"): the staff pages' header card (the unit as the title; ZED
+           ID, the mode, the level and UDYAM as chips); 2026-12-21 the Silver / Gold report too, in place of the facts boxes. -->
+      <zed-case-header [crumbs]="crumbs()" [title]="headTitle()" [chips]="headChips()" [label]="isMilestone() ? ('Handholding support' | t: 'msme.siteAssessment.milestoneTitle') : ('Site assessment information' | t: 'msme.siteAssessment.title')">
+        <a class="btn btn-primary" [routerLink]="isMilestone() ? '/msme/handholding' : ['/msme/certification', certification()]"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'msme.siteAssessment.backButton' }}</a>
+        <button type="button" class="btn btn-primary" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'msme.siteAssessment.refreshButton' }}</button>
+      </zed-case-header>
 
       <div>
         <div class="dash-main">
           <div class="zed-tabs">
-            <!-- 2026-12-18: a milestone has the staff milestone page's white tab bar (uv-tabs). -->
-            <ul class="nav nav-tabs" [class.uv-tabs]="isMilestone()" role="tablist">
+            <!-- 2026-12-18: the staff pages' white tab bar (uv-tabs); 2026-12-21 the Silver / Gold report too. -->
+            <ul class="nav nav-tabs uv-tabs" role="tablist">
               <li class="nav-item" role="presentation">
                 <button class="nav-link" [class.active]="tab() === 'basic'" type="button" role="tab" [attr.aria-selected]="tab() === 'basic'" (click)="select('basic')">
                   {{ isMilestone() ? ('Basic Information' | t: 'msme.siteAssessment.tab.milestoneBasic') : ('Basic Info' | t: 'msme.siteAssessment.tab.basic') }}
@@ -45,7 +36,7 @@
               </li>
             </ul>
 
-            <div class="tab-content" [class.uv-main]="isMilestone()">
+            <div class="tab-content uv-main">
               <div class="tab-pane fade show active" role="tabpanel">
                 @if (!isMilestone()) {
                   @switch (tab()) {
@@ -68,143 +59,150 @@
 
       <!-- ===================== Silver / Gold ===================== -->
 
+      <!-- 2026-12-21 (the user: the applicant's site page "not as per instruction"): the staff site page's Basic information,
+           read-only: the questions in the apps' order (App Forms) with the unit's desktop answer beside the site assessor's, a
+           Desktop / Site / Compare switch; the photos as pictures with when they were taken; no verdicts and no buttons. -->
       <ng-template #basicInfoTab>
-        <div class="row">
-          <div class="col-sm-12">
-            <hr class="row sa-rule" />
-            <table class="table table-bordered">
-              <thead>
-                <tr><th class="text-center" style="width: 70px">{{ 'S.No' | t: 'msme.siteAssessment.basic.column.number' }}</th><th>{{ 'Description' | t: 'msme.siteAssessment.basic.column.description' }}</th><th>{{ 'Responses' | t: 'msme.siteAssessment.basic.column.responses' }}</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="text-center">1</td>
-                  <td>{{ 'Whether 3rd Party Financial Audits are conducted?' | t: 'msme.siteAssessment.basic.auditsLabel' }}</td>
-                  <td>{{ assessment()['AuditsConducted'] }}</td>
-                </tr>
-                <tr>
-                  <td class="text-center">2</td>
-                  <td>{{ 'Product manufactured' | t: 'msme.siteAssessment.basic.productLabel' }}</td>
-                  <td>
-                    <table class="table table-default table-zed">
-                      <tbody>
-                        @for (p of d.products; track $index; let i = $index) {
-                          <tr>
-                            <th colspan="3">{{ i + 1 }}. {{ p.productName }} <span class="pull-right">{{ 'Exported: {value}' | t: 'msme.siteAssessment.basic.exportedText' : { value: p.exported } }}</span></th>
-                          </tr>
-                          <tr>
-                            <td colspan="2">
-                              <div><strong>{{ 'DA' | t: 'msme.siteAssessment.source.da' }}</strong></div>
-                              @if (p.productPhoto) {
-                                <div class="row-data">
-                                  <div>
-                                    <img [src]="p.productPhoto" alt="" />
-                                    <span>{{ 'Product Photo' | t: 'msme.siteAssessment.basic.productPhotoLabel' }}</span>
-                                  </div>
-                                  <button type="button" class="btn btn-outline-primary btn-sm pull-right" (click)="openPreview(p.productPhoto)">{{ 'View' | t: 'msme.siteAssessment.viewButton' }}</button>
-                                </div>
-                              }
-                              @if (p.productDescriptionPhoto) {
-                                @if (p.productDescriptionKind === 'pdf') {
-                                  <div class="row-data">
-                                    <div>
-                                      <img class="sa-pdf-icon" [class.opened]="p.productDescriptionOpened" src="/Images/svgicons/pdf-icon.svg" alt="" />
-                                      <span>{{ 'Product Description Photo' | t: 'msme.siteAssessment.basic.descriptionPhotoLabel' }}</span>
-                                    </div>
-                                    <a class="btn btn-outline-primary btn-sm pull-right" [href]="p.productDescriptionPhoto" target="_blank" rel="noopener">{{ 'View' | t: 'msme.siteAssessment.viewButton' }}</a>
-                                  </div>
-                                } @else {
-                                  <div class="row-data">
-                                    <div>
-                                      <img [src]="p.productDescriptionPhoto" alt="" />
-                                      <span>{{ 'Product Description Photo' | t: 'msme.siteAssessment.basic.descriptionPhotoLabel' }}</span>
-                                    </div>
-                                    <button type="button" class="btn btn-outline-primary btn-sm pull-right" (click)="openPreview(p.productDescriptionPhoto)">{{ 'View' | t: 'msme.siteAssessment.viewButton' }}</button>
-                                  </div>
-                                }
-                              }
-                            </td>
-                          </tr>
-                          <tr>
-                            <td colspan="2">
-                              <div><strong>{{ 'Site Assessment' | t: 'msme.siteAssessment.source.site' }}</strong></div>
-                              @for (pp of p.photos; track $index) {
-                                <ng-container *ngTemplateOutlet="photoRow; context: { $implicit: pp }" />
-                              }
-                            </td>
-                            <td></td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-                <ng-container *ngTemplateOutlet="daSaRow; context: { no: 3, label: ('Key Domestic Customers' | t: 'msme.siteAssessment.basic.domesticLabel'), da: 'DomesticCustomers', sa: 'SaDomesticCustomers' }" />
-                <ng-container *ngTemplateOutlet="daSaRow; context: { no: 4, label: ('Key International Customers' | t: 'msme.siteAssessment.basic.internationalLabel'), da: 'InternationalCustomers', sa: 'SaInternationalCustomers' }" />
-                <ng-container *ngTemplateOutlet="daSaRow; context: { no: 5, label: ('Whether Raw Material is Imported?' | t: 'msme.siteAssessment.basic.rawImportedLabel'), da: 'RawMaterialImported', sa: 'SaRawMaterialImported' }" />
-                @if (assessment()['RawMaterialImported'] === 'Yes') {
-                  <tr>
-                    <td></td>
-                    <td>{{ 'Raw Materials' | t: 'msme.siteAssessment.basic.rawMaterialsLabel' }}</td>
-                    <td>
-                      <table class="table table-striped">
-                        <thead>
-                          <tr><th>{{ 'Raw Material Name' | t: 'msme.siteAssessment.raw.column.name' }}</th><th class="text-center">{{ '% of Raw Material Imported' | t: 'msme.siteAssessment.raw.column.percentage' }}</th><th>{{ 'Name of Country' | t: 'msme.siteAssessment.raw.column.country' }}</th></tr>
-                        </thead>
-                        <tbody>
-                          @for (r of d.rawMaterials; track $index) {
-                            <tr><td>{{ r['RawMaterialName'] }}</td><td class="text-center">{{ r['Percentage'] }}</td><td>{{ r['CountryName'] }}</td></tr>
-                          }
-                        </tbody>
-                      </table>
-                    </td>
-                  </tr>
-                }
-                <ng-container *ngTemplateOutlet="daSaRow; context: { no: 6, label: ('Processed Outsourced, if any?' | t: 'msme.siteAssessment.basic.outsourcedLabel'), da: 'OutsourcedProcesses', sa: 'SaOutsourcedProcesses' }" />
-                <ng-container *ngTemplateOutlet="daSaRow; context: { no: 7, label: ('Energy Source(s) Used' | t: 'msme.siteAssessment.basic.energyLabel'), da: 'EnergySources', sa: 'SaEnergySources' }" />
-              </tbody>
-            </table>
-          </div>
+        @if (basicFailed()) {
+          <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.saDetails.basic.formsFailed' }}
+            <button type="button" class="btn btn-dark btn-sm ms-2" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.saDetails.basic.formsRetry' }}</button></div>
+        } @else if (basicInfo()) {
+          <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsAll()" [saCaptured]="saCaptured()">
+            <ng-template zedBasicCell="siteExteriorPhotos" side="da">
+              <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: d.daSiteExterior ?? [], alt: ('Site exterior' | t: 'staff.saDetails.exterior.alt'), kind: 'da-exterior' }" />
+            </ng-template>
+            <ng-template zedBasicCell="siteExteriorPhotos" side="sa">
+              @if (d.saSiteExterior?.length) {
+                <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: d.saSiteExterior, alt: ('Site exterior' | t: 'staff.saDetails.exterior.alt'), kind: 'sa-exterior' }" />
+              } @else { <span class="zb-muted">{{ saCaptured() ? ('Not asked' | t: 'staff.basicCompare.notAsked') : ('Not captured yet' | t: 'staff.basicCompare.notCaptured') }}</span> }
+            </ng-template>
+            <ng-template zedBasicCell="productDetailsList" side="da" let-row><ng-container [ngTemplateOutlet]="productsCell" [ngTemplateOutletContext]="{ $implicit: row, side: 'da' }" /></ng-template>
+            <ng-template zedBasicCell="productDetailsList" side="sa" let-row><ng-container [ngTemplateOutlet]="productsCell" [ngTemplateOutletContext]="{ $implicit: row, side: 'sa' }" /></ng-template>
+          </zed-basic-compare>
+        } @else {
+          <p class="zb-muted" role="status">{{ 'Please wait ...' | t: 'msme.siteAssessment.waitText' }}</p>
+        }
+      </ng-template>
+
+      <!-- Photos (and the ZED SA app's PDFs as links) of one cell: the picture, then when it was taken. -->
+      <ng-template #shots let-files let-alt="alt" let-kind="kind">
+        <div class="zb-pics" [attr.data-shots]="kind">
+          @for (pp of files; track $index) {
+            @if (pp.src && pp.pdf) {
+              <a class="zb-file" [href]="pp.src" target="_blank" rel="noopener" data-pdf><span class="pdf-tag">PDF</span>{{ pp.name || alt }}</a>
+            } @else if (pp.src) {
+              <figure class="sa-shot">
+                <button type="button" class="zb-shot" data-shot (click)="openPreview(pp.src)"><img [src]="pp.src" [alt]="pp.name || alt" /></button>
+                <zed-photo-meta class="start" [taken]="pp.createdDate" />
+              </figure>
+            }
+          } @empty { <span class="zb-nophoto">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span> }
         </div>
       </ng-template>
 
-      <ng-template #daSaRow let-no="no" let-label="label" let-da="da" let-sa="sa">
-        <tr>
-          <td class="text-center">{{ no }}</td>
-          <td>{{ label }}</td>
-          <td>
-            <table class="table table-bordered table-striped">
+      <!-- The products of one side, as the staff site page: a full-width table, numbered, each product in one row with its
+           pictures; the Site column lists the products seen at the unit, then the declared ones not photographed there. -->
+      <ng-template #productsCell let-row let-side="side">
+        @let list = side === 'da' ? daProducts() : siteProducts();
+        @if (side === 'sa' && !saCaptured()) {
+          <span class="zb-muted">{{ 'Not captured yet' | t: 'staff.basicCompare.notCaptured' }}</span>
+        } @else if (list.length) {
+          <table class="zb-table zb-prods" [attr.data-products]="side">
+            <colgroup><col class="zb-col-no" />@for (c of row.columns; track c.key) { <col [style.width]="productColumnWidth(c.key, row.columns.length)" /> }</colgroup>
+            <thead><tr><th>#</th>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
+            <tbody>
+              @for (p of list; track $index) {
+                <tr>
+                  <td class="zb-pno">{{ $index + 1 }}</td>
+                  @for (c of row.columns; track c.key) {
+                    <td [attr.data-label]="c.label">
+                      @switch (c.key) {
+                        @case ('productName') { <b>{{ p.productName || '—' }}</b> }
+                        @case ('exported') { @if (p.exported) { <span class="zb-chip" [class.ok]="p.exported === 'Yes'">{{ p.exported }}</span> } @else { — } }
+                        @case ('productPhoto') {
+                          @if (side === 'da') {
+                            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.productPhoto ? [{ src: p.productPhoto }] : [], alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'product' }" />
+                          } @else {
+                            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.photos, alt: ('Product' | t: 'staff.saDetails.basic.product.alt'), kind: 'product' }" />
+                          }
+                        }
+                        @case ('productDescriptionPhoto') {
+                          @if (side === 'da') {
+                            @if (p.productDescriptionKind === 'pdf' && p.productDescriptionPhoto) {
+                              <a class="zb-file" [href]="p.productDescriptionPhoto" target="_blank" rel="noopener" data-pdf><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</a>
+                            } @else {
+                              <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.productDescriptionKind === 'image' && p.productDescriptionPhoto ? [{ src: p.productDescriptionPhoto }] : [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
+                            }
+                          } @else {
+                            <ng-container [ngTemplateOutlet]="shots" [ngTemplateOutletContext]="{ $implicit: p.descriptionPhotos ?? [], alt: ('Product description' | t: 'staff.saDetails.basic.productDescription.alt'), kind: 'description' }" />
+                          }
+                        }
+                        @default { — }
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else if (side === 'sa') {
+          <span class="zb-muted" data-products-none>{{ 'No product captured during the onsite assessment' | t: 'staff.saDetails.basic.products.saNone' }}</span>
+        } @else { <span class="zb-muted">—</span> }
+        @if (side === 'sa' && saCaptured() && siteUnphotographed().length) {
+          @let nameLabel = productColumnLabel(row.columns, 'productName') || ('Product name' | t: 'staff.saDetails.basic.notPhotographed.name');
+          @let exportedLabel = productColumnLabel(row.columns, 'exported') || ('Exported' | t: 'staff.saDetails.basic.notPhotographed.exported');
+          <div class="zb-unphoto" data-unphotographed>
+            <h4 class="zb-sub-h">{{ 'Declared products not photographed at site' | t: 'staff.saDetails.basic.notPhotographed.title' }}</h4>
+            <table class="zb-table zb-prods">
+              <colgroup><col class="zb-col-no" /><col style="width: 70%" /><col /></colgroup>
+              <thead><tr><th>#</th><th>{{ nameLabel }}</th><th>{{ exportedLabel }}</th></tr></thead>
               <tbody>
-                <tr><td class="sa-source">{{ 'DA' | t: 'msme.siteAssessment.source.da' }}</td><td class="zed-lines">{{ text(assessment(), da) }}</td></tr>
-                <tr><td class="sa-source">{{ 'Site Assessment' | t: 'msme.siteAssessment.source.site' }}</td><td class="zed-lines">{{ text(assessment(), sa) }}</td></tr>
+                @for (p of siteUnphotographed(); track $index) {
+                  <tr>
+                    <td class="zb-pno">{{ $index + 1 }}</td>
+                    <td [attr.data-label]="nameLabel"><b>{{ p.productName || '—' }}</b></td>
+                    <td [attr.data-label]="exportedLabel">@if (p.exported) { <span class="zb-chip" [class.ok]="p.exported === 'Yes'">{{ p.exported }}</span> } @else { — }</td>
+                  </tr>
+                }
               </tbody>
             </table>
-          </td>
-        </tr>
-      </ng-template>
-
-      <ng-template #siteTourTab>
-        @if (d.surveillancePhotos.length > 0) {
-          <div class="row">
-            <div class="col-sm-12 mt-4">
-              <div class="panel panel-default panel-black"><div class="panel-body">{{ 'SURVEILLANCE SITE TOUR PHOTOS' | t: 'msme.siteAssessment.tour.surveillanceHeading' }}</div></div>
-            </div>
-            <div class="row m-0">
-              @for (pp of d.surveillancePhotos; track $index) {
-                <ng-container *ngTemplateOutlet="evidenceTile; context: { $implicit: pp }" />
-              }
-            </div>
           </div>
         }
-        <div class="row">
-          <div class="col-sm-12 mt-4">
-            <div class="panel panel-default panel-black"><div class="panel-body">{{ 'SITE TOUR PHOTOS' | t: 'msme.siteAssessment.tour.heading' }}</div></div>
-          </div>
-          <div class="row m-0">
-            @for (pp of d.siteTourPhotos; track $index) {
-              <ng-container *ngTemplateOutlet="evidenceTile; context: { $implicit: pp }" />
-            }
-          </div>
+      </ng-template>
+
+      <!-- 2026-12-21: the staff site page's Site tour: an onsite assessment's photos under the Admin's sections, else one grid;
+           each picture with its name and when it was taken. A surveillance visit's photos in their own block. -->
+      <ng-template #siteTourTab>
+        @if (d.surveillancePhotos.length > 0) {
+          <section class="sa-tour" data-tour="surveillance">
+            <h5 class="sa-tour-h">{{ 'Surveillance site tour photos' | t: 'msme.siteAssessment.tour.surveillanceHeading' }}</h5>
+            <ng-container [ngTemplateOutlet]="tourGrid" [ngTemplateOutletContext]="{ $implicit: d.surveillancePhotos }" />
+          </section>
+        }
+        <section class="sa-tour" data-tour="site">
+          <h5 class="sa-tour-h">{{ 'Site tour photos' | t: 'msme.siteAssessment.tour.heading' }}</h5>
+          @if (d.siteTourGroups?.length) {
+            <zed-site-tour-cards [groups]="d.siteTourGroups!" [photos]="tourCards()" [place]="false" (open)="openPreview($event)" />
+          } @else {
+            <ng-container [ngTemplateOutlet]="tourGrid" [ngTemplateOutletContext]="{ $implicit: d.siteTourPhotos }" />
+          }
+        </section>
+      </ng-template>
+
+      <ng-template #tourGrid let-photos>
+        <div class="sa-grid">
+          @for (pp of photos; track $index) {
+            <figure class="sa-tile" data-tour-photo>
+              @if (pp.src) {
+                <button type="button" class="sa-tile-img" (click)="openPreview(pp.src)" [attr.aria-label]="pp.name ? ('View {name}' | t: 'msme.siteAssessment.viewPhotoAria' : { name: pp.name }) : ('View photo' | t: 'msme.siteAssessment.viewPhotoNoNameAria')"><img [src]="pp.src" alt="" /></button>
+              } @else {
+                <span class="zb-nophoto sa-tile-img">{{ 'No photo' | t: 'staff.saDetails.basic.noPhoto' }}</span>
+              }
+              <figcaption><zed-photo-name [name]="pp.name" /><zed-photo-meta class="start" [taken]="pp.createdDate" /></figcaption>
+            </figure>
+          } @empty {
+            <p class="zb-muted">{{ 'No photos yet.' | t: 'msme.siteAssessment.milestone.noPhotos' }}</p>
+          }
         </div>
       </ng-template>
 
@@ -212,7 +210,7 @@
       <ng-template #parameterLayout let-cards="cards">
         @let cur = pn.active();
         @let withStatus = isMilestone();
-        <div class="zp-layout" [class.zp-v3]="isMilestone()">
+        <div class="zp-layout zp-v3">
           <nav class="zp-nav" aria-labelledby="msaParamNavTitle">
             <div class="zp-nav-head" id="msaParamNavTitle">
               @if (withStatus) { {{ 'Parameters · {done} of {total} complete' | t: 'msme.siteAssessment.nav.progress' : { done: pn.complete(), total: d.sections.length } }} } @else { {{ 'Parameters' | t: 'msme.siteAssessment.nav.heading' }} }
@@ -308,70 +306,40 @@
         </div>
       </ng-template>
 
-      <!-- A block of photos (name, thumbnail, time, VIEW). -->
-      <ng-template #photoBlock let-photos let-title="title" let-css="css" let-time="time">
-        <div [class]="'zp-block ' + css">
-          <div class="zp-block-head">{{ title }}</div>
-          @if (photos.length) {
-            <div class="zp-block-body zp-photos">
-              @for (pp of photos; track $index) {
-                <div class="zp-photo">
-                  @if (pp.src) {
-                    <button type="button" class="sa-image-button" (click)="openPreview(pp.src)" [attr.aria-label]="pp.name ? ('View {name}' | t: 'msme.siteAssessment.viewPhotoAria' : { name: pp.name }) : ('View photo' | t: 'msme.siteAssessment.viewPhotoNoNameAria')"><img [src]="pp.src" alt="" /></button>
-                  }
-                  <span>{{ pp.name }}</span>
-                  @if (time) { <span class="zp-muted">{{ 'Generated at {time}' | t: 'msme.siteAssessment.photo.generatedText' : { time: pp.createdDate } }}</span> }
-                </div>
-              }
-            </div>
-          } @else {
-            <div class="zp-block-empty">{{ 'No Documents Uploaded' | t: 'msme.siteAssessment.documents.empty' }}</div>
-          }
-        </div>
-      </ng-template>
-
       <ng-template #parametersTab>
         <ng-container *ngTemplateOutlet="parameterLayout; context: { cards: assessmentCard }" />
-        <div class="mt-3">
-          @if (assessment()['AssessorRemarks']) {
-            <div class="label-highlight3">{{ assessment()['AssessorRemarks'] }}</div>
-          }
-        </div>
+        @if (assessment()['AssessorRemarks']) {
+          <div class="uv-card sa-final" data-assessor-remarks>
+            <h6 class="sa-final-h">{{ 'Assessor remarks' | t: 'msme.siteAssessment.parameters.remarksHeading' }}</h6>
+            <p class="sa-final-t">{{ assessment()['AssessorRemarks'] }}</p>
+          </div>
+        }
       </ng-template>
 
+      <!-- 2026-12-21 (approved checkpoint rows design, option C): each checkpoint as a row, its text on the left, the plum Desktop
+           part (the unit's documents) above the blue Site part (the photos taken at the unit), read-only: no answers. An exempted
+           parameter has no site part. Without checkpoints: the requirement's documents and photos in the same parts. -->
       <ng-template #assessmentCard let-r let-s="section">
         <article class="zp-req" [attr.data-requirement]="r.requirementCode">
           <ng-container *ngTemplateOutlet="requirementTop; context: { $implicit: r, section: s, status: null }" />
           <div class="zp-req-body">
-            <ng-container *ngTemplateOutlet="checkpointsBlock; context: { $implicit: r }" />
-            <div class="zp-block zp-evidences">
-              <div class="zp-block-head">{{ 'Evidences (desktop assessment)' | t: 'msme.siteAssessment.evidence.heading' }}</div>
-              @if (r.evidences.length) {
-                <table class="zp-ev-table">
-                  <thead><tr><th>{{ 'Document' | t: 'msme.siteAssessment.evidence.column.document' }}</th></tr></thead>
-                  <tbody>
-                    @for (e of r.evidences; track $index) {
-                      <tr class="zp-ev-row">
-                        <td class="zp-ev-doc" [attr.data-label]="'Document' | t: 'msme.siteAssessment.evidence.column.document'">
-                          @if (e.url) {
-                            <a class="pdf-link" [href]="e.url" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ e.evidenceName || ('View PDF' | t: 'msme.siteAssessment.viewPdfLink') }}</span></a>
-                          } @else {
-                            <span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ e.evidenceName }}</span>
-                          }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              } @else {
-                <div class="zp-block-empty">{{ 'No Documents Uploaded' | t: 'msme.siteAssessment.documents.empty' }}</div>
+            @let cps = checkpointsOf(r);
+            @let pics = cpPhotos(r.photos);
+            @if (cps.length) {
+              <div class="zp-cps-label">{{ 'Checkpoints' | t: 'staff.saDetails.params.checkpoints.heading' }}</div>
+              @for (c of cps; track c.id) {
+                <zed-cp-card [cp]="c" [no]="no(s) + '.' + r.requirementCode + '.' + ($index + 1)" [text]="c.text || cpFallback($index + 1)" [subs]="subsOf(r, c, $index)"
+                  [answers]="false" [site]="!exempted(s)" [desktopEvidence]="cpDocs(c, cps, r)" [siteEvidence]="pics"
+                  [desktopEmpty]="'No Documents Uploaded' | t: 'msme.siteAssessment.documents.empty'" [siteEmpty]="'No photo' | t: 'staff.saDetails.basic.noPhoto'" (open)="openPreview($event)" />
               }
-            </div>
-            @if (!exempted(s)) {
-              <ng-container *ngTemplateOutlet="photoBlock; context: { $implicit: r.photos, title: ('Photos (site assessment)' | t: 'msme.siteAssessment.requirement.sitePhotosHeading'), css: 'zp-site-photos', time: false }" />
-              @if (r.surveillancePhotos.length > 0) {
-                <ng-container *ngTemplateOutlet="photoBlock; context: { $implicit: r.surveillancePhotos, title: ('Photos (surveillance)' | t: 'msme.siteAssessment.requirement.surveillancePhotosHeading'), css: 'zp-sv-photos', time: false }" />
-              }
+            } @else {
+              <zed-cp-card [cp]="blankCp" [no]="no(s) + '.' + r.requirementCode" [text]="r.requirementName || ('Requirement' | t: 'msme.siteAssessment.requirementFallback')"
+                [answers]="false" [site]="!exempted(s)" [desktopEvidence]="cpDocs(blankCp, [blankCp], r)" [siteEvidence]="pics"
+                [desktopEmpty]="'No Documents Uploaded' | t: 'msme.siteAssessment.documents.empty'" [siteEmpty]="'No photo' | t: 'staff.saDetails.basic.noPhoto'" (open)="openPreview($event)" />
+            }
+            @if (!exempted(s) && r.surveillancePhotos.length > 0) {
+              <zed-cp-card [cp]="blankCp" [no]="no(s) + '.' + r.requirementCode" [text]="'Photos (surveillance)' | t: 'msme.siteAssessment.requirement.surveillancePhotosHeading'"
+                [answers]="false" [desktop]="false" [siteTitle]="'Surveillance visit' | t: 'msme.siteAssessment.requirement.surveillanceTitle'" [siteEvidence]="cpPhotos(r.surveillancePhotos)" (open)="openPreview($event)" data-surveillance-photos />
             }
           </div>
         </article>
@@ -538,32 +506,6 @@
         </div>
       </ng-template>
 
-      <!-- ===================== shared pieces ===================== -->
-
-      <ng-template #photoRow let-pp let-small="small">
-        <div class="row-data">
-          <div>
-            @if (pp.src) {
-              <img [src]="pp.src" alt="" [class.sa-thumb]="small" />
-            }
-            <span>{{ pp.name }}</span>
-          </div>
-          @if (pp.src) {
-            <button type="button" class="btn btn-outline-primary btn-sm pull-right" (click)="openPreview(pp.src)">{{ 'View' | t: 'msme.siteAssessment.viewButton' }}</button>
-          }
-        </div>
-      </ng-template>
-
-      <ng-template #evidenceTile let-pp>
-        <div class="col-sm-6 evidence-img bg-grey m-0 mb-2">
-          @if (pp.src) {
-            <button type="button" class="sa-image-button" (click)="openPreview(pp.src)" [attr.aria-label]="pp.name ? ('View {name}' | t: 'msme.siteAssessment.viewPhotoAria' : { name: pp.name }) : ('View photo' | t: 'msme.siteAssessment.viewPhotoNoNameAria')">
-              <img [src]="pp.src" alt="" />
-            </button>
-          }
-          <p class="sub-heading">{{ pp.name }}</p>
-        </div>
-      </ng-template>
     }
   </div>
 </div>
@@ -587,7 +529,7 @@
           </div>
         </div>
         <div class="modal-footer">
-          <input type="button" class="btn btn-default" value="OK" (click)="closePreview()" />
+          <button type="button" class="btn btn-dark" (click)="closePreview()">{{ 'OK' | t: 'msme.siteAssessment.preview.okButton' }}</button>
         </div>
       </div>
     </div>

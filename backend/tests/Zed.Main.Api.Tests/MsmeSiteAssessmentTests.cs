@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Core.Assessment;
 using Zed.Core.Data;
+using Zed.Core.Forms;
 using Zed.Portal.Features.Msme;
 
 namespace Zed.Main.Api.Tests;
@@ -241,7 +242,8 @@ public sealed class MsmeSiteAssessmentTests : IDisposable
         Assert.Equal(JsonValueKind.Null, a.GetProperty("SaEnergySources").ValueKind);
 
         var rm = Assert.Single(json.GetProperty("rawMaterials").EnumerateArray());
-        Assert.Equal(["RawMaterialName", "Percentage", "CountryName"], rm.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["ModeOfAssessment", "RawMaterialName", "Percentage", "CountryName"], rm.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("DA", rm.GetProperty("ModeOfAssessment").GetString());
 
         // Assessor/agency details, internal remarks, meetings, selfies, locations and secrets are not sent.
         foreach (var hidden in new[] { "Assessor A", "Assessor B", "Agency X", "Plot 4", "internal", "Participant P", "Selfie", "ASR1", "28.1", "secret", "9999999999", "ABCDE1234F", "PhotosPath", "CertificationStatus" })
@@ -385,6 +387,133 @@ public sealed class MsmeSiteAssessmentTests : IDisposable
             Assert.DoesNotContain(hidden, raw);
     }
 
+    /// <summary>
+    /// 2026-12-21 (the user: the applicant's site page "not as per instruction"): what the staff site page's Basic information,
+    /// Site tour and Parameters need, both sides kept apart: the desktop and the site site-exterior photos, products by source
+    /// with the ZED SA app's description files in their own list, the capacity answers, raw materials by side and each
+    /// requirement's checkpoints (texts and evidence names; never an assessor's answer, remark or a location).
+    /// </summary>
+    [Fact]
+    public async Task Assessment_sends_both_sides_of_basic_information_and_the_checkpoints_without_answers()
+    {
+        _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = _ =>
+        {
+            var sets = AssessmentDa(Me);
+            var first = new Dictionary<string, object?>(sets[0][0], StringComparer.OrdinalIgnoreCase)
+            {
+                ["ManufacturingCapacityValue"] = "28", ["SaManufacturingCapacityValue"] = "30", ["SaAuditsConducted"] = "No",
+                ["ModeOfAssessment"] = "Onsite Assessment",
+            };
+            var exterior = Row(("Id", 3), ("PhotoType", "SiteExteriorPhotos"), ("PhotoId", "77"), ("Name", "Front gate"), ("IsVerified", "No"), ("AssessorRemarks", "internal"));
+            var selfie = Row(("Id", 4), ("PhotoType", "Selfie"), ("PhotoId", "78"));
+            return FakeSql.Sets(Enumerable.Range(0, 9).Select(i => i == 0 ? (IEnumerable<object>)[first] : i == 8 ? [exterior, selfie] : sets[i]).ToArray());
+        };
+        _host.Sql.Procs["SP_ASSESSMENT_SA_DETAILS"] = _ =>
+        {
+            var sets = AssessmentSa(Me);
+            var all = Enumerable.Range(0, 15).Select(i => (IEnumerable<object>)sets[i]).ToArray();
+            all[0] = [Row(("Id", 61), ("name", "Site Exterior Photo"), ("src", $"{Site}/mobileapi/SaPhotos/{Me}/Silver/Site Exterior Photo.jpg"), ("Latitude", "0"))];
+            all[11] =
+            [
+                Row(("name", "Product photo"), ("ProductId", 11), ("PhotoType", "ProductPhotos"), ("src", $"{Site}/mobileapi/SaPhotos/{Me}/Silver/BasicInfo/41.jpg")),
+                Row(("name", "Label"), ("ProductId", 11), ("PhotoType", "ProductDescriptionPhotos"), ("PhotoExtension", "pdf"), ("src", $"{Site}/mobileapi/SaPhotos/{Me}/Silver/BasicInfo/42.pdf")),
+            ];
+            return FakeSql.Sets(all);
+        };
+        _host.Sql.Queries[Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotosSql] = _ =>
+            [new { Id = 71L, Name = "Site Exterior Photo 1", PhotoFileName = "sx1", CreatedDate = new DateTime(2026, 12, 1, 10, 0, 0), IsVerified = "Yes", AssessorRemarks = "internal", Latitude = "28.1", Longitude = "77.2" }];
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = _ =>
+            [new CheckpointAnswers.CheckpointRow { RequirementRowId = 101, Id = 9001, OptionCode = "1", OptionName = "Vision displayed", DaAnswer = "No", DaRemarks = "internal", SaAnswer = "Partial", SaRemarks = "internal" }];
+        _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
+            [new CheckpointAnswers.EvidenceRow { RequirementRowId = 101, Id = 5, OptionCode = "1", SectionCode = "1", RequirementCode = "1", EvidenceName = "Vision statement", Mandatory = true, IsVerified = "No" }];
+        var client = await SignInAsync();
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/site-assessment/Silver");
+        var raw = json.GetRawText();
+
+        Assert.Equal([PhotoUrl($"mobileapi/Photos/{Me}/Silver/SiteExteriorPhotos/77.jpg")],
+            json.GetProperty("daSiteExterior").EnumerateArray().Select(p => p.GetProperty("src").GetString()));
+        Assert.Equal([PhotoUrl($"mobileapi/SaPhotos/{Me}/Silver/Site Exterior Photo.jpg"), PhotoUrl($"mobileapi/SaPhotos/{Me}/Silver/sx1.jpg")],
+            json.GetProperty("saSiteExterior").EnumerateArray().Select(p => p.GetProperty("src").GetString()));
+
+        var products = json.GetProperty("products").EnumerateArray().ToList();
+        Assert.Equal(["da", "da", "sa"], products.Select(p => p.GetProperty("source").GetString()));
+        Assert.Equal([PhotoUrl($"mobileapi/SaPhotos/{Me}/Silver/BasicInfo/41.jpg")], products[0].GetProperty("photos").EnumerateArray().Select(p => p.GetProperty("src").GetString()));
+        var label = Assert.Single(products[0].GetProperty("descriptionPhotos").EnumerateArray());
+        Assert.True(label.GetProperty("pdf").GetBoolean());
+
+        var a = json.GetProperty("assessment");
+        Assert.Equal("28", a.GetProperty("ManufacturingCapacityValue").GetString());
+        Assert.Equal("30", a.GetProperty("SaManufacturingCapacityValue").GetString());
+        Assert.Equal("No", a.GetProperty("SaAuditsConducted").GetString());
+
+        var groups = json.GetProperty("siteTourGroups");
+        Assert.Equal(JsonValueKind.Array, groups.ValueKind);
+
+        var req = json.GetProperty("sections")[0].GetProperty("requirements")[0];
+        var cp = Assert.Single(req.GetProperty("checkpoints").EnumerateArray());
+        Assert.Equal(9001, cp.GetProperty("id").GetInt64());
+        Assert.Equal("1", cp.GetProperty("optionCode").GetString());
+        var ev = Assert.Single(cp.GetProperty("evidences").EnumerateArray());
+        Assert.Equal("Vision statement", ev.GetProperty("name").GetString());
+        Assert.True(ev.GetProperty("mandatory").GetBoolean());
+        Assert.Equal(["id", "optionCode", "text", "evidences"], cp.EnumerateObject().Select(p => p.Name));
+        Assert.Empty(json.GetProperty("sections")[0].GetProperty("requirements")[1].GetProperty("checkpoints").EnumerateArray());
+        Assert.False(req.TryGetProperty("rowId", out _));
+
+        // No assessor answers, verdicts, remarks or where a photo was taken (the current page never showed it).
+        foreach (var hidden in new[] { "internal", "Partial", "28.1", "77.2", "isVerified", "IsVerified", "assessorRemarks" })
+            Assert.DoesNotContain(hidden, raw);
+    }
+
+    [Fact]
+    public async Task A_remote_assessment_has_no_site_tour_sections()
+    {
+        var client = await SignInAsync();
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/site-assessment/Silver");
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("siteTourGroups").ValueKind);
+        Assert.Empty(json.GetProperty("daSiteExterior").EnumerateArray());
+    }
+
+    /// <summary>
+    /// 2026-12-21: both apps' Basic Information forms for the unit's case, as the staff site page builds its tab from them; the
+    /// Admin's own fields of the site assessor's form (never shown to the unit) are left out, the unit's own answers come with it.
+    /// </summary>
+    [Fact]
+    public async Task Basic_information_forms_are_both_apps_without_the_assessors_own_fields()
+    {
+        var rows = new List<AppFormFieldRow>
+        {
+            new(AppFormCatalogue.MsmeBasicInfo, "domesticCustomers", false, "Main buyers in India", null, null, null, true, null, null, null, "ADMIN1", new DateTime(2026, 10, 1)),
+            new(AppFormCatalogue.MsmeBasicInfo, "cf_note", true, "Note", null, "text", null, true, 26, "basic", null, "ADMIN1", new DateTime(2026, 10, 1)),
+            new(AppFormCatalogue.AssessorBasicInfo, "cf_internal", true, "Assessor note", null, "text", null, true, 26, "basic", null, "ADMIN1", new DateTime(2026, 10, 1)),
+        };
+        _host.Sql.Queries[SqlAppFormStore.FieldsSql] = args =>
+        {
+            var key = args?.GetType().GetProperty("FormKey")?.GetValue(args) switch { Dapper.DbString d => d.Value, var v => v?.ToString() };
+            return rows.Where(r => r.FormKey == key).ToList();
+        };
+        _host.Sql.Queries[SqlAppFormStore.ValuesSql] = _ =>
+        [
+            new AppFormValueRow(AppFormCatalogue.MsmeBasicInfo, Me, "Silver", "cf_note", "Exports soon", Me, new DateTime(2026, 10, 2)),
+            new AppFormValueRow(AppFormCatalogue.AssessorBasicInfo, Me, "Silver", "cf_internal", "internal", "SAX1", new DateTime(2026, 10, 2)),
+        ];
+        var client = await SignInAsync();
+        var info = await client.GetFromJsonAsync<JsonElement>("/api/msme/site-assessment/Silver/basic-info");
+
+        var formsList = info.GetProperty("forms").EnumerateArray().ToList();
+        Assert.Equal([AppFormCatalogue.MsmeBasicInfo, AppFormCatalogue.AssessorBasicInfo], formsList.Select(f => f.GetProperty("form").GetString()));
+        var msme = formsList[0].GetProperty("fields").EnumerateArray().ToList();
+        Assert.Equal("Main buyers in India", msme.Single(f => f.GetProperty("key").GetString() == "domesticCustomers").GetProperty("label").GetString());
+        Assert.Contains(msme, f => f.GetProperty("key").GetString() == "cf_note");
+        Assert.DoesNotContain(formsList[1].GetProperty("fields").EnumerateArray(), f => f.GetProperty("key").GetString() == "cf_internal");
+        Assert.Equal("Exports soon", info.GetProperty("values").GetProperty(AppFormCatalogue.MsmeBasicInfo).GetProperty("cf_note").GetProperty("value").GetString());
+        Assert.DoesNotContain("internal", info.GetRawText());
+        Assert.DoesNotContain("Assessor note", info.GetRawText());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/msme/site-assessment/Platinum/basic-info")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await (await _host.CreateBrowserAsync()).GetAsync("/api/msme/site-assessment/Silver/basic-info")).StatusCode);
+    }
+
     // ----- photo endpoint -----
 
     [Fact]
@@ -442,6 +571,35 @@ public sealed class MsmeSiteAssessmentTests : IDisposable
 
         Assert.Equal("app-photo", await client.GetStringAsync(PhotoUrl($"consultancymobileapi/SaPhotos/{Me}/Silver/Site Exterior Photo_7.jpg")));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(PhotoUrl($"consultancymobileapi/SaPhotos/{Other}/Silver/Site Exterior Photo_7.jpg"))).StatusCode);
+    }
+
+    /// <summary>
+    /// 2026-12-21 (the user: broken product pictures on the applicant's site page, zedv3): the apps' server writes the files in the
+    /// assessment storage root without its mobileapi folder ({root}\Photos\…, {root}\SaPhotos\…), as the staff pages read them;
+    /// the unit's photo address found only {StorageRoot}\mobileapi\…. Another unit's file there stays out of reach.
+    /// </summary>
+    [Fact]
+    public async Task Photos_are_found_in_the_apps_storage_root_without_the_mobileapi_folder()
+    {
+        var appRoot = Path.Combine(Path.GetTempPath(), "zed-app-" + Guid.NewGuid().ToString("N"));
+        _host.AssessmentStorageRoot = appRoot;
+        void Put(string relative, string content)
+        {
+            var file = Path.Combine(appRoot, relative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, content);
+        }
+        Put($"Photos/{Me}/Bronze/BasicInfo/p1.jpg", "desktop-product");
+        Put($"SaPhotos/{Me}/Bronze/SiteTour/9.jpg", "site-tour");
+        Put($"CertifiedPhotos/{Me}/Bronze/BasicInfo/d1.jpg", "moved-description");
+        Put($"Photos/{Other}/Bronze/BasicInfo/p1.jpg", "other-unit");
+        var client = await SignInAsync();
+
+        Assert.Equal("desktop-product", await client.GetStringAsync(PhotoUrl($"mobileapi/Photos/{Me}/Bronze/BasicInfo/p1.jpg")));
+        Assert.Equal("site-tour", await client.GetStringAsync(PhotoUrl($"mobileapi/SaPhotos/{Me}/Bronze/SiteTour/9.jpg")));
+        Assert.Equal("moved-description", await client.GetStringAsync(PhotoUrl($"mobileapi/Photos/{Me}/Bronze/BasicInfo/d1.jpg")));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(PhotoUrl($"mobileapi/Photos/{Other}/Bronze/BasicInfo/p1.jpg"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(PhotoUrl($"mobileapi/Photos/{Me}/Bronze/BasicInfo/missing.jpg"))).StatusCode);
     }
 
     [Theory]
