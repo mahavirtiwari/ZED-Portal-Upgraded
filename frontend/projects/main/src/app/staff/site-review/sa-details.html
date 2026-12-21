@@ -430,8 +430,10 @@
                             }
                           </tr>
                           @let verdict = side === 'da' ? p.isVerified : p.isSaVerified;
-                          @let siteHere = side === 'da' && !p.photos.length && (!!p.isSaVerified || canAssess());
-                          @if (verdict || siteHere || (side === 'sa' && review().editRemarks && p.source === 'da' && p.photos.length) || (side === 'sa' && canAssess() && p.source === 'da')) {
+                          <!-- 2026-12-21 (the user: "Why validate button is there for desktop picture during site?"): the Desktop
+                               view shows only the desktop assessor's verdict and remarks; the site check of a declared product the
+                               site assessor took no photo of is in the Site view's "Declared products not photographed at site". -->
+                          @if (verdict || (side === 'sa' && review().editRemarks && p.source === 'da' && p.photos.length) || (side === 'sa' && canAssess() && p.source === 'da')) {
                             <tr>
                               <td class="zb-verdict" [attr.colspan]="row.columns.length + 1">
                                 <div class="zb-line">
@@ -446,20 +448,6 @@
                                     <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
                                   }
                                 </div>
-                                <!-- 2026-12-11: a desktop product the site assessor took no photo of is not in the Site list; its site check stays here. -->
-                                @if (siteHere) {
-                                  <div class="zb-line" data-site-check>
-                                    @if (p.isSaVerified) { <span class="uv-chip" [class.good]="p.isSaVerified === 'Yes'" [class.bad]="p.isSaVerified === 'No'">{{ 'Site verified: {value}' | t: 'staff.saDetails.basic.siteVerified.label' : { value: p.isSaVerified } }}</span>
-                                      <p>{{ 'Site remarks: {value}' | t: 'staff.saDetails.basic.siteRemarks.label' : { value: p.saAssessorRemarks || '—' } }}</p> }
-                                    @if (canAssess()) {
-                                      <button type="button" class="btn btn-dark btn-sm sa-validate-product" [disabled]="sa()?.busy()"
-                                        (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Validate' | t: 'staff.saDetails.assessor.validateButton') }}</button>
-                                    }
-                                    @if (review().editRemarks && p.isSaVerified) {
-                                      <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
-                                    }
-                                  </div>
-                                }
                               </td>
                             </tr>
                           }
@@ -469,6 +457,48 @@
                   } @else if (side === 'sa') {
                     <span class="zb-muted" data-products-none>{{ 'No product captured during the onsite assessment' | t: 'staff.saDetails.basic.products.saNone' }}</span>
                   } @else { <span class="zb-muted">—</span> }
+                  <!-- 2026-12-21 (the user chose "Move to Site column"): the declared products the site assessor took no photo of,
+                       each with the site assessor's own check (a site "No" still raises a site NC). Only once the site side is captured. -->
+                  @if (side === 'sa' && saCaptured() && siteUnphotographed().length) {
+                    @let nameLabel = productColumnLabel(row.columns, 'productName') || ('Product name' | t: 'staff.saDetails.basic.notPhotographed.name');
+                    @let exportedLabel = productColumnLabel(row.columns, 'exported') || ('Exported' | t: 'staff.saDetails.basic.notPhotographed.exported');
+                    <div class="zb-unphoto" data-unphotographed>
+                      <h4 class="zb-sub-h">{{ 'Declared products not photographed at site' | t: 'staff.saDetails.basic.notPhotographed.title' }}</h4>
+                      <table class="zb-table zb-prods">
+                        <colgroup><col class="zb-col-no" /><col style="width: 70%" /><col /></colgroup>
+                        <thead><tr>
+                          <th>#</th>
+                          <th>{{ nameLabel }}</th>
+                          <th>{{ exportedLabel }}</th>
+                        </tr></thead>
+                        <tbody>
+                          @for (p of siteUnphotographed(); track $index) {
+                            <tr>
+                              <td class="zb-pno">{{ $index + 1 }}</td>
+                              <td [attr.data-label]="nameLabel"><b>{{ p.productName || '—' }}</b></td>
+                              <td [attr.data-label]="exportedLabel">@if (p.exported) { <span class="zb-chip" [class.ok]="p.exported === 'Yes'">{{ p.exported }}</span> } @else { — }</td>
+                            </tr>
+                            <tr>
+                              <td class="zb-verdict" colspan="3">
+                                <div class="zb-line" data-site-check>
+                                  @if (p.isSaVerified) { <span class="uv-chip" [class.good]="p.isSaVerified === 'Yes'" [class.bad]="p.isSaVerified === 'No'">{{ 'Site verified: {value}' | t: 'staff.saDetails.basic.siteVerified.label' : { value: p.isSaVerified } }}</span> }
+                                  @else { <span class="zb-muted">{{ 'Not checked at site yet' | t: 'staff.saDetails.basic.notPhotographed.notChecked' }}</span> }
+                                  <p>{{ 'Site remarks: {value}' | t: 'staff.saDetails.basic.siteRemarks.label' : { value: p.saAssessorRemarks || '—' } }}</p>
+                                  @if (canAssess()) {
+                                    <button type="button" class="btn btn-dark btn-sm sa-validate-product" [disabled]="sa()?.busy()"
+                                      (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Validate' | t: 'staff.saDetails.assessor.validateButton') }}</button>
+                                  }
+                                  @if (review().editRemarks && p.isSaVerified) {
+                                    <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
+                                  }
+                                </div>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
           </ng-template>
           <!-- 2026-11-16: the site assessor's "Validation required" answers, checked by the agency; 2026-12-03: the assessor's own
                checks of the unit's answers while the onsite case is open (the NC round's are on its tab). -->

@@ -171,6 +171,9 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-geo .zb-far { color: #ffd27a; font-weight: 700; }
 .zb-geo.zb-nogeo { background: rgba(80, 90, 92, 0.72); }
 .zb-nophoto { display: grid; place-items: center; width: 140px; max-width: 100%; aspect-ratio: 4 / 3; border: 1px dashed #cfdcdc; border-radius: 8px; color: $zc-muted; font-size: 12px; }
+// 2026-12-21: the Site view's "Declared products not photographed at site" list under the site products.
+.zb-unphoto { margin-top: 16px; }
+.zb-sub-h { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: $zc-ink; overflow-wrap: break-word; }
 .zb-cap { margin: 0 0 8px; padding-left: 10px; border-left: 3px solid #e0a300; font-size: 12.5px; color: $zc-muted; }
 
 // The filter chips of the tab (All, Needs attention, Accepted, Differences) and its top line.

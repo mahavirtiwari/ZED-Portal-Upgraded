@@ -328,7 +328,7 @@ describe('SaDetailsPage', () => {
     await settle();
     const q = (k: string) => (k === 'productDetailsList' ? el.querySelector('[data-group="products"]') : el.querySelector(`[data-q="${k}"]`))!;
     expect([...q('productDetailsList').querySelectorAll('.zb-da tbody td:nth-child(2) > b')].map((b) => b.textContent!.trim())).toEqual(['Bottle']);
-    expect([...q('productDetailsList').querySelectorAll('.zb-sa tbody td:nth-child(2) > b')].map((b) => b.textContent!.trim())).toEqual(['Dggg']);
+    expect([...q('productDetailsList').querySelectorAll('.zb-sa [data-products="sa"] tbody td:nth-child(2) > b')].map((b) => b.textContent!.trim())).toEqual(['Dggg']);
     // 2026-12-16 (approved Option 2): one block per side, its head naming the side; numbered rows; no caption over the table.
     expect([...q('productDetailsList').querySelectorAll('[data-side-block] .zb-blk-h')].map((c) => c.textContent!.trim()))
       .toEqual(['Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
@@ -344,8 +344,13 @@ describe('SaDetailsPage', () => {
     const ext = q('siteExteriorPhotos').querySelector('.zb-sa [data-geo]')!;
     expect(ext.querySelector('b')!.textContent!.trim()).toBe('21.2131, 72.8506');
     expect(ext.querySelector('span')!.textContent!.trim()).toBe('0 m from the unit');
-    // No site check line under a desktop product the site assessor neither photographed nor checked (read-only role).
-    expect(q('productDetailsList').querySelector('[data-site-check]')).toBeNull();
+    // 2026-12-21: no site check under a desktop row; the declared product not photographed at site is listed in the Site view,
+    // not checked yet, without Validate for a read-only role. The product captured at site is not in that list.
+    expect(q('productDetailsList').querySelector('.zb-da [data-site-check]')).toBeNull();
+    const un = q('productDetailsList').querySelector('.zb-sa [data-unphotographed]')!;
+    expect([...un.querySelectorAll('tbody b')].map((b) => b.textContent!.trim())).toEqual(['Bottle']);
+    expect(un.querySelector('[data-site-check]')!.textContent).toContain('Not checked at site yet');
+    expect(q('productDetailsList').querySelector('.sa-validate-product')).toBeNull();
     for (const r of http.match((x) => x.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
   });
 
@@ -392,8 +397,37 @@ describe('SaDetailsPage', () => {
     await settle();
     const q = el.querySelector('[data-group="products"]')!;
     expect(q.querySelector('.zb-sa [data-products-none]')!.textContent!.trim()).toBe('No product captured during the onsite assessment');
-    // The site check of the desktop product stays, under it in the Desktop column.
-    expect(q.querySelector('.zb-da [data-site-check]')!.textContent!.replace(/\s+/g, ' ')).toContain('Site verified: Yes');
+    // 2026-12-21 (the user: "Why validate button is there for desktop picture during site?"): the Desktop view keeps only the
+    // desktop assessor's verdict; the site check of the declared product moved to the Site view's own list, after the line.
+    const da = q.querySelector('.zb-da')!;
+    expect(da.querySelector('[data-site-check]')).toBeNull();
+    expect(da.querySelector('.sa-validate-product')).toBeNull();
+    expect(da.querySelector('input[value="Edit Remarks"]')).toBeNull();
+    expect(da.textContent).not.toContain('Site verified');
+    expect(da.textContent!.replace(/\s+/g, ' ')).toContain('Verified: Yes');
+    const un = q.querySelector('.zb-sa [data-unphotographed]')!;
+    expect(un.querySelector('.zb-sub-h')!.textContent!.trim()).toBe('Declared products not photographed at site');
+    expect([...un.querySelectorAll('tbody b')].map((b) => b.textContent!.trim())).toEqual(['Bolt']);
+    expect(un.querySelector('[data-site-check]')!.textContent!.replace(/\s+/g, ' ')).toContain('Site verified: Yes');
+    expect(un.querySelector('[data-site-check]')!.textContent!.replace(/\s+/g, ' ')).toContain('Site remarks: Seen');
+    expect(un.querySelector('input[value="Edit Remarks"]')).not.toBeNull();
+    // The section's mark still counts the product's site check.
+    expect(el.querySelector('[data-mark="ok"]')).not.toBeNull();
+    for (const r of http.match((x) => x.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+  });
+
+  it('keeps "Not captured yet" in the Site view before the visit, with no list of unphotographed products (2026-12-21)', async () => {
+    await open(details({
+      msme: { ...details().msme, SaAssessorRemarks: null },
+      saSiteExterior: [],
+      products: [{ ...details().products[0], photos: [], isSaVerified: null, saAssessorRemarks: null }],
+    }));
+    tab('Basic Information');
+    await settle();
+    const q = el.querySelector('[data-group="products"]')!;
+    expect(q.querySelector('.zb-sa')!.textContent).toContain('Not captured yet');
+    expect(q.querySelector('[data-unphotographed]')).toBeNull();
+    expect(q.querySelector('[data-site-check]')).toBeNull();
     for (const r of http.match((x) => x.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
   });
 
@@ -1005,6 +1039,34 @@ describe('SaDetailsPage', () => {
     await settle();
     for (const c of http.match((q) => q.url.endsWith('/form-checks'))) c.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
     expect(el.querySelector('.modal')).toBeNull();
+  });
+
+  // 2026-12-21 (the user: "Why validate button is there for desktop picture during site?", chose "Move to Site column").
+  it('validates a declared product not photographed at site from the Site view, never under the desktop row', async () => {
+    const washer = { id: 22, source: 'da' as const, productName: 'Washer', exported: 'Yes', photoUrl: FILES + 'w.jpg', descriptionUrl: null, descriptionKind: null,
+      isVerified: 'Yes', assessorRemarks: 'Desk ok', isSaVerified: null, saAssessorRemarks: null, photos: [] };
+    await openAssessor(onsite({ products: [details().products[0], washer] }), remote());
+    tab('Basic Information');
+    await settle();
+    for (const c of http.match((q) => q.url.endsWith('/form-checks'))) c.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+    await settle();
+    const g = el.querySelector('[data-group="products"]')!;
+    // The Desktop view: both declared products with the desktop assessor's verdict only.
+    const da = g.querySelector('.zb-da')!;
+    expect([...da.querySelectorAll('tbody b')].map((b) => b.textContent!.trim())).toEqual(['Bolt', 'Washer']);
+    expect(da.querySelector('.sa-validate-product')).toBeNull();
+    expect(da.querySelector('[data-site-check]')).toBeNull();
+    // The Site view: the photographed Bolt in the site table (its own Validate there), the Washer in the list below with Validate.
+    const sa = g.querySelector('.zb-sa')!;
+    expect([...sa.querySelectorAll('[data-products="sa"] tbody b')].map((b) => b.textContent!.trim())).toEqual(['Bolt']);
+    const un = sa.querySelector('[data-unphotographed]')!;
+    expect([...un.querySelectorAll('tbody b')].map((b) => b.textContent!.trim())).toEqual(['Washer']);
+    const validate = un.querySelector<HTMLButtonElement>('.sa-validate-product')!;
+    expect(validate.textContent!.trim()).toBe('Validate');
+    expect(validate.classList).toContain('btn-dark');
+    validate.click();
+    await settle();
+    expect(el.querySelector('.modal')!.textContent).toContain('Washer');
   });
 
   it('asks the server before the final submit and shows what is missing above the button', async () => {

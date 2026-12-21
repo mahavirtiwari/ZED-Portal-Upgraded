@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13561,
+  "count": 13565,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -139139,6 +139139,54 @@
       "key": "staff.saDetails.basic.noPhoto",
       "standard": "No photo",
       "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.notPhotographed.exported",
+      "standard": "Exported",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.notPhotographed.name",
+      "standard": "Product name",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.notPhotographed.notChecked",
+      "standard": "Not checked at site yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.basic.notPhotographed.title",
+      "standard": "Declared products not photographed at site",
+      "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

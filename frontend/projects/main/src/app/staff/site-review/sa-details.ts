@@ -348,6 +348,15 @@ export class SaDetailsPage {
    * onsite assessment (added at site, or a desktop product the site assessor photographed).
    */
   protected readonly siteProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'sa' || p.photos.length > 0));
+  /**
+   * 2026-12-21 (the user chose "Move to Site column"): the declared products the site assessor took no photo of. Their site
+   * check is listed in the Site view, never under the desktop row (desktop and site answers are kept apart).
+   */
+  protected readonly siteUnphotographed = computed(() => this.daProducts().filter((p) => !p.photos.length));
+  /** The App Forms label of a product column (the products table's own heading), or '' when the form has no such column. */
+  protected productColumnLabel(columns: { key: string; label: string }[], key: string): string {
+    return columns.find((c) => c.key === key)?.label ?? '';
+  }
   /** The two product tables' column widths (the same on both sides, so they line up). */
   protected productColumnWidth(key: string, count: number): string {
     if (count !== 4) return `${92 / Math.max(1, count)}%`;
