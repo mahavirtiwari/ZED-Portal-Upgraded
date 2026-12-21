@@ -24,21 +24,40 @@ public static class OwnerChain
     internal const string AgencyCoversSql =
         "SELECT CAST(dbo.FN_V4_AGENCY_COVERS(@AgencyId, @ZedId, @Level) AS bit) AS Covers;";
 
+    /// <summary>
+    /// 2026-12-21 (option B, migration 0261): the agencies whose sector a single-sector Master Admin stopped for the unit
+    /// (FN_V4_AGENCY_STOPPED). Main's and Surveillance's FN_V4_OWNER_COVERS already leave them out; Consultancy's does not (it also
+    /// keeps milestones 2 and 3 with their CO), so a stopped CO is left out of milestone 1 here.
+    /// </summary>
+    internal const string StoppedSql =
+        "SELECT LTRIM(RTRIM(UserId)) AS UserId FROM dbo.Users WHERE RoleId = 2 AND dbo.FN_V4_AGENCY_STOPPED(UserId, @ZedId) = 1;";
+
     private sealed record IdRow(string? UserId);
     private sealed record CoversRow(bool? Covers);
 
     public static async Task<HashSet<string>> OutsideAsync(ISqlExecutor db, int roleId, string zedId, string level, ILogger log, CancellationToken ct)
     {
+        var outside = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            return (await db.QuerySqlAsync<IdRow>(OutsideSql, new { RoleId = roleId, ZedId = zedId, Level = level }, ct))
-                .Select(r => r.UserId?.Trim() ?? "").Where(u => u.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            outside.UnionWith((await db.QuerySqlAsync<IdRow>(OutsideSql, new { RoleId = roleId, ZedId = zedId, Level = level }, ct))
+                .Select(r => r.UserId?.Trim() ?? "").Where(u => u.Length > 0));
         }
         catch (DbException ex)
         {
             log.LogWarning(ex, "Owner limits of {ZedId} {Level} not read (is migration 0259 applied?): nobody left out for them", zedId, level);
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         }
+        if (roleId != (int)Zed.Core.Security.UserRole.Agency) return outside;
+        try
+        {
+            outside.UnionWith((await db.QuerySqlAsync<IdRow>(StoppedSql, new { ZedId = zedId }, ct))
+                .Select(r => r.UserId?.Trim() ?? "").Where(u => u.Length > 0));
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Sector stops of {ZedId} not read (is migration 0261 applied?): no agency left out for them", zedId);
+        }
+        return outside;
     }
 
     public static Task<bool> AgencyCoversAsync(ISqlExecutor db, string agencyId, string zedId, string level, ILogger log, CancellationToken ct) =>

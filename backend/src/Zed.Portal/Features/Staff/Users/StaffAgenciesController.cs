@@ -83,12 +83,17 @@ public sealed class StaffAgenciesController(
         IReadOnlyList<AgencyLevels.Level> addedLevels = [];
         var addedByUser = new Dictionary<string, Dictionary<string, AgencyLevels.AddedRow>>(StringComparer.OrdinalIgnoreCase);
         if (!host.IsConsultancy()) (addedLevels, addedByUser) = await AgencyLevels.AddedAsync(db, log, ct);
+        // 2026-11-16: an operation admin limited to some agencies sees only those. 2026-12-21 (the user: "If it is service sector,
+        // only show service sector number"): a login with a sector or states sees only the agencies serving inside them, and counts
+        // only the cases inside them (LoginUserScope, UserLevelCounts.ScopeFilter).
+        var scope = await LoginUserScope.ForAsync(HttpContext, ct);
+        var counted = scope.IsLimited ? scope.Scope : null;
         // 2026-11-18 (the user): units allotted per level (UserLevelCounts has the rule), one grouped query for the whole list.
-        var allotted = host.IsConsultancy() ? null : await UserLevelCounts.AgenciesAsync(db, null, log, ct);
+        var allotted = host.IsConsultancy() ? null : await UserLevelCounts.AgenciesAsync(db, null, log, ct, counted);
         // 2026-12-15 (the user): on the Consultancy portal, the cases allotted to each Consultant Organisation per milestone.
-        var milestones = host.IsConsultancy() ? await UserLevelCounts.ConsultantOrganisationsAsync(db, log, ct) : null;
-        // 2026-11-16: an operation admin limited to some agencies sees only those.
-        var scope = await HttpContext.LoginScopeAsync(ct);
+        var milestones = host.IsConsultancy() ? await UserLevelCounts.ConsultantOrganisationsAsync(db, log, ct, counted) : null;
+        // 2026-12-21 (the user chose option B): the sectors stopped for each agency (AgencySectorStops).
+        var stops = await AgencySectorStops.ListAsync(db, log, ct);
         // 2026-11-20: the incentive verification agencies (desktop and onsite) have their own page (not these lists).
         var onsite = host.IsConsultancy() ? new HashSet<string>() : await global::Zed.Portal.Features.Incentives.Agencies.IncentiveAgencies.IdsAsync(db, log, ct);
         // 2026-12-10: when a timed block ends ("Blocked until …"; a blocked row without one is blocked for life).
@@ -98,6 +103,9 @@ public sealed class StaffAgenciesController(
             var row = StaffUserRules.Pick(r, ListColumns);
             row["IsActive"] = StaffUserRules.Bool(r, "IsActive");
             row["AllowBronzeAssessments"] = StaffUserRules.Bool(r, "AllowBronzeAssessments");
+            // 2026-12-21: a sector-limited login counts the assessors of its sector only.
+            if (scope.PeopleOf(r.Text("UserId")) is { } people) row["NoOfUsers"] = people;
+            AgencySectorStops.AddTo(row, stops, scope, r.Text("UserId"));
             var sector = activities.GetValueOrDefault(r.Text("UserId").Trim());
             row["SectorActivity"] = sector?.SectorActivity;
             // The sector its creator leaves it (Manufacturing, Services or None) when that differs from its own; null otherwise.
@@ -406,9 +414,13 @@ public sealed class StaffAgenciesController(
 
     /// <param name="Period">2026-12-10: a block's duration (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; empty = lifetime).</param>
     /// <param name="Until">2026-12-10: the yyyy-MM-dd of Period "date".</param>
-    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null);
+    /// <param name="Sector">2026-12-21: an unblock by a login covering both sectors that resumes this stopped sector (<see cref="AgencySectorStops"/>).</param>
+    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null, string? Sector = null);
 
-    /// <summary>Blocks an agency (SP_BLOCK_UNBLOCK_USER, which also blocks it in ZED_SURVEILLANCE).</summary>
+    /// <summary>
+    /// Blocks an agency (SP_BLOCK_UNBLOCK_USER, which also blocks it in ZED_SURVEILLANCE). 2026-12-21 (the user chose option B): a
+    /// login limited to one sector stops only the new cases of its sector for an agency that serves both (<see cref="AgencySectorStops"/>).
+    /// </summary>
     [HttpPost("{userId}/block")]
     public async Task<ActionResult<MessageResponse>> Block(string userId, ReasonRequest req, CancellationToken ct)
     {
@@ -417,15 +429,21 @@ public sealed class StaffAgenciesController(
         if (!StaffUserRules.TryText(req.Reason, 2000, required: true, multiline: true, out var reason))
             return this.Problem400("Please enter the reason for blocking (up to 2000 characters).");
         if (StaffUserActions.PeriodError(req.Period, req.Until, out var period) is { } periodError) return this.Problem400(periodError);
+        if ((await LoginUserScope.ForAsync(HttpContext, ct)).StopSectorOf(agency.UserId) is { } sector)
+            return await AgencySectorStops.StopAsync(this, db, host, Mail, agency, sector, reason!, period, UserId, log, ct);
         return await StaffUserActions.BlockAsync(this, db, host, Mail, agency, reason!, UserId, log, ct, period);
     }
 
+    /// <summary>Unblocks an agency; 2026-12-21: or resumes a stopped sector (<see cref="AgencySectorStops.ResumeOf"/>).</summary>
     [HttpPost("{userId}/unblock")]
     public async Task<ActionResult<MessageResponse>> Unblock(string userId, ReasonRequest? req, CancellationToken ct)
     {
         var agency = await FindAsync(userId, ct);
         if (agency is null) return NotFound();
         if (StaffUserActions.ReasonError(req?.Reason, block: false, out var reason) is { } error) return this.Problem400(error);
+        var (sector, sectorError) = AgencySectorStops.ResumeOf(await LoginUserScope.ForAsync(HttpContext, ct), agency.UserId, req?.Sector);
+        if (sectorError is not null) return this.Problem400(sectorError);
+        if (sector is not null) return await AgencySectorStops.ResumeAsync(this, db, host, Mail, agency, sector, reason!, UserId, log, ct);
         return await StaffUserActions.UnblockAsync(this, db, host, Mail, agency, reason!, UserId, log, ct);
     }
 

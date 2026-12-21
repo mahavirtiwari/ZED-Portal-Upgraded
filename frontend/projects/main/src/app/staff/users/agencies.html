@@ -140,6 +140,10 @@
               </td>
               <td class="text-center half" [attr.data-label]="'Status' | t: 'staff.agencies.column.status'">
                 <span class="status-badge bd-chip" [class.is-active]="a.IsActive" [class.is-rejected]="!a.IsActive">{{ a.IsActive ? a.IdStatus : blockedLabel(a.BlockedUntil) }}</span>
+                <!-- 2026-12-21 (option B): a sector whose new cases a single-sector Master Admin stopped. -->
+                @for (s of sectorStops(a); track s.sector) {
+                  <span class="status-badge bd-chip is-pending sector-stop" [title]="s.reason ?? ''">{{ sectorStopLabel(s) }}</span>
+                }
               </td>
               <td class="text-end">
                 <div class="acts row-actions">

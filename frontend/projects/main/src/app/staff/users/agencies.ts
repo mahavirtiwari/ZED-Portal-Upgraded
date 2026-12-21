@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { BlockPeriodRequest, blockedLabel } from './block-duration';
+import { BlockPeriodRequest, SectorStop, blockedLabel, sectorStopLabel } from './block-duration';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
@@ -96,6 +96,7 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
     .chips .is-sector { background: #ecf0f0; color: #6f8487; }
     .chips .is-unset { background: #fdf2dc; color: #9a5f06; }
     .count { font-size: 16px; font-weight: 800; color: var(--zt-ink); }
+    .sector-stop { display: inline-block; margin-top: 4px; }
     .acts { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; justify-content: flex-end; }
     .acts .btn { white-space: nowrap; }
     .lv-cell { text-align: center; }
@@ -129,6 +130,18 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
 export class AgenciesPage {
   /** 2026-12-10: "Blocked until 17 Dec 2026" / "Blocked permanently". */
   protected readonly blockedLabel = blockedLabel;
+  /** 2026-12-21 (option B): "Services stopped until 17 Dec 2026" / "Services stopped". */
+  protected readonly sectorStopLabel = sectorStopLabel;
+
+  /** The sectors whose new cases are stopped for the agency. */
+  protected sectorStops(a: AgencyRow): SectorStop[] {
+    return a.SectorStops ?? [];
+  }
+
+  /** Is this login's own sector already stopped for the agency (its Block is then a Resume)? */
+  private ownSectorStopped(a: AgencyRow): boolean {
+    return !!a.StopSector && this.sectorStops(a).some((s) => s.sector === a.StopSector);
+  }
   /** 2026-12-05: the Users tabs (lists ↔ Organisation tree) for a login that may use the linkage panel. */
   protected readonly canTree = inject(LinkageService).canUse();
   private readonly api = inject(UsersApi);
@@ -309,8 +322,17 @@ export class AgenciesPage {
     if (a.IsActive) items.push({ key: 'reset', label: t('staff.agencies.menu.reset', 'Send reset link'), icon: 'mail' });
     items.push({ key: 'history', label: t('staff.agencies.menu.history', 'View history'), icon: 'history' });
     items.push({ key: 'po', label: t('staff.agencies.menu.po', 'Purchase orders'), icon: 'file' });
-    items.push(a.IsActive ? { key: 'block', label: t('staff.agencies.menu.block', 'Block {word}', { word }), icon: 'lock', danger: true }
-      : { key: 'unblock', label: t('staff.agencies.menu.unblock', 'Unblock {word}', { word }), icon: 'unlock' });
+    // 2026-12-21 (the user chose option B): a login limited to one sector stops only its sector's new cases of an agency serving
+    // both (StopSector); it cannot block or unblock the login. A stopped sector it covers is resumed from here.
+    if (a.StopSector) {
+      if (a.IsActive && !this.ownSectorStopped(a))
+        items.push({ key: 'block', label: t('staff.agencies.menu.stopSector', 'Stop {sector} cases', { sector: a.StopSector }), icon: 'lock', danger: true });
+    } else {
+      items.push(a.IsActive ? { key: 'block', label: t('staff.agencies.menu.block', 'Block {word}', { word }), icon: 'lock', danger: true }
+        : { key: 'unblock', label: t('staff.agencies.menu.unblock', 'Unblock {word}', { word }), icon: 'unlock' });
+    }
+    for (const sector of a.ResumableSectors ?? [])
+      items.push({ key: 'resume:' + sector, label: t('staff.agencies.menu.resumeSector', 'Resume {sector} cases', { sector }), icon: 'unlock' });
     return items;
   }
 
@@ -323,6 +345,8 @@ export class AgenciesPage {
       case 'po': this.poFor.set(a); break;
       case 'block': this.ask({ kind: 'block', agency: a, ask: this.blockAsk(a) }); break;
       case 'unblock': this.reasonAsk.set({ action: 'unblock', userId: a.UserId, userName: a.UserName ?? null }); break;
+      default:
+        if (key.startsWith('resume:')) this.reasonAsk.set({ action: 'unblock', userId: a.UserId, userName: a.UserName ?? null, sector: key.slice(7) });
     }
   }
 
@@ -339,6 +363,25 @@ export class AgenciesPage {
     // One and many as two wordings (plural forms differ).
     const people = this.consultancy ? (n === 1 ? t('staff.agencies.block.consultant', 'consultant') : t('staff.agencies.block.consultants', 'consultants'))
       : (n === 1 ? this.labels.assessor : this.labels.assessors).toLowerCase();
+    if (a.StopSector) {
+      // 2026-12-21 (the user chose option B): a single-sector login stops only its sector's new cases of an agency serving both.
+      const v = { name, sector: a.StopSector, word };
+      return {
+        title: t('staff.agencies.stop.title', 'Stop {sector} cases for {name}?', v),
+        subtitle: t('staff.agencies.block.subtitle', '{id} · {count} {people}', { id: a.UserId, count: n, people }),
+        icon: 'lock',
+        points: [
+          t('staff.agencies.stop.point1', 'No new {sector} case is allotted to {name}.', v),
+          t('staff.agencies.stop.point2', '{name} still signs in and keeps every case already allotted to it, {sector} cases included, and its other sector.', v),
+          t('staff.agencies.stop.point3', 'The reason is kept in its history and e-mailed to the {word} SPOC.', v),
+        ],
+        confirmLabel: t('staff.agencies.stop.confirmButton', 'Stop {sector} cases', v),
+        danger: true,
+        duration: true,
+        reason: { label: t('staff.agencies.stop.reasonLabel', 'Reason for stopping'),
+          placeholder: t('staff.agencies.block.reasonPlaceholder', "Shown in the {word}'s history", { word }), maxLength: 2000 },
+      };
+    }
     return {
       title: t('staff.agencies.block.title', 'Block {name}?', { name }),
       subtitle: t('staff.agencies.block.subtitle', '{id} · {count} {people}', { id: a.UserId, count: n, people }),
@@ -421,16 +464,20 @@ export class AgenciesPage {
     this.pending.set(null);
     if (p.kind === 'reset')
       this.toast.success(t('staff.agencies.toast.resetSent', 'Reset link sent'), t('staff.agencies.toast.resetTo', 'E-mailed to {to}', { to: sentTo(message, p.agency.Email) }));
+    else if (p.kind === 'block' && p.agency.StopSector)
+      this.toast.success(t('staff.agencies.toast.sectorStopped', '{sector} cases stopped for {name}', { sector: p.agency.StopSector, name: p.agency.UserName }), message);
     else if (p.kind === 'block') this.toast.success(t('staff.agencies.toast.blocked', '{name} blocked', { name: p.agency.UserName }), message);
     else if (p.level!.allow) this.toast.success(t('staff.agencies.toast.levelOn', '{level} turned on', { level: p.level!.name }), message);
     else this.toast.success(t('staff.agencies.toast.levelOff', '{level} turned off', { level: p.level!.name }), message);
   }
 
   protected async unblockWithReason(r: ReasonAsk, reason: string): Promise<void> {
-    const message = await this.run(this.api.unblock('agencies', r.userId, reason), this.failed);
+    const message = await this.run(this.api.unblock('agencies', r.userId, reason, r.sector), this.failed);
     if (message === null) return;
     this.reasonAsk.set(null);
-    this.toast.success(t('staff.agencies.toast.unblocked', '{name} unblocked', { name: r.userName || r.userId }), message);
+    const name = r.userName || r.userId;
+    if (r.sector) this.toast.success(t('staff.agencies.toast.sectorResumed', '{sector} cases resumed for {name}', { sector: r.sector, name }), message);
+    else this.toast.success(t('staff.agencies.toast.unblocked', '{name} unblocked', { name }), message);
   }
 
   protected closeAsk(): void {

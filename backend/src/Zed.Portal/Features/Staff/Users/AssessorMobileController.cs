@@ -273,11 +273,12 @@ public sealed class AssessorMobileController(ISqlExecutor db, PortalHost portal,
         var id = userId?.Trim();
         if (string.IsNullOrEmpty(id) || id.Length > 50) return null;
         if ((await db.QuerySqlAsync<int>(AssessorSql, new { UserId = id }, ct)).FirstOrDefault() <= 0) return null;
-        // 2026-12-19 (security review M-06): an operation admin limited to some agencies only their assessors.
-        var scope = await HttpContext.LoginScopeAsync(ct);
-        if (scope.Agencies.Count == 0) return id;
+        // 2026-12-19 (security review M-06): an operation admin limited to some agencies only their assessors. 2026-12-21: a login
+        // limited to a sector or states only the assessors of the agencies serving inside them (LoginUserScope).
+        var scope = await LoginUserScope.ForAsync(HttpContext, ct);
+        if (!scope.IsLimited) return id;
         var createdBy = (await db.QuerySqlAsync<string?>(CreatedBySql, new { UserId = id }, ct)).FirstOrDefault();
-        return scope.AllowsAgency(createdBy) ? id : null;
+        return scope.AllowsPerson(id, createdBy) ? id : null;
     }
 
     private static string? Cut(string? s, int max) => s is null ? null : s.Length <= max ? s : s[..max];

@@ -231,6 +231,50 @@ describe('AgenciesPage', () => {
     expect(el.querySelector('[data-no-spoc]')).toBeNull();
   });
 
+  it("stops only the single-sector login's sector of an agency serving both, and resumes it (2026-12-21, option B)", async () => {
+    await create('all');
+    http.expectOne('/api/staff/users/agencies').flush([
+      agency('ZEDAA0081', { StopSector: 'Services', SectorStops: [], ResumableSectors: [] }),
+      agency('ZEDAA0082', { StopSector: 'Services', SectorStops: [{ sector: 'Services', since: '2026-12-21', until: '2027-01-21', reason: 'Audit' }], ResumableSectors: ['Services'] }),
+    ]);
+    await settle();
+    const items = (row: Element) => { (row.querySelector('.rm-btn') as HTMLButtonElement).click(); fixture.detectChanges();
+      const list = [...row.querySelectorAll('.rm-item')].map((b) => b.textContent!.trim()); (row.querySelector('.rm-btn') as HTMLButtonElement).click(); fixture.detectChanges(); return list; };
+    expect(items(rows()[0])).toContain('Stop Services cases');
+    expect(items(rows()[0])).not.toContain('Block agency');
+    expect(items(rows()[1])).toEqual(expect.arrayContaining(['Resume Services cases']));
+    expect(items(rows()[1])).not.toContain('Stop Services cases');
+    expect(rows()[1].querySelector('.sector-stop')!.textContent).toContain('Services stopped until 21 Jan 2027');
+
+    await pick(rows()[0], 'Stop Services cases');
+    expect(el.querySelector('zed-confirm-dialog h3')!.textContent).toContain('Stop Services cases for ZEDAA0081 Pvt Ltd?');
+    expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('still signs in');
+    await type('zed-confirm-dialog textarea', 'Audit pending');
+    el.querySelectorAll<HTMLInputElement>('zed-confirm-dialog .bd-opt input')[0].click();
+    await settle();
+    await submit();
+    const req = http.expectOne('/api/staff/users/agencies/ZEDAA0081/block');
+    expect(req.request.body).toEqual({ reason: 'Audit pending', period: '7d', until: null });
+    req.flush({ message: 'New Services cases stopped.' });
+    await settle();
+    http.expectOne('/api/staff/users/agencies').flush([agency('ZEDAA0082', { StopSector: 'Services', ResumableSectors: ['Services'] })]);
+    await settle();
+    expect(toasts.toasts().at(-1)).toMatchObject({ title: 'Services cases stopped for ZEDAA0081 Pvt Ltd' });
+
+    await pick(rows()[0], 'Resume Services cases');
+    expect(el.querySelector('zed-reason-dialog h3')!.textContent).toContain('Resume Services cases for ZEDAA0082 Pvt Ltd');
+    await type('#reason-dialog-text', 'Audit done');
+    (el.querySelector('zed-reason-dialog form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle();
+    const resume = http.expectOne('/api/staff/users/agencies/ZEDAA0082/unblock');
+    expect(resume.request.body).toEqual({ reason: 'Audit done', sector: 'Services' });
+    resume.flush({ message: 'Resumed' });
+    await settle();
+    http.expectOne('/api/staff/users/agencies').flush([]);
+    await settle();
+    expect(toasts.toasts().at(-1)).toMatchObject({ title: 'Services cases resumed for ZEDAA0082 Pvt Ltd' });
+  });
+
   it('unblocks with a reason and keeps a refusal in the pop-up (2026-11-16)', async () => {
     await create('all');
     http.expectOne('/api/staff/users/agencies').flush([agency('ZEDAA0002', { IsActive: false })]);

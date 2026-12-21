@@ -26,12 +26,13 @@ GO
 IF COL_LENGTH('dbo.UserBlockHistory', 'Details') IS NULL
     ALTER TABLE dbo.UserBlockHistory ADD Details nvarchar(max) NULL;
 GO
--- The check is re-created on every run, so its list is always this one.
+-- The check is re-created on every run, so its list is always this one. 2026-12-21: with 0261's 'SectorStopped' and 'SectorResumed'
+-- (an agency's sector stopped by a single-sector Master Admin), so a re-run keeps their history entries valid.
 IF OBJECT_ID(N'dbo.CK_UserBlockHistory_Action', N'C') IS NOT NULL
     ALTER TABLE dbo.UserBlockHistory DROP CONSTRAINT CK_UserBlockHistory_Action;
 GO
 ALTER TABLE dbo.UserBlockHistory WITH CHECK ADD CONSTRAINT CK_UserBlockHistory_Action
-    CHECK (Action IN ('Blocked', 'Unblocked', 'Created', 'Edited', 'PasswordLink', 'MobileReset', 'SessionsEnded'));
+    CHECK (Action IN ('Blocked', 'Unblocked', 'Created', 'Edited', 'PasswordLink', 'MobileReset', 'SessionsEnded', 'SectorStopped', 'SectorResumed'));
 GO
 PRINT '0109: account history ready on ' + DB_NAME() + '.';
 GO

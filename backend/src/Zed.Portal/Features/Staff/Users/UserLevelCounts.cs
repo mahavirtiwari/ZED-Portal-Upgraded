@@ -39,6 +39,8 @@ public static class UserLevelCounts
     {
         public string? UserId { get; init; }
         public string? Code { get; init; }
+        /// <summary>The level of a milestone row (<see cref="MilestoneSql"/> only).</summary>
+        public string? Level { get; init; }
         public int Allotted { get; init; }
         public int Completed { get; init; }
         public int Rejected { get; init; }
@@ -49,12 +51,29 @@ public static class UserLevelCounts
     private const string Sums =
         $"COUNT(*) AS Allotted, SUM(CASE WHEN {Completed} THEN 1 ELSE 0 END) AS Completed, SUM(CASE WHEN {Rejected} THEN 1 ELSE 0 END) AS Rejected ";
 
+    /// <summary>
+    /// 2026-12-21 (the user, a Services-only Master Admin saw Manufacturing agencies' counts: "If it is service sector, only show service
+    /// sector number"): a login with a scope counts only the cases inside it (<see cref="ScopedUnits"/>' rule, in SQL): the unit (the
+    /// ZED ID, or the base ID of a rejected copy) in the login's plant states (Msme.PStateId / PStateName) and of its category (its NIC
+    /// sector's type in Master → Sectors, else its Udyam activity; unknown = not hidden), and an operation admin's agencies only. The
+    /// level is applied to the rows (<see cref="Counts"/>). Unscoped (@Scoped = 0, @AgenciesLimited = 0): every case, as before.
+    /// </summary>
+    internal const string ScopeFilter =
+        "AND (@Scoped = 0 OR EXISTS (SELECT 1 FROM dbo.Msme M " +
+        "OUTER APPLY (SELECT TOP (1) S.SectorType FROM dbo.Sectors S WHERE LTRIM(RTRIM(S.SectorCode)) = LEFT(LTRIM(M.TwoDigitActivity), 2) " +
+        "AND S.SectorType IN ('Manufacturing', 'Services')) T " +
+        "WHERE M.ZedId IN (C.ZedId, CASE WHEN CHARINDEX('_', C.ZedId) > 1 THEN LEFT(C.ZedId, CHARINDEX('_', C.ZedId) - 1) ELSE C.ZedId END) " +
+        "AND (@StatesLimited = 0 OR M.PStateId IN @StateCodes OR M.PStateName IN @StateNames) " +
+        "AND (@Sector IS NULL OR COALESCE(T.SectorType, CASE WHEN NULLIF(LTRIM(M.Activity), '') IS NULL THEN NULL " +
+        "WHEN LTRIM(M.Activity) LIKE 'Manuf%' THEN 'Manufacturing' ELSE 'Services' END, @Sector) = @Sector))) " +
+        "AND (@AgenciesLimited = 0 OR C.CertificationBodyUserId IN @Agencies) ";
+
     /// <summary>Per agency and level (all agencies, or the one of @AgencyId). See the class for the rule.</summary>
     public const string AgencySql =
         "SELECT /* agency level counts */ LTRIM(RTRIM(C.CertificationBodyUserId)) AS UserId, LTRIM(RTRIM(C.Certification)) AS Code, " + Sums +
         "FROM dbo.MsmeCertifications C " +
         "WHERE ISNULL(C.CertificationBodyUserId, '') <> '' AND ISNULL(C.ReasonForRejection, '') = '' AND ISNULL(C.Certification, '') <> '' " +
-        "AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) " +
+        "AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) " + ScopeFilter +
         "GROUP BY LTRIM(RTRIM(C.CertificationBodyUserId)), LTRIM(RTRIM(C.Certification));";
 
     /// <summary>Per assessor and level (all assessors, or those the agency of @AgencyId created). See the class for the rule.</summary>
@@ -66,14 +85,15 @@ public static class UserLevelCounts
         "UNION SELECT LTRIM(RTRIM(C.CoAssessorId)) WHERE ISNULL(C.CoAssessorId, '') <> '') A " +
         "WHERE (ISNULL(C.DesktopAssessorId, '') <> '' OR ISNULL(C.SiteAssessorId, '') <> '' OR ISNULL(C.CoAssessorId, '') <> '') " +
         "AND ISNULL(C.Certification, '') <> '' " +
-        "AND (@AgencyId IS NULL OR EXISTS (SELECT 1 FROM dbo.Users U WHERE U.UserId = A.UserId AND U.RoleId = 3 AND U.CreatedBy = @AgencyId)) " +
+        "AND (@AgencyId IS NULL OR EXISTS (SELECT 1 FROM dbo.Users U WHERE U.UserId = A.UserId AND U.RoleId = 3 AND U.CreatedBy = @AgencyId)) " + ScopeFilter +
         "GROUP BY A.UserId, LTRIM(RTRIM(C.Certification));";
 
     /// <summary>The counts of one list, by user id (any case); <see cref="Of"/> gives a user's per level.</summary>
-    public sealed class Counts(IReadOnlyList<Row> rows)
+    /// <remarks>2026-12-21: with a <paramref name="scope"/>, only its levels (rows and the zero columns of the others).</remarks>
+    public sealed class Counts(IReadOnlyList<Row> rows, LoginScope? scope = null)
     {
         private readonly Dictionary<string, List<Row>> byUser = rows
-            .Where(r => !string.IsNullOrWhiteSpace(r.UserId) && !string.IsNullOrWhiteSpace(r.Code))
+            .Where(r => !string.IsNullOrWhiteSpace(r.UserId) && !string.IsNullOrWhiteSpace(r.Code) && scope?.AllowsLevel(r.Code) != false)
             .GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
 
@@ -92,7 +112,7 @@ public static class UserLevelCounts
                 byCode[code] = (t.Allotted + r.Allotted, t.Completed + r.Completed, t.Rejected + r.Rejected);
             }
             var result = new List<LevelCount>();
-            foreach (var level in LevelRegistry.All.Where(l => l.IsEnabled))
+            foreach (var level in LevelRegistry.All.Where(l => l.IsEnabled && scope?.AllowsLevel(l.Code) != false))
                 result.Add(Make(level.Code, byCode.GetValueOrDefault(level.Code)));
             foreach (var (code, t) in byCode.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
                 if (!result.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)) && t.Allotted > 0)
@@ -110,15 +130,17 @@ public static class UserLevelCounts
     /// MsmeCertifications row per milestone (SP_MSME_ZERO_PAYMENT_DETAILS inserts milestone n with NcCount = n and the CO in
     /// CertificationBodyUserId); a row counts for its CO unless the CO rejected it (ReasonForRejection) or it was set aside
     /// (IdDisabled = 'Yes'). Completed: 16 (the CO completed it) or 100 (the unit accepted it); rejected: 99; in progress: the rest.
+    /// 2026-12-21: per level too (Level), so a level-limited login counts its levels only; and the login's scope (<see cref="ScopeFilter"/>).
     /// </summary>
     public const string MilestoneSql =
         "SELECT /* consultant organisation milestone counts */ LTRIM(RTRIM(C.CertificationBodyUserId)) AS UserId, CAST(C.NcCount AS varchar(10)) AS Code, " +
+        "LTRIM(RTRIM(C.Certification)) AS Level, " +
         "COUNT(*) AS Allotted, SUM(CASE WHEN C.CertificationStatus IN (16, 100) THEN 1 ELSE 0 END) AS Completed, " +
         "SUM(CASE WHEN C.CertificationStatus = 99 THEN 1 ELSE 0 END) AS Rejected " +
         "FROM dbo.MsmeCertifications C " +
         "WHERE ISNULL(C.CertificationBodyUserId, '') <> '' AND ISNULL(C.ReasonForRejection, '') = '' AND ISNULL(C.IdDisabled, '') <> 'Yes' AND C.NcCount >= 1 " +
-        "AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) " +
-        "GROUP BY LTRIM(RTRIM(C.CertificationBodyUserId)), C.NcCount;";
+        "AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) " + ScopeFilter +
+        "GROUP BY LTRIM(RTRIM(C.CertificationBodyUserId)), C.NcCount, LTRIM(RTRIM(C.Certification));";
 
     /// <summary>The handholding milestones every Consultant Organisation row shows (more when a unit has one past them).</summary>
     public const int Milestones = 3;
@@ -137,12 +159,13 @@ public static class UserLevelCounts
         }).ToList();
     }
 
-    /// <summary>The Consultant Organisations' milestone rows (all); null when they cannot be read (the list still loads).</summary>
-    public static async Task<IReadOnlyList<Row>?> ConsultantOrganisationsAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
+    /// <summary>The Consultant Organisations' milestone rows (all, or those inside <paramref name="scope"/>); null when they cannot be read (the list still loads).</summary>
+    public static async Task<IReadOnlyList<Row>?> ConsultantOrganisationsAsync(ISqlExecutor db, ILogger log, CancellationToken ct, LoginScope? scope = null)
     {
         try
         {
-            return await db.QuerySqlAsync<Row>(MilestoneSql, Parameters(null), ct);
+            return (await db.QuerySqlAsync<Row>(MilestoneSql, Parameters(null, scope), ct))
+                .Where(r => scope is null || string.IsNullOrWhiteSpace(r.Level) || scope.AllowsLevel(r.Level)).ToList();
         }
         catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or System.Data.DataException)
         {
@@ -151,29 +174,48 @@ public static class UserLevelCounts
         }
     }
 
-    /// <summary>Agencies' counts (all, or one agency's); null when they cannot be read (the list still loads, without them).</summary>
-    public static Task<Counts?> AgenciesAsync(ISqlExecutor db, string? agencyId, ILogger log, CancellationToken ct) =>
-        LoadAsync(db, AgencySql, agencyId, "agencies", log, ct);
+    /// <summary>
+    /// Agencies' counts (all, or one agency's); null when they cannot be read (the list still loads, without them). 2026-12-21: a
+    /// login's <paramref name="scope"/> counts only its cases (<see cref="ScopeFilter"/>) and levels.
+    /// </summary>
+    public static Task<Counts?> AgenciesAsync(ISqlExecutor db, string? agencyId, ILogger log, CancellationToken ct, LoginScope? scope = null) =>
+        LoadAsync(db, AgencySql, agencyId, "agencies", log, ct, scope);
 
-    /// <summary>Assessors' counts (all, or those of one agency); null when they cannot be read.</summary>
-    public static Task<Counts?> AssessorsAsync(ISqlExecutor db, string? agencyId, ILogger log, CancellationToken ct) =>
-        LoadAsync(db, AssessorSql, agencyId, "assessors", log, ct);
+    /// <summary>Assessors' counts (all, or those of one agency); null when they cannot be read. With a login's scope, as <see cref="AgenciesAsync"/>.</summary>
+    public static Task<Counts?> AssessorsAsync(ISqlExecutor db, string? agencyId, ILogger log, CancellationToken ct, LoginScope? scope = null) =>
+        LoadAsync(db, AssessorSql, agencyId, "assessors", log, ct, scope);
 
-    public sealed record Args(DbString AgencyId);
+    /// <param name="Scoped">1 when the units are limited (a sector or plant states): <see cref="ScopeFilter"/>.</param>
+    /// <param name="StateCodes">The login's plant state codes (Msme.PStateId); with <paramref name="StateNames"/> (Msme.PStateName).</param>
+    public sealed record Args(DbString AgencyId, int Scoped, int StatesLimited, int[] StateCodes, string[] StateNames, DbString Sector,
+        int AgenciesLimited, string[] Agencies);
 
     /// <summary>
     /// 2026-11-22 (production: the Master Admin's Assessment Agencies and Assessors lists answered 500): a null DbString makes
     /// Dapper throw ("Member 'AgencyId' is an ICustomQueryParameter and cannot be null", not a DbException), so the whole-list
     /// call (no agency) always sends one, its value null.
     /// </summary>
-    public static Args Parameters(string? agencyId) =>
-        new(new DbString { Value = string.IsNullOrWhiteSpace(agencyId) ? null : agencyId.Trim(), IsAnsi = true, Length = 50 });
+    public static Args Parameters(string? agencyId, LoginScope? scope = null)
+    {
+        var id = new DbString { Value = string.IsNullOrWhiteSpace(agencyId) ? null : agencyId.Trim(), IsAnsi = true, Length = 50 };
+        var s = scope ?? LoginScope.None;
+        // As ScopedUnits: plant states by code (a code that is not a number matches no row) or by name.
+        var codes = s.StateCodes.Select(c => int.TryParse(c, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : -1).ToArray();
+        return new Args(id,
+            Scoped: s.OneSector is not null || s.StateCodes.Count > 0 ? 1 : 0,
+            StatesLimited: s.StateCodes.Count > 0 ? 1 : 0,
+            StateCodes: codes,
+            StateNames: s.StateNames.ToArray(),
+            Sector: new DbString { Value = s.OneSector, IsAnsi = true, Length = 20 },
+            AgenciesLimited: s.Agencies.Count > 0 ? 1 : 0,
+            Agencies: s.Agencies.Select(a => a.Trim()).ToArray());
+    }
 
-    private static async Task<Counts?> LoadAsync(ISqlExecutor db, string sql, string? agencyId, string what, ILogger log, CancellationToken ct)
+    private static async Task<Counts?> LoadAsync(ISqlExecutor db, string sql, string? agencyId, string what, ILogger log, CancellationToken ct, LoginScope? scope = null)
     {
         try
         {
-            return new Counts(await db.QuerySqlAsync<Row>(sql, Parameters(agencyId), ct));
+            return new Counts(await db.QuerySqlAsync<Row>(sql, Parameters(agencyId, scope), ct), scope);
         }
         catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or System.Data.DataException)
         {

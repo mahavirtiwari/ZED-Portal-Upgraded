@@ -9,7 +9,7 @@ import { StaffRole } from '../staff-menu';
 import { AssessorMobilePanel, canSeeAssessorMobile } from './assessor-mobile';
 import { MultiSelect, MultiSelectOption } from './multi-select';
 import { CodeName, SurveillanceAgency, SurveillanceAssessor, SurveillanceUsersApi } from './users.api';
-import { BlockPeriodRequest, blockedLabel } from './block-duration';
+import { BlockPeriodRequest, blockedLabel, sectorStopLabel } from './block-duration';
 import { PagedView, PagerComponent } from '../pager';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
@@ -122,11 +122,12 @@ interface Target {
                     @if (!a.allowBronzeSurveillance && a.reasonForRejectionForBS) { <small class="sv-sub">{{ a.reasonForRejectionForBS }}</small> }
                     @if (a.tuPreferredState) { <small class="sv-sub">{{ 'Preferred State:' | t: 'staff.surveillanceUsers.row.preferredState' }} <strong>{{ stateName(a.tuPreferredState) }}</strong></small> }
                   </td>
-                  <td class="text-center sv-status-cell" [attr.data-label]="'Status' | t: 'staff.surveillanceUsers.column.status'"><span class="status-badge bd-chip" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ status(a) }}</span></td>
+                  <td class="text-center sv-status-cell" [attr.data-label]="'Status' | t: 'staff.surveillanceUsers.column.status'"><span class="status-badge bd-chip" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ status(a) }}</span>
+                    @for (s of a.sectorStops ?? []; track s.sector) { <span class="status-badge bd-chip is-pending sv-stop" [title]="s.reason ?? ''">{{ sectorStopLabel(s) }}</span> }</td>
                   <td class="sv-actions">
                     <div class="sv-btns">
                       <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="openBronze(a)">{{ 'Bronze surveillance' | t: 'staff.surveillanceUsers.row.bronzeButton' }}</button>
-                      <zed-row-menu [items]="a.isActive ? agencyMenuActive() : agencyMenuBlocked()" [label]="'More actions for {name}' | t: 'staff.surveillanceUsers.row.menuAria' : { name: a.userName || a.userId }"
+                      <zed-row-menu [items]="agencyMenu(a)" [label]="'More actions for {name}' | t: 'staff.surveillanceUsers.row.menuAria' : { name: a.userName || a.userId }"
                                     (picked)="pick($event, { kind: 'agencies', userId: a.userId, name: a.userName, email: a.email })" />
                     </div>
                   </td>
@@ -299,6 +300,7 @@ interface Target {
     tr.is-blocked .sv-avatar { background: #f6e3e1; color: #a8303a; }
     .sv-name, .sv-contact strong { font-weight: 700; color: var(--zt-ink, #173f44); }
     .sv-id, .sv-sub { font-size: 12.5px; color: #5f6f70; }
+    .sv-stop { display: inline-block; margin-top: 4px; }
     .sv-contact { min-width: 150px; }
     .sv-contact > * { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
     .sv-pill { display: inline-block; margin: 2px 4px 2px 0; padding: 3px 10px; border-radius: 12px; background: #eef2f2; color: #4d6062; font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -411,6 +413,22 @@ export class SurveillanceUsersPage {
   private readonly assessorMenus = computed(() => this.menus(t('staff.surveillanceUsers.word.assessor', 'assessor')));
   protected readonly agencyMenuActive = computed(() => this.agencyMenus()[0]);
   protected readonly agencyMenuBlocked = computed(() => this.agencyMenus()[1]);
+  /** 2026-12-21 (option B): "Sector stopped until …" beside the status. */
+  protected readonly sectorStopLabel = sectorStopLabel;
+
+  /**
+   * An agency's menu. 2026-12-21 (the user chose option B): a login limited to one sector stops only its sector's new cases of an
+   * agency serving both (stopSector) and cannot block or unblock its login; a stopped sector it covers is resumed from here.
+   */
+  protected agencyMenu(a: SurveillanceAgency): RowMenuItem[] {
+    const resume = (a.resumableSectors ?? []).map((sector): RowMenuItem =>
+      ({ key: 'resume:' + sector, label: t('staff.surveillanceUsers.menu.resumeSector', 'Resume {sector} cases', { sector }), icon: 'unlock' }));
+    if (!a.stopSector) return [...(a.isActive ? this.agencyMenuActive() : this.agencyMenuBlocked()), ...resume];
+    const items = (a.isActive ? this.agencyMenuActive() : this.agencyMenuBlocked()).filter((i) => i.key !== 'block' && i.key !== 'unblock');
+    if (a.isActive && !(a.sectorStops ?? []).some((s) => s.sector === a.stopSector))
+      items.push({ key: 'block', label: t('staff.surveillanceUsers.menu.stopSector', 'Stop {sector} cases', { sector: a.stopSector }), icon: 'lock', danger: true });
+    return [...items, ...resume];
+  }
   protected readonly assessorMenuActive = computed(() => this.assessorMenus()[0]);
   protected readonly assessorMenuBlocked = computed(() => this.assessorMenus()[1]);
   /** 2026-11-18: "Release mobile" for an assessor with a registered phone (Admin and Master Admin; the API refuses others). */
@@ -587,6 +605,12 @@ export class SurveillanceUsersPage {
         this.reasonAsk.set({ action: 'unblock', userId: x.userId, userName: x.name });
         break;
       case 'history': void this.openHistory(x); break;
+      default:
+        if (key.startsWith('resume:')) {
+          this.unblockKind = x.kind;
+          this.reasonAsk.set({ action: 'unblock', userId: x.userId, userName: x.name, sector: key.slice(7) });
+        }
+        break;
       case 'release': this.releaseFor.set({ target: x, ask: releaseMobileAsk(x.name, x.userId, this.phoneOf(x.userId)?.model, t('staff.surveillanceUsers.word.assessor', 'assessor')) }); break;
     }
   }
@@ -600,6 +624,23 @@ export class SurveillanceUsersPage {
       : users === 1 ? t('staff.surveillanceUsers.block.whoAssessor', '{name} ({id} · {count} assessor).', { name, id: x.userId, count: users })
       : t('staff.surveillanceUsers.block.whoAssessors', '{name} ({id} · {count} assessors).', { name, id: x.userId, count: users });
     const agency = x.kind === 'agencies';
+    const sector = agency ? this.agencies().find((a) => a.userId === x.userId)?.stopSector : null;
+    if (sector) {
+      // 2026-12-21 (the user chose option B): a single-sector login stops only its sector's new cases of an agency serving both.
+      const v = { name, sector };
+      return {
+        title: t('staff.surveillanceUsers.stop.title', 'Stop {sector} cases for {name}?', v),
+        message: who + ' ' + t('staff.surveillanceUsers.stop.message', 'No new {sector} surveillance case is allotted to it. It still signs in and keeps every case already allotted, and its other sector. The reason is kept in the history and e-mailed to the agency.', v),
+        confirmLabel: t('staff.surveillanceUsers.stop.button', 'Stop {sector} cases', v),
+        danger: true,
+        duration: true,
+        reason: {
+          label: t('staff.surveillanceUsers.stop.reasonLabel', 'Reason for stopping'),
+          placeholder: t('staff.surveillanceUsers.block.reasonPlaceholder', 'Shown in the history and e-mailed'), maxLength: 2000,
+          requiredMessage: t('staff.surveillanceUsers.stop.reasonRequired', 'Please enter the reason for stopping.'),
+        },
+      };
+    }
     return {
       title: t('staff.surveillanceUsers.block.title', 'Block {name}?', { name }),
       message: who + ' ' + (agency
@@ -626,8 +667,10 @@ export class SurveillanceUsersPage {
   }
 
   protected async block(x: Target, reason: string, period?: BlockPeriodRequest): Promise<void> {
+    const sector = x.kind === 'agencies' ? this.agencies().find((a) => a.userId === x.userId)?.stopSector : null;
     await this.confirmed(this.api.block(x.kind, x.userId, reason.trim(), period), (m) => {
-      this.toast.success(x.kind === 'agencies' ? t('staff.surveillanceUsers.toast.agencyBlocked', 'Agency blocked') : t('staff.surveillanceUsers.toast.assessorBlocked', 'Assessor blocked'), m);
+      this.toast.success(sector ? t('staff.surveillanceUsers.toast.sectorStopped', '{sector} cases stopped', { sector })
+        : x.kind === 'agencies' ? t('staff.surveillanceUsers.toast.agencyBlocked', 'Agency blocked') : t('staff.surveillanceUsers.toast.assessorBlocked', 'Assessor blocked'), m);
       return true;
     });
   }
@@ -642,8 +685,9 @@ export class SurveillanceUsersPage {
 
   protected async unblockWithReason(r: ReasonAsk, reason: string): Promise<void> {
     const kind = this.unblockKind;
-    await this.confirmed(this.api.unblock(kind, r.userId, reason), (m) => {
-      this.toast.success(kind === 'agencies' ? t('staff.surveillanceUsers.toast.agencyUnblocked', 'Agency unblocked') : t('staff.surveillanceUsers.toast.assessorUnblocked', 'Assessor unblocked'), m);
+    await this.confirmed(this.api.unblock(kind, r.userId, reason, r.sector), (m) => {
+      this.toast.success(r.sector ? t('staff.surveillanceUsers.toast.sectorResumed', '{sector} cases resumed', { sector: r.sector })
+        : kind === 'agencies' ? t('staff.surveillanceUsers.toast.agencyUnblocked', 'Agency unblocked') : t('staff.surveillanceUsers.toast.assessorUnblocked', 'Assessor unblocked'), m);
       return true;
     });
   }

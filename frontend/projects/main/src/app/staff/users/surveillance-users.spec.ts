@@ -60,6 +60,35 @@ describe('surveillance agencies and assessors', () => {
     return page;
   }
 
+  it("stops only a single-sector login's sector of an agency serving both and resumes it (2026-12-21, option B)", async () => {
+    const { fixture, http, el } = await agencies([{ ...agency, stopSector: 'Services', sectorStops: [], resumableSectors: [] },
+      { ...agency, userId: 'ZEDAA0002', stopSector: 'Services', sectorStops: [{ sector: 'Services', since: null, until: null, reason: 'Audit' }], resumableSectors: ['Services'] }]);
+    const trs = [...el.querySelectorAll('tbody tr')];
+    const first = await menuOf(fixture, trs[0]);
+    expect(first).toContain('Stop Services cases');
+    expect(first).not.toContain('Block agency');
+    expect(trs[1].querySelector('.sv-stop')!.textContent).toContain('Services stopped');
+    await choose(fixture, trs[0], 'Stop Services cases');
+    expect(el.querySelector('zed-confirm-dialog h3')!.textContent).toContain('Stop Services cases for Acme?');
+    fixture.componentInstance['closeDialogs']();
+    await settle(fixture);
+    const second = await menuOf(fixture, trs[1]);
+    expect(second).toContain('Resume Services cases');
+    expect(second).not.toContain('Stop Services cases');
+    await choose(fixture, trs[1], 'Resume Services cases');
+    const box = el.querySelector('#reason-dialog-text') as HTMLTextAreaElement;
+    box.value = 'Audit done';
+    box.dispatchEvent(new Event('input'));
+    await submit(fixture, 'zed-reason-dialog form');
+    const req = http.expectOne('/api/staff/surveillance-users/agencies/ZEDAA0002/unblock');
+    expect(req.request.body).toEqual({ reason: 'Audit done', sector: 'Services' });
+    req.flush({ message: 'Resumed' });
+    await settle(fixture);
+    http.match(() => true).forEach((r) => r.flush([]));
+    await settle(fixture);
+    expect(lastToast()).toMatchObject({ title: 'Services cases resumed' });
+  });
+
   it('lists the agencies with their Bronze surveillance state and preferred state', async () => {
     const { el } = await agencies();
     const text = el.textContent ?? '';

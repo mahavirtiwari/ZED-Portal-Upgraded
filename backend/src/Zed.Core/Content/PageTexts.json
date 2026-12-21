@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13531,
+  "count": 13561,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30780,6 +30780,34 @@
       ]
     },
     {
+      "key": "staff.agencies.menu.resumeSector",
+      "standard": "Resume {sector} cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
+      "key": "staff.agencies.menu.stopSector",
+      "standard": "Stop {sector} cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
       "key": "staff.agencies.menu.unblock",
       "standard": "Unblock {word}",
       "kind": "label",
@@ -31103,6 +31131,91 @@
       ]
     },
     {
+      "key": "staff.agencies.stop.confirmButton",
+      "standard": "Stop {sector} cases",
+      "kind": "button",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
+      "key": "staff.agencies.stop.point1",
+      "standard": "No new {sector} case is allotted to {name}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "sector",
+        "name"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
+      "key": "staff.agencies.stop.point2",
+      "standard": "{name} still signs in and keeps every case already allotted to it, {sector} cases included, and its other sector.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "name",
+        "sector"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
+      "key": "staff.agencies.stop.point3",
+      "standard": "The reason is kept in its history and e-mailed to the {word} SPOC.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "word"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
+      "key": "staff.agencies.stop.reasonLabel",
+      "standard": "Reason for stopping",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
+      "key": "staff.agencies.stop.title",
+      "standard": "Stop {sector} cases for {name}?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "sector",
+        "name"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
       "key": "staff.agencies.title",
       "standard": "{agencies}",
       "kind": "heading",
@@ -31179,6 +31292,36 @@
       "pageName": "Agencies",
       "placeholders": [
         "to"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
+      "key": "staff.agencies.toast.sectorResumed",
+      "standard": "{sector} cases resumed for {name}",
+      "kind": "message",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "sector",
+        "name"
+      ],
+      "files": [
+        "staff/users/agencies.ts"
+      ]
+    },
+    {
+      "key": "staff.agencies.toast.sectorStopped",
+      "standard": "{sector} cases stopped for {name}",
+      "kind": "message",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "sector",
+        "name"
       ],
       "files": [
         "staff/users/agencies.ts"
@@ -146089,6 +146232,35 @@
       ]
     },
     {
+      "key": "staff.sectorStop.lifetime",
+      "standard": "{sector} stopped",
+      "kind": "text",
+      "portal": "staff",
+      "page": "sectorStop",
+      "pageName": "Sector stop",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.sectorStop.until",
+      "standard": "{sector} stopped until {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "sectorStop",
+      "pageName": "Sector stop",
+      "placeholders": [
+        "sector",
+        "date"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
       "key": "staff.sectorsAndCategories.activity.manufacturing.label",
       "standard": "Manufacturing",
       "kind": "label",
@@ -153284,6 +153456,34 @@
       ]
     },
     {
+      "key": "staff.surveillanceUsers.menu.resumeSector",
+      "standard": "Resume {sector} cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
+      "key": "staff.surveillanceUsers.menu.stopSector",
+      "standard": "Stop {sector} cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
       "key": "staff.surveillanceUsers.menu.unblock",
       "standard": "Unblock {word}",
       "kind": "label",
@@ -153619,6 +153819,73 @@
       ]
     },
     {
+      "key": "staff.surveillanceUsers.stop.button",
+      "standard": "Stop {sector} cases",
+      "kind": "button",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
+      "key": "staff.surveillanceUsers.stop.message",
+      "standard": "No new {sector} surveillance case is allotted to it. It still signs in and keeps every case already allotted, and its other sector. The reason is kept in the history and e-mailed to the agency.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
+      "key": "staff.surveillanceUsers.stop.reasonLabel",
+      "standard": "Reason for stopping",
+      "kind": "label",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
+      "key": "staff.surveillanceUsers.stop.reasonRequired",
+      "standard": "Please enter the reason for stopping.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
+      "key": "staff.surveillanceUsers.stop.title",
+      "standard": "Stop {sector} cases for {name}?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [
+        "sector",
+        "name"
+      ],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
       "key": "staff.surveillanceUsers.subtitle",
       "standard": "Accounts are created and edited on the ZED portal (main); changes here apply to surveillance only.",
       "kind": "note",
@@ -153759,6 +154026,34 @@
       "pageName": "Surveillance users",
       "placeholders": [
         "to"
+      ],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
+      "key": "staff.surveillanceUsers.toast.sectorResumed",
+      "standard": "{sector} cases resumed",
+      "kind": "message",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
+      "key": "staff.surveillanceUsers.toast.sectorStopped",
+      "standard": "{sector} cases stopped",
+      "kind": "message",
+      "portal": "staff",
+      "page": "surveillanceUsers",
+      "pageName": "Surveillance users",
+      "placeholders": [
+        "sector"
       ],
       "files": [
         "staff/users/surveillance-users.ts"
@@ -164960,6 +165255,18 @@
       ]
     },
     {
+      "key": "staff.userLists.history.sectorAutoResumed",
+      "standard": "The stop period ended; the SPOC was e-mailed.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [],
+      "files": [
+        "staff/users/history-panel.ts"
+      ]
+    },
+    {
       "key": "staff.userLists.history.selfService",
       "standard": "Asked by the user (Forgot password)",
       "kind": "text",
@@ -165093,6 +165400,63 @@
       "page": "userLists",
       "pageName": "User lists",
       "placeholders": [],
+      "files": [
+        "staff/users/history-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.history.title.sectorAutoResumed",
+      "standard": "{sector} cases resumed automatically",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/history-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.history.title.sectorResumed",
+      "standard": "{sector} cases resumed",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/history-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.history.title.sectorStopped",
+      "standard": "New {sector} cases stopped",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/history-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.history.title.sectorStoppedFor",
+      "standard": "New {sector} cases stopped {period}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "sector",
+        "period"
+      ],
       "files": [
         "staff/users/history-panel.ts"
       ]
@@ -165293,6 +165657,63 @@
       "page": "userLists",
       "pageName": "User lists",
       "placeholders": [],
+      "files": [
+        "staff/users/reason-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.reason.resumeButton",
+      "standard": "Resume {sector} cases",
+      "kind": "button",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/reason-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.reason.resumeMessage",
+      "standard": "New {sector} cases can be allotted to it again. The reason is kept in its history and e-mailed to the SPOC.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/reason-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.reason.resumePlaceholder",
+      "standard": "Why {sector} cases are resumed",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "sector"
+      ],
+      "files": [
+        "staff/users/reason-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.reason.resumeTitle",
+      "standard": "Resume {sector} cases for {name}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "sector",
+        "name"
+      ],
       "files": [
         "staff/users/reason-dialog.ts"
       ]

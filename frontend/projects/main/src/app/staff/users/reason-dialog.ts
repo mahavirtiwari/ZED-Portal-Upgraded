@@ -7,6 +7,11 @@ export interface ReasonAsk {
   action: 'block' | 'unblock';
   userId: string;
   userName: string | null;
+  /**
+   * 2026-12-21 (the user chose option B): an unblock that resumes this stopped sector of an agency (new cases of the sector come
+   * again) instead of unblocking its login.
+   */
+  sector?: string | null;
 }
 
 /**
@@ -35,6 +40,16 @@ export class ReasonDialog {
     const a = this.ask();
     const block = a.action === 'block';
     const name = a.userName || a.userId;
+    if (!block && a.sector) {
+      const v = { name, sector: a.sector };
+      return {
+        title: t('staff.userLists.reason.resumeTitle', 'Resume {sector} cases for {name}', v),
+        message: t('staff.userLists.reason.resumeMessage', 'New {sector} cases can be allotted to it again. The reason is kept in its history and e-mailed to the SPOC.', v),
+        confirmLabel: t('staff.userLists.reason.resumeButton', 'Resume {sector} cases', v),
+        reason: { label: t('staff.userLists.reason.reasonLabel', 'Reason'),
+          placeholder: t('staff.userLists.reason.resumePlaceholder', 'Why {sector} cases are resumed', v), maxLength: 2000 },
+      };
+    }
     return {
       title: block ? t('staff.userLists.reason.blockTitle', 'Block {name}', { name }) : t('staff.userLists.reason.unblockTitle', 'Unblock {name}', { name }),
       message: block

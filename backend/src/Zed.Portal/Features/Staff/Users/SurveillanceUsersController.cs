@@ -57,11 +57,17 @@ public sealed class SurveillanceUsersController(
         public string? TuPreferredState { get; init; }
         public string? Address { get; init; }
         public string? PinCode { get; init; }
-        public int NoOfUsers { get; init; }
+        public int NoOfUsers { get; set; }
         /// <summary>2026-11-18: units allotted per level in this database (<see cref="UserLevelCounts"/>); list only, null when not read.</summary>
         public IReadOnlyList<UserLevelCounts.LevelCount>? LevelCounts { get; set; }
         /// <summary>2026-12-10: when the timed block of a blocked login ends (null = for life, or not blocked).</summary>
         public DateTime? BlockedUntil { get; set; }
+        /// <summary>2026-12-21: the sectors stopped for the agency (<see cref="AgencySectorStops"/>; list only).</summary>
+        public IReadOnlyList<AgencySectorStops.Stop>? SectorStops { get; set; }
+        /// <summary>2026-12-21: the sector a Block of this login stops instead of blocking the login (null = a full block).</summary>
+        public string? StopSector { get; set; }
+        /// <summary>2026-12-21: the stopped sectors this login may resume.</summary>
+        public IReadOnlyList<string>? ResumableSectors { get; set; }
     }
 
     public const string AgenciesSql =
@@ -90,16 +96,22 @@ public sealed class SurveillanceUsersController(
     public async Task<IReadOnlyList<AgencyRow>> Agencies(CancellationToken ct)
     {
         // 2026-11-22 (Surveillance Operation Admin audit): an operation admin limited to some agencies sees only those (as
-        // main's Assessment Agencies list).
-        var scope = await HttpContext.LoginScopeAsync(ct);
+        // main's Assessment Agencies list). 2026-12-21 (the user: "If it is service sector, only show service sector number"): a login
+        // with a sector or states only the agencies serving inside them, and only the cases inside them counted (LoginUserScope).
+        var scope = await LoginUserScope.ForAsync(HttpContext, ct);
         var rows = (await db.QuerySqlAsync<AgencyRow>(AgenciesSql, null, ct)).Where(r => scope.AllowsAgency(r.UserId)).ToList();
         // 2026-11-18 (the user): units allotted per level, one grouped query for the whole list.
-        var allotted = await UserLevelCounts.AgenciesAsync(db, null, log, ct);
+        var allotted = await UserLevelCounts.AgenciesAsync(db, null, log, ct, scope.IsLimited ? scope.Scope : null);
         var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
+        var stops = await AgencySectorStops.ListAsync(db, log, ct);
         foreach (var r in rows)
         {
             r.LevelCounts = allotted?.Of(r.UserId);
             r.BlockedUntil = StaffBlockStore.Of(blockEnds, r.UserId);
+            if (scope.PeopleOf(r.UserId) is { } people) r.NoOfUsers = people;
+            r.SectorStops = AgencySectorStops.Of(stops, r.UserId);
+            r.StopSector = scope.StopSectorOf(r.UserId);
+            r.ResumableSectors = AgencySectorStops.Resumable(r.SectorStops, scope);
         }
         return rows;
     }
@@ -123,7 +135,7 @@ public sealed class SurveillanceUsersController(
         if (!StaffUserRules.IsUserId(userId)) return NotFound();
         var row = (await db.QuerySqlAsync<AgencyRow>(AgenciesSql.Replace("WHERE U.RoleId = 2", "WHERE U.RoleId = 2 AND U.UserId = @UserId"),
             new { UserId = userId }, ct)).FirstOrDefault();
-        if (row is null || !(await HttpContext.LoginScopeAsync(ct)).AllowsAgency(row.UserId)) return NotFound();
+        if (row is null || !(await LoginUserScope.ForAsync(HttpContext, ct)).AllowsAgency(row.UserId)) return NotFound();
         return new AgencyDetails(row, await DistrictsOfAsync(userId, ct));
     }
 
@@ -207,12 +219,13 @@ public sealed class SurveillanceUsersController(
             "FROM Users A LEFT JOIN Users G ON G.UserId = A.CreatedBy AND G.RoleId = 2 " +
             "WHERE A.RoleId = 3 AND (@AgencyId IS NULL OR A.CreatedBy = @AgencyId) ORDER BY A.CreatedBy, A.UserId",
             new { AgencyId = agency }, ct);
-        // 2026-11-22: an operation admin limited to some agencies sees only their assessors.
-        var scope = await HttpContext.LoginScopeAsync(ct);
-        rows = rows.Where(r => scope.AllowsAgency(r.AgencyUserId)).ToList();
+        // 2026-11-22: an operation admin limited to some agencies sees only their assessors. 2026-12-21: a login with a sector or
+        // states, the assessors of the agencies serving inside them (and of its sector), their cases inside them counted.
+        var scope = await LoginUserScope.ForAsync(HttpContext, ct);
+        rows = rows.Where(r => scope.AllowsPerson(r.UserId, r.AgencyUserId)).ToList();
         var pans = await ProfessionalVerification.PansAsync(db, log, ct);
         // 2026-11-18 (the user): per level, scoped as the list (an agency: only its own assessors).
-        var allotted = await UserLevelCounts.AssessorsAsync(db, agency, log, ct);
+        var allotted = await UserLevelCounts.AssessorsAsync(db, agency, log, ct, scope.IsLimited ? scope.Scope : null);
         var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
         foreach (var r in rows)
         {
@@ -242,7 +255,8 @@ public sealed class SurveillanceUsersController(
 
     /// <param name="Period">2026-12-10: a block's duration (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; empty = lifetime).</param>
     /// <param name="Until">2026-12-10: the yyyy-MM-dd of Period "date".</param>
-    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null);
+    /// <param name="Sector">2026-12-21: an agency's unblock by a login covering both sectors that resumes this stopped sector (<see cref="AgencySectorStops"/>).</param>
+    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null, string? Sector = null);
 
     [HttpPost("agencies/{userId}/block")]
     [StaffRoles(UserRole.MasterAdmin)]
@@ -302,6 +316,9 @@ public sealed class SurveillanceUsersController(
         if (!StaffUserRules.TryText(req.Reason, 2000, required: true, multiline: true, out var reason))
             return this.Problem400("Please enter the reason for blocking (up to 2000 characters).");
         if (StaffUserActions.PeriodError(req.Period, req.Until, out var period) is { } periodError) return this.Problem400(periodError);
+        // 2026-12-21 (the user chose option B): a login limited to one sector stops only its sector's new cases for an agency serving both.
+        if (role == UserRole.Agency && (await LoginUserScope.ForAsync(HttpContext, ct)).StopSectorOf(user.UserId) is { } sector)
+            return await AgencySectorStops.StopAsync(this, db, new PortalHost(PortalSystem.Surveillance), Mail, user, sector, reason!, period, UserId, log, ct);
         return await StaffUserActions.BlockAsync(this, db, new PortalHost(PortalSystem.Surveillance), Mail, user, reason!, UserId, log, ct, period);
     }
 
@@ -310,6 +327,13 @@ public sealed class SurveillanceUsersController(
         var user = await FindAsync(userId, role, ct);
         if (user is null) return NotFound();
         if (StaffUserActions.ReasonError(req?.Reason, block: false, out var reason) is { } error) return this.Problem400(error);
+        if (role == UserRole.Agency)
+        {
+            var (sector, sectorError) = AgencySectorStops.ResumeOf(await LoginUserScope.ForAsync(HttpContext, ct), user.UserId, req?.Sector);
+            if (sectorError is not null) return this.Problem400(sectorError);
+            if (sector is not null)
+                return await AgencySectorStops.ResumeAsync(this, db, new PortalHost(PortalSystem.Surveillance), Mail, user, sector, reason!, UserId, log, ct);
+        }
         return await StaffUserActions.UnblockAsync(this, db, new PortalHost(PortalSystem.Surveillance), Mail, user, reason!, UserId, log, ct);
     }
 
@@ -317,9 +341,9 @@ public sealed class SurveillanceUsersController(
     {
         var user = await StaffUserRules.LoadAsync(db, userId, role, ct);
         if (user is null || !StaffUserRules.CanManage(CurrentUser, user, role)) return null;
-        // 2026-11-22: an operation admin manages only the agencies of its scope and their assessors.
-        var scope = await HttpContext.LoginScopeAsync(ct);
-        return scope.AllowsAgency(role == UserRole.Agency ? user.UserId : user.Row.Text("CreatedBy")) ? user : null;
+        // 2026-11-22: an operation admin manages only the agencies of its scope and their assessors. 2026-12-21: and a login with a
+        // sector or states only the agencies serving inside them and their assessors (StaffUserRules.InLoginScopeAsync).
+        return await StaffUserRules.InLoginScopeAsync(HttpContext, user, role, ct) ? user : null;
     }
 
     /// <summary>2026-11-21: an agency's Bronze surveillance settings as its History records them (the state and districts by name).</summary>

@@ -198,6 +198,8 @@ public sealed partial class EmailTemplatesController(
     private static readonly IReadOnlyDictionary<string, string> DisplayNames = new Dictionary<string, string>
     {
         ["StaffBronzeAssessmentEmail"] = "Agency level allocation (a level enabled or disabled)",
+        // 2026-12-21 (option B): a single-sector Master Admin stops (or resumes) new cases of its sector for an agency.
+        ["StaffSectorStopEmail"] = "Agency sector stop (new cases of one sector stopped or resumed)",
         ["StaffMonitoringRejectionEmail"] = "Rejection confirmed by the agency (to the unit)",
         ["StaffDesktopSentBackEmail"] = "Desktop verification sent back (to the desktop assessor)",
         ["StaffSiteSentBackEmail"] = "Site assessment sent back (to the lead assessor)",

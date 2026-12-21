@@ -95,6 +95,44 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>
+    /// 2026-12-21 (a scoped login sees only its agencies and counts; option B sector stops, migration 0261): the scope's reads, the
+    /// stops, the stopped agencies of a unit, the timed-stop lift (for no user) and the scoped counts, on each portal database.
+    /// </summary>
+    [Fact]
+    public async Task The_login_scope_and_sector_stop_reads_on_main_surveillance_and_consultancy()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var main = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs).InitialCatalog;
+        var prefix = main.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? main[..^"ZEDCS_V2_LIVE".Length] : "";
+        SqlExecutor Open(string logical) =>
+            new(new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs) { InitialCatalog = prefix + logical }.ConnectionString);
+        var unit = (await Open("ZEDCS_V2_LIVE").QuerySqlAsync<UnitIdRow>("SELECT TOP (1) ZedId FROM dbo.Msme ORDER BY ZedId;")).FirstOrDefault()?.ZedId ?? "ZEDNONE";
+        var scope = new Zed.Portal.Features.Staff.Users.LoginScope("Services", [], ["9"]);
+        foreach (var (logical, system) in new[] { ("ZEDCS_V2_LIVE", Zed.Core.Http.PortalSystem.Main),
+                     ("ZED_SURVEILLANCE", Zed.Core.Http.PortalSystem.Surveillance), ("ZED_CONSULTANT", Zed.Core.Http.PortalSystem.Consultancy) })
+        {
+            var db = Open(logical);
+            string Map(string sql) => ZedDatabaseNames.Map(sql, prefix);
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.LoginUserScope.StateRow>(Map(Zed.Portal.Features.Staff.Users.LoginUserScope.AgencyStatesSql));
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.LoginUserScope.PersonRow>(Map(Zed.Portal.Features.Staff.Users.LoginUserScope.PeopleSql));
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.AgencySectorStops.StopRow>(Map(Zed.Portal.Features.Staff.Users.AgencySectorStops.ListSql));
+            var stopped = await db.QuerySqlAsync<OwnerIdRow>(Map(Zed.Portal.Features.Staff.Users.OwnerChain.StoppedSql), new { ZedId = unit });
+            Assert.All(stopped, r => Assert.False(string.IsNullOrWhiteSpace(r.UserId)));
+            Assert.Empty(await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.AgencySectorStops.EndedRow>(
+                Map(Zed.Portal.Features.Staff.Users.AgencySectorStops.LiftSql(system)),
+                new { UserId = "ZEDNONE-NOBODY", Reason = Zed.Portal.Features.Staff.Users.AgencySectorStops.AutoReason, Actor = "system" }));
+            var args = Zed.Portal.Features.Staff.Users.UserLevelCounts.Parameters(null, scope);
+            if (system == Zed.Core.Http.PortalSystem.Consultancy)
+                await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserLevelCounts.Row>(Zed.Portal.Features.Staff.Users.UserLevelCounts.MilestoneSql, args);
+            else
+            {
+                await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserLevelCounts.Row>(Zed.Portal.Features.Staff.Users.UserLevelCounts.AgencySql, args);
+                await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserLevelCounts.Row>(Zed.Portal.Features.Staff.Users.UserLevelCounts.AssessorSql, args);
+            }
+        }
+    }
+
     private sealed record FullFeeRow(int Id, decimal? AssessmentFee, decimal? Gst, decimal? Total, decimal? Coupon, decimal? SubsidyPer,
         decimal? GstAfterSubsidy, decimal? ApplicantContributionAfterSubsidy, decimal? Tds15, decimal? NetPaybleTds15, decimal? SubsidyPercentage);
 

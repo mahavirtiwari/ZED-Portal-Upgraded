@@ -67,10 +67,12 @@ public sealed class StaffAssessorsController(
         var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
         var pans = await ProfessionalVerification.PansAsync(db, log, ct);
         var scopes = host.IsConsultancy() ? [] : await AssessorScope.ByRoleAsync(db, log, ct);
+        // 2026-11-16: an operation admin limited to some agencies sees only their assessors. 2026-12-21 (the user: "If it is service
+        // sector, only show service sector number"): a login with a sector or states sees the assessors of the agencies serving inside
+        // them (and of its sector), and counts only the cases inside them (LoginUserScope, UserLevelCounts.ScopeFilter).
+        var login = await LoginUserScope.ForAsync(HttpContext, ct);
         // 2026-11-18 (the user): assessments allotted per level (UserLevelCounts has the rule), one grouped query.
-        var allotted = host.IsConsultancy() ? null : await UserLevelCounts.AssessorsAsync(db, agencyId, log, ct);
-        // 2026-11-16: an operation admin limited to some agencies sees only their assessors.
-        var login = await HttpContext.LoginScopeAsync(ct);
+        var allotted = host.IsConsultancy() ? null : await UserLevelCounts.AssessorsAsync(db, agencyId, log, ct, login.IsLimited ? login.Scope : null);
         IEnumerable<IDictionary<string, object?>> people = sets[0];
         if (host.IsConsultancy() && string.IsNullOrEmpty(type))
         {
@@ -82,7 +84,7 @@ public sealed class StaffAssessorsController(
                 .OrderBy(r => r.Text("AgencyUserId"), StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Text("UserId"), StringComparer.OrdinalIgnoreCase);
         }
         var number = 0;
-        return people.Where(r => login.AllowsAgency(r.Text("AgencyUserId"))).Select(r =>
+        return people.Where(r => login.AllowsPerson(r.Text("UserId"), r.Text("AgencyUserId"))).Select(r =>
         {
             var row = StaffUserRules.Pick(r, AllColumns);
             if (host.IsConsultancy())

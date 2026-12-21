@@ -53,6 +53,17 @@ describe('UserHistoryPanel: the account history', () => {
     expect(items[7].changes).toEqual(['Name: Assessor One', 'States: DELHI']);
   });
 
+  it("names an agency's stopped and resumed sector (2026-12-21, option B)", () => {
+    const stop = (action: string, period: string | null) => ({ action, reason: 'Audit', actionBy: 'MADMINS', actionByRole: 7, actionDate: '2026-12-21T10:00:00',
+      details: JSON.stringify([{ field: 'stoppedSector', new: 'Services' }]), blockPeriod: period, blockedUntil: period === 'lifetime' ? null : period ? '2027-01-21' : null } as BlockHistoryEntry);
+    const [stopped, resumed, auto] = blockHistoryItems([stop('SectorStopped', 'lifetime'), stop('SectorResumed', null), stop('SectorResumed', 'auto')]);
+    expect(stopped).toMatchObject({ kind: 'blocked', tone: 'bad' });
+    expect(stopped.title).toContain('New Services cases stopped');
+    expect(stopped.detail).toContain('Reason: Audit');
+    expect(resumed).toMatchObject({ kind: 'unblocked', title: 'Services cases resumed', tone: 'good' });
+    expect(auto.title).toBe('Services cases resumed automatically');
+  });
+
   it('shows each kind with its own mark, opens an edit on demand and filters by kind', () => {
     const { fixture, el } = render(blockHistoryItems(entries));
     expect(lines(el).map((li) => li.dataset['kind'])).toEqual(['edited', 'passwordLink', 'passwordLink', 'mobileReset', 'allotment', 'allotment', 'blocked', 'created']);

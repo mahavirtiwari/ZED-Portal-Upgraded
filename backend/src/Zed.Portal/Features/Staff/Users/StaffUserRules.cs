@@ -157,9 +157,17 @@ public static partial class StaffUserRules
     /// 2026-12-19 (security review M-06): an operation admin (a Master Admin sub-user limited to some agencies) manages only
     /// those agencies and their assessors (Users.CreatedBy), on the detail and change endpoints too, not only in the lists
     /// (as <see cref="SurveillanceUsersController"/> already did). Every other login: no limit.
+    /// 2026-12-21 (the user: a Services-only Master Admin could block a Manufacturing-only agency, and the block applies everywhere):
+    /// also the login's sector and states (<see cref="LoginUserScope"/>): an agency outside them, or an assessor of such an agency
+    /// or of the other sector, is refused for every action (view, edit, block, unblock, password, mobile, levels, history).
     /// </summary>
-    public static async Task<bool> InLoginScopeAsync(HttpContext http, ManagedUser target, UserRole targetRole, CancellationToken ct) =>
-        (await http.LoginScopeAsync(ct)).AllowsAgency(targetRole == UserRole.Agency ? target.UserId : target.Row.Text("CreatedBy"));
+    public static async Task<bool> InLoginScopeAsync(HttpContext http, ManagedUser target, UserRole targetRole, CancellationToken ct)
+    {
+        var scope = await LoginUserScope.ForAsync(http, ct);
+        return targetRole == UserRole.Agency
+            ? scope.AllowsAgency(target.UserId)
+            : scope.AllowsPerson(target.UserId, target.Row.Text("CreatedBy"), target.Row.Text("SectorActivity"));
+    }
 
     /// <summary>Name, e-mail, mobile and address of a certified professional (SP_GET_PROFESSIONAL_DETAILS_BY_CERT_NO_duplicatetest).</summary>
     public sealed record Professional(string Name, string Email, string MobileNo, string? Address, string? PinCode, string? SelfieUrl);

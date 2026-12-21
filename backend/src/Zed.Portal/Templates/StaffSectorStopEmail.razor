@@ -1,0 +1,64 @@
+@*
+    2026-12-21 (the user chose option B: a Master Admin limited to one sector must not stop the other sector's work): sent to the agency's
+    (Consultant Organisation's) SPOC when such a Master Admin stops new cases of its sector for the agency instead of blocking its
+    login, and when the stop ends (resumed by hand, or its period ended). The login and the work already allotted are not touched.
+*@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir, </p>
+    <p style="font-size: 13px; margin-bottom: 0;">Greetings of the day!</p>
+    @if (Resumed)
+    {
+        <p style="font-size: 13px; margin-bottom: 0;">New @Sector cases @(Consultancy ? "for Handholding Support" : "for assessment") under the "MSME Sustainable (ZED) Certification" Scheme can be allotted to you again.</p>
+    }
+    else
+    {
+        <p style="font-size: 13px; margin-bottom: 0;">No new @Sector cases will be allotted to you @(Consultancy ? "for Handholding Support" : "for assessment") under the "MSME Sustainable (ZED) Certification" Scheme until this stop ends. Your login is not blocked: you can sign in and carry on with every case already allotted to you, @Sector cases included.</p>
+    }
+    <table style="width: 100%; table-layout: fixed; font-size: 13px; padding: 15px; background: #F0F0F0;" cellpadding="0" cellspacing="0" border="0">
+        <tbody bgcolor="#ffffff">
+            <tr>
+                <td style="border-bottom:2px solid #f0f0f0;padding: 15px; width: 30%; font-size: 13px; text-align: left; padding-right: 20px;">Name</td>
+                <td style="border-bottom:2px solid #f0f0f0;font-weight: 700;">@UserName</td>
+            </tr>
+            <tr>
+                <td style="border-bottom:2px solid #f0f0f0;padding: 15px; width: 30%; font-size: 13px; text-align: left; padding-right: 20px;">User ID</td>
+                <td style="border-bottom:2px solid #f0f0f0;font-weight: 700;">@UserId</td>
+            </tr>
+            <tr>
+                <td style="border-bottom:2px solid #f0f0f0;padding: 15px; width: 30%; font-size: 13px; text-align: left; padding-right: 20px;">Sector</td>
+                <td style="border-bottom:2px solid #f0f0f0;font-weight: 700;">@Sector</td>
+            </tr>
+            @if (!string.IsNullOrWhiteSpace(Reason))
+            {
+                <tr>
+                    <td style="border-bottom:2px solid #f0f0f0;padding: 15px; width: 30%; font-size: 13px; text-align: left; padding-right: 20px;">Reason</td>
+                    <td style="border-bottom:2px solid #f0f0f0;font-weight: 700;">@Reason</td>
+                </tr>
+            }
+            @if (!Resumed && !string.IsNullOrWhiteSpace(StoppedUntil))
+            {
+                <tr>
+                    <td style="border-bottom:2px solid #f0f0f0;padding: 15px; width: 30%; font-size: 13px; text-align: left; padding-right: 20px;">Stopped until</td>
+                    <td style="border-bottom:2px solid #f0f0f0;font-weight: 700;">@StoppedUntil</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string UserName { get; set; } = "";
+    [Parameter, EditorRequired] public string UserId { get; set; } = "";
+    /// <summary>Manufacturing or Services.</summary>
+    [Parameter, EditorRequired] public string Sector { get; set; } = "";
+    /// <summary>The stop ended (resumed by hand or at the end of its period); otherwise it starts.</summary>
+    [Parameter] public bool Resumed { get; set; }
+    /// <summary>Handholding wording (a Consultant Organisation).</summary>
+    [Parameter] public bool Consultancy { get; set; }
+    [Parameter] public string? Reason { get; set; }
+    /// <summary>How long the stop lasts ("17 Dec 2026 (for 7 days); ..." / "Permanently: ...").</summary>
+    [Parameter] public string? StoppedUntil { get; set; }
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+}

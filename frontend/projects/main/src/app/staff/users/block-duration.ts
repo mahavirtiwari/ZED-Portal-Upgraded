@@ -99,6 +99,21 @@ export function blockDay(value: Date | string): string {
   return formatDate(d, 'dd MMM yyyy', 'en-US');
 }
 
+/** 2026-12-21: a sector whose new cases a single-sector Master Admin stopped for an agency (the agencies lists' SectorStops). */
+export interface SectorStop {
+  sector: string;
+  since: string | null;
+  /** The day new cases of the sector come again; null = until resumed. */
+  until: string | null;
+  reason: string | null;
+}
+
+/** "Services stopped until 17 Dec 2026" / "Services stopped". */
+export function sectorStopLabel(s: SectorStop): string {
+  return s.until ? t('staff.sectorStop.until', '{sector} stopped until {date}', { sector: s.sector, date: blockDay(s.until) })
+    : t('staff.sectorStop.lifetime', '{sector} stopped', { sector: s.sector });
+}
+
 /** The choice's button text. */
 export function blockPeriodLabel(period: BlockPeriodKey): string {
   switch (period) {

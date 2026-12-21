@@ -175,6 +175,22 @@ export function blockHistoryItems(entries: readonly BlockHistoryEntry[], agencyW
           return { kind: 'unblocked', title: t('staff.userLists.history.title.autoUnblocked', 'Unblocked automatically'),
             detail: t('staff.userLists.history.autoUnblocked', 'The block period ended; the user was e-mailed.'), at: e.actionDate, tone: 'good' };
         return { kind: 'unblocked', title: historyKindLabel('unblocked'), detail: join(byWho, reason), at: e.actionDate, tone: 'good' };
+      // 2026-12-21 (option B): a single-sector Master Admin stopped / resumed only its sector's new cases (the sector in Details).
+      case 'SectorStopped': {
+        const sector = changes.find((c) => c.field === 'stoppedSector')?.new ?? '';
+        const period = blockPeriodText(e.blockPeriod, e.blockedUntil);
+        return { kind: 'blocked', title: period ? t('staff.userLists.history.title.sectorStoppedFor', 'New {sector} cases stopped {period}', { sector, period })
+            : t('staff.userLists.history.title.sectorStopped', 'New {sector} cases stopped', { sector }),
+          detail: join(byWho, reason), at: e.actionDate, tone: 'bad' };
+      }
+      case 'SectorResumed': {
+        const sector = changes.find((c) => c.field === 'stoppedSector')?.new ?? '';
+        if (e.blockPeriod === 'auto')
+          return { kind: 'unblocked', title: t('staff.userLists.history.title.sectorAutoResumed', '{sector} cases resumed automatically', { sector }),
+            detail: t('staff.userLists.history.sectorAutoResumed', 'The stop period ended; the SPOC was e-mailed.'), at: e.actionDate, tone: 'good' };
+        return { kind: 'unblocked', title: t('staff.userLists.history.title.sectorResumed', '{sector} cases resumed', { sector }),
+          detail: join(byWho, reason), at: e.actionDate, tone: 'good' };
+      }
       case 'Created':
         return { kind: 'created', title: t('staff.userLists.history.title.created', 'Account created'), detail: byWho, at: e.actionDate, tone: 'good',
           changes: changes.map((c) => changeLine(c, true)) };

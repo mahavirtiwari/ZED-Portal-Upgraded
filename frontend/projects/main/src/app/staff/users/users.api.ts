@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { BlockPeriodRequest } from './block-duration';
+import { BlockPeriodRequest, SectorStop } from './block-duration';
 import { Injectable, inject } from '@angular/core';
 import { MessageResponse } from '@zed/shared';
 import { Observable } from 'rxjs';
@@ -42,6 +42,12 @@ export interface AgencyRow {
   LevelCounts?: LevelCount[] | null;
   /** Consultancy (2026-12-15): cases allotted to the Consultant Organisation per milestone (code 1, 2, 3); null when not counted. */
   MilestoneCounts?: LevelCount[] | null;
+  /** 2026-12-21 (option B): the sectors whose new cases are stopped for the agency. */
+  SectorStops?: SectorStop[] | null;
+  /** 2026-12-21: set when this login's Block stops only this sector's new cases (a single-sector login, an agency serving both). */
+  StopSector?: string | null;
+  /** 2026-12-21: the stopped sectors this login may resume. */
+  ResumableSectors?: string[] | null;
   /** 2026-11-08: the levels the Admin added, Allow{Code}Assessments (NULL / missing = allowed). */
   [column: string]: unknown;
 }
@@ -487,9 +493,9 @@ export class UsersApi {
     return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/block`, { reason, ...(period ?? {}) });
   }
 
-  /** 2026-11-16: with its reason (recorded and e-mailed to the user). */
-  unblock(kind: ManagedKind, userId: string, reason: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/unblock`, { reason });
+  /** 2026-11-16: with its reason (recorded and e-mailed to the user); 2026-12-21: an agency's sector resumes it (option B). */
+  unblock(kind: ManagedKind, userId: string, reason: string, sector?: string | null): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/unblock`, sector ? { reason, sector } : { reason });
   }
 
   /** Every block and unblock of an assessor / consultant, latest first. */
@@ -536,6 +542,10 @@ export interface SurveillanceAgency {
   noOfUsers: number;
   /** 2026-11-18: units allocated per level in surveillance; null when they could not be counted. */
   levelCounts?: LevelCount[] | null;
+  /** 2026-12-21 (option B): as AgencyRow's SectorStops, StopSector and ResumableSectors. */
+  sectorStops?: SectorStop[] | null;
+  stopSector?: string | null;
+  resumableSectors?: string[] | null;
 }
 
 export interface SurveillanceAssessor {
@@ -613,9 +623,9 @@ export class SurveillanceUsersApi {
     return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/block`, { reason, ...(period ?? {}) });
   }
 
-  /** 2026-11-16: with its reason (recorded and e-mailed to the user). */
-  unblock(kind: ManagedKind, userId: string, reason: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/unblock`, { reason });
+  /** 2026-11-16: with its reason (recorded and e-mailed to the user); 2026-12-21: an agency's sector resumes it (option B). */
+  unblock(kind: ManagedKind, userId: string, reason: string, sector?: string | null): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/unblock`, sector ? { reason, sector } : { reason });
   }
 
   /** E-mails the user a link to set a new password; refused for accounts whose password the main portal holds. */

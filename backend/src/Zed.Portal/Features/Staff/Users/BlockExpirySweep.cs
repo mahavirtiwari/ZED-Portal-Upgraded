@@ -101,6 +101,9 @@ public sealed class BlockExpirySweep(
     public async Task<int> RunAsync(string? userId, CancellationToken ct)
     {
         var lifted = await BlockExpiry.LiftAsync(db, host.System, userId, log, ct);
+        var mail = new StaffUserMail(email, templates, portal, addresses, log);
+        // 2026-12-21 (option B): the agencies' timed sector stops that have ended (AgencySectorStops), each mailed.
+        await AgencySectorStops.LiftEndedAsync(db, host, mail, userId, log, ct);
         IReadOnlyList<string> pending;
         try
         {
@@ -116,7 +119,6 @@ public sealed class BlockExpirySweep(
             log.LogWarning(ex, "Pending unblock mails not read");
             return lifted.Count;
         }
-        var mail = new StaffUserMail(email, templates, portal, addresses, log);
         foreach (var id in pending.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             try
