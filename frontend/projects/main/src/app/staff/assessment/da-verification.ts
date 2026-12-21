@@ -18,6 +18,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
 import { SentBackNoteComponent, rowSentBack } from '../sent-back-note';
+import { StatusFilter, byStatus, statusOptions } from '../status-filter';
 
 /**
  * Desktop assessor: units allotted for desktop verification — accept/reject, then assess. Port of
@@ -36,7 +37,7 @@ import { SentBackNoteComponent, rowSentBack } from '../sent-back-note';
  */
 @Component({
   selector: 'zed-staff-da-verification',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, ContentTextComponent, PageHead, ChipFilter, RowMenu, ConfirmDialog, TextPipe, SentBackNoteComponent],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, ContentTextComponent, PageHead, ChipFilter, RowMenu, ConfirmDialog, TextPipe, SentBackNoteComponent, StatusFilter],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
@@ -46,6 +47,8 @@ import { SentBackNoteComponent, rowSentBack } from '../sent-back-note';
     <div class="zed-card dv-bar">
       <zed-chip-filter [label]="'Show' | t: 'staff.daVerification.chips.label'" [chips]="chips()" [value]="stage() ?? 'all'" (valueChange)="pickStage($event)" />
       <span class="dv-sp"></span>
+      <!-- 2026-12-22 (the user: "Please introduce a filter for various statuses"): the statuses of the Status column, with their counts. -->
+      <zed-status-filter [options]="statuses()" [(value)]="status" [allLabel]="'All statuses' | t: 'staff.daVerification.allStatuses'" [ariaLabel]="'Status' | t: 'staff.daVerification.statusAria'" />
       <select class="form-select dv-level" [attr.aria-label]="'Level' | t: 'staff.daVerification.levelAria'" [ngModel]="level()" (ngModelChange)="level.set($event)" data-level-filter>
         <option value="">{{ 'All levels' | t: 'staff.daVerification.allLevels' }}</option>
         @for (l of levels(); track l) { <option [value]="l">{{ l }}</option> }
@@ -272,7 +275,23 @@ export class DaVerificationPage {
   });
   /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
   protected readonly emails = new UnitEmailMatch(() => this.search());
-  protected readonly view = new PagedView(() => this.emails.search(this.shown(), this.search()));
+  /** The rows the chips, the level and the search leave (the Status drop-down counts these). */
+  private readonly found = computed(() => this.emails.search(this.shown(), this.search()));
+  /**
+   * 2026-12-22 (the user): the Status filter: the statuses of the rows in view, in the order a case goes through them, each with its
+   * count; it combines with the chips, the level and the search, and the list goes back to page 1 when it changes (PagedView).
+   */
+  protected readonly status = signal('');
+  private readonly statusLabel = (r: Row) => this.stateOf(r).label;
+  protected readonly statuses = computed(() => statusOptions(this.found(), this.statusLabel, [
+    t('staff.daVerification.state.acceptLabel', 'To accept'),
+    t('staff.daVerification.state.pendingAppLabel', 'Pending in the Surveillance app'),
+    t('staff.daVerification.state.assessLabel', 'To assess'),
+    t('staff.daVerification.state.inProgressLabel', 'In progress'),
+    t('staff.daVerification.state.sentBackLabel', 'Sent back by the agency'),
+    t('staff.daVerification.state.rejectedLabel', 'Rejected by you'),
+  ], this.status()));
+  protected readonly view = new PagedView(() => byStatus(this.found(), this.status(), this.statusLabel));
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');

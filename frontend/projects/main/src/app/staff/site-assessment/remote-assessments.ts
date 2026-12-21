@@ -11,6 +11,7 @@ import { PageHead } from '../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { ChipFilter, FilterChip } from '../chip-filter';
+import { StatusFilter, byStatus, statusOptions } from '../status-filter';
 import { RowMenu, RowMenuItem } from '../row-menu';
 import { TextPipe, t } from '../../content/page-text';
 import { RemoteAllotments } from '../remote-allotments';
@@ -35,7 +36,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
  */
 @Component({
   selector: 'zed-staff-remote-assessments',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe, DashIcon],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe, DashIcon, StatusFilter],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
@@ -48,6 +49,8 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
              [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, SPOC or agency' | t: 'staff.remoteAssessments.search.placeholder'), ('Search ZED ID, unit, e-mail or agency' | t: 'staff.remoteAssessments.search.placeholderWithEmail'))" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       @if (!consultancy) {
         <zed-chip-filter [label]="'Mode' | t: 'staff.remoteAssessments.mode.label'" [chips]="modeChips()" [value]="modeFilter()" (valueChange)="modeFilter.set($event)" />
+        <!-- 2026-12-22 (the user, the desktop assessor's list: "a filter for various statuses"): the same here, the Status column's statuses. -->
+        <zed-status-filter [options]="statuses()" [(value)]="status" [allLabel]="'All statuses' | t: 'staff.remoteAssessments.allStatuses'" [ariaLabel]="'Status' | t: 'staff.remoteAssessments.statusAria'" />
       }
     </div>
 
@@ -321,7 +324,21 @@ export class RemoteAssessmentsPage {
   protected readonly search = signal('');
   /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
   protected readonly emails = new UnitEmailMatch(() => this.search());
-  protected readonly view = new PagedView(() => this.emails.search(this.shown(), this.search()));
+  /** The rows the tiles, the mode and the search leave (the Status drop-down counts these). */
+  private readonly found = computed(() => this.emails.search(this.shown(), this.search()));
+  /**
+   * 2026-12-22 (the user): the Status filter (not on the consultancy's milestone lists, whose tiles are their statuses): the statuses
+   * of the rows in view with their counts; it combines with the tiles, the mode and the search; back to page 1 when it changes.
+   */
+  protected readonly status = signal('');
+  private readonly statusLabel = (r: Row) => this.stateOf(r).label;
+  protected readonly statuses = computed(() => statusOptions(this.found(), this.statusLabel, [
+    t('staff.remoteAssessments.state.toAssess.chip', 'To assess'),
+    t('staff.remoteAssessments.state.scheduled.chip', 'Scheduled'),
+    t('staff.remoteAssessments.state.meetingsDone.chip', 'Meetings done: review'),
+    t('staff.remoteAssessments.state.ncAnswered.chip', 'NC answered: review'),
+  ], this.status()));
+  protected readonly view = new PagedView(() => this.consultancy ? this.found() : byStatus(this.found(), this.status(), this.statusLabel));
 
   /** A tile filters the list; "Allotted to me" (or the chosen tile again) shows every unit. */
   protected pickStage(key: string | undefined): void {

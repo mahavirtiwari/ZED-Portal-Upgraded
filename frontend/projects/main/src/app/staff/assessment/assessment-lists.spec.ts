@@ -679,6 +679,76 @@ describe('assessment list pages', () => {
     expect(el.querySelectorAll('tbody tr[data-zed]').length).toBe(1);
   });
 
+  // 2026-12-22 (the user: "this is an assessor login. Please introduce a filter for various statuses").
+  it('Desktop Verification: the Status filter offers the statuses in view with counts, combines with the chips, level and search, back to page 1', async () => {
+    const fixture = await create(DaVerificationPage);
+    const el: HTMLElement = fixture.nativeElement;
+    const page = fixture.componentInstance as unknown as { view: { pageNo: () => number; goTo: (p: number) => void } };
+    const extra = Array.from({ length: 10 }, (_, i) => ({ ZedId: `ZEDMSME0001${String(i).padStart(2, '0')}`, Certification: 'Bronze', DesktopAccepted: true }));
+    http.expectOne('/api/staff/assessment/da-verification').flush({
+      rows: [
+        { ZedId: 'ZEDMSME000001', Certification: 'Bronze', DesktopAccepted: null },
+        { ZedId: 'ZEDMSME000002', Certification: 'Silver', DesktopAccepted: true },
+        { ZedId: 'ZEDMSME000003', Certification: 'Silver', DesktopAccepted: true, DesktopStarted: true },
+        { ZedId: 'ZEDMSME000004', Certification: 'Gold', DesktopAccepted: true, DesktopStarted: true },
+        { ZedId: 'ZEDMSME000005', Certification: 'Silver', DesktopAccepted: true, DesktopStarted: true,
+          SentBackBy: 'Agency One (AGENCY1)', SentBackOn: '2026-12-14T10:30:00', SentBackRemarks: 'Recheck 2.3', SentBackFromRejection: false },
+        ...extra,
+      ],
+    });
+    await settle(fixture);
+    const status = () => el.querySelector('[data-status-filter]') as HTMLSelectElement;
+    const options = () => [...status().options].map((o) => o.textContent!.trim());
+    const shown = () => el.querySelectorAll('tbody tr[data-zed]').length;
+    const pick = async (selector: string, value: string) => {
+      const s = el.querySelector(selector) as HTMLSelectElement;
+      s.value = value;
+      s.dispatchEvent(new Event('change'));
+      await settle(fixture);
+    };
+    // Only the statuses that occur, in the order a case goes through them, with the labels of the Status column.
+    expect(options()).toEqual(['All statuses', 'To accept (1)', 'To assess (11)', 'In progress (2)', 'Sent back by the agency (1)']);
+    expect(shown()).toBe(10);
+
+    // A new status goes back to page 1.
+    page.view.goTo(2);
+    await settle(fixture);
+    expect(page.view.pageNo()).toBe(2);
+    await pick('[data-status-filter]', 'In progress');
+    expect(page.view.pageNo()).toBe(1);
+    expect([...el.querySelectorAll('tbody tr[data-zed]')].map((r) => r.getAttribute('data-zed'))).toEqual(['ZEDMSME000003', 'ZEDMSME000004']);
+
+    // With the level: the counts are of the level's units; the list is both.
+    await pick('[data-level-filter]', 'Gold');
+    expect(options()).toEqual(['All statuses', 'In progress (1)']);
+    expect(shown()).toBe(1);
+    await pick('[data-level-filter]', '');
+
+    // With a chip: the chosen status stays offered at 0, the list is empty.
+    chip(el, 'To accept').click();
+    await settle(fixture);
+    expect(options()).toEqual(['All statuses', 'To accept (1)', 'In progress (0)']);
+    expect(shown()).toBe(0);
+    chip(el, 'All').click();
+    await settle(fixture);
+
+    // With the search.
+    const q = el.querySelector('#da-ver-search') as HTMLInputElement;
+    q.value = 'ZEDMSME000004';
+    q.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(options()).toEqual(['All statuses', 'In progress (1)']);
+    expect(shown()).toBe(1);
+    q.value = '';
+    q.dispatchEvent(new Event('input'));
+    await settle(fixture);
+
+    // "All statuses" shows every unit again.
+    await pick('[data-status-filter]', '');
+    expect(page.view.pageNo()).toBe(1);
+    expect(el.querySelector('.pager, zed-pager')!.textContent).toContain('15');
+  });
+
   // 2026-12-18 (Admin review): by the round's stage (4 desktop, 14 site), not the level's name.
   it('Non-Conformances: a desktop round opens the desktop page, a site round the site page, whatever the level; filters reload', async () => {
     const fixture = await create(NonConformancesPage);

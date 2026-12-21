@@ -301,6 +301,8 @@ describe('RemoteAssessmentsPage (consultancy milestone list)', () => {
     await settle(fixture);
     expect([...el.querySelectorAll('.rm-item')].map((b) => b.textContent!.trim())).toEqual(['View MSME profile']);
     expect(el.textContent).not.toContain('Lead Consultant');
+    // 2026-12-22: no Status drop-down on a milestone list (its tiles are its statuses).
+    expect(el.querySelector('[data-status-filter]')).toBeNull();
   });
 
   it('follows the menu from one milestone to the next on the same page (2026-11-22)', async () => {

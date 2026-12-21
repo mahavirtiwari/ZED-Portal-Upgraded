@@ -54419,6 +54419,18 @@
       ]
     },
     {
+      "key": "staff.daVerification.allStatuses",
+      "standard": "All statuses",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
       "key": "staff.daVerification.chips.label",
       "standard": "Show",
       "kind": "label",
@@ -54883,6 +54895,18 @@
       "key": "staff.daVerification.state.sentBackLabel",
       "standard": "Sent back by the agency",
       "kind": "label",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.statusAria",
+      "standard": "Status",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "daVerification",
       "pageName": "Da verification",
@@ -134451,6 +134475,18 @@
       ]
     },
     {
+      "key": "staff.remoteAssessments.allStatuses",
+      "standard": "All statuses",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remoteAssessments",
+      "pageName": "Remote assessments",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/remote-assessments.ts"
+      ]
+    },
+    {
       "key": "staff.remoteAssessments.assessButton",
       "standard": "Assess",
       "kind": "button",
@@ -135018,6 +135054,18 @@
       "key": "staff.remoteAssessments.state.toAssess.chip",
       "standard": "To assess",
       "kind": "label",
+      "portal": "staff",
+      "page": "remoteAssessments",
+      "pageName": "Remote assessments",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/remote-assessments.ts"
+      ]
+    },
+    {
+      "key": "staff.remoteAssessments.statusAria",
+      "standard": "Status",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "remoteAssessments",
       "pageName": "Remote assessments",

@@ -333,6 +333,34 @@ describe('RemoteAssessmentsPage', () => {
     expect(rows.every((r) => r.querySelector('a.ra-profile'))).toBe(true);
   });
 
+  // 2026-12-22 (the user, the desktop assessor's list: "a filter for various statuses"): the same Status filter on the site list.
+  it('filters by status with counts, together with the tiles and the mode (2026-12-22)', async () => {
+    http.expectOne('/api/config').flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: '' });
+    const row = (zedId: string, mode: string, status: number) => ({ ZedId: zedId, Certification: 'Silver', EnterpriseName: 'Acme', ModeOfAssessment: mode, CertificationStatus: status });
+    http.expectOne('/api/staff/site-assessment/remote-assessments').flush([
+      row('ZEDMSME000001', 'Remote Assessment', 12), row('ZEDMSME000002', 'Onsite Assessment', 12),
+      row('ZEDMSME000003', 'Onsite Assessment', 13), row('ZEDMSME000004', 'Onsite Assessment', 14), row('ZEDMSME000005', 'Remote Assessment', 12),
+    ]);
+    await settle(fixture);
+    const options = () => [...(el.querySelector('[data-status-filter]') as HTMLSelectElement).options].map((o) => o.textContent!.trim());
+    const ids = () => [...el.querySelectorAll('tbody tr .ra-id')].map((r) => r.textContent!.trim());
+    expect(options()).toEqual(['All statuses', 'To assess (2)', 'Scheduled (1)', 'Meetings done: review (1)', 'NC answered: review (1)']);
+
+    choose(el, '[data-status-filter]', 'To assess');
+    await settle(fixture);
+    expect(ids()).toEqual(['ZEDMSME000001', 'ZEDMSME000005']);
+
+    // The Onsite mode chip: the counts follow it; the chosen status stays at 0.
+    ([...el.querySelectorAll<HTMLButtonElement>('.cf-chip')].find((b) => b.textContent!.includes('Onsite')))!.click();
+    await settle(fixture);
+    expect(options()).toEqual(['All statuses', 'To assess (0)', 'Scheduled (1)', 'Meetings done: review (1)', 'NC answered: review (1)']);
+    expect(ids()).toEqual([]);
+
+    choose(el, '[data-status-filter]', 'NC answered: review');
+    await settle(fixture);
+    expect(ids()).toEqual(['ZEDMSME000004']);
+  });
+
   it('says what the list holds when it is empty', async () => {
     http.expectOne('/api/config').flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: '' });
     http.expectOne('/api/staff/site-assessment/remote-assessments').flush([]);
