@@ -5,7 +5,8 @@ import { provideRouter } from '@angular/router';
 import { ASSESSMENT_SYSTEM } from './assessment-shared';
 import { DaDetails } from './assessment.api';
 import { DaDetailsPage, submitToast } from './da-details';
-import { flushBasicInfo } from '../case-overview/basic-compare.testing';
+import { BASIC_INFO, flushBasicInfo } from '../case-overview/basic-compare.testing';
+import { BasicInfo, SA_FORM } from '../case-overview/basic-compare';
 import { ToastService } from '../toast';
 import { NO_REVIEW } from '../monitoring/review.api';
 
@@ -60,14 +61,14 @@ describe('DaDetailsPage', () => {
     Array.from(el.querySelectorAll<HTMLButtonElement>('.nav-link')).find((b) => (b.querySelector('.uv-tab-name') ?? b).textContent?.trim() === label)!.click();
   }
 
-  async function open(data: DaDetails) {
+  async function open(data: DaDetails, info: BasicInfo = BASIC_INFO) {
     fixture.componentRef.setInput('zedId', 'ZEDMSME000001');
     fixture.componentRef.setInput('certification', 'bronze');
     await settle();
     flushConfig();
     http.expectOne(BASE).flush(data);
     await settle();
-    flushBasicInfo(http);
+    flushBasicInfo(http, info);
     await settle();
   }
 
@@ -613,6 +614,30 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('.zb-bar .bi-chips')).toBeNull();
     expect(el.textContent).not.toContain('Needs attention');
     expect([...el.querySelectorAll('.nav-link .uv-tab-n')].map((n) => n.textContent!.trim()).some((x) => x.endsWith('items'))).toBe(false);
+  });
+
+  it('leaves out the site assessor\'s own questions when the flow has no site step (2026-12-21, the user)', async () => {
+    // The Admin's photo questions on the site assessment app's form only (App Forms): never asked in a Desktop flow.
+    const photo = (key: string, label: string) => ({ key, label, type: 'photo', custom: true, when: null, columns: null });
+    const info: BasicInfo = { ...BASIC_INFO, forms: BASIC_INFO.forms.map((f) => f.form === SA_FORM
+      ? { ...f, fields: [photo('saSelfie', 'Assessor Selfie'), photo('saBoard', 'Unit Name Board'), ...f.fields] } : f) };
+    await open(details({ msme: { ...details().msme, AssessmentFlow: 'Desktop' } }), info);
+    tab('Basic information');
+    await settle();
+    expect(el.querySelector('zed-basic-compare')).not.toBeNull();
+    expect(el.textContent).not.toContain('Assessor Selfie');
+    expect(el.textContent).not.toContain('Unit Name Board');
+    expect(el.textContent).not.toContain('Not asked');
+    expect(el.querySelector('[data-q="siteExteriorPhotos"]')).not.toBeNull();
+  });
+
+  it('keeps the site assessor\'s own questions when the flow has a site step (2026-12-21)', async () => {
+    const photo = (key: string, label: string) => ({ key, label, type: 'photo', custom: true, when: null, columns: null });
+    const info: BasicInfo = { ...BASIC_INFO, forms: BASIC_INFO.forms.map((f) => f.form === SA_FORM ? { ...f, fields: [photo('saBoard', 'Unit Name Board'), ...f.fields] } : f) };
+    await open(details({ msme: { ...details().msme, AssessmentFlow: 'DesktopOnsite' } }), info);
+    tab('Basic information');
+    await settle();
+    expect(el.textContent).toContain('Unit Name Board');
   });
 
   it('says "Not captured yet" on the site side before the site visit (2026-12-02)', async () => {

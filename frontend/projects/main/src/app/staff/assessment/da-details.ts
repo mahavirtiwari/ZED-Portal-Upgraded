@@ -372,7 +372,11 @@ export class DaDetailsPage {
     const missing = basicMissing(d);
     const productRaised = (d?.products ?? []).some((p) => text(p, 'IsVerified') === 'No');
     const seRaised = text(this.siteExterior()[0], 'IsVerified') === 'No';
-    return rows.map((r) => ({ ...r, raised: r.key === 'siteExteriorPhotos' ? seRaised || missing.siteExterior : r.key === 'productDetailsList' ? productRaised : false }));
+    // 2026-12-21 (the user: "Why these highlighted sections are visible in case of desktop assessment"): a flow with no site step
+    // shows only what the ZED MSME app asks; a question only the site assessor's form has (an Admin photo field) is left out.
+    const shown = this.showSiteColumn() ? rows : rows.filter((r) => r.da.asked);
+    return shown.map((r, i) => ({ ...r, no: i + 1,
+      raised: r.key === 'siteExteriorPhotos' ? seRaised || missing.siteExterior : r.key === 'productDetailsList' ? productRaised : false }));
   });
   /**
    * 2026-12-15 (approved Basic information design): the list's dots: the site exterior photo and the products amber while not
