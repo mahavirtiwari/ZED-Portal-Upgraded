@@ -38,6 +38,18 @@ public static class HandholdingRejection
 
     public sealed record Organisation(string? Email, string? OrganisationName, string? UnitName);
 
+    /// <summary>
+    /// 2026-12-21 (the user: a milestone the applicant rejected "is back to the consultant organization under the quality check.
+    /// This is the correct flow. However, it is also visible in completed section ... It should not be visible in completed
+    /// section."): a milestone the unit rejected is reworked (with the Consultant Organisation, or back with the consultant) until
+    /// the Consultant Organisation completes it again (16, waiting for the unit's acceptance once more); until then it is in no
+    /// "Completed" list. The condition on a ZED_CONSULTANT dbo.MsmeCertifications row (no alias).
+    /// </summary>
+    public const string ReworkCondition = "ApplicantRejectedOn IS NOT NULL AND CertificationStatus < 16";
+
+    /// <summary>The rows (ids) of a list that the unit rejected and that are not completed again yet (<see cref="ReworkCondition"/>).</summary>
+    public const string ReworkIdsSql = "SELECT Id FROM dbo.MsmeCertifications WHERE Id IN @Ids AND " + ReworkCondition + ";";
+
     /// <param name="Error">Why the milestone was not rejected (nothing changed); null when rejected.</param>
     public sealed record Result(string? Error, string Message);
 

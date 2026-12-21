@@ -385,6 +385,10 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             : (await MonitoringListAsync(status, state, level, size, gender, ct));
 
         IEnumerable<IDictionary<string, object?>> rows = await ScopeFilter.ApplyAsync(HttpContext, source, ct);
+        // 2026-12-21: a milestone the unit rejected is in the Consultant Organisation's quality check only, until it is completed
+        // again: the consultant's Completed (the procedure lists 15, 16 and 100 for a consultant) leaves it out, and its counts.
+        if (status == CompletedStatus && host.System == PortalSystem.Consultancy)
+            rows = await WithoutReworkAsync(rows.ToList(), ct);
         // 2026-12-10: Consultancy's rows are milestones (NcCount); the milestone filter keeps the chosen one (the list and its counts).
         if (milestone is not null && host.System == PortalSystem.Consultancy)
             rows = rows.Where(r => AssessmentInput.InMilestone(r, "NcCount", milestone));
@@ -429,6 +433,22 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             _ => SurveillanceFields,
         });
         return new PageResponse(Pick(all.Skip((page - 1) * pageSize).Take(pageSize), fields), all.Count, page, pageSize);
+    }
+
+    /// <summary>
+    /// Consultancy Completed without the milestones the unit rejected that are not completed again
+    /// (<see cref="Msme.Handholding.HandholdingRejection.ReworkCondition"/>); only rows below 16 are looked up.
+    /// </summary>
+    private async Task<List<IDictionary<string, object?>>> WithoutReworkAsync(List<IDictionary<string, object?>> rows, CancellationToken ct)
+    {
+        static int? Int(IDictionary<string, object?> r, string f) => int.TryParse(r.Text(f), out var n) ? n : null;
+        var ids = rows.Where(r => Int(r, "CertificationStatus") is < Msme.Handholding.HandholdingEligibility.AwaitingAcceptance)
+            .Select(r => Int(r, "Id")).OfType<int>().Distinct().ToList();
+        if (ids.Count == 0) return rows;
+        var rework = new HashSet<int>();
+        foreach (var chunk in ids.Chunk(1000))
+            rework.UnionWith(await db.QuerySqlAsync<int>(Msme.Handholding.HandholdingRejection.ReworkIdsSql, new { Ids = chunk }, ct));
+        return rework.Count == 0 ? rows : rows.Where(r => Int(r, "Id") is not { } id || !rework.Contains(id)).ToList();
     }
 
     /// <summary>Phase and first surveillance due date of each listed record (main), read by ZED ID and level.</summary>

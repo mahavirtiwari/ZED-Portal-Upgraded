@@ -70,6 +70,13 @@ public static class ConsultancyCompletedData
     /// <summary>The longest search text used (a ZED ID or a unit name).</summary>
     public const int MaxSearch = 100;
 
+    /// <summary>
+    /// 2026-12-21 (the user: a milestone the applicant rejected is back in the Consultant Organisation's quality check and "should
+    /// not be visible in completed section"): it stays out of Completed until the Consultant Organisation completes it again (16),
+    /// as the portal's HandholdingRejection.ReworkCondition (this API does not reference the portal).
+    /// </summary>
+    public const string Rework = "C.ApplicantRejectedOn IS NOT NULL AND C.CertificationStatus < 16";
+
     /// <summary>The completed date: the milestone's status date (the last step), else its visit date (as SA/Reports orders).</summary>
     private const string CompletedOn = "ISNULL(C.CertificationStatusDate, C.AssessmentDate)";
 
@@ -84,6 +91,9 @@ public static class ConsultancyCompletedData
         """ + ConsultancyAppData.Levels + """
         ) AND C.NcCount BETWEEN 1 AND 3 AND CHARINDEX('_', C.ZedId) = 0
           AND C.CertificationStatus >= 13 AND NOT (C.CertificationStatus = 13 AND ISNULL(C.SendBackStatus, 0) = 1)
+          AND NOT (
+        """ + Rework + """
+        )
           AND (@Level IS NULL OR C.Certification = @Level)
           AND (@YearFrom IS NULL OR (
         """ + CompletedOn + " >= @YearFrom AND " + CompletedOn + """
@@ -140,7 +150,10 @@ public static class ConsultancyCompletedData
         WHERE C.Certification IN (
         """ + ConsultancyAppData.Levels + """
         ) AND C.NcCount BETWEEN 1 AND 3 AND CHARINDEX('_', C.ZedId) = 0
-          AND C.CertificationStatus >= 13 AND NOT (C.CertificationStatus = 13 AND ISNULL(C.SendBackStatus, 0) = 1) AND
+          AND C.CertificationStatus >= 13 AND NOT (C.CertificationStatus = 13 AND ISNULL(C.SendBackStatus, 0) = 1)
+          AND NOT (
+        """ + Rework + """
+        ) AND
         """ + " " + CompletedOn + """
          IS NOT NULL
         ORDER BY [Year] DESC;

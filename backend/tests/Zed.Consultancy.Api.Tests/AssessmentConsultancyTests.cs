@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Zed.Main.Api.Tests;
+using Zed.Portal.Features.Msme.Handholding;
 using Zed.Portal.Features.Staff.Assessment;
 
 namespace Zed.Consultancy.Api.Tests;
@@ -122,6 +123,40 @@ public sealed class AssessmentConsultancyTests : IDisposable
         Assert.Equal(3, (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed")).GetProperty("totalCount").GetInt32());
         foreach (var bad in new[] { "0", "4", "x" })
             Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/staff/assessment/completed?milestone=" + bad)).StatusCode);
+    }
+
+    /// <summary>
+    /// 2026-12-21 (the user: a milestone the applicant rejected "is back to the consultant organization under the quality check ...
+    /// It should not be visible in completed section."): the consultant's Completed (the procedure lists 15, 16 and 100 for a
+    /// consultant) leaves out the milestone the unit rejected until the Consultant Organisation completes it again; a milestone
+    /// in the quality check that was never rejected, one waiting for the unit's acceptance (16) and an accepted one (100) stay.
+    /// </summary>
+    [Fact]
+    public async Task Consultant_completed_leaves_out_a_milestone_the_unit_rejected_until_it_is_completed_again()
+    {
+        int[]? asked = null;
+        _s.Sql.Queries[HandholdingRejection.ReworkIdsSql] = args =>
+        {
+            asked = ((IEnumerable<int>)args!.GetType().GetProperty("Ids")!.GetValue(args)!).ToArray();
+            return asked.Where(id => id == 11).Cast<object>();
+        };
+        _s.Sql.Procs["SP_MONITORING_GET_LIST"] = _ => FakeSql.Sets([
+            new { Id = 11, RowNumber = 1, ZedId = Zed, Certification = "Silver", NcCount = 1, CertificationStatus = 15, PUnitName = "Rejected by the unit" },
+            new { Id = 12, RowNumber = 2, ZedId = "ZEDMSME000002", Certification = "Silver", NcCount = 1, CertificationStatus = 15, PUnitName = "In quality check" },
+            new { Id = 13, RowNumber = 3, ZedId = "ZEDMSME000003", Certification = "Gold", NcCount = 2, CertificationStatus = 16, PUnitName = "Awaiting acceptance" },
+            new { Id = 14, RowNumber = 4, ZedId = "ZEDMSME000004", Certification = "Gold", NcCount = 3, CertificationStatus = 100, PUnitName = "Accepted" },
+        ]);
+        var client = await _s.SignInAsync("HCL1", 3);
+        var page = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed");
+        Assert.Equal(["ZEDMSME000002", "ZEDMSME000003", "ZEDMSME000004"], page.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("ZedId").GetString()));
+        Assert.Equal(3, page.GetProperty("totalCount").GetInt32());
+        Assert.Equal(3, (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed/counts")).GetProperty("total").GetInt32());
+        // Only the rows below 16 are looked up.
+        Assert.Equal([11, 12], asked!);
+
+        // Completed again (16): back in the list.
+        _s.Sql.Queries[HandholdingRejection.ReworkIdsSql] = _ => [];
+        Assert.Equal(4, (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed")).GetProperty("totalCount").GetInt32());
     }
 
     [Fact]

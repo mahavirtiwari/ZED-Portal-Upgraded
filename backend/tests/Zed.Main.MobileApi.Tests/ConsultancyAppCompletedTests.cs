@@ -246,6 +246,8 @@ public sealed class ConsultancyAppCompletedTests : IDisposable
             Assert.Contains("UNION SELECT M.Id FROM dbo.AllotedCoAssessors", sql);
             Assert.Contains("WHERE A.CoAssessorId = @UserId", sql);
             Assert.Contains("C.CertificationStatus >= 13", sql);
+            // 2026-12-21: a milestone the unit rejected stays out until the Consultant Organisation completes it again (16).
+            Assert.Matches(@"AND NOT \(\s*" + System.Text.RegularExpressions.Regex.Escape(ConsultancyCompletedData.Rework) + @"\s*\)", sql);
             Assert.DoesNotContain("TOP (3000)", sql);
             Assert.DoesNotContain("@Since", sql);
         }
