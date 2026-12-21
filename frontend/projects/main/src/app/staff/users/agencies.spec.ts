@@ -231,6 +231,18 @@ describe('AgenciesPage', () => {
     expect(el.querySelector('[data-no-spoc]')).toBeNull();
   });
 
+  it('lets a single-sector login unblock an agency whose login was blocked before, never block one (2026-12-21, "Block only service cases")', async () => {
+    await create('all');
+    http.expectOne('/api/staff/users/agencies').flush([agency('ZEDAA0083', { StopSector: 'Services', IsActive: false, IdStatus: 'Blocked', SectorStops: [], ResumableSectors: [] })]);
+    await settle();
+    (rows()[0].querySelector('.rm-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const list = [...rows()[0].querySelectorAll('.rm-item')].map((b) => b.textContent!.trim());
+    expect(list).toContain('Unblock agency');
+    expect(list).not.toContain('Block agency');
+    expect(list).not.toContain('Stop Services cases');
+  });
+
   it("stops only the single-sector login's sector of an agency serving both, and resumes it (2026-12-21, option B)", async () => {
     await create('all');
     http.expectOne('/api/staff/users/agencies').flush([

@@ -11,7 +11,7 @@ namespace Zed.Portal.Features.Staff.Users;
 /// 2026-12-21 (the user chose option B: "a single-sector Master Admin shouldn't be able to stop the other sector's work"): a Master
 /// Admin (or its sub-user) limited to one sector who blocks an agency (Consultant Organisation) that serves both sectors stops only
 /// the new cases of its own sector for that agency: the agency still signs in and keeps all its work, that sector's allotted cases
-/// included. Only a login covering both sectors blocks the agency's login (<see cref="LoginUserScope.StopSectorOf"/>).
+/// included (2026-12-21: also an agency serving only that sector). Only a login covering both sectors blocks the agency's login (<see cref="LoginUserScope.StopSectorOf"/>).
 /// <para>
 /// Kept on the legacy dbo.Users row (migration 0261, all three databases): {Sector}StoppedOn (set = stopped), {Sector}StoppedUntil
 /// (NULL = lifetime) and {Sector}StopReason, for Manufacturing and Services. dbo.FN_V4_OWNER_COVERS (an agency's: the round robins,
@@ -133,18 +133,19 @@ public static class AgencySectorStops
     }
 
     /// <summary>
-    /// The sector an Unblock of this login resumes: a single-sector login on an agency it may only stop, its own sector; a login
-    /// covering both, the sector it asks for (<paramref name="requested"/>; none = an unblock of the login). Error: a sector it does
-    /// not cover, or an unblock of the login it may not do.
+    /// The sector an Unblock of this login resumes: a single-sector login, its own sector when that is stopped (else, the agency's
+    /// login blocked before 2026-12-21: an unblock of the login, as before); a login covering both, the sector it asks for
+    /// (<paramref name="requested"/>; none = an unblock of the login). Error: a sector it does not cover.
     /// </summary>
-    public static (string? Sector, string? Error) ResumeOf(LoginUserScope scope, string? agencyId, string? requested)
+    public static (string? Sector, string? Error) ResumeOf(LoginUserScope scope, string? agencyId, string? requested, IReadOnlyList<Stop>? stops = null)
     {
         var asked = string.IsNullOrWhiteSpace(requested) ? null : LoginScope.CanonicalSector(requested);
         if (!string.IsNullOrWhiteSpace(requested) && asked is null) return (null, "Please choose Manufacturing or Services.");
         if (scope.StopSectorOf(agencyId) is { } own)
-            return asked is null || asked == own ? (own, null) : (null, $"Your login covers {own} MSMEs only, so it can resume {own} cases only.");
-        if (asked is not null && scope.Scope.OneSector is { } one && asked != one)
-            return (null, $"Your login covers {one} MSMEs only, so it can resume {one} cases only.");
+        {
+            if (asked is not null && asked != own) return (null, $"Your login covers {own} MSMEs only, so it can resume {own} cases only.");
+            return asked is null && stops is not null && !stops.Any(s => s.Sector == own) ? (null, null) : (own, null);
+        }
         return (asked, null);
     }
 

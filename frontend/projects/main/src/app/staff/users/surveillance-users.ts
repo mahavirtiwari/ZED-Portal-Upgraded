@@ -417,14 +417,15 @@ export class SurveillanceUsersPage {
   protected readonly sectorStopLabel = sectorStopLabel;
 
   /**
-   * An agency's menu. 2026-12-21 (the user chose option B): a login limited to one sector stops only its sector's new cases of an
-   * agency serving both (stopSector) and cannot block or unblock its login; a stopped sector it covers is resumed from here.
+   * An agency's menu. 2026-12-21 (the user chose option B, then "Block only service cases"): a login limited to one sector only
+   * stops its sector's new cases of any agency (stopSector) and cannot block its login; a stopped sector it covers is resumed here.
    */
   protected agencyMenu(a: SurveillanceAgency): RowMenuItem[] {
     const resume = (a.resumableSectors ?? []).map((sector): RowMenuItem =>
       ({ key: 'resume:' + sector, label: t('staff.surveillanceUsers.menu.resumeSector', 'Resume {sector} cases', { sector }), icon: 'unlock' }));
     if (!a.stopSector) return [...(a.isActive ? this.agencyMenuActive() : this.agencyMenuBlocked()), ...resume];
-    const items = (a.isActive ? this.agencyMenuActive() : this.agencyMenuBlocked()).filter((i) => i.key !== 'block' && i.key !== 'unblock');
+    // 2026-12-21 ("Block only service cases"): a login blocked before that can still be unblocked.
+    const items = (a.isActive ? this.agencyMenuActive() : this.agencyMenuBlocked()).filter((i) => i.key !== 'block' && (i.key !== 'unblock' || !a.isActive));
     if (a.isActive && !(a.sectorStops ?? []).some((s) => s.sector === a.stopSector))
       items.push({ key: 'block', label: t('staff.surveillanceUsers.menu.stopSector', 'Stop {sector} cases', { sector: a.stopSector }), icon: 'lock', danger: true });
     return [...items, ...resume];

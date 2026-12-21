@@ -65,12 +65,14 @@ public sealed class LoginUserScopeTests
     }
 
     [Fact]
-    public void A_single_sector_login_stops_its_sector_of_an_agency_serving_more_and_blocks_its_own_sectors_agency()
+    public void A_single_sector_login_only_stops_its_sector_even_for_an_agency_of_its_own_sector()
     {
+        // 2026-12-21 (the user: "Block only service cases"): never a block of the agency's login.
         var scope = LoginUserScope.Of(Services(), Sectors);
         Assert.Equal("Services", scope.StopSectorOf("BOTH"));
         Assert.Equal("Services", scope.StopSectorOf("UNSET"));
-        Assert.Null(scope.StopSectorOf("SVC"));
+        Assert.Equal("Services", scope.StopSectorOf("SVC"));
+        Assert.Null(LoginUserScope.Of(LoginScope.None, Sectors).StopSectorOf("SVC"));
     }
 
     [Fact]
@@ -80,6 +82,10 @@ public sealed class LoginUserScopeTests
         Assert.Equal(("Services", (string?)null), AgencySectorStops.ResumeOf(services, "BOTH", null));
         Assert.NotNull(AgencySectorStops.ResumeOf(services, "BOTH", "Manufacturing").Error);
         Assert.NotNull(AgencySectorStops.ResumeOf(services, "BOTH", "Retail").Error);
+        // Its sector stopped: resumed; not stopped (a login blocked before 2026-12-21): an unblock of the login, as before.
+        var stopped = new List<AgencySectorStops.Stop> { new("Services", null, null, "r") };
+        Assert.Equal(("Services", (string?)null), AgencySectorStops.ResumeOf(services, "SVC", null, stopped));
+        Assert.Equal(((string?)null, (string?)null), AgencySectorStops.ResumeOf(services, "SVC", null, []));
 
         var both = LoginUserScope.Of(LoginScope.None, Sectors);
         Assert.Equal(("Manufacturing", (string?)null), AgencySectorStops.ResumeOf(both, "BOTH", "manufacturing"));

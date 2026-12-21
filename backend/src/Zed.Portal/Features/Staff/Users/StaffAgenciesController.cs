@@ -441,7 +441,8 @@ public sealed class StaffAgenciesController(
         var agency = await FindAsync(userId, ct);
         if (agency is null) return NotFound();
         if (StaffUserActions.ReasonError(req?.Reason, block: false, out var reason) is { } error) return this.Problem400(error);
-        var (sector, sectorError) = AgencySectorStops.ResumeOf(await LoginUserScope.ForAsync(HttpContext, ct), agency.UserId, req?.Sector);
+        var (sector, sectorError) = AgencySectorStops.ResumeOf(await LoginUserScope.ForAsync(HttpContext, ct), agency.UserId, req?.Sector,
+            AgencySectorStops.Of(await AgencySectorStops.ListAsync(db, log, ct), agency.UserId));
         if (sectorError is not null) return this.Problem400(sectorError);
         if (sector is not null) return await AgencySectorStops.ResumeAsync(this, db, host, Mail, agency, sector, reason!, UserId, log, ct);
         return await StaffUserActions.UnblockAsync(this, db, host, Mail, agency, reason!, UserId, log, ct);

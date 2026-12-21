@@ -102,17 +102,12 @@ public sealed class LoginUserScope
         agencyId is null ? null : agencySectors.GetValueOrDefault(agencyId.Trim());
 
     /// <summary>
-    /// 2026-12-21 (the user chose option B: a single-sector Master Admin must not stop the other sector's work): the sector a Block of
-    /// this login stops instead of blocking the agency's login (<see cref="AgencySectorStops"/>): the login's one sector when the
-    /// agency serves more than it (Both or not set). Null: a full block (the login covers both sectors, or the agency serves only the
-    /// login's sector).
+    /// 2026-12-21 (the user chose option B: a single-sector Master Admin must not stop the other sector's work; then "Block only
+    /// service cases" for an agency serving only the login's sector too): the sector a Block of this login stops instead of blocking
+    /// the agency's login (<see cref="AgencySectorStops"/>): always the login's one sector. Null: a full block (a login covering both
+    /// sectors).
     /// </summary>
-    public string? StopSectorOf(string? agencyId)
-    {
-        if (Scope.OneSector is not { } one) return null;
-        var sector = UserSectorActivity.Canonical(AgencySector(agencyId));
-        return sector == one ? null : one;
-    }
+    public string? StopSectorOf(string? agencyId) => Scope.OneSector;
 
     public sealed class PersonRow
     {

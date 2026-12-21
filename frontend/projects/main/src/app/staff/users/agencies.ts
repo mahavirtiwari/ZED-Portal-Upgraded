@@ -322,10 +322,12 @@ export class AgenciesPage {
     if (a.IsActive) items.push({ key: 'reset', label: t('staff.agencies.menu.reset', 'Send reset link'), icon: 'mail' });
     items.push({ key: 'history', label: t('staff.agencies.menu.history', 'View history'), icon: 'history' });
     items.push({ key: 'po', label: t('staff.agencies.menu.po', 'Purchase orders'), icon: 'file' });
-    // 2026-12-21 (the user chose option B): a login limited to one sector stops only its sector's new cases of an agency serving
-    // both (StopSector); it cannot block or unblock the login. A stopped sector it covers is resumed from here.
+    // 2026-12-21 (the user chose option B, then "Block only service cases"): a login limited to one sector only stops its sector's
+    // new cases of any agency (StopSector); it cannot block the login. A login blocked before that can still be unblocked; a stopped
+    // sector it covers is resumed from here.
     if (a.StopSector) {
-      if (a.IsActive && !this.ownSectorStopped(a))
+      if (!a.IsActive) items.push({ key: 'unblock', label: t('staff.agencies.menu.unblock', 'Unblock {word}', { word }), icon: 'unlock' });
+      else if (!this.ownSectorStopped(a))
         items.push({ key: 'block', label: t('staff.agencies.menu.stopSector', 'Stop {sector} cases', { sector: a.StopSector }), icon: 'lock', danger: true });
     } else {
       items.push(a.IsActive ? { key: 'block', label: t('staff.agencies.menu.block', 'Block {word}', { word }), icon: 'lock', danger: true }
