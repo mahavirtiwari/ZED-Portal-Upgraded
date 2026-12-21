@@ -578,15 +578,16 @@ export class SaDetailsPage {
     const oc = this.ncCp(this.ncOrigin(r), c);
     const fromSite = !!oc?.site?.value || !oc?.desktop?.value;
     const first = (fromSite ? oc?.site?.value : oc?.desktop?.value) ?? null;
+    // 2026-12-22 (approved NC review design): one row per round in the "Conformance by round" box, the round shown marked "now".
     const step = (label: string, v: CheckpointValue | null | undefined, pending: string): CpStep =>
       v ? { label, value: this.cpValueText(v), v: v.toLowerCase() } : { label, value: pending, v: 'wait' };
-    const out = [step(fromSite ? t('staff.saDetails.ncRound.history.site', 'Site') : t('staff.saDetails.ncRound.history.desktop', 'Desktop'), first, '—')];
+    const out = [step(fromSite ? t('staff.cpCard.site', 'Site assessment') : t('staff.cpCard.desktop', 'Desktop assessment'), first, '—')];
     for (let k = 1; k <= nc; k++) {
       const v = k === nc ? c.site?.value : this.ncCp(this.ncRoundRow(r, k), c)?.site?.value;
       const phase = this.ncPhase(k);
-      const pending = phase === 'expired' ? t('staff.saDetails.ncRound.history.notAnswered', 'not answered') : k < nc || phase === 'done' ? '—'
-        : phase === 'waiting' ? t('staff.saDetails.ncRound.history.waiting', 'waiting') : t('staff.saDetails.ncRound.history.toReview', 'to review');
-      out.push(step(t('staff.saDetails.nc.round.label', 'NC {round}', { round: k }), v, pending));
+      const pending = phase === 'expired' ? t('staff.saDetails.ncRound.trail.notAnswered', 'Not answered') : k < nc || phase === 'done' ? '—'
+        : phase === 'waiting' ? NcCard.ncWaitingText() : NcCard.ncToReviewText();
+      out.push({ ...step(t('staff.saDetails.nc.round.label', 'NC {round}', { round: k }), v, pending), now: k === nc });
     }
     return out;
   }
@@ -647,6 +648,8 @@ export class SaDetailsPage {
         detail: text(e, 'SyncedDate') ? t('staff.saDetails.ncRound.reply.sent', 'Sent {date}', { date: text(e, 'SyncedDate') }) : t('staff.saDetails.ncRound.reply.sentByUnit', 'Sent by the unit'),
         url: text(e, 'FileUrl'),
         photo: PICTURE.test(text(e, 'FileUrl')),
+        // 2026-12-22 (migration 0264): a reply document of the round itself is recorded when the assessor opens it.
+        ...(num(e, 'NcCount') === nc && Number(e['Id']) > 0 ? { view: { kind: 'evidence' as const, id: Number(e['Id']) } } : {}),
       }));
   }
   /**
@@ -655,7 +658,8 @@ export class SaDetailsPage {
    */
   protected ncCardReply(r: Row, c: Checkpoint, nc: number, files: CpEvidence[]): { evidence: CpEvidence[]; comment: string } {
     const own = NcCard.checkpointReply(this.data()?.ncCheckpointReplies, r, c, nc);
-    return NcCard.ncCardReply(own, files, text(r, 'MsmeComments'), this.unitPoint());
+    const reply = NcCard.ncCardReply(own, files, text(r, 'MsmeComments'), this.unitPoint());
+    return { ...reply, evidence: NcCard.withViews(reply.evidence, this.ncOpened()) };
   }
   /**
    * 2026-12-15 (the user: "If NC raised on site exterior, show the site exterior only"): the round's Basic Information items
@@ -760,6 +764,23 @@ export class SaDetailsPage {
   // ------------------------------------------------------------------ 2026-12-03 ("One page"): the site assessor's actions
 
   private readonly remoteApi = inject(RemoteApi);
+  /**
+   * 2026-12-22 (migration 0264, approved NC review design): the NC reply files this user opened (the server's list, then those
+   * opened on this page); the lead assessor answers a round's checkpoint once every file of its reply is in it.
+   */
+  private readonly ncSeenHere = signal<ReadonlySet<string>>(new Set());
+  protected readonly ncOpened = computed(() => new Set([...NcCard.ncViewedKeys(this.data()?.ncViewed), ...this.ncSeenHere()]));
+  /** A file of the NC reply opened on a card: kept at once (the checkpoint opens), recorded for this assessor on the server. */
+  protected ncSeen(e: CpEvidence): void {
+    const d = this.data();
+    if (!e.view || !d || !this.canAssessNc()) return;
+    const key = NcCard.ncViewKey(e.view);
+    this.ncSeenHere.update((s) => new Set([...s, key]));
+    firstValueFrom(this.remoteApi.ncViewed(d.zedId, d.certification, e.view.kind, e.view.id)).catch((err) => {
+      this.ncSeenHere.update((s) => new Set([...s].filter((k) => k !== key)));
+      this.notice.set({ ok: false, text: apiErrorMessage(err) });
+    });
+  }
   /** The assessor's pop-ups and calls (rendered with the page's details). */
   protected readonly sa = viewChild(SaAssessor);
   /** The site assessment API's view of an onsite case for its assessor (permissions, NC round, fields); null for everybody else. */

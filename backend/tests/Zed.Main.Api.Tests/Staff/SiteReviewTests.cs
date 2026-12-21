@@ -239,6 +239,31 @@ public sealed class SiteReviewTests : IDisposable
         Assert.Equal(("Dec 21, 2026 4:05 PM", 22.3), (photo.GetProperty("takenAt").GetString(), photo.GetProperty("latitude").GetDouble()));
     }
 
+    /// <summary>
+    /// 2026-12-22 (migration 0264): the NC reply files the signed-in user opened, so after a reload a checkpoint whose files were all
+    /// opened stays open; each reply photo carries its row id for the "viewed" call.
+    /// </summary>
+    [Fact]
+    public async Task Review_page_returns_the_reply_files_the_user_opened()
+    {
+        _host.Sql.Queries[NcCheckpointReplies.RepliesSql] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { NcCount = 1, SectionCode = "1", RequirementCode = "2", OptionCode = "3", Comment = "Chart signed", RepliedOn = (DateTime?)new DateTime(2026, 12, 21, 16, 5, 0) }]
+            : [];
+        _host.Sql.Queries[NcCheckpointReplies.PhotosSql] = _ =>
+            [new { NcCount = 1, SectionCode = "1", RequirementCode = "2", OptionCode = "3", PhotoId = "c1", Extension = "jpg", TimeStamp = (string?)null,
+                Latitude = (string?)null, Longitude = (string?)null, Id = 5L }];
+        _host.Sql.Queries[NcReplyViews.ViewedSql] = args => FakeSql.Arg(args, "UserId") == "AGENCYSV"
+            ? [new { Kind = "evidence", Id = 71L }, new { Kind = "photo", Id = 5L }, new { Kind = "photo", Id = 5L }]
+            : [];
+
+        var json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+
+        var seen = json.GetProperty("ncViewed");
+        Assert.Equal([71L], seen.GetProperty("evidences").EnumerateArray().Select(x => x.GetInt64()));
+        Assert.Equal([5L], seen.GetProperty("photos").EnumerateArray().Select(x => x.GetInt64()));
+        Assert.Equal(5L, json.GetProperty("ncCheckpointReplies")[0].GetProperty("photos")[0].GetProperty("id").GetInt64());
+    }
+
     [Fact]
     public async Task Review_page_returns_shown_columns_and_authorised_addresses()
     {

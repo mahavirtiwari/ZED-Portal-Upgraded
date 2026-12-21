@@ -818,12 +818,13 @@
                             <div class="zp-cps-label">{{ 'NC checkpoints' | t: 'staff.remote.nc.checkpoints.heading' }}</div>
                             @for (x of ncCheckpoints(r); track x.c.id) {
                               @let left = ncLeft(r, x.c);
+                              @let reply = ncReplyOf(r, x.c);
                               <zed-cp-card [cp]="ncCard(r, x.c)" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + x.no" [text]="x.c.text || cpFallback(x.no)" [subs]="subNames(r, x.c)"
                                 [history]="ncHistory(r, x.c)" [status]="ncStatus(r, x.c)"
                                 [desktopTitle]="left.title" [desktopTone]="left.tone" [desktopEvidence]="left.evidence" [desktopLabel]="left.label" [desktopComment]="left.comment"
-                                [siteTitle]="ncTitle()" siteTone="nc" [siteLabel]="ncLabel()" [siteBadge]="ncBadge(r)" [siteEvidence]="ncReply(r)" [siteComment]="t(r, 'MsmeComments')"
-                                [siteEditable]="canAssessNc()" [busy]="busy()" [app]="x.c.siteApp ?? null"
-                                (saveSite)="answerCheckpoint(r, x.c, $event)" (open)="preview.set($event)" />
+                                [siteTitle]="ncTitle()" siteTone="nc" [siteLabel]="ncLabel()" [siteBadge]="ncBadge(r)" [siteEvidence]="reply.evidence" [siteComment]="reply.comment"
+                                [siteEditable]="canAssessNc()" [siteGate]="canAssessNc()" [busy]="busy()" [app]="x.c.siteApp ?? null"
+                                (saveSite)="answerCheckpoint(r, x.c, $event)" (open)="preview.set($event)" (seen)="ncSeen($event)" />
                             }
                           } @else {
                           <div class="zp-block zp-checkpoints">

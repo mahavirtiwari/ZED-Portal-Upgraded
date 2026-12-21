@@ -892,7 +892,24 @@ export class DaDetailsPage {
    */
   protected ncReply(r: Row, c: Checkpoint, nc: number): CpEvidence[] {
     const rows = this.currentRoundEvidences(r, this.round(nc), nc);
-    return this.ncCardReply(r, c, nc, NcCard.ncReplyFiles(rows, true), '').evidence;
+    return NcCard.withViews(this.ncCardReply(r, c, nc, NcCard.ncReplyFiles(rows, true, nc), '').evidence, this.ncOpened());
+  }
+  /**
+   * 2026-12-22 (migration 0264, approved NC review design): the NC reply files this assessor opened (the server's list, then those
+   * opened on this page); a round's checkpoint is answered once every file of its reply is in it.
+   */
+  private readonly ncSeenHere = signal<ReadonlySet<string>>(new Set());
+  protected readonly ncOpened = computed(() => new Set([...NcCard.ncViewedKeys(this.data()?.ncViewed), ...this.ncSeenHere()]));
+  /** A file of the NC reply opened on a card: kept at once (the checkpoint opens), recorded for this assessor on the server. */
+  protected ncSeen(e: CpEvidence): void {
+    const d = this.data();
+    if (!e.view || !d || !this.perms().canAssess) return;
+    const key = NcCard.ncViewKey(e.view);
+    this.ncSeenHere.update((s) => new Set([...s, key]));
+    firstValueFrom(this.api.ncViewed(d.zedId, d.certification, e.view.kind, e.view.id)).catch((err) => {
+      this.ncSeenHere.update((s) => new Set([...s].filter((k) => k !== key)));
+      this.notice.set({ ok: false, text: apiErrorMessage(err) });
+    });
   }
   /** 2026-12-21: the unit's address point, for how far from the unit a reply photo was taken. */
   private readonly unitPoint = computed(() => {
@@ -931,15 +948,17 @@ export class DaDetailsPage {
   protected ncBadge(r: Row, nc: number): CpBadge {
     return NcCard.ncBadge(this.ncPhase(r, nc));
   }
-  /** The round's checkpoints are answered on the card under the old Validate rule: the unit replied and its files are opened. */
+  /**
+   * The round's checkpoints are answered on the card once the unit replied. 2026-12-22 (migration 0264, approved NC review design):
+   * each checkpoint's Yes / Partial / No then stay locked until every file of its reply is opened (the card's gate), in place of
+   * the requirement's old "every document opened" flag.
+   */
   protected ncEditable(r: Row, nc: number): boolean {
-    return this.canChange(nc) && this.currentRoundEvidences(r, this.round(nc), nc).length > 0 && (!!text(r, 'Conformance') || this.f(r, 'OpenedFlag'));
+    return this.canChange(nc) && this.currentRoundEvidences(r, this.round(nc), nc).length > 0;
   }
-  /** The line under a locked answer: the unit has not replied, or (the assessor's own round) its files are to be opened first. */
+  /** The line under a locked answer while the unit has not replied. */
   protected ncNote(r: Row, nc: number): string {
-    if (this.ncEditable(r, nc)) return '';
-    if (this.ncPhase(r, nc) === 'waiting') return NcCard.ncLockedNote();
-    return this.canChange(nc) ? NcCard.ncOpenFirstNote() : '';
+    return !this.ncEditable(r, nc) && this.ncPhase(r, nc) === 'waiting' ? NcCard.ncLockedNote() : '';
   }
   protected ncEmpty(r: Row, nc: number): string {
     return this.ncPhase(r, nc) === 'waiting' ? NcCard.ncNotSubmitted() : '';

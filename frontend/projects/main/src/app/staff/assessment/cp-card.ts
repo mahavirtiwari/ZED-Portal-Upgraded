@@ -27,14 +27,20 @@ export interface CpEvidence {
   opened?: boolean;
   /** Small labels after the name (e.g. "Not asked from the unit"). */
   tags?: string[];
+  /**
+   * 2026-12-22 (migration 0264, approved NC review design): a file of the unit's NC reply the assessor's "viewed" records (a reply
+   * document by its MsmeEvidences row, a checkpoint photo by its row), and whether this assessor has opened it.
+   */
+  view?: { kind: 'evidence' | 'photo'; id: number };
+  viewed?: boolean;
 }
 
 /** The colours of a checkpoint column. */
 export type CpTone = 'desktop' | 'site' | 'nc' | 'nc-prev';
 /** A column's state on its head ("Waiting for the unit", "Replied · to review", "Reviewed"). */
 export interface CpBadge { text: string; v: 'wait' | 'review' | 'done' }
-/** One step of a checkpoint's way through the NC rounds ("Site: No → NC 1: Partial → NC 2: waiting"). */
-export interface CpStep { label: string; value: string; v: string }
+/** One round of a checkpoint's way through the NC rounds (Site assessment Partial, NC 1 No, NC 2 To review · now). */
+export interface CpStep { label: string; value: string; v: string; now?: boolean }
 /** The checkpoint's state in the head (Waiting, To review, Open, Closed); v is the chip's colour code. */
 export interface CpStatus { text: string; v: string }
 
@@ -186,6 +192,8 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
     .cpr-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 10px; background: #e3f4e8; color: #1f7a41; font-size: 12px; font-weight: 700; flex: none; }
     .cpr-note { display: block; max-width: 620px; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #fdf3e1; color: #7a4b00; font-size: 12.5px; }
     .cpr-lock { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: #5c7072; }
+    .cpr-lock[data-view-lock] { color: #875300; }
+    .cpk-view.cpk-seen { background: #fff; color: var(--c) !important; box-shadow: inset 0 0 0 1px var(--evb); }
     .cpk-ck { display: flex; gap: 8px; align-items: flex-start; margin: 3px 0; line-height: 1.45; }
     .cpk-ck input { margin-top: 3px; flex: none; }
     .cpk-retired { display: block; color: #5c7072; }
@@ -238,14 +246,15 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
               }
               @if (e.url && gone().has(e.url)) { <small class="cpk-gone" data-file-missing>{{ 'This file is not on the server. Ask the unit to upload it again.' | t: 'staff.cpCard.fileMissing' }}</small> }</span>
             @if (e.url) {
+              @if (gate() && e.view && e.viewed) { <span class="cpr-tag" data-viewed><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>{{ 'Viewed' | t: 'staff.cpCard.viewed' }}</span> }
               @if (e.photo) {
-                <button type="button" class="cpk-view" (click)="open.emit(e.url)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>{{ 'View' | t: 'staff.cpCard.view' }}</button>
+                <button type="button" class="cpk-view" [class.cpk-seen]="gate() && e.viewed" (click)="open.emit(e.url); see(e)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>{{ 'View' | t: 'staff.cpCard.view' }}</button>
               } @else if (track()) {
                 <!-- 2026-12-19 (approved assessor pages design): the desktop assessor's own page marks each document Opened or Not opened yet. -->
                 <span class="cpr-tag" [class.cpr-wait]="!e.opened" [attr.data-opened]="e.opened ? 'yes' : 'no'">@if (e.opened) {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>{{ 'Opened' | t: 'staff.cpCard.opened' }} } @else { {{ 'Not opened yet' | t: 'staff.cpCard.notOpened' }} }</span>
                 <a class="cpk-view" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>{{ 'View' | t: 'staff.cpCard.view' }}</a>
               } @else {
-                <a class="cpk-view" [class.cpk-opened]="e.opened" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)">@if (!e.opened) {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}{{ e.opened ? ('Opened' | t: 'staff.cpCard.opened') : ('View' | t: 'staff.cpCard.view') }}</a>
+                <a class="cpk-view" [class.cpk-opened]="e.opened" [class.cpk-seen]="gate() && e.viewed" [href]="e.url" target="_blank" rel="noopener" (click)="viewDoc($event, e)">@if (!e.opened) {<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}{{ e.opened ? ('Opened' | t: 'staff.cpCard.opened') : ('View' | t: 'staff.cpCard.view') }}</a>
               }
             }
           </div>
@@ -262,11 +271,13 @@ export function photoEvidence(p: CpPhoto, unit: { lat: number; lng: number } | n
           <span class="cpk-seg" role="radiogroup" [attr.aria-label]="'Answer' | t: 'staff.cpCard.answer'">
             @for (v of values; track v) {
               <button type="button" role="radio" [class]="'cpk-opt cpk-' + v.toLowerCase()" [class.on]="shown() === v" [attr.aria-checked]="shown() === v" [attr.data-answer]="v"
-                [disabled]="busy() || (v === 'Yes' && yesLocked())" [attr.title]="v === 'Yes' && yesLocked() ? lockText() : null" (click)="pick(v)">{{ label(v) }}</button>
+                [disabled]="busy() || viewLocked() || (v === 'Yes' && yesLocked())" [attr.title]="v === 'Yes' && yesLocked() ? lockText() : null" (click)="pick(v)">{{ label(v) }}</button>
             }
           </span>
           @if (!shown()) { <small class="cpk-muted" data-not-answered>{{ 'Not answered' | t: 'staff.cpCard.notAnswered' }}</small> }
           <!-- 2026-12-19 (approved assessor pages design): the ZED SA app's lock as a line under the buttons. -->
+          <!-- 2026-12-22 (approved NC review design): the NC reply's files are opened before the answer (every file of the checkpoint). -->
+          @if (viewLocked()) { <span class="cpr-lock" data-view-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ viewLockText() }}</span> }
           @if (yesLocked()) { <span class="cpr-lock" data-app-lock><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{{ lockText() }}</span> }
         } @else if (value(); as v) {
           <span [class]="'cpk-chip cpk-' + v.toLowerCase()" data-answer-chip>{{ label(v) }}</span>
@@ -357,10 +368,33 @@ export class CpSide extends CheckpointAnswerRow {
   readonly track = input(false);
   readonly locked = input(false);
   protected readonly unopened = computed(() => this.evidence().some((e) => !e.photo && !!e.url && !e.opened));
+  /**
+   * 2026-12-22 (migration 0264; approved NC review design; the user: "In a particular checkpoint, till all evidences are not being
+   * opened, their respective conformance level should not be visible"): the assessor's own NC round: Yes / Partial / No stay locked
+   * until every file of the unit's reply (each with its <code>view</code>) is opened; each opened file shows "Viewed". A reply without
+   * files (text only) is not locked.
+   */
+  readonly gate = input(false);
+  protected readonly views = computed(() => {
+    const files = this.evidence().filter((e) => !!e.url && !!e.view);
+    return { opened: files.filter((e) => e.viewed).length, total: files.length };
+  });
+  protected readonly viewLocked = computed(() => this.gate() && this.editable() && this.views().opened < this.views().total);
+  protected viewLockText(): string {
+    const v = this.views();
+    return v.total <= 1 ? t('staff.cpCard.viewFirst', "View the unit's reply first to answer conformance.")
+      : t('staff.cpCard.openAll', 'Open all evidences to answer conformance ({opened} of {total} opened)', { opened: v.opened, total: v.total });
+  }
   /** A photo's address, to show it large. */
   readonly open = output<string>();
   /** A unit document opened (the remote assessment page records it). */
   readonly doc = output<CpEvidence>();
+  /** 2026-12-22: a file of the NC reply opened that was not yet (the page records it for this assessor). */
+  readonly seen = output<CpEvidence>();
+
+  protected see(e: CpEvidence): void {
+    if (this.gate() && e.view && !e.viewed) this.seen.emit(e);
+  }
 
   /** 2026-12-15: documents found missing from the server when opened (their row says so). */
   protected readonly gone = signal<ReadonlySet<string>>(new Set());
@@ -370,7 +404,10 @@ export class CpSide extends CheckpointAnswerRow {
     const url = e.url;
     const how = await openFileChecked(ev, url);
     if (how === 'missing') this.gone.update((s) => new Set([...s, url!]));
-    else this.doc.emit(e);
+    else {
+      this.doc.emit(e);
+      this.see(e);
+    }
   }
 }
 
@@ -383,13 +420,21 @@ export class CpSide extends CheckpointAnswerRow {
  */
 @Component({
   selector: 'zed-cp-card',
-  imports: [CpSide],
+  imports: [CpSide, TextPipe],
   styles: `
     .cpr-bands { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px 12px; min-width: 0; }
     .cpk-status { margin-left: 6px; vertical-align: 1px; }
-    .cpk-hist { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 12px; font-weight: 600; color: #4d6467; }
-    .cpk-step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-    .cpk-arrow { color: #8aa0a2; }
+    .cpk-trail { margin-top: 12px; border: 1px solid #e3ecec; border-radius: 10px; overflow: hidden; background: #fff; }
+    .cpk-trail-h { padding: 6px 10px; background: #f3f8f8; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #24666b; }
+    .cpk-trail-r { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 10px; border-top: 1px solid #e3ecec; font-size: 12px; }
+    .cpk-trail-r.cpk-now { background: #f6fbf8; }
+    .cpk-dot { width: 10px; height: 10px; border-radius: 50%; background: #b7c2c3; }
+    .cpk-dot[data-v='yes'] { background: #1f7a3d; }
+    .cpk-dot[data-v='partial'] { background: #d9a33a; }
+    .cpk-dot[data-v='no'] { background: #c0392b; }
+    .cpk-trail-n { min-width: 0; font-weight: 600; color: #34474a; overflow-wrap: anywhere; }
+    .cpk-trail-now { font-weight: 400; color: #5f6f70; }
+    .cpk-trail-c { min-width: 72px; text-align: center; font-size: 11px; }
     .cpk-chip.cpk-wait { background: #eef1f1; color: #5f6f70; font-weight: 600; }
   `,
   template: `
@@ -400,13 +445,19 @@ export class CpSide extends CheckpointAnswerRow {
           @if (status(); as st) { <span class="zp-chip cpk-status" [attr.data-v]="st.v" data-cp-status>{{ st.text }}</span> }
           @if (subs().length) { <ul class="cpk-subs">@for (s of subs(); track $index) { <li>{{ s }}</li> }</ul> }
         </span>
+        <!-- 2026-12-22 (approved NC review design): the answer history as a "Conformance by round" box, one row per round: its
+             colour dot, name and answer chip (equal width), the round under review marked "now". -->
         @if (history().length) {
-          <span class="cpk-hist" data-cp-history>
+          <div class="cpk-trail" data-cp-history>
+            <div class="cpk-trail-h">{{ 'Conformance by round' | t: 'staff.cpCard.byRound' }}</div>
             @for (h of history(); track $index) {
-              @if ($index) { <span class="cpk-arrow" aria-hidden="true">→</span> }
-              <span class="cpk-step">{{ h.label }} <span [class]="'cpk-chip cpk-' + h.v">{{ h.value }}</span></span>
+              <div class="cpk-trail-r" [class.cpk-now]="h.now" data-cp-step [attr.data-v]="h.v">
+                <span class="cpk-dot" [attr.data-v]="h.v" aria-hidden="true"></span>
+                <span class="cpk-trail-n" data-step-name>{{ h.label }}@if (h.now) {<span class="cpk-trail-now" data-step-now> · {{ 'now' | t: 'staff.cpCard.now' }}</span>}</span>
+                <span [class]="'cpk-chip cpk-trail-c cpk-' + h.v" data-step-value>{{ h.value }}</span>
+              </div>
             }
-          </span>
+          </div>
         }
       </div>
       <div class="cpr-bands">
@@ -417,8 +468,8 @@ export class CpSide extends CheckpointAnswerRow {
         }
         @if (site()) {
           <zed-cp-side side="site" [tone]="siteTone()" [title]="siteTitle()" [sub]="siteSub()" [heading]="siteLabel()" [empty]="siteEmpty()" [comment]="siteComment()" [note]="siteNote()" [badge]="siteBadge()" [value]="answer(cp().site)" [actions]="cp().actions" [stored]="cp().site?.actions ?? []"
-            [remarks]="cp().site?.remarks ?? null" [answers]="answers()" [editable]="siteEditable()" [busy]="busy()" [app]="app()" [evidence]="siteEvidence()"
-            (save)="saveSite.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" />
+            [remarks]="cp().site?.remarks ?? null" [answers]="answers()" [editable]="siteEditable()" [gate]="siteGate()" [busy]="busy()" [app]="app()" [evidence]="siteEvidence()"
+            (save)="saveSite.emit($event)" (open)="open.emit($event)" (doc)="doc.emit($event)" (seen)="seen.emit($event)" />
         }
       </div>
     </section>
@@ -459,6 +510,8 @@ export class CpCard {
   /** The checkpoint's state, after its text. */
   readonly status = input<CpStatus | null>(null);
   readonly siteEditable = input(false);
+  /** 2026-12-22 (migration 0264): the NC round part (site slot) is answered after every file of its reply is opened (CpSide.gate). */
+  readonly siteGate = input(false);
   /** 2026-12-21: false: each part lists its evidence only, no answer rows (the applicant's read-only site page). */
   readonly answers = input(true);
   readonly busy = input(false);
@@ -468,6 +521,8 @@ export class CpCard {
   readonly saveSite = output<CheckpointAnswerSave>();
   readonly open = output<string>();
   readonly doc = output<CpEvidence>();
+  /** 2026-12-22: a file of the NC reply opened for the first time (the page records it). */
+  readonly seen = output<CpEvidence>();
 
   protected answer(a: CheckpointAnswer | null | undefined): CheckpointAnswer['value'] | null {
     return a?.value ?? null;

@@ -856,6 +856,83 @@ public sealed class RowMappingDbTests
         Assert.True(checkedRounds > 0 || Environment.GetEnvironmentVariable("ZED_TEST_SQL_ALLOW_EMPTY") is not null, "no open NC round with checkpoints on this database");
     }
 
+    /// <summary>
+    /// 2026-12-22 (migration 0264): the assessor's views of an NC reply's files on the real tables of main and Surveillance, inside a
+    /// transaction that is rolled back: a checkpoint reply photo written as the app does, then the files of the requirement row's
+    /// reply (none viewed), the view recorded on the photo (and the reply document, where the round has one), and the reads again.
+    /// </summary>
+    [Fact]
+    public async Task The_nc_reply_views_write_and_rows_map()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var main = b.InitialCatalog;
+        var checkedRounds = 0;
+        foreach (var catalog in new[] { main, main.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase) }.Distinct())
+        {
+            b.InitialCatalog = catalog;
+            await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+            try { await conn.OpenAsync(); }
+            catch (Microsoft.Data.SqlClient.SqlException) { continue; }   // that portal's database is not on this server
+            var rounds = (await Dapper.SqlMapper.QueryAsync<(string ZedId, string Certification, int RequirementId, int NcCount, long RowId)>(conn, """
+                SELECT TOP (4) LTRIM(RTRIM(r.ZedId)), LTRIM(RTRIM(r.SectionType)), CAST(r.RequirementId AS int), CAST(r.NcCount AS int), CAST(r.Id AS bigint)
+                FROM dbo.MsmeRequirements r
+                JOIN dbo.MsmeCertifications c ON c.ZedId = r.ZedId AND c.Certification = r.SectionType AND ISNULL(c.NcCount, 0) = r.NcCount
+                WHERE r.NcCount BETWEEN 1 AND 5 AND EXISTS (SELECT 1 FROM dbo.MsmeOptions o WHERE o.ZedId = r.ZedId AND o.SectionType = r.SectionType
+                    AND o.NcCount = r.NcCount AND LTRIM(RTRIM(o.SectionCode)) = LTRIM(RTRIM(r.SectionCode)) AND LTRIM(RTRIM(o.RequirementCode)) = LTRIM(RTRIM(r.RequirementCode)))
+                ORDER BY CASE WHEN r.SectionType = 'Bronze' THEN 0 ELSE 1 END, r.Id DESC;
+                """)).ToList();
+            foreach (var round in rounds.GroupBy(r => r.Certification == "Bronze").Select(g => g.First()))
+            {
+                await using var tx = conn.BeginTransaction();
+                var key = new { ZedId = Zed.Core.Assessment.NcCheckpointReplies.Ansi(round.ZedId), Certification = Zed.Core.Assessment.NcCheckpointReplies.Ansi(round.Certification) };
+                var requirement = (await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcCheckpointReplies.RequirementRow>(conn,
+                    Zed.Core.Assessment.NcCheckpointReplies.RequirementSql, new { key.ZedId, key.Certification, round.RequirementId }, tx)).Single();
+                var option = (await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcCheckpointReplies.RoundRow>(conn,
+                    Zed.Core.Assessment.NcCheckpointReplies.RoundSql, new { key.ZedId, key.Certification, RequirementId = (int?)round.RequirementId }, tx)).First().OptionCode!;
+                var write = new
+                {
+                    key.ZedId, key.Certification, round.RequirementId, round.NcCount, requirement.SectionCode, requirement.RequirementCode,
+                    OptionCode = option, IsFirst = true, PhotoId = "rowmap0264", Name = "rowmap0264", TimeStamp = "Dec 22, 2026 4:05 PM", Latitude = "22.3",
+                    Longitude = "70.8", Extension = "jpg", Comment = "row mapping check", Remarks = "Checkpoint 1: row mapping check", Complete = true,
+                };
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcCheckpointReplies.PhotoSql, write, tx);
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcCheckpointReplies.CommentSql, write, tx);
+                await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcCheckpointReplies.RequirementReplySql, write, tx);
+
+                var args = new { Id = round.RowId, key.ZedId, key.Certification, UserId = Zed.Core.Assessment.NcCheckpointReplies.Ansi("ROWMAP0264") };
+                var files = Zed.Core.Assessment.NcReplyViews.Shown(await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcReplyViews.FileRow>(conn,
+                    Zed.Core.Assessment.NcReplyViews.FilesSql, args, tx));
+                var photo = Assert.Single(files, f => f.Kind == Zed.Core.Assessment.NcReplyViews.Photo && f.OptionCode == option);
+                Assert.All(files, f => Assert.False(f.Viewed));
+                Assert.True(Zed.Core.Assessment.NcReplyViews.For(files, option).Locked);
+
+                foreach (var f in files)
+                    Assert.Equal(1, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcReplyViews.MarkSql,
+                        new { Kind = Zed.Core.Assessment.NcCheckpointReplies.Ansi(f.Kind), f.Id, key.ZedId, key.Certification, args.UserId }, tx));
+                // Not a reply file of this unit: nothing changes.
+                Assert.Equal(0, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Core.Assessment.NcReplyViews.MarkSql,
+                    new { Kind = Zed.Core.Assessment.NcCheckpointReplies.Ansi("photo"), Id = photo.Id, ZedId = Zed.Core.Assessment.NcCheckpointReplies.Ansi("ZEDNOSUCH0264"), key.Certification, args.UserId }, tx));
+
+                files = Zed.Core.Assessment.NcReplyViews.Shown(await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcReplyViews.FileRow>(conn,
+                    Zed.Core.Assessment.NcReplyViews.FilesSql, args, tx));
+                Assert.All(files, f => Assert.True(f.Viewed));
+                Assert.False(Zed.Core.Assessment.NcReplyViews.For(files, option).Locked);
+                // Another user has not opened them.
+                Assert.All(Zed.Core.Assessment.NcReplyViews.Shown(await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcReplyViews.FileRow>(conn,
+                    Zed.Core.Assessment.NcReplyViews.FilesSql, args with { UserId = Zed.Core.Assessment.NcCheckpointReplies.Ansi("ROWMAPOTHER") }, tx)), f => Assert.False(f.Viewed));
+
+                var viewed = (await Dapper.SqlMapper.QueryAsync<Zed.Core.Assessment.NcReplyViews.ViewedRow>(conn,
+                    Zed.Core.Assessment.NcReplyViews.ViewedSql, new { key.ZedId, key.Certification, args.UserId }, tx)).ToList();
+                Assert.Contains(viewed, v => v.Kind == Zed.Core.Assessment.NcReplyViews.Photo && v.Id == photo.Id);
+                Assert.Equal(files.Count, viewed.Count);
+                checkedRounds++;
+                await tx.RollbackAsync();
+            }
+        }
+        Assert.True(checkedRounds > 0 || Environment.GetEnvironmentVariable("ZED_TEST_SQL_ALLOW_EMPTY") is not null, "no open NC round with checkpoints on this database");
+    }
+
     /// <summary>2026-12-02: a procedure that selects nothing (ZED_CONSULTANT's SP_INSERT_USER) reads as no result sets, not a 500.</summary>
     [Fact]
     public async Task A_procedure_without_a_result_set_reads_empty()

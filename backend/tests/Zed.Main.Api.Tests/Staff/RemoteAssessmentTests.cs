@@ -863,6 +863,56 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_BASIC_INFO"));
     }
 
+    /// <summary>
+    /// 2026-12-22 (migration 0264; approved NC review design): the lead assessor answers an NC round's checkpoint only after opening
+    /// every file of its reply (1 of 3 opened: refused; 3 of 3: saved).
+    /// </summary>
+    [Fact]
+    public async Task An_nc_checkpoint_on_site_is_answered_only_after_every_file_of_its_reply_was_opened()
+    {
+        var lead = await As("ASSESSOR1");
+        NcRound(nc1Status: 2, photosSent: 2);
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == "ZEDMSME000002"
+            ? [new { RequirementRowId = 52L, Id = 801L, OptionCode = "1", OptionName = "Policy on display", ActionsNeeded = "Display the policy", DaAnswer = "Yes" }]
+            : [];
+        _host.Sql.Queries[RequirementRemarks.ReadSql(site: true)] = _ => ["Seen in the reply"];
+        var viewed = new HashSet<long>();
+        _host.Sql.Queries[NcReplyViews.FilesSql] = args => FakeSql.Arg(args, "Id") == "52" && FakeSql.Arg(args, "Certification") == "Silver"
+            ? new (string Kind, long Id, string? Option, string File, string? Ext)[]
+              { ("evidence", 91, null, "EV91", null), ("photo", 92, "1", "p92", "jpg"), ("photo", 93, "1", "p93", "png") }
+                .Select(f => (object)new { Kind = f.Kind, Id = f.Id, OptionCode = f.Option, FileName = f.File, Extension = f.Ext, Viewed = viewed.Contains(f.Id) })
+            : [];
+        _host.Sql.Executes[NcReplyViews.MarkSql] = (_, args) => viewed.Add(long.Parse(FakeSql.Arg(args, "Id")!, CultureInfo.InvariantCulture)) ? 1 : 1;
+
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(NcUnit + "/nc-viewed", new { kind = "evidence", id = 91 })).StatusCode);
+        var refused = await lead.PostAsJsonAsync(NcUnit + "/requirements/52/checkpoints/801", new { answer = "Yes" });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal("Open all evidences of the unit's reply to answer conformance (1 of 3 opened).", await refused.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith(CheckpointAnswers.SaveBatchStart, StringComparison.Ordinal));
+
+        foreach (var id in new[] { 92, 93 })
+            Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(NcUnit + "/nc-viewed", new { kind = "photo", id })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(NcUnit + "/requirements/52/checkpoints/801", new { answer = "Yes" })).StatusCode);
+        Assert.Equal("Silver", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == NcReplyViews.MarkSql).Args, "Certification"));
+        // Only the unit's lead assessor records a view (another assessor does not even see the unit).
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As("ASSESSOR2")).PostAsJsonAsync(NcUnit + "/nc-viewed", new { kind = "photo", id = 92 })).StatusCode);
+    }
+
+    /// <summary>2026-12-22 (migration 0264): a checkpoint reply without a file (text only) has nothing to open and is not held.</summary>
+    [Fact]
+    public async Task An_nc_checkpoint_with_a_text_only_reply_is_not_held()
+    {
+        var lead = await As("ASSESSOR1");
+        NcRound(nc1Status: 2, photosSent: 2);
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == "ZEDMSME000002"
+            ? [new { RequirementRowId = 52L, Id = 801L, OptionCode = "1", OptionName = "Policy on display", ActionsNeeded = "Display the policy", DaAnswer = "Yes" }]
+            : [];
+        _host.Sql.Queries[RequirementRemarks.ReadSql(site: true)] = _ => ["Seen in the reply"];
+        _host.Sql.Queries[NcReplyViews.FilesSql] = _ => [];
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(NcUnit + "/requirements/52/checkpoints/801", new { answer = "Yes" })).StatusCode);
+        Assert.Contains(_host.Sql.Calls, c => c.Name == NcReplyViews.FilesSql && FakeSql.Arg(c.Args, "UserId") == "ASSESSOR1");
+    }
+
     [Fact]
     public async Task An_nc_round_needs_its_products_and_site_photos_answered_before_final_submit()
     {

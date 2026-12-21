@@ -159,6 +159,8 @@ export interface DaDetails {
   remarksTrail?: RemarksTrailEntry[] | null;
   /** 2026-12-21: the unit's NC reply per checkpoint (ZED MSME app); absent from older servers / empty for older replies. */
   ncCheckpointReplies?: import('./nc-card').NcCheckpointReply[];
+  /** 2026-12-22 (migration 0264): the NC reply files this user opened. */
+  ncViewed?: import('./nc-card').NcViewed;
 }
 
 /** The agency's allotment of a unit it has not accepted yet (DesktopAssessmentController.AgencyAllotment). */
@@ -384,6 +386,10 @@ export class AssessmentApi {
       for (const f of proof.files) form.append('Files', f, f.name);
     }
     return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/sections/${encodeURIComponent(String(id))}/exemption`, form);
+  }
+  /** 2026-12-22 (migration 0264): a file of the unit's NC reply opened by the desktop assessor (a reply document or a checkpoint photo). */
+  ncViewed(zedId: string, certification: string, kind: 'evidence' | 'photo', id: number): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/nc-viewed`, { kind, id });
   }
   opened(zedId: string, certification: string, type: OpenedType, id: unknown): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/opened`, { type, id: Number(id) });

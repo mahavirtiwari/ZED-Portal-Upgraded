@@ -230,6 +230,13 @@ public sealed class SiteReviewController(
 
         /// <summary>2026-12-21 (migration 0263): the unit's replies per raised checkpoint, every round (shown next to the checkpoint).</summary>
         public IReadOnlyList<NcCheckpointReplyView> NcCheckpointReplies { get; init; } = [];
+
+        /// <summary>
+        /// 2026-12-22 (migration 0264, approved NC review design): the NC reply files the signed-in user opened (reply documents by
+        /// MsmeEvidences.Id, checkpoint photos by their row id); the site assessor answers a round's checkpoint once every file of
+        /// its reply is opened (recorded by the remote assessment's nc-viewed).
+        /// </summary>
+        public NcReplyViews.Viewed NcViewed { get; init; } = NcReplyViews.Viewed.None;
     }
 
     /// <summary>
@@ -514,6 +521,7 @@ public sealed class SiteReviewController(
             NcCheckpointReplies = ncCount > 0
                 ? await NcCheckpointReplyView.LoadAsync(db, zedId, level, f => SiteReviewFiles.AppUpload(zedId, level, moved, "Evidences", f), log, ct)
                 : [],
+            NcViewed = ncCount > 0 ? await NcReplyViews.ViewedAsync(db, zedId, level, UserId, log, ct) : NcReplyViews.Viewed.None,
         };
     }
 

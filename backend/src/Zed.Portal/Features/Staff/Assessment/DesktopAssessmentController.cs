@@ -189,6 +189,12 @@ public sealed partial class DesktopAssessmentController(
 
         /// <summary>2026-12-21 (migration 0263): the unit's replies per raised checkpoint, every round (shown next to the checkpoint).</summary>
         public IReadOnlyList<NcCheckpointReplyView> NcCheckpointReplies { get; init; } = [];
+
+        /// <summary>
+        /// 2026-12-22 (migration 0264, approved NC review design): the NC reply files the signed-in user opened (reply documents by
+        /// MsmeEvidences.Id, checkpoint photos by their row id); a round's checkpoint is answered once every file of its reply is opened.
+        /// </summary>
+        public NcReplyViews.Viewed NcViewed { get; init; } = NcReplyViews.Viewed.None;
     }
 
     // ======================================================================== read
@@ -331,7 +337,8 @@ public sealed partial class DesktopAssessmentController(
           PartialRejection = surveillance ? null : await Monitoring.PartialRejection.ForAsync(db, record, log, ct),
           NcCheckpointReplies = ncCount > 0
               ? await NcCheckpointReplyView.LoadAsync(db, zedId, level, f => DaFiles.AppUpload(zedId, level, moved, "Evidences", f, system), log, ct)
-              : [] };
+              : [],
+          NcViewed = ncCount > 0 && permissions.CanAssess ? await NcReplyViews.ViewedAsync(db, zedId, level, UserId, log, ct) : NcReplyViews.Viewed.None };
     }
 
     private static bool SameUser(string? column, string userId) =>
@@ -476,6 +483,10 @@ public sealed partial class DesktopAssessmentController(
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct, await NotAskedAsync(level!, ct));
+        // 2026-12-22 (migration 0264, approved NC review design): every file of the checkpoint's NC reply is opened first.
+        if (checkpoints.FirstOrDefault(c => c.Id == optionId) is { } answered &&
+            await NcReplyLockAsync(zedId, level!, id, [answered.OptionCode], ct) is { } locked)
+            return this.Problem400(locked);
         var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level!, site: false, ct);
         CheckpointAnswers.AnswerRequest answer = new(optionId, req.Answer, req.Actions, req.Remarks, req.Version);
         var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, answer, CheckpointAnswers.Stage.Desktop, remarks);
@@ -554,6 +565,9 @@ public sealed partial class DesktopAssessmentController(
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct, await NotAskedAsync(level!, ct));
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Desktop);
         if (decision is null) return this.Problem400(problem!);
+        // 2026-12-22 (migration 0264): every file of each answered checkpoint's NC reply is opened first.
+        if (await NcReplyLockAsync(zedId, level!, id, decision.Answers.Select(a => (string?)a.Checkpoint.OptionCode), ct) is { } locked)
+            return this.Problem400(locked);
 
         // The answers and the conformance in one transaction (as Conformance: Id / Conformance / remark only), after the guards
         // of the versions the page sent (2026-12-04).
@@ -791,6 +805,35 @@ public sealed partial class DesktopAssessmentController(
     }
 
     public sealed record OpenedRequest(string? Type, long Id);
+
+    /// <summary>2026-12-22 (migration 0264): a file of the unit's NC reply opened (<see cref="NcReplyViews"/>): "evidence" or "photo" and its row id.</summary>
+    public sealed record NcViewedRequest(string? Kind, long Id);
+
+    /// <summary>
+    /// 2026-12-22 (migration 0264; the user's approved NC review design: the conformance of an NC reply is answered after its files
+    /// were opened, every file of a checkpoint): the desktop assessor opened a file of the unit's NC reply (View on the round's
+    /// card). Kept on the file's row for this assessor; a reload keeps the checkpoint open.
+    /// </summary>
+    [HttpPost("nc-viewed")]
+    [StaffRoles(UserRole.DesktopAssessor)]
+    [SubRole(SubRoles.DesktopVerification)]
+    public async Task<ActionResult<MessageResponse>> NcViewed(string zedId, string certification, NcViewedRequest req, CancellationToken ct)
+    {
+        var (level, _, error) = await ForAssessor(zedId, certification, ct, lease: false);   // a view, not an answer
+        if (error is not null) return error;
+        if (req.Kind is not (NcReplyViews.Evidence or NcReplyViews.Photo)) return this.Problem400("Invalid request.");
+        return await NcReplyViews.MarkAsync(db, zedId, level!, req.Kind, req.Id, UserId, ct) ? new MessageResponse("Saved") : NotFound();
+    }
+
+    /// <summary>
+    /// 2026-12-22 (migration 0264): the refusal while a file of an answered checkpoint's NC reply is not opened by this assessor yet;
+    /// null when every file is opened, the row is not an NC round's, or the reply has none (text only).
+    /// </summary>
+    private async Task<string?> NcReplyLockAsync(string zedId, string level, long id, IEnumerable<string?> optionCodes, CancellationToken ct)
+    {
+        var files = await NcReplyViews.FilesAsync(db, zedId, level, id, UserId, log, ct);
+        return files.Count == 0 ? null : NcReplyViews.FirstLocked(files, optionCodes)?.Message;
+    }
 
     /// <summary>
     /// Records that the assessor opened a document or photo (SaveTimestamp); the procedure then marks the

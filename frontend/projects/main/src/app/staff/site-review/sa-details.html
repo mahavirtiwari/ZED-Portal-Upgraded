@@ -1013,8 +1013,8 @@
                                 [siteLabel]="ncReplyLabel()" [siteBadge]="ncBadge(nc)"
                                 [siteEmpty]="waiting ? ('Not submitted yet. The unit replies in the ZED MSME app.' | t: 'staff.saDetails.ncRound.card.notSubmitted') : ''"
                                 [siteNote]="waiting ? ('Opens when the unit submits' | t: 'staff.saDetails.ncRound.card.locked') : ''"
-                                [siteEvidence]="own.evidence" [siteComment]="own.comment" [siteEditable]="liveNc" [busy]="!!sa()?.busy()"
-                                (saveSite)="sa()?.answerCheckpoint(r['Id'], x.c.id, $event)" (open)="openImage($event)" />
+                                [siteEvidence]="own.evidence" [siteComment]="own.comment" [siteEditable]="liveNc" [siteGate]="liveNc" [busy]="!!sa()?.busy()"
+                                (saveSite)="sa()?.answerCheckpoint(r['Id'], x.c.id, $event)" (open)="openImage($event)" (seen)="ncSeen($event)" />
                             }
                           } @else {
                             <ng-container [ngTemplateOutlet]="cpList" [ngTemplateOutletContext]="{ $implicit: r, options: rd?.options, subOptions: rd?.subOptions, editable: false }" />

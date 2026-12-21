@@ -1,5 +1,5 @@
 import { t } from '../../content/page-text';
-import { flag, text } from './assessment-shared';
+import { flag, num, text } from './assessment-shared';
 import { Checkpoint, CheckpointAnswer, CheckpointValue } from './checkpoint-dialog';
 import { answerLabel } from './cp-answer';
 import { CpBadge, CpEvidence, CpStatus, CpStep, photoEvidence } from './cp-card';
@@ -32,9 +32,10 @@ export function sameCheckpoint(list: readonly Checkpoint[], c: Checkpoint): Chec
 
 /**
  * The unit's reply files of a round as evidence rows. With <code>track</code> the row and its opened state go with it (the
- * desktop assessor's page records each file opened, as its old list did).
+ * desktop assessor's page records each file opened, as its old list did). With <code>round</code> (the round under review) each
+ * file of that round carries its key for the assessor's "viewed" (withViews).
  */
-export function ncReplyFiles(rows: readonly Row[], track = false): CpEvidence[] {
+export function ncReplyFiles(rows: readonly Row[], track = false, round = 0): CpEvidence[] {
   return rows
     .filter((e) => !!text(e, 'FileUrl'))
     .map((e) => {
@@ -45,12 +46,16 @@ export function ncReplyFiles(rows: readonly Row[], track = false): CpEvidence[] 
         detail: date ? t('staff.ncCard.sent', 'Sent {date}', { date }) : t('staff.ncCard.sentByUnit', 'Sent by the unit'),
         url, photo: PICTURE.test(url),
       };
+      // 2026-12-22 (migration 0264): a reply document of round `round` carries its row id, recorded when the assessor opens it.
+      if (round && num(e, 'NcCount') === round && Number(e['Id']) > 0) ev.view = { kind: 'evidence', id: Number(e['Id']) };
       return track ? { ...ev, row: e, opened: flag(e, 'Opened') } : ev;
     });
 }
 
 /** A live camera photo of the unit's NC reply to one checkpoint (ZED MSME app, 2026-12-21). */
 export interface NcCheckpointReplyPhoto {
+  /** 2026-12-22 (migration 0264): the photo's row id, recorded when the assessor opens it. */
+  id?: number;
   url: string;
   takenAt: string | null;
   latitude: number | null;
@@ -93,8 +98,38 @@ export function checkpointReply(list: readonly NcCheckpointReply[] | null | unde
 
 /** The checkpoint reply's photos as picture evidence ("Photo 1", where and when it was taken, how far from the unit). */
 export function ncReplyPhotos(reply: NcCheckpointReply, unit: { lat: number; lng: number } | null): CpEvidence[] {
-  return (reply.photos ?? []).filter((p) => !!p?.url).map((p, i) =>
-    photoEvidence({ name: t('staff.ncCard.photoNo', 'Photo {number}', { number: i + 1 }), url: p.url, createdDate: p.takenAt, latitude: p.latitude, longitude: p.longitude }, unit));
+  return (reply.photos ?? []).filter((p) => !!p?.url).map((p, i) => ({
+    ...photoEvidence({ name: t('staff.ncCard.photoNo', 'Photo {number}', { number: i + 1 }), url: p.url, createdDate: p.takenAt, latitude: p.latitude, longitude: p.longitude }, unit),
+    ...(p.id ? { view: { kind: 'photo' as const, id: Number(p.id) } } : {}),
+  }));
+}
+
+/**
+ * 2026-12-22 (migration 0264, approved NC review design "nc-review-view-first-design.html"; the user: "In a particular checkpoint,
+ * till all evidences are not being opened, their respective conformance level should not be visible"): the NC reply files the
+ * assessor opened, as the page data gives them (reply documents by their MsmeEvidences row id, checkpoint photos by theirs).
+ */
+export interface NcViewed {
+  evidences?: number[];
+  photos?: number[];
+}
+
+/** A reply file's key ("photo:12"), as the opened set keeps it. */
+export function ncViewKey(v: NonNullable<CpEvidence['view']>): string {
+  return v.kind + ':' + v.id;
+}
+
+/** The server's opened files as keys. */
+export function ncViewedKeys(v: NcViewed | null | undefined): Set<string> {
+  return new Set([...(v?.evidences ?? []).map((id) => 'evidence:' + id), ...(v?.photos ?? []).map((id) => 'photo:' + id)]);
+}
+
+/**
+ * The round's reply files with what the assessor has opened: each file with a key (a reply document of the round, a checkpoint's
+ * photo) is marked viewed from <code>opened</code>; a file without one (another round's row) has nothing to record and holds nothing.
+ */
+export function withViews(list: readonly CpEvidence[], opened: ReadonlySet<string>): CpEvidence[] {
+  return list.map((e) => (e.view ? { ...e, viewed: opened.has(ncViewKey(e.view)) } : e));
 }
 
 /**
@@ -111,9 +146,9 @@ export function ncCardReply(own: NcCheckpointReply | undefined, files: CpEvidenc
   };
 }
 
-/** Evidence shown for reading only (an earlier part): no row to record as opened, no "Opened" state. */
+/** Evidence shown for reading only (an earlier part): no row to record as opened, no "Opened" or "Viewed" state. */
 export function readOnlyEvidence(list: readonly CpEvidence[]): CpEvidence[] {
-  return list.map((e) => ({ ...e, row: undefined, opened: undefined }));
+  return list.map((e) => ({ ...e, row: undefined, opened: undefined, view: undefined, viewed: undefined }));
 }
 
 /** The round part's bar title. */
@@ -136,10 +171,6 @@ export function ncNotSubmitted(): string {
 export function ncLockedNote(): string {
   return t('staff.ncCard.locked', 'Opens when the unit submits');
 }
-/** Under the locked answer on the desktop assessor's own round: the reply's files are to be opened first (the old Validate rule). */
-export function ncOpenFirstNote(): string {
-  return t('staff.ncCard.openFirst', "Open every file of the unit's reply to answer.");
-}
 
 /** The round part's state on its bar. */
 export function ncBadge(phase: NcPhase): CpBadge {
@@ -158,19 +189,30 @@ export function ncStatus(value: CheckpointValue | null | undefined, phase: NcPha
 }
 
 /**
- * The checkpoint's way through the rounds under its text: the assessment that raised it ("Desktop: No" or "Site: No"), then
- * each round's answer up to the one shown ("NC 1: Partial → NC 2: to review").
+ * The checkpoint's way through the rounds under its text: the assessment that raised it ("Desktop assessment" or "Site
+ * assessment"), then each round's answer up to the one shown, the round shown marked "now". 2026-12-22 (approved NC review
+ * design): one row per round in the "Conformance by round" box; a round not answered yet reads "To review" (or "Waiting" while
+ * the unit has not replied).
  */
 export function ncHistory(site: boolean, first: CheckpointValue | null | undefined, rounds: readonly { round: number; value: CheckpointValue | null | undefined; phase: NcPhase; current: boolean }[]): CpStep[] {
-  const step = (label: string, v: CheckpointValue | null | undefined, pending: string): CpStep =>
-    v ? { label, value: answerLabel(v), v: v.toLowerCase() } : { label, value: pending, v: 'wait' };
-  const out = [step(site ? t('staff.ncCard.history.site', 'Site') : t('staff.ncCard.history.desktop', 'Desktop'), first, '—')];
+  const out = [ncStep(site ? t('staff.ncCard.trail.site', 'Site assessment') : t('staff.ncCard.trail.desktop', 'Desktop assessment'), first, '—')];
   for (const r of rounds) {
-    const pending = !r.current || r.phase === 'done' ? '—'
-      : r.phase === 'waiting' ? t('staff.ncCard.history.waiting', 'waiting') : t('staff.ncCard.history.toReview', 'to review');
-    out.push(step(t('staff.ncCard.history.round', 'NC {round}', { round: r.round }), r.value, pending));
+    const pending = !r.current || r.phase === 'done' ? '—' : r.phase === 'waiting' ? ncWaitingText() : ncToReviewText();
+    out.push({ ...ncStep(t('staff.ncCard.history.round', 'NC {round}', { round: r.round }), r.value, pending), now: r.current });
   }
   return out;
+}
+/** One row of the "Conformance by round" box: the answer's chip, or the pending text in grey. */
+export function ncStep(label: string, v: CheckpointValue | null | undefined, pending: string): CpStep {
+  return v ? { label, value: answerLabel(v), v: v.toLowerCase() } : { label, value: pending, v: 'wait' };
+}
+/** A round's row while the unit has not replied. */
+export function ncWaitingText(): string {
+  return t('staff.ncCard.trail.waiting', 'Waiting');
+}
+/** A round's row the assessor has not answered yet. */
+export function ncToReviewText(): string {
+  return t('staff.ncCard.trail.toReview', 'To review');
 }
 
 /**

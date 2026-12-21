@@ -49190,6 +49190,18 @@
       ]
     },
     {
+      "key": "staff.cpCard.byRound",
+      "standard": "Conformance by round",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.cpCard.conformance",
       "standard": "Conformance",
       "kind": "text",
@@ -49377,6 +49389,33 @@
       ]
     },
     {
+      "key": "staff.cpCard.now",
+      "standard": "now",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.openAll",
+      "standard": "Open all evidences to answer conformance ({opened} of {total} opened)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [
+        "opened",
+        "total"
+      ],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.cpCard.openFirst",
       "standard": "Open every document before answering.",
       "kind": "text",
@@ -49548,6 +49587,30 @@
       "files": [
         "staff/assessment/cp-card.ts",
         "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.viewFirst",
+      "standard": "View the unit's reply first to answer conformance.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.viewed",
+      "standard": "Viewed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
       ]
     },
     {
@@ -115092,18 +115155,6 @@
       ]
     },
     {
-      "key": "staff.ncCard.history.desktop",
-      "standard": "Desktop",
-      "kind": "text",
-      "portal": "staff",
-      "page": "ncCard",
-      "pageName": "Nc card",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/nc-card.ts"
-      ]
-    },
-    {
       "key": "staff.ncCard.history.round",
       "standard": "NC {round}",
       "kind": "text",
@@ -115113,42 +115164,6 @@
       "placeholders": [
         "round"
       ],
-      "files": [
-        "staff/assessment/nc-card.ts"
-      ]
-    },
-    {
-      "key": "staff.ncCard.history.site",
-      "standard": "Site",
-      "kind": "text",
-      "portal": "staff",
-      "page": "ncCard",
-      "pageName": "Nc card",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/nc-card.ts"
-      ]
-    },
-    {
-      "key": "staff.ncCard.history.toReview",
-      "standard": "to review",
-      "kind": "text",
-      "portal": "staff",
-      "page": "ncCard",
-      "pageName": "Nc card",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/nc-card.ts"
-      ]
-    },
-    {
-      "key": "staff.ncCard.history.waiting",
-      "standard": "waiting",
-      "kind": "text",
-      "portal": "staff",
-      "page": "ncCard",
-      "pageName": "Nc card",
-      "placeholders": [],
       "files": [
         "staff/assessment/nc-card.ts"
       ]
@@ -115168,18 +115183,6 @@
     {
       "key": "staff.ncCard.notSubmitted",
       "standard": "Not submitted yet. The unit replies in the ZED MSME app.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "ncCard",
-      "pageName": "Nc card",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/nc-card.ts"
-      ]
-    },
-    {
-      "key": "staff.ncCard.openFirst",
-      "standard": "Open every file of the unit's reply to answer.",
       "kind": "text",
       "portal": "staff",
       "page": "ncCard",
@@ -115307,6 +115310,54 @@
     },
     {
       "key": "staff.ncCard.state.waiting",
+      "standard": "Waiting",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.trail.desktop",
+      "standard": "Desktop assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.trail.site",
+      "standard": "Site assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.trail.toReview",
+      "standard": "To review",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ncCard",
+      "pageName": "Nc card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/nc-card.ts"
+      ]
+    },
+    {
+      "key": "staff.ncCard.trail.waiting",
       "standard": "Waiting",
       "kind": "text",
       "portal": "staff",
@@ -140388,66 +140439,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.ncRound.history.desktop",
-      "standard": "Desktop",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.history.notAnswered",
-      "standard": "not answered",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.history.site",
-      "standard": "Site",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.history.toReview",
-      "standard": "to review",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.ncRound.history.waiting",
-      "standard": "waiting",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
       "key": "staff.saDetails.ncRound.items.notChecked",
       "standard": "Not checked",
       "kind": "text",
@@ -140686,6 +140677,18 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html",
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRound.trail.notAnswered",
+      "standard": "Not answered",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
         "staff/site-review/sa-details.ts"
       ]
     },

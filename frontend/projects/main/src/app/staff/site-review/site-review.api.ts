@@ -143,6 +143,8 @@ export interface SaDetails {
   checkpoints?: Checkpoint[];
   /** 2026-12-21: the unit's NC reply per checkpoint (ZED MSME app); absent from older servers / empty for older replies. */
   ncCheckpointReplies?: import('../assessment/nc-card').NcCheckpointReply[];
+  /** 2026-12-22 (migration 0264): the NC reply files this user opened (the site assessor answers a checkpoint after opening all of its files). */
+  ncViewed?: import('../assessment/nc-card').NcViewed;
   /** 2026-12-11: the desktop assessment's ESG / Social-OHS check list (shown read only in the ESG tab). */
   esgCheckList?: Record<string, unknown>[];
   /** Surveillance portal only: meeting link and recording links of the surveillance; the original certification is at original(). */

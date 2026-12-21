@@ -592,6 +592,59 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(Base + "/requirements/99/checkpoints/501", new { answer = "Yes" })).StatusCode);
     }
 
+    /// <summary>
+    /// 2026-12-22 (migration 0264; approved NC review design, the user: "In a particular checkpoint, till all evidences are not being
+    /// opened, their respective conformance level should not be visible"): an NC round's checkpoint is answered only after the
+    /// assessor opened every file of its reply (the requirement's document and the checkpoint's own photos), each recorded per file.
+    /// </summary>
+    [Fact]
+    public async Task An_nc_checkpoint_is_answered_only_after_every_file_of_its_reply_was_opened()
+    {
+        Checkpoints();
+        _host.Sql.Queries[RequirementRemarks.ReadSql(site: false)] = _ => ["Policy seen"];
+        var viewed = new HashSet<(string, long)> { ("evidence", 71) };
+        _host.Sql.Queries[NcReplyViews.FilesSql] = args => FakeSql.Arg(args, "Id") == "11" && FakeSql.Arg(args, "ZedId") == Zed
+            ? new (string Kind, long Id, string? Option, string File, string? Ext)[]
+              { ("evidence", 71, null, "EV71", null), ("photo", 81, "1", "p81", "jpg"), ("photo", 82, "1", "p82", "jpg"), ("photo", 83, "2", "p83", "jpg") }
+                .Select(f => (object)new { Kind = f.Kind, Id = f.Id, OptionCode = f.Option, FileName = f.File, Extension = f.Ext,
+                    Viewed = viewed.Contains((f.Kind, f.Id)) && FakeSql.Arg(args, "UserId") == "ASSESSOR1" })
+            : [];
+        _host.Sql.Executes[NcReplyViews.MarkSql] = (_, args) =>
+        {
+            var key = (FakeSql.Arg(args, "Kind")!, long.Parse(FakeSql.Arg(args, "Id")!, System.Globalization.CultureInfo.InvariantCulture));
+            if (FakeSql.Arg(args, "ZedId") != Zed || key.Item2 is not (71 or 81 or 82 or 83)) return 0;
+            viewed.Add(key);
+            return 1;
+        };
+        var client = await As("ASSESSOR1");
+
+        // 1 of 3 files of checkpoint 1 opened (its document; its two photos not yet): refused, nothing saved.
+        var refused = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", new { answer = "Yes" });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal("Open all evidences of the unit's reply to answer conformance (1 of 3 opened).", await refused.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith(CheckpointAnswers.SaveBatchStart, StringComparison.Ordinal));
+        // The whole-requirement save is held the same way.
+        Assert.Contains("(1 of 3 opened)", await (await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
+            new { answers = new object[] { new { id = 501, answer = "Yes" }, new { id = 502, answer = "Partial", actions = new[] { "Train the staff" } } } })).ProblemTitle());
+
+        // 2 of 3: still refused.
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Base + "/nc-viewed", new { kind = "photo", id = 81 })).StatusCode);
+        Assert.Contains("(2 of 3 opened)", await (await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", new { answer = "Yes" })).ProblemTitle());
+
+        // 3 of 3: answered. Checkpoint 2's photo is not checkpoint 1's.
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Base + "/nc-viewed", new { kind = "photo", id = 82 })).StatusCode);
+        var ok = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", new { answer = "Yes" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var mark = _host.Sql.Calls.Last(c => c.Name == NcReplyViews.MarkSql);
+        Assert.Equal(("photo", "82", "ASSESSOR1", "Bronze"), (FakeSql.Arg(mark.Args, "Kind"), FakeSql.Arg(mark.Args, "Id"), FakeSql.Arg(mark.Args, "UserId"), FakeSql.Arg(mark.Args, "Certification")));
+
+        // A file not of the unit's NC reply, an unknown kind, and another role: refused.
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(Base + "/nc-viewed", new { kind = "photo", id = 999 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/nc-viewed", new { kind = "selfie", id = 81 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("AGENCY1")).PostAsJsonAsync(Base + "/nc-viewed", new { kind = "photo", id = 83 })).StatusCode);
+        Assert.DoesNotContain((NcReplyViews.Photo, 83L), viewed);
+    }
+
     [Fact]
     public async Task A_checkpoint_answered_before_the_others_is_saved_alone_and_the_requirement_stays_pending()
     {

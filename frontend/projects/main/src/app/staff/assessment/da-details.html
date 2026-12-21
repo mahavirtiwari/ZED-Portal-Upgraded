@@ -866,8 +866,8 @@
                                 [subs]="subNames(r, c, rd?.options, rd?.subOptions)" [history]="ncHistory(r, c, nc)" [status]="ncStatus(r, c, nc)"
                                 [desktopTitle]="left.title" [desktopTone]="left.tone" [desktopEvidence]="left.evidence" [desktopLabel]="left.label" [desktopComment]="left.comment"
                                 [siteTitle]="ncTitle(nc)" siteTone="nc" [siteLabel]="ncLabel()" [siteBadge]="ncBadge(r, nc)" [siteEmpty]="ncEmpty(r, nc)" [siteNote]="ncNote(r, nc)"
-                                [siteEvidence]="ncReply(r, c, nc)" [siteComment]="ncComment(r, c, nc)" [siteEditable]="ncEditable(r, nc)" [busy]="busy()"
-                                (saveSite)="answerCheckpoint(r, c, $event)" (open)="ncOpenFile($event, r, nc)" (doc)="docOpened($event)" />
+                                [siteEvidence]="ncReply(r, c, nc)" [siteComment]="ncComment(r, c, nc)" [siteEditable]="ncEditable(r, nc)" [siteGate]="ncEditable(r, nc)" [busy]="busy()"
+                                (saveSite)="answerCheckpoint(r, c, $event)" (open)="ncOpenFile($event, r, nc)" (doc)="docOpened($event)" (seen)="ncSeen($event)" />
                             }
                           } @else {
                           <div class="zp-block zp-checkpoints">

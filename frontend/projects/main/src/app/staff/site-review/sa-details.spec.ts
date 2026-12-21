@@ -1216,10 +1216,9 @@ describe('SaDetailsPage', () => {
     expect(right.querySelector('[data-side-note]')!.textContent).toContain('Opens when the unit submits');
     expect(right.querySelectorAll('.cpk-opt[disabled]').length).toBe(3);
     expect(card.querySelector('[data-cp-status]')!.textContent).toContain('Waiting');
-    const hist = card.querySelector('[data-cp-history]')!.textContent!.replace(/\s+/g, ' ');
-    expect(hist).toContain('Site No');
-    expect(hist).toContain('NC 1 Partial');
-    expect(hist).toContain('NC 2 waiting');
+    // 2026-12-22 (approved NC review design): one row per round in the "Conformance by round" box.
+    expect([...card.querySelectorAll('[data-cp-history] [data-cp-step]')].map((x) => x.querySelector('[data-step-name]')!.textContent!.trim() + ': '
+      + x.querySelector('[data-step-value]')!.textContent!.trim())).toEqual(['Site assessment: No', 'NC 1: Partial', 'NC 2 · now: Waiting']);
     // Site exterior raised again but not sent yet: its row, with the NC 1 photos on the left.
     const items = el.querySelector('zed-basic-compare[data-round-items]')!;
     expect(items.querySelector('.zb-side')!.parentElement!.parentElement!.textContent).toContain('NC 1 reply');

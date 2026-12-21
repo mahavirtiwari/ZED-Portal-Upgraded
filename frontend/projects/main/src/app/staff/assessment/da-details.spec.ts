@@ -1034,17 +1034,29 @@ describe('DaDetailsPage', () => {
     expect(nc.querySelector('[data-side-badge]')!.textContent!.trim()).toBe('Replied · to review');
     expect([...nc.querySelectorAll('[data-evidence-row]')].map((e) => e.getAttribute('data-evidence-row'))).toEqual(['doc', 'photo']);
     expect(nc.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Uploaded new policy');
-    expect(row.querySelector('[data-cp-history]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Desktop No→NC 1 to review');
+    // 2026-12-22 (approved NC review design): the "Conformance by round" box, one row per round, the round under review "now".
+    expect([...row.querySelectorAll('[data-cp-history] [data-cp-step]')].map((x) => x.querySelector('[data-step-name]')!.textContent!.trim() + ': '
+      + x.querySelector('[data-step-value]')!.textContent!.trim())).toEqual(['Desktop assessment: No', 'NC 1 · now: To review']);
     expect(row.querySelector('[data-cp-status]')!.textContent!.trim()).toBe('To review');
+    // 2026-12-22 (migration 0264): Yes / Partial / No stay locked until both files of the reply are opened.
+    expect([...nc.querySelectorAll<HTMLButtonElement>('[data-answer]')].every((b) => b.disabled)).toBe(true);
+    expect(nc.querySelector('[data-view-lock]')!.textContent!.trim()).toBe('Open all evidences to answer conformance (0 of 2 opened)');
 
-    // A picture of the reply opens large and is recorded as opened, as the old list did.
+    // A picture of the reply opens large and is recorded as opened, as the old list did, and as viewed by this assessor.
     nc.querySelector<HTMLButtonElement>('[data-evidence-row="photo"] .cpk-view')!.click();
     await settle();
     expect(el.querySelector<HTMLImageElement>('.preview-img')!.getAttribute('src')).toBe(BASE + '/files/nc/2.jpg');
+    const viewed = http.expectOne(BASE + '/nc-viewed');
+    expect(viewed.request.body).toEqual({ kind: 'evidence', id: 902 });
+    viewed.flush({ message: 'Saved' });
     http.expectOne(BASE + '/opened').flush({ message: 'ok' });
     await settle();
-    http.expectOne(BASE).flush(data(true));
+    // The policy was opened earlier (the server's list): 2 of 2, the answer opens.
+    http.expectOne(BASE).flush({ ...data(true), ncViewed: { evidences: [901], photos: [] } });
     await settle();
+    const nc2 = el.querySelector('.zp-round [data-checkpoint="601"] [data-tone="nc"]')!;
+    expect(nc2.querySelector('[data-view-lock]')).toBeNull();
+    expect(nc2.querySelectorAll('[data-viewed]').length).toBe(2);
     el.querySelector<HTMLButtonElement>('.modal .btn-close')!.click();
     await settle();
 

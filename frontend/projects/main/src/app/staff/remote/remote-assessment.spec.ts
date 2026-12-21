@@ -716,7 +716,8 @@ describe('RemoteAssessmentPage', () => {
       expect(nc.querySelector('[data-side-badge]')!.textContent!.trim()).toBe('Replied · to review');
       expect(nc.querySelector('a.cpk-view')!.getAttribute('href')).toBe('/files/nc1.pdf');
       expect(nc.querySelector('[data-side-comment]')!.textContent!.trim()).toBe('Policy signed');
-      expect(row.querySelector('[data-cp-history]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Site No→NC 1 to review');
+      expect([...row.querySelectorAll('[data-cp-history] [data-cp-step]')].map((x) => x.querySelector('[data-step-name]')!.textContent!.trim() + ': '
+        + x.querySelector('[data-step-value]')!.textContent!.trim())).toEqual(['Site assessment: No', 'NC 1 · now: To review']);
 
       nc.querySelector<HTMLButtonElement>('[data-answer="Yes"]')!.click();
       await settle(fixture);

@@ -568,6 +568,10 @@ public sealed partial class RemoteAssessmentController(
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
         var checkpoints = await RoundCheckpointsAsync(zedId, level!, id, ct);
+        // 2026-12-22 (migration 0264, approved NC review design): every file of the checkpoint's NC reply is opened first.
+        if (checkpoints.FirstOrDefault(c => c.Id == optionId) is { } answered &&
+            await NcReplyLockAsync(zedId, level!, id, [answered.OptionCode], ct) is { } locked)
+            return this.Problem400(locked);
         // 2026-12-04: an onsite review cannot raise the ZED SA app's Partial / No to Yes (SiteAppAnswers).
         if (checkpoints.FirstOrDefault(c => c.Id == optionId) is { } changed &&
             SiteAppAnswers.CheckpointProblem(changed.OptionCode, (await AppAnswersAsync(zedId, level!, record!, ct)).Checkpoint(changed.Id), req.Answer) is { } appProblem)
@@ -594,6 +598,33 @@ public sealed partial class RemoteAssessmentController(
         log.LogInformation("Site assessor {UserId} answered the last checkpoint of requirement {Id} of {ZedId} {Level}: {Conformance}",
             UserId, id, zedId, level, decision.Conformance);
         return new CheckpointOneResponse("Data Updated", decision.Conformance) { Versions = await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id) };
+    }
+
+    /// <summary>2026-12-22 (migration 0264): a file of the unit's NC reply opened (<see cref="NcReplyViews"/>): "evidence" or "photo" and its row id.</summary>
+    public sealed record NcViewedRequest(string? Kind, long Id);
+
+    /// <summary>
+    /// 2026-12-22 (migration 0264; the user's approved NC review design: the conformance of an NC reply is answered after its files
+    /// were opened, every file of a checkpoint): the lead assessor of an open NC round opened a file of the unit's reply (View on
+    /// the round's card, here or on the site details page). Kept on the file's row for this assessor; a reload keeps it open.
+    /// </summary>
+    [HttpPost("nc-viewed")]
+    public async Task<ActionResult<MessageResponse>> NcViewed(string zedId, string certification, NcViewedRequest req, CancellationToken ct)
+    {
+        var (level, _, error) = await ForAssessor(zedId, certification, ct, roundWork: true, lease: false);   // a view, not an answer
+        if (error is not null) return error;
+        if (req.Kind is not (NcReplyViews.Evidence or NcReplyViews.Photo)) return this.Problem400("Invalid request.");
+        return await NcReplyViews.MarkAsync(db, zedId, level!, req.Kind, req.Id, UserId, ct) ? new MessageResponse("Saved") : NotFound();
+    }
+
+    /// <summary>
+    /// 2026-12-22 (migration 0264): the refusal while a file of an answered checkpoint's NC reply is not opened by this assessor yet;
+    /// null when every file is opened, the row is not an NC round's, or the reply has none (text only).
+    /// </summary>
+    private async Task<string?> NcReplyLockAsync(string zedId, string level, long id, IEnumerable<string?> optionCodes, CancellationToken ct)
+    {
+        var files = await NcReplyViews.FilesAsync(db, zedId, level, id, UserId, log, ct);
+        return files.Count == 0 ? null : NcReplyViews.FirstLocked(files, optionCodes)?.Message;
     }
 
     /// <summary>
@@ -669,6 +700,9 @@ public sealed partial class RemoteAssessmentController(
         var checkpoints = await RoundCheckpointsAsync(zedId, level!, id, ct);
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Site);
         if (decision is null) return this.Problem400(problem!);
+        // 2026-12-22 (migration 0264): every file of each answered checkpoint's NC reply is opened first.
+        if (await NcReplyLockAsync(zedId, level!, id, decision.Answers.Select(a => (string?)a.Checkpoint.OptionCode), ct) is { } locked)
+            return this.Problem400(locked);
         // 2026-12-04: an onsite review cannot raise the ZED SA app's Partial / No to Yes (SiteAppAnswers).
         if (SiteAppAnswers.Problem(await AppAnswersAsync(zedId, level!, record!, ct), decision.Answers) is { } appProblem)
             return this.Problem400(appProblem);

@@ -167,6 +167,10 @@ export class RemoteApi {
   checkpoint(zedId: string, certification: string, id: number, optionId: number, body: { answer: string; actions: string[]; remarks: string | null }): Observable<{ message: string; conformance: string | null }> {
     return this.http.post<{ message: string; conformance: string | null }>(`${this.base(zedId, certification)}/requirements/${id}/checkpoints/${optionId}`, body);
   }
+  /** 2026-12-22 (migration 0264): a file of the unit's NC reply opened by the lead assessor (a reply document or a checkpoint photo). */
+  ncViewed(zedId: string, certification: string, kind: 'evidence' | 'photo', id: number): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/nc-viewed`, { kind, id });
+  }
   /** 2026-12-02: the lead assessor's remarks on a requirement, one point per line. */
   assessorRemarks(zedId: string, certification: string, id: number, remarks: string): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/requirements/${id}/assessor-remarks`, { remarks });

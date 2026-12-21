@@ -198,7 +198,7 @@ public static class NcCheckpointReplies
     }
 
     /// <summary>A reply photo: its file is Photos/{ZedId}/{level}/Evidences/{PhotoId}.{Extension} of the apps' storage.</summary>
-    public sealed record Photo(string PhotoId, string Extension, string? TimeStamp, double? Latitude, double? Longitude)
+    public sealed record Photo(string PhotoId, string Extension, string? TimeStamp, double? Latitude, double? Longitude, long Id = 0)
     {
         public string FileName => PhotoId + "." + Extension;
     }
@@ -208,6 +208,10 @@ public static class NcCheckpointReplies
 
     private static readonly Regex SafeId = new("^[A-Za-z0-9_-]{1,50}$", RegexOptions.CultureInvariant);
     private static readonly HashSet<string> PictureExtensions = new(StringComparer.OrdinalIgnoreCase) { "jpg", "jpeg", "png" };
+
+    /// <summary>2026-12-22: a reply photo the staff pages show: a plain id and a picture extension (<see cref="NcReplyViews"/>).</summary>
+    public static bool IsReplyPhoto(string? photoId, string? extension) =>
+        photoId is { } id && SafeId.IsMatch(id.Trim()) && PictureExtensions.Contains(extension?.Trim() ?? "");
 
     /// <summary>The replies with their photos (only photos with a plain id and a picture extension); empty when they cannot be read (logged).</summary>
     public static async Task<IReadOnlyList<Reply>> LoadAsync(ISqlExecutor db, string zedId, string level, ILogger? log, CancellationToken ct)
@@ -232,10 +236,10 @@ public static class NcCheckpointReplies
     public static IReadOnlyList<Reply> Combine(IEnumerable<ReplyRow> replies, IEnumerable<PhotoRow> photos)
     {
         var byKey = photos
-            .Where(p => p.PhotoId is { } id && SafeId.IsMatch(id.Trim()) && PictureExtensions.Contains(p.Extension?.Trim() ?? ""))
+            .Where(p => IsReplyPhoto(p.PhotoId, p.Extension))
             .GroupBy(p => Key(p.NcCount, p.SectionCode, p.RequirementCode, p.OptionCode))
             .ToDictionary(g => g.Key, g => g.OrderBy(p => p.Id)
-                .Select(p => new Photo(p.PhotoId!.Trim(), p.Extension!.Trim().ToLowerInvariant(), Blank(p.TimeStamp), Number(p.Latitude), Number(p.Longitude)))
+                .Select(p => new Photo(p.PhotoId!.Trim(), p.Extension!.Trim().ToLowerInvariant(), Blank(p.TimeStamp), Number(p.Latitude), Number(p.Longitude), p.Id))
                 .ToList());
         return replies
             .Select(r => new Reply(r.NcCount, r.SectionCode?.Trim() ?? "", r.RequirementCode?.Trim() ?? "", r.OptionCode?.Trim() ?? "", Blank(r.Comment), r.RepliedOn,

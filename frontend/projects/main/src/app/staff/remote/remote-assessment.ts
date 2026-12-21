@@ -269,6 +269,12 @@ export class RemoteAssessmentPage {
   protected readonly ncRound = signal<SaNcRound | null>(null);
   /** 2026-12-19: every NC round of the case (the earlier rounds' reviews on the NC checkpoint cards). */
   protected readonly ncRounds = signal<SaNcRound[]>([]);
+  /**
+   * 2026-12-22 (migration 0264, approved NC review design): the unit's NC reply per checkpoint and the reply files this assessor
+   * opened (the server's list, then those opened here); a round's checkpoint is answered once every file of its reply is in it.
+   */
+  protected readonly ncReplies = signal<NcCard.NcCheckpointReply[]>([]);
+  private readonly ncViewed = signal<ReadonlySet<string>>(new Set());
   /** The first assessment's tabs: read-only during an NC round. */
   /**
    * 2026-12-04 (one editing window per case): another window holding the case's edit lease makes this one read-only (the
@@ -476,7 +482,11 @@ export class RemoteAssessmentPage {
         return;
       }
       // The NC round's rows (with the MSME's answers and their files) are those of the site details page.
-      const rounds = details.nc ? ((await firstValueFrom(this.siteReview.details(this.zedId, this.certification))).ncRounds ?? []) : [];
+      const site = details.nc ? await firstValueFrom(this.siteReview.details(this.zedId, this.certification)) : null;
+      const rounds = site?.ncRounds ?? [];
+      // 2026-12-22 (migration 0264): the unit's reply per checkpoint and the files this assessor opened, from the same details.
+      this.ncReplies.set(site?.ncCheckpointReplies ?? []);
+      this.ncViewed.set(NcCard.ncViewedKeys(site?.ncViewed));
       const round = details.nc ? rounds.find((r) => r.ncCount === details.nc!.round) ?? null : null;
       this.data.set(details);
       this.editGuard.start(details.permissions.canAssess);
@@ -679,10 +689,26 @@ export class RemoteAssessmentPage {
     const n = num(e, 'NcCount');
     return n === k || n < 1 || n > k;
   }
-  /** The unit's reply of the round shown. */
-  protected ncReply(r: Row): CpEvidence[] {
+  /**
+   * The unit's reply of the round shown: 2026-12-22 the checkpoint's own photos and comment first (ZED MSME app), then the round's
+   * files, each marked when this assessor opened it.
+   */
+  protected ncReplyOf(r: Row, c: Checkpoint): { evidence: CpEvidence[]; comment: string } {
     const k = this.nc()?.round ?? 1;
-    return NcCard.ncReplyFiles(this.ncEvidencesOf(r).filter((e) => this.inRound(e, k)));
+    const files = NcCard.ncReplyFiles(this.ncEvidencesOf(r).filter((e) => this.inRound(e, k)), false, k);
+    const reply = NcCard.ncCardReply(NcCard.checkpointReply(this.ncReplies(), r, c, k), files, text(r, 'MsmeComments'), this.unitPoint());
+    return { ...reply, evidence: NcCard.withViews(reply.evidence, this.ncViewed()) };
+  }
+  /** A file of the NC reply opened on a card: kept at once (the checkpoint opens), recorded for this assessor on the server. */
+  protected ncSeen(e: CpEvidence): void {
+    const d = this.data();
+    if (!e.view || !d || !this.canAssessNc()) return;
+    const key = NcCard.ncViewKey(e.view);
+    this.ncViewed.update((s) => new Set([...s, key]));
+    firstValueFrom(this.api.ncViewed(d.zedId, d.certification, e.view.kind, e.view.id)).catch((err) => {
+      this.ncViewed.update((s) => new Set([...s].filter((x) => x !== key)));
+      this.notice.set({ ok: false, text: apiErrorMessage(err) });
+    });
   }
   /** The checkpoint's way from the remote / onsite assessment through the rounds. */
   protected ncHistory(r: Row, c: Checkpoint): CpStep[] {
