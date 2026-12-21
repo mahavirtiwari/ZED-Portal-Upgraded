@@ -34,7 +34,20 @@ public sealed class QualityObservationsController(
     {
         /// <summary>2026-11-17: the Admin's reasons in use on this portal, each with its severity (Admin → Observation reasons).</summary>
         public IReadOnlyList<ReasonOption> Reasons { get; init; } = [];
+
+        /// <summary>
+        /// 2026-12-22 (the user: "inside panel, please also add name of assessment agency and assessors"): who is on the case, for the side
+        /// panel's case card; null for a login that may not see names.
+        /// </summary>
+        public CasePeople? People { get; init; }
     }
+
+    /// <summary>The case's agency (consultant organisation) and its assessors (consultants), each with its part.</summary>
+    /// <param name="Flow">The case's flow (Desktop, DesktopRemote, DesktopOnsite, Remote, Onsite; null on Consultancy).</param>
+    public sealed record CasePeople(CasePerson? Agency, IReadOnlyList<CasePerson> Assessors, string? Flow);
+
+    /// <param name="Part">Agency, Desktop, Lead or Co (the lead of a remote case assesses remotely).</param>
+    public sealed record CasePerson(string Part, string UserId, string? Name);
 
     public sealed record ReasonOption(string Id, string Text, string Severity);
 
@@ -58,6 +71,10 @@ public sealed class QualityObservationsController(
     public sealed record CategoryCount(string Category, int Total, int Major);
 
     private bool IsMaster => RoleId == (int)UserRole.MasterAdmin;
+
+    /// <summary>2026-12-22: what a sub-user of an agency (consultant organisation) is told when it tries to reply.</summary>
+    public const string SubUserNoReply = "Only the agency's own login can reply to the ZED team's observations. Sub-users can read them only.";
+    public const string SubUserNoReplyConsultancy = "Only the consultant organisation's own login can reply to the ZED team's observations. Sub-users can read them only.";
     private bool Milestones => host.System == PortalSystem.Consultancy;
     private string By => CurrentUser.IsSubUser ? CurrentUser.ActingUserId! : UserId;
     private string ByName => (CurrentUser.IsSubUser ? CurrentUser.ActingUserName : CurrentUser.UserName) ?? By;
@@ -76,12 +93,13 @@ public sealed class QualityObservationsController(
             items = items.Where(o => o.About != "Agency" && string.Equals(o.AboutUserId, UserId, StringComparison.OrdinalIgnoreCase)).ToList();
         // 2026-12-14 (an agency sub-user scoped to Kerala got "Not Found" replying on a Tripura case): the reply box only where the reply
         // is allowed, the login's scope included (as Respond checks).
-        var agency = RoleId == (int)UserRole.Agency && Same(record!.CertificationBodyUserId, UserId)
+        // 2026-12-22 (the user: "Sub-users of any assessment agency or consultant organization cannot reply"): the agency's own login only.
+        var agency = RoleId == (int)UserRole.Agency && !CurrentUser.IsSubUser && Same(record!.CertificationBodyUserId, UserId)
             && await ScopeFilter.AllowsAsync(HttpContext, zedId, level, ct);
         var reasons = IsMaster
             ? (await ObservationReasons.LoadAsync(settings, Milestones, ct, HttpContext.RequestServices.GetService<Zed.Core.Maintenance.IMainSettings>())).Where(r => r.Active).Select(r => new ReasonOption(r.Id, r.Text, r.Severity)).ToList()
             : [];
-        return new UnitView(IsMaster, agency, IsMaster, items) { Reasons = reasons };
+        return new UnitView(IsMaster, agency, IsMaster, items) { Reasons = reasons, People = await PeopleAsync(record!, level!, ct) };
     }
 
     [HttpPost("{zedId}/{certification}")]
@@ -138,6 +156,10 @@ public sealed class QualityObservationsController(
         var (row, error) = await ObservationAsync(id, ct);
         if (error is not null) return error;
         if (!Same(row!.QoAgencyId, UserId)) return NotFound();
+        // 2026-12-22 (the user: "Sub-users of any assessment agency or consultant organization cannot reply. Only the main agency…"): a
+        // sub-user reads the observations only, on every portal.
+        if (CurrentUser.IsSubUser)
+            return Problem(title: Milestones ? SubUserNoReplyConsultancy : SubUserNoReply, statusCode: StatusCodes.Status403Forbidden);
         // 2026-11-27 (permissions review): an agency sub-user with its own states replies only on its units, as Close / Reopen check.
         if (!await ScopeFilter.AllowsAsync(HttpContext, row.ZedId, row.Certification, ct)) return NotFound();
         if (row.QoStatus == QualityObservations.Closed) return this.Problem400("This observation is closed.");
@@ -224,7 +246,7 @@ public sealed class QualityObservationsController(
         if (Period(days, from, to, level, out var period) is { } bad) return bad;
         var items = await VisibleAsync(period, ct);
         if (status is not null) items = items.Where(o => string.Equals(o.Status, status, StringComparison.OrdinalIgnoreCase)).ToList();
-        return new ListView(items, IsMaster, RoleId == (int)UserRole.Agency, await UnitNamesAsync(items, ct), await CasesAsync(items, ct));
+        return new ListView(items, IsMaster, RoleId == (int)UserRole.Agency && !CurrentUser.IsSubUser, await UnitNamesAsync(items, ct), await CasesAsync(items, ct));
     }
 
     [HttpGet("dashboard")]
@@ -426,6 +448,47 @@ public sealed class QualityObservationsController(
             log.LogWarning(e, "Quality observations: the cases' details links could not be worked out");
         }
         return result;
+    }
+
+    /// <summary>
+    /// 2026-12-22: the case's agency and assessors with their parts, named from dbo.Users. Every login of this page may already see them (the
+    /// Master Admin everywhere, the agency on its own cases, the assessor on its own lists, Completed included); none for a login that
+    /// hides names (DashboardScreens.HidesNames). A desktop assessor only where the case has a desktop part. Null when they cannot be read.
+    /// </summary>
+    private async Task<CasePeople?> PeopleAsync(CertificationRecord record, string level, CancellationToken ct)
+    {
+        if (Zed.Core.Security.DashboardScreens.HidesNames(CurrentUser, host.System)) return null;
+        try
+        {
+            string? flow = null;
+            if (host.System != PortalSystem.Consultancy)
+                flow = host.System == PortalSystem.Surveillance && record.SurveillanceDesktop
+                    ? CertLevels.LevelFlows.Desktop
+                    : CertLevels.CaseFlows.FlowOf(record.AssessmentFlow, await CertLevels.LevelFlows.FlowAsync(db, level, log, ct));
+            var parts = new List<(string Part, string Id)>();
+            if (record.CertificationBodyUserId?.Trim() is { Length: > 0 } ag) parts.Add(("Agency", ag));
+            if (flow is not null && QualityCaseLinks.HasDesktop(flow) && record.DesktopAssessorId?.Trim() is { Length: > 0 } da) parts.Add(("Desktop", da));
+            if (flow != CertLevels.LevelFlows.Desktop)
+            {
+                if (record.SiteAssessorId?.Trim() is { Length: > 0 } lead) parts.Add(("Lead", lead));
+                foreach (var co in (record.CoAssessorId ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                             .Distinct(StringComparer.OrdinalIgnoreCase))
+                    parts.Add(("Co", co));
+            }
+            var ids = parts.Select(p => p.Id).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            var names = ids.Length == 0 ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                : (await db.QuerySqlAsync<QualityObservations.UserRow>(QualityObservations.NamesSql, new { Ids = ids }, ct))
+                    .Where(u => !string.IsNullOrWhiteSpace(u.UserId) && !string.IsNullOrWhiteSpace(u.UserName))
+                    .GroupBy(u => u.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().UserName!.Trim(), StringComparer.OrdinalIgnoreCase);
+            var people = parts.Select(p => new CasePerson(p.Part, p.Id, names.GetValueOrDefault(p.Id))).ToList();
+            return new CasePeople(people.FirstOrDefault(p => p.Part == "Agency"), people.Where(p => p.Part != "Agency").ToList(), flow);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogWarning(e, "Quality observations: the people of {ZedId} {Level} could not be read", record.ZedId, level);
+            return null;
+        }
     }
 
     /// <summary>A follow-up mail's own parts: its number, the observation as raised and the agency's last reply.</summary>

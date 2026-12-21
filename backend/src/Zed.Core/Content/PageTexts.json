@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13560,
+  "count": 13568,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -124775,6 +124775,102 @@
       ],
       "files": [
         "staff/quality/qo-button.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.case.agency.consultancy.label",
+      "standard": "Consultant organisation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.case.agency.label",
+      "standard": "Assessment agency",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.case.co.consultancy.label",
+      "standard": "Co-consultant",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.case.co.label",
+      "standard": "Co-assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.case.desktop.label",
+      "standard": "Desktop assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.case.lead.consultancy.label",
+      "standard": "Lead consultant",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.case.lead.label",
+      "standard": "Lead assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.case.remote.label",
+      "standard": "Remote assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
       ]
     },
     {

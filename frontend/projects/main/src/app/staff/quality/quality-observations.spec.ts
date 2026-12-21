@@ -524,6 +524,30 @@ describe('Quality observations (2026-11-16)', () => {
     expect([...g.nativeElement.querySelectorAll('[data-qo]')].map((e: Element) => e.getAttribute('data-qo'))).toEqual(['102', '101', '103']);   // the agency: awaiting its reply first
   });
 
+  it("an agency's sub-user reads only: no reply box, no Reply or Add to reply (2026-12-22)", async () => {
+    role.set(2);
+    const f = TestBed.createComponent(Host);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    // The server answers canRespond false for a sub-user (and refuses its reply).
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: false,
+      items: [obs({ id: 101 }), obs({ id: 102, status: 'Responded' })] }));
+    await settle(f);
+    expect(el.querySelector('[data-qo-answer]')).toBeNull();
+    expect(el.querySelector('[data-qo] textarea')).toBeNull();
+    expect(el.querySelector('[data-qo-reply]')).toBeNull();
+    expect([...el.querySelectorAll('.qo-readonly')].map((p) => p.textContent!.trim()))
+      .toEqual(['Waiting for the agency to reply.', 'Replied. The ZED team will close it or send a follow-up.']);
+    f.destroy();
+    // The agency's own login gets the box on both.
+    const g = TestBed.createComponent(Host);
+    await settle(g);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: true,
+      items: [obs({ id: 101 }), obs({ id: 102, status: 'Responded' })] }));
+    await settle(g);
+    expect([...g.nativeElement.querySelectorAll('[data-qo-reply]')].map((b: Element) => b.textContent!.trim())).toEqual(['Reply', 'Add to reply']);
+  });
+
   it('closes the ticked observations together and keeps the others open (2026-12-14)', async () => {
     const f = TestBed.createComponent(Host);
     const el: HTMLElement = f.nativeElement;
@@ -695,11 +719,11 @@ describe('Quality observations (2026-11-16)', () => {
       return { f, el };
     }
 
-    async function openPanel(f: { detectChanges(): void; whenStable(): Promise<unknown> }, el: HTMLElement, key: string) {
+    async function openPanel(f: { detectChanges(): void; whenStable(): Promise<unknown> }, el: HTMLElement, key: string, more: Partial<QoUnitView> = {}) {
       unit(el, key).querySelector<HTMLButtonElement>('[data-qo-open-unit]')!.click();
       await settle(f);
       const [zedId, level] = key.split('|');
-      http.expectOne(`${API}/${zedId}/${level}`).flush(view({ items: [obs({ zedId, certification: level })] }));
+      http.expectOne(`${API}/${zedId}/${level}`).flush(view({ items: [obs({ zedId, certification: level })], ...more }));
       await settle(f);
       return el.querySelector('[data-drawer="qo-drawer"]')!;
     }
@@ -740,14 +764,55 @@ describe('Quality observations (2026-11-16)', () => {
       expect(drawer.querySelector('[data-qo="101"]')).not.toBeNull();
     });
 
+    const people: QoUnitView['people'] = {
+      flow: 'DesktopRemote',
+      agency: { part: 'Agency', userId: 'AGENCY1', name: 'Quality Assurance Services of Western India Private Limited' },
+      assessors: [{ part: 'Desktop', userId: 'DA1', name: 'D Verma' }, { part: 'Lead', userId: 'SA1', name: 'R Sharma' },
+        { part: 'Co', userId: 'SA2', name: 'K Iyer' }, { part: 'Co', userId: 'SA3', name: null }],
+    };
+    const rows = (d: Element) => [...d.querySelectorAll('[data-qo-person]')].map((r) =>
+      [r.getAttribute('data-qo-person'), r.querySelector('dt')!.textContent!.trim(), r.querySelector('dd')!.textContent!.replace(/\s+/g, ' ').trim()]);
+
+    it('the side panel opens with a case card: the agency, each assessor with its part, and the details links (2026-12-22)', async () => {
+      const { f, el } = await openList(7, { 'ZEDMSME000001|Silver': { flow: 'DesktopRemote', status: 9, links: [desk, site] } }, [obs()]);
+      const drawer = await openPanel(f, el, 'ZEDMSME000001|Silver', { people });
+      const card = drawer.querySelector('[data-qo-case]')!;
+      // A remote flow's lead is the remote assessor; a person without a name shows the ID alone.
+      expect(rows(card)).toEqual([
+        ['Agency', 'Assessment agency', 'Quality Assurance Services of Western India Private Limited AGENCY1'],
+        ['Desktop', 'Desktop assessor', 'D Verma DA1'], ['Lead', 'Remote assessor', 'R Sharma SA1'],
+        ['Co', 'Co-assessor', 'K Iyer SA2'], ['Co', 'Co-assessor', 'SA3']]);
+      expect(card.querySelectorAll('[data-qo-person] svg').length).toBe(5);
+      // The details links sit in the same card, above the counts.
+      expect([...card.querySelectorAll<HTMLAnchorElement>('[data-qo-details-bar] a')].map((l) => l.getAttribute('href'))).toEqual([desk.route, site.route]);
+      expect(card.compareDocumentPosition(drawer.querySelector('[data-qo-counts]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('an onsite flow names the lead assessor; an assessor of a completed case sees the people with no links', async () => {
+      const { f, el } = await openList(3, { 'ZEDMSME000002|Bronze': { flow: 'Onsite', status: 16, links: [] } },
+        [obs({ id: 301, zedId: 'ZEDMSME000002', certification: 'Bronze' })]);
+      const drawer = await openPanel(f, el, 'ZEDMSME000002|Bronze', { canRaise: false, canClose: false,
+        people: { flow: 'Onsite', agency: people!.agency, assessors: [{ part: 'Lead', userId: 'SA1', name: 'R Sharma' }] } });
+      expect(rows(drawer).map((r) => r[1])).toEqual(['Assessment agency', 'Lead assessor']);
+      expect(drawer.querySelector('[data-qo-details-bar]')).toBeNull();
+    });
+
+    it('no case card where the server gives no names (names hidden) and no links', async () => {
+      const { f, el } = await openList(7, { 'ZEDMSME000002|Bronze': { flow: 'Desktop', status: 3, links: [] } },
+        [obs({ id: 301, zedId: 'ZEDMSME000002', certification: 'Bronze' })]);
+      const drawer = await openPanel(f, el, 'ZEDMSME000002|Bronze', { people: null });
+      expect(drawer.querySelector('[data-qo-case]')).toBeNull();
+    });
+
     it('a details page itself shows no details links in its side panel', async () => {
       const f = TestBed.createComponent(DrawerHost);
       await settle(f);
-      http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [obs()] }));
+      http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [obs()], people }));
       f.componentInstance.open.set(true);
       await settle(f);
       expect(f.nativeElement.querySelector('[data-drawer="qo-drawer"]')).not.toBeNull();
       expect(f.nativeElement.querySelector('[data-qo-details-bar]')).toBeNull();
+      expect(f.nativeElement.querySelector('[data-qo-case]')).toBeNull();   // the case card is the list's only
     });
   });
 

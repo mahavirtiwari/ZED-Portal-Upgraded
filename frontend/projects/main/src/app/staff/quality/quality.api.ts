@@ -54,6 +54,22 @@ export interface QoUnitView {
   items: QoObservation[];
   /** 2026-11-17: the Admin's reasons in use (Admin → Observation reasons), each with the severity it carries (master admin only). */
   reasons: QoReason[];
+  /** 2026-12-22 (the user: "please also add name of assessment agency and assessors"): who is on the case (none where names are hidden). */
+  people?: QoCasePeople | null;
+}
+
+/** A person on the case: the agency (consultant organisation) or an assessor with its part (Desktop / Lead / Co). */
+export interface QoCasePerson {
+  part: 'Agency' | 'Desktop' | 'Lead' | 'Co';
+  userId: string;
+  name: string | null;
+}
+
+export interface QoCasePeople {
+  agency: QoCasePerson | null;
+  assessors: QoCasePerson[];
+  /** The case's flow (Desktop, Remote, Onsite, DesktopRemote, DesktopOnsite); none on the Consultancy portal. */
+  flow: string | null;
 }
 
 export type QoSeverity = 'Minor' | 'Major' | 'Critical';
@@ -403,5 +419,20 @@ export function detailsLabel(kind: QoDetailsLink['kind']): string {
     case 'Desktop': return t('staff.quality.details.desktop.link', 'Desktop details');
     case 'Site': return t('staff.quality.details.site.link', 'Site details');
     default: return t('staff.quality.details.milestone.link', 'Milestone details');
+  }
+}
+
+/**
+ * 2026-12-22: the wording of a person's part on the case card: the agency (consultant organisation), the desktop assessor, the lead
+ * assessor (the remote assessor in a remote flow; the lead consultant in handholding) and each co-assessor (co-consultant).
+ */
+export function personLabel(part: QoCasePerson['part'], flow: string | null, system: string): string {
+  const cons = system === 'consultancy';
+  switch (part) {
+    case 'Agency': return cons ? t('staff.quality.case.agency.consultancy.label', 'Consultant organisation') : t('staff.quality.case.agency.label', 'Assessment agency');
+    case 'Desktop': return t('staff.quality.case.desktop.label', 'Desktop assessor');
+    case 'Lead': return cons ? t('staff.quality.case.lead.consultancy.label', 'Lead consultant')
+      : flow === 'Remote' || flow === 'DesktopRemote' ? t('staff.quality.case.remote.label', 'Remote assessor') : t('staff.quality.case.lead.label', 'Lead assessor');
+    default: return cons ? t('staff.quality.case.co.consultancy.label', 'Co-consultant') : t('staff.quality.case.co.label', 'Co-assessor');
   }
 }

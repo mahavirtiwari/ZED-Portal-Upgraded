@@ -11,7 +11,7 @@ import { QoTargetPicker, qoKey } from './qo-target-picker';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { AttentionService } from '../attention';
 import { ToastService } from '../toast';
-import { QO_MILESTONE_SECTIONS, QO_SITE_SECTIONS, QoDetailsLink, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, byTurn, detailsLabel, sectionLabel, severityLabel } from './quality.api';
+import { QO_MILESTONE_SECTIONS, QO_SITE_SECTIONS, QoDetailsLink, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, byTurn, detailsLabel, personLabel, sectionLabel, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /** Points of each severity in the ranking (QualityObservations.Points on the server). */
@@ -38,13 +38,29 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
   host: { '(document:keydown.escape)': 'escape()' },
   template: `
     <ng-template #listTpl>
-      <!-- 2026-12-22 (the user: the assessment details from the observations too): the case's details pages this login may open, given by
-           the Quality Observations list (none on the details pages themselves). -->
-      @if (drawer() && details().length) {
-        <div class="qo-details" data-qo-details-bar>
-          <span>{{ 'Assessment details' | t: 'staff.quality.panel.details.label' }}</span>
-          @for (l of details(); track l.kind) {
-            <a class="btn btn-primary btn-sm" [routerLink]="l.route" target="_blank" rel="noopener" [attr.data-qo-details-link]="l.kind">{{ detailsLabel(l.kind) }}</a>
+      <!-- 2026-12-22 (the user: the assessment details from the observations too; "please also add name of assessment agency and
+           assessors"): on the Quality Observations list the panel opens with a case card: the agency and each assessor with its part, and
+           the case's details pages this login may open (none on the details pages themselves). Names wrap; none where names are hidden. -->
+      @if (drawer() && (people() || details().length)) {
+        <div class="qo-case" data-qo-case>
+          @if (people(); as p) {
+            <dl class="qo-people">
+              @for (x of persons(); track x.part + x.userId) {
+                <div [attr.data-qo-person]="x.part">
+                  <dt><svg viewBox="0 0 24 24" aria-hidden="true">@if (x.part === 'Agency') { <path d="M4 20V6l8-3 8 3v14M9 20v-5h6v5M8 9h1M15 9h1M8 12h1M15 12h1" /> }
+                    @else { <circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /> }</svg>{{ personLabel(x.part, p.flow, system) }}</dt>
+                  <dd><b>{{ x.name || x.userId }}</b>@if (x.name) {&ngsp;<small>{{ x.userId }}</small>}</dd>
+                </div>
+              }
+            </dl>
+          }
+          @if (details().length) {
+            <div class="qo-details" data-qo-details-bar>
+              <span>{{ 'Assessment details' | t: 'staff.quality.panel.details.label' }}</span>
+              @for (l of details(); track l.kind) {
+                <a class="btn btn-primary btn-sm" [routerLink]="l.route" target="_blank" rel="noopener" [attr.data-qo-details-link]="l.kind">{{ detailsLabel(l.kind) }}</a>
+              }
+            </div>
           }
         </div>
       }
@@ -262,7 +278,15 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
     .qo-dlg-foot .btn { min-height: 40px; border-radius: 9px; padding: 0 22px; font-weight: 700; }
     .qo-dlg-foot .btn-default { min-width: 110px; background: #e7eeee; border-color: #e7eeee; color: var(--zt-ink); }
     .qo-drawer-list .qo-bar { padding: 0 0 4px; }
-    .qo-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--zt-ink); }
+    .qo-case { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #dde7e8; border-radius: 10px; background: var(--zt-tint-2); }
+    .qo-people { display: grid; gap: 6px; margin: 0; }
+    .qo-people > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+    .qo-people dt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #5f6f70; }
+    .qo-people svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--zt-dark, #1f5c61); stroke-width: 2; stroke-linecap: round; }
+    .qo-people dd { margin: 0; font-size: 13px; color: var(--zt-ink); overflow-wrap: anywhere; }
+    .qo-people small { margin-left: 2px; font-size: 11px; color: #5f6f70; }
+    .qo-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--zt-ink); }
+    .qo-people + .qo-details { margin-top: 10px; padding-top: 10px; border-top: 1px solid #dde7e8; }
     .qo-details span { margin-right: auto; }
     .qo-sel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--zt-tint-2); font-size: 12.5px; color: #24393b; }
     .qo-sel span { flex: 1 1 200px; }
@@ -297,6 +321,7 @@ export class QualityObservationsPanel {
   protected readonly system = inject(ASSESSMENT_SYSTEM);
   protected readonly severityLabel = severityLabel;
   protected readonly detailsLabel = detailsLabel;
+  protected readonly personLabel = personLabel;
   /** The whole assessment (the whole milestone in handholding). */
   protected readonly overall = computed((): QoTarget => ({
     type: 'Overall', id: null,
@@ -317,6 +342,16 @@ export class QualityObservationsPanel {
   readonly unitName = input<string | null>(null);
   /** 2026-12-22: the case's details pages (the Quality Observations list gives them; a details page itself none). Drawer only. */
   readonly details = input<QoDetailsLink[]>([]);
+  /** 2026-12-22: the case card's people (agency, assessors) in the side panel; the Quality Observations list sets it. */
+  readonly caseCard = input(false);
+  protected readonly people = computed(() => {
+    const p = this.caseCard() ? this.view()?.people : null;
+    return p && (p.agency || p.assessors.length) ? p : null;
+  });
+  protected readonly persons = computed(() => {
+    const p = this.people();
+    return p ? [...(p.agency ? [p.agency] : []), ...p.assessors] : [];
+  });
   /** The right rail of a details page. */
   readonly rail = input(false);
   /**
