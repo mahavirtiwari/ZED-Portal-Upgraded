@@ -543,7 +543,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                       <div class="toggle-card no-validation" data-no-validation>
                         <span><strong>{{ 'Validation required' | t: 'staff.appForms.dialog.validation.label' }}</strong><small class="text-muted d-block">{{ e.field.noValidation }}</small></span>
                       </div>
-                    } @else if (details()?.canValidate && e.type !== 'rows' && !(e.custom && e.type === 'photo') && !e.isColumn) {
+                    } @else if (details()?.canValidate && e.type !== 'rows' && !e.isColumn) {
                       <label class="toggle-card form-switch" for="fieldValidated">
                         <input class="form-check-input" type="checkbox" role="switch" id="fieldValidated" [(ngModel)]="e.validationRequired" />
                         <span>

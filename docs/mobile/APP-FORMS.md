@@ -200,3 +200,16 @@ remark. The final submit is refused while an answer is not checked. `SP_ASSESSME
 `SP_ASSESSMENT_RA_FINAL_SUBMIT` raise an NC on each Not valid one (`V4AppFormValues.NcRound`, `NcValue`, `NcRemarks`).
 The unit answers it in the ZED MSME app's NC screen, which enters the field again (`Msme/SubmitNcFormField`), and the
 assessor checks the new answer in the next round. The MSME web shows these NCs read-only.
+
+**Photo fields (2026-12-21).** An own photo field (not a photo column of repeating entries) can be Validation required too. The
+checking pages show its photos (thumbnails, opened full size) with Valid / Not valid; in an NC round the new photos and, smaller,
+the ones found not valid. In `GetNcDetailsByType.formFields` such a field has `type: "photo"` and `maxItems` (1 to 5; left out for
+the other types); `previousValue` / `value` read "1 photo" / the stored JSON array of photo ids. The app answers it with new camera
+photos in one multipart call, `Msme/SubmitNcFormFieldPhotos`: `userName`, `certificationType`, `form`, `key`, and the photos as
+`files` (1 to `maxItems`, JPEG or PNG by their bytes, each at most `Mobile:MaxFileBytes`; app token required). The server stores
+them as `Photos/{ZedId}/{level}/BasicInfo/{id}.jpg` under ids it makes (`nc{round}-{32 hex}`) and answers
+`{ "status": "1", "errorMessage": null, "photoIds": [...] }`, or `status "0"` with the reason (nothing is stored then).
+`Msme/SubmitNcFormField` still takes typed answers; for a photo field it takes a list of ids only when each photo was sent first
+(`SubmitPhotos`). On the site assessor's form, the agency's Not valid comes back in `SA/FormCorrections` with `type: "photo"` and
+`maxItems`, and the assessor app corrects it with `SA/SubmitFormCorrectionPhotos` (multipart: `saId`, `zedId`,
+`certificationType`, `form`, `key`, `files`; stored in `SaPhotos/{ZedId}/{level}/BasicInfo`; same answer shape).

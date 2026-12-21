@@ -119,4 +119,46 @@ describe('FormChecksPanel (App Forms: Validation required)', () => {
     expect(el.textContent).toContain('Not valid');
     expect(button('✓ Valid')).toBeUndefined();
   });
+
+  it('shows a photo field as its photos, checked Valid or Not valid like a typed answer (2026-12-21)', async () => {
+    const photo = '/api/staff/app-form-values/ZEDMSME000001/Bronze/photos/msme.basicInfo/';
+    const item = {
+      ...checks().items[0], key: 'cf_bill', label: 'Electricity bill', type: 'photo', value: '2 photos',
+      photoUrls: [photo + 'bill1', photo + 'bill2'], previousPhotoUrls: null,
+    };
+    await open(checks({ items: [item] }));
+    const imgs = [...el.querySelectorAll<HTMLImageElement>('[data-photos] img')];
+    expect(imgs.map((i) => i.getAttribute('src'))).toEqual([expect.stringContaining(photo + 'bill1'), expect.stringContaining(photo + 'bill2')]);
+    expect(imgs[0].alt).toBe('Electricity bill 1');
+    expect(imgs[0].closest('a')!.getAttribute('target')).toBe('_blank');
+    expect(el.querySelector('.fc-value')).toBeNull();
+    button('✕ Not valid').click();
+    await settle();
+    const input = el.querySelector<HTMLInputElement>('.fc-remark input')!;
+    input.value = 'The bill is blurred';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    button('Save').click();
+    await settle();
+    const save = http.expectOne((r) => r.method === 'POST' && r.url === URL);
+    expect(save.request.body).toEqual({ form: 'msme.basicInfo', key: 'cf_bill', status: 'No', remarks: 'The bill is blurred' });
+    save.flush({ message: 'Saved.' });
+    await settle();
+    http.expectOne((r) => r.method === 'GET' && r.url === URL).flush(checks({ items: [item] }));
+    await settle();
+  });
+
+  it('in an NC round shows the new photos and the photos found not valid', async () => {
+    const photo = '/api/staff/app-form-values/ZEDMSME000001/Bronze/photos/msme.basicInfo/';
+    const item = {
+      ...checks().items[0], key: 'cf_bill', label: 'Electricity bill', type: 'photo', value: '1 photo', ncRound: 1, previousValue: '1 photo',
+      ncRemarks: 'Blurred', answered: true, photoUrls: [photo + 'nc1-new'], previousPhotoUrls: [photo + 'bill1'],
+    };
+    await open(checks({ ncRound: true, round: 1, items: [item] }));
+    expect(el.querySelector<HTMLImageElement>('[data-photos] img')!.getAttribute('src')).toContain('nc1-new');
+    const earlier = el.querySelector<HTMLImageElement>('[data-earlier-photos] img')!;
+    expect(earlier.getAttribute('src')).toContain('bill1');
+    expect(earlier.alt).toBe('Electricity bill, earlier photo 1');
+    expect(el.textContent).toContain('Blurred');
+  });
 });

@@ -136,6 +136,18 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
         return new BasicInfo(result, values);
     }
 
+    /// <summary>
+    /// 2026-12-21 (the user: own photo fields can be "Validation required"): the answers to check with a photo field's photos as
+    /// addresses of <see cref="Photo"/> (the answer, and in an NC round the photos found not valid). Used by every page that checks
+    /// answers (desktop, the lead assessor's review, the agency's site review); their users see the unit's record here too.
+    /// </summary>
+    internal static IReadOnlyList<AppFormCheckItem> WithPhotoUrls(IReadOnlyList<AppFormCheckItem> items, string zedId, string level) =>
+        items.Select(i => i.PhotoIds is null && i.PreviousPhotoIds is null ? i : i with
+        {
+            PhotoUrls = i.PhotoIds?.Select(id => PhotoUrl(zedId, level, i.Form, id)).ToList(),
+            PreviousPhotoUrls = i.PreviousPhotoIds?.Select(id => PhotoUrl(zedId, level, i.Form, id)).ToList(),
+        }).ToList();
+
     private static string PhotoUrl(string zedId, string level, string form, string photoId) =>
         $"/api/staff/app-form-values/{Uri.EscapeDataString(zedId)}/{Uri.EscapeDataString(level)}/photos/{Uri.EscapeDataString(form)}/{Uri.EscapeDataString(photoId)}";
 

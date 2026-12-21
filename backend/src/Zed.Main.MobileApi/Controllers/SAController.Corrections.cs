@@ -68,7 +68,47 @@ public sealed partial class SAController
         var certification = AppFormSubmission.Certification(request.certificationType);
         if (portal.System != PortalSystem.Main || !await InAgencyReviewAsync(request.zedId!, certification, ct))
             return Fail("The agency's review of this site assessment is not open.");
-        var error = await FormChecks.CorrectAsync(PortalSystem.Main, request.zedId!, certification, request.form, request.key, request.value, request.saId!.Trim(), ct);
+        // 2026-12-21: a photo field's corrected answer names photos sent first with SubmitBasicInfoPhotos (SaPhotos/{ZedId}/{level}/BasicInfo).
+        var zedId = request.zedId!.Trim();
+        var error = await FormChecks.CorrectAsync(PortalSystem.Main, request.zedId!, certification, request.form, request.key, request.value, request.saId!.Trim(), ct,
+            photoStored: id => storage.Exists(MobileStorage.FileName(id, ".jpg"), "SaPhotos", zedId, certification, "BasicInfo"));
         return LegacyJson(error is null ? new ServiceResponse { status = "1" } : ServiceResponse.Fail(error));
+    });
+
+    /// <summary>
+    /// 2026-12-21: new photos for a photo field the agency sent back (multipart: saId, zedId, certificationType, form, key and the photos
+    /// as <c>files</c>, 1 to the field's maxItems, JPEG or PNG). Stored with the assessor's Basic Information photos
+    /// (SaPhotos/{ZedId}/{level}/BasicInfo/{id}.jpg) under new ids, which become the corrected answer; the agency checks it again.
+    /// </summary>
+    [HttpPost]
+    [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
+    public Task<IActionResult> SubmitFormCorrectionPhotos(SaFormCorrectionPhotosRequest request, List<IFormFile>? files, CancellationToken ct) =>
+        Guarded(nameof(SubmitFormCorrectionPhotos), async () =>
+    {
+        if (await CheckNamedAssessorAsync(nameof(SubmitFormCorrectionPhotos), request.saId, request.zedId, request.certificationType, ct) is { } refused) return refused;
+        var certification = AppFormSubmission.Certification(request.certificationType);
+        var zedId = request.zedId!.Trim();
+        if (portal.System != PortalSystem.Main || !await InAgencyReviewAsync(zedId, certification, ct))
+            return Fail("The agency's review of this site assessment is not open.");
+        var item = (await FormChecks.CorrectionsAsync(PortalSystem.Main, zedId, certification, ct))
+            .FirstOrDefault(i => string.Equals(i.Form, request.form?.Trim(), StringComparison.OrdinalIgnoreCase) && string.Equals(i.Key, request.key?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (item is null) return Fail("This answer is not sent back for correction. Please refresh.");
+        if (item.Type != AppFieldTypes.Photo) return Fail($"{item.Label} is not a photo question. Please refresh.");
+        if (await FormFieldPhotos.ProblemAsync(files, item.Label, item.MaxItems ?? AppFieldTypes.DefaultPhotos, storage.MaxFileBytes, ct) is { } problem)
+        {
+            log.LogInformation("SA/SubmitFormCorrectionPhotos refused for {ZedId} {Certification} {Key}: {Problem}", zedId, certification, item.Key, problem);
+            return Fail(problem);
+        }
+
+        string[] folder = ["SaPhotos", zedId, certification, "BasicInfo"];
+        var ids = await FormFieldPhotos.SaveAsync(storage, files!, "ag", folder, ct);
+        var error = await FormChecks.CorrectAsync(PortalSystem.Main, zedId, certification, item.Form, item.Key,
+            System.Text.Json.JsonSerializer.SerializeToElement(ids), request.saId!.Trim(), ct);
+        if (error is not null)
+        {
+            FormFieldPhotos.Delete(storage, ids, folder);
+            return Fail(error);
+        }
+        return LegacyJson(new SaFormCorrectionPhotosResponse { status = "1", photoIds = ids });
     });
 }

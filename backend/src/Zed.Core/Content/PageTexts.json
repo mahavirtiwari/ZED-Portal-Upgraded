@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13537,
+  "count": 13540,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -80460,6 +80460,35 @@
       ]
     },
     {
+      "key": "staff.formChecks.earlierPhotoAlt",
+      "standard": "{field}, earlier photo {number}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "formChecks",
+      "pageName": "Form checks",
+      "placeholders": [
+        "field",
+        "number"
+      ],
+      "files": [
+        "staff/assessment/form-checks.ts"
+      ]
+    },
+    {
+      "key": "staff.formChecks.earlierPhotosAria",
+      "standard": "Earlier photos of {field}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "formChecks",
+      "pageName": "Form checks",
+      "placeholders": [
+        "field"
+      ],
+      "files": [
+        "staff/assessment/form-checks.ts"
+      ]
+    },
+    {
       "key": "staff.formChecks.earlierText",
       "standard": "Earlier answer: {answer} · Remark: {remark}",
       "kind": "text",
@@ -80522,6 +80551,21 @@
       "page": "formChecks",
       "pageName": "Form checks",
       "placeholders": [],
+      "files": [
+        "staff/assessment/form-checks.ts"
+      ]
+    },
+    {
+      "key": "staff.formChecks.photoAlt",
+      "standard": "{field} {number}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "formChecks",
+      "pageName": "Form checks",
+      "placeholders": [
+        "field",
+        "number"
+      ],
       "files": [
         "staff/assessment/form-checks.ts"
       ]

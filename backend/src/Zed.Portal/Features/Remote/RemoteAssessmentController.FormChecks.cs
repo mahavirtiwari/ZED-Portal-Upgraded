@@ -33,7 +33,8 @@ public sealed partial class RemoteAssessmentController
         if (error is not null) return error;
         var round = SiteRound(record!);
         if (!await SiteChecksAsync(zedId, level!, ct)) return new FormChecksResponse(false, false, round.Round, round.NcRound, []);
-        return new FormChecksResponse(true, CanAssess(record!), round.Round, round.NcRound, await Checks.ItemsAsync(host.System, zedId, level!, round, ct));
+        return new FormChecksResponse(true, CanAssess(record!), round.Round, round.NcRound,
+            Zed.Portal.Features.Staff.Assessment.AppFormValuesController.WithPhotoUrls(await Checks.ItemsAsync(host.System, zedId, level!, round, ct), zedId, level!));
     }
 
     [HttpPost("form-checks")]

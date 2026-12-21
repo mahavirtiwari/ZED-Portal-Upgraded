@@ -380,8 +380,6 @@ public sealed class AppFormsTests : IDisposable
         Assert.Contains("photo", (await admin.GetFromJsonAsync<AppFormsController.FormDetails>($"{Url}/{Msme}"))!.CustomTypes);
 
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", maxItems = 9 }), "A photo field takes 1 to 5 photos.");
-        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", validationRequired = true }),
-            "A photo field cannot be \"Validation required\".");
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", whenField = "siteExteriorPhotos", whenEquals = "Yes" }),
             "\"Site Exterior Photos\" is not a Yes / No or choice question.");
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", whenField = "auditsConducted", whenEquals = "Maybe" }),

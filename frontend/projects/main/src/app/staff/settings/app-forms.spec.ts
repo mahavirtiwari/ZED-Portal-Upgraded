@@ -330,6 +330,29 @@ describe('AppFormsPage', () => {
     await reloaded('Field saved.');
   });
 
+  it('marks an own photo field "Validation required" too (2026-12-21)', async () => {
+    (fixture.componentInstance as unknown as { details: { set(d: AppFormDetails): void } }).details.set({ ...details(), canValidate: true });
+    await settle();
+    button('Add field').click();
+    await settle();
+    const dialog = el.querySelector('[role=dialog]') as HTMLElement;
+    await type(dialog.querySelector('#fieldLabel') as HTMLInputElement, 'Electricity bill');
+    (dialog.querySelector('#type-photo') as HTMLInputElement).click();
+    await settle();
+    await type(dialog.querySelector('#fieldPhotos') as HTMLInputElement, '2');
+    const toggle = dialog.querySelector('#fieldValidated') as HTMLInputElement;
+    expect(toggle).toBeTruthy();
+    expect(dialog.textContent).toContain('Not valid raises an NC on this field.');
+    toggle.click();
+    await settle();
+    button('Save', dialog).click();
+    await settle();
+    const post = http.expectOne((r) => r.method === 'POST' && r.url === `${formUrl}/fields`);
+    expect(post.request.body).toEqual(expect.objectContaining({ label: 'Electricity bill', type: 'photo', maxItems: 2, validationRequired: true }));
+    post.flush({ message: 'Field added.', key: 'cf_electricity_bill' });
+    await reloaded('Field added.');
+  });
+
   it('empties the levels when switched back to every level', async () => {
     button('Edit', row('cf_sector')).click();
     await settle();

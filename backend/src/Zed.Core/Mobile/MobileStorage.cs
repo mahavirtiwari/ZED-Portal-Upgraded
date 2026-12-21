@@ -38,6 +38,16 @@ public sealed class MobileStorage(IOptions<MobileOptions> options, IWebHostEnvir
         return path;
     }
 
+    /// <summary>2026-12-21: whether a file is stored in a folder under the root (nothing is created; every segment must be a plain name).</summary>
+    public bool Exists(string fileName, params string?[] segments)
+    {
+        var path = Root;
+        foreach (var s in segments) path = Path.Combine(path, Segment(s));
+        path = Path.Combine(path, Segment(fileName));
+        EnsureUnderRoot(path);
+        return File.Exists(path);
+    }
+
     /// <summary>A file name made of a request value and a fixed or checked extension.</summary>
     public static string FileName(string? name, string extension) => Segment(name) + extension;
 

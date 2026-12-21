@@ -271,15 +271,35 @@ public sealed class NcFormField
     public string? form { get; set; }
     public string? key { get; set; }
     public string? label { get; set; }
-    /// <summary>text, number, decimal, date, yesno, dropdown, multiselect, checkboxes (docs/mobile/APP-FORMS.md).</summary>
+    /// <summary>text, number, decimal, date, yesno, dropdown, multiselect, checkboxes (docs/mobile/APP-FORMS.md); 2026-12-21: photo
+    /// (answered with new camera photos through Msme/SubmitNcFormFieldPhotos, at most <see cref="maxItems"/>).</summary>
     public string? type { get; set; }
+    /// <summary>2026-12-21: a photo field's most photos (1 to 5); left out for the other types.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? maxItems { get; set; }
     public string? help { get; set; }
     public List<string>? options { get; set; }
     public string? assessorRemarks { get; set; }
     public string? previousValue { get; set; }
-    /// <summary>The new answer as stored (several answers: a JSON array), once answered.</summary>
+    /// <summary>The new answer as stored (several answers: a JSON array; a photo field: a JSON array of photo ids), once answered.</summary>
     public string? value { get; set; }
     public bool answered { get; set; }
+}
+
+/// <summary>
+/// 2026-12-21: the unit's new photos for an NC on an App Forms photo field (multipart/form-data): the fields below, and the photos
+/// as <c>files</c> (1 to the field's maxItems, JPEG or PNG, each at most Mobile:MaxFileBytes).
+/// </summary>
+public sealed class NcFormFieldPhotosRequest : BaseServiceRequest
+{
+    public string? form { get; set; }
+    public string? key { get; set; }
+}
+
+/// <summary>The answer to Msme/SubmitNcFormFieldPhotos: on success, the stored photo ids (the field's new answer, in order).</summary>
+public sealed class NcFormFieldPhotosResponse : ServiceResponse
+{
+    public List<string> photoIds { get; set; } = [];
 }
 
 /// <summary>The unit's new answer to an NC on an App Forms field (value: text, number, true/false or an array of choices).</summary>

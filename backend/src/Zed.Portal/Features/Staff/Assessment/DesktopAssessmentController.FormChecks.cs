@@ -36,7 +36,7 @@ public sealed partial class DesktopAssessmentController
         if (!DesktopChecks(record)) return new FormChecksResponse(false, false, record.Nc, record.Nc > 0, []);
         var round = DesktopRound(record);
         return new FormChecksResponse(true, record.CanAssess(CurrentUser), round.Round, round.NcRound,
-            await Checks.ItemsAsync(host.System, zedId, level, round, ct));
+            AppFormValuesController.WithPhotoUrls(await Checks.ItemsAsync(host.System, zedId, level, round, ct), zedId, level));
     }
 
     [HttpPost("form-checks")]

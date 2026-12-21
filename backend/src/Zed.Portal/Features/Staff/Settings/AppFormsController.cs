@@ -451,7 +451,8 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         int? photos = null;
         if (type == AppFieldTypes.Photo)
         {
-            if (req.ValidationRequired) return "A photo field cannot be \"Validation required\".";
+            // 2026-12-21 (the user): an own photo field can be "Validation required" too: the assessor sees its photos and marks them
+            // Valid or Not valid; Not valid raises an NC the unit answers with new photos (Msme/SubmitNcFormFieldPhotos).
             photos = req.MaxItems ?? AppFieldTypes.DefaultPhotos;
             if (photos < 1 || photos > AppFieldTypes.MaxPhotos) return $"A photo field takes 1 to {AppFieldTypes.MaxPhotos} photos.";
         }

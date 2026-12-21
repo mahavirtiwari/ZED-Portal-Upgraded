@@ -752,6 +752,23 @@ public sealed class SaFormCorrectionRequest
     public DeviceInfo? deviceInfo { get; set; }
 }
 
+/// <summary>2026-12-21: new photos for a photo field the agency sent back (multipart; the photos as <c>files</c>).</summary>
+public sealed class SaFormCorrectionPhotosRequest
+{
+    public string? saId { get; set; }
+    public string? zedId { get; set; }
+    public string? certificationType { get; set; }
+    public string? form { get; set; }
+    public string? key { get; set; }
+    public DeviceInfo? deviceInfo { get; set; }
+}
+
+/// <summary>The answer to SA/SubmitFormCorrectionPhotos: on success, the stored photo ids (the corrected answer, in order).</summary>
+public sealed class SaFormCorrectionPhotosResponse : ServiceResponse
+{
+    public List<string> photoIds { get; set; } = [];
+}
+
 /// <summary>2026-11-16: the answers the agency sent back to the site assessor.</summary>
 public sealed class SaFormCorrectionsResponse : ServiceResponse
 {
@@ -771,9 +788,14 @@ public sealed class SaFormCorrection
     public IReadOnlyList<string>? options { get; set; }
     public string? remarks { get; set; }
     public string? value { get; set; }
+    /// <summary>2026-12-21: a photo field's most photos; left out for the other types. Its corrected answer is the ids of photos sent
+    /// first with SA/SubmitBasicInfoPhotos (an id whose photo was not received is refused).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? maxItems { get; set; }
 
     public static SaFormCorrection From(string zedId, string certification, Zed.Core.Forms.AppFormChecks.AppFormCorrection c) => new()
     {
         zedId = zedId, certificationType = certification, form = c.Form, key = c.Key, label = c.Label, type = c.Type, help = c.Help, options = c.Options, remarks = c.Remarks, value = c.Value,
+        maxItems = c.MaxItems,
     };
 }

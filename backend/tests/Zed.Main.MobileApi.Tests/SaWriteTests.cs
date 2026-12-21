@@ -114,6 +114,52 @@ public sealed class SaWriteTests : IDisposable
         Assert.Empty((await _t.Json("/SA/FormCorrections", new { saId = Lead, zedId = Zed, certificationType = "Silver" })).GetProperty("corrections").EnumerateArray());
     }
 
+    /// <summary>2026-12-21: a photo field the agency sent back is corrected with new photos (checked, stored with the assessor's photos).</summary>
+    [Fact]
+    public async Task The_site_assessor_corrects_a_photo_field_with_new_photos()
+    {
+        const string Form = global::Zed.Core.Forms.AppFormCatalogue.AssessorBasicInfo;
+        var rows = new List<global::Zed.Core.Forms.AppFormCheckRow>
+        {
+            new() { FormKey = Form, FieldKey = "cf_board", Value = "[\"b1\"]", ValidStatus = "No", ValidStage = "AG", ValidRound = 0, ValidRemarks = "Board not visible" },
+        };
+        _t.Fake.Queries[global::Zed.Core.Forms.SqlAppFormStore.FieldsSql] = args => FakeSql.Arg(args, "FormKey") == Form
+            ? [new global::Zed.Core.Forms.AppFormFieldRow(Form, "cf_board", true, "Name board", null, "photo", true, true, 100, "basic", null, "ADMIN1", null, null, null, true, 1)]
+            : [];
+        _t.Fake.Queries[global::Zed.Core.Forms.AppFormChecks.RowsSql] = _ => rows.ToList();
+        _t.Fake.Queries[global::Zed.Main.MobileApi.Controllers.SAController.ReviewStatusSql] = _ => [new { CertificationStatus = (int?)15 }];
+
+        var item = Assert.Single((await _t.Json("/SA/FormCorrections", new { saId = Lead, zedId = Zed, certificationType = "Silver" })).GetProperty("corrections").EnumerateArray());
+        Assert.Equal(("photo", 1), (item.GetProperty("type").GetString(), item.GetProperty("maxItems").GetInt32()));
+
+        MultipartFormDataContent Form2(params byte[][] files)
+        {
+            var form = new MultipartFormDataContent
+            {
+                { new StringContent(Lead), "saId" }, { new StringContent(Zed), "zedId" }, { new StringContent("Silver"), "certificationType" },
+                { new StringContent(Form), "form" }, { new StringContent("cf_board"), "key" },
+            };
+            foreach (var f in files) form.Add(new ByteArrayContent(f), "files", "p.jpg");
+            return form;
+        }
+        async Task<JsonElement> Send(MultipartFormDataContent c) => JsonDocument.Parse(await (await _t.Client.PostAsync("/SA/SubmitFormCorrectionPhotos", c)).Content.ReadAsStringAsync()).RootElement;
+
+        AssertFail(await Send(Form2("<html>"u8.ToArray())), "Name board: a photo is not a JPEG or PNG image.");
+        AssertFail(await Send(Form2(AssessorTestHost.Jpeg, AssessorTestHost.Jpeg)), "Name board: one photo at most.");
+        Assert.Empty(_t.AllFiles());
+        // The typed path: an id whose photo was never sent is refused.
+        AssertFail(await _t.Json("/SA/SubmitFormCorrection", new { saId = Lead, zedId = Zed, certificationType = "Silver", form = Form, key = "cf_board", value = new[] { "nope" } }),
+            "Name board: the photo was not received. Please take the photo again and send it.");
+        Assert.Empty(_t.CallsTo(global::Zed.Core.Forms.AppFormChecks.CorrectSql));
+
+        var ok = await Send(Form2(AssessorTestHost.Jpeg));
+        AssertOk(ok);
+        var id = Assert.Single(ok.GetProperty("photoIds").EnumerateArray()).GetString()!;
+        Assert.True(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "BasicInfo", id + ".jpg")));
+        var corrected = _t.CallsTo(global::Zed.Core.Forms.AppFormChecks.CorrectSql).Single().Args;
+        Assert.Equal(($"[\"{id}\"]", "cf_board", Lead), (FakeSql.Arg(corrected, "Value"), FakeSql.Arg(corrected, "FieldKey"), FakeSql.Arg(corrected, "By")));
+    }
+
     // ---------------------------------------------------------------- SubmitAllocation
 
     [Fact]

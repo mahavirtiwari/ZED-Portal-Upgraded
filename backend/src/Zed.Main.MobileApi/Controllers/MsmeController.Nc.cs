@@ -55,6 +55,7 @@ public sealed partial class MsmeController
                 {
                     form = i.Form, key = i.Key, label = i.Label, type = i.Type, help = i.Help, options = i.Options?.ToList(),
                     assessorRemarks = i.Remarks, previousValue = i.PreviousValue, value = i.Value, answered = i.Answered,
+                    maxItems = i.MaxItems,   // 2026-12-21: a photo field's most photos (answered with SubmitNcFormFieldPhotos)
                 })
                 .ToList();
         return LegacyJson(res);
@@ -74,9 +75,50 @@ public sealed partial class MsmeController
         var zedId = request.userName ?? "";
         var stage = await StageAsync(zedId, request.certificationType, ct);
         if (stage is not { NcOpen: true }) return StageRefused(nameof(SubmitNcFormField), zedId, request.certificationType, stage);
+        // 2026-12-21: a photo field answered here names photos sent first with SubmitPhotos; one whose photo was not received is refused
+        // (the app sends new photos with SubmitNcFormFieldPhotos instead).
         var error = await FormChecks.AnswerNcAsync(PortalSystem.Main, zedId, AppFormSubmission.Certification(request.certificationType), stage.NcCount,
-            request.form, request.key, request.value, zedId, ct);
+            request.form, request.key, request.value, zedId, ct,
+            photoStored: id => Storage.Exists(MobileStorage.FileName(id, ".jpg"), "Photos", zedId, CertificationSegment(request.certificationType), "BasicInfo"));
         return LegacyJson(error is null ? new ServiceResponse { status = "1" } : ServiceResponse.Fail(error));
+    }
+
+    /// <summary>
+    /// 2026-12-21 (the user: own photo fields can be "Validation required"): the unit's new photos for an NC on an App Forms photo
+    /// field, while that NC round is open (multipart: userName, certificationType, form, key and the photos as <c>files</c>, 1 to the
+    /// field's maxItems, JPEG or PNG). Stored with the Basic Information photos (Photos/{ZedId}/{level}/BasicInfo/{id}.jpg) under new
+    /// ids, which become the field's answer; the assessor sees them in the next round's check.
+    /// </summary>
+    [HttpPost]
+    [DeviceBound(MobileApps.Msme, "userName", TokenRequired = true)]
+    [MsmeEditAudit("App: non-conformance photos for a Basic Information field submitted")]
+    public async Task<IActionResult> SubmitNcFormFieldPhotos(NcFormFieldPhotosRequest request, List<IFormFile>? files, CancellationToken ct)
+    {
+        var zedId = request.userName ?? "";
+        var stage = await StageAsync(zedId, request.certificationType, ct);
+        if (stage is not { NcOpen: true }) return StageRefused(nameof(SubmitNcFormFieldPhotos), zedId, request.certificationType, stage);
+        var cert = CertificationSegment(request.certificationType);
+        var certification = AppFormSubmission.Certification(request.certificationType);
+        var item = (await FormChecks.NcItemsAsync(PortalSystem.Main, zedId, certification, stage.NcCount, ct))
+            .FirstOrDefault(i => string.Equals(i.Form, request.form?.Trim(), StringComparison.OrdinalIgnoreCase) && string.Equals(i.Key, request.key?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (item is null) return Fail("This non-conformance is not open. Please refresh.");
+        if (item.Type != AppFieldTypes.Photo) return Fail($"{item.Label} is not a photo question. Please refresh.");
+        if (await FormFieldPhotos.ProblemAsync(files, item.Label, item.MaxItems ?? AppFieldTypes.DefaultPhotos, Storage.MaxFileBytes, ct) is { } problem)
+        {
+            log.LogInformation("Msme/SubmitNcFormFieldPhotos refused for {ZedId} {Certification} {Key}: {Problem}", zedId, certification, item.Key, problem);
+            return Fail(problem);
+        }
+
+        string[] folder = ["Photos", zedId, cert, "BasicInfo"];
+        var ids = await FormFieldPhotos.SaveAsync(Storage, files!, $"nc{stage.NcCount}", folder, ct);
+        var error = await FormChecks.AnswerNcAsync(PortalSystem.Main, zedId, certification, stage.NcCount, item.Form, item.Key,
+            System.Text.Json.JsonSerializer.SerializeToElement(ids), zedId, ct);
+        if (error is not null)
+        {
+            FormFieldPhotos.Delete(Storage, ids, folder);
+            return Fail(error);
+        }
+        return LegacyJson(new NcFormFieldPhotosResponse { status = "1", photoIds = ids });
     }
 
     /// <summary>

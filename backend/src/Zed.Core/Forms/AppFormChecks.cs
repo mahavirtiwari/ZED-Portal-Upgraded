@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
@@ -57,11 +58,24 @@ public sealed record AppFormCheckRow
 /// <param name="NcRound">An NC round: the round it was raised in; with <paramref name="PreviousValue"/> (the answer found not
 /// valid, as text) and <paramref name="NcRemarks"/> (the remark that raised it).</param>
 public sealed record AppFormCheckItem(string Form, string FormName, string Key, string Label, string Type, string Value,
-    string? Status, string? Remarks, int? NcRound, string? PreviousValue, string? NcRemarks, bool Answered);
+    string? Status, string? Remarks, int? NcRound, string? PreviousValue, string? NcRemarks, bool Answered)
+{
+    /// <summary>2026-12-21 (the user: own photo fields can be "Validation required"): a photo field's photo ids, of the answer
+    /// and (NC round) of the answer found not valid. The staff pages get them as addresses (<see cref="PhotoUrls"/>).</summary>
+    [JsonIgnore] public IReadOnlyList<string>? PhotoIds { get; init; }
+    [JsonIgnore] public IReadOnlyList<string>? PreviousPhotoIds { get; init; }
+    /// <summary>A photo field's photos as addresses the staff page opens (set by the portal); null for the other types.</summary>
+    public IReadOnlyList<string>? PhotoUrls { get; init; }
+    public IReadOnlyList<string>? PreviousPhotoUrls { get; init; }
+}
 
 /// <summary>An NC on an answer, as the unit answers it in the app.</summary>
 public sealed record AppFormNcItem(string Form, string Key, string Label, string Type, string? Help, IReadOnlyList<string>? Options,
-    string? Remarks, string? PreviousValue, string? Value, bool Answered);
+    string? Remarks, string? PreviousValue, string? Value, bool Answered)
+{
+    /// <summary>2026-12-21: a photo field's most photos (the Admin's number, 1 to 5); null for the other types.</summary>
+    public int? MaxItems { get; init; }
+}
 
 /// <summary>An NC raised on an App Forms answer, as the report lists it (<see cref="AppFormChecks.ReportNcsAsync"/>).</summary>
 public sealed record AppFormReportNc(int Round, string Label, string? Remarks, string Status);
@@ -179,16 +193,26 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
                     ? row.NcRound == round.Round
                     : (f.Active && f.ValidationRequired && !string.IsNullOrEmpty(row.Value)) || checkedNow;
                 if (!wanted) continue;
+                var photo = f.Type == AppFieldTypes.Photo;
                 result.Add(new AppFormCheckItem(spec.Key, spec.Name, f.Key, f.Label, f.Type, AppFormRules.Display(f.Type, row.Value),
                     checkedNow ? row.ValidStatus : null, checkedNow ? row.ValidRemarks : null,
                     round.NcRound ? row.NcRound : null,
                     round.NcRound ? AppFormRules.Display(f.Type, row.NcValue) : null,
                     round.NcRound ? row.NcRemarks : null,
-                    row.NcAnsweredOn is not null));
+                    row.NcAnsweredOn is not null)
+                {
+                    // 2026-12-21: a photo field's photos (the staff page shows them; Valid / Not valid as for a typed answer).
+                    PhotoIds = photo ? PhotoIdsOf(row.Value) : null,
+                    PreviousPhotoIds = photo && round.NcRound ? PhotoIdsOf(row.NcValue) : null,
+                });
             }
         }
         return result;
     }
+
+    /// <summary>The photo ids of a stored photo answer (a JSON array); only well-formed ids.</summary>
+    public static IReadOnlyList<string> PhotoIdsOf(string? value) =>
+        AppFormRules.ParseOptions(value).Where(id => AppFormRules.PhotoId().IsMatch(id)).ToList();
 
     private static bool IsCheckedIn(AppFormCheckRow row, AppFormCheckRound round) =>
         row.ValidStatus is "Yes" or "No" && row.ValidRound == round.Round && string.Equals(row.ValidStage, round.Stage, StringComparison.Ordinal);
@@ -247,7 +271,11 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
 
     /// <summary>A site assessor's answer the agency found Not valid, as the assessor app corrects it.</summary>
     public sealed record AppFormCorrection(string Form, string Key, string Label, string Type, string? Help, IReadOnlyList<string>? Options,
-        string? Remarks, string? Value);
+        string? Remarks, string? Value)
+    {
+        /// <summary>2026-12-21: a photo field's most photos; null for the other types.</summary>
+        public int? MaxItems { get; init; }
+    }
 
     public const string CorrectSql =
         "UPDATE dbo.V4AppFormValues SET Value = @Value, SubmittedBy = @By, UpdatedOn = SYSUTCDATETIME(), ValidStatus = NULL " +
@@ -271,15 +299,17 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
                 var f = form.Find(row.FieldKey);
                 var type = f?.Type ?? AppFieldTypes.Text;
                 result.Add(new AppFormCorrection(spec.Key, row.FieldKey, f?.Label ?? row.FieldKey, type, f?.Help, f?.Options, row.ValidRemarks,
-                    AppFormRules.Display(type, row.Value)));
+                    AppFormRules.Display(type, row.Value)) { MaxItems = MaxPhotos(f, type) });
             }
         }
         return result;
     }
 
     /// <summary>The site assessor's corrected answer (checked against the field's type and choices): the agency checks it again. The error, or null.</summary>
+    /// <param name="photoStored">2026-12-21: a photo field's answer names photos uploaded before (SubmitBasicInfoPhotos): whether the
+    /// photo with this id is stored; an id without its photo refuses the answer. Null: not checked.</param>
     public async Task<string?> CorrectAsync(PortalSystem system, string zedId, string certification, string? form, string? key, JsonElement value,
-        string submittedBy, CancellationToken ct = default)
+        string submittedBy, CancellationToken ct = default, Func<string, bool>? photoStored = null)
     {
         var item = (await CorrectionsAsync(system, zedId, certification, ct))
             .FirstOrDefault(i => string.Equals(i.Form, form?.Trim(), StringComparison.OrdinalIgnoreCase) && string.Equals(i.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -290,6 +320,7 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
         var (stored, error) = AppFormRules.Normalise(field, value);
         if (error is not null) return $"{item.Label}: {error}";
         if (stored is null) return $"Please fill in: {item.Label}.";
+        if (MissingPhoto(field, stored, photoStored) is { } missing) return missing;
         var changed = await db.ExecuteSqlAsync(CorrectSql, new
         {
             Value = stored, By = Ansi(submittedBy.Length <= 50 ? submittedBy : submittedBy[..50], 50),
@@ -322,7 +353,10 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
                 var f = form.Find(row.FieldKey);
                 var type = f?.Type ?? AppFieldTypes.Text;
                 result.Add(new AppFormNcItem(spec.Key, row.FieldKey, f?.Label ?? row.FieldKey, type, f?.Help, f?.Options, row.NcRemarks,
-                    AppFormRules.Display(type, row.NcValue), row.NcAnsweredOn is null ? null : row.Value, row.NcAnsweredOn is not null));
+                    AppFormRules.Display(type, row.NcValue), row.NcAnsweredOn is null ? null : row.Value, row.NcAnsweredOn is not null)
+                {
+                    MaxItems = MaxPhotos(f, type),
+                });
             }
         }
         return result;
@@ -351,13 +385,25 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
         return result;
     }
 
+    /// <summary>A photo field's most photos (the Admin's number, or the default); null for the other types.</summary>
+    private static int? MaxPhotos(AppField? f, string type) =>
+        type == AppFieldTypes.Photo ? f?.MaxItems ?? AppFieldTypes.DefaultPhotos : null;
+
+    /// <summary>2026-12-21: a photo answer naming a photo that was not uploaded: the refusal, or null.</summary>
+    private static string? MissingPhoto(AppField field, string stored, Func<string, bool>? photoStored) =>
+        field.Type == AppFieldTypes.Photo && photoStored is not null && PhotoIdsOf(stored).Any(id => !photoStored(id))
+            ? $"{field.Label}: the photo was not received. Please take the photo again and send it."
+            : null;
+
     /// <summary>The NCs of this round the unit has not answered yet.</summary>
     public async Task<int> UnansweredAsync(PortalSystem system, string zedId, string certification, int ncRound, CancellationToken ct = default) =>
         (await NcItemsAsync(system, zedId, certification, ncRound, ct)).Count(i => !i.Answered);
 
     /// <summary>The unit's new answer to an NC of its open round (checked against the field's type and choices); the error, or null.</summary>
+    /// <param name="photoStored">2026-12-21: a photo field's answer: whether the photo with this id is stored (uploaded to the unit's
+    /// Basic Information photos); an id without its photo refuses the answer. Null: not checked.</param>
     public async Task<string?> AnswerNcAsync(PortalSystem system, string zedId, string certification, int ncRound, string? form, string? key,
-        JsonElement value, string submittedBy, CancellationToken ct = default)
+        JsonElement value, string submittedBy, CancellationToken ct = default, Func<string, bool>? photoStored = null)
     {
         var item = (await NcItemsAsync(system, zedId, certification, ncRound, ct))
             .FirstOrDefault(i => string.Equals(i.Form, form?.Trim(), StringComparison.OrdinalIgnoreCase) && string.Equals(i.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -368,6 +414,7 @@ public sealed class AppFormChecks(ISqlExecutor db, AppForms forms, ILogger<AppFo
         var (stored, error) = AppFormRules.Normalise(field, value);
         if (error is not null) return $"{item.Label}: {error}";
         if (stored is null) return $"Please fill in: {item.Label}.";
+        if (MissingPhoto(field, stored, photoStored) is { } missing) return missing;
 
         var changed = await db.ExecuteSqlAsync(AnswerSql, new
         {

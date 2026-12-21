@@ -379,7 +379,8 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         if (record is null || !record.CanView(CurrentUser)) return NotFound();
         if (!AgencyChecks || record.DesktopOnlyOn(HttpContext.RequestServices.GetService<PortalHost>()?.System ?? PortalSystem.Main)) return new FormChecksResponse(false, false, 0, false, []);   // 2026-11-27: the case's flow (0117)
         var can = ReviewRules.StageOf(record) == ReviewStage.Site && ReviewRules.For(CurrentUser, record, ReviewStage.Site).FinalSubmit;
-        return new FormChecksResponse(true, can, 0, false, await Checks.ItemsAsync(PortalSystem.Main, zedId, level, AgencyRound(), ct));
+        return new FormChecksResponse(true, can, 0, false,
+            AppFormValuesController.WithPhotoUrls(await Checks.ItemsAsync(PortalSystem.Main, zedId, level, AgencyRound(), ct), zedId, level));
     }
 
     /// <summary>Valid, or Not valid with a remark: the answer goes back to the site assessor, who corrects it in the assessor app.</summary>

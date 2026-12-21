@@ -23,6 +23,9 @@ export interface FormCheckItem {
   previousValue: string | null;
   ncRemarks: string | null;
   answered: boolean;
+  /** 2026-12-21: a photo field's photos (addresses), and in an NC round the photos found not valid; absent for the other types. */
+  photoUrls?: string[] | null;
+  previousPhotoUrls?: string[] | null;
 }
 
 export interface FormChecks {
@@ -70,9 +73,24 @@ export function formChecksUrl(kind: FormChecksKind, zedId: string, certification
                 <div class="fc-head">
                   <div>
                     <div class="small text-muted">{{ i.label }}</div>
-                    <div class="fc-value">{{ i.value || '—' }}</div>
+                    @if (i.photoUrls) {
+                      <div class="fc-photos" data-photos>
+                        @for (u of i.photoUrls; track u; let n = $index) {
+                          <a [href]="api(u)" target="_blank" rel="noopener"><img class="fc-photo" [src]="api(u)" [alt]="'{field} {number}' | t: 'staff.formChecks.photoAlt' : { field: i.label, number: n + 1 }" /></a>
+                        } @empty { <span class="text-muted">—</span> }
+                      </div>
+                    } @else {
+                      <div class="fc-value">{{ i.value || '—' }}</div>
+                    }
                     @if (i.ncRound) {
                       <div class="small text-muted">{{ 'Earlier answer: {answer} · Remark: {remark}' | t: 'staff.formChecks.earlierText' : { answer: i.previousValue || '—', remark: i.ncRemarks } }}</div>
+                      @if (i.previousPhotoUrls?.length) {
+                        <div class="fc-photos fc-earlier" data-earlier-photos [attr.aria-label]="'Earlier photos of {field}' | t: 'staff.formChecks.earlierPhotosAria' : { field: i.label }">
+                          @for (u of i.previousPhotoUrls; track u; let n = $index) {
+                            <a [href]="api(u)" target="_blank" rel="noopener"><img class="fc-photo" [src]="api(u)" [alt]="'{field}, earlier photo {number}' | t: 'staff.formChecks.earlierPhotoAlt' : { field: i.label, number: n + 1 }" /></a>
+                          }
+                        </div>
+                      }
                       @if (!i.answered) { <div class="small text-danger">{{ 'The unit has not answered this NC.' | t: 'staff.formChecks.notAnsweredText' }}</div> }
                     }
                   </div>
@@ -112,6 +130,9 @@ export function formChecksUrl(kind: FormChecksKind, zedId: string, certification
     .fc-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
     .fc-value { white-space: pre-wrap; word-break: break-word; }
     .fc-remark { display: flex; gap: 6px; margin-top: 6px; }
+    .fc-photos { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+    .fc-photo { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid #dfe9ea; }
+    .fc-earlier .fc-photo { width: 48px; height: 48px; opacity: 0.85; }
   `,
 })
 export class FormChecksPanel {
@@ -131,6 +152,11 @@ export class FormChecksPanel {
   protected readonly checked = computed(() => (this.data()?.items ?? []).filter((i) => i.status).length);
 
   private url = '';
+
+  /** The API's own address of a photo (the portal may run under a base path). */
+  protected api(url: string): string {
+    return withApiBase(url);
+  }
 
   constructor() {
     effect(() => {

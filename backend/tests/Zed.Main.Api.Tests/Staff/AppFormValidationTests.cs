@@ -200,6 +200,79 @@ public sealed class AppFormValidationTests : IDisposable
         Assert.Equal(("27AAACZ9999F1Z5", "27AAACZ1234F1Z5", "Wrong", (string?)null), (item.Value, item.PreviousValue, item.NcRemarks, item.Status));
     }
 
+    // ---------- 2026-12-21 (the user): own photo fields can be "Validation required" ----------
+
+    private const string PhotoBase = "/api/staff/app-form-values/ZEDMSME000001/Bronze/photos/msme.basicInfo/";
+
+    [Fact]
+    public async Task The_Admin_makes_an_own_photo_field_validation_required()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var r = await admin.PostAsJsonAsync($"{Forms}/{Msme}/fields", new { label = "Electricity bill", type = "photo", maxItems = 2, required = true, validationRequired = true });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var merge = LastMerge().Args;
+        Assert.Equal(("cf_electricity_bill", "photo", "True"), (FakeSql.Arg(merge, "FieldKey"), FakeSql.Arg(merge, "Type"), FakeSql.Arg(merge, "ValidationRequired")));
+        Assert.Contains(_host.Sql.Calls, c => c.Name == SqlAppFormStore.MaxItemsSql && FakeSql.Arg(c.Args, "FieldKey") == "cf_electricity_bill" && FakeSql.Arg(c.Args, "MaxItems") == "2");
+
+        // Saved again (still validated), and shown on the page as validated.
+        _fields.Add(new AppFormFieldRow(Msme, "cf_electricity_bill", true, "Electricity bill", null, "photo", true, true, 120, "basic", null, "ADMIN1", null, null, null, true, 2));
+        var form = (await admin.GetFromJsonAsync<AppFormsController.FormDetails>($"{Forms}/{Msme}"))!;
+        Assert.True(form.Fields.Single(f => f.Key == "cf_electricity_bill").ValidationRequired);
+        var save = await admin.PutAsJsonAsync($"{Forms}/{Msme}/fields", new { key = "cf_electricity_bill", label = "Electricity bill", type = "photo", maxItems = 3, required = true, enabled = true, validationRequired = true });
+        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+        Assert.Equal("True", FakeSql.Arg(LastMerge().Args, "ValidationRequired"));
+
+        // Repeating entries (and so their photo columns) stay out.
+        var rows = await admin.PostAsJsonAsync($"{Forms}/{Msme}/fields", new { label = "Machines", type = "rows", validationRequired = true, columns = new[] { new { label = "Photo", type = "photo" } } });
+        Assert.Equal(HttpStatusCode.BadRequest, rows.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_assessor_sees_a_validated_photo_fields_photos_and_marks_them_not_valid()
+    {
+        _fields.Add(new AppFormFieldRow(Msme, "cf_bill", true, "Electricity bill", null, "photo", true, true, 120, "basic", null, "ADMIN1", null, null, null, true, 2));
+        _answers.Add(new AppFormCheckRow { FormKey = Msme, FieldKey = "cf_bill", Value = "[\"bill1\",\"bill2\"]" });
+        var client = await DaTestUsers.SignInAsync(_host, "ASSESSOR1");
+        var checks = (await client.GetFromJsonAsync<DesktopAssessmentController.FormChecksResponse>(Base + "/form-checks"))!;
+        var bill = checks.Items.Single(i => i.Key == "cf_bill");
+        Assert.Equal(("photo", "2 photos"), (bill.Type, bill.Value));
+        Assert.Equal([PhotoBase + "bill1", PhotoBase + "bill2"], bill.PhotoUrls);
+        Assert.Null(checks.Items.Single(i => i.Key == "cf_gst").PhotoUrls);
+
+        var ok = await client.PostAsJsonAsync(Base + "/form-checks", new { form = Msme, key = "cf_bill", status = "No", remarks = "The bill is blurred" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var write = _host.Sql.Calls.Last(c => c.Name == AppFormChecks.CheckSql).Args;
+        Assert.Equal(("No", "cf_bill", "The bill is blurred"), (FakeSql.Arg(write, "Status"), FakeSql.Arg(write, "FieldKey"), FakeSql.Arg(write, "Remarks")));
+
+        // Checked Not valid: the final submit raises the NC (SP_ASSESSMENT_DA_FINAL_SUBMIT), listed for the unit as a photo field.
+        _answers[0] = _answers[0] with { ValidStatus = "Yes", ValidStage = "DA", ValidRound = 0 };
+        _answers[^1] = _answers[^1] with { ValidStatus = "No", ValidRemarks = "The bill is blurred", ValidStage = "DA", ValidRound = 0 };
+        var check = (await (await client.PostAsync(Base + "/final-submit/check", null)).Content.ReadFromJsonAsync<DesktopAssessmentController.FinalSubmitCheck>())!;
+        Assert.True(check.RaisesNc);
+        _answers[^1] = _answers[^1] with { NcRound = 1, NcValue = _answers[^1].Value, NcRemarks = "The bill is blurred" };
+        var nc = Assert.Single(await _host.Services.GetRequiredService<AppFormChecks>().NcItemsAsync(PortalSystem.Main, Zed, "Bronze", 1));
+        Assert.Equal(("cf_bill", "photo", 2, "2 photos", "The bill is blurred"), (nc.Key, nc.Type, nc.MaxItems, nc.PreviousValue, nc.Remarks));
+    }
+
+    [Fact]
+    public async Task In_the_NC_round_the_assessor_sees_the_new_photos_and_the_ones_found_not_valid()
+    {
+        _record = Record(status: 4, nc: 1, nc1: 2);
+        _fields.Add(new AppFormFieldRow(Msme, "cf_bill", true, "Electricity bill", null, "photo", true, true, 120, "basic", null, "ADMIN1", null, null, null, true, 2));
+        _answers.Add(new AppFormCheckRow
+        {
+            FormKey = Msme, FieldKey = "cf_bill", Value = "[\"nc1-new\"]", NcRound = 1, NcValue = "[\"bill1\"]", NcRemarks = "Blurred",
+            ValidStatus = "No", ValidStage = "DA", ValidRound = 0, NcAnsweredOn = DateTime.UtcNow,
+        });
+        var client = await DaTestUsers.SignInAsync(_host, "ASSESSOR1");
+        var item = Assert.Single((await client.GetFromJsonAsync<DesktopAssessmentController.FormChecksResponse>(Base + "/form-checks"))!.Items);
+        Assert.Equal(("cf_bill", "1 photo", "1 photo", true), (item.Key, item.Value, item.PreviousValue, item.Answered));
+        Assert.Equal([PhotoBase + "nc1-new"], item.PhotoUrls);
+        Assert.Equal([PhotoBase + "bill1"], item.PreviousPhotoUrls);
+        var ok = await client.PostAsJsonAsync(Base + "/form-checks", new { form = Msme, key = "cf_bill", status = "Yes" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+    }
+
     [Fact]
     public async Task Other_users_cannot_check()
     {
