@@ -10,6 +10,8 @@ import { LevelCount } from './level-counts';
 export interface AgencyRow {
   /** 2026-12-10: when a timed block ends (blocked rows; none = blocked permanently). */
   BlockedUntil?: string | null;
+  /** 2026-12-22: the day a blocked agency was blocked (its latest block in the History); null when not recorded. */
+  BlockedOn?: string | null;
   Id: number;
   UserId: string;
   UserName: string;
@@ -31,6 +33,8 @@ export interface AgencyRow {
   AllowGoldAssessments?: boolean;
   AllowZedxAssessments?: boolean;
   LevelReasons?: Partial<Record<AgencyLevel, string | null>>;
+  /** Main (2026-12-22): the day each level that is off was turned off (levels with no recorded day are left out). */
+  LevelOffOn?: Partial<Record<AgencyLevel, string | null>>;
   /** Main (V4): Manufacturing, Services or Both; null when not set yet. */
   SectorActivity?: SectorActivity | null;
   /**

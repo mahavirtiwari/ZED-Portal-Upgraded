@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13568,
+  "count": 13572,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30364,6 +30364,35 @@
       ]
     },
     {
+      "key": "staff.agencies.levels.offSince",
+      "standard": "{level} off since {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "level",
+        "date"
+      ],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
+      "key": "staff.agencies.levels.offSinceReason",
+      "standard": "“{reason}”",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencies",
+      "pageName": "Agencies",
+      "placeholders": [
+        "reason"
+      ],
+      "files": [
+        "staff/users/agencies.html"
+      ]
+    },
+    {
       "key": "staff.agencies.levels.on",
       "standard": "On",
       "kind": "text",
@@ -45352,6 +45381,35 @@
       "placeholders": [],
       "files": [
         "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.chip.onPermanent",
+      "standard": "Blocked on {on} · permanently",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [
+        "on"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.chip.onUntil",
+      "standard": "Blocked on {on} · until {date}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [
+        "on",
+        "date"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
       ]
     },
     {

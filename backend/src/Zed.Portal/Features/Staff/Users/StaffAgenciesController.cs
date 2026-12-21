@@ -98,6 +98,10 @@ public sealed class StaffAgenciesController(
         var onsite = host.IsConsultancy() ? new HashSet<string>() : await global::Zed.Portal.Features.Incentives.Agencies.IncentiveAgencies.IdsAsync(db, log, ct);
         // 2026-12-10: when a timed block ends ("Blocked until …"; a blocked row without one is blocked for life).
         var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
+        // 2026-12-22 (the user: "not able to see the date of blocking"): the day a blocked agency was blocked, and the day each level
+        // that is off was turned off (both from the agency's History).
+        var blocks = await UserBlockHistory.LatestBlocksAsync(db, log, ct);
+        var offDates = host.IsConsultancy() ? new Dictionary<string, Dictionary<string, DateTime>>() : await AgencyLevels.OffDatesAsync(db, log, ct);
         return listed.Where(r => scope.AllowsAgency(r.Text("UserId")) && !onsite.Contains(r.Text("UserId").Trim())).Select(r =>
         {
             var row = StaffUserRules.Pick(r, ListColumns);
@@ -111,6 +115,7 @@ public sealed class StaffAgenciesController(
             // The sector its creator leaves it (Manufacturing, Services or None) when that differs from its own; null otherwise.
             row["SectorLimitedTo"] = SectorLimit(sector);
             row["BlockedUntil"] = row["IsActive"] is true ? null : StaffBlockStore.Of(blockEnds, r.Text("UserId"));
+            row["BlockedOn"] = row["IsActive"] is true ? null : blocks.GetValueOrDefault(r.Text("UserId").Trim())?.ActionDate;
             if (host.IsConsultancy()) row["MilestoneCounts"] = milestones is null ? null : UserLevelCounts.MilestonesOf(milestones, r.Text("UserId"));
             if (!host.IsConsultancy())
             {
@@ -140,6 +145,10 @@ public sealed class StaffAgenciesController(
                     reasons[level.Code] = v?.Reason;
                     all.Add(new(level.Code, level.Name, v?.Allow != false, v?.Reason));
                 }
+                // 2026-12-22: the day each level that is off was turned off (none recorded = the reason alone, as before).
+                var dates = offDates.GetValueOrDefault(r.Text("UserId").Trim());
+                all = [.. all.Select(l => !l.Allow && dates is not null && dates.TryGetValue(l.Code, out var on) ? l with { OffOn = on } : l)];
+                row["LevelOffOn"] = all.Where(l => l.OffOn is not null).ToDictionary(l => l.Code, l => l.OffOn);
                 row["Levels"] = all;
                 // 2026-11-18: allotted / in progress / completed / rejected per enabled level; null when not readable.
                 row["LevelCounts"] = allotted?.Of(r.Text("UserId"));

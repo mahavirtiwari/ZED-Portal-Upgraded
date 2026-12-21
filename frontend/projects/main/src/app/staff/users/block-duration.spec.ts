@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ConfirmAsk, ConfirmDialog, ConfirmResult } from '../confirm-dialog';
 import {
-  BlockChoice, BlockDuration, blockChoiceError, blockEnd, blockPeriodText, blockRequest, blockUntilOf, blockedLabel,
+  BlockChoice, BlockDuration, blockChoiceError, blockEnd, blockPeriodText, blockRequest, blockUntilOf, blockedLabel, blockedOnLabel,
 } from './block-duration';
 
 /** 2026-12-10 (the user: "Please provide option for duration selection during the block of users ... with lifetime block also"). */
@@ -36,6 +36,10 @@ describe('Block duration', () => {
   it('labels a blocked login and a history entry with its period', () => {
     expect(blockedLabel('2027-03-10T00:00:00')).toBe('Blocked until 10 Mar 2027');
     expect(blockedLabel(null)).toBe('Blocked permanently');
+    // 2026-12-22: with the day it was blocked.
+    expect(blockedOnLabel('2026-12-19T09:00:00', '2026-12-28T00:00:00')).toBe('Blocked on 19 Dec 2026 · until 28 Dec 2026');
+    expect(blockedOnLabel('2026-12-19T09:00:00', null)).toBe('Blocked on 19 Dec 2026 · permanently');
+    expect(blockedOnLabel(null, '2026-12-28T00:00:00')).toBe('Blocked until 28 Dec 2026');
     expect(blockPeriodText('3m', '2027-03-10T00:00:00')).toBe('for 3 months, until 10 Mar 2027');
     expect(blockPeriodText('date', '2027-03-10T00:00:00')).toBe('until 10 Mar 2027');
     expect(blockPeriodText('lifetime', null)).toBe('permanently');

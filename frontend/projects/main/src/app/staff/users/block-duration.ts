@@ -138,6 +138,17 @@ export function blockedLabel(until: string | null | undefined): string {
     : t('staff.blockDuration.chip.permanent', 'Blocked permanently');
 }
 
+/**
+ * 2026-12-22 (the user: "not able to see the date of blocking"): "Blocked on 21 Dec 2026 · until 28 Dec 2026" / "Blocked on 21 Dec
+ * 2026 · permanently"; without the day it was blocked (none recorded), {@link blockedLabel}.
+ */
+export function blockedOnLabel(on: string | null | undefined, until: string | null | undefined): string {
+  if (!on) return blockedLabel(until);
+  return until
+    ? t('staff.blockDuration.chip.onUntil', 'Blocked on {on} · until {date}', { on: blockDay(on), date: blockDay(until) })
+    : t('staff.blockDuration.chip.onPermanent', 'Blocked on {on} · permanently', { on: blockDay(on) });
+}
+
 /** A 'Blocked' history entry's period: "for 3 months, until 10 Mar 2027", "until 10 Mar 2027", "permanently"; "" before durations. */
 export function blockPeriodText(period: string | null | undefined, until: string | null | undefined): string {
   if (!period) return '';

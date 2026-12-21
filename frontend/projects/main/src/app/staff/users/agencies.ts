@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { BlockPeriodRequest, SectorStop, blockedLabel, sectorStopLabel } from './block-duration';
+import { BlockPeriodRequest, SectorStop, blockDay, blockedLabel, blockedOnLabel, sectorStopLabel } from './block-duration';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
@@ -95,6 +95,7 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
     .chips span { padding: 4px 11px; border-radius: 11px; background: var(--zt-tint); color: var(--zt-dark); font-size: 11px; font-weight: 700; letter-spacing: 0.4px; line-height: 14px; white-space: nowrap; }
     .chips .is-sector { background: #ecf0f0; color: #6f8487; }
     .chips .is-unset { background: #fdf2dc; color: #9a5f06; }
+    .chips .is-wrap { white-space: normal; }
     .count { font-size: 16px; font-weight: 800; color: var(--zt-ink); }
     .sector-stop { display: inline-block; margin-top: 4px; }
     .acts { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; justify-content: flex-end; }
@@ -108,6 +109,7 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
     .sw:disabled { opacity: .6; }
     .lv-state { display: block; font-size: 11.5px; font-weight: 500; color: #6f8487; margin-top: 2px; }
     .lv-why { display: block; max-width: 140px; margin: 2px auto 0; font-size: 11.5px; color: #9a5f06; overflow-wrap: anywhere; }
+    .lv-why[data-off-on] { font-weight: 700; }
     .no-data .btn { margin-top: 8px; }
     .ag-nospoc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
     .no-spoc { align-self: flex-start; padding: 2px 9px; border-radius: 10px; background: #fdf2dc; color: #9a5f06; font-size: 11.5px; font-weight: 700; }
@@ -130,6 +132,8 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
 export class AgenciesPage {
   /** 2026-12-10: "Blocked until 17 Dec 2026" / "Blocked permanently". */
   protected readonly blockedLabel = blockedLabel;
+  /** 2026-12-22 (the user: "not able to see the date of blocking"): "Blocked on 21 Dec 2026 · until 28 Dec 2026". */
+  protected readonly blockedOnLabel = blockedOnLabel;
   /** 2026-12-21 (option B): "Services stopped until 17 Dec 2026" / "Services stopped". */
   protected readonly sectorStopLabel = sectorStopLabel;
 
@@ -280,6 +284,12 @@ export class AgenciesPage {
   protected reason(a: AgencyRow, level: AgencyLevel): string | null {
     const reasons = a.LevelReasons ?? {};
     return (rowValue(reasons, level) as string | null | undefined) || null;
+  }
+
+  /** 2026-12-22: the day a level that is off was turned off ("21 Dec 2026"), or null when not recorded. */
+  protected offOn(a: AgencyRow, level: AgencyLevel): string | null {
+    const on = rowValue(a.LevelOffOn ?? {}, level);
+    return typeof on === 'string' && on ? blockDay(on) : null;
   }
 
   protected categories(a: AgencyRow): string[] {

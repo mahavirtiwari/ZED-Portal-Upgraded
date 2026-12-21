@@ -10,6 +10,7 @@ namespace Zed.Main.Api.Tests;
 /// parameter throws, and not as a DbException, so the endpoint answers 500). FakeSql maps loosely and never shows it. On a real
 /// database (ZED_TEST_SQL = a connection string, e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE) these read the rows as the endpoints do.
 /// </summary>
+[Collection(nameof(AgencyLevelSwitchDbTests))]   // 2026-12-22: both change dbo.Users in a transaction
 public sealed class RowMappingDbTests
 {
     private static SqlExecutor? Db() =>
@@ -1838,6 +1839,9 @@ public sealed class RowMappingDbTests
 
         await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserBlockHistory.RecordedRow>(Zed.Portal.Features.Staff.Users.UserBlockHistory.ListSql, new { UserId = userId });
         await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserBlockHistory.LatestRow>(Zed.Portal.Features.Staff.Users.UserBlockHistory.LatestBlocksSql);
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserBlockHistory.LatestRow>(Zed.Portal.Features.Staff.Users.UserBlockHistory.LegacyLatestBlocksSql);
+        // 2026-12-22: the day each agency level was turned off (Agency Level Allocation).
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.AgencyLevels.SwitchRow>(Zed.Portal.Features.Staff.Users.AgencyLevels.OffDatesSql);
         await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.StaffBlockStore.UntilRow>(Zed.Portal.Features.Staff.Users.StaffBlockStore.UntilSql);
         await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.StaffBlockStore.UntilRow>(Zed.Portal.Features.Staff.SubUsers.SubUserStore.BlockEndsSql, new { OwnerUserId = userId });
 

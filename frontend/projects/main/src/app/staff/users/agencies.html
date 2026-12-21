@@ -97,7 +97,8 @@
               <td [attr.data-label]="'Category and sector type' | t: 'staff.agencies.column.category'">
                 <div class="chips">
                   @for (c of categories(a); track c) { <span>{{ c }}</span> }
-                  @if (mode === 'levels' && !a.IsActive) { <span class="is-unset">{{ blockedLabel(a.BlockedUntil) }}</span> }
+                  <!-- 2026-12-22 (the user: "not able to see the date of blocking"): the day it was blocked, and until when. -->
+                  @if (mode === 'levels' && !a.IsActive) { <span class="is-unset is-wrap" data-blocked-on>{{ blockedOnLabel(a.BlockedOn, a.BlockedUntil) }}</span> }
                   @if (a.SectorActivity) { <span class="is-sector" [title]="'Sector type' | t: 'staff.agencies.filter.sector'">{{ a.SectorActivity }}</span> }
                   @else { <span class="is-unset">{{ 'Sector type not set' | t: 'staff.agencies.row.noSector' }}</span> }
                   <!-- 2026-12-20 (migration 0258): the sector of the Master Admin who created it narrows the agency's own. -->
@@ -129,7 +130,12 @@
                           [attr.aria-label]="'{level} assessments for {name}' | t: 'staff.agencies.levels.switchAria' : { level: l.name, name: a.UserName }"
                           (click)="toggleLevel(a, l)"></button>
                   <span class="lv-state">{{ allowed(a, l.code) ? ('On' | t: 'staff.agencies.levels.on') : ('Off' | t: 'staff.agencies.levels.off') }}</span>
-                  @if (!allowed(a, l.code) && reason(a, l.code)) {
+                  <!-- 2026-12-22 (the user: "not able to see the date of blocking"): the day the level was turned off, then its reason. -->
+                  @let since = allowed(a, l.code) ? null : offOn(a, l.code);
+                  @if (since) {
+                    <span class="lv-why" data-off-on>{{ '{level} off since {date}' | t: 'staff.agencies.levels.offSince' : { level: l.name, date: since } }}</span>
+                    @if (reason(a, l.code)) { <span class="lv-why">{{ '“{reason}”' | t: 'staff.agencies.levels.offSinceReason' : { reason: reason(a, l.code) } }}</span> }
+                  } @else if (!allowed(a, l.code) && reason(a, l.code)) {
                     <span class="lv-why">{{ '{level} off: “{reason}”' | t: 'staff.agencies.levels.offReason' : { level: l.name, reason: reason(a, l.code) } }}</span>
                   }
                 </td>

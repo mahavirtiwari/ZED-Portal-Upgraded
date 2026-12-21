@@ -47,7 +47,69 @@ public static class AgencyLevels
     }
 
     /// <summary>A level of an agency in the list (2026-11-08): <paramref name="Allow"/> false when disabled for it.</summary>
-    public sealed record AgencyLevel(string Code, string Name, bool Allow, string? Reason);
+    /// <param name="OffOn">2026-12-22: when a disabled level was turned off (<see cref="OffDates"/>); null when on or not recorded.</param>
+    public sealed record AgencyLevel(string Code, string Name, bool Allow, string? Reason, DateTime? OffOn = null);
+
+    /// <summary>
+    /// 2026-12-22 (the user: "we have blocked one agency for allocation, but I am not able to see the date of blocking"): every switch
+    /// of a level recorded in the agencies' History (<see cref="UserBlockHistory"/>, since 2026-11-21 (migration 0109) an 'Edited'
+    /// entry whose change list is <c>levels</c> added / removed, written by StaffAgenciesController.LevelAssessments), oldest first.
+    /// </summary>
+    internal const string OffDatesSql =
+        "SELECT UserId, ActionDate, Details FROM dbo.UserBlockHistory " +
+        "WHERE RoleId = 2 AND Action = 'Edited' AND Details LIKE '%\"field\":\"levels\"%' ORDER BY ActionDate, Id;";
+
+    public sealed class SwitchRow
+    {
+        public string? UserId { get; set; }
+        public DateTime? ActionDate { get; set; }
+        public string? Details { get; set; }
+    }
+
+    /// <summary>
+    /// The day each level was last turned off, per agency (UserId → level code → date), from the switches oldest first: turning a
+    /// level off sets its date, turning it back on clears it. The History names a level by its name (ZED-X) when it was switched; a
+    /// code (ZEDX) is matched too. Pure: the caller shows a date only for a level that is off now.
+    /// </summary>
+    public static Dictionary<string, Dictionary<string, DateTime>> OffDates(IEnumerable<SwitchRow> rows, IReadOnlyList<Level> levels)
+    {
+        static string Key(string s) => s.Replace("-", "").Replace(" ", "").Trim();
+        var codes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var l in levels)
+        {
+            codes.TryAdd(Key(l.Code), l.Code);
+            codes.TryAdd(Key(l.Name), l.Code);
+        }
+        var byUser = new Dictionary<string, Dictionary<string, DateTime>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in rows)
+        {
+            if (r.UserId?.Trim() is not { Length: > 0 } user || r.ActionDate is not { } at) continue;
+            foreach (var change in AccountChanges.FromJson(r.Details) ?? [])
+            {
+                if (change.Field != "levels") continue;
+                if (!byUser.TryGetValue(user, out var map)) byUser[user] = map = new(StringComparer.OrdinalIgnoreCase);
+                foreach (var name in change.Added ?? [])
+                    if (codes.TryGetValue(Key(name), out var code)) map.Remove(code);
+                foreach (var name in change.Removed ?? [])
+                    if (codes.TryGetValue(Key(name), out var code)) map[code] = at;
+            }
+        }
+        return byUser;
+    }
+
+    /// <summary><see cref="OffDates"/> of every agency; empty when the History cannot be read (before migration 0109).</summary>
+    public static async Task<Dictionary<string, Dictionary<string, DateTime>>> OffDatesAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return OffDates(await db.QuerySqlAsync<SwitchRow>(OffDatesSql, null, ct), All);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "The dates the agencies' levels were turned off were not read");
+            return new(StringComparer.OrdinalIgnoreCase);
+        }
+    }
 
     /// <summary>
     /// The added levels whose columns exist, with each agency's values (UserId → code → (allow, reason)).

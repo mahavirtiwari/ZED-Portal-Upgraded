@@ -475,6 +475,96 @@ public sealed class UsersTests : IDisposable
         Assert.Equal("Pending", row.GetProperty("LevelReasons").GetProperty("Gold").GetString());
     }
 
+    private static object Switch(string userId, DateTime at, string? added = null, string? removed = null) => new
+    {
+        UserId = userId, ActionDate = at,
+        Details = AccountChanges.ToJson([new AccountChange("levels", Added: added is null ? null : [added], Removed: removed is null ? null : [removed])]),
+    };
+
+    /// <summary>
+    /// 2026-12-22 (the user: "not able to see the date of blocking"): the list carries the day each level that is off was turned off
+    /// (its latest switch in the History; turned back on = no date) and the day a blocked agency was blocked.
+    /// </summary>
+    [Fact]
+    public async Task The_agency_list_carries_the_day_a_level_was_turned_off_and_the_day_it_was_blocked()
+    {
+        _host.Sql.Queries[AgencyLevels.ListSql] = _ =>
+            [new { UserId = "ZEDAA0001", ReasonForRejectionForBA = "Audit pending", AllowSilverAssessments = (bool?)null, AllowGoldAssessments = (bool?)false,
+                   AllowZedxAssessments = (bool?)false, ReasonForBlockSilver = (string?)null, ReasonForBlockGold = "Pending", ReasonForBlockZedx = "Old" }];
+        _host.Sql.Queries[AgencyLevels.OffDatesSql] = _ =>
+        [
+            Switch("ZEDAA0001", new DateTime(2026, 12, 1), removed: "Gold"),
+            Switch("ZEDAA0001", new DateTime(2026, 12, 5), added: "Gold"),
+            Switch("ZEDAA0001", new DateTime(2026, 12, 21, 10, 30, 0), removed: "Gold"),
+            Switch("ZEDAA0001", new DateTime(2026, 12, 2), removed: "Silver"),   // Silver is on again (set outside the History): no date
+            Switch("ZEDAA0001", new DateTime(2026, 12, 20), removed: "Bronze"),
+        ];
+        _host.Sql.Queries[UserBlockHistory.LatestBlocksSql] = _ =>
+            [new { UserId = "ZEDAA0001", Reason = "Audit", ActionDate = new DateTime(2026, 12, 19, 9, 0, 0), BlockedUntil = (DateTime?)new DateTime(2026, 12, 28) }];
+        _host.Sql.Queries[StaffBlockStore.UntilSql] = _ => [new { UserId = "ZEDAA0001", BlockedUntil = (DateTime?)new DateTime(2026, 12, 28) }];
+        _host.Sql.Procs["SP_GET_USERS_BY_ROLE"] = _ => FakeSql.Sets([new Dictionary<string, object?>(Agency1) { ["IsActive"] = false, ["AllowBronzeAssessments"] = false }]);
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+
+        var row = (await client.GetFromJsonAsync<JsonElement>("/api/staff/users/agencies")).EnumerateArray().Single();
+        var offOn = row.GetProperty("LevelOffOn");
+        Assert.Equal(new DateTime(2026, 12, 21, 10, 30, 0), offOn.GetProperty("Gold").GetDateTime());
+        Assert.Equal(new DateTime(2026, 12, 20), offOn.GetProperty("Bronze").GetDateTime());
+        Assert.False(offOn.TryGetProperty("Silver", out _));
+        Assert.False(offOn.TryGetProperty("ZEDX", out _));   // off with no switch recorded: the reason alone
+        Assert.Equal("Old", row.GetProperty("LevelReasons").GetProperty("ZEDX").GetString());
+        var gold = row.GetProperty("Levels").EnumerateArray().Single(l => l.GetProperty("code").GetString() == "Gold");
+        Assert.Equal(new DateTime(2026, 12, 21, 10, 30, 0), gold.GetProperty("offOn").GetDateTime());
+        Assert.Equal(new DateTime(2026, 12, 19, 9, 0, 0), row.GetProperty("BlockedOn").GetDateTime());
+        Assert.Equal(new DateTime(2026, 12, 28), row.GetProperty("BlockedUntil").GetDateTime());
+
+        // Active again: no block day.
+        _host.Sql.Procs["SP_GET_USERS_BY_ROLE"] = _ => FakeSql.Sets([Agency1]);
+        row = (await client.GetFromJsonAsync<JsonElement>("/api/staff/users/agencies")).EnumerateArray().Single();
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("BlockedOn").ValueKind);
+    }
+
+    /// <summary>2026-12-22: the switches oldest first: off sets the day, on clears it; a level named as it was (ZED-X) or by its code.</summary>
+    [Fact]
+    public void The_day_a_level_was_turned_off_follows_its_latest_switch()
+    {
+        var rows = new[]
+        {
+            new AgencyLevels.SwitchRow { UserId = " ZEDAA0001 ", ActionDate = new DateTime(2026, 12, 1), Details = AccountChanges.ToJson([new AccountChange("levels", Removed: ["ZED-X"])]) },
+            new AgencyLevels.SwitchRow { UserId = "ZEDAA0001", ActionDate = new DateTime(2026, 12, 2), Details = AccountChanges.ToJson([new AccountChange("levels", Removed: ["Gold"])]) },
+            new AgencyLevels.SwitchRow { UserId = "ZEDAA0001", ActionDate = new DateTime(2026, 12, 3), Details = AccountChanges.ToJson([new AccountChange("levels", Added: ["Gold"])]) },
+            new AgencyLevels.SwitchRow { UserId = "zedaa0002", ActionDate = new DateTime(2026, 12, 4), Details = AccountChanges.ToJson([new AccountChange("levels", Removed: ["ZEDX"])]) },
+            new AgencyLevels.SwitchRow { UserId = "ZEDAA0002", ActionDate = new DateTime(2026, 12, 5), Details = AccountChanges.ToJson([new AccountChange("name", "A", "B")]) },
+            new AgencyLevels.SwitchRow { UserId = "ZEDAA0003", ActionDate = new DateTime(2026, 12, 6), Details = "not json" },
+            new AgencyLevels.SwitchRow { UserId = "ZEDAA0003", ActionDate = null, Details = AccountChanges.ToJson([new AccountChange("levels", Removed: ["Gold"])]) },
+        };
+        var dates = AgencyLevels.OffDates(rows, AgencyLevels.Fixed);
+        Assert.Equal(new DateTime(2026, 12, 1), dates["ZEDAA0001"]["ZEDX"]);
+        Assert.False(dates["ZEDAA0001"].ContainsKey("Gold"));
+        Assert.Equal(new DateTime(2026, 12, 4), dates["ZEDAA0002"]["zedx"]);
+        Assert.False(dates.ContainsKey("ZEDAA0003"));
+    }
+
+    /// <summary>2026-12-22: a level switched off and on again is recorded each time (the History the day above is read from).</summary>
+    [Fact]
+    public async Task Switching_a_level_off_and_on_records_each_switch_in_the_history()
+    {
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        (await client.PostAsJsonAsync("/api/staff/users/agencies/ZEDAA0001/level-assessments", new { level = "Bronze", allow = false, reason = "Audit pending" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/staff/users/agencies/ZEDAA0001/level-assessments", new { level = "Bronze", allow = true })).EnsureSuccessStatusCode();
+        var history = _host.Sql.Calls.Where(c => c.Name == UserBlockHistory.InsertDetailsSql).Select(c => AccountChanges.FromJson(UsersMastersLogin.Arg(c.Args, "Details"))!.Single()).ToList();
+        Assert.Equal(2, history.Count);
+        Assert.Equal(("levels", "Bronze"), (history[0].Field, history[0].Removed!.Single()));
+        Assert.Equal(("levels", "Bronze"), (history[1].Field, history[1].Added!.Single()));
+        var reasons = _host.Sql.Calls.Where(c => c.Name == UserBlockHistory.InsertDetailsSql).Select(c => UsersMastersLogin.Arg(c.Args, "Reason")).ToList();
+        Assert.Equal(["Audit pending", null], reasons);
+        // The two history rows the list reads its dates from.
+        var dates = AgencyLevels.OffDates(history.Select((h, i) => new AgencyLevels.SwitchRow
+        {
+            UserId = "ZEDAA0001", ActionDate = DateTime.Today.AddMinutes(i), Details = AccountChanges.ToJson([h]),
+        }), AgencyLevels.Fixed);
+        Assert.False(dates["ZEDAA0001"].ContainsKey("Bronze"));
+    }
+
     [Fact]
     public async Task Reset_mobile_changes_only_the_mobile_number()
     {

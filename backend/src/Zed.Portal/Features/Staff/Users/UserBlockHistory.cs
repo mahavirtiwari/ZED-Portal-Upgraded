@@ -103,14 +103,19 @@ public static class UserBlockHistory
         "WHERE h.UserId = @UserId ORDER BY h.ActionDate DESC, h.Id DESC;";
 
     /// <summary>The latest block of each user that is blocked now (for the reason and date under the Blocked badge).</summary>
+    /// <remarks>
+    /// 2026-12-22 (the user: "not able to see the date of blocking"): the latest block or unblock, not the latest entry: an edit, a
+    /// level switched or a password link after the block hid it (and its date) before.
+    /// </remarks>
     internal const string LatestBlocksSql =
-        "SELECT h.UserId, h.Reason, h.ActionDate, h.BlockedUntil FROM dbo.UserBlockHistory h " +
-        "WHERE h.Action = 'Blocked' AND h.Id = (SELECT MAX(x.Id) FROM dbo.UserBlockHistory x WHERE x.UserId = h.UserId);";
+        "SELECT h.UserId, h.Reason, h.ActionDate, h.BlockedUntil FROM dbo.UserBlockHistory h " + LatestBlockWhere;
 
     /// <summary><see cref="LatestBlocksSql"/> before migration 0157.</summary>
     internal const string LegacyLatestBlocksSql =
-        "SELECT h.UserId, h.Reason, h.ActionDate FROM dbo.UserBlockHistory h " +
-        "WHERE h.Action = 'Blocked' AND h.Id = (SELECT MAX(x.Id) FROM dbo.UserBlockHistory x WHERE x.UserId = h.UserId);";
+        "SELECT h.UserId, h.Reason, h.ActionDate FROM dbo.UserBlockHistory h " + LatestBlockWhere;
+
+    private const string LatestBlockWhere =
+        "WHERE h.Action = 'Blocked' AND h.Id = (SELECT MAX(x.Id) FROM dbo.UserBlockHistory x WHERE x.UserId = h.UserId AND x.Action IN ('Blocked', 'Unblocked'));";
 
     private const string NoAllotments =
         "ELSE SELECT TOP (0) CAST(NULL AS varchar(50)) AS ZedId, CAST(NULL AS varchar(50)) AS Level, CAST(NULL AS varchar(50)) AS AllotType, " +

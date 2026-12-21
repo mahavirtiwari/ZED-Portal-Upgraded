@@ -403,6 +403,33 @@ describe('AgenciesPage', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it('shows the day a level was turned off with its reason, and the day a blocked agency was blocked (2026-12-22)', async () => {
+    await create('levels');
+    http.expectOne('/api/staff/users/agencies').flush([
+      agency('ZEDAA0083', {
+        AllowBronzeAssessments: false, AllowGoldAssessments: false, AllowZedxAssessments: false,
+        LevelReasons: { Bronze: 'Audit pending', Gold: 'Re-empanelment', ZEDX: 'Old reason' },
+        LevelOffOn: { Bronze: '2026-12-21T10:30:00', Gold: '2026-12-01T09:00:00' },
+        IsActive: false, BlockedOn: '2026-12-19T09:00:00', BlockedUntil: '2026-12-28T00:00:00',
+      }),
+      agency('ZEDAA0084', { IsActive: false, BlockedUntil: null }),
+    ]);
+    await settle();
+    const cell = (code: string) => rows()[0].querySelector(`button[data-level="${code}"]`)!.closest('td')!;
+    const lines = (code: string) => [...cell(code).querySelectorAll('.lv-why')].map((s) => s.textContent!.trim());
+    // A recorded day: "{level} off since {date}", then the reason on its own line.
+    expect(lines('Bronze')).toEqual(['Bronze off since 21 Dec 2026', '“Audit pending”']);
+    expect(lines('Gold')).toEqual(['Gold off since 01 Dec 2026', '“Re-empanelment”']);
+    expect(cell('Bronze').querySelector('[data-off-on]')).toBeTruthy();
+    // No day recorded (switched off before the History had it): the reason alone, as before.
+    expect(lines('ZEDX')).toEqual(['ZED-X off: “Old reason”']);
+    // On: nothing under the switch.
+    expect(lines('Silver')).toEqual([]);
+    // The agency column: the day it was blocked and until when; no day recorded = "Blocked permanently" as before.
+    expect(rows()[0].querySelector('[data-blocked-on]')!.textContent!.trim()).toBe('Blocked on 19 Dec 2026 · until 28 Dec 2026');
+    expect(rows()[1].querySelector('[data-blocked-on]')!.textContent!.trim()).toBe('Blocked permanently');
+  });
+
   it('shows the units allocated per level beside the category, with the split in the tooltip (2026-11-18)', async () => {
     await create('all');
     const LevelCounts = [
