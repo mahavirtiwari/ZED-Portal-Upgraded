@@ -313,12 +313,9 @@ export class AgenciesPage {
 
   protected menu(a: AgencyRow): RowMenuItem[] {
     const word = this.word();
-    const assessors = this.consultancy ? t('staff.agencies.menu.consultants', 'View consultants')
-      : t('staff.agencies.menu.assessors', 'View {assessors}', { assessors: this.labels.assessors.toLowerCase() });
-    const items: RowMenuItem[] = [
-      { key: 'edit', label: t('staff.agencies.menu.edit', 'Edit {word}', { word }), icon: 'edit' },
-      { key: 'assessors', label: assessors, icon: 'people' },
-    ];
+    // 2026-12-21 (the user: "Two edit button is not required"): Edit and the assessors' list are the row's own buttons, so the
+    // menu no longer repeats them.
+    const items: RowMenuItem[] = [];
     if (a.IsActive) items.push({ key: 'reset', label: t('staff.agencies.menu.reset', 'Send reset link'), icon: 'mail' });
     items.push({ key: 'history', label: t('staff.agencies.menu.history', 'View history'), icon: 'history' });
     items.push({ key: 'po', label: t('staff.agencies.menu.po', 'Purchase orders'), icon: 'file' });

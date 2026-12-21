@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13544,
+  "count": 13541,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30436,48 +30436,8 @@
       ]
     },
     {
-      "key": "staff.agencies.menu.assessors",
-      "standard": "View {assessors}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "agencies",
-      "pageName": "Agencies",
-      "placeholders": [
-        "assessors"
-      ],
-      "files": [
-        "staff/users/agencies.ts"
-      ]
-    },
-    {
       "key": "staff.agencies.menu.block",
       "standard": "Block {word}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "agencies",
-      "pageName": "Agencies",
-      "placeholders": [
-        "word"
-      ],
-      "files": [
-        "staff/users/agencies.ts"
-      ]
-    },
-    {
-      "key": "staff.agencies.menu.consultants",
-      "standard": "View consultants",
-      "kind": "label",
-      "portal": "staff",
-      "page": "agencies",
-      "pageName": "Agencies",
-      "placeholders": [],
-      "files": [
-        "staff/users/agencies.ts"
-      ]
-    },
-    {
-      "key": "staff.agencies.menu.edit",
-      "standard": "Edit {word}",
       "kind": "label",
       "portal": "staff",
       "page": "agencies",
