@@ -198,26 +198,8 @@
         </div>
       </section>
 
-      @if (isEdit) {
-        <section class="zed-card form-section" id="sec-login" aria-labelledby="sec-login-h">
-          <div class="section-head"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.lock" /></svg></span>
-            <span class="sh-text"><h4 id="sec-login-h">4 · {{ 'Login' | t: 'staff.agencyForm.login.title' }}</h4><small>{{ section('sec-login').sub }}</small></span></div>
-          <div class="fs-body">
-            <div class="login-id">
-              <span class="lbl">{{ 'User ID' | t: 'staff.agencyForm.login.userIdLabel' }}</span>
-              <strong class="user-id">{{ userId }}</strong>
-              @if (isActive() !== null) {
-                <span class="status-badge" [class.is-active]="isActive()" [class.is-rejected]="!isActive()">{{ isActive() ? ('Active' | t: 'staff.agencyForm.login.active') : ('In-Active' | t: 'staff.agencyForm.login.inactive') }}</span>
-              }
-            </div>
-            <div class="fld">
-              <label for="reasonForRejection">{{ 'Reason for block' | t: 'staff.agencyForm.login.reasonLabel' }}<span class="lim">{{ count(model.reasonForRejection, 2000) }}</span></label>
-              <textarea id="reasonForRejection" name="reasonForRejection" class="form-control" maxlength="2000" rows="2"
-                        [(ngModel)]="model.reasonForRejection"></textarea>
-            </div>
-          </div>
-        </section>
-      }
+      <!-- 2026-12-21 (the user: "What is the use of this section? ... remove this"): no Login section; the User ID and status are
+           in the header and blocking (with its reason) is on the list's menu. The stored reason is sent back unchanged. -->
     </div>
 
     <aside class="zed-card af-rail" aria-labelledby="af-rail-h">

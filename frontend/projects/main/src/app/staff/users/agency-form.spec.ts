@@ -141,9 +141,11 @@ describe('AgencyFormPage', () => {
     await settle();
     expect(el.querySelector('h2')!.textContent).toContain('Update Assessment Agency Details');
     expect([...el.querySelectorAll('#orgPartnerId option')].map((o) => o.textContent!.trim())).toEqual(['-- Select Organising Partner --', 'Partner One']);
-    expect((el.querySelector('#reasonForRejection') as HTMLTextAreaElement).value).toBe('Old reason');
-    expect(el.querySelector('.login-id')!.textContent).toContain('ZEDAA0001');
-    expect(el.querySelector('.login-id .status-badge')!.textContent).toContain('Active');
+    // 2026-12-21: no Login section; the header shows the User ID and status.
+    expect(el.querySelector('#sec-login')).toBeNull();
+    expect(el.querySelector('#reasonForRejection')).toBeNull();
+    expect(el.querySelector('.af-who')!.textContent).toContain('ZEDAA0001');
+    expect(el.querySelector('.af-who .status-badge')!.textContent).toContain('Active');
     expect(el.querySelector('.save-bar')!.textContent).toContain('No changes.');
     const spoc = el.querySelector('#spocName') as HTMLInputElement;
     spoc.value = 'New Spoc';
@@ -156,7 +158,7 @@ describe('AgencyFormPage', () => {
     await settle();
     const req = http.expectOne('/api/staff/users/agencies/ZEDAA0001');
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toMatchObject({ orgPartnerId: 'OP1', states: ['DELHI'], nicSectors: ['24'], sectorActivity: 'Both' });
+    expect(req.request.body).toMatchObject({ orgPartnerId: 'OP1', states: ['DELHI'], nicSectors: ['24'], sectorActivity: 'Both', reasonForRejection: 'Old reason' });
     req.flush({ message: 'User updated successfully.' });
     await settle();
     expect(TestBed.inject(ToastService).toasts().at(-1)).toMatchObject({ tone: 'success', message: 'User updated successfully.' });
@@ -235,7 +237,7 @@ describe('AgencyFormPage', () => {
     expect(el.querySelector('.af-status .af-count')!.textContent).toContain('1 of 3 complete');
   });
 
-  it('shows the user ID and status in the status bar when updating, with the Login step (2026-12-10)', async () => {
+  it('shows the user ID and status in the status bar when updating; no Login step since 2026-12-21', async () => {
     await create('ZEDAA0001');
     http.expectOne('/api/staff/users/agencies/options').flush(options);
     await settle();
@@ -245,7 +247,7 @@ describe('AgencyFormPage', () => {
       financialVerification: false, reasonForRejection: null, isActive: false, sectorActivity: 'Both',
     });
     await settle();
-    expect([...el.querySelectorAll('.af-step strong')].map((s) => s.textContent)).toEqual(['Agency', 'SPOC contact', 'Coverage', 'Login']);
+    expect([...el.querySelectorAll('.af-step strong')].map((s) => s.textContent)).toEqual(['Agency', 'SPOC contact', 'Coverage']);
     expect(el.querySelector('.af-status .af-who')!.textContent).toContain('ZEDAA0001');
     expect(el.querySelector('.af-status .af-who .status-badge')!.textContent).toContain('In-Active');
     expect(el.querySelector('.af-status .af-count')).toBeNull();

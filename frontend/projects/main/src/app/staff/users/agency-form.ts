@@ -53,7 +53,7 @@ function emptyAgency(): AgencyRequest {
  * 2026-11-17 (approved staff redesign, staff-02): the sections listed on the left with a tick as each becomes valid, the
  * category under Coverage, "On submit" (what happens next) on the right, PIN / GSTIN / e-mail / mobile checked as you type
  * against the server's formats, and the save bar says how many sections are complete. Every field and rule is kept; the
- * Login section (User ID, status, reason for block) is shown when updating.
+ * No Login section (2026-12-21): the User ID and status are in the header; the stored block reason goes back unchanged.
  */
 @Component({
   selector: 'zed-staff-agency-form',
@@ -243,8 +243,6 @@ export class AgencyFormPage {
         done: (m.desktopVerification || m.siteVerification || m.financialVerification) && (this.consultancy || !!m.sectorActivity),
         fix: n(this.submitted() && this.noCategory(), this.submitted() && !this.consultancy && !m.sectorActivity) },
     ];
-    if (this.isEdit) list.push({ id: 'sec-login', label: t('staff.agencyForm.nav.login', 'Login'), hint: t('staff.agencyForm.nav.loginHint', 'User ID, status'),
-      sub: t('staff.agencyForm.login.sub', 'User ID and status'), done: true, fix: 0 });
     return list;
   }
 

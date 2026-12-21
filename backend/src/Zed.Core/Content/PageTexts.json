@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13543,
+  "count": 13537,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -31885,54 +31885,6 @@
       ]
     },
     {
-      "key": "staff.agencyForm.login.reasonLabel",
-      "standard": "Reason for block",
-      "kind": "label",
-      "portal": "staff",
-      "page": "agencyForm",
-      "pageName": "Agency form",
-      "placeholders": [],
-      "files": [
-        "staff/users/agency-form.html"
-      ]
-    },
-    {
-      "key": "staff.agencyForm.login.sub",
-      "standard": "User ID and status",
-      "kind": "note",
-      "portal": "staff",
-      "page": "agencyForm",
-      "pageName": "Agency form",
-      "placeholders": [],
-      "files": [
-        "staff/users/agency-form.ts"
-      ]
-    },
-    {
-      "key": "staff.agencyForm.login.title",
-      "standard": "Login",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "agencyForm",
-      "pageName": "Agency form",
-      "placeholders": [],
-      "files": [
-        "staff/users/agency-form.html"
-      ]
-    },
-    {
-      "key": "staff.agencyForm.login.userIdLabel",
-      "standard": "User ID",
-      "kind": "label",
-      "portal": "staff",
-      "page": "agencyForm",
-      "pageName": "Agency form",
-      "placeholders": [],
-      "files": [
-        "staff/users/agency-form.html"
-      ]
-    },
-    {
       "key": "staff.agencyForm.nav.agency",
       "standard": "Agency",
       "kind": "text",
@@ -31983,30 +31935,6 @@
     {
       "key": "staff.agencyForm.nav.coverHint",
       "standard": "States, sectors, category",
-      "kind": "text",
-      "portal": "staff",
-      "page": "agencyForm",
-      "pageName": "Agency form",
-      "placeholders": [],
-      "files": [
-        "staff/users/agency-form.ts"
-      ]
-    },
-    {
-      "key": "staff.agencyForm.nav.login",
-      "standard": "Login",
-      "kind": "text",
-      "portal": "staff",
-      "page": "agencyForm",
-      "pageName": "Agency form",
-      "placeholders": [],
-      "files": [
-        "staff/users/agency-form.ts"
-      ]
-    },
-    {
-      "key": "staff.agencyForm.nav.loginHint",
-      "standard": "User ID, status",
       "kind": "text",
       "portal": "staff",
       "page": "agencyForm",
