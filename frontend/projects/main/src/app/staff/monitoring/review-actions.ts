@@ -29,7 +29,7 @@ type Dialog = 'finalSubmit' | 'sendBack' | 'reject' | null;
     @if (actions().reject) {
       <input type="button" [value]="'Reject' | t: 'staff.reviewActions.rejectButton'" class="btn btn-outline-danger btn-md" [disabled]="busy() || rejectHeld() > 0"
         [attr.aria-describedby]="rejectHeld() > 0 ? 'reviewRejectHeld' : null" (click)="open('reject')" />
-      <!-- 2026-12-22 (the user): no rejection while the ZED team's observation waits; the server refuses it too. -->
+      <!-- 2026-12-22 (the user): no rejection until the ZED team closes its major / critical observation; the server refuses it too. -->
       @if (rejectHeld() > 0) {
         <p class="zc-reject-held" id="reviewRejectHeld" role="note" data-reject-held>{{ rejectHeldLine() }}</p>
       }
@@ -107,11 +107,11 @@ export class ReviewActionsBar {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
-  /** 2026-12-22: the ZED team's open major / critical observations holding the rejection (server: ReviewActions.RejectHeld). */
+  /** 2026-12-22: the ZED team's major / critical observations not yet closed, holding the rejection (server: ReviewActions.RejectHeld). */
   protected readonly rejectHeld = computed(() => this.actions().rejectHeld ?? 0);
   protected readonly rejectHeldLine = computed(() => this.rejectHeld() === 1
-    ? t('staff.reviewActions.rejectHeld.one', 'This case has an open major / critical ZED quality observation waiting for a reply. It can\'t be rejected until it is answered or the ZED team closes it.')
-    : t('staff.reviewActions.rejectHeld.many', 'This case has {count} open major / critical ZED quality observations waiting for a reply. It can\'t be rejected until they are answered or the ZED team closes them.',
+    ? t('staff.reviewActions.rejectHeld.one', 'This case has a major / critical ZED quality observation that is not closed yet. It can\'t be rejected until the ZED team closes it.')
+    : t('staff.reviewActions.rejectHeld.many', 'This case has {count} major / critical ZED quality observations that are not closed yet. It can\'t be rejected until the ZED team closes them.',
         { count: this.rejectHeld() }));
 
   protected open(d: Exclude<Dialog, null>): void {

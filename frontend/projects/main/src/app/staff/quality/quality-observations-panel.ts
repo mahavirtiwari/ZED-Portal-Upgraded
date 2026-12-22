@@ -328,8 +328,8 @@ export class QualityObservationsPanel {
     label: this.system === 'consultancy' ? t('staff.quality.raise.wholeMilestone.option', 'Whole milestone') : t('staff.quality.raise.wholeAssessment.option', 'Whole assessment'),
   }));
   protected readonly blockingHint = computed(() => this.system === 'consultancy'
-    ? t('staff.quality.raise.holds.consultancy.warning', "A major or critical observation holds the consultant organisation's final submit until it replies.")
-    : t('staff.quality.raise.holds.warning', "A major or critical observation holds the agency's final submit until it replies."));
+    ? t('staff.quality.raise.holds.consultancy.warning', "A major or critical observation holds the consultant organisation's final submit until the ZED team closes it.")
+    : t('staff.quality.raise.holds.warning', "A major or critical observation holds the agency's final submit and any rejection until the ZED team closes it."));
   protected readonly severities: QoSeverity[] = ['Minor', 'Major', 'Critical'];
   protected readonly points = QO_POINTS;
   private readonly auth = inject(AuthService);

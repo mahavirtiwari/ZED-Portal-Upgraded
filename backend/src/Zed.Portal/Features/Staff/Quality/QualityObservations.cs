@@ -103,9 +103,14 @@ public static class QualityObservations
     internal const string HistorySql =
         "INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType) VALUES (@ZedId, @Descrip, GETDATE(), @Certification, 'Quality Observation');";
 
+    /// <summary>
+    /// The observations that hold the case (<see cref="BlockingAsync"/>): major / critical and not closed by the ZED team: open or
+    /// replied (a status-less old row reads as open, as on the page). Minor never holds. FN_V4_QO_HOLDS (migration 0265) is the same
+    /// test in SQL: keep the two the same.
+    /// </summary>
     internal const string BlockingSql =
         "SELECT COUNT(*) FROM dbo.AssessorComments WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentType = 'QualityObs' " +
-        "AND QoStatus = 'Open' AND QoSeverity IN ('Major', 'Critical');";
+        "AND ISNULL(QoStatus, 'Open') <> 'Closed' AND QoSeverity IN ('Major', 'Critical');";
 
     internal const string NamesSql = "SELECT UserId, UserName, Email FROM dbo.Users WHERE UserId IN @Ids;";
 
@@ -134,8 +139,11 @@ public static class QualityObservations
     };
 
     /// <summary>
-    /// Open major / critical observations hold the agency's final submit until it replies. 2026-12-13 (code review): null when
-    /// they could not be counted; the final submit is then refused (<see cref="NotChecked"/>), never let through.
+    /// The major / critical observations that hold the case (<see cref="BlockingSql"/>). 2026-12-22 (the user: "This rule will apply
+    /// only for major and critical cases, means observations. For minor, do not hold"; held "till the clearance of the case"): they
+    /// hold the agency's (and the consultant organisation's) final submit and every rejection until the ZED team closes them, not
+    /// only until the agency replies. 2026-12-13 (code review): null when they could not be counted; the decision is then refused
+    /// (<see cref="NotChecked"/>), never let through.
     /// </summary>
     public static async Task<int?> BlockingAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct)
     {
@@ -152,20 +160,21 @@ public static class QualityObservations
 
     public const string NotChecked = "The quality observations could not be checked just now. Please try again in a moment.";
 
-    public static string BlockingMessage(int n) =>
-        $"There {(n == 1 ? "is 1 major / critical observation" : $"are {n} major / critical observations")} of the ZED team waiting for a reply from whom it is about (2026-12-22: the agency, or that assessor). Please see that it is answered first.";
+    public static string BlockingMessage(int n) => n == 1
+        ? "There is 1 major / critical observation of the ZED team on this case that is not closed yet. The final submit waits until the ZED team closes it; please see that it is answered (by the agency, or the assessor it is about)."
+        : $"There are {n} major / critical observations of the ZED team on this case that are not closed yet. The final submit waits until the ZED team closes them; please see that they are answered (by the agency, or the assessor each is about).";
 
     /// <summary>
     /// 2026-12-22 (the user, on ZEDM000042_D_27, rejected with the Master Admin's observation on it: "If any observation raised, the
     /// case could not be certified. Similarly, the same rule will be applicable for the rejection also. Till the clearance of the case,
-    /// it could not be rejected"): the observations that hold the certification (<see cref="BlockingSql"/>: open, major / critical)
+    /// it could not be rejected"): the observations that hold the certification (<see cref="BlockingSql"/>: major / critical, not closed)
     /// hold every rejection too: the agency's Reject, the system's rejection of a partial rejection not reviewed in time
     /// (<see cref="Monitoring.PartialRejection"/>, which skips the case until then), the assessor's final submit that would partially
     /// reject it, and the NC closure job (SP_ASSESSMENT_DA_AUTO_REJECT, FN_V4_QO_HOLDS of migration 0265, the same test in SQL).
     /// </summary>
     public static string RejectionHeldMessage(int n) => n == 1
-        ? "This case has an open major / critical ZED quality observation waiting for a reply. It can't be rejected until it is answered or the ZED team closes it."
-        : $"This case has {n} open major / critical ZED quality observations waiting for a reply. It can't be rejected until they are answered or the ZED team closes them.";
+        ? "This case has a major / critical ZED quality observation that is not closed yet. It can't be rejected until the ZED team closes it."
+        : $"This case has {n} major / critical ZED quality observations that are not closed yet. It can't be rejected until the ZED team closes them.";
 
     /// <summary>The refusal of a rejection (<see cref="RejectionHeldMessage"/>, or <see cref="NotChecked"/>); null when nothing holds it.</summary>
     public static async Task<string?> RejectionHoldAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct) =>

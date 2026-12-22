@@ -539,7 +539,7 @@ $Migrations = @(
        Markers = @('COL:dbo.MsmeEvidences.NcViewedBy', 'COL:dbo.MsmeEvidences.NcViewedOn', 'COL:dbo.MsmePhotos.NcViewedBy', 'COL:dbo.MsmePhotos.NcViewedOn',
                    'COL:dbo.SaRequirementPhotos.NcViewedBy', 'COL:dbo.SaRequirementPhotos.NcViewedOn') }
     # 0265 (2026-12-22, the user: "Till the clearance of the case, it could not be rejected"): the NC closure job leaves a case with an
-    # open major / critical ZED quality observation at its NC round (FN_V4_QO_HOLDS); the portal holds the other rejections itself.
+    # major / critical ZED quality observation not yet closed at its NC round (FN_V4_QO_HOLDS); the portal holds the other rejections itself.
     @{ File = '0265_observation_holds_rejection.sql'; Dbs = @($Main, $Surv); Markers = @('FN:dbo.FN_V4_QO_HOLDS', 'DEF:dbo.SP_ASSESSMENT_DA_AUTO_REJECT:V4 0265') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }

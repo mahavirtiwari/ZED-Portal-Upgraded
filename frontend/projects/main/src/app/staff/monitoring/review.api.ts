@@ -12,8 +12,8 @@ export interface ReviewActions {
   reject: boolean;
   any?: boolean;
   /**
-   * 2026-12-22 (the user: "Till the clearance of the case, it could not be rejected"): with `reject`, the ZED team's open major /
-   * critical observations that hold the rejection (server: ReviewActions.RejectHeld); Reject is shown disabled while > 0.
+   * 2026-12-22 (the user: "Till the clearance of the case, it could not be rejected"): with `reject`, the ZED team's major /
+   * critical observations not yet closed, which hold the rejection (server: ReviewActions.RejectHeld); Reject is shown disabled while > 0.
    */
   rejectHeld?: number;
 }

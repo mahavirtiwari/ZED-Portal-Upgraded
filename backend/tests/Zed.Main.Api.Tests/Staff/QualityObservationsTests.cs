@@ -78,7 +78,7 @@ public sealed class QualityObservationsTests : IDisposable
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("assessor1@zed.test", mail.To);
         Assert.Contains("Dear R Sharma", mail.HtmlBody);
-        Assert.Contains("final submit of this assessment waits for your reply", mail.HtmlBody);
+        Assert.Contains("final submit of this assessment waits until the ZED team closes this observation", mail.HtmlBody);
         Assert.Equal("Observation raised. The assessor has been mailed.", (await r.Content.ReadFromJsonAsync<MessageResponse>())!.Message);
 
         // The agency sees it on the unit, read only; the assessor it is about replies; the master admin cannot reply.
@@ -173,7 +173,7 @@ public sealed class QualityObservationsTests : IDisposable
         Assert.Equal("ZED quality observation (Critical) - ZEDMSME000001 Silver", mail.Subject);
         Assert.Contains("Dear Acme Assessors", mail.HtmlBody);
         Assert.Contains("Late.", mail.HtmlBody);
-        Assert.Contains("The final submit of this assessment waits for your reply.", mail.HtmlBody);
+        Assert.Contains("The final submit of this assessment waits until the ZED team closes this observation.", mail.HtmlBody);
     }
 
     [Fact]

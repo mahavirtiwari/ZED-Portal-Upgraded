@@ -16,7 +16,7 @@ namespace Zed.Portal.Features.Staff.Quality;
 /// reopen, with the full time history (<see cref="QualityObservations"/>), and the dashboard that ranks the agencies and
 /// assessors. An operation admin needs the "Quality observations" screen and stays within its states and agencies
 /// (<see cref="ScopeAccessFilter"/>, <see cref="ScopeFilter"/>). The assessor sees the observations about its own work,
-/// read-only; the MSME never sees them. Open major / critical ones hold the agency's final submit until it replies.
+/// read-only; the MSME never sees them. Major / critical ones hold the agency's final submit and any rejection until the ZED team closes them.
 /// </summary>
 [Route("api/staff/quality-observations")]
 [StaffRoles(UserRole.MasterAdmin, UserRole.Agency, UserRole.DesktopAssessor)]
@@ -564,7 +564,7 @@ public sealed class QualityObservationsController(
             var assessor = !AboutAgency(aboutWhom);
             var what = Milestones ? "handholding (current milestone)" : host.System == PortalSystem.Surveillance ? "surveillance" : "assessment";
             var replyNote = QualityObservations.Blocking.Contains(severity)
-                ? $"Please reply on the portal (Quality observations). The final submit of this {(Milestones ? "milestone" : what)} waits for your reply."
+                ? $"Please reply on the portal (Quality observations). The final submit of this {(Milestones ? "milestone" : what)} waits until the ZED team closes this observation."
                 : "Please reply on the portal (Quality observations).";
             var values = new Dictionary<string, object?>
             {

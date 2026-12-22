@@ -48,8 +48,9 @@ describe('ReviewActionsBar reject hold', () => {
     await create(actions({ rejectHeld: 1 }));
     expect(reject().disabled).toBe(true);
     const line = el.querySelector('[data-reject-held]')!;
-    expect(line.textContent).toContain('open major / critical ZED quality observation waiting for a reply');
-    expect(line.textContent).toContain("It can't be rejected until it is answered or the ZED team closes it.");
+    expect(line.textContent).toContain('a major / critical ZED quality observation that is not closed yet');
+    expect(line.textContent).toContain("It can't be rejected until the ZED team closes it.");
+    expect(line.textContent).not.toContain('reply');
     expect(reject().getAttribute('aria-describedby')).toBe('reviewRejectHeld');
     // Send back stays available.
     expect(el.querySelector<HTMLInputElement>('input.btn-outline-primary')!.disabled).toBe(false);
@@ -61,7 +62,7 @@ describe('ReviewActionsBar reject hold', () => {
   it('counts several holding observations', async () => {
     await create(actions({ rejectHeld: 3 }));
     expect(reject().disabled).toBe(true);
-    expect(el.querySelector('[data-reject-held]')!.textContent).toContain('This case has 3 open major / critical ZED quality observations');
+    expect(el.querySelector('[data-reject-held]')!.textContent).toContain('This case has 3 major / critical ZED quality observations that are not closed yet');
   });
 
   it('shows no line where Reject is not offered', async () => {

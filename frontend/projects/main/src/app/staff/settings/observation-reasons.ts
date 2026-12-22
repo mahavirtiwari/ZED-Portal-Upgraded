@@ -34,8 +34,8 @@ export const REASON_LIMITS = { reasons: 40, text: 150 } as const;
 export function severityNote(s: Severity): string {
   switch (s) {
     case 'Minor': return t('staff.observationReasons.severity.minorNote', '1 point');
-    case 'Major': return t('staff.observationReasons.severity.majorNote', '3 points, holds the final submit');
-    case 'Critical': return t('staff.observationReasons.severity.criticalNote', '5 points, holds the final submit');
+    case 'Major': return t('staff.observationReasons.severity.majorNote', '3 points, holds the final submit and any rejection until closed');
+    case 'Critical': return t('staff.observationReasons.severity.criticalNote', '5 points, holds the final submit and any rejection until closed');
     default: return '';
   }
 }

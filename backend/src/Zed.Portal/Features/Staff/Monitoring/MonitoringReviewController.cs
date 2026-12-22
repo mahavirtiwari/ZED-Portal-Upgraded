@@ -161,7 +161,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         var checkStage = desktop ? SubmissionChecklists.Desktop : SubmissionChecklists.Site;
         var (asked, unticked) = await SubmissionChecklists.CheckAsync(settings, checklist, checkStage, req.Checklist, ct);
         if (unticked is not null) return this.Problem400(unticked);
-        // 2026-11-16 (approved): the ZED team's open major / critical observations wait for the agency's reply.
+        // 2026-11-16 (approved), 2026-12-22 (the user): the ZED team's major / critical observations hold it until the ZED team closes them.
         var blocking = await Quality.QualityObservations.BlockingAsync(db, zedId, level!, log, ct);
         if (blocking is null) return this.Problem400(Quality.QualityObservations.NotChecked);
         if (blocking > 0) return this.Problem400(Quality.QualityObservations.BlockingMessage(blocking.Value));

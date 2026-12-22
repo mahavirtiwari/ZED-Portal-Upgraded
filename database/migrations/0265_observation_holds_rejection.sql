@@ -1,12 +1,13 @@
 -- V4 0265 (2026-12-22, the user, on ZEDM000042_D_27, rejected while the Master Admin's observation was on it: "If any observation
 -- raised, the case could not be certified. Similarly, the same rule will be applicable for the rejection also. Till the clearance of
 -- the case, it could not be rejected"). Runs on ZEDCS_V2_LIVE and ZED_SURVEILLANCE.
---   dbo.FN_V4_QO_HOLDS(ZedId, level)   1 while the case has a ZED quality observation that holds it: open (waiting for the
---                                       agency's reply) and major / critical, the observations that hold the agency's final submit
---                                       (QualityObservations.BlockingSql in the portal; keep the two the same).
+--   dbo.FN_V4_QO_HOLDS(ZedId, level)   1 while the case has a ZED quality observation that holds it: major / critical and not
+--                                       closed by the ZED team (open or replied; 2026-12-22, the user: "This rule will apply only for
+--                                       major and critical cases, means observations. For minor, do not hold"), the observations that
+--                                       hold the agency's final submit (QualityObservations.BlockingSql in the portal; keep the two the same).
 --   SP_ASSESSMENT_DA_AUTO_REJECT        the NC closure job (the portal's hourly sweep) leaves such a case at its NC round (4 / 14)
---                                       instead of moving it to partial rejection (7 / 17); the next run after the observation is
---                                       answered or closed moves it (its NC date has passed).
+--                                       instead of moving it to partial rejection (7 / 17); the next run after the ZED team closes the
+--                                       observation moves it (its NC date has passed).
 -- The portal holds the other rejections itself (the agency's Reject, the sweep's final rejection, the assessor's final submit that
 -- would partially reject). Edited by pattern on the live definition (#V4_EDIT_PROCEDURE, as 0262): main's procedure (0116 / 0198)
 -- has "NcFinalClosureDt < GETDATE()" once, the surveillance one (0210) "NcFinalClosureDt<GETDATE()" in each of its six statements.
@@ -24,9 +25,9 @@ CREATE OR ALTER FUNCTION dbo.FN_V4_QO_HOLDS (@ZedId varchar(100), @Level varchar
 RETURNS bit
 AS
 BEGIN
-    -- V4 0265: an open major / critical ZED quality observation on the case holds its rejection (see the header of 0265).
+    -- V4 0265: a major / critical ZED quality observation not yet closed holds the case's rejection (see the header of 0265).
     RETURN CASE WHEN EXISTS (SELECT 1 FROM dbo.AssessorComments WHERE ZedId = @ZedId AND Certification = @Level
-        AND AssessmentType = 'QualityObs' AND QoStatus = 'Open' AND QoSeverity IN ('Major', 'Critical')) THEN 1 ELSE 0 END;
+        AND AssessmentType = 'QualityObs' AND ISNULL(QoStatus, 'Open') <> 'Closed' AND QoSeverity IN ('Major', 'Critical')) THEN 1 ELSE 0 END;
 END
 GO
 

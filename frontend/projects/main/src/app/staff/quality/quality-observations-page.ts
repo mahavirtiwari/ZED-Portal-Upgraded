@@ -59,19 +59,19 @@ export class QualityObservationsPage {
       agencies: t('staff.quality.consultancy.agencies.label', 'Consultant organisations'), assessors: t('staff.quality.consultancy.assessors.label', 'Consultants'),
       units: t('staff.quality.consultancy.units.column', 'Milestones'), unit: t('staff.quality.consultancy.unit.label', 'milestone'),
       masterSub: t('staff.quality.consultancy.master.sub', "Observations of the ZED team on the handholding milestones, the consultant organisations' replies, and how each organisation and consultant ranks."),
-      agencySub: t('staff.quality.consultancy.agency.sub', 'Observations of the ZED team on your handholding milestones. Please reply to those about your organisation; one about a consultant is answered by that consultant. A major or critical one holds the final submit until it is answered.'),
+      agencySub: t('staff.quality.consultancy.agency.sub', 'Observations of the ZED team on your handholding milestones. Please reply to those about your organisation; one about a consultant is answered by that consultant. A major or critical one holds the final submit until the ZED team closes it.'),
     };
     const agencies = t('staff.quality.agencies.label', 'Assessment agencies');
     const assessors = t('staff.quality.assessors.label', 'Assessors');
     if (this.system === 'surveillance') return {
       agencies, assessors, units: t('staff.quality.surveillance.units.column', 'Surveillances'), unit: t('staff.quality.surveillance.unit.label', 'surveillance'),
       masterSub: t('staff.quality.surveillance.master.sub', "Observations of the ZED team on the surveillances, the agencies' replies, and how each agency and assessor ranks."),
-      agencySub: t('staff.quality.surveillance.agency.sub', 'Observations of the ZED team on your surveillances. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit until it is answered.'),
+      agencySub: t('staff.quality.surveillance.agency.sub', 'Observations of the ZED team on your surveillances. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit and any rejection until the ZED team closes it.'),
     };
     return {
       agencies, assessors, units: t('staff.quality.units.column', 'Assessments'), unit: t('staff.quality.unit.label', 'assessment'),
       masterSub: t('staff.quality.master.sub', "Observations of the ZED team on the assessments, the agencies' replies, and how each agency and assessor ranks."),
-      agencySub: t('staff.quality.agency.sub', 'Observations of the ZED team on your assessments. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit until it is answered.'),
+      agencySub: t('staff.quality.agency.sub', 'Observations of the ZED team on your assessments. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit and any rejection until the ZED team closes it.'),
     };
   });
 

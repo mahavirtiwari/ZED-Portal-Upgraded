@@ -117867,7 +117867,7 @@
     },
     {
       "key": "staff.observationReasons.severity.criticalNote",
-      "standard": "5 points, holds the final submit",
+      "standard": "5 points, holds the final submit and any rejection until closed",
       "kind": "note",
       "portal": "staff",
       "page": "observationReasons",
@@ -117879,7 +117879,7 @@
     },
     {
       "key": "staff.observationReasons.severity.majorNote",
-      "standard": "3 points, holds the final submit",
+      "standard": "3 points, holds the final submit and any rejection until closed",
       "kind": "note",
       "portal": "staff",
       "page": "observationReasons",
@@ -124826,7 +124826,7 @@
     },
     {
       "key": "staff.quality.agency.sub",
-      "standard": "Observations of the ZED team on your assessments. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit until it is answered.",
+      "standard": "Observations of the ZED team on your assessments. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit and any rejection until the ZED team closes it.",
       "kind": "note",
       "portal": "staff",
       "page": "quality",
@@ -125122,7 +125122,7 @@
     },
     {
       "key": "staff.quality.consultancy.agency.sub",
-      "standard": "Observations of the ZED team on your handholding milestones. Please reply to those about your organisation; one about a consultant is answered by that consultant. A major or critical one holds the final submit until it is answered.",
+      "standard": "Observations of the ZED team on your handholding milestones. Please reply to those about your organisation; one about a consultant is answered by that consultant. A major or critical one holds the final submit until the ZED team closes it.",
       "kind": "note",
       "portal": "staff",
       "page": "quality",
@@ -126414,7 +126414,7 @@
     },
     {
       "key": "staff.quality.raise.holds.consultancy.warning",
-      "standard": "A major or critical observation holds the consultant organisation's final submit until it replies.",
+      "standard": "A major or critical observation holds the consultant organisation's final submit until the ZED team closes it.",
       "kind": "message",
       "portal": "staff",
       "page": "quality",
@@ -126426,7 +126426,7 @@
     },
     {
       "key": "staff.quality.raise.holds.warning",
-      "standard": "A major or critical observation holds the agency's final submit until it replies.",
+      "standard": "A major or critical observation holds the agency's final submit and any rejection until the ZED team closes it.",
       "kind": "message",
       "portal": "staff",
       "page": "quality",
@@ -127267,7 +127267,7 @@
     },
     {
       "key": "staff.quality.surveillance.agency.sub",
-      "standard": "Observations of the ZED team on your surveillances. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit until it is answered.",
+      "standard": "Observations of the ZED team on your surveillances. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit and any rejection until the ZED team closes it.",
       "kind": "note",
       "portal": "staff",
       "page": "quality",
@@ -138065,7 +138065,7 @@
     },
     {
       "key": "staff.reviewActions.rejectHeld.many",
-      "standard": "This case has {count} open major / critical ZED quality observations waiting for a reply. It can't be rejected until they are answered or the ZED team closes them.",
+      "standard": "This case has {count} major / critical ZED quality observations that are not closed yet. It can't be rejected until the ZED team closes them.",
       "kind": "text",
       "portal": "staff",
       "page": "reviewActions",
@@ -138079,7 +138079,7 @@
     },
     {
       "key": "staff.reviewActions.rejectHeld.one",
-      "standard": "This case has an open major / critical ZED quality observation waiting for a reply. It can't be rejected until it is answered or the ZED team closes it.",
+      "standard": "This case has a major / critical ZED quality observation that is not closed yet. It can't be rejected until the ZED team closes it.",
       "kind": "text",
       "portal": "staff",
       "page": "reviewActions",
