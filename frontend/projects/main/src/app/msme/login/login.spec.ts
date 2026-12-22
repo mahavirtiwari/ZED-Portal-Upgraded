@@ -55,6 +55,8 @@ describe('LoginPage', () => {
     // 2026-11-17 (the user): each level with its certification logo.
     expect([...el.querySelectorAll('.ml-lv-name img')].map((i) => i.getAttribute('src'))).toEqual(['/Images/Dashboard/bronze.png', '/Images/Dashboard/silver.png', '/Images/Dashboard/gold.png', '/Images/Dashboard/zedx.svg']);
     expect(el.querySelector('.ml-lv-x .ml-lv-name')!.textContent!.trim()).toBe('ZED-X (Export)');
+    // 2026-12-22 (the user): one even strip; the numbered box grows by its number of levels, so every tile is as wide as ZED-X.
+    expect((el.querySelector('.ml-lv-box:not(.ml-lv-x)') as HTMLElement).style.getPropertyValue('--lv-n')).toBe('3');
     expect(el.querySelector('.ml-bar')).toBeNull();
     expect(el.querySelector('.ml-footer')!.textContent).toContain('Ministry of MSME, Government of India');
   });

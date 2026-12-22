@@ -60,7 +60,7 @@ import { TextPipe, t } from '../content/page-text';
             <p class="ml-label">{{ 'Certification levels' | t: 'public.staffLogin.hero.levelsLabel' }}</p>
             <div class="ml-levels">
               @if (levels().steps.length) {
-                <ul class="ml-lv-box">
+                <ul class="ml-lv-box" [style.--lv-n]="levels().steps.length">
                   @for (l of levels().steps; track l.name) {
                     <li class="ml-level"><span class="ml-lv-name"><img [src]="l.logo" alt="" />{{ l.name }}</span></li>
                   }

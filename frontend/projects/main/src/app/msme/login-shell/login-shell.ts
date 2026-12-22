@@ -84,7 +84,7 @@ export function loginLevels(list: readonly { code: string; name: string }[]) {
             <p class="ml-label"><zed-text key="msme.login.hero.levelsHeading" [inline]="true">Certification levels</zed-text></p>
             <div class="ml-levels">
               @if (levels().steps.length) {
-                <ul class="ml-lv-box">
+                <ul class="ml-lv-box" [style.--lv-n]="levels().steps.length">
                   @for (l of levels().steps; track l.name) {
                     <li class="ml-level"><span class="ml-lv-name"><img [src]="l.logo" alt="" />{{ l.name }}</span></li>
                   }
