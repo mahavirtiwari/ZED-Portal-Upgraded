@@ -42,7 +42,7 @@ public sealed class FeedbackDbTests
         var dueId = (await conn.QueryAsync<int>(Prefixed(FeedbackRecorder.InsertDueSql, catalog), new
         {
             ZedId = zedId, StepKey = FeedbackSteps.Assessment, SourceSystem = "Main", SourceId = -99, Level = "Silver", Milestone = (int?)null,
-            SchemeCode = (string?)null, Topic = (string?)"Topic", EventOn = DateTime.Now,
+            SchemeCode = (string?)null, Topic = (string?)"Topic", EventOn = DateTime.Now, StageStatus = (string?)"13", StageName = (string?)"Submitted by the assessor",
         }, tx)).Single();
         await conn.ExecuteAsync(Prefixed(FeedbackRecorder.InsertSubjectSql, catalog),
             new[] { new { DueId = dueId, Kind = FeedbackSubjectKinds.AssessmentAgency, System = "Main", UserId = "AGENCY1", UserName = "Agency" },
@@ -51,7 +51,7 @@ public sealed class FeedbackDbTests
         Assert.Empty(await conn.QueryAsync<int>(Prefixed(FeedbackRecorder.InsertDueSql, catalog), new
         {
             ZedId = zedId, StepKey = FeedbackSteps.Assessment, SourceSystem = "Main", SourceId = -99, Level = "Silver", Milestone = (int?)null,
-            SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now,
+            SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now, StageStatus = (string?)null, StageName = (string?)null,
         }, tx));
         Assert.True(await conn.ExecuteScalarAsync<bool>(Prefixed(FeedbackRecorder.StepEnabledSql, catalog), new { StepKey = FeedbackSteps.Assessment }, tx));
 
@@ -73,10 +73,26 @@ public sealed class FeedbackDbTests
         var due2 = (await conn.QueryAsync<int>(Prefixed(FeedbackRecorder.InsertDueSql, catalog), new
         {
             ZedId = zedId, StepKey = FeedbackSteps.Certificate, SourceSystem = "Main", SourceId = -98, Level = "Silver", Milestone = (int?)null,
-            SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now,
+            SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now, StageStatus = (string?)null, StageName = (string?)null,
         }, tx)).Single();
         Assert.Equal(1, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = due2, Stars = (byte?)null, Reasons = (string?)null, Comment = (string?)null, Channel = "App", Answers = "[]" }, tx)).Single());
         await conn.ExecuteAsync(FeedbackStore.SkipSql, new { Id = dueId, ZedId = zedId }, tx);
+        // 2026-12-22 (migration 0266): the stage kept with the item; the feedback the unit gave (its answers as asked) and the cards
+        // still to answer, a skipped one too (the Feedback page), read into their records.
+        Assert.Equal(("13", "Submitted by the assessor"), Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.DueSql, new { Id = dueId }, tx)) is var d ? (d.StageStatus, d.StageName) : default);
+        var given = (await conn.QueryAsync<GivenFeedbackRow>(FeedbackStore.GivenSql, new { ZedId = zedId }, tx)).ToList();
+        var mine = Assert.Single(given, g => g.Id == dueId);
+        Assert.Equal(("Submitted by the assessor", "Web", (byte?)4), (mine.StageName, mine.Channel, mine.Stars));
+        Assert.Equal(["overall", "reasons"], FeedbackStore.Given(mine, steps.Single(s => s.StepKey == FeedbackSteps.Assessment)).Answers.Select(a => a.Key));
+        Assert.Null(Assert.Single(given, g => g.Id == due2).Stars);
+        var due3 = (await conn.QueryAsync<int>(Prefixed(FeedbackRecorder.InsertDueSql, catalog), new
+        {
+            ZedId = zedId, StepKey = FeedbackSteps.Assessment, SourceSystem = "Main", SourceId = -96, Level = "Gold", Milestone = (int?)null,
+            SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now, StageStatus = (string?)"16", StageName = (string?)null,
+        }, tx)).Single();
+        await conn.ExecuteAsync(FeedbackStore.SkipSql, new { Id = due3, ZedId = zedId }, tx);
+        Assert.DoesNotContain(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.PendingSql, new { ZedId = zedId }, tx), x => x.Id == due3);
+        Assert.Equal("Skipped", Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.WaitingSql, new { ZedId = zedId }, tx), x => x.Id == due3).Status);
         await conn.QueryAsync<FeedbackMailer.UnitRow>(FeedbackMailer.UnitSql, new { ZedId = zedId }, tx);
         // 2026-12-09 (Feedback forms redesign): each form's answers, stars and this month's, read into its record.
         var stats = (await conn.QueryAsync<FeedbackAdminController.StepStats>(FeedbackAdminController.StatsSql,
@@ -190,6 +206,7 @@ public sealed class FeedbackDbTests
         Assert.Single(await conn.QueryAsync<int>(Prefixed(FeedbackRecorder.InsertDueSql, catalog), new
         {
             ZedId = zedId, StepKey = key, SourceSystem = "Main", SourceId = -97, Level = "Silver", Milestone = (int?)null, SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now,
+            StageStatus = (string?)"16", StageName = (string?)"Certified",
         }, tx));
 
         // Deleted: off for good, once; another form may then take its status.

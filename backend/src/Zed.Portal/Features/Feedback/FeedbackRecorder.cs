@@ -5,9 +5,12 @@ using Zed.Core.Http;
 
 namespace Zed.Portal.Features.Feedback;
 
-/// <summary>A step event that asks the unit for feedback: the source row (its system and Id), the level, milestone or scheme.</summary>
+/// <summary>
+/// A step event that asks the unit for feedback: the source row (its system and Id), the level, milestone or scheme. 2026-12-22
+/// (migration 0266): the stage it is asked at, the case's status code and that status's name then (<see cref="FeedbackStage"/>).
+/// </summary>
 public sealed record FeedbackEvent(string ZedId, string StepKey, string SourceSystem, int SourceId, string? Level, int? Milestone,
-    string? SchemeCode, string? Topic, DateTime? EventOn);
+    string? SchemeCode, string? Topic, DateTime? EventOn, string? StageStatus = null, string? StageName = null);
 
 /// <summary>Who the item is about (dbo.FeedbackSubjects), with the name at that time.</summary>
 public sealed record FeedbackSubject(string Kind, string System, string? UserId, string? UserName);
@@ -22,8 +25,8 @@ public static class FeedbackRecorder
     public const string Main = "Main", Consultancy = "Consultancy", Surveillance = "Surveillance";
 
     public const string InsertDueSql =
-        "INSERT INTO ZEDCS_V2_LIVE.dbo.FeedbackDue (ZedId, StepKey, SourceSystem, SourceId, Level, Milestone, SchemeCode, Topic, EventOn) OUTPUT INSERTED.Id " +
-        "SELECT @ZedId, @StepKey, @SourceSystem, @SourceId, @Level, @Milestone, @SchemeCode, @Topic, @EventOn " +
+        "INSERT INTO ZEDCS_V2_LIVE.dbo.FeedbackDue (ZedId, StepKey, SourceSystem, SourceId, Level, Milestone, SchemeCode, Topic, EventOn, StageStatus, StageName) OUTPUT INSERTED.Id " +
+        "SELECT @ZedId, @StepKey, @SourceSystem, @SourceId, @Level, @Milestone, @SchemeCode, @Topic, @EventOn, @StageStatus, @StageName " +
         "WHERE NOT EXISTS (SELECT 1 FROM ZEDCS_V2_LIVE.dbo.FeedbackDue WHERE StepKey = @StepKey AND SourceSystem = @SourceSystem AND SourceId = @SourceId);";
 
     public const string InsertSubjectSql =
@@ -48,6 +51,8 @@ public static class FeedbackRecorder
                 e.SchemeCode,
                 e.Topic,
                 e.EventOn,
+                StageStatus = FeedbackStage.Clip(e.StageStatus, FeedbackStage.MaxStatus),
+                StageName = FeedbackStage.Clip(e.StageName, FeedbackStage.MaxName),
             }, ct)).Cast<int?>().FirstOrDefault();
         }
         catch (DbException ex)
@@ -135,7 +140,8 @@ public static class FeedbackRecorder
             var level = row.SchemeLevel is { Length: > 0 } l ? l : row.CertificationType;
             await RecordAsync(db,
                 new FeedbackEvent(zedId.Trim(), FeedbackSteps.Incentive, source, row.Id, level?.Trim(), null, row.SchemeCode?.Trim() is { Length: > 0 } c ? c : null,
-                    topic?.Trim() is { Length: > 0 } t ? (t.Length > 200 ? t[..200] : t) : null, DateTime.Now),
+                    topic?.Trim() is { Length: > 0 } t ? (t.Length > 200 ? t[..200] : t) : null, DateTime.Now,
+                    FeedbackStage.IncentivePaid, FeedbackStage.NameOf(FeedbackModules.Incentives, FeedbackStage.IncentivePaid, null, null)),
                 [
                     new FeedbackSubject(FeedbackSubjectKinds.IncentiveAgency, source, row.AgencyId, row.AgencyName),
                     new FeedbackSubject(FeedbackSubjectKinds.VerificationOfficer, source, row.OfficerId, row.OfficerName),

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13583,
+  "count": 13629,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -13903,6 +13903,33 @@
       ]
     },
     {
+      "key": "msme.feedback.card.askedOn",
+      "standard": "Asked on {date}",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "msme/feedback/feedback-card.ts",
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.chooseAll",
+      "standard": "Choose all that apply",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
       "key": "msme.feedback.card.commentLabel",
       "standard": "Comment",
       "kind": "label",
@@ -13911,7 +13938,8 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "msme/feedback/feedback-card.ts"
+        "msme/feedback/feedback-card.ts",
+        "msme/feedback/feedback-given.ts"
       ]
     },
     {
@@ -13935,7 +13963,8 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "msme/feedback/feedback-card.ts"
+        "msme/feedback/feedback-card.ts",
+        "msme/feedback/feedback-given.ts"
       ]
     },
     {
@@ -13951,9 +13980,37 @@
       ]
     },
     {
+      "key": "msme.feedback.card.progress",
+      "standard": "{done} of {total} required questions answered",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "done",
+        "total"
+      ],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
       "key": "msme.feedback.card.reasonsLabel",
       "standard": "What stood out?",
       "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts",
+        "msme/feedback/feedback-given.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.required",
+      "standard": "Required",
+      "kind": "text",
       "portal": "msme",
       "page": "feedback",
       "pageName": "Feedback",
@@ -14045,7 +14102,9 @@
         "n"
       ],
       "files": [
-        "msme/feedback/feedback-card.ts"
+        "msme/feedback/feedback-card.ts",
+        "msme/feedback/feedback-given.ts",
+        "msme/feedback/feedback-page.ts"
       ]
     },
     {
@@ -14069,7 +14128,227 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "msme/feedback/feedback-card.ts"
+        "msme/feedback/feedback-card.ts",
+        "msme/feedback/feedback-given.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.channel.app",
+      "standard": "ZED MSME app",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.channel.email",
+      "standard": "E-mail link",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.channel.web",
+      "standard": "Web",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.given.askedOn",
+      "standard": "Asked on",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-given.ts",
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.given.channel",
+      "standard": "Given in",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-given.ts",
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.given.close",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.given.givenOn",
+      "standard": "Given on",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-given.ts",
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.given.noAnswers",
+      "standard": "No answers were kept with this feedback.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-given.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.given.notAnswered",
+      "standard": "Not answered",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-given.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.given.overall",
+      "standard": "Your rating",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-given.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.given.readOnly",
+      "standard": "Feedback can't be changed once it is given.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.module.certification",
+      "standard": "Certification",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.module.handholding",
+      "standard": "Handholding",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.module.incentives",
+      "standard": "Incentives",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.module.surveillance",
+      "standard": "Surveillance",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.colModule",
+      "standard": "Module",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.colRating",
+      "standard": "Your rating",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.colStage",
+      "standard": "Stage",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
       ]
     },
     {
@@ -14097,6 +14376,90 @@
       ]
     },
     {
+      "key": "msme.feedback.page.filterAll",
+      "standard": "All",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.filterAria",
+      "standard": "Module",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.giveButton",
+      "standard": "Give feedback",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.givenSub",
+      "standard": "Read only. Open one to see your answers.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.givenTitle",
+      "standard": "Feedback you gave",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.lead",
+      "standard": "Tell us how each step went. You can see every feedback you gave below.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.noRating",
+      "standard": "No rating question",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
       "key": "msme.feedback.page.none",
       "standard": "Nothing to answer just now. Thank you.",
       "kind": "note",
@@ -14105,7 +14468,130 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "msme/dashboard/dash-feedback.ts"
+        "msme/dashboard/dash-feedback.ts",
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.noneGiven",
+      "standard": "You have not given any feedback yet.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.questions",
+      "standard": "{n} questions",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.shortCertification",
+      "standard": "CERT",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.shortHandholding",
+      "standard": "HH",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.shortIncentives",
+      "standard": "INC",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.shortSurveillance",
+      "standard": "SURV",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.skipped",
+      "standard": "You chose \"Not now\"",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.thanks",
+      "standard": "Thank you. You can see this feedback under \"Feedback you gave\".",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.tileGiven",
+      "standard": "Given",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.tileWaiting",
+      "standard": "Waiting for you",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
       ]
     },
     {
@@ -14118,6 +14604,100 @@
       "placeholders": [],
       "files": [
         "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.viewButton",
+      "standard": "View",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.waitingSub",
+      "standard": "It takes a minute. Optional questions can be left blank.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.page.waitingTitle",
+      "standard": "Waiting for your feedback",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-page.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.stage.handholdingLevel",
+      "standard": "{level} handholding",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.stage.milestone",
+      "standard": "Handholding · Milestone {n}",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.stage.milestoneLevel",
+      "standard": "{level} handholding · Milestone {n}",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "level",
+        "n"
+      ],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.stage.title",
+      "standard": "{about} · {stage}",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "about",
+        "stage"
+      ],
+      "files": [
+        "msme/feedback/feedback-api.ts"
       ]
     },
     {

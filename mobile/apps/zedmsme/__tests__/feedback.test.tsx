@@ -5,7 +5,7 @@ import { setZedDeviceForTesting, StackNavigator, UiHost, zedDevice } from '@zed/
 import { MsmeAppProvider } from '../src/app/context';
 import { AppDrawerHost } from '../src/app/AppDrawer';
 import type { MsmeApp } from '../src/app/MsmeApp';
-import { aboutText, answersProblem, cleanAnswers, feedbackLevel, formOf, stepName, type FeedbackItem, type FeedbackT } from '../src/feedback';
+import { aboutText, answersProblem, cleanAnswers, feedbackLevel, formOf, stageTitle, stepName, type FeedbackItem, type FeedbackT, type GivenFeedback } from '../src/feedback';
 import { SCREENS } from '../App';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
 import { memoryDb } from './helpers/sqljs';
@@ -24,13 +24,35 @@ const item = (id: number, step: string, more: Partial<FeedbackItem> = {}): Feedb
   createdOn: '01-12-2026 10:30', ...more,
 });
 
-function feedbackServer(pending: FeedbackItem[]) {
+const givenItem = (id: number, more: Partial<GivenFeedback> = {}): GivenFeedback => ({
+  id, step: 'assessment', level: 'BRONZE', milestone: null, schemeCode: null, topic: null, name: null, module: 'Certification',
+  stageName: 'Submitted by the assessor', askedOn: '28-11-2026 10:30', givenOn: '29-11-2026 16:05', channel: 'Web', stars: 5,
+  answers: [
+    { key: 'overall', label: 'How satisfied are you?', type: 'rating', value: '5' },
+    { key: 'explained', label: 'Were the findings explained?', type: 'yesno', value: 'Yes' },
+    { key: 'reasons', label: '', type: 'multichoice', values: ['On time', 'Well prepared'] },
+    { key: 'comment', label: '', type: 'comment', value: 'Very helpful.' },
+    { key: 'better', label: 'Anything to do better?', type: 'comment', value: null },
+  ],
+  ...more,
+});
+
+/** 2026-12-22: GetFeedback sends pending (not put off), waiting (all to answer) and given; a skip keeps the item, marked. */
+function feedbackServer(pending: FeedbackItem[], given: GivenFeedback[] = []) {
   let list = [...pending];
+  let done = [...given];
   const server = new FakeServer((req: SentRequest) => {
     const json = (req.json ?? {}) as Record<string, unknown>;
-    if (req.url.endsWith('mobileapi/msme/GetFeedback')) return { status: '1', pending: list, tickets: [], categories: [] };
-    if (req.url.endsWith('mobileapi/msme/SubmitFeedback') || req.url.endsWith('mobileapi/msme/SkipFeedback')) {
+    if (req.url.endsWith('mobileapi/msme/GetFeedback'))
+      return { status: '1', pending: list.filter(x => x.status !== 'Skipped'), waiting: list, given: done, tickets: [], categories: [] };
+    if (req.url.endsWith('mobileapi/msme/SubmitFeedback')) {
+      const it = list.find(x => x.id === json.id)!;
       list = list.filter(x => x.id !== json.id);
+      done = [givenItem(it.id, { step: it.step, stageName: null, stars: 4, channel: 'App' }), ...done];
+      return { status: '1' };
+    }
+    if (req.url.endsWith('mobileapi/msme/SkipFeedback')) {
+      list = list.map(x => (x.id === json.id ? { ...x, status: 'Skipped' } : x));
       return { status: '1' };
     }
     return { status: '1' };
@@ -114,6 +136,11 @@ describe('feedback rules', () => {
     expect(aboutText(t, item(6, 'QC', { name: 'QC', module: 'Certification', level: 'SILVER' }))).toBe('about.level {"Level":"Silver"}');
   });
 
+  it('names the stage it was asked at, or the form for an item asked before (2026-12-22)', () => {
+    expect(stageTitle(t, item(1, 'assessment', { stageName: 'Submitted by the assessor' }))).toBe('about.level {"Level":"Bronze"} · Submitted by the assessor');
+    expect(stageTitle(t, item(2, 'certificate', { level: null }))).toBe('step.certificate');
+  });
+
   it("asks an older server's card as stars, reasons and a comment, and checks the required questions", () => {
     expect(formOf(t, item(1, 'assessment')).map(f => `${f.key}:${f.type}:${f.required}`)).toEqual(['overall:rating:true', 'reasons:multichoice:false', 'comment:comment:false']);
     const fields = formOf(t, item(2, 'assessment', { fields: [
@@ -138,29 +165,67 @@ describe('feedback screens', () => {
 
     const r = render(app, 'Feedback');
     await settle();
-    expect(texts(r)).toContain('ASSESSMENT COMPLETED');
-    expect(texts(r)).toContain('Bronze certification');
-    expect(texts(r)).toContain('Milestone 1 of Bronze handholding');
+    expect(texts(r)).toContain('Bronze certification · Assessment completed');
+    expect(texts(r)).toContain('Milestone 1 of Bronze handholding · Handholding milestone completed');
 
-    // Without stars the card says so and sends nothing.
+    // The form opens on its own. Without stars it says so and sends nothing.
+    await press(r, 'feedback-1-open');
+    expect(texts(r)).toContain('0 of 1 required questions answered');
     await press(r, 'feedback-1-submit');
     expect(texts(r)).toContain('Please choose from 1 to 5 stars.');
     expect(calls(server, 'SubmitFeedback')).toHaveLength(0);
 
     await press(r, 'feedback-1-overall-star-4');
     expect(texts(r)).toContain('Good');
+    expect(texts(r)).toContain('1 of 1 required questions answered');
     await press(r, 'feedback-1-reasons-On time');
     await type(r, 'feedback-1-comment-text', '  Very helpful  ');
     await press(r, 'feedback-1-submit');
     await settle();
     expect(calls(server, 'SubmitFeedback')[0]!.json).toMatchObject({ userName: ZED_ID, id: 1, answers: { overall: 4, reasons: ['On time'], comment: 'Very helpful' } });
     expect(has(r, 'feedback-1')).toBe(false);
+    // Sent: the Given tab, with thanks and the feedback just given.
     expect(texts(r)).toContain('Thank you for your feedback.');
+    expect(has(r, 'feedback-given-1')).toBe(true);
 
+    // "Not now" keeps the form under To give, marked, with no second "Not now".
+    await press(r, 'feedback-tab-give');
+    await press(r, 'feedback-2-open');
     await press(r, 'feedback-2-skip');
     await settle();
     expect(calls(server, 'SkipFeedback')[0]!.json).toMatchObject({ id: 2 });
+    expect(has(r, 'feedback-2-skipped')).toBe(true);
+    expect(texts(r)).toContain('You chose "Not now"');
+    await press(r, 'feedback-2-open');
+    expect(has(r, 'feedback-2-skip')).toBe(false);
+  });
+
+  it('shows the feedback given with its stage, and each one read only (2026-12-22)', async () => {
+    const server = feedbackServer([], [givenItem(11), givenItem(12, { step: 'incentive', module: 'Incentives', topic: 'Financial Assistance', stageName: 'Paid', channel: 'Email', stars: null, answers: [] })]);
+    const app = await signedInApp(server);
+    const r = render(app, 'Feedback');
+    await settle();
     expect(texts(r)).toContain('Nothing to answer just now. Thank you.');
+    await press(r, 'feedback-tab-given');
+    expect(texts(r)).toContain('Bronze certification · Submitted by the assessor');
+    expect(texts(r)).toContain('Financial Assistance · Paid');
+    expect(texts(r)).toContain('Given on 29-11-2026  ·  Web');
+    expect(texts(r)).toContain('Given on 29-11-2026  ·  E-mail link');
+
+    await press(r, 'feedback-given-11');
+    expect(has(r, 'feedback-given-11-detail')).toBe(true);
+    expect(texts(r)).toContain('29-11-2026 16:05');
+    expect(texts(r)).toContain('Were the findings explained?');
+    expect(texts(r)).toContain('Yes');
+    expect(texts(r)).toContain('What stood out? (optional)');
+    expect(texts(r)).toContain('Well prepared');
+    expect(texts(r)).toContain('Very helpful.');
+    expect(texts(r)).toContain('Not answered');
+    expect(texts(r)).toContain("Feedback can't be changed once it is given.");
+    expect(r.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
+    await press(r, 'feedback-given-close');
+    expect(has(r, 'feedback-given-11-detail')).toBe(false);
+    expect(has(r, 'feedback-given-12')).toBe(true);
   });
 
   it('hides the Dashboard card when nothing waits', async () => {
@@ -180,7 +245,9 @@ describe('feedback screens', () => {
     const app = await signedInApp(server);
     const r = render(app, 'Feedback');
     await settle();
-    expect(texts(r)).toContain('Was the visit on time?');
+    await press(r, 'feedback-7-open');
+    expect(texts(r)).toContain('Surveillance');
+    expect(texts(r).some(x => x.startsWith('Was the visit on time?'))).toBe(true);
     expect(texts(r).some(x => x.includes('(optional)'))).toBe(true);
     expect(has(r, 'feedback-7-comment-text')).toBe(false);
 

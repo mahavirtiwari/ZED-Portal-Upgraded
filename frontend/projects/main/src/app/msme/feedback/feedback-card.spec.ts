@@ -38,8 +38,9 @@ describe('FeedbackCard', () => {
     (el.querySelectorAll('[role=radio]')[3] as HTMLElement).click();
     fixture.detectChanges();
     expect(el.textContent).toContain('Good');
-    expect(el.querySelectorAll('.fb-star.on').length).toBe(4);
-    (el.querySelectorAll('.fb-chip input')[1] as HTMLInputElement).click();
+    expect(el.querySelectorAll('.fc-star.on').length).toBe(4);
+    expect(el.querySelector('.fc-star.picked')!.textContent).toContain('Good');
+    (el.querySelectorAll('.fc-pill input')[1] as HTMLInputElement).click();
     const box = el.querySelector('textarea')!;
     box.value = '  Very helpful  ';
     box.dispatchEvent(new Event('input'));
@@ -68,11 +69,15 @@ describe('FeedbackCard', () => {
     expect(el.querySelector('textarea')).toBeNull();
     const submit = [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Submit feedback'))!;
 
-    (el.querySelectorAll('.fb-chip input')[3] as HTMLInputElement).click();   // "Knowledge"
+    expect(el.querySelector('[data-progress]')!.textContent).toContain('0 of 1 required questions answered');
+    (el.querySelectorAll('.fc-pill input')[1] as HTMLInputElement).click();   // "Knowledge"
     fixture.detectChanges();
     expect(submit.disabled).toBe(true);   // "on time" is required
-    (el.querySelectorAll('.fb-chip input')[0] as HTMLInputElement).click();   // "Yes"
+    const yes = el.querySelector('.fc-seg button') as HTMLButtonElement;   // "Yes"
+    yes.click();
     fixture.detectChanges();
+    expect(yes.classList.contains('on') && yes.classList.contains('Yes')).toBe(true);
+    expect(el.querySelector('[data-progress]')!.textContent).toContain('1 of 1 required questions answered');
     expect(submit.disabled).toBe(false);
     submit.click();
     expect(host.sent).toEqual([{ answers: { best: 'Knowledge', on_time: 'Yes' } }]);
@@ -92,9 +97,38 @@ describe('FeedbackCard', () => {
     const { fixture, el, host } = await render();
     host.item.set({ ...ITEM, step: 'form_2', name: 'Consultant visit', module: 'Handholding', level: 'GOLD', milestone: 2 });
     fixture.detectChanges();
-    const title = el.querySelector('.fb-step')!.textContent!;
+    const title = el.querySelector('.fc-title')!.textContent!;
     expect(title).toContain('Consultant visit');
-    expect(title).toContain('Milestone 2 of');
+    expect(title).toContain('Milestone 2');
     expect(title).not.toContain('form_2');
+    expect(el.querySelector('.fb-mod')!.textContent).toContain('Handholding');
+  });
+
+  // 2026-12-22 (approved design): the stage it was asked at, required marks, the comment's counter; no head inside the side panel.
+  it('names the stage it was asked at, marks required questions and counts the comment', async () => {
+    const { fixture, el, host } = await render();
+    host.item.set({ ...ITEM, level: 'Bronze', stageName: 'Submitted by the assessor', createdOn: '2026-12-01T05:00:00Z' });
+    fixture.detectChanges();
+    expect(el.querySelector('.fc-title')!.textContent).toContain('Bronze · Submitted by the assessor');
+    expect(el.querySelector('.fc-sub')!.textContent).toContain('Assessment completed');
+    expect(el.querySelector('.fc-sub')!.textContent).toContain('Asked on 01 Dec 2026');
+    expect(el.querySelectorAll('.fc-req').length).toBe(2);   // the star rating and the "Required" note
+    expect(el.textContent).toContain('Choose all that apply');
+    const box = el.querySelector('textarea')!;
+    box.value = 'Fine';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.querySelector('.fc-count')!.textContent).toContain('4 / 1000');
+  });
+
+  it('leaves the head to the side panel', async () => {
+    await TestBed.configureTestingModule({ imports: [FeedbackCard] }).compileComponents();
+    const fixture = TestBed.createComponent(FeedbackCard);
+    fixture.componentRef.setInput('item', ITEM);
+    fixture.componentRef.setInput('panel', true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.fc-head')).toBeNull();
+    expect(el.querySelector('.fc.panel')).not.toBeNull();
   });
 });

@@ -681,4 +681,54 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.feedback.error.failed": "Could not be sent. Please try again.",
   // Feedback: offline (Main)
   "app.msme.feedback.error.offline": "You are offline. Please try again when you are connected.",
+  // Feedback: tab: forms still to answer (Main)
+  "app.msme.feedback.tab.give": "To give",
+  // Feedback: tab: feedback given (Main)
+  "app.msme.feedback.tab.given": "Given",
+  // Feedback: list: asked on (date) (Main)
+  "app.msme.feedback.list.asked": "Asked on {{Date}}",
+  // Feedback: list: put off with Not now (Main)
+  "app.msme.feedback.list.skipped": "You chose \"Not now\"",
+  // Feedback: list: open the form (Main)
+  "app.msme.feedback.list.give": "Give feedback",
+  // Feedback: form: required questions answered (Main)
+  "app.msme.feedback.card.progress": "{{Done}} of {{Total}} required questions answered",
+  // Feedback: form: several choices hint (Main)
+  "app.msme.feedback.card.chooseAll": "Choose all that apply",
+  // Feedback: Given tab: introduction (Main)
+  "app.msme.feedback.given.intro": "Read only. Tap one to see your answers.",
+  // Feedback: Given tab: nothing given (Main)
+  "app.msme.feedback.given.none": "You have not given any feedback yet.",
+  // Feedback: Given tab: given on (date) (Main)
+  "app.msme.feedback.given.on": "Given on {{Date}}",
+  // Feedback: Given tab: open one (Main)
+  "app.msme.feedback.given.view": "View",
+  // Feedback: given: asked on label (Main)
+  "app.msme.feedback.given.askedOn": "Asked on",
+  // Feedback: given: given on label (Main)
+  "app.msme.feedback.given.givenOn": "Given on",
+  // Feedback: given: where it was given label (Main)
+  "app.msme.feedback.given.channel": "Given in",
+  // Feedback: given: rating of the first form (Main)
+  "app.msme.feedback.given.overall": "Your rating",
+  // Feedback: given: optional question left blank (Main)
+  "app.msme.feedback.given.notAnswered": "Not answered",
+  // Feedback: given: read only note (Main)
+  "app.msme.feedback.given.readOnly": "Feedback can't be changed once it is given.",
+  // Feedback: given: Close button (Main)
+  "app.msme.feedback.given.close": "Close",
+  // Feedback: given in: web (Main)
+  "app.msme.feedback.channel.web": "Web",
+  // Feedback: given in: app (Main)
+  "app.msme.feedback.channel.app": "ZED MSME app",
+  // Feedback: given in: e-mail link (Main)
+  "app.msme.feedback.channel.email": "E-mail link",
+  // Feedback: module: certification (Main)
+  "app.msme.feedback.module.certification": "Certification",
+  // Feedback: module: handholding (Main)
+  "app.msme.feedback.module.handholding": "Handholding",
+  // Feedback: module: surveillance (Main)
+  "app.msme.feedback.module.surveillance": "Surveillance",
+  // Feedback: module: incentives (Main)
+  "app.msme.feedback.module.incentives": "Incentives",
 };

@@ -111,6 +111,53 @@ public sealed class FeedbackTests : IDisposable
         Assert.Equal(Me, FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackStore.PendingSql).Args, "ZedId"));
     }
 
+    /// <summary>
+    /// 2026-12-22 (the user: "Applicant submitted that feedback but he is not able to see the feedback what he has given ... note at
+    /// what stage"; approved design): the Feedback page lists the unit's cards still to answer, a skipped one too, and the feedback
+    /// it gave with the stage, the dates (UTC) and its answers as asked; an answer of the first form shows its stars, reasons and comment.
+    /// </summary>
+    [Fact]
+    public async Task The_feedback_page_lists_the_unit_s_waiting_and_given_feedback_with_their_stage()
+    {
+        _host.Sql.Queries[FeedbackStore.WaitingSql] = _ => [Due(7, Me), Due(10, Me, "Skipped")];
+        var answers = FeedbackForms.Serialize([new FeedbackAnswer("overall", "How was your assessment?", "rating", "4"), new FeedbackAnswer("on_time", "Did the assessor come on time?", "yesno", "Yes")]);
+        _host.Sql.Queries[FeedbackStore.GivenSql] = _ =>
+        [
+            new GivenFeedbackRow(11, "assessment", "Bronze", null, null, null, new DateTime(2026, 12, 4, 6, 0, 0), "Submitted by the assessor",
+                new DateTime(2026, 12, 5, 10, 30, 0), "App", 4, null, null, answers),
+            new GivenFeedbackRow(12, "assessment", "Bronze", null, null, null, new DateTime(2026, 12, 3, 6, 0, 0), null,
+                new DateTime(2026, 12, 3, 8, 0, 0), "Web", 3, "On time\nProfessional assessor", "Fine", null),
+        ];
+        var client = await MsmeAsync();
+        var page = await client.GetFromJsonAsync<JsonElement>("/api/msme/feedback/mine");
+        Assert.Equal([("Pending", 7), ("Skipped", 10)], page.GetProperty("waiting").EnumerateArray().Select(w => (w.GetProperty("status").GetString(), w.GetProperty("id").GetInt32())));
+        var given = page.GetProperty("given").EnumerateArray().ToList();
+        Assert.Equal(2, given.Count);
+        Assert.Equal(("Submitted by the assessor", "Certification", "App", 4, "2026-12-05T10:30:00Z"),
+            (given[0].GetProperty("stageName").GetString(), given[0].GetProperty("module").GetString(), given[0].GetProperty("channel").GetString(),
+             given[0].GetProperty("stars").GetInt32(), given[0].GetProperty("givenOn").GetString()));
+        Assert.Equal(["Yes"], given[0].GetProperty("answers").EnumerateArray().Where(a => a.GetProperty("key").GetString() == "on_time").Select(a => a.GetProperty("value").GetString()));
+        // The first form's answer (no Answers JSON): its stars under the form's question, then the reasons and the comment.
+        var old = given[1].GetProperty("answers").EnumerateArray().ToList();
+        Assert.Equal(["overall", "reasons", "comment"], old.Select(a => a.GetProperty("key").GetString()));
+        Assert.Equal(("How was your assessment?", "3", 2, "Fine"),
+            (old[0].GetProperty("label").GetString(), old[0].GetProperty("value").GetString(), old[1].GetProperty("values").GetArrayLength(), old[2].GetProperty("value").GetString()));
+        Assert.Equal(JsonValueKind.Null, given[1].GetProperty("stageName").ValueKind);
+        // The signed-in unit's only.
+        Assert.Equal(Me, FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackStore.GivenSql).Args, "ZedId"));
+        Assert.Equal(Me, FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackStore.WaitingSql).Args, "ZedId"));
+        // A card the unit put off can still be answered.
+        _host.Sql.Queries[FeedbackStore.DueSql] = _ => [Due(10, Me, "Skipped")];
+        (await client.PostAsJsonAsync("/api/msme/feedback/pending/10", Answers(new { overall = 5 }))).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task The_feedback_page_needs_a_signed_in_msme()
+    {
+        var client = await _host.CreateBrowserAsync();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/msme/feedback/mine")).StatusCode);
+    }
+
     [Fact]
     public async Task A_step_whose_fields_are_all_off_shows_no_card()
     {
@@ -265,6 +312,9 @@ public sealed class FeedbackTests : IDisposable
         Assert.Equal((1, 1), (result.Recorded, result.Requests));
         var insert = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackRecorder.InsertDueSql).Args;
         Assert.Equal((Me, "assessment", "Main", "41"), (FakeSql.Arg(insert, "ZedId"), FakeSql.Arg(insert, "StepKey"), FakeSql.Arg(insert, "SourceSystem"), FakeSql.Arg(insert, "SourceId")));
+        // 2026-12-22 (migration 0266): the stage it is asked at, the case's status and its name (the standard one: no Admin text here).
+        Assert.Equal(("13", Zed.Portal.Features.Staff.Tat.CaseStatusNames.Standard(13, null)), (FakeSql.Arg(insert, "StageStatus"), FakeSql.Arg(insert, "StageName")));
+        Assert.False(string.IsNullOrWhiteSpace(FakeSql.Arg(insert, "StageName")));
         var since = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackSweep.MainCasesSql).Args;
         Assert.Equal(new DateTime(2026, 12, 1), DateTime.Parse(FakeSql.Arg(since, "Since")!, System.Globalization.CultureInfo.CurrentCulture));
         Assert.Contains(_host.Sql.Calls, c => c.Name == FeedbackRecorder.InsertSubjectSql);
@@ -294,6 +344,7 @@ public sealed class FeedbackTests : IDisposable
         await FeedbackRecorder.IncentivePaidAsync(sql, PortalSystem.Main, 12, "Financial Assistance", NullLogger.Instance, CancellationToken.None);
         var insert = Assert.Single(sql.Calls, c => c.Name == FeedbackRecorder.InsertDueSql).Args;
         Assert.Equal(("incentive", "12", "FA", "Financial Assistance"), (FakeSql.Arg(insert, "StepKey"), FakeSql.Arg(insert, "SourceId"), FakeSql.Arg(insert, "SchemeCode"), FakeSql.Arg(insert, "Topic")));
+        Assert.Equal(("Paid", "Paid"), (FakeSql.Arg(insert, "StageStatus"), FakeSql.Arg(insert, "StageName")));
         var subjects = (System.Collections.IEnumerable)Assert.Single(sql.Calls, c => c.Name == FeedbackRecorder.InsertSubjectSql).Args!;
         Assert.Equal(["AGENCY1", "ASSESSOR1"], subjects.Cast<object>().Select(s => FakeSql.Arg(s, "UserId")));
 

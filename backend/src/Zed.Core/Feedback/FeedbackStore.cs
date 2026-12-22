@@ -122,8 +122,9 @@ public sealed record FeedbackStepRow(string StepKey, bool Enabled, string Questi
     public bool IsDeleted => DeletedOn is not null;
 }
 
+/// <summary>A "feedback due" item (dbo.FeedbackDue); 2026-12-22 (migration 0266): the stage it was asked at (null before).</summary>
 public sealed record FeedbackDueRow(int Id, string ZedId, string StepKey, string SourceSystem, int SourceId, string? Level, int? Milestone,
-    string? SchemeCode, string? Topic, DateTime CreatedOn, DateTime? MailedOn, string Status);
+    string? SchemeCode, string? Topic, DateTime CreatedOn, DateTime? MailedOn, string Status, string? StageStatus = null, string? StageName = null);
 
 /// <summary>
 /// A pending feedback card: the step, what it is about and its form (2026-12-09, migration 0152: <paramref name="Fields"/>, the
@@ -131,9 +132,24 @@ public sealed record FeedbackDueRow(int Id, string ZedId, string StepKey, string
 /// first several-choices field's choices, for an older ZED MSME app. 2026-12-09 (migration 0153): <paramref name="Name"/> is an added
 /// form's name (null for the standard five, named by the page's texts) and <paramref name="Module"/> the module it is about.
 /// </summary>
+/// 2026-12-22 (migration 0266): <paramref name="StageName"/> is the stage it was asked at (null for items recorded before);
+/// <paramref name="CreatedOn"/> is UTC (sent with its "Z"); <paramref name="Status"/> "Skipped" is a card the unit put off ("Not now").
 public sealed record PendingFeedback(int Id, string Step, string? Level, int? Milestone, string? SchemeCode, string? Topic,
     string Question, IReadOnlyList<string> Reasons, DateTime CreatedOn, string Status, IReadOnlyList<FeedbackField>? Fields = null,
-    string? Name = null, string? Module = null);
+    string? Name = null, string? Module = null, string? StageName = null);
+
+/// <summary>
+/// 2026-12-22 (the user: "Applicant submitted that feedback but he is not able to see the feedback what he has given"): a feedback
+/// the unit gave, read only: what it was about, the stage it was asked at, when it was asked and given (UTC), where it was given
+/// (Web / App / Email), the first star rating and every answer as it was asked (<see cref="FeedbackAnswer"/>; an answer of the
+/// first form, before 2026-12-09: its stars, reasons and comment under the keys overall / reasons / comment).
+/// </summary>
+public sealed record GivenFeedback(int Id, string Step, string? Level, int? Milestone, string? SchemeCode, string? Topic, string? Name,
+    string Module, string? StageName, DateTime AskedOn, DateTime GivenOn, string Channel, int? Stars, IReadOnlyList<FeedbackAnswer> Answers);
+
+/// <summary>A row of <see cref="FeedbackStore.GivenSql"/>.</summary>
+public sealed record GivenFeedbackRow(int Id, string StepKey, string? Level, int? Milestone, string? SchemeCode, string? Topic, DateTime CreatedOn,
+    string? StageName, DateTime AnsweredOn, string Channel, byte? Stars, string? Reasons, string? Comment, string? Answers);
 
 /// <summary>
 /// The MSME's side of the Feedback module (dbo.Feedback*, main database): the pending feedback cards with their step's form,
@@ -147,12 +163,27 @@ public sealed class FeedbackStore(ISqlExecutor db)
         "FROM dbo.FeedbackSteps ORDER BY SortOrder, StepKey;";
 
     public const string DueColumns =
-        "d.Id, d.ZedId, d.StepKey, d.SourceSystem, d.SourceId, d.Level, d.Milestone, d.SchemeCode, d.Topic, d.CreatedOn, d.MailedOn, d.Status";
+        "d.Id, d.ZedId, d.StepKey, d.SourceSystem, d.SourceId, d.Level, d.Milestone, d.SchemeCode, d.Topic, d.CreatedOn, d.MailedOn, d.Status, d.StageStatus, d.StageName";
 
     /// <summary>The unit's open cards of steps that are on (newest first, at most 20).</summary>
     public const string PendingSql =
         "SELECT TOP (20) " + DueColumns + " FROM dbo.FeedbackDue d JOIN dbo.FeedbackSteps s ON s.StepKey = d.StepKey AND s.Enabled = 1 " +
         "WHERE d.ZedId = @ZedId AND d.Status = 'Pending' ORDER BY d.Id DESC;";
+
+    /// <summary>
+    /// 2026-12-22 (approved Feedback page design): the unit's cards still to answer, those it put off ("Not now") too, on steps that
+    /// are on (newest first, at most 50). The dashboard's band keeps <see cref="PendingSql"/>.
+    /// </summary>
+    public const string WaitingSql =
+        "SELECT TOP (50) " + DueColumns + " FROM dbo.FeedbackDue d JOIN dbo.FeedbackSteps s ON s.StepKey = d.StepKey AND s.Enabled = 1 " +
+        "WHERE d.ZedId = @ZedId AND d.Status IN ('Pending', 'Skipped') ORDER BY d.Id DESC;";
+
+    /// <summary>2026-12-22: the feedback the unit gave, with its answer (newest first, at most 200), whatever its form's state now.</summary>
+    public const string GivenSql =
+        "SELECT TOP (200) d.Id, d.StepKey, d.Level, d.Milestone, d.SchemeCode, d.Topic, d.CreatedOn, d.StageName, " +
+        "r.AnsweredOn, r.Channel, r.Stars, r.Reasons, r.Comment, r.Answers " +
+        "FROM dbo.FeedbackDue d JOIN dbo.FeedbackResponses r ON r.DueId = d.Id " +
+        "WHERE d.ZedId = @ZedId AND d.Status = 'Answered' ORDER BY r.AnsweredOn DESC, d.Id DESC;";
 
     public const string DueSql = "SELECT " + DueColumns + " FROM dbo.FeedbackDue d WHERE d.Id = @Id;";
 
@@ -168,9 +199,14 @@ public sealed class FeedbackStore(ISqlExecutor db)
     public async Task<IReadOnlyList<FeedbackStepRow>> StepsAsync(CancellationToken ct) =>
         await db.QuerySqlAsync<FeedbackStepRow>(StepsSql, null, ct);
 
-    public async Task<IReadOnlyList<PendingFeedback>> PendingAsync(string zedId, CancellationToken ct)
+    public Task<IReadOnlyList<PendingFeedback>> PendingAsync(string zedId, CancellationToken ct) => CardsAsync(PendingSql, zedId, ct);
+
+    /// <summary>2026-12-22: the cards still to answer, those put off ("Not now") too (the Feedback page and the app's "To give").</summary>
+    public Task<IReadOnlyList<PendingFeedback>> WaitingAsync(string zedId, CancellationToken ct) => CardsAsync(WaitingSql, zedId, ct);
+
+    private async Task<IReadOnlyList<PendingFeedback>> CardsAsync(string sql, string zedId, CancellationToken ct)
     {
-        var due = await db.QuerySqlAsync<FeedbackDueRow>(PendingSql, new { ZedId = zedId }, ct);
+        var due = await db.QuerySqlAsync<FeedbackDueRow>(sql, new { ZedId = zedId }, ct);
         if (due.Count == 0) return [];
         var steps = (await StepsAsync(ct)).ToDictionary(s => s.StepKey, StringComparer.Ordinal);
         var forms = await FeedbackForms.AllAsync(db, ct);
@@ -182,8 +218,38 @@ public sealed class FeedbackStore(ISqlExecutor db)
     public static PendingFeedback Card(FeedbackDueRow d, FeedbackStepRow step, IReadOnlyList<FeedbackField> fields) =>
         new(d.Id, d.StepKey, d.Level, d.Milestone, d.SchemeCode, d.Topic,
             fields.FirstOrDefault(f => f.Type == FeedbackFieldTypes.Rating)?.Label ?? fields.FirstOrDefault()?.Label ?? step.Question,
-            fields.FirstOrDefault(f => f.Type == FeedbackFieldTypes.MultiChoice)?.Options ?? [], d.CreatedOn, d.Status, fields,
-            step.IsCustom ? step.FormName : null, step.ModuleName);
+            fields.FirstOrDefault(f => f.Type == FeedbackFieldTypes.MultiChoice)?.Options ?? [], DateTime.SpecifyKind(d.CreatedOn, DateTimeKind.Utc), d.Status, fields,
+            step.IsCustom ? step.FormName : null, step.ModuleName, d.StageName);
+
+    /// <summary>
+    /// 2026-12-22: the feedback the unit gave (read only), each with its form's name and module (a deleted added form's too) and
+    /// its answers as they were asked.
+    /// </summary>
+    public async Task<IReadOnlyList<GivenFeedback>> GivenAsync(string zedId, CancellationToken ct)
+    {
+        var rows = await db.QuerySqlAsync<GivenFeedbackRow>(GivenSql, new { ZedId = zedId }, ct);
+        if (rows.Count == 0) return [];
+        var steps = (await StepsAsync(ct)).ToDictionary(s => s.StepKey, StringComparer.Ordinal);
+        return rows.Select(r => Given(r, steps.GetValueOrDefault(r.StepKey))).ToList();
+    }
+
+    /// <summary>A given feedback from its row and its form (null: a form no longer there).</summary>
+    public static GivenFeedback Given(GivenFeedbackRow r, FeedbackStepRow? step)
+    {
+        var answers = FeedbackForms.Parse(r.Answers);
+        if (answers.Count == 0)
+        {
+            // An answer of the first form (2026-12-03 to 12-09): its stars, reason ticks and comment; the pages name the last two.
+            var old = new List<FeedbackAnswer>();
+            if (r.Stars is { } st) old.Add(new FeedbackAnswer("overall", step?.Question ?? "", FeedbackFieldTypes.Rating, st.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (FeedbackRules.ReasonList(r.Reasons) is { Count: > 0 } reasons) old.Add(new FeedbackAnswer("reasons", "", FeedbackFieldTypes.MultiChoice, null, reasons));
+            if (!string.IsNullOrWhiteSpace(r.Comment)) old.Add(new FeedbackAnswer("comment", "", FeedbackFieldTypes.Comment, r.Comment.Trim()));
+            answers = old;
+        }
+        return new GivenFeedback(r.Id, r.StepKey, r.Level, r.Milestone, r.SchemeCode, r.Topic, step is { IsCustom: true } ? step.FormName : null,
+            step?.ModuleName ?? FeedbackModules.Of(r.StepKey), r.StageName, DateTime.SpecifyKind(r.CreatedOn, DateTimeKind.Utc),
+            DateTime.SpecifyKind(r.AnsweredOn, DateTimeKind.Utc), r.Channel, r.Stars, answers);
+    }
 
     /// <summary>The card of one item with its step's form (the e-mail link page), or null when the step or its form is off.</summary>
     public async Task<PendingFeedback?> CardAsync(FeedbackDueRow d, CancellationToken ct)

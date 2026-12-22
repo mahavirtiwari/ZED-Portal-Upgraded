@@ -39,13 +39,53 @@ export interface FeedbackItem {
   name?: string | null;
   /** The module the form is about: Certification, Handholding, Surveillance or Incentives. */
   module?: string | null;
+  /** Pending, or Skipped ("Not now", 2026-12-22: still listed under "To give"). */
+  status?: string | null;
+  /** 2026-12-22 (migration 0266): the stage it was asked at, the case's status name then (none for items asked before). */
+  stageName?: string | null;
+}
+
+/** 2026-12-22: an answer of a given feedback, as it was asked that day. */
+export interface GivenAnswer {
+  key: string;
+  label: string;
+  type: string;
+  value?: string | null;
+  values?: string[] | null;
+}
+
+/**
+ * 2026-12-22 (the user: "Applicant submitted that feedback but he is not able to see the feedback what he has given. Please keep
+ * the same for the app also"): a feedback the unit gave, read only. askedOn / givenOn in Indian time, dd-MM-yyyy HH:mm.
+ */
+export interface GivenFeedback {
+  id: number;
+  step: string;
+  level: string | null;
+  milestone: number | null;
+  schemeCode: string | null;
+  topic: string | null;
+  name: string | null;
+  module: string;
+  stageName: string | null;
+  askedOn: string;
+  givenOn: string;
+  /** Web, App or Email. */
+  channel: string;
+  stars: number | null;
+  answers: GivenAnswer[];
 }
 
 /** The answers of a card: question key → stars, "Yes" / "No", the choice, the choices, the comment. */
 export type FeedbackAnswers = Record<string, number | string | string[]>;
 
 export type FeedbackResponse = BaseServiceResponse & {
+  /** The cards not put off (the Dashboard's card counts these). */
   pending?: FeedbackItem[] | null;
+  /** 2026-12-22: every card still to answer, those put off with "Not now" too (an older server sends none: pending). */
+  waiting?: FeedbackItem[] | null;
+  /** 2026-12-22: the feedback the unit gave, newest first. */
+  given?: GivenFeedback[] | null;
 };
 
 /** The prefix of the feedback texts (backend ContentCatalogue.Apps.cs). */
@@ -94,8 +134,60 @@ export function stepName(t: FeedbackT, step: string, name?: string | null): stri
   }
 }
 
+type StageOf = Pick<FeedbackItem, 'step' | 'level' | 'milestone' | 'schemeCode' | 'topic' | 'module' | 'name' | 'stageName'>;
+
+/**
+ * 2026-12-22 (the user: "note at what stage he has given the feedback"): what a card or a given feedback is about and the stage it
+ * was asked at ("Bronze certification · Submitted by the assessor"); an item asked before the stage was kept: its form.
+ */
+export function stageTitle(t: FeedbackT, item: StageOf): string {
+  const about = aboutText(t, item);
+  const stage = item.stageName || stepName(t, item.step, item.name);
+  return about ? `${about} · ${stage}` : stage;
+}
+
+/** Under the stage: the form's name when the stage is the case's status. */
+export function stageForm(t: FeedbackT, item: StageOf): string {
+  return item.stageName ? stepName(t, item.step, item.name) : '';
+}
+
+/** The module of a card: its own, or (an older server's card) its step's. */
+export function moduleOf(item: { step: string; module?: string | null }): string {
+  if (item.module) return item.module;
+  switch (item.step) {
+    case 'milestone': return 'Handholding';
+    case 'surveillance': return 'Surveillance';
+    case 'incentive': return 'Incentives';
+    default: return 'Certification';
+  }
+}
+
+/** The module's name. */
+export function moduleText(t: FeedbackT, module: string | null | undefined): string {
+  switch (module) {
+    case 'Handholding': return t('module.handholding');
+    case 'Surveillance': return t('module.surveillance');
+    case 'Incentives': return t('module.incentives');
+    default: return t('module.certification');
+  }
+}
+
+/** Where a feedback was given. */
+export function channelText(t: FeedbackT, channel: string): string {
+  switch (channel) {
+    case 'App': return t('channel.app');
+    case 'Email': return t('channel.email');
+    default: return t('channel.web');
+  }
+}
+
+/** The date of "dd-MM-yyyy HH:mm" (the lists show the day). */
+export function dayOf(when: string | null | undefined): string {
+  return (when ?? '').split(' ')[0] ?? '';
+}
+
 /** What a card is about: the level, the milestone or the incentive. */
-export function aboutText(t: FeedbackT, item: FeedbackItem): string {
+export function aboutText(t: FeedbackT, item: Pick<FeedbackItem, 'step' | 'level' | 'milestone' | 'schemeCode' | 'topic' | 'module'>): string {
   const level = feedbackLevel(item.level);
   switch (stepOfModule(item.step, item.module)) {
     case 'milestone':

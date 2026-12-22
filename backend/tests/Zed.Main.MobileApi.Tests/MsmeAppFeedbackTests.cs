@@ -82,6 +82,35 @@ public sealed class MsmeAppFeedbackTests : MsmeAppTestBase
             (item.GetProperty("step").GetString(), item.GetProperty("name").GetString(), item.GetProperty("module").GetString(), item.GetProperty("fields").GetArrayLength()));
     }
 
+    /// <summary>
+    /// 2026-12-22 (the user: "Please keep the same for the app also"; approved design): the "To give" tab's items, a skipped one too,
+    /// and the "Given" tab's feedback with its stage, Indian times, where it was given and its answers; an older app reads only pending.
+    /// </summary>
+    [Fact]
+    public async Task The_app_gets_the_waiting_and_the_given_feedback()
+    {
+        Host.Sql.Queries[FeedbackStore.WaitingSql] = _ => [Due(5, ZedId), Due(7, ZedId, "Skipped")];
+        Host.Sql.Queries[FeedbackStore.GivenSql] = _ =>
+        [
+            new GivenFeedbackRow(9, "milestone", "Gold", 1, null, null, new DateTime(2026, 12, 1, 4, 30, 0), "Deliverables accepted by the MSME",
+                new DateTime(2026, 12, 2, 6, 0, 0), "Web", 5, null, null,
+                FeedbackForms.Serialize([new FeedbackAnswer("overall", "How helpful was this milestone?", "rating", "5"), new FeedbackAnswer("reasons", "What stood out?", "multichoice", null, ["Timely"])])),
+        ];
+        await UseAppTokenAsync();
+        var e = await Post("/Msme/GetFeedback", Json($$"""{"userName":"{{ZedId}}"}"""));
+        AssertOk(e);
+        Assert.Equal(1, e.GetProperty("pending").GetArrayLength());
+        Assert.Equal(["Pending", "Skipped"], e.GetProperty("waiting").EnumerateArray().Select(w => w.GetProperty("status").GetString()));
+        var g = Assert.Single(e.GetProperty("given").EnumerateArray());
+        Assert.Equal((9, "Handholding", "Deliverables accepted by the MSME", "01-12-2026 10:00", "02-12-2026 11:30", "Web", 5),
+            (g.GetProperty("id").GetInt32(), g.GetProperty("module").GetString(), g.GetProperty("stageName").GetString(), g.GetProperty("askedOn").GetString(),
+             g.GetProperty("givenOn").GetString(), g.GetProperty("channel").GetString(), g.GetProperty("stars").GetInt32()));
+        var answers = g.GetProperty("answers").EnumerateArray().ToList();
+        Assert.Equal(("rating", "5"), (answers[0].GetProperty("type").GetString(), answers[0].GetProperty("value").GetString()));
+        Assert.Equal("Timely", answers[1].GetProperty("values")[0].GetString());
+        Assert.Equal(ZedId, FakeSql.Arg(Args(FeedbackStore.GivenSql), "ZedId"));
+    }
+
     [Fact]
     public async Task Needs_the_app_token()
     {

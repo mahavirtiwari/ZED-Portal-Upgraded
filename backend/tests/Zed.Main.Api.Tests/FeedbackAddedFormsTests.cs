@@ -157,7 +157,10 @@ public sealed class FeedbackAddedFormsTests : IDisposable
         var read = Assert.Single(_host.Sql.Calls, x => x.Name == sql).Args;
         Assert.Equal(("9", Silver, "form_1", "Main"), (FakeSql.Arg(read, "Status"), FakeSql.Arg(read, "Level"), FakeSql.Arg(read, "StepKey"), FakeSql.Arg(read, "System")));
         Assert.Equal(new DateTime(2026, 12, 5, 10, 0, 0), DateTime.Parse(FakeSql.Arg(read, "Since")!, System.Globalization.CultureInfo.CurrentCulture));
-        Assert.Equal("form_1", FakeSql.Arg(Assert.Single(_host.Sql.Calls, x => x.Name == FeedbackRecorder.InsertDueSql).Args, "StepKey"));
+        var insert = Assert.Single(_host.Sql.Calls, x => x.Name == FeedbackRecorder.InsertDueSql).Args;
+        Assert.Equal("form_1", FakeSql.Arg(insert, "StepKey"));
+        // 2026-12-22 (migration 0266): the stage the item is asked at: the case's status in its flow, by its name.
+        Assert.Equal(("9", Zed.Portal.Features.Staff.Tat.CaseStatusNames.Standard(9, "DesktopOnsite")), (FakeSql.Arg(insert, "StageStatus"), FakeSql.Arg(insert, "StageName")));
         // The standard forms are off and the deleted form is not read.
         Assert.DoesNotContain(_host.Sql.Calls, x => x.Name == FeedbackSweep.MainCasesSql || x.Name == FeedbackSweep.AddedCasesSql("Handholding"));
         var mail = Assert.Single(_host.Email.Sent);
@@ -325,6 +328,21 @@ public sealed class FeedbackAddedFormsTests : IDisposable
             .Select(c => (FakeSql.Arg(c.Args, "StepKey"), FakeSql.Arg(c.Args, "SourceId"))).ToList();
         // Both cases' assessments (on since the start); only case 42's certificate (switched on again on 10 December).
         Assert.Equal([("assessment", "41"), ("assessment", "42"), ("certificate", "42")], items.OrderBy(i => i.Item1).ThenBy(i => i.Item2));
+    }
+
+    /// <summary>2026-12-22 (migration 0266): a stage's name in each module; an unknown status has none.</summary>
+    [Fact]
+    public void The_stage_is_named_by_the_module_s_status()
+    {
+        Assert.Equal(Zed.Portal.Features.Staff.Tat.CaseStatusNames.Standard(16, "DesktopOnsite"), FeedbackStage.NameOf("Certification", "16", "DesktopOnsite", null));
+        Assert.Equal("Deliverables accepted by the MSME", FeedbackStage.NameOf("Handholding", "100", null, null));
+        Assert.Equal("Surveillance completed", FeedbackStage.NameOf("Surveillance", "16", null, null));
+        Assert.Equal("Approved, payment pending", FeedbackStage.NameOf("Incentives", "Approved", null, null));
+        Assert.Null(FeedbackStage.NameOf("Incentives", "Nope", null, null));
+        Assert.Null(FeedbackStage.NameOf("Certification", null, null, null));
+        var e = FeedbackStage.WithStage(new FeedbackEvent(Me, "milestone", "Consultancy", 4, "Gold", 1, null, null, null), "Handholding", 100, null, null);
+        Assert.Equal(("100", "Deliverables accepted by the MSME"), (e.StageStatus, e.StageName));
+        Assert.Equal(new string('x', 200), FeedbackStage.Clip(new string('x', 250), FeedbackStage.MaxName));
     }
 
     [Fact]

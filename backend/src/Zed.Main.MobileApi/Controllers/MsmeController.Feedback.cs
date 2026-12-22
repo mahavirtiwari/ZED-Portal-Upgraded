@@ -23,13 +23,38 @@ public sealed partial class MsmeController
     /// <param name="step">The standard form's key; 2026-12-09 (migration 0153): a form the Admin added sends its name here, so an
     /// older app shows it as the card's title (the app names an unknown step by itself), and in <paramref name="name"/>.</param>
     /// <param name="module">The module the form is about (Certification, Handholding, Surveillance, Incentives).</param>
+    /// <param name="status">2026-12-22: "Pending", or "Skipped" for a card the unit put off ("Not now"; listed in <c>waiting</c> only).</param>
+    /// <param name="stageName">2026-12-22 (migration 0266): the stage it was asked at (null for items recorded before).</param>
     public sealed record AppFeedbackItem(int id, string step, string? level, int? milestone, string? schemeCode, string? topic,
-        string question, IReadOnlyList<string> reasons, string createdOn, IReadOnlyList<AppFeedbackField> fields, string? name = null, string? module = null);
+        string question, IReadOnlyList<string> reasons, string createdOn, IReadOnlyList<AppFeedbackField> fields, string? name = null, string? module = null,
+        string? status = null, string? stageName = null);
+
+    /// <summary>An answer of a given feedback: the question as it was asked and the answer (value, or values for several choices).</summary>
+    public sealed record AppFeedbackAnswer(string key, string label, string type, string? value, IReadOnlyList<string>? values);
+
+    /// <summary>
+    /// 2026-12-22 (the user: "Applicant submitted that feedback but he is not able to see the feedback what he has given. Please keep
+    /// the same for the app also"): a feedback the unit gave, read only (askedOn / givenOn Indian time; channel Web, App or Email).
+    /// </summary>
+    public sealed record AppGivenFeedback(int id, string step, string? level, int? milestone, string? schemeCode, string? topic, string? name,
+        string module, string? stageName, string askedOn, string givenOn, string channel, int? stars, IReadOnlyList<AppFeedbackAnswer> answers);
 
     /// <summary>A UTC time of the module (SYSUTCDATETIME) as Indian time text (UTC+05:30) for the app.</summary>
     private static string Ist(DateTime utc) => utc.AddMinutes(330).ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
 
-    /// <summary>The pending items of the unit (tickets and categories stay empty lists for an older app).</summary>
+    private static AppFeedbackItem Item(PendingFeedback p) =>
+        new(p.Id, p.Name ?? p.Step, p.Level, p.Milestone, p.SchemeCode, p.Topic, p.Question, p.Reasons, Ist(p.CreatedOn),
+            (p.Fields ?? []).Select(f => new AppFeedbackField(f.Key, f.Label, f.Type, f.Options, f.Required)).ToList(), p.Name, p.Module, p.Status, p.StageName);
+
+    private static AppGivenFeedback Given(GivenFeedback g) =>
+        new(g.Id, g.Name ?? g.Step, g.Level, g.Milestone, g.SchemeCode, g.Topic, g.Name, g.Module, g.StageName, Ist(g.AskedOn), Ist(g.GivenOn), g.Channel, g.Stars,
+            g.Answers.Select(a => new AppFeedbackAnswer(a.Key, a.Label, a.Type, a.Value, a.Values)).ToList());
+
+    /// <summary>
+    /// The pending items of the unit (tickets and categories stay empty lists for an older app). 2026-12-22 (approved design): also
+    /// <c>waiting</c> (the pending items and those put off, the "To give" tab) and <c>given</c> (the "Given" tab); an older app reads
+    /// only <c>pending</c>.
+    /// </summary>
     [HttpPost]
     [DeviceBound(MobileApps.Msme, "userName", TokenRequired = true)]
     public async Task<IActionResult> GetFeedback(BaseServiceRequest request, CancellationToken ct)
@@ -38,16 +63,17 @@ public sealed partial class MsmeController
         var store = new FeedbackStore(db);
         try
         {
-            var pending = (await store.PendingAsync(zedId, ct))
-                .Select(p => new AppFeedbackItem(p.Id, p.Name ?? p.Step, p.Level, p.Milestone, p.SchemeCode, p.Topic, p.Question, p.Reasons, Ist(p.CreatedOn),
-                    (p.Fields ?? []).Select(f => new AppFeedbackField(f.Key, f.Label, f.Type, f.Options, f.Required)).ToList(), p.Name, p.Module)).ToList();
-            return LegacyJson(new { status = "1", errorMessage = (string?)null, pending, tickets = Array.Empty<object>(), categories = Array.Empty<object>() });
+            var pending = (await store.PendingAsync(zedId, ct)).Select(Item).ToList();
+            var waiting = (await store.WaitingAsync(zedId, ct)).Select(Item).ToList();
+            var given = (await store.GivenAsync(zedId, ct)).Select(Given).ToList();
+            return LegacyJson(new { status = "1", errorMessage = (string?)null, pending, waiting, given, tickets = Array.Empty<object>(), categories = Array.Empty<object>() });
         }
         catch (DbException ex)
         {
             // Before migration 0128 the home screen still opens: nothing to show.
             log.LogWarning(ex, "Msme/GetFeedback not read for {ZedId}", zedId);
-            return LegacyJson(new { status = "1", errorMessage = (string?)null, pending = Array.Empty<AppFeedbackItem>(), tickets = Array.Empty<object>(), categories = Array.Empty<object>() });
+            return LegacyJson(new { status = "1", errorMessage = (string?)null, pending = Array.Empty<AppFeedbackItem>(), waiting = Array.Empty<AppFeedbackItem>(),
+                given = Array.Empty<AppGivenFeedback>(), tickets = Array.Empty<object>(), categories = Array.Empty<object>() });
         }
     }
 

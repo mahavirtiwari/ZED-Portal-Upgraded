@@ -39,6 +39,27 @@ public sealed class MsmeFeedbackController(
         }
     }
 
+    /// <summary>2026-12-22: the Feedback page: the cards still to answer (those put off too) and the feedback the unit gave.</summary>
+    public sealed record MyFeedback(IReadOnlyList<PendingFeedback> Waiting, IReadOnlyList<GivenFeedback> Given);
+
+    /// <summary>
+    /// GET api/msme/feedback/mine — 2026-12-22 (the user: "Applicant submitted that feedback but he is not able to see the feedback
+    /// what he has given"; approved design): the Feedback page's two lists, the unit's own only.
+    /// </summary>
+    [HttpGet("mine")]
+    public async Task<ActionResult<MyFeedback>> Mine(CancellationToken ct)
+    {
+        try
+        {
+            return new MyFeedback(await Store.WaitingAsync(ZedId, ct), await Store.GivenAsync(ZedId, ct));
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Feedback page not read for {ZedId}", ZedId);
+            return new MyFeedback([], []);
+        }
+    }
+
     /// <summary>The answers to the card's form (field key → answer).</summary>
     public sealed record AnswerRequest(Dictionary<string, JsonElement>? Answers);
 

@@ -26,7 +26,7 @@ namespace Zed.Portal.Features.Feedback;
 /// </list>
 /// Only events from Feedback.StartedOn (V4Settings, set by migration 0128) on, and only for steps the Admin has on.
 /// </summary>
-public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, FeedbackMailer mailer, ILogger<FeedbackSweep> log)
+public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, FeedbackMailer mailer, Zed.Core.Content.IContentBlockStore texts, ILogger<FeedbackSweep> log)
 {
     public const string StartedSetting = "Feedback.StartedOn";
 
@@ -111,14 +111,16 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
         foreach (var s in steps.Where(s => s.Enabled && !s.IsDeleted))
             from[s.StepKey] = AskedSince(s, since.Value, await settings.GetAsync(AskFromSetting(s.StepKey), ct));
         var recorded = 0;
+        // 2026-12-22 (migration 0266): each item keeps the stage it is asked at, named as the Admin has the status now.
+        var namer = await NamerAsync(ct);
         if (on.Contains(FeedbackSteps.Assessment) || on.Contains(FeedbackSteps.Certificate))
-            recorded += await ScanAsync(MainCasesSql, Earliest(from, FeedbackSteps.Assessment, FeedbackSteps.Certificate), from, "main cases", (c, list) => MainEvents(c, on, list), ct);
+            recorded += await ScanAsync(MainCasesSql, Earliest(from, FeedbackSteps.Assessment, FeedbackSteps.Certificate), from, "main cases", (c, list) => MainEvents(c, on, list), FeedbackModules.Certification, namer, ct);
         if (on.Contains(FeedbackSteps.Milestone))
-            recorded += await ScanAsync(MilestonesSql, Earliest(from, FeedbackSteps.Milestone), from, "handholding milestones", MilestoneEvents, ct);
+            recorded += await ScanAsync(MilestonesSql, Earliest(from, FeedbackSteps.Milestone), from, "handholding milestones", MilestoneEvents, FeedbackModules.Handholding, namer, ct);
         if (on.Contains(FeedbackSteps.Surveillance))
-            recorded += await ScanAsync(SurveillancesSql, Earliest(from, FeedbackSteps.Surveillance), from, "surveillance rounds", SurveillanceEvents, ct);
+            recorded += await ScanAsync(SurveillancesSql, Earliest(from, FeedbackSteps.Surveillance), from, "surveillance rounds", SurveillanceEvents, FeedbackModules.Surveillance, namer, ct);
         foreach (var form in steps.Where(s => s.IsCustom && s.Enabled && !s.IsDeleted))
-            recorded += await ScanAddedAsync(form, from[form.StepKey], ct);
+            recorded += await ScanAddedAsync(form, from[form.StepKey], namer, ct);
 
         var requests = 0;
         await mailer.SafelyAsync(async () => requests = await mailer.SendRequestsAsync(ct), "request mails");
@@ -188,7 +190,21 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
         steps.Where(from.ContainsKey).Select(k => from[k]).DefaultIfEmpty(DateTime.MaxValue).Min();
 
     /// <summary>Records the items of one added form (its module's cases or incentive applications at its status) from <paramref name="since"/>.</summary>
-    private async Task<int> ScanAddedAsync(FeedbackStepRow form, DateTime since, CancellationToken ct)
+    /// <summary>The status names with the Admin's wording (the standard names when the texts cannot be read).</summary>
+    private async Task<Staff.Tat.CaseStatusNames.Namer> NamerAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await Staff.Tat.CaseStatusNames.LoadAsync(texts, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Feedback sweep: the Admin's status names were not read; the standard names are kept with the items");
+            return Staff.Tat.CaseStatusNames.Namer.Standards;
+        }
+    }
+
+    private async Task<int> ScanAddedAsync(FeedbackStepRow form, DateTime since, Staff.Tat.CaseStatusNames.Namer namer, CancellationToken ct)
     {
         var module = form.ModuleName;
         var status = form.TriggerStatus?.Trim() ?? "";
@@ -207,7 +223,8 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
             }
             var done = 0;
             foreach (var a in apps)
-                if (await FeedbackRecorder.RecordAsync(db, IncentiveEvent(form.StepKey, a), IncentiveSubjects(a), log, ct) is not null) done++;
+                if (await FeedbackRecorder.RecordAsync(db, IncentiveEvent(form.StepKey, a) with { StageStatus = status, StageName = FeedbackStage.NameOf(module, status, null, namer) },
+                        IncentiveSubjects(a), log, ct) is not null) done++;
             return done;
         }
         if (CaseSource(module) is not { } source || !int.TryParse(status, NumberStyles.None, CultureInfo.InvariantCulture, out var code)) return 0;
@@ -226,6 +243,7 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
         foreach (var c in rows)
         {
             var (e, subjects) = AddedEvent(form.StepKey, module, c);
+            e = FeedbackStage.WithStage(e, module, c.CertificationStatus, c.AssessmentFlow, namer);
             if (await FeedbackRecorder.RecordAsync(db, e, subjects, log, ct) is not null) recorded++;
         }
         return recorded;
@@ -288,7 +306,7 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
     }
 
     private async Task<int> ScanAsync(string sql, DateTime since, IReadOnlyDictionary<string, DateTime> from, string what,
-        Action<CaseRow, List<(FeedbackEvent, FeedbackSubject[])>> events, CancellationToken ct)
+        Action<CaseRow, List<(FeedbackEvent, FeedbackSubject[])>> events, string module, Staff.Tat.CaseStatusNames.Namer namer, CancellationToken ct)
     {
         IReadOnlyList<CaseRow> rows;
         try
@@ -301,7 +319,13 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
             return 0;
         }
         var list = new List<(FeedbackEvent, FeedbackSubject[])>();
-        foreach (var r in rows) events(r, list);
+        foreach (var r in rows)
+        {
+            var first = list.Count;
+            events(r, list);
+            for (var i = first; i < list.Count; i++)
+                list[i] = (FeedbackStage.WithStage(list[i].Item1, module, r.CertificationStatus, r.AssessmentFlow, namer), list[i].Item2);
+        }
         var recorded = 0;
         foreach (var (e, subjects) in list)
         {
