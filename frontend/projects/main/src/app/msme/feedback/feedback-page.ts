@@ -16,7 +16,8 @@ import { FeedbackGiven } from './feedback-given';
  * 2026-12-14 (the user: "Feedback tab is missing"): the menu's Feedback page, as the ZED MSME app's "Your feedback" screen.
  * 2026-12-22 (the user: "Applicant submitted that feedback but he is not able to see the feedback what he has given ... note at what
  * stage he has given the feedback. Enhance the UI also"; approved design): the counts, a module filter, "Waiting for your feedback"
- * (the forms still to answer, those put off with "Not now" too, each opening the form in a side panel) and "Feedback you gave"
+ * (the forms still to answer, each opening the form in a side panel; 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login. Whenever he will get time, he will reply."): no "Not now", they stay
+ * here until answered) and "Feedback you gave"
  * (stage, module, dates, rating, where; View opens the answers read only). The dashboard's band keeps only the forms not put off.
  */
 @Component({
@@ -56,7 +57,6 @@ import { FeedbackGiven } from './feedback-given';
                 @if (form(f)) { <span>{{ form(f) }}</span> }
                 <span>{{ 'Asked on {date}' | t: 'msme.feedback.card.askedOn' : { date: (f.createdOn | date: 'dd MMM yyyy' : '+0530') ?? '' } }}</span>
                 <span>{{ '{n} questions' | t: 'msme.feedback.page.questions' : { n: f.fields?.length ?? 1 } }}</span>
-                @if (f.status === 'Skipped') { <span class="fp-skip" data-skipped>{{ 'You chose "Not now"' | t: 'msme.feedback.page.skipped' }}</span> }
               </div>
             </div>
             <button type="button" class="btn btn-primary" (click)="open(f)">{{ 'Give feedback' | t: 'msme.feedback.page.giveButton' }}</button>
@@ -105,7 +105,7 @@ import { FeedbackGiven } from './feedback-given';
 
     @if (answering(); as f) {
       <zed-side-drawer id="fb-answer" [medium]="true" [title]="title(f)" [subtitle]="answerSub(f)" (closed)="answering.set(null)">
-        <zed-feedback-card [item]="f" [panel]="true" [busy]="busy()" [error]="error()" (sent)="answer(f, $event)" (skipped)="skip(f)" [canSkip]="f.status !== 'Skipped'" />
+        <zed-feedback-card [item]="f" [panel]="true" [busy]="busy()" [error]="error()" (sent)="answer(f, $event)" />
       </zed-side-drawer>
     }
     @if (viewing(); as g) {
@@ -146,7 +146,7 @@ import { FeedbackGiven } from './feedback-given';
     .fp-stage, .fp-st { font-size: 15px; font-weight: 700; color: var(--zt-ink); overflow-wrap: anywhere; }
     .fp-st { font-size: 13.5px; }
     .fp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 12.5px; color: #5f6f70; }
-    .fp-skip, .fp-via { padding: 2px 9px; border-radius: 10px; background: #eceff1; color: #4a5560; font-size: 11.5px; font-weight: 700; }
+    .fp-via { padding: 2px 9px; border-radius: 10px; background: #eceff1; color: #4a5560; font-size: 11.5px; font-weight: 700; }
     .fp-sub { font-size: 12px; color: #5f6f70; overflow-wrap: anywhere; }
     .fp-none { margin: 0; padding: 18px 20px; text-align: center; font-size: 14px; font-weight: 600; color: #5f6f70; }
     .fp-table td { vertical-align: middle; font-size: 13px; }
@@ -245,20 +245,6 @@ export class FeedbackPage implements OnInit {
       this.waiting.update((list) => list.filter((x) => x.id !== f.id));
       this.thanks.set(t('msme.feedback.page.thanks', 'Thank you. You can see this feedback under "Feedback you gave".'));
       await this.load();
-    } catch (e) {
-      this.error.set(apiErrorMessage(e));
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  /** "Not now": the form stays on this page (marked), and leaves the dashboard. */
-  protected async skip(f: PendingFeedback): Promise<void> {
-    this.busy.set(true);
-    try {
-      await firstValueFrom(this.http.post<MessageResponse>(`/api/msme/feedback/pending/${f.id}/skip`, {}));
-      this.waiting.update((list) => list.map((x) => (x.id === f.id ? { ...x, status: 'Skipped' } : x)));
-      this.answering.set(null);
     } catch (e) {
       this.error.set(apiErrorMessage(e));
     } finally {

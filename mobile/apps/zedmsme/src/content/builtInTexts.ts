@@ -659,8 +659,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.feedback.card.star5": "Excellent",
   // Feedback: card: a star (read aloud) (Main)
   "app.msme.feedback.card.starLabel": "{{Count}} of 5 stars",
-  // Feedback: card: Not now button (Main)
-  "app.msme.feedback.card.skip": "Not now",
   // Feedback: card: Submit button (Main)
   "app.msme.feedback.card.submit": "Submit feedback",
   // Feedback: card: no stars chosen (Main)
@@ -687,8 +685,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.feedback.tab.given": "Given",
   // Feedback: list: asked on (date) (Main)
   "app.msme.feedback.list.asked": "Asked on {{Date}}",
-  // Feedback: list: put off with Not now (Main)
-  "app.msme.feedback.list.skipped": "You chose \"Not now\"",
   // Feedback: list: open the form (Main)
   "app.msme.feedback.list.give": "Give feedback",
   // Feedback: form: required questions answered (Main)

@@ -39,7 +39,7 @@ export interface FeedbackItem {
   name?: string | null;
   /** The module the form is about: Certification, Handholding, Surveillance or Incentives. */
   module?: string | null;
-  /** Pending, or Skipped ("Not now", 2026-12-22: still listed under "To give"). */
+  /** Pending (2026-12-22: no "Not now"; an item put off before comes back as Pending). */
   status?: string | null;
   /** 2026-12-22 (migration 0266): the stage it was asked at, the case's status name then (none for items asked before). */
   stageName?: string | null;
@@ -80,9 +80,9 @@ export interface GivenFeedback {
 export type FeedbackAnswers = Record<string, number | string | string[]>;
 
 export type FeedbackResponse = BaseServiceResponse & {
-  /** The cards not put off (the Dashboard's card counts these). */
+  /** The cards to answer (the Dashboard's card counts these). */
   pending?: FeedbackItem[] | null;
-  /** 2026-12-22: every card still to answer, those put off with "Not now" too (an older server sends none: pending). */
+  /** 2026-12-22: every card still to answer (an older server sends none: pending). */
   waiting?: FeedbackItem[] | null;
   /** 2026-12-22: the feedback the unit gave, newest first. */
   given?: GivenFeedback[] | null;

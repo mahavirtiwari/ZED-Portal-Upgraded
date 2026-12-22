@@ -76,7 +76,6 @@ public sealed class FeedbackDbTests
             SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now, StageStatus = (string?)null, StageName = (string?)null,
         }, tx)).Single();
         Assert.Equal(1, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = due2, Stars = (byte?)null, Reasons = (string?)null, Comment = (string?)null, Channel = "App", Answers = "[]" }, tx)).Single());
-        await conn.ExecuteAsync(FeedbackStore.SkipSql, new { Id = dueId, ZedId = zedId }, tx);
         // 2026-12-22 (migration 0266): the stage kept with the item; the feedback the unit gave (its answers as asked) and the cards
         // still to answer, a skipped one too (the Feedback page), read into their records.
         Assert.Equal(("13", "Submitted by the assessor"), Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.DueSql, new { Id = dueId }, tx)) is var d ? (d.StageStatus, d.StageName) : default);
@@ -90,9 +89,15 @@ public sealed class FeedbackDbTests
             ZedId = zedId, StepKey = FeedbackSteps.Assessment, SourceSystem = "Main", SourceId = -96, Level = "Gold", Milestone = (int?)null,
             SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now, StageStatus = (string?)"16", StageName = (string?)null,
         }, tx)).Single();
-        await conn.ExecuteAsync(FeedbackStore.SkipSql, new { Id = due3, ZedId = zedId }, tx);
-        Assert.DoesNotContain(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.PendingSql, new { ZedId = zedId }, tx), x => x.Id == due3);
-        Assert.Equal("Skipped", Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.WaitingSql, new { ZedId = zedId }, tx), x => x.Id == due3).Status);
+        // 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login."): an item put off before ("Skipped")
+        // is open again: on the dashboard and the Feedback page until answered (0267 turns it back to Pending), and can be answered.
+        await conn.ExecuteAsync("UPDATE dbo.FeedbackDue SET Status = 'Skipped', ClosedOn = SYSUTCDATETIME() WHERE Id = @Id;", new { Id = due3 }, tx);
+        Assert.Contains(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.PendingSql, new { ZedId = zedId }, tx), x => x.Id == due3);
+        Assert.Contains(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.WaitingSql, new { ZedId = zedId }, tx), x => x.Id == due3);
+        await conn.ExecuteAsync(MigrationText("0267_feedback_no_not_now.sql"), transaction: tx);
+        Assert.Equal("Pending", Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.DueSql, new { Id = due3 }, tx)).Status);
+        Assert.Equal(1, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = due3, Stars = (byte?)5, Reasons = (string?)null, Comment = (string?)null, Channel = "Web", Answers = (string?)null }, tx)).Single());
+        Assert.DoesNotContain(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.WaitingSql, new { ZedId = zedId }, tx), x => x.Id == due3);
         await conn.QueryAsync<FeedbackMailer.UnitRow>(FeedbackMailer.UnitSql, new { ZedId = zedId }, tx);
         // 2026-12-09 (Feedback forms redesign): each form's answers, stars and this month's, read into its record.
         var stats = (await conn.QueryAsync<FeedbackAdminController.StepStats>(FeedbackAdminController.StatsSql,
@@ -224,5 +229,14 @@ public sealed class FeedbackDbTests
         // The unique index: a second live form at the same module, status and level is refused (last: the error ends the transaction).
         var taken = await Assert.ThrowsAsync<SqlException>(() => conn.QueryAsync<string>(FeedbackAddedForms.InsertSql, Form("Again", "Silver"), tx));
         Assert.True(taken.Number is 2601 or 2627);
+    }
+
+    /// <summary>The data statement of a migration (its UPDATE line; the guards and the run-once marker are for the deploy).</summary>
+    private static string MigrationText(string file)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "database", "migrations"))) dir = dir.Parent;
+        var sql = File.ReadAllLines(Path.Combine(dir?.FullName ?? throw new InvalidOperationException("Repository root not found."), "database", "migrations", file));
+        return Assert.Single(sql, l => l.StartsWith("UPDATE ", StringComparison.Ordinal));
     }
 }

@@ -67,7 +67,9 @@ describe('FeedbackPage', () => {
     expect(el.querySelector('[data-count-given]')!.textContent).toBe('2');
     expect(el.querySelector('[data-waiting="7"] .fp-stage')!.textContent).toBe('Silver · Desktop verification completed');
     expect(el.querySelector('[data-waiting="8"] .fp-stage')!.textContent).toBe('Gold handholding · Milestone 1 · Handholding milestone completed');
-    expect(el.querySelector('[data-waiting="8"] [data-skipped]')).not.toBeNull();
+    // An item put off before (2026-12-22: no more "Not now") is listed like any other, unmarked.
+    expect(el.querySelector('[data-waiting="8"] [data-skipped]')).toBeNull();
+    expect(el.querySelector('[data-waiting="8"]')!.textContent).not.toContain('Not now');
     const row = el.querySelector('[data-given="11"]')!.textContent!;
     expect(row).toContain('Bronze · Submitted by the assessor');
     expect(row).toContain('29 Nov 2026, 4:05 PM');   // Indian time
@@ -119,17 +121,17 @@ describe('FeedbackPage', () => {
     http.verify();
   });
 
-  it('puts a form off with "Not now" and keeps it on the page', async () => {
+  // 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login. Whenever he will get time, he will reply.").
+  it('has no "Not now": closing the form leaves it waiting, with nothing sent', async () => {
     await open({ waiting: [waiting(7)], given: [] });
     button('Give feedback').click();
     await settle();
-    button('Not now', el.querySelector('[data-drawer="fb-answer"]')!).click();
-    http.expectOne('/api/msme/feedback/pending/7/skip').flush({ message: 'Skipped.' });
+    const panel = el.querySelector('[data-drawer="fb-answer"]')!;
+    expect([...panel.querySelectorAll('button')].some((b) => b.textContent!.includes('Not now'))).toBe(false);
+    (panel.querySelector('.sd-x') as HTMLButtonElement).click();   // the panel's ×
     await settle();
-    expect(el.querySelector('[data-waiting="7"] [data-skipped]')).not.toBeNull();
-    // A form put off offers no second "Not now".
-    button('Give feedback').click();
-    await settle();
-    expect([...el.querySelectorAll('[data-drawer="fb-answer"] button')].some((b) => b.textContent!.includes('Not now'))).toBe(false);
+    expect(el.querySelector('[data-drawer="fb-answer"]')).toBeNull();
+    expect(el.querySelector('[data-waiting="7"]')).not.toBeNull();
+    http.verify();
   });
 });

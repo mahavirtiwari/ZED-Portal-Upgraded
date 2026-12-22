@@ -10,13 +10,11 @@ const ITEM: PendingFeedback = {
 
 @Component({
   imports: [FeedbackCard],
-  template: `<zed-feedback-card [item]="item()" [canSkip]="canSkip()" (sent)="sent.push($event)" (skipped)="skips = skips + 1" />`,
+  template: `<zed-feedback-card [item]="item()" (sent)="sent.push($event)" />`,
 })
 class Host {
   item = signal<PendingFeedback>(ITEM);
-  canSkip = signal(true);
   sent: FeedbackAnswer[] = [];
-  skips = 0;
 }
 
 describe('FeedbackCard', () => {
@@ -83,14 +81,11 @@ describe('FeedbackCard', () => {
     expect(host.sent).toEqual([{ answers: { best: 'Knowledge', on_time: 'Yes' } }]);
   });
 
-  it('skips with "Not now", and hides it when skipping is not offered', async () => {
-    const { fixture, el, host } = await render();
-    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Not now'))!.click();
-    expect(host.skips).toBe(1);
-
-    host.canSkip.set(false);
-    fixture.detectChanges();
-    expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('Not now'))).toBe(false);
+  // 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login.").
+  it('offers Submit only, no "Not now"', async () => {
+    const { el } = await render();
+    expect([...el.querySelectorAll('button[type=submit]')].map((b) => b.textContent!.trim())).toEqual(['Submit feedback']);
+    expect(el.textContent).not.toContain('Not now');
   });
 
   it("titles an added form by its name and its module's wording", async () => {

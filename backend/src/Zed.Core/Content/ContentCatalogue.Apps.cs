@@ -554,7 +554,6 @@ public static partial class ContentCatalogue
         App("app.msme.feedback.card.star4", "Feedback: card: 4 stars", MsmeApp, Main, "Good"),
         App("app.msme.feedback.card.star5", "Feedback: card: 5 stars", MsmeApp, Main, "Excellent"),
         App("app.msme.feedback.card.starLabel", "Feedback: card: a star (read aloud)", MsmeApp, Main, "{{Count}} of 5 stars", "Count"),
-        App("app.msme.feedback.card.skip", "Feedback: card: Not now button", MsmeApp, Main, "Not now"),
         App("app.msme.feedback.card.submit", "Feedback: card: Submit button", MsmeApp, Main, "Submit feedback"),
         App("app.msme.feedback.card.pickStars", "Feedback: card: no stars chosen", MsmeApp, Main, "Please choose from 1 to 5 stars."),
         // 2026-12-09 (the user: "create a section for feedback form where we can customize the fields"): the step's form of the Admin;
@@ -571,7 +570,6 @@ public static partial class ContentCatalogue
         App("app.msme.feedback.tab.give", "Feedback: tab: forms still to answer", MsmeApp, Main, "To give"),
         App("app.msme.feedback.tab.given", "Feedback: tab: feedback given", MsmeApp, Main, "Given"),
         App("app.msme.feedback.list.asked", "Feedback: list: asked on (date)", MsmeApp, Main, "Asked on {{Date}}", "Date"),
-        App("app.msme.feedback.list.skipped", "Feedback: list: put off with Not now", MsmeApp, Main, "You chose \"Not now\""),
         App("app.msme.feedback.list.give", "Feedback: list: open the form", MsmeApp, Main, "Give feedback"),
         App("app.msme.feedback.card.progress", "Feedback: form: required questions answered", MsmeApp, Main, "{{Done}} of {{Total}} required questions answered", "Done", "Total"),
         App("app.msme.feedback.card.chooseAll", "Feedback: form: several choices hint", MsmeApp, Main, "Choose all that apply"),

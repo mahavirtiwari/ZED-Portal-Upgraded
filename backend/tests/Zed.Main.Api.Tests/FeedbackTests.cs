@@ -200,13 +200,16 @@ public sealed class FeedbackTests : IDisposable
     }
 
     [Fact]
-    public async Task A_card_is_skipped_for_the_unit_only()
+    public async Task Not_now_no_longer_hides_a_card()
     {
+        // 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login. Whenever he will get time, he will
+        // reply."): a page opened before may still call it; it answers OK (another unit's item: 404) and changes nothing.
         var client = await MsmeAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/msme/feedback/pending/8/skip", null)).StatusCode);
-        (await client.PostAsync("/api/msme/feedback/pending/7/skip", null)).EnsureSuccessStatusCode();
-        var skip = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackStore.SkipSql).Args;
-        Assert.Equal(("7", Me), (FakeSql.Arg(skip, "Id"), FakeSql.Arg(skip, "ZedId")));
+        var r = await client.PostAsync("/api/msme/feedback/pending/7/skip", null);
+        r.EnsureSuccessStatusCode();
+        Assert.Contains("stays in your list", await r.Content.ReadAsStringAsync());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("UPDATE dbo.FeedbackDue", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

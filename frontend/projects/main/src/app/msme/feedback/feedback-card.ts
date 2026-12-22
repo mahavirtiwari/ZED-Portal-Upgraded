@@ -4,8 +4,8 @@ import { TextPipe, t } from '../../content/page-text';
 import { FeedbackAnswer, FeedbackField, PendingFeedback, moduleName, moduleOf, stageForm, stageTitle } from './feedback-api';
 
 /**
- * 2026-12-03 (the product owner approved the Feedback module): one feedback card: the step and what it is about; Submit, and
- * "Not now" (skip). 2026-12-09 (the user: "create a section for feedback form where we can customize the fields"): the card is the
+ * 2026-12-03 (the product owner approved the Feedback module): one feedback card: the step and what it is about; Submit.
+ * 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login. Whenever he will get time, he will reply."): no "Not now"; an unanswered form stays listed until it is answered. 2026-12-09 (the user: "create a section for feedback form where we can customize the fields"): the card is the
  * step's form of the Admin, field by field in its order: 1 to 5 stars, Yes / No, one choice, several choices or a comment, each
  * required or optional. Used on the MSME dashboard, on the Feedback page's side panel and on the e-mail link's page; the parent
  * sends the answer (its API).
@@ -92,9 +92,6 @@ import { FeedbackAnswer, FeedbackField, PendingFeedback, moduleName, moduleOf, s
       @if (error()) { <div class="alert alert-danger mt-2 mb-0" role="alert">{{ error() }}</div> }
       <div class="fc-actions">
         @if (required().total) { <span class="fc-note"><span class="fc-req">*</span> {{ 'Required' | t: 'msme.feedback.card.required' }}</span> }
-        @if (canSkip()) {
-          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="skipped.emit()">{{ 'Not now' | t: 'msme.feedback.card.skipButton' }}</button>
-        }
         <button type="submit" class="btn btn-primary" [disabled]="busy() || !ready()">{{ 'Submit feedback' | t: 'msme.feedback.card.submitButton' }}</button>
       </div>
     </form>
@@ -155,11 +152,9 @@ export class FeedbackCard {
   readonly item = input.required<PendingFeedback>();
   readonly busy = input(false);
   readonly error = input('');
-  readonly canSkip = input(true);
   /** 2026-12-22: inside the Feedback page's side panel (its header names the stage): no head, no border. */
   readonly panel = input(false);
   readonly sent = output<FeedbackAnswer>();
-  readonly skipped = output<void>();
 
   protected readonly answers = signal<Record<string, number | string | string[]>>({});
 

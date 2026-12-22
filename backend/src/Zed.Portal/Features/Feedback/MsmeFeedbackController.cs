@@ -73,12 +73,14 @@ public sealed class MsmeFeedbackController(
         return new MessageResponse("Thank you for your feedback.");
     }
 
-    /// <summary>POST api/msme/feedback/pending/{id}/skip — hides the card (it may still be answered from the e-mail link).</summary>
+    /// <summary>
+    /// POST api/msme/feedback/pending/{id}/skip — 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his
+    /// login."): no longer hides anything; kept answering OK for a page still open from before, the item stays to answer.
+    /// </summary>
     [HttpPost("pending/{id:int}/skip")]
     public async Task<ActionResult<MessageResponse>> Skip(int id, CancellationToken ct)
     {
         if (await Store.OwnDueAsync(ZedId, id, ct) is null) return NotFound();
-        await Store.SkipAsync(ZedId, id, ct);
-        return new MessageResponse("Skipped.");
+        return new MessageResponse(FeedbackRules.StillListed);
     }
 }

@@ -93,7 +93,11 @@ public sealed partial class MsmeController
         return LegacyJson(new { status = "1", errorMessage = (string?)null, message = "Thank you for your feedback." });
     }
 
-    /// <summary>"Not now": the item leaves the home card (the e-mail link still answers it).</summary>
+    /// <summary>
+    /// "Not now" of an older app. 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login. Whenever he
+    /// will get time, he will reply."): changes nothing; answers OK so an older app shows no error, and the item comes back on its
+    /// next load.
+    /// </summary>
     [HttpPost]
     [DeviceBound(MobileApps.Msme, "userName", TokenRequired = true)]
     public async Task<IActionResult> SkipFeedback(FeedbackSkipRequest request, CancellationToken ct)
@@ -101,8 +105,7 @@ public sealed partial class MsmeController
         var zedId = request.userName?.Trim() ?? "";
         var store = new FeedbackStore(db);
         if (await store.OwnDueAsync(zedId, request.id, ct) is null) return Fail("This feedback is no longer asked.");
-        await store.SkipAsync(zedId, request.id, ct);
-        return LegacyJson(new { status = "1", errorMessage = (string?)null });
+        return LegacyJson(new { status = "1", errorMessage = (string?)null, message = FeedbackRules.StillListed });
     }
 
     /// <summary>

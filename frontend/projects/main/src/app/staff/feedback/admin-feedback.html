@@ -226,7 +226,7 @@
 @if (previewItem(); as p) {
   <zed-side-drawer id="feedback-preview" [title]="'Preview: {form}' | t: 'staff.feedback.preview.title' : { form: stepLabel(previewStep()!.stepKey) }" [subtitle]="'As the unit sees it on its dashboard and in the app' | t: 'staff.feedback.preview.sub'" (closed)="previewStep.set(null)">
     <p class="fa-note">{{ 'A preview: answers given here are not saved.' | t: 'staff.feedback.preview.note' }}</p>
-    <zed-feedback-card [item]="p" [canSkip]="true" (sent)="previewSent.set(true)" (skipped)="previewStep.set(null)" />
+    <zed-feedback-card [item]="p" (sent)="previewSent.set(true)" />
     @if (previewSent()) { <div class="alert alert-success mt-3" role="status">{{ 'The form works. Nothing was saved: this is a preview.' | t: 'staff.feedback.preview.sent' }}</div> }
     <div drawer-foot class="fd-foot">
       <button type="button" class="btn btn-secondary" (click)="previewStep.set(null)">{{ 'Close' | t: 'staff.feedback.preview.close' }}</button>

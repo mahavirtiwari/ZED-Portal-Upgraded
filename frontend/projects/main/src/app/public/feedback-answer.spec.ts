@@ -42,6 +42,8 @@ describe('FeedbackAnswerPage', () => {
       question: 'How was getting your certificate?', reasons: [], createdOn: '2026-12-01T05:00:00', status: 'Pending' } });
     await settle();
     expect(el.textContent).toContain('How was getting your certificate?');
+    // 2026-12-22 (the user: "Please do not put 'Not Now' button."): Submit only.
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('Not now'))).toBe(false);
 
     (el.querySelectorAll('[role=radio]')[2] as HTMLElement).click();
     fixture.detectChanges();

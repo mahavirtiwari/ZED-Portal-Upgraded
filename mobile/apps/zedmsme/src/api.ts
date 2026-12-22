@@ -866,10 +866,6 @@ export class MsmeApi {
   }
 
   /** "Not now" on a card (it can still be answered from the mail's link). */
-  skipFeedback(username: string, id: number) {
-    return this.http.postJson<BaseServiceResponse>(this.msme + 'SkipFeedback', this.req(username, { id }));
-  }
-
   // ----- Incentive schemes, as on the web (portal Msme/AppIncentiveSchemes, sign-in token; 2026-11-25) -----
 
   private scheme(code: string, rest = '') {

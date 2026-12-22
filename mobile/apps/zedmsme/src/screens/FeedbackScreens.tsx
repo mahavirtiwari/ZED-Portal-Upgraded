@@ -6,6 +6,7 @@
  *    2026-12-09 (the user: "create a section for feedback form where we can customize the fields"): the card is the step's form
  *    of the Admin, question by question: 1 to 5 stars, Yes / No, one choice, several choices or a comment, required or optional.
  *    No tickets (the user: "It is not an ticketing system"): the My Feedback screen is gone; the menu item opens this screen.
+ *    2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login. Whenever he will get time, he will reply."): no "Not now"; every form stays under "To give" until answered.
  *    2026-12-22 (the user: "Applicant submitted that feedback but he is not able to see the feedback what he has given. Please keep
  *    the same for the app also, note at what stage he has given the feedback"; approved design): two tabs, "To give" (the forms
  *    still to answer, those put off with "Not now" too) and "Given" (the feedback given, read only); each names the stage it was
@@ -23,7 +24,6 @@ import {
   isAppTokenRefused,
   isNetworkError,
   isSuccess,
-  OutlinedButton,
   OutlinedInput,
   ScreenFrame,
   useBackHandler,
@@ -144,14 +144,12 @@ function FeedbackForm({
   busy,
   error,
   onSend,
-  onSkip,
 }: {
   item: FeedbackItem;
   t: FeedbackT;
   busy: boolean;
   error: string | null;
   onSend: (answers: FeedbackAnswers) => void;
-  onSkip: () => void;
 }) {
   const [answers, setAnswers] = useState<FeedbackAnswers>({});
   const [note, setNote] = useState<string | null>(null);
@@ -192,9 +190,6 @@ function FeedbackForm({
         {note || error ? <Text style={styles.error}>{note || error}</Text> : null}
       </ScrollView>
       <View style={styles.footer}>
-        {item.status !== 'Skipped' ? (
-          <OutlinedButton title={t('card.skip')} onPress={() => !busy && onSkip()} style={styles.footButton} testID={`${id}-skip`} />
-        ) : null}
         <ZedButton title={t('card.submit')} onPress={send} disabled={busy} allCaps={false} style={styles.footButton} testID={`${id}-submit`} />
       </View>
     </View>
@@ -405,19 +400,17 @@ export function FeedbackScreen() {
   };
   useBackHandler(close);
 
-  const act = async (item: FeedbackItem, call: () => Promise<BaseServiceResponse>, answered: boolean) => {
+  const send = async (item: FeedbackItem, call: () => Promise<BaseServiceResponse>) => {
     setBusy(true);
     setError(null);
     try {
       const r = await call();
       if (!isSuccess(r)) return setError(r?.errorMessage?.trim() || t('error.failed'));
       setAnswering(null);
-      if (answered) {
-        setItems(list => list.filter(x => x.id !== item.id));
-        setThanks(true);
-        setTab('given');
-        await load();
-      } else setItems(list => list.map(x => (x.id === item.id ? { ...x, status: 'Skipped' } : x)));
+      setItems(list => list.filter(x => x.id !== item.id));
+      setThanks(true);
+      setTab('given');
+      await load();
     } catch (e) {
       setError(failure(t, app, e));
     } finally {
@@ -445,8 +438,7 @@ export function FeedbackScreen() {
         t={t}
         busy={busy}
         error={error}
-        onSend={answers => act(answering, () => app.api.submitFeedback(app.loginId ?? '', answering.id, answers), true)}
-        onSkip={() => act(answering, () => app.api.skipFeedback(app.loginId ?? '', answering.id), false)}
+        onSend={answers => send(answering, () => app.api.submitFeedback(app.loginId ?? '', answering.id, answers))}
       />,
     );
   if (viewing) return frame(<GivenDetail g={viewing} t={t} onClose={() => setViewing(null)} />);
@@ -476,13 +468,7 @@ export function FeedbackScreen() {
                 <Text style={styles.rowTitle}>{stageTitle(t, item)}</Text>
                 <Text style={styles.meta}>{[stageForm(t, item), t('list.asked', { Date: dayOf(item.createdOn) })].filter(Boolean).join('  ·  ')}</Text>
                 <View style={styles.rowFoot}>
-                  {item.status === 'Skipped' ? (
-                    <Text style={styles.skipped} testID={`feedback-${item.id}-skipped`}>
-                      {t('list.skipped')}
-                    </Text>
-                  ) : (
-                    <View />
-                  )}
+                  <View />
                   <Text style={styles.give}>{t('list.give')}</Text>
                 </View>
               </Pressable>
@@ -540,7 +526,6 @@ const styles = StyleSheet.create({
   rowTitle: { color: INK, fontSize: 15, fontWeight: 'bold', marginTop: 6 },
   rowFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: dimens.padding2 },
   give: { color: TEAL, fontWeight: 'bold', fontSize: 14 },
-  skipped: { backgroundColor: '#ECEFF1', color: '#4A5560', fontSize: 12, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 9, overflow: 'hidden' },
   chip: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 9, fontSize: 12, fontWeight: 'bold', overflow: 'hidden' },
   title: { color: INK, fontSize: 18, fontWeight: 'bold', marginTop: 6 },
   meta: { color: MUTED, fontSize: 13, marginTop: 2 },

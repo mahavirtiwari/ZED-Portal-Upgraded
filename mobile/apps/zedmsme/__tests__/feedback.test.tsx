@@ -37,22 +37,18 @@ const givenItem = (id: number, more: Partial<GivenFeedback> = {}): GivenFeedback
   ...more,
 });
 
-/** 2026-12-22: GetFeedback sends pending (not put off), waiting (all to answer) and given; a skip keeps the item, marked. */
+/** 2026-12-22: GetFeedback sends pending and waiting (all to answer) and given. */
 function feedbackServer(pending: FeedbackItem[], given: GivenFeedback[] = []) {
   let list = [...pending];
   let done = [...given];
   const server = new FakeServer((req: SentRequest) => {
     const json = (req.json ?? {}) as Record<string, unknown>;
     if (req.url.endsWith('mobileapi/msme/GetFeedback'))
-      return { status: '1', pending: list.filter(x => x.status !== 'Skipped'), waiting: list, given: done, tickets: [], categories: [] };
+      return { status: '1', pending: list, waiting: list, given: done, tickets: [], categories: [] };
     if (req.url.endsWith('mobileapi/msme/SubmitFeedback')) {
       const it = list.find(x => x.id === json.id)!;
       list = list.filter(x => x.id !== json.id);
       done = [givenItem(it.id, { step: it.step, stageName: null, stars: 4, channel: 'App' }), ...done];
-      return { status: '1' };
-    }
-    if (req.url.endsWith('mobileapi/msme/SkipFeedback')) {
-      list = list.map(x => (x.id === json.id ? { ...x, status: 'Skipped' } : x));
       return { status: '1' };
     }
     return { status: '1' };
@@ -188,16 +184,18 @@ describe('feedback screens', () => {
     expect(texts(r)).toContain('Thank you for your feedback.');
     expect(has(r, 'feedback-given-1')).toBe(true);
 
-    // "Not now" keeps the form under To give, marked, with no second "Not now".
+    // 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login. Whenever he will get time, he will
+    // reply."): no "Not now"; leaving the form with Back keeps it under To give, and nothing is sent.
     await press(r, 'feedback-tab-give');
     await press(r, 'feedback-2-open');
-    await press(r, 'feedback-2-skip');
-    await settle();
-    expect(calls(server, 'SkipFeedback')[0]!.json).toMatchObject({ id: 2 });
-    expect(has(r, 'feedback-2-skipped')).toBe(true);
-    expect(texts(r)).toContain('You chose "Not now"');
-    await press(r, 'feedback-2-open');
+    expect(has(r, 'feedback-2-submit')).toBe(true);
     expect(has(r, 'feedback-2-skip')).toBe(false);
+    expect(texts(r).some(x => x.includes('Not now'))).toBe(false);
+    await act(async () => {
+      r.root.findAll(n => typeof n.props.onBack === 'function')[0]!.props.onBack();
+    });
+    expect(has(r, 'feedback-2-open')).toBe(true);
+    expect(calls(server, 'SkipFeedback')).toHaveLength(0);
   });
 
   it('shows the feedback given with its stage, and each one read only (2026-12-22)', async () => {

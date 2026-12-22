@@ -69,6 +69,9 @@ public static class FeedbackRules
 
     public const string Web = "Web", App = "App", Email = "Email";
 
+    /// <summary>2026-12-22: the answer to an old "Not now" (web page, e-mail link page or app opened before): the item stays to answer.</summary>
+    public const string StillListed = "This feedback stays in your list. You can give it whenever you have time.";
+
     public const string EmojiMessage = "Emojis and symbols are not allowed in the text. Please remove them and try again.";
 
     /// <summary>Emoji and pictographs (as the mobile host's NoEmoji filter): the module's text is refused when it has any.</summary>
@@ -165,15 +168,16 @@ public sealed class FeedbackStore(ISqlExecutor db)
     public const string DueColumns =
         "d.Id, d.ZedId, d.StepKey, d.SourceSystem, d.SourceId, d.Level, d.Milestone, d.SchemeCode, d.Topic, d.CreatedOn, d.MailedOn, d.Status, d.StageStatus, d.StageName";
 
-    /// <summary>The unit's open cards of steps that are on (newest first, at most 20).</summary>
+    /// <summary>
+    /// The unit's open cards of steps that are on (newest first, at most 20). 2026-12-22 (the user: "Please do not put 'Not Now'
+    /// button. Keep listed in his login. Whenever he will get time, he will reply."): an item put off before stays open (Skipped is
+    /// turned back to Pending by migration 0267; read as open here too).
+    /// </summary>
     public const string PendingSql =
         "SELECT TOP (20) " + DueColumns + " FROM dbo.FeedbackDue d JOIN dbo.FeedbackSteps s ON s.StepKey = d.StepKey AND s.Enabled = 1 " +
-        "WHERE d.ZedId = @ZedId AND d.Status = 'Pending' ORDER BY d.Id DESC;";
+        "WHERE d.ZedId = @ZedId AND d.Status IN ('Pending', 'Skipped') ORDER BY d.Id DESC;";
 
-    /// <summary>
-    /// 2026-12-22 (approved Feedback page design): the unit's cards still to answer, those it put off ("Not now") too, on steps that
-    /// are on (newest first, at most 50). The dashboard's band keeps <see cref="PendingSql"/>.
-    /// </summary>
+    /// <summary>2026-12-22 (approved Feedback page design): the unit's cards still to answer, on steps that are on (newest first, at most 50).</summary>
     public const string WaitingSql =
         "SELECT TOP (50) " + DueColumns + " FROM dbo.FeedbackDue d JOIN dbo.FeedbackSteps s ON s.StepKey = d.StepKey AND s.Enabled = 1 " +
         "WHERE d.ZedId = @ZedId AND d.Status IN ('Pending', 'Skipped') ORDER BY d.Id DESC;";
@@ -192,9 +196,6 @@ public sealed class FeedbackStore(ISqlExecutor db)
         "UPDATE dbo.FeedbackDue SET Status = 'Answered', ClosedOn = SYSUTCDATETIME() WHERE Id = @Id AND Status IN ('Pending', 'Skipped'); " +
         "IF @@ROWCOUNT = 1 BEGIN INSERT INTO dbo.FeedbackResponses (DueId, Stars, Reasons, Comment, Channel, Answers) VALUES (@Id, @Stars, @Reasons, @Comment, @Channel, @Answers); SELECT 1; END " +
         "ELSE SELECT 0;";
-
-    public const string SkipSql =
-        "UPDATE dbo.FeedbackDue SET Status = 'Skipped', ClosedOn = SYSUTCDATETIME() WHERE Id = @Id AND ZedId = @ZedId AND Status = 'Pending';";
 
     public async Task<IReadOnlyList<FeedbackStepRow>> StepsAsync(CancellationToken ct) =>
         await db.QuerySqlAsync<FeedbackStepRow>(StepsSql, null, ct);
@@ -301,7 +302,4 @@ public sealed class FeedbackStore(ISqlExecutor db)
         }, ct);
         return saved.FirstOrDefault() == 1 ? null : "Thank you, this feedback was already given.";
     }
-
-    public async Task<bool> SkipAsync(string zedId, int id, CancellationToken ct) =>
-        await db.ExecuteSqlAsync(SkipSql, new { Id = id, ZedId = zedId }, ct) > 0;
 }

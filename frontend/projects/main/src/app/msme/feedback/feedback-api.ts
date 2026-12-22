@@ -44,7 +44,7 @@ export interface GivenFeedback {
   answers: StoredFeedbackAnswer[];
 }
 
-/** The Feedback page's lists: the cards still to answer (those put off with "Not now" too) and the feedback given. */
+/** The Feedback page's lists: the cards still to answer (until answered: no "Not now", 2026-12-22) and the feedback given. */
 export interface MyFeedback {
   waiting: PendingFeedback[];
   given: GivenFeedback[];

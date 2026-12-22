@@ -135,8 +135,11 @@ public sealed class MsmeAppFeedbackTests : MsmeAppTestBase
         Assert.Equal(("5", "5", "Timely", "App"), (FakeSql.Arg(saved, "Id"), FakeSql.Arg(saved, "Stars"), FakeSql.Arg(saved, "Reasons"), FakeSql.Arg(saved, "Channel")));
         Assert.Equal("Yes", FeedbackForms.Parse(FakeSql.Arg(saved, "Answers")).Single(a => a.Key == "again").Value);
 
+        // 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login."): an older app's "Not now" answers
+        // OK (no error on its screen) and changes nothing; the item comes back on its next load.
+        var before = Host.Sql.Calls.Count;
         AssertOk(await Post("/Msme/SkipFeedback", Json($$"""{"userName":"{{ZedId}}","id":5}""")));
-        Assert.Equal(ZedId, FakeSql.Arg(Args(FeedbackStore.SkipSql), "ZedId"));
+        Assert.DoesNotContain(Host.Sql.Calls.Skip(before), c => c.Name.Contains("UPDATE dbo.FeedbackDue", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

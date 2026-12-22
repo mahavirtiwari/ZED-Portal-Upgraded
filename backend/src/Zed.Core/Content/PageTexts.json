@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13629,
+  "count": 13623,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -13867,42 +13867,6 @@
       ]
     },
     {
-      "key": "msme.feedback.band.sub",
-      "standard": "Tell us how it went. It takes a few seconds and helps us improve.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "feedback",
-      "pageName": "Feedback",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dash-feedback.ts"
-      ]
-    },
-    {
-      "key": "msme.feedback.band.thanks",
-      "standard": "Thank you for your feedback.",
-      "kind": "text",
-      "portal": "msme",
-      "page": "feedback",
-      "pageName": "Feedback",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dash-feedback.ts"
-      ]
-    },
-    {
-      "key": "msme.feedback.band.title",
-      "standard": "Your feedback",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "feedback",
-      "pageName": "Feedback",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/dash-feedback.ts"
-      ]
-    },
-    {
       "key": "msme.feedback.card.askedOn",
       "standard": "Asked on {date}",
       "kind": "text",
@@ -14011,18 +13975,6 @@
       "key": "msme.feedback.card.required",
       "standard": "Required",
       "kind": "text",
-      "portal": "msme",
-      "page": "feedback",
-      "pageName": "Feedback",
-      "placeholders": [],
-      "files": [
-        "msme/feedback/feedback-card.ts"
-      ]
-    },
-    {
-      "key": "msme.feedback.card.skipButton",
-      "standard": "Not now",
-      "kind": "button",
       "portal": "msme",
       "page": "feedback",
       "pageName": "Feedback",
@@ -14468,7 +14420,6 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "msme/dashboard/dash-feedback.ts",
         "msme/feedback/feedback-page.ts"
       ]
     },
@@ -14537,18 +14488,6 @@
     {
       "key": "msme.feedback.page.shortSurveillance",
       "standard": "SURV",
-      "kind": "text",
-      "portal": "msme",
-      "page": "feedback",
-      "pageName": "Feedback",
-      "placeholders": [],
-      "files": [
-        "msme/feedback/feedback-page.ts"
-      ]
-    },
-    {
-      "key": "msme.feedback.page.skipped",
-      "standard": "You chose \"Not now\"",
       "kind": "text",
       "portal": "msme",
       "page": "feedback",
@@ -25788,18 +25727,6 @@
       "key": "public.feedback.loading",
       "standard": "Loading…",
       "kind": "note",
-      "portal": "public",
-      "page": "feedback",
-      "pageName": "Feedback",
-      "placeholders": [],
-      "files": [
-        "public/feedback-answer.ts"
-      ]
-    },
-    {
-      "key": "public.feedback.skipped",
-      "standard": "No problem. You can still give your feedback later from your dashboard.",
-      "kind": "text",
       "portal": "public",
       "page": "feedback",
       "pageName": "Feedback",

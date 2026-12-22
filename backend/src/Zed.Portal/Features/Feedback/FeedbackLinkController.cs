@@ -56,12 +56,14 @@ public sealed class FeedbackLinkController(ISqlExecutor db, FeedbackLinks links,
 
     public sealed record SkipRequest(string? T);
 
-    /// <summary>POST api/feedback-link/skip — "not now": the card leaves the dashboard.</summary>
+    /// <summary>
+    /// POST api/feedback-link/skip — 2026-12-22 (the user: "Please do not put 'Not Now' button. Keep listed in his login."): changes
+    /// nothing (a page opened before still gets OK); the item stays to answer.
+    /// </summary>
     [HttpPost("skip")]
     public async Task<ActionResult<MessageResponse>> Skip(SkipRequest req, CancellationToken ct)
     {
-        if (await ItemAsync(req.T, ct) is not { } item) return this.Problem400(ExpiredMessage);
-        await new FeedbackStore(db).SkipAsync(item.Due.ZedId, item.Due.Id, ct);
-        return new MessageResponse("Skipped.");
+        if (await ItemAsync(req.T, ct) is null) return this.Problem400(ExpiredMessage);
+        return new MessageResponse(FeedbackRules.StillListed);
     }
 }
