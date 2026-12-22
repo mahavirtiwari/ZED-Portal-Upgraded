@@ -110,8 +110,8 @@ export class ReviewActionsBar {
   /** 2026-12-22: the ZED team's open major / critical observations holding the rejection (server: ReviewActions.RejectHeld). */
   protected readonly rejectHeld = computed(() => this.actions().rejectHeld ?? 0);
   protected readonly rejectHeldLine = computed(() => this.rejectHeld() === 1
-    ? t('staff.reviewActions.rejectHeld.one', 'This case has an open major / critical ZED quality observation waiting for the agency\'s reply. It can\'t be rejected until the agency replies or the ZED team closes it.')
-    : t('staff.reviewActions.rejectHeld.many', 'This case has {count} open major / critical ZED quality observations waiting for the agency\'s reply. It can\'t be rejected until the agency replies to them or the ZED team closes them.',
+    ? t('staff.reviewActions.rejectHeld.one', 'This case has an open major / critical ZED quality observation waiting for a reply. It can\'t be rejected until it is answered or the ZED team closes it.')
+    : t('staff.reviewActions.rejectHeld.many', 'This case has {count} open major / critical ZED quality observations waiting for a reply. It can\'t be rejected until they are answered or the ZED team closes them.',
         { count: this.rejectHeld() }));
 
   protected open(d: Exclude<Dialog, null>): void {

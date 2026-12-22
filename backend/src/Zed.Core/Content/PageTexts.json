@@ -138065,7 +138065,7 @@
     },
     {
       "key": "staff.reviewActions.rejectHeld.many",
-      "standard": "This case has {count} open major / critical ZED quality observations waiting for the agency's reply. It can't be rejected until the agency replies to them or the ZED team closes them.",
+      "standard": "This case has {count} open major / critical ZED quality observations waiting for a reply. It can't be rejected until they are answered or the ZED team closes them.",
       "kind": "text",
       "portal": "staff",
       "page": "reviewActions",
@@ -138079,7 +138079,7 @@
     },
     {
       "key": "staff.reviewActions.rejectHeld.one",
-      "standard": "This case has an open major / critical ZED quality observation waiting for the agency's reply. It can't be rejected until the agency replies or the ZED team closes it.",
+      "standard": "This case has an open major / critical ZED quality observation waiting for a reply. It can't be rejected until it is answered or the ZED team closes it.",
       "kind": "text",
       "portal": "staff",
       "page": "reviewActions",

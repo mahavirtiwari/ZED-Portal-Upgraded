@@ -48,8 +48,8 @@ describe('ReviewActionsBar reject hold', () => {
     await create(actions({ rejectHeld: 1 }));
     expect(reject().disabled).toBe(true);
     const line = el.querySelector('[data-reject-held]')!;
-    expect(line.textContent).toContain('open major / critical ZED quality observation waiting for the agency');
-    expect(line.textContent).toContain("It can't be rejected until the agency replies or the ZED team closes it.");
+    expect(line.textContent).toContain('open major / critical ZED quality observation waiting for a reply');
+    expect(line.textContent).toContain("It can't be rejected until it is answered or the ZED team closes it.");
     expect(reject().getAttribute('aria-describedby')).toBe('reviewRejectHeld');
     // Send back stays available.
     expect(el.querySelector<HTMLInputElement>('input.btn-outline-primary')!.disabled).toBe(false);
