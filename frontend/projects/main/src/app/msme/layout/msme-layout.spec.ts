@@ -39,6 +39,11 @@ describe('MsmeLayout (2026-11-17 applicant designs)', () => {
       .toEqual(['Home', 'Certifications', 'Incentives', 'My Documents', 'Profile', 'Feedback', 'Help']);
     // 2026-12-19 (security audit M-10): only the language button until the applicant presses it.
     expect(el.querySelector('zed-bhashini-menu .bh-open')).not.toBeNull();
+    // 2026-12-22 (the user): the plugin's own language icon (its two letters' paths), white, 32 px, not a generic translate glyph.
+    const icon = el.querySelector('zed-bhashini-menu .bh-open svg')!;
+    expect(icon.getAttribute('width')).toBe('32');
+    expect(icon.querySelectorAll('path').length).toBeGreaterThan(0);
+    expect([...icon.querySelectorAll('path')].every((p) => p.getAttribute('fill') === '#ffffff')).toBe(true);
     expect(document.querySelector(`script[src="${BHASHINI_PLUGIN_SRC}"]`)).toBeNull();
     (el.querySelector('zed-bhashini-menu .bh-open') as HTMLButtonElement).click();
     expect(el.querySelector('zed-bhashini-menu .bhashini-plugin-container')).not.toBeNull();
