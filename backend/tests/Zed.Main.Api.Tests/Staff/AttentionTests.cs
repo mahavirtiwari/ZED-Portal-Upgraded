@@ -303,7 +303,8 @@ public sealed class AttentionTests : IDisposable
     public async Task Assessors_see_desktop_nc_and_site_work_due()
     {
         var desktop = await Attention("ASSESSORDA");
-        Assert.Equal(["da-accept", "da-assess", "nc-review"], Items(desktop).Keys);
+        // 2026-12-22: the observations about the assessor, waiting for its reply, come first.
+        Assert.Equal(["quality-assessor", "da-accept", "da-assess", "nc-review"], Items(desktop).Keys);
         Assert.Equal(1, Count(desktop, "da-accept"));
         Assert.Equal(2, Count(desktop, "da-assess"));
         Assert.Equal(2, Count(desktop, "nc-review"));
@@ -311,7 +312,7 @@ public sealed class AttentionTests : IDisposable
 
         var site = await Attention("ASSESSOR1");
         var items = Items(site);
-        Assert.Equal(["nc-review", "site-due", "site-review"], items.Keys);
+        Assert.Equal(["quality-assessor", "nc-review", "site-due", "site-review"], items.Keys);
         Assert.Equal(2, Count(site, "site-due"));         // three days ago and today; not next week, not the one to review
         Assert.Equal(1, Count(site, "site-review"));
         Assert.Equal("/staff/remote-assessments", items["site-due"].GetProperty("link").GetString());

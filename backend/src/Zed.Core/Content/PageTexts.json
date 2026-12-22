@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13574,
+  "count": 13582,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -124826,7 +124826,7 @@
     },
     {
       "key": "staff.quality.agency.sub",
-      "standard": "Observations of the ZED team on your assessments. Please reply to each; a major or critical one holds the final submit until you reply.",
+      "standard": "Observations of the ZED team on your assessments. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit until it is answered.",
       "kind": "note",
       "portal": "staff",
       "page": "quality",
@@ -124838,7 +124838,7 @@
     },
     {
       "key": "staff.quality.assessor.sub",
-      "standard": "Observations of the ZED team on your work. Your agency replies to them; open one to see its trail.",
+      "standard": "Observations of the ZED team on your work. Please reply to each; open one to see its trail.",
       "kind": "note",
       "portal": "staff",
       "page": "quality",
@@ -125122,7 +125122,7 @@
     },
     {
       "key": "staff.quality.consultancy.agency.sub",
-      "standard": "Observations of the ZED team on your handholding milestones. Please reply to each; a major or critical one holds the final submit until you reply.",
+      "standard": "Observations of the ZED team on your handholding milestones. Please reply to those about your organisation; one about a consultant is answered by that consultant. A major or critical one holds the final submit until it is answered.",
       "kind": "note",
       "portal": "staff",
       "page": "quality",
@@ -125134,7 +125134,7 @@
     },
     {
       "key": "staff.quality.consultancy.assessor.sub",
-      "standard": "Observations of the ZED team on your work in the handholding milestones. Your consultant organisation replies to them; open one to see its trail.",
+      "standard": "Observations of the ZED team on your work in the handholding milestones. Please reply to each; open one to see its trail.",
       "kind": "note",
       "portal": "staff",
       "page": "quality",
@@ -125504,8 +125504,32 @@
       ]
     },
     {
+      "key": "staff.quality.item.decide.repliedAssessor.hint",
+      "standard": "The assessor has replied. Close the observation, or send a follow-up if the reply is not enough.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
       "key": "staff.quality.item.decide.repliedCo.hint",
       "standard": "The organisation has replied. Close the observation, or send a follow-up if the reply is not enough.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.decide.repliedConsultant.hint",
+      "standard": "The consultant has replied. Close the observation, or send a follow-up if the reply is not enough.",
       "kind": "tooltip",
       "portal": "staff",
       "page": "quality",
@@ -125528,8 +125552,32 @@
       ]
     },
     {
+      "key": "staff.quality.item.decide.waitingAssessor.hint",
+      "standard": "Waiting for a reply from the assessor. You can send a follow-up as a reminder, or close it.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
       "key": "staff.quality.item.decide.waitingCo.hint",
       "standard": "Waiting for a reply from the organisation. You can send a follow-up as a reminder, or close it.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.decide.waitingConsultant.hint",
+      "standard": "Waiting for a reply from the consultant. You can send a follow-up as a reminder, or close it.",
       "kind": "tooltip",
       "portal": "staff",
       "page": "quality",
@@ -125656,8 +125704,32 @@
       ]
     },
     {
+      "key": "staff.quality.item.readonly.waitingAssessor.hint",
+      "standard": "Waiting for the assessor to reply.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
       "key": "staff.quality.item.readonly.waitingCo.hint",
       "standard": "Waiting for the organisation to reply.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observation-item.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.item.readonly.waitingConsultant.hint",
+      "standard": "Waiting for the consultant to reply.",
       "kind": "tooltip",
       "portal": "staff",
       "page": "quality",
@@ -127146,8 +127218,32 @@
       ]
     },
     {
+      "key": "staff.quality.step.repliedAssessor.label",
+      "standard": "Assessor replied",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
       "key": "staff.quality.step.repliedCo.label",
       "standard": "Organisation replied",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.step.repliedConsultant.label",
+      "standard": "Consultant replied",
       "kind": "label",
       "portal": "staff",
       "page": "quality",
@@ -127171,7 +127267,7 @@
     },
     {
       "key": "staff.quality.surveillance.agency.sub",
-      "standard": "Observations of the ZED team on your surveillances. Please reply to each; a major or critical one holds the final submit until you reply.",
+      "standard": "Observations of the ZED team on your surveillances. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit until it is answered.",
       "kind": "note",
       "portal": "staff",
       "page": "quality",

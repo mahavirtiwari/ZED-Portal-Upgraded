@@ -242,8 +242,8 @@ public sealed partial class EmailTemplatesController(
         ["StaffTatOverdueEmail"] = "Daily overdue mail: cases past the TAT (to each agency, assessor, organisation or consultant holding them)",
         ["StaffSchemeTatOverdueEmail"] = "Scheme: daily overdue mail, applications past the incentive TAT (to each agency or verification officer)",
         // 2026-12-14 (the user: follow-ups on quality observations): a template per step, sent by every portal (agency or consultant organisation).
-        ["StaffQualityObservationEmail"] = "Quality observation raised (to the agency or consultant organisation)",
-        ["StaffQualityObservationFollowUpEmail"] = "Quality observation follow-up (to the agency or consultant organisation)",
+        ["StaffQualityObservationEmail"] = "Quality observation raised (to whom it is about: the agency or assessor, consultant organisation or consultant)",
+        ["StaffQualityObservationFollowUpEmail"] = "Quality observation follow-up (to whom it is about: the agency or assessor, consultant organisation or consultant)",
         ["ExpenditureInvoiceSubmittedEmail"] = "Monthly invoice uploaded (to the master admin who manages the agency or consultant organisation)",
         ["ExpenditureInvoiceReturnedEmail"] = "Monthly invoice returned (to the agency or consultant organisation)",
         ["ExpenditureInvoiceApprovedEmail"] = "Monthly invoice approved (to the agency or consultant organisation)",

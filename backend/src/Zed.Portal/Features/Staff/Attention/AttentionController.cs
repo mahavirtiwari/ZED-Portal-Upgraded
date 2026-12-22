@@ -59,9 +59,18 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
     public const string QualityRepliedSql =
         "SELECT ZedId, Certification FROM dbo.AssessorComments WHERE AssessmentType = 'QualityObs' AND QoStatus = 'Responded';";
 
-    /// <summary>The open quality observations about one agency (its list: QoAgencyId = the agency).</summary>
+    /// <summary>
+    /// The open quality observations one agency answers: on its cases (QoAgencyId) and, 2026-12-22 (the user: "If I have selected agency, it
+    /// will go to agency only"), about the agency itself; those about an assessor wait on that assessor.
+    /// </summary>
     public const string QualityOpenForAgencySql =
-        "SELECT COUNT(*) FROM dbo.AssessorComments WHERE AssessmentType = 'QualityObs' AND QoStatus = 'Open' AND QoAgencyId = @UserId;";
+        "SELECT COUNT(*) FROM dbo.AssessorComments WHERE AssessmentType = 'QualityObs' AND QoStatus = 'Open' AND QoAgencyId = @UserId " +
+        "AND (QoAbout IS NULL OR QoAbout = '' OR QoAbout = 'Agency');";
+
+    /// <summary>2026-12-22 (the user: an assessor replies to the observations about it): the open ones about this assessor (consultant).</summary>
+    public const string QualityOpenForAssessorSql =
+        "SELECT COUNT(*) FROM dbo.AssessorComments WHERE AssessmentType = 'QualityObs' AND QoStatus = 'Open' AND QoAboutUserId = @UserId " +
+        "AND QoAbout IS NOT NULL AND QoAbout <> '' AND QoAbout <> 'Agency';";
 
     private sealed record UnitRow(string? ZedId, string? Certification);
 
@@ -282,6 +291,14 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
     {
         var desktop = CurrentUser.HasSubRole(SubRoles.DesktopVerification);
         var site = CurrentUser.HasSubRole(SubRoles.SiteVerification);
+        // 2026-12-22: the ZED team's observations about this assessor, waiting for its reply.
+        if (Opens(Quality))
+        {
+            var mine = await Try("quality-assessor", async () =>
+                (await db.QuerySqlAsync<int>(QualityOpenForAssessorSql, new { UserId = AssessmentInput.Ansi(UserId) }, ct)).FirstOrDefault());
+            if (mine is not null)
+                items.Add(new Item("quality-assessor", "Quality observations to answer", mine.Value, Quality, Query("status", "Open"), "bad", "chat"));
+        }
         if (!Consultancy)
         {
             const string daVerification = "/staff/assessment/da-verification";

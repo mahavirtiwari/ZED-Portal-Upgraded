@@ -444,7 +444,7 @@ describe('Quality observations (2026-11-16)', () => {
     const el: HTMLElement = f.nativeElement;
     await settle(f);
     const replied = obs({
-      status: 'Responded', replyHours: 3,
+      status: 'Responded', replyHours: 3, about: 'Agency', aboutUserId: 'AG1', aboutName: 'Acme',
       history: [
         { kind: 'Raised', text: null, at: '2026-12-07T10:00:00', by: 'MASTER1S01', byName: 'Ops One' },
         { kind: 'Responded', text: 'Checked.', at: '2026-12-07T13:00:00', by: 'AG1', byName: 'Acme' },
@@ -530,8 +530,8 @@ describe('Quality observations (2026-11-16)', () => {
     const el: HTMLElement = f.nativeElement;
     await settle(f);
     // The server answers canRespond false for a sub-user (and refuses its reply).
-    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: false,
-      items: [obs({ id: 101 }), obs({ id: 102, status: 'Responded' })] }));
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: false, replyIds: [],
+      items: [obs({ id: 101, about: 'Agency' }), obs({ id: 102, status: 'Responded', about: 'Agency' })] }));
     await settle(f);
     expect(el.querySelector('[data-qo-answer]')).toBeNull();
     expect(el.querySelector('[data-qo] textarea')).toBeNull();
@@ -542,8 +542,8 @@ describe('Quality observations (2026-11-16)', () => {
     // The agency's own login gets the box on both.
     const g = TestBed.createComponent(Host);
     await settle(g);
-    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: true,
-      items: [obs({ id: 101 }), obs({ id: 102, status: 'Responded' })] }));
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: true, replyIds: [101, 102],
+      items: [obs({ id: 101, about: 'Agency' }), obs({ id: 102, status: 'Responded', about: 'Agency' })] }));
     await settle(g);
     expect([...g.nativeElement.querySelectorAll('[data-qo-reply]')].map((b: Element) => b.textContent!.trim())).toEqual(['Reply', 'Add to reply']);
   });
@@ -677,25 +677,64 @@ describe('Quality observations (2026-11-16)', () => {
     await settle(f);
   });
 
-  it('shows an assessor its units, and the observations on its work read only in the side panel (2026-12-14)', async () => {
+  it('shows an assessor its units, and replies to the observations on its work in the side panel (2026-12-22)', async () => {
+    // 2026-12-22 (the user: "If I have selected [an assessor], it should go to the [assessor]"): the assessor it is about replies.
     role.set(3);
     const f = TestBed.createComponent(QualityObservationsPage);
     const el: HTMLElement = f.nativeElement;
     await settle(f);
-    http.expectOne(`${API}?days=90`).flush({ canClose: false, canRespond: false, items: [obs({ followUps: 1 })] });
+    http.expectOne(`${API}?days=90`).flush({ canClose: false, canRespond: true, replyIds: [101], items: [obs({ followUps: 1 })] });
     await settle(f);
-    expect(el.textContent).toContain('Your agency replies to them; open one to see its trail.');
-    expect(el.textContent).not.toContain('Please reply to each');
+    expect(el.textContent).toContain('Observations of the ZED team on your work. Please reply to each');
     const row = el.querySelector<HTMLTableRowElement>('[data-qo-unit="ZEDMSME000001|Silver"]')!;
-    expect(row.getAttribute('data-turn')).toBeNull();
+    expect(row.getAttribute('data-turn')).toBe('yours');
     row.querySelector<HTMLButtonElement>('[data-qo-open-unit]')!.click();
     await settle(f);
-    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: false, items: [obs({ followUps: 1 })] }));
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ canRaise: false, canClose: false, canRespond: true, replyIds: [101], items: [obs({ followUps: 1 })] }));
     await settle(f);
     const card = el.querySelector('[data-drawer="qo-drawer"] [data-qo="101"]')!;
-    expect(card.querySelector('textarea')).toBeNull();
-    expect(card.querySelector('[data-qo-wait]')!.textContent).toContain('Waiting for the agency to reply.');
-    expect(card.querySelector('[data-qo-state]')!.textContent!.trim()).toBe('Follow-up 1 · awaiting reply');
+    expect(card.querySelector('[data-qo-reply]')!.textContent!.trim()).toBe('Reply to follow-up 1');
+    expect(card.querySelector('[data-qo-state]')!.textContent!.trim()).toBe('Follow-up 1 · awaiting your reply');
+  });
+
+  it('the reply box follows the "About" chosen: the agency on its own, the assessor on its own, the others read (2026-12-22)', async () => {
+    const aboutAgency = obs({ id: 101, about: 'Agency', aboutUserId: 'AG1', aboutName: 'Acme' });
+    const aboutLead = obs({ id: 102 });
+    const replied = obs({ id: 103, status: 'Responded', history: [...obs().history,
+      { kind: 'Responded', text: 'Clearer photo.', at: '2026-11-16T12:00:00', by: 'SA1', byName: 'R Sharma' }] });
+    const panel = async (roleId: number, v: Partial<QoUnitView>) => {
+      role.set(roleId);
+      const g = TestBed.createComponent(Host);
+      await settle(g);
+      http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view(v));
+      await settle(g);
+      const el: HTMLElement = g.nativeElement;
+      const box = (id: number) => !!el.querySelector(`[data-qo="${id}"] [data-qo-reply]`);
+      const wait = (id: number) => el.querySelector(`[data-qo="${id}"] [data-qo-wait]`)?.textContent?.trim();
+      return { g, el, box, wait };
+    };
+    // The agency: the reply box on the one about it; the one about its lead assessor it reads, waiting for that assessor.
+    const agency = await panel(2, { canRaise: false, canClose: false, canRespond: true, replyIds: [101], items: [aboutAgency, aboutLead] });
+    expect([agency.box(101), agency.box(102)]).toEqual([true, false]);
+    expect(agency.wait(102)).toBe('Waiting for the assessor to reply.');
+    agency.g.destroy();
+    // On its list, the status chip says "your" only when every open one is the agency's to answer.
+    const list = TestBed.createComponent(QualityObservationsPage);
+    await settle(list);
+    http.expectOne(`${API}?days=90`).flush({ canClose: false, canRespond: true, replyIds: [101], items: [aboutAgency, aboutLead] });
+    await settle(list);
+    expect(list.nativeElement.textContent).toContain('Awaiting reply');
+    expect(list.nativeElement.textContent).not.toContain('Awaiting your reply 2');
+    list.destroy();
+    // The lead assessor: the reply box on its own only.
+    const assessor = await panel(3, { canRaise: false, canClose: false, canRespond: true, replyIds: [102], items: [aboutLead] });
+    expect(assessor.box(102)).toBe(true);
+    assessor.g.destroy();
+    // The ZED team: no reply box; the trail and its hint name the assessor who replied.
+    const team = await panel(7, { items: [replied] });
+    expect(team.box(103)).toBe(false);
+    expect(team.wait(103)).toBe('The assessor has replied. Close the observation, or send a follow-up if the reply is not enough.');
+    expect(team.el.querySelector('[data-qo="103"]')!.textContent).toContain('Assessor replied');
   });
 
   describe("the case's assessment details (2026-12-22: the user could not open them from the list)", () => {

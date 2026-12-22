@@ -32,6 +32,12 @@ public sealed class QualityObservationsController(
 {
     public sealed record UnitView(bool CanRaise, bool CanRespond, bool CanClose, IReadOnlyList<QualityObservations.Observation> Items)
     {
+        /// <summary>
+        /// 2026-12-22 (the user: "If I have selected [an assessor], it should go to the [assessor]… If I have selected agency, it will go to
+        /// agency only"): the observations this login may reply to (<see cref="MayReply"/>); the others it reads only.
+        /// </summary>
+        public IReadOnlyList<long> ReplyIds { get; init; } = [];
+
         /// <summary>2026-11-17: the Admin's reasons in use on this portal, each with its severity (Admin → Observation reasons).</summary>
         public IReadOnlyList<ReasonOption> Reasons { get; init; } = [];
 
@@ -61,7 +67,11 @@ public sealed class QualityObservationsController(
     /// <param name="Cases">2026-12-22 (the user: "I am not able to see the assessment detail of the listed case"): each case of the list
     /// ("ZEDID|Level") with its flow, status and the details pages this login may open (<see cref="QualityCaseLinks"/>).</param>
     public sealed record ListView(IReadOnlyList<QualityObservations.Observation> Items, bool CanClose, bool CanRespond = false,
-        IReadOnlyDictionary<string, string>? Units = null, IReadOnlyDictionary<string, QualityCaseLinks.CaseDetails>? Cases = null);
+        IReadOnlyDictionary<string, string>? Units = null, IReadOnlyDictionary<string, QualityCaseLinks.CaseDetails>? Cases = null)
+    {
+        /// <summary>2026-12-22: the observations of the list this login may reply to (<see cref="MayReply"/>).</summary>
+        public IReadOnlyList<long> ReplyIds { get; init; } = [];
+    }
 
     public sealed record DashboardView(
         IReadOnlyList<QualityObservations.Standing> Agencies, IReadOnlyList<QualityObservations.Standing> Assessors,
@@ -75,6 +85,32 @@ public sealed class QualityObservationsController(
     /// <summary>2026-12-22: what a sub-user of an agency (consultant organisation) is told when it tries to reply.</summary>
     public const string SubUserNoReply = "Only the agency's own login can reply to the ZED team's observations. Sub-users can read them only.";
     public const string SubUserNoReplyConsultancy = "Only the consultant organisation's own login can reply to the ZED team's observations. Sub-users can read them only.";
+
+    /// <summary>2026-12-22: an observation about an assessor (consultant) is answered by that assessor; one about the agency by the agency.</summary>
+    public const string AboutAssessorNoReply = "This observation is about an assessor. Only that assessor can reply to it.";
+    public const string AboutConsultantNoReply = "This observation is about a consultant. Only that consultant can reply to it.";
+    public const string AboutAgencyNoReply = "This observation is about the agency. Only the agency can reply to it.";
+    public const string AboutOrganisationNoReply = "This observation is about the consultant organisation. Only the organisation can reply to it.";
+    public const string NotYoursNoReply = "This observation is about another assessor. Only that assessor can reply to it.";
+    public const string NotYoursNoReplyConsultancy = "This observation is about another consultant. Only that consultant can reply to it.";
+
+    /// <summary>An observation is about the agency (consultant organisation) when "About" says so (or, for an old row, says nothing).</summary>
+    private static bool AboutAgency(string? about) => string.IsNullOrWhiteSpace(about) || Same(about, "Agency");
+
+    /// <summary>
+    /// 2026-12-22 (the user): who replies follows the "About" chosen when the observation was raised. About the agency: the agency's own
+    /// login (never a sub-user). About an assessor (Desktop, Lead, Co; a consultant on the Consultancy portal): that assessor only. The
+    /// Master Admin follows up and closes; everyone else reads.
+    /// </summary>
+    private bool MayReply(string? about, string? aboutUserId, string? agencyId) => (UserRole)RoleId switch
+    {
+        UserRole.Agency => !CurrentUser.IsSubUser && AboutAgency(about) && Same(agencyId, UserId),
+        UserRole.DesktopAssessor => !AboutAgency(about) && Same(aboutUserId, UserId),
+        _ => false,
+    };
+
+    /// <summary>Who may reply to an observation, as a login may be told.</summary>
+    private bool CanReplyAtAll => RoleId == (int)UserRole.DesktopAssessor || (RoleId == (int)UserRole.Agency && !CurrentUser.IsSubUser);
     private bool Milestones => host.System == PortalSystem.Consultancy;
     private string By => CurrentUser.IsSubUser ? CurrentUser.ActingUserId! : UserId;
     private string ByName => (CurrentUser.IsSubUser ? CurrentUser.ActingUserName : CurrentUser.UserName) ?? By;
@@ -94,12 +130,14 @@ public sealed class QualityObservationsController(
         // 2026-12-14 (an agency sub-user scoped to Kerala got "Not Found" replying on a Tripura case): the reply box only where the reply
         // is allowed, the login's scope included (as Respond checks).
         // 2026-12-22 (the user: "Sub-users of any assessment agency or consultant organization cannot reply"): the agency's own login only.
-        var agency = RoleId == (int)UserRole.Agency && !CurrentUser.IsSubUser && Same(record!.CertificationBodyUserId, UserId)
+        // 2026-12-22 (the user: an assessor replies too, following the observation's "About"): the observations this login may answer.
+        var replier = CanReplyAtAll && (RoleId != (int)UserRole.Agency || Same(record!.CertificationBodyUserId, UserId))
             && await ScopeFilter.AllowsAsync(HttpContext, zedId, level, ct);
+        var replyIds = replier ? items.Where(o => MayReply(o.About, o.AboutUserId, o.AgencyId)).Select(o => o.Id).ToList() : [];
         var reasons = IsMaster
             ? (await ObservationReasons.LoadAsync(settings, Milestones, ct, HttpContext.RequestServices.GetService<Zed.Core.Maintenance.IMainSettings>())).Where(r => r.Active).Select(r => new ReasonOption(r.Id, r.Text, r.Severity)).ToList()
             : [];
-        return new UnitView(IsMaster, agency, IsMaster, items) { Reasons = reasons, People = await PeopleAsync(record!, level!, ct) };
+        return new UnitView(IsMaster, replier, IsMaster, items) { Reasons = reasons, ReplyIds = replyIds, People = await PeopleAsync(record!, level!, ct) };
     }
 
     [HttpPost("{zedId}/{certification}")]
@@ -145,21 +183,31 @@ public sealed class QualityObservationsController(
         await HistoryAsync(zedId, level!, $"Quality observation ({severity}, {category}) raised by {ByName}", ct);
         log.LogInformation("{By} raised quality observation {Id} ({Severity}) on {ZedId} {Level}", By, id, severity, zedId, level);
 
-        var mailed = await MailAgencyAsync(agencyId, zedId, level!, severity, category, refLabel, text, null, ct);
-        return new MessageResponse(mailed ? $"Observation raised. The {(Milestones ? "consultant organisation" : "agency")} has been mailed." : "Observation raised.");
+        // 2026-12-22 (the user: "If I have selected [an assessor], it should go to the [assessor]"): the mail goes to whom it is about.
+        var mailed = await MailAboutAsync(about, aboutUser!, zedId, level!, severity, category, refLabel, text, null, ct);
+        return new MessageResponse(mailed ? $"Observation raised. The {Whom(about)} has been mailed." : "Observation raised.");
     }
 
     [HttpPost("items/{id:long}/respond")]
-    [StaffRoles(UserRole.Agency)]
+    [StaffRoles(UserRole.Agency, UserRole.DesktopAssessor)]
     public async Task<ActionResult<MessageResponse>> Respond(long id, TextRequest req, CancellationToken ct)
     {
         var (row, error) = await ObservationAsync(id, ct);
         if (error is not null) return error;
-        if (!Same(row!.QoAgencyId, UserId)) return NotFound();
-        // 2026-12-22 (the user: "Sub-users of any assessment agency or consultant organization cannot reply. Only the main agency…"): a
-        // sub-user reads the observations only, on every portal.
-        if (CurrentUser.IsSubUser)
-            return Problem(title: Milestones ? SubUserNoReplyConsultancy : SubUserNoReply, statusCode: StatusCodes.Status403Forbidden);
+        if (RoleId == (int)UserRole.Agency)
+        {
+            if (!Same(row!.QoAgencyId, UserId)) return NotFound();
+            // 2026-12-22 (the user: "Sub-users of any assessment agency or consultant organization cannot reply. Only the main agency…"): a
+            // sub-user reads the observations only, on every portal.
+            if (CurrentUser.IsSubUser)
+                return Problem(title: Milestones ? SubUserNoReplyConsultancy : SubUserNoReply, statusCode: StatusCodes.Status403Forbidden);
+            // 2026-12-22 (the user: "If I have selected [an assessor], it should go to the [assessor]"): the agency reads that one only.
+            if (!AboutAgency(row.QoAbout))
+                return Problem(title: Milestones ? AboutConsultantNoReply : AboutAssessorNoReply, statusCode: StatusCodes.Status403Forbidden);
+        }
+        else if (!MayReply(row!.QoAbout, row.QoAboutUserId, row.QoAgencyId))
+            return Problem(title: AboutAgency(row.QoAbout) ? (Milestones ? AboutOrganisationNoReply : AboutAgencyNoReply)
+                : Milestones ? NotYoursNoReplyConsultancy : NotYoursNoReply, statusCode: StatusCodes.Status403Forbidden);
         // 2026-11-27 (permissions review): an agency sub-user with its own states replies only on its units, as Close / Reopen check.
         if (!await ScopeFilter.AllowsAsync(HttpContext, row.ZedId, row.Certification, ct)) return NotFound();
         if (row.QoStatus == QualityObservations.Closed) return this.Problem400("This observation is closed.");
@@ -168,7 +216,8 @@ public sealed class QualityObservationsController(
         if (text.Length > QualityObservations.MaxText) return this.Problem400($"The reply can be up to {QualityObservations.MaxText} characters.");
         await db.ExecuteSqlAsync(QualityObservations.StatusSql, new { Id = id, Status = QualityObservations.Responded }, ct);
         await StepAsync(id, row.ZedId!, row.Certification!, QualityObservations.Responded, text, ct);
-        await HistoryAsync(row.ZedId!, row.Certification!, $"{(Milestones ? "Consultant organisation" : "Agency")} replied to a quality observation ({ByName})", ct);
+        var replier = RoleId == (int)UserRole.Agency ? (Milestones ? "Consultant organisation" : "Agency") : Milestones ? "Consultant" : "Assessor";
+        await HistoryAsync(row.ZedId!, row.Certification!, $"{replier} replied to a quality observation ({ByName})", ct);
         return new MessageResponse("Reply sent.");
     }
 
@@ -199,10 +248,11 @@ public sealed class QualityObservationsController(
         await HistoryAsync(row.ZedId!, row.Certification!, $"Quality observation follow-up {round} sent by {ByName}", ct);
         log.LogInformation("{By} sent follow-up {Round} on quality observation {Id}", By, round, id);
 
-        var mailed = !string.IsNullOrWhiteSpace(row.QoAgencyId) && await MailAgencyAsync(row.QoAgencyId!.Trim(), row.ZedId!.Trim(), row.Certification!.Trim(),
+        // 2026-12-22: the follow-up goes to whom the observation is about (the agency, or that assessor).
+        var to = AboutAgency(row.QoAbout) ? row.QoAgencyId : row.QoAboutUserId;
+        var mailed = !string.IsNullOrWhiteSpace(to) && await MailAboutAsync(row.QoAbout, to!.Trim(), row.ZedId!.Trim(), row.Certification!.Trim(),
             row.QoSeverity ?? "", row.QoCategory ?? "", row.QoRefLabel, text, new FollowUpMail(round, row.Text ?? "", lastReply), ct);
-        var who = Milestones ? "consultant organisation" : "agency";
-        return new MessageResponse(mailed ? $"Follow-up sent. The {who} has been mailed." : "Follow-up sent.");
+        return new MessageResponse(mailed ? $"Follow-up sent. The {Whom(row.QoAbout)} has been mailed." : "Follow-up sent.");
     }
 
     [HttpPost("items/{id:long}/close")]
@@ -246,7 +296,10 @@ public sealed class QualityObservationsController(
         if (Period(days, from, to, level, out var period) is { } bad) return bad;
         var items = await VisibleAsync(period, ct);
         if (status is not null) items = items.Where(o => string.Equals(o.Status, status, StringComparison.OrdinalIgnoreCase)).ToList();
-        return new ListView(items, IsMaster, RoleId == (int)UserRole.Agency && !CurrentUser.IsSubUser, await UnitNamesAsync(items, ct), await CasesAsync(items, ct));
+        return new ListView(items, IsMaster, CanReplyAtAll, await UnitNamesAsync(items, ct), await CasesAsync(items, ct))
+        {
+            ReplyIds = items.Where(o => MayReply(o.About, o.AboutUserId, o.AgencyId)).Select(o => o.Id).ToList(),
+        };
     }
 
     [HttpGet("dashboard")]
@@ -494,24 +547,29 @@ public sealed class QualityObservationsController(
     /// <summary>A follow-up mail's own parts: its number, the observation as raised and the agency's last reply.</summary>
     private sealed record FollowUpMail(int Round, string Observation, string? LastReply);
 
+    /// <summary>The one the observation is about, as the ZED team is told it was mailed.</summary>
+    private string Whom(string? about) => AboutAgency(about) ? (Milestones ? "consultant organisation" : "agency") : Milestones ? "consultant" : "assessor";
+
     /// <summary>
-    /// The agency's mail when an observation is raised, or (with <paramref name="followUp"/>) when a follow-up is sent; 2026-12-14 both
-    /// are Razor templates editable in Admin → Email Templates (the raise mail was built here).
+    /// The mail to whom the observation is about (2026-12-22: the agency, or the assessor it names) when it is raised, or (with
+    /// <paramref name="followUp"/>) when a follow-up is sent; 2026-12-14 both are Razor templates editable in Admin → Email Templates.
     /// </summary>
-    private async Task<bool> MailAgencyAsync(string agencyId, string zedId, string level, string severity, string category, string? about, string text,
-        FollowUpMail? followUp, CancellationToken ct)
+    private async Task<bool> MailAboutAsync(string? aboutWhom, string agencyId, string zedId, string level, string severity, string category, string? about,
+        string text, FollowUpMail? followUp, CancellationToken ct)
     {
         try
         {
             var agency = (await db.QuerySqlAsync<QualityObservations.UserRow>(QualityObservations.NamesSql, new { Ids = new[] { agencyId } }, ct)).FirstOrDefault();
             if (agency?.Email?.Trim() is not { Length: > 0 } to) return false;
+            var assessor = !AboutAgency(aboutWhom);
             var what = Milestones ? "handholding (current milestone)" : host.System == PortalSystem.Surveillance ? "surveillance" : "assessment";
             var replyNote = QualityObservations.Blocking.Contains(severity)
                 ? $"Please reply on the portal (Quality observations). The final submit of this {(Milestones ? "milestone" : what)} waits for your reply."
                 : "Please reply on the portal (Quality observations).";
             var values = new Dictionary<string, object?>
             {
-                ["AgencyName"] = agency.UserName?.Trim() is { Length: > 0 } n ? n : Milestones ? "Consultant Organisation" : "Agency",
+                ["AgencyName"] = agency.UserName?.Trim() is { Length: > 0 } n ? n
+                    : assessor ? (Milestones ? "Consultant" : "Assessor") : Milestones ? "Consultant Organisation" : "Agency",
                 ["ZedId"] = zedId, ["Level"] = Zed.Core.Data.LevelRegistry.NameOf(level), ["What"] = what, ["Severity"] = severity, ["Category"] = category, ["About"] = about,
                 ["ReplyNote"] = replyNote, ["PublicBaseUrl"] = portal.Value.PublicBaseUrl,
             };
@@ -536,7 +594,7 @@ public sealed class QualityObservationsController(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            log.LogWarning(ex, "Quality observation mail to {Agency} failed", agencyId);
+            log.LogWarning(ex, "Quality observation mail to {User} failed", agencyId);
             return false;
         }
     }

@@ -97,7 +97,7 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
         }
         <div class="qo-list">
           @for (o of shownItems(); track o.id) {
-            <zed-qo-item [item]="o" [canRespond]="v.canRespond" [canClose]="v.canClose" [expanded]="o.status !== 'Closed'" (changed)="reload($event)"
+            <zed-qo-item [item]="o" [canRespond]="mayReply(o.id)" [canClose]="v.canClose" [expanded]="o.status !== 'Closed'" (changed)="reload($event)"
               [selectable]="v.canClose && o.status !== 'Closed' && openShown().length > 1" [selected]="selected().has(o.id)" (toggled)="toggle(o.id)" />
           } @empty {
             <p class="qo-empty">{{ 'No observations yet.' | t: 'staff.quality.panel.empty' }}</p>
@@ -430,6 +430,12 @@ export class QualityObservationsPanel {
         this.target.set(null);
       });
     });
+  }
+
+  /** 2026-12-22: this login replies to this observation (the server's list; the agency, or the assessor it is about). */
+  protected mayReply(id: number): boolean {
+    const v = this.view();
+    return !!v?.canRespond && (v.replyIds ? v.replyIds.includes(id) : true);
   }
 
   protected key(t: QoTarget): string {

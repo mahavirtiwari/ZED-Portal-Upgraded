@@ -81,8 +81,10 @@ public sealed class AttentionConsultancyTests : IDisposable
     public async Task A_consultant_sees_its_own_milestones_to_review()
     {
         var items = await Items("CC1", 3, "SiteVerification");
-        var review = Assert.Single(items.Values);
-        Assert.Equal("milestone-review", review.GetProperty("key").GetString());
+        // 2026-12-22: the ZED team's observations about the consultant (none here) come first.
+        Assert.Equal(["quality-assessor", "milestone-review"], items.Keys);
+        Assert.Equal(0, items["quality-assessor"].GetProperty("count").GetInt32());
+        var review = items["milestone-review"];
         Assert.Equal(1, review.GetProperty("count").GetInt32());   // ZEDM1 (lead); not ZEDM9 (not its), not ZEDM3 (in progress)
         Assert.Equal("/staff/site-assessment/milestones/2", review.GetProperty("link").GetString());
     }

@@ -68,44 +68,92 @@ public sealed class QualityRepliesAndPeopleTests : IDisposable
         return client;
     }
 
+    private string? History => _host.Sql.Calls.Where(c => c.Name.StartsWith("INSERT INTO dbo.MsmeHistory", StringComparison.Ordinal))
+        .Select(c => FakeSql.Arg(c.Args, "Descrip")).LastOrDefault();
+
+    // 2026-12-22 (the user: "If I have selected [an assessor], it should go to the [assessor]. Agency can see that is similarly. If I have
+    // selected agency, it will go to agency only."): who replies follows the observation's "About".
+
     [Fact]
-    public async Task The_agencys_own_login_replies()
+    public async Task About_the_agency_only_the_agencys_own_login_replies()
     {
+        _rows.Add(Obs(103, "AGENCY1", "Agency"));
         var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
-        Assert.True((await agency.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!.CanRespond);
-        Assert.True((await agency.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!.CanRespond);
-        (await agency.PostAsJsonAsync($"{Base}/items/101/respond", new { text = "Photo replaced." })).EnsureSuccessStatusCode();
+        var unit = (await agency.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
+        Assert.Equal(3, unit.Items.Count);   // it sees those about its assessors too
+        Assert.Equal([103L], unit.ReplyIds);
+        var list = (await agency.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!;
+        Assert.Equal([103L], list.ReplyIds);
+        (await agency.PostAsJsonAsync($"{Base}/items/103/respond", new { text = "Allotment speeded up." })).EnsureSuccessStatusCode();
+        Assert.True(Replied(103));
+        Assert.StartsWith("Agency replied to a quality observation", History);
+        // The assessor cannot answer for the agency.
+        var assessor = await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1");
+        var r = await assessor.PostAsJsonAsync($"{Base}/items/103/respond", new { text = "x" });
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+        Assert.Equal(QualityObservationsController.AboutAgencyNoReply, await r.ProblemTitle());
+        Assert.DoesNotContain(103L, (await assessor.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!.Items.Select(o => o.Id));
+    }
+
+    [Fact]
+    public async Task About_an_assessor_only_that_assessor_replies_and_the_agency_reads()
+    {
+        var assessor = await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1");
+        var mine = (await assessor.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
+        Assert.Equal([101L], mine.Items.Select(o => o.Id));
+        Assert.True(mine.CanRespond);
+        Assert.Equal([101L], mine.ReplyIds);
+        Assert.Equal([101L], (await assessor.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!.ReplyIds);
+        (await assessor.PostAsJsonAsync($"{Base}/items/101/respond", new { text = "Clearer photo uploaded." })).EnsureSuccessStatusCode();
         Assert.True(Replied(101));
+        Assert.StartsWith("Assessor replied to a quality observation", History);
+
+        // Another assessor's observation (102 is about the desktop assessor): refused.
+        var r = await assessor.PostAsJsonAsync($"{Base}/items/102/respond", new { text = "x" });
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+        Assert.Equal(QualityObservationsController.NotYoursNoReply, await r.ProblemTitle());
+
+        // The agency sees both, replies to neither.
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var unit = (await agency.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
+        Assert.Equal([101L, 102L], unit.Items.Select(o => o.Id).Order());
+        Assert.Empty(unit.ReplyIds);
+        r = await agency.PostAsJsonAsync($"{Base}/items/102/respond", new { text = "x" });
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+        Assert.Equal(QualityObservationsController.AboutAssessorNoReply, await r.ProblemTitle());
+        // Another agency: not its case.
+        var other = await UsersMastersLogin.SignInAsync(_host, "AGENCY2");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{Base}/items/102/respond", new { text = "x" })).StatusCode);
+        Assert.False(Replied(102));
     }
 
     [Fact]
     public async Task An_agency_sub_user_reads_only_and_its_reply_is_refused()
     {
+        _rows.Add(Obs(103, "AGENCY1", "Agency"));
         var sub = await AgencySubUserAsync();
         var unit = (await sub.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
         Assert.False(unit.CanRespond);
-        Assert.Equal(2, unit.Items.Count);
-        Assert.False((await sub.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!.CanRespond);
-        var r = await sub.PostAsJsonAsync($"{Base}/items/101/respond", new { text = "Photo replaced." });
-        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
-        Assert.Equal(QualityObservationsController.SubUserNoReply, await r.ProblemTitle());
-        Assert.False(Replied(101));
+        Assert.Empty(unit.ReplyIds);
+        Assert.Equal(3, unit.Items.Count);
+        var list = (await sub.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!;
+        Assert.False(list.CanRespond);
+        Assert.Empty(list.ReplyIds);
+        foreach (var id in new[] { 103, 101 })
+        {
+            var r = await sub.PostAsJsonAsync($"{Base}/items/{id}/respond", new { text = "Photo replaced." });
+            Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+            Assert.Equal(QualityObservationsController.SubUserNoReply, await r.ProblemTitle());
+        }
+        Assert.False(Replied(101) || Replied(103));
     }
 
     [Fact]
-    public async Task Assessors_and_another_agency_cannot_reply()
+    public async Task The_master_admin_follows_up_and_closes_but_does_not_reply()
     {
-        // The assessor the observation is about reads it (its agency replies), as approved 2026-12-14.
-        var assessor = await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1");
-        var mine = (await assessor.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
-        Assert.False(mine.CanRespond);
-        Assert.Equal([101L], mine.Items.Select(o => o.Id));
-        Assert.False((await assessor.PostAsJsonAsync($"{Base}/items/101/respond", new { text = "x" })).IsSuccessStatusCode);
-        // Another assessor's observation: not listed for it, and no reply either.
-        Assert.False((await assessor.PostAsJsonAsync($"{Base}/items/102/respond", new { text = "x" })).IsSuccessStatusCode);
-        var other = await UsersMastersLogin.SignInAsync(_host, "AGENCY2");
-        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{Base}/items/101/respond", new { text = "x" })).StatusCode);
-        Assert.False(Replied(101) || Replied(102));
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync($"{Base}/items/101/respond", new { text = "x" })).StatusCode);
+        Assert.Empty((await master.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!.ReplyIds);
     }
 
     private static string[] Parts(QualityObservationsController.UnitView v) =>

@@ -45,8 +45,10 @@ public sealed class QualityObservationsTests : IDisposable
         _host.Sql.Queries[QualityObservations.AllSql] = _ => _rows;
         _host.Sql.Queries[QualityObservations.OneSql] = args => _rows.OfType<QualityObservations.Row>()
             .Where(r => r.Id.ToString() == FakeSql.Arg(args, "Id") && r.AssessmentType == QualityObservations.ObservationType);
-        _host.Sql.Queries[QualityObservations.NamesSql] = _ =>
-            [new { UserId = "AGENCY1", UserName = "Acme Assessors", Email = "agency1@zed.test" }, new { UserId = "ASSESSOR1", UserName = "R Sharma", Email = (string?)null }];
+        // 2026-12-22: by the IDs asked (the mail goes to whom the observation is about).
+        _host.Sql.Queries[QualityObservations.NamesSql] = args =>
+            new object[] { new { UserId = "AGENCY1", UserName = "Acme Assessors", Email = "agency1@zed.test" }, new { UserId = "ASSESSOR1", UserName = "R Sharma", Email = "assessor1@zed.test" } }
+                .Where(u => ((IEnumerable<string>)args!.GetType().GetProperty("Ids")!.GetValue(args)!).Contains((string)u.GetType().GetProperty("UserId")!.GetValue(u)!));
     }
 
     public void Dispose() => _host.Dispose();
@@ -54,7 +56,7 @@ public sealed class QualityObservationsTests : IDisposable
     private QualityObservations.Row Obs(long id) => _rows.OfType<QualityObservations.Row>().Single(r => r.Id == id);
 
     [Fact]
-    public async Task Master_admin_raises_the_agency_replies_and_the_history_and_ranking_follow()
+    public async Task Master_admin_raises_the_assessor_it_is_about_replies_and_the_history_and_ranking_follow()
     {
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         Assert.Equal("Please choose the reason.", await (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver",
@@ -72,18 +74,25 @@ public sealed class QualityObservationsTests : IDisposable
         Assert.Equal(("Conformance not justified", "Major"), (obs.QoCategory, obs.QoSeverity));
         Assert.Contains(_rows.OfType<QualityObservations.Row>(), x => x.AssessmentType == QualityObservations.EventType && x.QoStatus == "Raised" && x.QoParentId == obs.Id);
         Assert.Contains(_host.Sql.Calls, c => c.Name.StartsWith("INSERT INTO dbo.MsmeHistory", StringComparison.Ordinal));
+        // 2026-12-22 (the user: "If I have selected [an assessor], it should go to the [assessor]"): about the lead assessor, it is mailed.
         var mail = Assert.Single(_host.Email.Sent);
-        Assert.Equal("agency1@zed.test", mail.To);
+        Assert.Equal("assessor1@zed.test", mail.To);
+        Assert.Contains("Dear R Sharma", mail.HtmlBody);
         Assert.Contains("final submit of this assessment waits for your reply", mail.HtmlBody);
+        Assert.Equal("Observation raised. The assessor has been mailed.", (await r.Content.ReadFromJsonAsync<MessageResponse>())!.Message);
 
-        // The agency sees it on the unit and replies; the master admin cannot reply.
+        // The agency sees it on the unit, read only; the assessor it is about replies; the master admin cannot reply.
         var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
         var view = (await agency.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
-        Assert.True(view.CanRespond);
+        Assert.Empty(view.ReplyIds);
         Assert.False(view.CanRaise);
         Assert.Equal("R Sharma", view.Items.Single().AboutName);
+        Assert.Equal(QualityObservationsController.AboutAssessorNoReply,
+            await (await agency.PostAsJsonAsync($"{Base}/items/{obs.Id}/respond", new { text = "x" })).ProblemTitle());
         Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync($"{Base}/items/{obs.Id}/respond", new { text = "x" })).StatusCode);
-        (await agency.PostAsJsonAsync($"{Base}/items/{obs.Id}/respond", new { text = "Re-checked in NC 1." })).EnsureSuccessStatusCode();
+        var assessor = await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1");
+        Assert.Equal([obs.Id], (await assessor.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!.ReplyIds);
+        (await assessor.PostAsJsonAsync($"{Base}/items/{obs.Id}/respond", new { text = "Re-checked in NC 1." })).EnsureSuccessStatusCode();
         Assert.Contains(_host.Sql.Calls, c => c.Name == QualityObservations.StatusSql && FakeSql.Arg(c.Args, "Status") == "Responded");
 
         // Close, then reopen (a note is needed), with each step kept.
@@ -108,7 +117,8 @@ public sealed class QualityObservationsTests : IDisposable
         };
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
-        (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { category = "Evidence not checked properly", about = "Desktop", text = "1.1 Trial." }))
+        // 2026-12-22: about the agency, so the agency replies (about an assessor, that assessor would).
+        (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { category = "Evidence not checked properly", about = "Agency", text = "1.1 Trial." }))
             .EnsureSuccessStatusCode();
         var obs = _rows.OfType<QualityObservations.Row>().Single(x => x.AssessmentType == QualityObservations.ObservationType);
         _host.Email.Sent.Clear();
@@ -158,7 +168,7 @@ public sealed class QualityObservationsTests : IDisposable
     public async Task The_raise_mail_is_an_email_template()
     {
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
-        (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { category = "Conduct", about = "Lead", text = "Late." })).EnsureSuccessStatusCode();
+        (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { category = "Conduct", about = "Agency", text = "Late." })).EnsureSuccessStatusCode();
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("ZED quality observation (Critical) - ZEDMSME000001 Silver", mail.Subject);
         Assert.Contains("Dear Acme Assessors", mail.HtmlBody);
@@ -175,11 +185,14 @@ public sealed class QualityObservationsTests : IDisposable
         var assessor = await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1");
         var view = (await assessor.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
         Assert.Equal(["Late."], view.Items.Select(i => i.Text));
-        Assert.False(view.CanRespond || view.CanRaise || view.CanClose);
-        // 2026-12-14 (agency and assessor list page): the assessor's list has no reply box; the agency's has.
+        Assert.False(view.CanRaise || view.CanClose);
+        // 2026-12-22 (the user: an assessor replies to what is about it): the reply box on its own observation.
+        Assert.Equal(view.Items.Select(i => i.Id), view.ReplyIds);
         var list = (await assessor.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!;
         Assert.Equal(["Late."], list.Items.Select(i => i.Text));
-        Assert.False(list.CanRespond || list.CanClose);
+        Assert.True(list.CanRespond);
+        Assert.False(list.CanClose);
+        Assert.Equal(list.Items.Select(i => i.Id), list.ReplyIds);
         // 2026-12-14 (one row per unit on the list page): the unit (plant) names of the listed ZED IDs.
         _host.Sql.Queries[QualityObservations.UnitNamesSql] = args =>
             ((IEnumerable<string>)args!.GetType().GetProperty("Ids")!.GetValue(args)!).Contains(Zed) ? [new { ZedId = Zed, UnitName = "Acme Castings Unit 2" }] : [];
@@ -187,6 +200,7 @@ public sealed class QualityObservationsTests : IDisposable
         var mine = (await agency.GetFromJsonAsync<QualityObservationsController.ListView>(Base))!;
         Assert.Equal(2, mine.Items.Count);
         Assert.True(mine.CanRespond);
+        Assert.Equal(mine.Items.Where(i => i.About == "Agency").Select(i => i.Id), mine.ReplyIds);   // 2026-12-22: the one about the agency only
         Assert.False(mine.CanClose);
         Assert.Equal("Acme Castings Unit 2", mine.Units![Zed]);
     }

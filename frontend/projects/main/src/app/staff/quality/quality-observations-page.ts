@@ -59,31 +59,31 @@ export class QualityObservationsPage {
       agencies: t('staff.quality.consultancy.agencies.label', 'Consultant organisations'), assessors: t('staff.quality.consultancy.assessors.label', 'Consultants'),
       units: t('staff.quality.consultancy.units.column', 'Milestones'), unit: t('staff.quality.consultancy.unit.label', 'milestone'),
       masterSub: t('staff.quality.consultancy.master.sub', "Observations of the ZED team on the handholding milestones, the consultant organisations' replies, and how each organisation and consultant ranks."),
-      agencySub: t('staff.quality.consultancy.agency.sub', 'Observations of the ZED team on your handholding milestones. Please reply to each; a major or critical one holds the final submit until you reply.'),
+      agencySub: t('staff.quality.consultancy.agency.sub', 'Observations of the ZED team on your handholding milestones. Please reply to those about your organisation; one about a consultant is answered by that consultant. A major or critical one holds the final submit until it is answered.'),
     };
     const agencies = t('staff.quality.agencies.label', 'Assessment agencies');
     const assessors = t('staff.quality.assessors.label', 'Assessors');
     if (this.system === 'surveillance') return {
       agencies, assessors, units: t('staff.quality.surveillance.units.column', 'Surveillances'), unit: t('staff.quality.surveillance.unit.label', 'surveillance'),
       masterSub: t('staff.quality.surveillance.master.sub', "Observations of the ZED team on the surveillances, the agencies' replies, and how each agency and assessor ranks."),
-      agencySub: t('staff.quality.surveillance.agency.sub', 'Observations of the ZED team on your surveillances. Please reply to each; a major or critical one holds the final submit until you reply.'),
+      agencySub: t('staff.quality.surveillance.agency.sub', 'Observations of the ZED team on your surveillances. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit until it is answered.'),
     };
     return {
       agencies, assessors, units: t('staff.quality.units.column', 'Assessments'), unit: t('staff.quality.unit.label', 'assessment'),
       masterSub: t('staff.quality.master.sub', "Observations of the ZED team on the assessments, the agencies' replies, and how each agency and assessor ranks."),
-      agencySub: t('staff.quality.agency.sub', 'Observations of the ZED team on your assessments. Please reply to each; a major or critical one holds the final submit until you reply.'),
+      agencySub: t('staff.quality.agency.sub', 'Observations of the ZED team on your assessments. Please reply to those about your agency; one about an assessor is answered by that assessor. A major or critical one holds the final submit until it is answered.'),
     };
   });
 
   protected readonly master = computed(() => this.auth.currentUser()?.roleId === 7);
-  /** 2026-12-14: an assessor (a consultant on Consultancy) reads the observations on its own work; its agency replies. */
+  /** 2026-12-14: an assessor (a consultant on Consultancy) sees the observations on its own work; 2026-12-22 it replies to them. */
   protected readonly assessor = computed(() => this.auth.currentUser()?.roleId === 3);
   protected readonly subtitle = computed(() => {
     if (this.master()) return this.words().masterSub;
     if (!this.assessor()) return this.words().agencySub;
     return this.consultancy
-      ? t('staff.quality.consultancy.assessor.sub', 'Observations of the ZED team on your work in the handholding milestones. Your consultant organisation replies to them; open one to see its trail.')
-      : t('staff.quality.assessor.sub', 'Observations of the ZED team on your work. Your agency replies to them; open one to see its trail.');
+      ? t('staff.quality.consultancy.assessor.sub', 'Observations of the ZED team on your work in the handholding milestones. Please reply to each; open one to see its trail.')
+      : t('staff.quality.assessor.sub', 'Observations of the ZED team on your work. Please reply to each; open one to see its trail.');
   });
   protected readonly tab = signal<'dashboard' | 'list'>('dashboard');
   /** A preset of days, or a custom From / To range (yyyy-MM-dd). */
@@ -112,6 +112,8 @@ export class QualityObservationsPage {
   protected readonly canClose = signal(false);
   /** 2026-12-14: the agency (and its sub-users) replies here; an assessor only reads (the server says which). */
   protected readonly canRespond = signal(false);
+  /** 2026-12-22: the observations this login answers (the agency: those about it; an assessor: those about its own work). */
+  protected readonly replyIds = signal(new Set<number>());
   protected readonly dash = signal<QoDashboard | null>(null);
   protected readonly error = signal('');
   protected readonly shown = computed(() => (this.status() ? this.items().filter((o) => o.status === this.status()) : this.items()));
@@ -120,7 +122,9 @@ export class QualityObservationsPage {
     return [
       { key: '', label: t('staff.quality.chip.all', 'All'), count: this.items().length },
       // 2026-12-14: Open = awaiting the agency's reply, first round or after a follow-up (each card says which).
-      { key: 'Open', label: this.canRespond() ? t('staff.quality.chip.awaitingYours', 'Awaiting your reply') : t('staff.quality.chip.awaiting', 'Awaiting reply'),
+      // 2026-12-22: "your" only when every open one is this login's to answer (the agency reads those about its assessors).
+      { key: 'Open', label: this.canRespond() && this.items().filter((o) => o.status === 'Open').every((o) => this.replyIds().has(o.id))
+        ? t('staff.quality.chip.awaitingYours', 'Awaiting your reply') : t('staff.quality.chip.awaiting', 'Awaiting reply'),
         count: by('Open') },
       { key: 'Responded', label: t('staff.quality.chip.replied', 'Replied'), count: by('Responded') },
       { key: 'Closed', label: t('staff.quality.chip.closed', 'Closed'), count: by('Closed') },
@@ -200,7 +204,7 @@ export class QualityObservationsPage {
 
   /** What waits on this login: the agency's reply (awaiting), the ZED team's close or follow-up (replied). */
   protected yourTurn(o: QoObservation): boolean {
-    return (this.canRespond() && o.status === 'Open') || (this.canClose() && o.status === 'Responded');
+    return (this.canRespond() && this.replyIds().has(o.id) && o.status === 'Open') || (this.canClose() && o.status === 'Responded');
   }
 
   protected lastStep(o: QoObservation): string {
@@ -296,6 +300,7 @@ export class QualityObservationsPage {
       this.items.set(list.items);
       this.canClose.set(list.canClose);
       this.canRespond.set(!!list.canRespond);
+      this.replyIds.set(new Set(list.replyIds ?? (list.canRespond ? list.items.map((o) => o.id) : [])));
       this.unitNames.set(list.units ?? {});
       this.cases.set(list.cases ?? {});
       if (this.master()) {

@@ -54,6 +54,11 @@ export interface QoUnitView {
   items: QoObservation[];
   /** 2026-11-17: the Admin's reasons in use (Admin → Observation reasons), each with the severity it carries (master admin only). */
   reasons: QoReason[];
+  /**
+   * 2026-12-22 (the user: "If I have selected [an assessor], it should go to the [assessor]… If I have selected agency, it will go to
+   * agency only"): the observations this login may reply to; the others it reads only.
+   */
+  replyIds?: number[];
   /** 2026-12-22 (the user: "please also add name of assessment agency and assessors"): who is on the case (none where names are hidden). */
   people?: QoCasePeople | null;
 }
@@ -110,6 +115,8 @@ export interface QoList {
   items: QoObservation[];
   canClose: boolean;
   canRespond?: boolean;
+  /** 2026-12-22: the observations of the list this login may reply to. */
+  replyIds?: number[];
   units?: Record<string, string>;
   cases?: Record<string, QoCase>;
 }
@@ -390,15 +397,26 @@ export function stateLabel(o: Pick<QoObservation, 'status' | 'followUps'>, mine 
     : t('staff.quality.state.awaiting.label', 'Awaiting reply');
 }
 
-/** 2026-12-14: a step's title in a trail: follow-ups numbered, replies by who replies (agency or consultant organisation). */
-export function stepTitle(o: Pick<QoObservation, 'history'>, index: number, handholding: boolean): string {
+/** 2026-12-22: an observation about the agency (consultant organisation), as opposed to one about an assessor (consultant). */
+export function aboutAgency(about: string | null | undefined): boolean {
+  return !about || about === 'Agency';
+}
+
+/**
+ * 2026-12-14: a step's title in a trail: follow-ups numbered, replies by who replies; 2026-12-22 the agency (consultant organisation),
+ * or the assessor (consultant) the observation is about.
+ */
+export function stepTitle(o: Pick<QoObservation, 'history'> & { about?: string | null }, index: number, handholding: boolean): string {
   const h = o.history[index];
   if (h.kind === 'FollowUp') {
     const n = o.history.slice(0, index + 1).filter((s) => s.kind === 'FollowUp').length;
     return t('staff.quality.step.followUpN.label', 'Follow-up {count}', { count: n });
   }
-  if (h.kind === 'Responded')
+  if (h.kind === 'Responded') {
+    if (!aboutAgency(o.about))
+      return handholding ? t('staff.quality.step.repliedConsultant.label', 'Consultant replied') : t('staff.quality.step.repliedAssessor.label', 'Assessor replied');
     return handholding ? t('staff.quality.step.repliedCo.label', 'Organisation replied') : t('staff.quality.step.replied.label', 'Agency replied');
+  }
   return stepLabel(h.kind);
 }
 

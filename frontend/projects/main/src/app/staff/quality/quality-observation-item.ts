@@ -3,7 +3,7 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
-import { QoObservation, QualityApi, aboutLabels, refText, severityLabel, stateLabel, stepTitle } from './quality.api';
+import { QoObservation, QualityApi, aboutAgency, aboutLabels, refText, severityLabel, stateLabel, stepTitle } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /**
@@ -96,9 +96,8 @@ import { TextPipe, t } from '../../content/page-text';
           </div>
         </div>
       } @else if (!canRespond() && !canClose() && o.status !== 'Closed') {
-        <!-- 2026-12-14: an assessor reads the thread; the agency replies and the ZED team closes. -->
-        <p class="qo-wait qo-readonly" data-qo-wait>{{ o.status === 'Open'
-          ? (handholding ? ('Waiting for the organisation to reply.' | t: 'staff.quality.item.readonly.waitingCo.hint') : ('Waiting for the agency to reply.' | t: 'staff.quality.item.readonly.waiting.hint'))
+        <!-- 2026-12-14: a login that only reads the thread; 2026-12-22 the one it is about (the agency, or that assessor) replies. -->
+        <p class="qo-wait qo-readonly" data-qo-wait>{{ o.status === 'Open' ? waitingHint(o)
           : ('Replied. The ZED team will close it or send a follow-up.' | t: 'staff.quality.item.readonly.replied.hint') }}</p>
       }
       @if (canClose() && o.status === 'Closed') {
@@ -112,11 +111,7 @@ import { TextPipe, t } from '../../content/page-text';
       } @else if (canClose()) {
         <!-- 2026-12-14: one box, two ways: a follow-up keeps it open and asks for a reply again; Close ends it (the text its closing remark). -->
         <div class="qo-act qo-decide" data-qo-decide>
-          <p class="qo-wait" data-qo-wait>{{ o.status === 'Responded'
-            ? (handholding ? ('The organisation has replied. Close the observation, or send a follow-up if the reply is not enough.' | t: 'staff.quality.item.decide.repliedCo.hint')
-              : ('The agency has replied. Close the observation, or send a follow-up if the reply is not enough.' | t: 'staff.quality.item.decide.replied.hint'))
-            : (handholding ? ('Waiting for a reply from the organisation. You can send a follow-up as a reminder, or close it.' | t: 'staff.quality.item.decide.waitingCo.hint')
-              : ('Waiting for a reply from the agency. You can send a follow-up as a reminder, or close it.' | t: 'staff.quality.item.decide.waiting.hint')) }}</p>
+          <p class="qo-wait" data-qo-wait>{{ decideHint(o) }}</p>
           <textarea class="form-control" rows="2" maxlength="2000" [attr.aria-label]="'Follow-up or closing remark on observation {id}' | t: 'staff.quality.item.decide.aria' : { id: o.id }"
             [placeholder]="'Write a follow-up, or a closing remark (optional for Close)' | t: 'staff.quality.item.decide.placeholder'"
             [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
@@ -198,6 +193,32 @@ export class QualityObservationItem implements OnInit {
 
   readonly item = input.required<QoObservation>();
   readonly canRespond = input(false);
+
+  /** 2026-12-22: whom a reader waits for: the agency (organisation), or the assessor (consultant) the observation is about. */
+  protected waitingHint(o: QoObservation): string {
+    if (!aboutAgency(o.about))
+      return this.handholding ? t('staff.quality.item.readonly.waitingConsultant.hint', 'Waiting for the consultant to reply.')
+        : t('staff.quality.item.readonly.waitingAssessor.hint', 'Waiting for the assessor to reply.');
+    return this.handholding ? t('staff.quality.item.readonly.waitingCo.hint', 'Waiting for the organisation to reply.')
+      : t('staff.quality.item.readonly.waiting.hint', 'Waiting for the agency to reply.');
+  }
+
+  /** The ZED team's hint: replied (close or follow up) or waiting, naming who answers. */
+  protected decideHint(o: QoObservation): string {
+    const assessor = !aboutAgency(o.about);
+    if (o.status === 'Responded') {
+      if (assessor)
+        return this.handholding ? t('staff.quality.item.decide.repliedConsultant.hint', 'The consultant has replied. Close the observation, or send a follow-up if the reply is not enough.')
+          : t('staff.quality.item.decide.repliedAssessor.hint', 'The assessor has replied. Close the observation, or send a follow-up if the reply is not enough.');
+      return this.handholding ? t('staff.quality.item.decide.repliedCo.hint', 'The organisation has replied. Close the observation, or send a follow-up if the reply is not enough.')
+        : t('staff.quality.item.decide.replied.hint', 'The agency has replied. Close the observation, or send a follow-up if the reply is not enough.');
+    }
+    if (assessor)
+      return this.handholding ? t('staff.quality.item.decide.waitingConsultant.hint', 'Waiting for a reply from the consultant. You can send a follow-up as a reminder, or close it.')
+        : t('staff.quality.item.decide.waitingAssessor.hint', 'Waiting for a reply from the assessor. You can send a follow-up as a reminder, or close it.');
+    return this.handholding ? t('staff.quality.item.decide.waitingCo.hint', 'Waiting for a reply from the organisation. You can send a follow-up as a reminder, or close it.')
+      : t('staff.quality.item.decide.waiting.hint', 'Waiting for a reply from the agency. You can send a follow-up as a reminder, or close it.');
+  }
   readonly canClose = input(false);
   /** On the list page: the unit's ZED ID and level. */
   readonly showUnit = input(false);
