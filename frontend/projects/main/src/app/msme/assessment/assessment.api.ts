@@ -51,6 +51,33 @@ export interface NonConformanceReport {
   rounds: NonConformanceRound[];
   /** Silver/Gold: site assessment evidence photos (Name, SectionCode, RequirementCode, IsPdf, FileUrl). */
   saEvidencePhotos: Row[];
+  /** 2026-12-22: the checkpoints each round raised (the ZED MSME app's rule); none for an old round. */
+  raisedCheckpoints?: NcRaisedCheckpoint[];
+  /** 2026-12-22: the unit's reply per checkpoint, sent from the ZED MSME app (migration 0263). */
+  checkpointReplies?: NcCheckpointReply[];
+  /** 2026-12-22: the replies' last day (yyyy-MM-dd), when set. */
+  ncDueDate?: string | null;
+}
+
+export interface NcRaisedCheckpoint {
+  round: number;
+  sectionCode: string;
+  requirementCode: string;
+  optionCode: string;
+  answer: 'No' | 'Partial';
+  remarks: string | null;
+}
+
+export interface NcCheckpointReply {
+  round: number;
+  sectionCode: string;
+  requirementCode: string;
+  optionCode: string;
+  comment: string | null;
+  /** ISO date and time the reply was complete. */
+  repliedOn: string | null;
+  /** Live camera photos (the files endpoint of the round). */
+  photos: { url: string; takenAt: string | null }[];
 }
 
 /**

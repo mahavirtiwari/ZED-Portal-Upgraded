@@ -435,4 +435,94 @@ public sealed class MsmeAssessmentReportTests : IDisposable
         Assert.Empty((await (await SignInAsync(Other)).GetFromJsonAsync<List<Zed.Portal.Features.Msme.MsmeAppFormValuesController.Value>>("/api/msme/assessment/Bronze/app-form-values"))!);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/msme/assessment/Platinum/app-form-values")).StatusCode);
     }
+
+    // ----- per-checkpoint replies (2026-12-22, approved design msme-web-nc-design.html) -----
+
+    private static readonly string RepliesKey = Zed.Core.Assessment.NcCheckpointReplies.RepliesSql[..60];
+    private static readonly string PhotosKey = Zed.Core.Assessment.NcCheckpointReplies.PhotosSql[..60];
+    private static readonly string RaisedKey = Zed.Core.Assessment.NcRaisedCheckpoints.Sql("dbo")[..40];
+    private static readonly string DueKey = MsmeNcReplies.DueSql("dbo")[..50];
+
+    /// <summary>The unit's checkpoint replies (NC1: checkpoint 2 with two photos; NC2: none), the raised checkpoints and the last day.</summary>
+    private void SeedCheckpointReplies()
+    {
+        _host.Sql.Queries[RepliesKey] = args => FakeSql.Arg(args, "ZedId") == Me
+            ? [new { NcCount = 1, SectionCode = "1", RequirementCode = "1", OptionCode = "2", Comment = "Office order issued", RepliedOn = new DateTime(2026, 12, 21, 19, 26, 0) },
+               new { NcCount = 7, SectionCode = "1", RequirementCode = "1", OptionCode = "2", Comment = "beyond the rounds", RepliedOn = new DateTime(2026, 12, 21) }]
+            : [new { NcCount = 1, SectionCode = "1", RequirementCode = "1", OptionCode = "2", Comment = "someone else's", RepliedOn = new DateTime(2026, 12, 21) }];
+        _host.Sql.Queries[PhotosKey] = _ =>
+        [
+            new { NcCount = 1, SectionCode = "1", RequirementCode = "1", OptionCode = "2", PhotoId = "CP1", Extension = "jpg", TimeStamp = "Dec 21, 2026 7:20 PM", Latitude = "22.3", Longitude = "70.8", Id = 1L },
+            new { NcCount = 1, SectionCode = "1", RequirementCode = "1", OptionCode = "2", PhotoId = "CP2", Extension = "png", TimeStamp = "Dec 21, 2026 7:21 PM", Latitude = "", Longitude = "", Id = 2L },
+            new { NcCount = 1, SectionCode = "1", RequirementCode = "1", OptionCode = "2", PhotoId = "../x", Extension = "jpg", TimeStamp = "", Latitude = "", Longitude = "", Id = 3L },
+        ];
+        _host.Sql.Queries[RaisedKey] = args => FakeSql.Arg(args, "NcCount") == "1"
+            ? [new { RequirementRowId = 2L, SectionCode = "1", RequirementCode = "1", OptionCode = "1", DaAnswer = "Yes", SaAnswer = (string?)null, DaRemarks = "fine", SaRemarks = (string?)null },
+               new { RequirementRowId = 2L, SectionCode = "1", RequirementCode = "1", OptionCode = "2", DaAnswer = "Partial", SaAnswer = (string?)null, DaRemarks = "Not signed", SaRemarks = (string?)null }]
+            : [];
+        _host.Sql.Queries[DueKey] = _ => [new { NcFinalClosureDt = (DateTime?)new DateTime(2027, 1, 5) }];
+    }
+
+    [Fact]
+    public async Task Non_conformances_carry_the_raised_checkpoints_and_the_units_reply_per_checkpoint()
+    {
+        SeedCheckpointReplies();
+        var client = await SignInAsync();
+        var json = await client.GetFromJsonAsync<JsonElement>($"/api/msme/assessment/Bronze/non-conformances?zedId={Other}");
+
+        var raised = json.GetProperty("raisedCheckpoints");
+        var only = Assert.Single(raised.EnumerateArray());
+        Assert.Equal((1, "1", "1", "2", "Partial", "Not signed"), (only.GetProperty("round").GetInt32(), only.GetProperty("sectionCode").GetString(),
+            only.GetProperty("requirementCode").GetString(), only.GetProperty("optionCode").GetString(), only.GetProperty("answer").GetString(), only.GetProperty("remarks").GetString()));
+
+        // Only this unit's replies, of the rounds raised (NcCount 2), each photo through the round's files endpoint; a bad name is left out.
+        var reply = Assert.Single(json.GetProperty("checkpointReplies").EnumerateArray());
+        Assert.Equal("Office order issued", reply.GetProperty("comment").GetString());
+        Assert.Equal(1, reply.GetProperty("round").GetInt32());
+        Assert.StartsWith("2026-12-21T19:26:00", reply.GetProperty("repliedOn").GetString());
+        Assert.Equal([$"/api/msme/assessment/Bronze/files/nc1/mobileapi/Photos/{Me}/Bronze/Evidences/CP1.jpg", $"/api/msme/assessment/Bronze/files/nc1/mobileapi/Photos/{Me}/Bronze/Evidences/CP2.png"],
+            Strings(reply.GetProperty("photos"), "url"));
+        Assert.Equal("Dec 21, 2026 7:20 PM", reply.GetProperty("photos")[0].GetProperty("takenAt").GetString());
+        Assert.Equal("2027-01-05", json.GetProperty("ncDueDate").GetString());
+        Assert.DoesNotContain("someone else's", json.GetRawText());
+
+        // Every statement ran for the cookie's ZED ID on main (Bronze).
+        var reads = _host.Sql.Calls.Where(c => c.Name.StartsWith(RepliesKey, StringComparison.Ordinal) || c.Name.StartsWith(PhotosKey, StringComparison.Ordinal)
+            || c.Name.StartsWith(RaisedKey, StringComparison.Ordinal) || c.Name.StartsWith(DueKey, StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(reads);
+        Assert.All(reads, c => Assert.Equal(Me, FakeSql.Arg(c.Args, "ZedId")));
+        Assert.All(reads, c => Assert.DoesNotContain("ZED_SURVEILLANCE", c.Name));
+    }
+
+    [Fact]
+    public async Task A_surveillance_levels_checkpoint_replies_are_read_from_its_own_database()
+    {
+        SeedCheckpointReplies();
+        var client = await SignInAsync();
+        await client.GetFromJsonAsync<JsonElement>("/api/msme/assessment/SilverSurveillance/non-conformances");
+
+        var replies = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith(RepliesKey, StringComparison.Ordinal));
+        Assert.Contains("FROM ZED_SURVEILLANCE.dbo.MsmeOptions", replies.Name);
+        Assert.Equal("Silver", FakeSql.Arg(replies.Args, "Certification"));
+        Assert.Contains(_host.Sql.Calls, c => c.Name.Contains("FROM ZED_SURVEILLANCE.dbo.MsmePhotos", StringComparison.Ordinal));
+        Assert.Contains(_host.Sql.Calls, c => c.Name.StartsWith("SELECT TOP (1) c.NcFinalClosureDt FROM ZED_SURVEILLANCE.dbo.MsmeCertifications", StringComparison.Ordinal));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains(" dbo.MsmeOptions", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Checkpoint_reply_photos_are_served_to_their_own_unit_in_their_own_round_only()
+    {
+        SeedCheckpointReplies();
+        WriteFile($"mobileapi/Photos/{Me}/Bronze/Evidences/CP1.jpg", "jpeg reply");
+        WriteFile($"mobileapi/Photos/{Other}/Bronze/Evidences/CP1.jpg", "jpeg other");
+        var client = await SignInAsync();
+
+        Assert.Equal("jpeg reply", await client.GetStringAsync($"/api/msme/assessment/Bronze/files/nc1/mobileapi/Photos/{Me}/Bronze/Evidences/CP1.jpg"));
+        // Another round does not list it, nor is another unit's photo served.
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/msme/assessment/Bronze/files/nc2/mobileapi/Photos/{Me}/Bronze/Evidences/CP1.jpg")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/msme/assessment/Bronze/files/nc1/mobileapi/Photos/{Other}/Bronze/Evidences/CP1.jpg")).StatusCode);
+        // Signed in as the other unit, its own reply's photos are listed, never this unit's.
+        var other = await SignInAsync(Other);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/msme/assessment/Bronze/files/nc1/mobileapi/Photos/{Me}/Bronze/Evidences/CP1.jpg")).StatusCode);
+    }
 }

@@ -318,197 +318,93 @@
               }
 
               @if (nc(); as report) {
-                <!-- 2026-12-16 (the user: "improve the design of this page"): a plain heading, round pills and the photo items as cards
-                     with the assessor's remark and the unit's reply as a conversation, as the parameters below. -->
+                <!-- 2026-12-22 (approved design msme-web-nc-design.html): the ZED MSME app's NC screen, read-only: each requirement with only
+                     its raised checkpoints as a tree, each checkpoint with its conformance, remark, how to close it, templates and the reply. -->
                 <div class="ar-nc-head">
                   <span class="ar-nc-ico" aria-hidden="true"><img src="/Images/svgicons/non-conformance.svg" alt="" /></span>
                   <h3 class="ar-nc-title">{{ 'Non-Conformance(s)' | t: 'msme.assessment.nc.title' }}</h3>
                 </div>
-                <div class="row">
-                  <div class="col-sm-12 ar-nc">
-                    @if (rounds().length === 0) {
-                      <p class="mt-3">{{ 'No non-conformance has been raised.' | t: 'msme.assessment.nc.empty' }}</p>
-                    }
+                <div class="ar-nc">
+                  @if (rounds().length === 0) {
+                    <p class="mt-3">{{ 'No non-conformance has been raised.' | t: 'msme.assessment.nc.empty' }}</p>
+                  }
+                  @if (rounds().length > 1) {
                     <div class="ar-rounds" role="tablist">
                       @for (r of rounds(); track r.number) {
                         <button class="ar-round" [class.active]="ncTab() === r.number" type="button" role="tab" [attr.aria-selected]="ncTab() === r.number" (click)="ncTab.set(r.number)">{{ 'NC{round}' | t: 'msme.assessment.nc.tab' : { round: r.number } }}</button>
                       }
                     </div>
-                    <div class="tab-content">
-                      @if (round(); as r) {
-                        <div class="tab-pane fade show active p-0" role="tabpanel" [attr.aria-label]="'NC' + r.number">
-                          <div class="row">
-                            @if (r.siteExterior; as se) {
-                              <div class="col-sm-12">
-                                <article class="zp-req ar-item" data-item="site-exterior">
-                                  <div class="zp-req-title">
-                                    <span class="zp-req-text">{{ 'Site Exterior Photos' | t: 'msme.assessment.basic.exteriorLabel' }}</span>
-                                    @if (se.hasResponse) { <span class="zp-chip zp-req-status" data-v="Yes">{{ 'Answered' | t: 'msme.assessment.nc.answeredChip' }}</span> } @else { <span class="zp-chip zp-req-status">{{ 'No response yet' | t: 'msme.assessment.nc.noResponseChip' }}</span> }
-                                  </div>
-                                  <div class="zp-req-body">
-                                    <div class="ar-block">
-                                      <div class="zp-block-head">{{ 'Photos the assessor reviewed' | t: 'msme.assessment.nc.reviewedPhotos' }}</div>
-                                      <div class="ar-photos">
-                                        @for (p of se.previous; track $index) { <ng-container *ngTemplateOutlet="photoCard; context: { $implicit: p }" /> }
-                                      </div>
-                                    </div>
-                                    <div class="zp-chat">
-                                      <div class="zp-block-head">{{ 'Non-conformance conversation' | t: 'msme.assessment.thread.heading' }}</div>
-                                      <div class="zp-chat-list">
-                                        <ng-container *ngTemplateOutlet="ncTalk; context: { round: r.number, aText: se.assessor['AssessorRemarks'], aDate: se.assessor['UpdatedDate'], mText: se.msme['MsmeRemarks'], mDate: se.msme['CreatedDate'], answered: se.hasResponse, photos: se.current }" />
-                                      </div>
-                                    </div>
-                                  </div>
-                                </article>
-                              </div>
+                  }
+                  @if (round(); as r) {
+                    <div class="ar-round-pane" role="tabpanel" [attr.aria-label]="'NC' + r.number">
+                      <div class="ar-app-note" role="note">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></svg>
+                        <span>{{ 'Reply to each checkpoint in the ZED MSME app (photos from the camera and a comment). Your replies appear here as soon as you send them.' | t: 'msme.assessment.nc.appNote' }}</span>
+                      </div>
+
+                      @let items = ncPhotoItems();
+                      @if (items.exterior; as se) {
+                        <zed-msme-nc-photo-item item="site-exterior" [title]="'Site Exterior Photos' | t: 'msme.assessment.basic.exteriorLabel'" [remark]="se.remark" [reviewed]="se.reviewed" [reply]="se.reply" (view)="view($event)" />
+                      }
+                      @if (items.products.length > 0) {
+                        <h4 class="ar-sub">{{ 'Product manufactured' | t: 'msme.assessment.basic.productLabel' }}</h4>
+                        @for (prod of items.products; track $index) {
+                          <zed-msme-nc-photo-item item="product" [title]="prod.title" [remark]="prod.remark" [reviewed]="prod.reviewed" [reply]="prod.reply" (view)="view($event)" />
+                        }
+                      }
+
+                      @let rcur = rn.active();
+                      <div class="zp-layout zp-round">
+                        <nav class="zp-nav" [attr.aria-labelledby]="'arNcNavTitle' + r.number">
+                          <div class="zp-nav-head" [id]="'arNcNavTitle' + r.number">
+                            {{ 'NC {round} · {done} of {total} checkpoints replied' | t: 'msme.assessment.nc.navRepliedTitle' : { round: r.number, done: ncCounts().done, total: ncCounts().total } }}
+                            @if (ncDue(); as d) {
+                              <small class="ar-due">{{ 'Due {date}' | t: 'msme.assessment.nc.dueText' : { date: (d.date | date: 'dd MMM yyyy') } }} ·
+                                @if (d.days > 1) { {{ '{days} days left' | t: 'msme.assessment.nc.daysLeft' : { days: d.days } }} }
+                                @else if (d.days === 1) { {{ '1 day left' | t: 'msme.assessment.nc.oneDayLeft' }} }
+                                @else if (d.days === 0) { {{ 'Last day today' | t: 'msme.assessment.nc.lastDay' }} }
+                                @else { {{ 'Date passed' | t: 'msme.assessment.nc.datePassed' }} }
+                              </small>
                             }
-
-                            @if (r.products.length > 0) {
-                              <div class="col-sm-12">
-                                <h4 class="ar-sub">{{ 'Product manufactured' | t: 'msme.assessment.basic.productLabel' }}</h4>
-                                @for (prod of r.products; track $index) {
-                                  <article class="zp-req ar-item" data-item="product">
-                                    <div class="zp-req-title">
-                                      <span class="zp-req-text">{{ prod.product['ProductName'] }}</span>
-                                      @if (prod.hasResponse) { <span class="zp-chip zp-req-status" data-v="Yes">{{ 'Answered' | t: 'msme.assessment.nc.answeredChip' }}</span> } @else { <span class="zp-chip zp-req-status">{{ 'No response yet' | t: 'msme.assessment.nc.noResponseChip' }}</span> }
-                                    </div>
-                                    <div class="zp-req-body">
-                                      <div class="ar-block">
-                                        <div class="zp-block-head">{{ 'Photos the assessor reviewed' | t: 'msme.assessment.nc.reviewedPhotos' }}</div>
-                                        <div class="ar-photos">
-                                          @for (p of prod.previous; track $index) { <ng-container *ngTemplateOutlet="photoCard; context: { $implicit: p }" /> }
-                                        </div>
-                                      </div>
-                                      <div class="zp-chat">
-                                        <div class="zp-block-head">{{ 'Non-conformance conversation' | t: 'msme.assessment.thread.heading' }}</div>
-                                        <div class="zp-chat-list">
-                                          <ng-container *ngTemplateOutlet="ncTalk; context: { round: r.number, aText: prod.product['PreviousAssessorRemarks'], aDate: prod.product['PreviousAssessorUpdatedDate'], mText: prod.product['MsmeRemarks'], mDate: prod.product['MsmeUpdatedDate'], answered: prod.hasResponse, photos: prod.current }" />
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </article>
-                                }
-                              </div>
+                          </div>
+                          <div class="zp-nav-list">
+                            @for (s of ncSections(); track $index) {
+                              @let pg = rn.progress(s);
+                              <button type="button" class="zp-nav-item" [class.active]="s === rcur" [attr.aria-current]="s === rcur ? 'true' : null" [attr.data-section]="s.section['SectionCode']" (click)="rn.select(s)">
+                                <span class="zp-num">{{ no(s.section) }}</span>
+                                <span class="zp-nav-body"><span class="zp-nav-name">{{ s.section['SectionName'] }}</span></span>
+                                <span class="zp-chip ar-prog" [attr.data-v]="pg.done === pg.total ? 'Yes' : 'Partial'">{{ '{done} of {total}' | t: 'msme.assessment.nc.navProgress' : { done: pg.done, total: pg.total } }}</span>
+                              </button>
                             }
+                          </div>
+                        </nav>
 
-                            @let rcur = rn.active();
-                            @if (helpShown()) {
-                              <div class="col-sm-12 ar-pt20">
-                                <div class="ar-help-note" role="note">{{ 'Use the help below, then close the NC in the ZED MSME app.' | t: 'msme.assessment.ncHelp.note' }}</div>
-                              </div>
-                            }
-                            <div class="col-sm-12 ar-pt20">
-                              <div class="zp-layout zp-round">
-                                <nav class="zp-nav" [attr.aria-labelledby]="'arNcNavTitle' + r.number">
-                                  <div class="zp-nav-head" [id]="'arNcNavTitle' + r.number">{{ 'NC{round} · {done} of {total} answered' | t: 'msme.assessment.nc.navTitle' : { round: r.number, done: rn.complete(), total: ncSections().length } }}</div>
-                                  <div class="zp-nav-list">
-                                    @for (s of ncSections(); track $index) {
-                                      @let pg = rn.progress(s);
-                                      <button type="button" class="zp-nav-item" [class.active]="s === rcur" [attr.aria-current]="s === rcur ? 'true' : null" [attr.data-section]="s.section['SectionCode']" (click)="rn.select(s)">
-                                        <span class="zp-num">{{ no(s.section) }}</span>
-                                        <span class="zp-nav-body">
-                                          <span class="zp-nav-name">{{ s.section['SectionName'] }}</span>
-                                          <span class="zp-nav-meta">{{ '{done} of {total} answered' | t: 'msme.assessment.nc.navMeta' : { done: pg.done, total: pg.total } }}</span>
-                                          <span class="zp-bar" aria-hidden="true"><span [style.width.%]="pg.percent"></span></span>
-                                        </span>
-                                      </button>
-                                    }
-                                  </div>
-                                </nav>
-
-                                <div class="zp-main">
-                                  @if (rcur; as s) {
-                                    <div class="zp-section" [attr.data-section]="s.section['SectionCode']">
-                                      <div class="zp-head">
-                                        <div class="zp-head-title">
-                                          <span class="zp-num">{{ no(s.section) }}</span>
-                                          <h5>{{ s.section['SectionName'] }}</h5>
-                                          @if (s.section['iButton']) {
-                                            <span class="zp-info" tabindex="0">
-                                              <span class="zp-info-i" role="img" [attr.aria-label]="'Information' | t: 'msme.assessment.infoAria'">i</span>
-                                              <span class="tooltiptext">{{ s.section['iButton'] }}</span>
-                                            </span>
-                                          }
-                                        </div>
-                                      </div>
-
-                                      @for (req of s.requirements; track $index) {
-                                        <article class="zp-req" [attr.data-requirement]="req.requirement['RequirementCode']">
-                                          <div class="zp-req-title">
-                                            <span class="zp-code">{{ no(s.section) }}.{{ req.requirement['RequirementCode'] }}</span>
-                                            <span class="zp-req-text">{{ req.requirement['RequirementName'] || ('Requirement' | t: 'msme.assessment.requirementFallback') }}</span>
-                                            @if (req.responded) { <span class="zp-chip zp-req-status" data-v="Yes">{{ 'Answered' | t: 'msme.assessment.nc.answeredChip' }}</span> } @else { <span class="zp-chip zp-req-status">{{ 'No response yet' | t: 'msme.assessment.nc.noResponseChip' }}</span> }
-                                          </div>
-                                          <div class="zp-req-body">
-                                            @if (helpFor(req); as h) {
-                                              <zed-msme-nc-help [help]="h" [sampleUrl]="sampleUrl" />
-                                            }
-                                            <div class="zp-block zp-checkpoints">
-                                              <div class="zp-block-head">{{ 'Checkpoints' | t: 'msme.assessment.checkpoints.heading' }}</div>
-                                              @for (o of req.options; track $index) {
-                                                <div class="zp-cp bi-cpn">
-                                                  <span class="zp-cp-no">{{ $index + 1 }}</span>
-                                                  <div class="zp-cp-text">
-                                                    {{ o.option['OptionName'] }}
-                                                    @if (o.subOptions.length) {
-                                                      <ul>@for (so of o.subOptions; track $index) { <li><span>{{ so['SubOptionName'] }}</span></li> }</ul>
-                                                    }
-                                                  </div>
-                                                  <div class="zp-cp-answer"></div>
-                                                </div>
-                                              } @empty {
-                                                <div class="zp-block-empty">{{ 'No checkpoints.' | t: 'msme.assessment.checkpoints.empty' }}</div>
-                                              }
-                                            </div>
-
-                                            <div class="zp-chat">
-                                              <div class="zp-block-head">{{ 'Non-conformance conversation' | t: 'msme.assessment.thread.heading' }}</div>
-                                              <div class="zp-chat-list">
-                                                @for (m of ncThread(req); track $index) {
-                                                  <div class="zp-msg" [class.from-msme]="m.from === 'msme'" [attr.data-from]="m.from">
-                                                    <span class="zp-av" aria-hidden="true">{{ m.from === 'msme' ? 'MS' : 'AS' }}</span>
-                                                    <div class="zp-msg-body">
-                                                      <div class="zp-msg-meta">{{ m.from === 'msme' ? ('Applicant' | t: 'msme.assessment.thread.applicantLabel') : ('Assessor' | t: 'msme.assessment.thread.assessorLabel') }} · {{ m.round }}@if (m.date) { · {{ m.date }} }</div>
-                                                      <div class="zp-bubble">
-                                                        @if (m.text) { <div class="zp-msg-text">{{ m.text }}</div> }
-                                                        @if (m.conformance) { <div><span class="zp-chip" [attr.data-v]="m.conformance">{{ 'Conformance: {value}' | t: 'msme.assessment.thread.conformanceChip' : { value: m.conformance } }}</span></div> }
-                                                        @if (m.pictures.length) {
-                                                          <div class="zp-pics">
-                                                            @for (p of m.pictures; track $index) {
-                                                              <button type="button" class="zp-pic" [attr.aria-label]="p.name ? ('View {name}' | t: 'msme.assessment.thread.viewPictureAria' : { name: p.name }) : ('View picture' | t: 'msme.assessment.thread.viewPictureNoNameAria')" (click)="view({ url: p.url, isPdf: false, timeStamp: null, createdDate: null })"><img [src]="p.url" [alt]="p.name || ('Picture' | t: 'msme.assessment.thread.pictureAlt')" /></button>
-                                                            }
-                                                          </div>
-                                                        }
-                                                        @if (m.files.length) {
-                                                          <div class="zp-files">
-                                                            @for (fl of m.files; track $index) {
-                                                              <a class="pdf-link zp-doc" [href]="fl.url" target="_blank" rel="noopener"><span class="pdf-chip" [class.opened]="fl.opened"><span class="pdf-tag">PDF</span>{{ fl.name || ('View PDF' | t: 'msme.assessment.viewPdfLink') }}</span></a>
-                                                            }
-                                                          </div>
-                                                        }
-                                                      </div>
-                                                    </div>
-                                                  </div>
-                                                } @empty {
-                                                  <div class="zp-muted">{{ 'No messages yet.' | t: 'msme.assessment.thread.empty' }}</div>
-                                                }
-                                              </div>
-                                            </div>
-                                          </div>
-                                        </article>
-                                      }
-                                    </div>
-                                  } @else {
-                                    <p class="zp-muted">{{ 'No parameter has a non-conformance in this round.' | t: 'msme.assessment.nc.noParameters' }}</p>
+                        <div class="zp-main">
+                          @if (rcur; as s) {
+                            <div class="zp-section" [attr.data-section]="s.section['SectionCode']">
+                              <div class="zp-head">
+                                <div class="zp-head-title">
+                                  <span class="zp-num">{{ no(s.section) }}</span>
+                                  <h5>{{ s.section['SectionName'] }}</h5>
+                                  @if (s.section['iButton']) {
+                                    <span class="zp-info" tabindex="0">
+                                      <span class="zp-info-i" role="img" [attr.aria-label]="'Information' | t: 'msme.assessment.infoAria'">i</span>
+                                      <span class="tooltiptext">{{ s.section['iButton'] }}</span>
+                                    </span>
                                   }
                                 </div>
                               </div>
+                              @for (req of s.requirements; track req.key) {
+                                <zed-msme-nc-requirement [req]="req" [sampleUrl]="sampleUrl" (view)="preview.set($event)" />
+                              }
                             </div>
-                          </div>
+                          } @else {
+                            <p class="zp-muted">{{ 'No parameter has a non-conformance in this round.' | t: 'msme.assessment.nc.noParameters' }}</p>
+                          }
                         </div>
-                      }
+                      </div>
                     </div>
-                  </div>
+                  }
                 </div>
               }
             </div>
@@ -518,53 +414,6 @@
     }
   </div>
 </div>
-
-<!-- A photo card: the picture (opens the preview; PDFs open in a new tab), when it was captured and uploaded, and View. -->
-<ng-template #photoCard let-p>
-  <div class="ar-photo">
-    @if (p.isPdf || !p.url) {
-      <span class="ar-photo-img ar-photo-pdf" aria-hidden="true"><img src="/Images/svgicons/pdf-icon.svg" alt="" /></span>
-    } @else {
-      <button type="button" class="ar-photo-img" [attr.aria-label]="'View' | t: 'msme.assessment.viewButton'" (click)="view(p)"><img [src]="p.url" alt="" /></button>
-    }
-    <span class="ar-photo-times">
-      <span>{{ 'captured at {time}' | t: 'msme.assessment.photo.capturedText' : { time: p.timeStamp } }}</span>
-      <span>{{ 'uploaded at {time}' | t: 'msme.assessment.photo.uploadedText' : { time: p.createdDate } }}</span>
-    </span>
-    @if (p.url) {
-      <button type="button" class="btn btn-primary btn-sm ar-photo-view" (click)="view(p)">{{ 'View' | t: 'msme.assessment.viewButton' }}</button>
-    }
-  </div>
-</ng-template>
-
-<!-- The assessor's remark on a photo item and the unit's reply (with its new photos), as the parameters' conversation. -->
-<ng-template #ncTalk let-round="round" let-aText="aText" let-aDate="aDate" let-mText="mText" let-mDate="mDate" let-answered="answered" let-photos="photos">
-  <div class="zp-msg" data-from="assessor">
-    <span class="zp-av" aria-hidden="true">AS</span>
-    <div class="zp-msg-body">
-      <div class="zp-msg-meta">{{ 'Assessor' | t: 'msme.assessment.thread.assessorLabel' }} · {{ 'NC{round}' | t: 'msme.assessment.nc.tab' : { round: round } }}@if (aDate) { · {{ aDate }} }</div>
-      <div class="zp-bubble"><div class="zp-msg-text">{{ aText || ('No remark' | t: 'msme.assessment.nc.noRemark') }}</div></div>
-    </div>
-  </div>
-  @if (answered) {
-    <div class="zp-msg from-msme" data-from="msme">
-      <span class="zp-av" aria-hidden="true">MS</span>
-      <div class="zp-msg-body">
-        <div class="zp-msg-meta">{{ 'Applicant' | t: 'msme.assessment.thread.applicantLabel' }} · {{ 'NC{round}' | t: 'msme.assessment.nc.tab' : { round: round } }}@if (mDate) { · {{ mDate }} }</div>
-        <div class="zp-bubble">
-          @if (mText) { <div class="zp-msg-text">{{ mText }}</div> }
-          @if (photos.length) {
-            <div class="ar-photos">
-              @for (p of photos; track $index) { <ng-container *ngTemplateOutlet="photoCard; context: { $implicit: p }" /> }
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-  } @else {
-    <div class="zp-muted ar-waiting">{{ 'No response yet' | t: 'msme.assessment.nc.noResponseText' }}</div>
-  }
-</ng-template>
 
 <!-- 2026-12-14 (design v2): a photo tile (picture, View, its capture/upload times). -->
 <ng-template #tile let-p let-alt="alt">

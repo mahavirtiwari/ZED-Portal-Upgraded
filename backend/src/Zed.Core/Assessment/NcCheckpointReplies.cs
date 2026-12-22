@@ -213,16 +213,24 @@ public static class NcCheckpointReplies
     public static bool IsReplyPhoto(string? photoId, string? extension) =>
         photoId is { } id && SafeId.IsMatch(id.Trim()) && PictureExtensions.Contains(extension?.Trim() ?? "");
 
+    /// <summary>
+    /// 2026-12-22: a statement of this class on another schema: the main portal reads a surveillance level's replies from
+    /// "ZED_SURVEILLANCE.dbo" (the applicant's web NC page). "dbo" leaves it as it is.
+    /// </summary>
+    public static string In(string sql, string schema) =>
+        string.IsNullOrWhiteSpace(schema) || schema == "dbo" ? sql : sql.Replace("dbo.", schema.Trim() + ".", StringComparison.Ordinal);
+
     /// <summary>The replies with their photos (only photos with a plain id and a picture extension); empty when they cannot be read (logged).</summary>
-    public static async Task<IReadOnlyList<Reply>> LoadAsync(ISqlExecutor db, string zedId, string level, ILogger? log, CancellationToken ct)
+    /// <param name="schema">2026-12-22: the schema of the unit's rows ("dbo", or "ZED_SURVEILLANCE.dbo" read from the main portal).</param>
+    public static async Task<IReadOnlyList<Reply>> LoadAsync(ISqlExecutor db, string zedId, string level, ILogger? log, CancellationToken ct, string schema = "dbo")
     {
         if (string.IsNullOrWhiteSpace(zedId) || string.IsNullOrWhiteSpace(level)) return [];
         try
         {
             var args = new { ZedId = Ansi(zedId.Trim()), Certification = Ansi(level.Trim()) };
-            var replies = await db.QuerySqlAsync<ReplyRow>(RepliesSql, args, ct);
+            var replies = await db.QuerySqlAsync<ReplyRow>(In(RepliesSql, schema), args, ct);
             if (replies.Count == 0) return [];
-            var photos = await db.QuerySqlAsync<PhotoRow>(PhotosSql, args, ct);
+            var photos = await db.QuerySqlAsync<PhotoRow>(In(PhotosSql, schema), args, ct);
             return Combine(replies, photos);
         }
         catch (Exception ex) when (ex is DbException or System.Data.DataException or InvalidCastException or FormatException)

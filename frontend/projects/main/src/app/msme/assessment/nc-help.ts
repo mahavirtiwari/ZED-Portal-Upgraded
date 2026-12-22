@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { TextPipe } from '../../content/page-text';
-import { NcHelpRequirement, NcHelpTemplate, NcHelpVideo } from './assessment.api';
+import { NcHelpVideo } from './assessment.api';
 
 const YOUTUBE_EMBED = /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}$/;
 const HTTPS = /^https:\/\/[^\s"'<>\\]+$/i;
@@ -100,30 +100,4 @@ export class NcVideoDialog {
     const v = playableVideo(this.video());
     return v ? this.sanitizer.bypassSecurityTrustResourceUrl(videoFrameSrc(v)) : null;
   });
-}
-
-/**
- * 2026-12-04 (approved by the product owner): the help on one requirement of the open NC, inside its card in the applicant's NC
- * section. Read-only (the unit closes the NC in the ZED MSME app): the requirement's purpose and video, then each checkpoint the
- * assessor answered No or Partial with the assessor's remark, what to do and the suggested templates (downloads). Only what the
- * Admin entered is shown.
- */
-@Component({
-  selector: 'zed-msme-nc-help',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TextPipe, NcVideoDialog],
-  templateUrl: './nc-help.html',
-  styleUrl: './nc-help.scss',
-})
-export class NcHelpCard {
-  readonly help = input.required<NcHelpRequirement>();
-  /** The download address of a template (AssessmentApi.ncSampleUrl). */
-  readonly sampleUrl = input.required<(t: NcHelpTemplate) => string>();
-
-  protected readonly video = computed(() => playableVideo(this.help().video));
-  protected readonly playing = signal(false);
-
-  protected fileTag(t: NcHelpTemplate): string {
-    return (t.fileType || 'file').toUpperCase();
-  }
 }

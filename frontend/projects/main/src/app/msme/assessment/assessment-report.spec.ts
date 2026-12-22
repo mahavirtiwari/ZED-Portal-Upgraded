@@ -293,163 +293,233 @@ describe('Assessment pages (MSME, read-only)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No assessment details are available for this certification yet.');
   });
 
-  it('Bronze non-conformances: one tab per raised NC, each compared with the previous step', async () => {
-    const report: NonConformanceReport = {
-      certification: 'Bronze', variant: 'da', ncCount: 2, assessment: assessment(), rounds: [round(1), round(2)], saEvidencePhotos: [],
-    };
-    const { fixture, el, text } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze');
+  // 2026-12-22 (approved design msme-web-nc-design.html): the page shows the ZED MSME app's NC screen, read-only.
 
-    // 2026-12-16: the rounds are pills, the photo items cards with a conversation.
-    expect(Array.from(el.querySelectorAll('.ar-rounds .ar-round')).map((b) => b.textContent!.trim())).toEqual(['NC1', 'NC2']);
-    expect(text()).toContain('Non-Conformance(s)');
-    expect(el.querySelector('zed-unit-facts')).toBeTruthy();
+  /** NC1 of 1.1 with three checkpoints; the assessor raised 2 (Partial) and 3 (No). */
+  function treeRound(): NonConformanceRound {
+    const r = round(1);
+    r.requirements = [{ SectionCode: '1', RequirementCode: '1', RequirementName: 'Roles and responsibilities', PreviousAssessorRemarks: 'Org chart missing\nOrg chart missing', MsmeComments: 'Checkpoint 3: Office order issued', MsmeUpdatedDate: 'June 1' }];
+    r.options = [
+      { SectionCode: '1', RequirementCode: '1', OptionCode: '1', OptionName: 'Has a quality policy' },
+      { SectionCode: '1', RequirementCode: '1', OptionCode: '2', OptionName: 'Organisation chart is approved' },
+      { SectionCode: '1', RequirementCode: '1', OptionCode: '3', OptionName: 'Parameter owners are named' },
+    ];
+    return r;
+  }
 
-    // NC1: site exterior photos of the desktop assessment and the MSME's reply.
-    const exterior = el.querySelector<HTMLElement>('.ar-item[data-item="site-exterior"]')!;
-    expect(Array.from(exterior.querySelectorAll('.zp-msg')).map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
-    expect(exterior.querySelector('.zp-msg[data-from="assessor"] .zp-msg-meta')!.textContent).toContain('NC1');
-    expect(text()).toContain('Clear photo'); // first photo row of the assessment, as before
-    expect(text()).toContain('Board installed');
-    const srcs = () => Array.from(el.querySelectorAll('img')).map((i) => i.getAttribute('src'));
-    expect(srcs()).toContain(F('Bronze', 'da', 'Photos/Z/B/SiteExteriorPhotos/X1.jpg'));
-    expect(srcs()).toContain(F('Bronze', 'nc1', 'Photos/Z/B/SiteExteriorPhotos/R1.jpg'));
-    // Product: the desktop product photo (ProductId = ProductParentId) and the assessor's comment.
-    expect(srcs()).toContain(F('Bronze', 'da', 'Photos/Z/B/BasicInfo/P9.png'));
-    expect(text()).toContain('Label unclear (NC1)');
-    // Requirement: the desktop evidences with their names, then the reply's documents.
-    expect(text()).toContain('Policy document');
-    expect(text()).toContain('Policy not signed (NC1)');
-    expect(text()).toContain('Signed now');
-    const links = () => Array.from(el.querySelectorAll<HTMLAnchorElement>('a.zp-doc')).map((a) => a.getAttribute('href'));
-    expect(links()).toEqual([
-      F('Bronze', 'da', 'Photos/Z/B/Evidences/E1.pdf'), F('Bronze', 'da', 'Photos/Z/B/Evidences/E2.pdf'), F('Bronze', 'nc1', 'Photos/Z/B/Evidences/N1.pdf'),
-    ]);
-
-    // The requirement's conversation: the assessor's NC with the documents it was raised on, then the unit's reply.
-    const messages = () => Array.from(el.querySelectorAll<HTMLElement>('.zp-round .zp-chat .zp-msg'));
-    expect(messages().map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
-    expect(messages()[0].textContent).toContain('Policy not signed (NC1)');
-    expect(messages()[1].textContent).toContain('Signed now');
-    expect(messages()[1].querySelector('.zp-msg-meta')!.textContent).toContain('June 1');
-
-    tab(el, 'NC2').click();
-    await settle(fixture);
-    expect(text()).toContain('Policy not signed (NC2)');
-    expect(text()).toContain('No response yet');
-    // NC2 continues NC1's conversation; NC2 has not been answered, so its own documents are not listed.
-    expect(messages().map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme', 'assessor']);
-    expect(messages()[2].textContent).toContain('Policy not signed (NC2)');
-    expect(links()).toEqual([
-      F('Bronze', 'da', 'Photos/Z/B/Evidences/E1.pdf'), F('Bronze', 'da', 'Photos/Z/B/Evidences/E2.pdf'), F('Bronze', 'nc1', 'Photos/Z/B/Evidences/N1.pdf'),
-    ]);
-    expect(el.querySelector('.ar-item[data-item="product"] .zp-msg[data-from="assessor"]')).toBeTruthy();
-    expect(el.querySelector('.label-highlight-assesor, table.table-zed')).toBeNull();
-    expectReadOnly(el);
-  });
-
-  it('Silver non-conformances start NC1 from the site assessment evidence photos', async () => {
-    const report: NonConformanceReport = {
-      certification: 'Silver', variant: 'sa', ncCount: 2, assessment: assessment('Silver'), rounds: [round(1, 'Silver'), round(2, 'Silver')],
-      saEvidencePhotos: [
-        { Name: 'Signed policy photo', SectionCode: '1', RequirementCode: '1', GeneratedTime: null, IsPdf: false, FileUrl: F('Silver', 'sa', 'SaPhotos/Z/S/Evidences/SA1.jpg') },
+  const treeHelp = (ncCount = 1): NcHelpReport => ({
+    certification: 'Bronze',
+    ncCount,
+    requirements: [{
+      sectionCode: '1', requirementCode: '1', requirementName: 'Roles and responsibilities', purpose: 'Responsibilities are communicated.',
+      video: { kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' },
+      checkpoints: [
+        { optionCode: '2', text: 'Organisation chart is approved', answer: 'Partial', remarks: 'Chart not signed', whatToDo: ['Prepare the chart', 'Get it signed'],
+          templates: [{ id: 71, name: 'Organisation chart', fileType: 'docx', fileName: 'Organisation chart.docx' }, { id: 72, name: 'Job description', fileType: 'pdf', fileName: 'Job description.pdf' }] },
+        { optionCode: '3', text: 'Parameter owners are named', answer: 'No', remarks: 'No office order', whatToDo: ['Issue an office order'],
+          templates: [{ id: 73, name: 'Office order', fileType: 'xlsx', fileName: 'Office order.xlsx' }] },
       ],
+    }],
+  });
+
+  function treeReport(extra: Partial<NonConformanceReport> = {}): NonConformanceReport {
+    return {
+      certification: 'Bronze', variant: 'da', ncCount: 1, assessment: assessment(), rounds: [treeRound()], saEvidencePhotos: [],
+      raisedCheckpoints: [
+        { round: 1, sectionCode: '1', requirementCode: '1', optionCode: '2', answer: 'Partial', remarks: 'Chart not signed\nChart not signed' },
+        { round: 1, sectionCode: '1', requirementCode: '1', optionCode: '3', answer: 'No', remarks: null },
+      ],
+      checkpointReplies: [{
+        round: 1, sectionCode: '1', requirementCode: '1', optionCode: '3', comment: 'Office order issued', repliedOn: '2026-12-21T19:26:00',
+        photos: [{ url: F('Bronze', 'nc1', 'Photos/Z/B/Evidences/CP1.jpg'), takenAt: 'Dec 21, 2026 7:20 PM' }, { url: F('Bronze', 'nc1', 'Photos/Z/B/Evidences/CP2.jpg'), takenAt: null }],
+      }],
+      ncDueDate: '2099-01-05',
+      ...extra,
     };
-    const { fixture, el, text } = await open(NonConformancesPage, 'silver', '/api/msme/assessment/Silver/non-conformances', report, 'Silver');
+  }
 
-    expect(el.querySelector('.zp-chat .zp-pics img[alt="Signed policy photo-"]')).not.toBeNull();
-    expect(text()).not.toContain('Policy document');
-    const srcs = () => Array.from(el.querySelectorAll('img')).map((i) => i.getAttribute('src'));
-    expect(srcs()).toContain(F('Silver', 'sa', 'SaPhotos/Z/S/Evidences/SA1.jpg'));
-    // Reply product photos come from the round's SaPhotos.
-    expect(srcs()).toContain(F('Silver', 'nc1', 'SaPhotos/Z/S/BasicInfo/R1.jpg'));
+  const nodes = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('zed-msme-nc-requirement .ncr-node'));
 
-    tab(el, 'NC2').click();
+  it('non-conformances: only the raised checkpoints hang under the requirement, each with its conformance, remark, help, templates and reply', async () => {
+    const { fixture, el, text } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', treeReport(), 'Bronze', treeHelp());
+
+    const card = el.querySelector<HTMLElement>('zed-msme-nc-requirement .ncr')!;
+    expect(card.querySelector('.ncr-no')!.textContent!.trim()).toBe('1.1');
+    expect(card.querySelector('.ncr-name')!.textContent).toContain('Roles and responsibilities');
+    expect(card.querySelector('.ncr-purpose')!.textContent).toContain('Responsibilities are communicated.');
+    expect(text()).toContain('Reply to each checkpoint in the ZED MSME app');
+
+    // Only the raised checkpoints, numbered by their place in the requirement; checkpoint 1 is not listed.
+    const cps = nodes(el);
+    expect(cps.map((c) => c.querySelector('.ncr-label')!.textContent!.trim())).toEqual(['Checkpoint 2', 'Checkpoint 3']);
+    expect(cps.map((c) => c.querySelector('.ncr-text')!.textContent!.trim())).toEqual(['Organisation chart is approved', 'Parameter owners are named']);
+    expect(card.textContent).not.toContain('Has a quality policy');
+    expect(cps.map((c) => c.querySelector('.ncr-answer')!.textContent!.trim())).toEqual(['Partial', 'No']);
+    expect(cps.map((c) => c.querySelector('.ncr-answer')!.getAttribute('data-v'))).toEqual(['Partial', 'No']);
+    expect(cps[0].querySelector('.ncr-conf')!.textContent).toContain('Conformance');
+    expect(cps.map((c) => c.querySelector('.ncr-status')!.textContent!.trim())).toEqual(['Waiting for your reply', '✓ Replied']);
+
+    // The assessor's remark once: repeated lines dropped; the checkpoint's own, else its help's.
+    expect(cps.map((c) => c.querySelector('.ncr-remark')!.textContent!.trim())).toEqual(['Chart not signed', 'No office order']);
+
+    // How to close it: open while waiting, folded once replied.
+    const how = cps.map((c) => c.querySelector<HTMLDetailsElement>('details.ncr-how')!);
+    expect(how.map((d) => d.open)).toEqual([true, false]);
+    expect(Array.from(how[0].querySelectorAll('li')).map((l) => l.textContent!.trim())).toEqual(['Prepare the chart', 'Get it signed']);
+
+    // Each checkpoint's own templates, with the file type's colour and a Download.
+    const tpl = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>('.ncr-tpl')).map((t) => t.getAttribute('data-template'));
+    expect(tpl(cps[0])).toEqual(['71', '72']);
+    expect(tpl(cps[1])).toEqual(['73']);
+    expect(cps[0].textContent).toContain('Suggested templates (2)');
+    expect(cps[1].textContent).toContain('Suggested template');
+    expect(Array.from(card.querySelectorAll('.ncr-ft')).map((f) => [f.textContent!.trim(), f.className.includes('ft-doc') || f.className.includes('ft-pdf') || f.className.includes('ft-xls')])).toEqual([['DOCX', true], ['PDF', true], ['XLSX', true]]);
+    const dl = cps[1].querySelector<HTMLAnchorElement>('a.ncr-dl')!;
+    expect(dl.getAttribute('href')).toBe('/api/msme/assessment/Bronze/nc-help/samples/73');
+    expect(dl.getAttribute('download')).toBe('Office order.xlsx');
+
+    // The unit's reply: photos (open larger), comment, date; else where to reply in the app.
+    expect(cps[0].querySelector('.ncr-reply')).toBeNull();
+    expect(cps[0].querySelector('.ncr-wait')!.textContent).toContain('No reply yet. Open the ZED MSME app → Non-conformances → Checkpoint 2 → Reply.');
+    const reply = cps[1].querySelector<HTMLElement>('.ncr-reply')!;
+    expect(reply.querySelector('.ncr-said')!.textContent).toContain('Office order issued');
+    expect(reply.querySelector('.ncr-h')!.textContent).toContain('21 Dec 2026, 07:26 PM');
+    expect(Array.from(reply.querySelectorAll('.ncr-ph img')).map((i) => i.getAttribute('src'))).toEqual([F('Bronze', 'nc1', 'Photos/Z/B/Evidences/CP1.jpg'), F('Bronze', 'nc1', 'Photos/Z/B/Evidences/CP2.jpg')]);
+    expect(reply.querySelector('.ncr-ph')!.getAttribute('title')).toBe('Taken Dec 21, 2026 7:20 PM');
+    reply.querySelector<HTMLButtonElement>('.ncr-ph')!.click();
     await settle(fixture);
-    // NC2: the previous round's reply photos (same parent product) and its evidences.
-    expect(srcs()).toContain(F('Silver', 'nc1', 'SaPhotos/Z/S/BasicInfo/R1.jpg'));
-    expect(srcs()).toContain(F('Silver', 'nc2', 'SaPhotos/Z/S/BasicInfo/R2.jpg'));
-    expect(Array.from(el.querySelectorAll<HTMLAnchorElement>('a.zp-doc')).map((a) => a.getAttribute('href')))
-      .toEqual([F('Silver', 'nc1', 'Photos/Z/B/Evidences/N1.pdf')]);
+    expect(el.querySelector('.preview-modal .modal-body img')!.getAttribute('src')).toBe(F('Bronze', 'nc1', 'Photos/Z/B/Evidences/CP1.jpg'));
+    el.querySelector<HTMLButtonElement>('.preview-modal .bi-x')!.click();
+    await settle(fixture);
+
+    // The video sits under the requirement (not in a checkpoint) and plays inside the page.
+    const watch = card.querySelector<HTMLButtonElement>('.ncr-tools .ncr-watch')!;
+    expect(watch.textContent).toContain('Watch the video for this requirement');
+    expect(card.querySelector('.ncr-node .ncr-watch')).toBeNull();
+    watch.click();
+    await settle(fixture);
+    expect(el.querySelector('.nch-video-modal iframe')!.getAttribute('src')).toContain('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+
+    // The old blocks are gone: separate checkpoint list, the help block, the requirement's conversation.
+    expect(el.querySelector('zed-msme-nc-help, .zp-checkpoints, .zp-chat, .zp-msg')).toBeNull();
+    expect(text()).not.toContain('Help to close this NC');
+    expect(text()).not.toContain('Non-conformance conversation');
     expectReadOnly(el);
   });
 
-  it('Silver non-conformances: the open round shows the help (purpose, video, what to do, suggested templates), read-only', async () => {
+  it('non-conformances: the list counts the checkpoints replied per parameter, with the round\'s last day', async () => {
+    const r1 = treeRound();
+    r1.sections = [...r1.sections, { SectionCode: '2', SectionName: 'Safety', iButton: '' }, { SectionCode: '3', SectionName: 'Quiet', iButton: '' }];
+    r1.requirements = [...r1.requirements, { SectionCode: '2', RequirementCode: '4', PreviousAssessorRemarks: 'No extinguisher', MsmeComments: null, MsmeUpdatedDate: null }];
+    const { fixture, el, text } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', treeReport({ rounds: [r1] }), 'Bronze', treeHelp());
+
+    // One round: no pills.
+    expect(el.querySelector('.ar-rounds')).toBeNull();
+    const head = el.querySelector('.zp-round .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(head).toContain('NC 1 · 1 of 3 checkpoints replied');
+    expect(head).toMatch(/Due 05 Jan 2099 · \d+ days left/);
+    const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-round .zp-nav-item'));
+    expect(items.map((i) => i.querySelector('.zp-nav-name')!.textContent!.trim())).toEqual(['Leadership', 'Safety']);
+    expect(items.map((i) => i.querySelector('.ar-prog')!.textContent!.trim())).toEqual(['1 of 2', '0 of 1']);
+    expect(items.map((i) => i.querySelector('.ar-prog')!.getAttribute('data-v'))).toEqual(['Partial', 'Partial']);
+
+    // A requirement without known raised checkpoints keeps one node, on the whole requirement.
+    items[1].click();
+    await settle(fixture);
+    const only = nodes(el);
+    expect(only).toHaveLength(1);
+    expect(only[0].querySelector('.ncr-label')!.textContent!.trim()).toBe('The whole requirement');
+    expect(only[0].querySelector('.ncr-remark')!.textContent!.trim()).toBe('No extinguisher');
+    expect(only[0].querySelector('.ncr-wait')!.textContent).toContain('No reply yet. Open the ZED MSME app → Non-conformances → Reply.');
+    expect(text()).not.toContain('Watch the video');
+  });
+
+  it('non-conformances: all checkpoints replied show a green count', async () => {
+    const report = treeReport();
+    report.checkpointReplies = [...report.checkpointReplies!, { round: 1, sectionCode: '1', requirementCode: '1', optionCode: '02', comment: 'Chart signed', repliedOn: '2026-12-22T10:00:00', photos: [] }];
+    const { el } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze', treeHelp());
+    expect(el.querySelector('.zp-round .zp-nav-head')!.textContent).toContain('NC 1 · 2 of 2 checkpoints replied');
+    const chip = el.querySelector('.zp-round .zp-nav-item .ar-prog')!;
+    expect([chip.textContent!.trim(), chip.getAttribute('data-v')]).toEqual(['2 of 2', 'Yes']);
+    expect(nodes(el).map((c) => c.getAttribute('data-replied'))).toEqual(['true', 'true']);
+  });
+
+  it('non-conformances: an earlier round shows its raised checkpoints and replies read-only; the help is on the open round only', async () => {
+    const r2 = treeRound();
+    r2.number = 2;
+    r2.requirements = [{ ...r2.requirements[0], MsmeComments: null, MsmeUpdatedDate: null }];
+    const report = treeReport({
+      ncCount: 2, rounds: [treeRound(), r2],
+      raisedCheckpoints: [
+        { round: 1, sectionCode: '1', requirementCode: '1', optionCode: '3', answer: 'No', remarks: 'No office order' },
+        { round: 2, sectionCode: '1', requirementCode: '1', optionCode: '2', answer: 'Partial', remarks: 'Chart still unsigned' },
+      ],
+    });
+    const { fixture, el } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze', treeHelp(2));
+
+    expect(Array.from(el.querySelectorAll('.ar-rounds .ar-round')).map((b) => b.textContent!.trim())).toEqual(['NC1', 'NC2']);
+    // NC1: checkpoint 3 with its reply; no how-to, templates or video (the help is the open round's), no last day.
+    let cps = nodes(el);
+    expect(cps.map((c) => c.querySelector('.ncr-label')!.textContent!.trim())).toEqual(['Checkpoint 3']);
+    expect(cps[0].querySelector('.ncr-said')!.textContent).toContain('Office order issued');
+    expect(el.querySelector('.ncr-how, .ncr-tpl, .ncr-watch')).toBeNull();
+    expect(el.querySelector('.ar-due')).toBeNull();
+
+    tab(el, 'NC2').click();
+    await settle(fixture);
+    cps = nodes(el);
+    expect(cps.map((c) => c.querySelector('.ncr-label')!.textContent!.trim())).toEqual(['Checkpoint 2']);
+    expect(cps[0].querySelector('.ncr-remark')!.textContent!.trim()).toBe('Chart still unsigned');
+    expect(cps[0].querySelector('.ncr-status')!.textContent!.trim()).toBe('Waiting for your reply');
+    expect(cps[0].querySelectorAll('.ncr-tpl')).toHaveLength(2);
+    expect(el.querySelector('.ncr-watch')).not.toBeNull();
+    expect(el.querySelector('.ar-due')).not.toBeNull();
+    expectReadOnly(el);
+  });
+
+  it('non-conformances: a requirement an older app answered as a whole shows that reply once under its checkpoints', async () => {
+    const report = treeReport({ checkpointReplies: [] });
+    report.rounds[0].requirements[0]['MsmeComments'] = 'Signed now';
+    const { el } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze', treeHelp());
+    const cps = nodes(el);
+    expect(cps.map((c) => c.querySelector('.ncr-status')!.textContent!.trim())).toEqual(['✓ Replied', '✓ Replied']);
+    expect(cps.map((c) => c.querySelector('.ncr-covered')!.textContent!.trim())).toEqual(['Your reply covers the whole requirement (below).', 'Your reply covers the whole requirement (below).']);
+    const whole = el.querySelector<HTMLElement>('.ncr-whole')!;
+    expect(whole.textContent).toContain('Your reply to the whole requirement · June 1');
+    expect(whole.querySelector('.ncr-said')!.textContent).toContain('Signed now');
+    expect(whole.querySelector<HTMLAnchorElement>('a.ncr-file')!.getAttribute('href')).toBe(F('Bronze', 'nc1', 'Photos/Z/B/Evidences/N1.pdf'));
+  });
+
+  it('non-conformances: Site Exterior and Product photo NCs keep their own cards in the same look', async () => {
+    const report: NonConformanceReport = { certification: 'Bronze', variant: 'da', ncCount: 1, assessment: assessment(), rounds: [round(1)], saEvidencePhotos: [] };
+    const { fixture, el } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze');
+    const exterior = el.querySelector<HTMLElement>('zed-msme-nc-photo-item .ncr-item[data-item="site-exterior"]')!;
+    expect(exterior.querySelector('.ncr-item-title')!.textContent).toContain('Site Exterior Photos');
+    expect(exterior.querySelector('.ncr-remark')!.textContent).toContain('Clear photo');
+    expect(exterior.querySelector('.ncr-status')!.textContent!.trim()).toBe('✓ Replied');
+    expect(Array.from(exterior.querySelectorAll('.ncr-ph img')).map((i) => i.getAttribute('src')))
+      .toEqual([F('Bronze', 'da', 'Photos/Z/B/SiteExteriorPhotos/X1.jpg'), F('Bronze', 'nc1', 'Photos/Z/B/SiteExteriorPhotos/R1.jpg')]);
+    expect(exterior.querySelector('.ncr-reply .ncr-said')!.textContent).toContain('Board installed');
+    const product = el.querySelector<HTMLElement>('.ncr-item[data-item="product"]')!;
+    expect(product.querySelector('.ncr-remark')!.textContent).toContain('Label unclear (NC1)');
+    expect(product.querySelector('.ncr-ph img')!.getAttribute('src')).toBe(F('Bronze', 'da', 'Photos/Z/B/BasicInfo/P9.png'));
+    expect(product.querySelector('.ncr-reply .ncr-said')!.textContent).toContain('New label');
+    exterior.querySelectorAll<HTMLButtonElement>('.ncr-ph')[1].click();
+    await settle(fixture);
+    expect(el.querySelector('.preview-modal .modal-body img')!.getAttribute('src')).toBe(F('Bronze', 'nc1', 'Photos/Z/B/SiteExteriorPhotos/R1.jpg'));
+  });
+
+  it('Silver non-conformances: the product NC shows the previous round\'s and the reply\'s photos', async () => {
     const report: NonConformanceReport = {
       certification: 'Silver', variant: 'sa', ncCount: 2, assessment: assessment('Silver'), rounds: [round(1, 'Silver'), round(2, 'Silver')], saEvidencePhotos: [],
     };
-    const help: NcHelpReport = {
-      certification: 'Silver',
-      ncCount: 2,
-      requirements: [{
-        sectionCode: '1', requirementCode: '1', requirementName: 'Quality policy of the unit', purpose: 'Shows the commitment to quality.',
-        video: { kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' },
-        checkpoints: [
-          { optionCode: '1', text: 'Has a quality policy', answer: 'No', remarks: 'No policy on display.', whatToDo: ['Write the policy', 'Display it at the gate'],
-            templates: [{ id: 71, name: 'Quality policy', fileType: 'pdf', fileName: 'Quality policy.pdf' }] },
-          { optionCode: '2', text: 'Roles are assigned', answer: 'Partial', remarks: null, whatToDo: [], templates: [] },
-        ],
-      }],
-    };
-    const { fixture, el, text } = await open(NonConformancesPage, 'silver', '/api/msme/assessment/Silver/non-conformances', report, 'Silver', help);
-
-    // NC1 is not the open round: no help there.
-    expect(el.querySelector('zed-msme-nc-help')).toBeNull();
-    expect(text()).not.toContain('Use the help below');
-
+    const { fixture, el } = await open(NonConformancesPage, 'silver', '/api/msme/assessment/Silver/non-conformances', report, 'Silver');
+    const srcs = () => Array.from(el.querySelectorAll('.ncr-item[data-item="product"] img')).map((i) => i.getAttribute('src'));
+    expect(srcs()).toContain(F('Silver', 'nc1', 'SaPhotos/Z/S/BasicInfo/R1.jpg'));
     tab(el, 'NC2').click();
     await settle(fixture);
-    expect(text()).toContain('Use the help below, then close the NC in the ZED MSME app.');
-    const card = el.querySelector<HTMLElement>('zed-msme-nc-help')!;
-    expect(card).not.toBeNull();
-    expect(card.textContent).toContain('Quality policy of the unit');
-    expect(card.textContent).toContain('Shows the commitment to quality.');
-    const cps = Array.from(card.querySelectorAll<HTMLElement>('.nch-cp'));
-    expect(cps.map((c) => c.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['No', 'Partial']);
-    expect(cps[0].textContent).toContain('No policy on display.');
-    expect(Array.from(cps[0].querySelectorAll('.nch-list li')).map((l) => l.textContent!.trim())).toEqual(['Write the policy', 'Display it at the gate']);
-    expect(cps[0].textContent).toContain('Suggested template');
-    expect(cps[0].textContent).not.toContain('Suggested templates');
-    const download = cps[0].querySelector<HTMLAnchorElement>('a.nch-download')!;
-    expect(download.getAttribute('href')).toBe('/api/msme/assessment/Silver/nc-help/samples/71');
-    expect(download.getAttribute('download')).toBe('Quality policy.pdf');
-    // Only what the Admin entered: no remark, actions or templates on the second checkpoint.
-    expect(cps[1].querySelector('.nch-part')).toBeNull();
-
-    // The video plays inside the page (privacy-enhanced embed, sandboxed: no pop-ups, downloads or leaving the page).
-    expect(el.querySelector('iframe')).toBeNull();
-    card.querySelector<HTMLButtonElement>('.nch-video-btn')!.click();
-    await settle(fixture);
-    const frame = el.querySelector<HTMLIFrameElement>('.nch-video-modal iframe')!;
-    expect(frame.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&playsinline=1&autoplay=1');
-    expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-presentation');
-    el.querySelector<HTMLButtonElement>('.nch-video-modal .btn-link')!.click();
-    await settle(fixture);
-    expect(el.querySelector('.nch-video-modal')).toBeNull();
+    expect(srcs()).toEqual([F('Silver', 'nc1', 'SaPhotos/Z/S/BasicInfo/R1.jpg'), F('Silver', 'nc2', 'SaPhotos/Z/S/BasicInfo/R2.jpg')]);
     expectReadOnly(el);
-  });
-
-  // 2026-12-15 (the user, on a Bronze Desktop + Onsite case: the NC screen "is not as per instruction (checkpoint wise)"): Bronze has
-  // NC rounds too, so its open round shows each checkpoint answered No / Partial with what to do, as Silver's.
-  it('Bronze non-conformances: the open round shows the checkpoint-wise help too', async () => {
-    const report: NonConformanceReport = {
-      certification: 'Bronze', variant: 'da', ncCount: 1, assessment: assessment(), rounds: [round(1)], saEvidencePhotos: [],
-    };
-    const help: NcHelpReport = {
-      certification: 'Bronze',
-      ncCount: 1,
-      requirements: [{
-        sectionCode: '1', requirementCode: '1', requirementName: 'Trained safety staff', purpose: null, video: null,
-        checkpoints: [{ optionCode: '1', text: 'Safety staff trained every year', answer: 'No', remarks: 'Safety board not displayed.', whatToDo: ['Display the safety board'], templates: [] }],
-      }],
-    };
-    const { el, text } = await open(NonConformancesPage, 'bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze', help);
-    expect(text()).toContain('Use the help below, then close the NC in the ZED MSME app.');
-    const cps = Array.from(el.querySelectorAll<HTMLElement>('zed-msme-nc-help .nch-cp'));
-    expect(cps).toHaveLength(1);
-    expect(cps[0].querySelector('.zp-chip')!.textContent!.trim()).toBe('No');
-    expect(cps[0].textContent).toContain('Safety staff trained every year');
-    expect(cps[0].textContent).toContain('Safety board not displayed.');
-    expect(Array.from(cps[0].querySelectorAll('.nch-list li')).map((l) => l.textContent!.trim())).toEqual(['Display the safety board']);
   });
 
   it('nc help videos: only addresses that can be played inside the page', () => {
@@ -466,45 +536,6 @@ describe('Assessment pages (MSME, read-only)', () => {
     expect(trustedPlayer({ kind: 'page', src: 'https://player.vimeo.com/video/1' })).toBe(true);
     expect(trustedPlayer({ kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' })).toBe(true);
     expect(trustedPlayer({ kind: 'page', src: 'https://videos.example.org/watch/1' })).toBe(false);
-  });
-
-  it('non-conformances: the round lists its parameters with the answered count and shows the selected one', async () => {
-    const r1 = round(1);
-    r1.sections = [...r1.sections, { SectionCode: '2', SectionName: 'Safety', iButton: '' }, { SectionCode: '3', SectionName: 'Quiet', iButton: '' }];
-    r1.requirements = [...r1.requirements, { SectionCode: '2', RequirementCode: '4', PreviousAssessorRemarks: 'No extinguisher', MsmeComments: null, MsmeUpdatedDate: null }];
-    const report: NonConformanceReport = { certification: 'Bronze', variant: 'da', ncCount: 1, assessment: assessment(), rounds: [r1], saEvidencePhotos: [] };
-    const { fixture, el, text } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze');
-    const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-round .zp-nav-item'));
-    expect(items.map((i) => i.querySelector('.zp-nav-name')!.textContent!.trim())).toEqual(['Leadership', 'Safety']);
-    expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['1 of 1 answered', '0 of 1 answered']);
-    expect(el.querySelector('.zp-round .zp-req .zp-req-status')!.textContent!.trim()).toBe('Answered');
-    expect(el.querySelector('.zp-round .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC1 · 1 of 2 answered');
-    expect(el.querySelector('.zp-round .zp-chat .zp-msg.from-msme')!.textContent).toContain('Signed now');
-    items[1].click();
-    await settle(fixture);
-    expect(el.querySelector('.zp-round .zp-head h5')!.textContent).toContain('Safety');
-    expect(Array.from(el.querySelectorAll('.zp-round .zp-req .zp-code')).map((c) => c.textContent!.trim())).toEqual(['2.4']);
-    expect(text()).toContain('No extinguisher');
-    expect(el.querySelector('.zp-round .zp-req .zp-req-status')!.textContent!.trim()).toBe('No response yet');
-    expectReadOnly(el);
-  });
-
-  it('non-conformances: the conversation shows the assessor NC, then the unit reply with a picture and a PDF', async () => {
-    const r1 = round(1);
-    r1.evidences = [...r1.evidences, { SectionCode: '1', RequirementCode: '1', EvidenceName: 'Board photo', GeneratedTime: 'G1', FileUrl: F('Bronze', 'nc1', 'Photos/Z/B/Evidences/N1b.jpg') }];
-    const report: NonConformanceReport = { certification: 'Bronze', variant: 'da', ncCount: 1, assessment: assessment(), rounds: [r1], saEvidencePhotos: [] };
-    const { fixture, el } = await open(NonConformancesPage, 'Bronze', '/api/msme/assessment/Bronze/non-conformances', report, 'Bronze');
-    const messages = Array.from(el.querySelectorAll<HTMLElement>('.zp-round .zp-chat .zp-msg'));
-    expect(messages.map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
-    expect(messages[0].querySelector('.zp-msg-meta')!.textContent).toContain('NC1');
-    expect(messages[0].textContent).toContain('Policy not signed (NC1)');
-    expect(messages[0].querySelector('.zp-av')!.textContent!.trim()).toBe('AS');
-    expect(messages[1].querySelector('.zp-av')!.textContent!.trim()).toBe('MS');
-    expect(messages[1].querySelector('.zp-pics img')!.getAttribute('src')).toBe(F('Bronze', 'nc1', 'Photos/Z/B/Evidences/N1b.jpg'));
-    expect(messages[1].querySelector<HTMLAnchorElement>('.zp-files a')!.getAttribute('href')).toBe(F('Bronze', 'nc1', 'Photos/Z/B/Evidences/N1.pdf'));
-    messages[1].querySelector<HTMLButtonElement>('.zp-pic')!.click();
-    await settle(fixture);
-    expect(el.querySelector('.preview-modal .modal-body img')!.getAttribute('src')).toBe(F('Bronze', 'nc1', 'Photos/Z/B/Evidences/N1b.jpg'));
   });
 
   it('refresh reloads the report', async () => {

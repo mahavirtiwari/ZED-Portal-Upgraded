@@ -1,0 +1,123 @@
+<article class="ncr" [attr.data-requirement]="req().key">
+  <div class="ncr-head">
+    <span class="ncr-no">{{ req().code }}</span>
+    <div class="ncr-title">
+      <h4 class="ncr-name">{{ req().name || ('Requirement' | t: 'msme.assessment.requirementFallback') }}</h4>
+      @if (req().purpose) { <div class="ncr-purpose">{{ 'Purpose:' | t: 'msme.assessment.ncHelp.purposeLabel' }} {{ req().purpose }}</div> }
+    </div>
+  </div>
+  @if (req().video) {
+    <div class="ncr-tools">
+      <button type="button" class="ncr-btn ncr-watch" (click)="playing.set(true)">
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
+        <span>{{ 'Watch the video for this requirement' | t: 'msme.assessment.nc.watchVideoButton' }}</span>
+      </button>
+    </div>
+  }
+
+  <div class="ncr-tree">
+    @for (n of req().nodes; track n.key) {
+      <section class="ncr-node" [attr.data-checkpoint]="n.no" [attr.data-replied]="replied(n)">
+        <div class="ncr-top">
+          <div class="ncr-label">{{ n.no !== null ? ('Checkpoint {n}' | t: 'msme.assessment.nc.checkpointLabel' : { n: n.no }) : ('The whole requirement' | t: 'msme.assessment.nc.wholeRequirementLabel') }}</div>
+          @if (n.text) { <div class="ncr-text">{{ n.text }}</div> }
+          @if (n.subOptions.length) {
+            <ul class="ncr-subs">@for (s of n.subOptions; track $index) { <li>{{ s }}</li> }</ul>
+          }
+          <div class="ncr-conf">
+            @if (n.answer) {
+              <span>{{ 'Conformance' | t: 'msme.assessment.nc.conformanceLabel' }}</span>
+              <span class="zp-chip ncr-answer" [attr.data-v]="n.answer">{{ n.answer === 'Partial' ? ('Partial' | t: 'msme.assessment.ncHelp.answerPartial') : ('No' | t: 'msme.assessment.ncHelp.answerNo') }}</span>
+            }
+            @if (replied(n)) {
+              <span class="zp-chip ncr-status" data-v="Yes">{{ '✓ Replied' | t: 'msme.assessment.nc.repliedChip' }}</span>
+            } @else {
+              <span class="zp-chip ncr-status ncr-waiting-chip">{{ 'Waiting for your reply' | t: 'msme.assessment.nc.waitingChip' }}</span>
+            }
+          </div>
+        </div>
+
+        @if (n.remark) {
+          <div class="ncr-sec">
+            <div class="ncr-h">{{ "Assessor's remark" | t: 'msme.assessment.ncHelp.remarkLabel' }}</div>
+            <div class="ncr-remark">{{ n.remark }}</div>
+          </div>
+        }
+        @if (n.whatToDo.length) {
+          <div class="ncr-sec">
+            <details class="ncr-how" [open]="!replied(n)">
+              <summary>{{ 'How to close it' | t: 'msme.assessment.nc.howToCloseLabel' }}</summary>
+              <ul class="ncr-list">@for (a of n.whatToDo; track $index) { <li>{{ a }}</li> }</ul>
+            </details>
+          </div>
+        }
+        @if (n.templates.length) {
+          <div class="ncr-sec">
+            <div class="ncr-h">{{ n.templates.length === 1 ? ('Suggested template' | t: 'msme.assessment.ncHelp.templateLabel') : ('Suggested templates ({count})' | t: 'msme.assessment.nc.templatesCountLabel' : { count: n.templates.length }) }}</div>
+            <ul class="ncr-tpls">
+              @for (tp of n.templates; track tp.id) {
+                <li class="ncr-tpl" [attr.data-template]="tp.id">
+                  <span [class]="'ncr-ft ' + fileType(tp)">{{ tag(tp) }}</span>
+                  <span class="ncr-tn">{{ tp.name }}</span>
+                  <a class="ncr-btn ncr-dl" [href]="sampleUrl()(tp)" [attr.download]="tp.fileName"
+                     [attr.aria-label]="'Download {name}' | t: 'msme.assessment.ncHelp.downloadAria' : { name: tp.name }">
+                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    <span>{{ 'Download' | t: 'msme.assessment.ncHelp.downloadButton' }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (n.reply; as r) {
+          <div class="ncr-sec ncr-reply">
+            <ng-container *ngTemplateOutlet="replyTpl; context: { $implicit: r, heading: ('Your reply' | t: 'msme.assessment.nc.yourReplyLabel') }" />
+          </div>
+        } @else if (n.coveredByRequirement) {
+          <div class="ncr-sec ncr-reply ncr-covered">{{ 'Your reply covers the whole requirement (below).' | t: 'msme.assessment.nc.coveredText' }}</div>
+        } @else {
+          <div class="ncr-sec ncr-wait">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            <span>{{ n.no !== null
+              ? ('No reply yet. Open the ZED MSME app → Non-conformances → Checkpoint {n} → Reply.' | t: 'msme.assessment.nc.noReplyCheckpointText' : { n: n.no })
+              : ('No reply yet. Open the ZED MSME app → Non-conformances → Reply.' | t: 'msme.assessment.nc.noReplyText') }}</span>
+          </div>
+        }
+      </section>
+    }
+  </div>
+
+  @if (req().wholeReply; as r) {
+    <div class="ncr-whole ncr-reply">
+      <ng-container *ngTemplateOutlet="replyTpl; context: { $implicit: r, heading: ('Your reply to the whole requirement' | t: 'msme.assessment.nc.wholeReplyLabel') }" />
+    </div>
+  }
+</article>
+
+<!-- The unit's reply: when, the photos (open larger), the comment and any document. -->
+<ng-template #replyTpl let-r let-heading="heading">
+  <div class="ncr-h">{{ heading }}@if (r.date) { · {{ r.iso ? (r.date | date: 'dd MMM yyyy, hh:mm a') : r.date }} }</div>
+  @if (r.photos.length) {
+    <div class="ncr-photos">
+      @for (p of r.photos; track p.url; let i = $index) {
+        <button type="button" class="ncr-ph" [attr.title]="p.takenAt ? ('Taken {time}' | t: 'msme.assessment.nc.photoTakenTitle' : { time: p.takenAt }) : null"
+                [attr.aria-label]="'View photo {n}' | t: 'msme.assessment.nc.viewPhotoAria' : { n: i + 1 }" (click)="view.emit(p.url)">
+          <img [src]="p.url" alt="" /><span>{{ i + 1 }}</span>
+        </button>
+      }
+    </div>
+  }
+  @if (r.comment) { <div class="ncr-said">{{ r.comment }}</div> }
+  @if (r.files.length) {
+    <div class="ncr-files">
+      @for (f of r.files; track f.url) {
+        <a class="ncr-file" [href]="f.url" target="_blank" rel="noopener"><span class="ncr-ft ft-pdf">PDF</span>{{ f.name || ('View PDF' | t: 'msme.assessment.viewPdfLink') }}</a>
+      }
+    </div>
+  }
+</ng-template>
+
+@if (playing() && req().video; as v) {
+  <zed-msme-nc-video [video]="v" [title]="req().name" (closed)="playing.set(false)" />
+}

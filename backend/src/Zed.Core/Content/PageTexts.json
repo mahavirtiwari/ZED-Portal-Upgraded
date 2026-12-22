@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13582,
+  "count": 13583,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -7286,13 +7286,91 @@
       ]
     },
     {
-      "key": "msme.assessment.nc.answeredChip",
-      "standard": "Answered",
+      "key": "msme.assessment.nc.appNote",
+      "standard": "Reply to each checkpoint in the ZED MSME app (photos from the camera and a comment). Your replies appear here as soon as you send them.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.checkpointLabel",
+      "standard": "Checkpoint {n}",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.conformanceLabel",
+      "standard": "Conformance",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.coveredText",
+      "standard": "Your reply covers the whole requirement (below).",
       "kind": "text",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
       "placeholders": [],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.datePassed",
+      "standard": "Date passed",
+      "kind": "note",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.daysLeft",
+      "standard": "{days} days left",
+      "kind": "note",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.dueText",
+      "standard": "Due {date}",
+      "kind": "note",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [
+        "date"
+      ],
       "files": [
         "msme/assessment/assessment-report.html"
       ]
@@ -7310,8 +7388,32 @@
       ]
     },
     {
-      "key": "msme.assessment.nc.navMeta",
-      "standard": "{done} of {total} answered",
+      "key": "msme.assessment.nc.howToCloseLabel",
+      "standard": "How to close it",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.lastDay",
+      "standard": "Last day today",
+      "kind": "note",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.navProgress",
+      "standard": "{done} of {total}",
       "kind": "text",
       "portal": "msme",
       "page": "assessment",
@@ -7325,8 +7427,8 @@
       ]
     },
     {
-      "key": "msme.assessment.nc.navTitle",
-      "standard": "NC{round} · {done} of {total} answered",
+      "key": "msme.assessment.nc.navRepliedTitle",
+      "standard": "NC {round} · {done} of {total} checkpoints replied",
       "kind": "heading",
       "portal": "msme",
       "page": "assessment",
@@ -7353,9 +7455,36 @@
       ]
     },
     {
-      "key": "msme.assessment.nc.noRemark",
-      "standard": "No remark",
+      "key": "msme.assessment.nc.noReplyCheckpointText",
+      "standard": "No reply yet. Open the ZED MSME app → Non-conformances → Checkpoint {n} → Reply.",
       "kind": "text",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.noReplyText",
+      "standard": "No reply yet. Open the ZED MSME app → Non-conformances → Reply.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-photo-item.html",
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.oneDayLeft",
+      "standard": "1 day left",
+      "kind": "note",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
@@ -7365,27 +7494,31 @@
       ]
     },
     {
-      "key": "msme.assessment.nc.noResponseChip",
-      "standard": "No response yet",
-      "kind": "text",
+      "key": "msme.assessment.nc.photoTakenTitle",
+      "standard": "Taken {time}",
+      "kind": "heading",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
-      "placeholders": [],
+      "placeholders": [
+        "time"
+      ],
       "files": [
-        "msme/assessment/assessment-report.html"
+        "msme/assessment/nc-photo-item.html",
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
-      "key": "msme.assessment.nc.noResponseText",
-      "standard": "No response yet",
+      "key": "msme.assessment.nc.repliedChip",
+      "standard": "✓ Replied",
       "kind": "text",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/assessment-report.html"
+        "msme/assessment/nc-photo-item.html",
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7397,7 +7530,7 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/assessment-report.html"
+        "msme/assessment/nc-photo-item.html"
       ]
     },
     {
@@ -7415,6 +7548,20 @@
       ]
     },
     {
+      "key": "msme.assessment.nc.templatesCountLabel",
+      "standard": "Suggested templates ({count})",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
       "key": "msme.assessment.nc.title",
       "standard": "Non-Conformance(s)",
       "kind": "heading",
@@ -7427,6 +7574,83 @@
       ]
     },
     {
+      "key": "msme.assessment.nc.viewPhotoAria",
+      "standard": "View photo {n}",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/assessment/nc-photo-item.html",
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.waitingChip",
+      "standard": "Waiting for your reply",
+      "kind": "text",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-photo-item.html",
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.watchVideoButton",
+      "standard": "Watch the video for this requirement",
+      "kind": "button",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.wholeReplyLabel",
+      "standard": "Your reply to the whole requirement",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.wholeRequirementLabel",
+      "standard": "The whole requirement",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.nc.yourReplyLabel",
+      "standard": "Your reply",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-photo-item.html",
+        "msme/assessment/nc-requirement.html"
+      ]
+    },
+    {
       "key": "msme.assessment.ncHelp.answerNo",
       "standard": "No",
       "kind": "text",
@@ -7435,7 +7659,7 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/nc-help.html"
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7447,19 +7671,7 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/nc-help.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.ncHelp.aria",
-      "standard": "Help to close this non-conformance",
-      "kind": "tooltip",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/nc-help.html"
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7473,7 +7685,7 @@
         "name"
       ],
       "files": [
-        "msme/assessment/nc-help.html"
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7485,31 +7697,7 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/nc-help.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.ncHelp.heading",
-      "standard": "Help to close this NC",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/nc-help.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.ncHelp.note",
-      "standard": "Use the help below, then close the NC in the ZED MSME app.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7521,7 +7709,7 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/nc-help.html"
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7533,7 +7721,8 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/nc-help.html"
+        "msme/assessment/nc-photo-item.html",
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7545,31 +7734,7 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/nc-help.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.ncHelp.templatesLabel",
-      "standard": "Suggested templates",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/nc-help.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.ncHelp.videoButton",
-      "standard": "Watch requirement video",
-      "kind": "button",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/nc-help.html"
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7582,18 +7747,6 @@
       "placeholders": [],
       "files": [
         "msme/assessment/nc-help.ts"
-      ]
-    },
-    {
-      "key": "msme.assessment.ncHelp.whatToDoLabel",
-      "standard": "What to do",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/nc-help.html"
       ]
     },
     {
@@ -7838,13 +7991,14 @@
     {
       "key": "msme.assessment.requirementFallback",
       "standard": "Requirement",
-      "kind": "text",
+      "kind": "heading",
       "portal": "msme",
       "page": "assessment",
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/assessment-report.html"
+        "msme/assessment/assessment-report.html",
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {
@@ -7886,134 +8040,6 @@
       ]
     },
     {
-      "key": "msme.assessment.thread.applicantLabel",
-      "standard": "Applicant",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.assessorLabel",
-      "standard": "Assessor",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.conformanceChip",
-      "standard": "Conformance: {value}",
-      "kind": "text",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [
-        "value"
-      ],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.empty",
-      "standard": "No messages yet.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.heading",
-      "standard": "Non-conformance conversation",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.pictureAlt",
-      "standard": "Picture",
-      "kind": "tooltip",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.raisedLabel",
-      "standard": "NC{round} raised",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "msme/assessment/assessment-report.ts"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.roundLabel",
-      "standard": "NC{round}",
-      "kind": "label",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "msme/assessment/assessment-report.ts"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.viewPictureAria",
-      "standard": "View {name}",
-      "kind": "tooltip",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [
-        "name"
-      ],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
-      "key": "msme.assessment.thread.viewPictureNoNameAria",
-      "standard": "View picture",
-      "kind": "tooltip",
-      "portal": "msme",
-      "page": "assessment",
-      "pageName": "Assessment",
-      "placeholders": [],
-      "files": [
-        "msme/assessment/assessment-report.html"
-      ]
-    },
-    {
       "key": "msme.assessment.viewButton",
       "standard": "View",
       "kind": "button",
@@ -8034,7 +8060,9 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/assessment-report.html"
+        "msme/assessment/assessment-report.html",
+        "msme/assessment/nc-photo-item.html",
+        "msme/assessment/nc-requirement.html"
       ]
     },
     {

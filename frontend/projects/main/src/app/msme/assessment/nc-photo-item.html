@@ -1,0 +1,51 @@
+<article class="ncr-node ncr-item" [attr.data-item]="item()">
+  <div class="ncr-top ncr-item-top">
+    <div class="ncr-text ncr-item-title">{{ title() }}</div>
+    @if (reply()) {
+      <span class="zp-chip ncr-status" data-v="Yes">{{ '✓ Replied' | t: 'msme.assessment.nc.repliedChip' }}</span>
+    } @else {
+      <span class="zp-chip ncr-status ncr-waiting-chip">{{ 'Waiting for your reply' | t: 'msme.assessment.nc.waitingChip' }}</span>
+    }
+  </div>
+  @if (text(remark())) {
+    <div class="ncr-sec">
+      <div class="ncr-h">{{ "Assessor's remark" | t: 'msme.assessment.ncHelp.remarkLabel' }}</div>
+      <div class="ncr-remark">{{ text(remark()) }}</div>
+    </div>
+  }
+  @if (reviewed().length) {
+    <div class="ncr-sec">
+      <div class="ncr-h">{{ 'Photos the assessor reviewed' | t: 'msme.assessment.nc.reviewedPhotos' }}</div>
+      <ng-container *ngTemplateOutlet="photos; context: { $implicit: reviewed() }" />
+    </div>
+  }
+  @if (reply(); as r) {
+    <div class="ncr-sec ncr-reply">
+      <div class="ncr-h">{{ 'Your reply' | t: 'msme.assessment.nc.yourReplyLabel' }}@if (text(r.date)) { · {{ text(r.date) }} }</div>
+      @if (r.photos.length) { <ng-container *ngTemplateOutlet="photos; context: { $implicit: r.photos }" /> }
+      @if (text(r.text)) { <div class="ncr-said">{{ text(r.text) }}</div> }
+    </div>
+  } @else {
+    <div class="ncr-sec ncr-wait">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+      <span>{{ 'No reply yet. Open the ZED MSME app → Non-conformances → Reply.' | t: 'msme.assessment.nc.noReplyText' }}</span>
+    </div>
+  }
+</article>
+
+<ng-template #photos let-list>
+  <div class="ncr-photos">
+    @for (p of list; track $index; let i = $index) {
+      @if (p.isPdf || !p.url) {
+        @if (p.url) {
+          <a class="ncr-file" [href]="p.url" target="_blank" rel="noopener"><span class="ncr-ft ft-pdf">PDF</span>{{ 'View PDF' | t: 'msme.assessment.viewPdfLink' }}</a>
+        }
+      } @else {
+        <button type="button" class="ncr-ph" [attr.aria-label]="'View photo {n}' | t: 'msme.assessment.nc.viewPhotoAria' : { n: i + 1 }"
+                [attr.title]="p.timeStamp ? ('Taken {time}' | t: 'msme.assessment.nc.photoTakenTitle' : { time: p.timeStamp }) : null" (click)="view.emit(p)">
+          <img [src]="p.url" alt="" /><span>{{ i + 1 }}</span>
+        </button>
+      }
+    }
+  </div>
+</ng-template>

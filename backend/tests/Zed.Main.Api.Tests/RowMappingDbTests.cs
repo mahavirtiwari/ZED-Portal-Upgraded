@@ -743,6 +743,60 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>
+    /// 2026-12-22 (the applicant's web NC page, approved design msme-web-nc-design.html): the checkpoint replies and their photos read on
+    /// main and, from the main portal, on ZED_SURVEILLANCE (<see cref="Zed.Core.Assessment.NcCheckpointReplies.In"/>), and the replies'
+    /// last day (<see cref="MsmeNcReplies.DueSql"/>): each column's declared type is the row property's type, and the reads run for real units.
+    /// </summary>
+    [Fact]
+    public async Task The_msme_web_nc_reply_rows_map()
+    {
+        if (Db() is not { } db) return;
+        var catalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ZED_TEST_SQL")).InitialCatalog;
+        var surveillance = catalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase) + ".dbo";
+        foreach (var schema in new[] { "dbo", surveillance })
+        {
+            var replies = Zed.Core.Assessment.NcCheckpointReplies.In(Zed.Core.Assessment.NcCheckpointReplies.RepliesSql, schema);
+            var photos = Zed.Core.Assessment.NcCheckpointReplies.In(Zed.Core.Assessment.NcCheckpointReplies.PhotosSql, schema);
+            if (schema != "dbo") Assert.DoesNotContain(" dbo.", replies + photos);
+            foreach (var (sql, row) in new[]
+                     {
+                         (replies, typeof(Zed.Core.Assessment.NcCheckpointReplies.ReplyRow)),
+                         (photos, typeof(Zed.Core.Assessment.NcCheckpointReplies.PhotoRow)),
+                         (MsmeNcReplies.DueSql(schema), typeof(MsmeNcReplies.DueRow)),
+                     })
+            {
+                var columns = await db.QuerySqlAsync<DescribedColumn>(
+                    "SELECT name AS Name, system_type_name AS SystemTypeName FROM sys.dm_exec_describe_first_result_set(@Sql, N'@ZedId varchar(50), @Certification varchar(50)', 0);",
+                    new { Sql = sql });
+                var properties = row.GetProperties();
+                Assert.Equal(properties.Length, columns.Count);
+                foreach (var c in columns)
+                {
+                    var p = properties.Single(x => x.Name == c.Name);
+                    var type = c.SystemTypeName!.Split('(')[0];
+                    var expected = type switch
+                    {
+                        "bigint" => typeof(long), "int" => typeof(int), "varchar" or "nvarchar" => typeof(string),
+                        "datetime" or "datetime2" or "date" => typeof(DateTime?), _ => null,
+                    };
+                    Assert.True(expected == p.PropertyType, $"{row.Name}.{c.Name}: column {c.SystemTypeName}, property {p.PropertyType.Name}");
+                }
+            }
+
+            var units = await db.QuerySqlAsync<NcRoundRow>(
+                $"SELECT DISTINCT TOP (10) LTRIM(RTRIM(ZedId)) AS ZedId, LTRIM(RTRIM(SectionType)) AS SectionType, CAST(NcCount AS int) AS NcCount FROM {schema}.MsmeRequirements WHERE NcCount > 0;");
+            foreach (var u in units)
+            {
+                var args = new { ZedId = Zed.Core.Assessment.NcCheckpointReplies.Ansi(u.ZedId!), Certification = Zed.Core.Assessment.NcCheckpointReplies.Ansi(u.SectionType!) };
+                var r = await db.QuerySqlAsync<Zed.Core.Assessment.NcCheckpointReplies.ReplyRow>(replies, args);
+                var ph = await db.QuerySqlAsync<Zed.Core.Assessment.NcCheckpointReplies.PhotoRow>(photos, args);
+                Assert.All(Zed.Core.Assessment.NcCheckpointReplies.Combine(r, ph), x => Assert.NotNull(x.RepliedOn));
+                await db.QuerySqlAsync<MsmeNcReplies.DueRow>(MsmeNcReplies.DueSql(schema), args);
+            }
+        }
+    }
+
     private sealed record NcRoundRow(string? ZedId, string? SectionType, int NcCount);
 
     /// <summary>

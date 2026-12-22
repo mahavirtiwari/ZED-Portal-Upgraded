@@ -79,6 +79,7 @@ public sealed class MsmeAssessmentReportController(
 
         // One call per raised NC, like the old page (NC1 ... NC5 tabs).
         var rounds = new List<NonConformanceRound>();
+        var raised = new List<MsmeNcReplies.RaisedCheckpoint>();
         for (var n = 1; n <= ncCount; n++)
         {
             var ncSets = await MsmeAssessment.LoadRoundAsync(db, ZedId, RoleId, type, n, ct);
@@ -88,7 +89,14 @@ public sealed class MsmeAssessmentReportController(
                 Sections = numbers.Numbered(round.Sections), Requirements = numbers.Numbered(round.Requirements),
                 Options = numbers.Numbered(round.Options), SubOptions = numbers.Numbered(round.SubOptions), Evidences = numbers.Numbered(round.Evidences),
             });
+            // 2026-12-22 (approved design msme-web-nc-design.html): the checkpoints the round raised, as the ZED MSME app shows them.
+            raised.AddRange(await MsmeNcReplies.RaisedAsync(db, ZedId, type, n, round.Requirements, log, ct));
         }
+        // 2026-12-22: the unit's replies per checkpoint (ZED MSME app, migration 0263), photos through this MSME's files endpoint.
+        var replies = ncCount > 0
+            ? await MsmeNcReplies.RepliesAsync(db, ZedId, type, ncCount, photosBase, n => new AssessmentFileLinks(ZedId, type, MsmeAssessment.RoundSource(n)), log, ct)
+            : [];
+        var due = ncCount > 0 ? await MsmeNcReplies.DueDateAsync(db, ZedId, type, log, ct) : null;
 
         var variant = await MsmeAssessment.VariantAsync(db, ZedId, type, log, ct);
         List<Dictionary<string, object?>> saEvidence = [];
@@ -98,7 +106,7 @@ public sealed class MsmeAssessmentReportController(
             saEvidence = MsmeAssessment.SiteEvidencePhotos(saSets, new AssessmentFileLinks(ZedId, type, MsmeAssessment.SiteSource));
         }
 
-        return new NonConformanceReport(type, variant, ncCount, desktop, rounds, saEvidence);
+        return new NonConformanceReport(type, variant, ncCount, desktop, rounds, saEvidence, raised, replies, due);
     }
 
     /// <summary>
@@ -159,7 +167,11 @@ public sealed record NonConformanceReport(
     AssessmentReport Assessment,
     List<NonConformanceRound> Rounds,
     // Silver/Gold only: evidence photos of the site assessment, shown as the NC1 starting point.
-    List<Dictionary<string, object?>> SaEvidencePhotos);
+    List<Dictionary<string, object?>> SaEvidencePhotos,
+    // 2026-12-22: the checkpoints each round raised, the unit's reply per checkpoint (ZED MSME app) and the replies' last day (yyyy-MM-dd).
+    List<MsmeNcReplies.RaisedCheckpoint>? RaisedCheckpoints = null,
+    List<MsmeNcReplies.CheckpointReply>? CheckpointReplies = null,
+    string? NcDueDate = null);
 
 /// <summary>
 /// Builds api URLs for the files a procedure row names and remembers them, so that the file
@@ -370,6 +382,8 @@ public static class MsmeAssessment
             var main = (await LoadDesktopAsync(db, zedId, type, ct))[0].FirstOrDefault();
             if (main is null || n > NcCount(main)) return [];
             Round(await LoadRoundAsync(db, zedId, roleId, type, n, ct), n, PhotosBase(main), links);
+            // 2026-12-22: and the round's checkpoint reply photos (ZED MSME app, migration 0263) the NC page shows.
+            await MsmeNcReplies.AddPhotosAsync(db, zedId, type, n, PhotosBase(main), links, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, ct);
             return links.Paths;
         }
         return null;

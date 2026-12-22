@@ -1,19 +1,20 @@
 import { Component, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { DatePipe } from '@angular/common';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { CertificationApi, CertificationData } from '../certification/certification.api';
-import { AppFormValue, AssessmentApi, AssessmentReport, NcHelpReport, NcHelpRequirement, NcHelpTemplate, NonConformanceReport, Row, assessmentType } from './assessment.api';
-import { FileItem, NcRequirementView, NcSectionView, SectionView, basicInfoSections, nonConformanceRounds, photosOfType } from './assessment-view';
+import { AppFormValue, AssessmentApi, AssessmentReport, NcHelpReport, NcHelpTemplate, NonConformanceReport, Row, assessmentType } from './assessment.api';
+import { FileItem, SectionView, basicInfoSections, nonConformanceRounds, photosOfType } from './assessment-view';
 import { ParameterNav } from '../shared/parameter-status';
-import { ThreadMessage, hasContent, message } from '../shared/nc-thread';
 import { Crumb, PageHead } from '../shared/page-head';
 import { UnitFacts } from '../shared/unit-facts';
 import { levelName } from '../shared/levels';
 import { paramNo } from '../shared/parameter-number';
-import { NcHelpCard } from './nc-help';
+import { NcPhotoItemCard, NcRequirementCard } from './nc-tree';
+import { NcNode, NcTreeSection, dueOf, ncTreeSections, nodeReplied } from './nc-nodes';
 import { BasicInfoListStyle, BasicInfoPopupStyle, BasicInfoStyle } from './basic-info-style';
 
 export type AssessmentMode = 'basic-info' | 'non-conformances';
@@ -31,7 +32,7 @@ type BasicTab = 'basicInfo' | 'esg' | 'elements';
  */
 @Component({
   selector: 'zed-msme-assessment-report',
-  imports: [RouterLink, NgTemplateOutlet, PageHead, UnitFacts, TextPipe, NcHelpCard, BasicInfoStyle, BasicInfoListStyle, BasicInfoPopupStyle],
+  imports: [RouterLink, NgTemplateOutlet, DatePipe, PageHead, UnitFacts, TextPipe, NcRequirementCard, NcPhotoItemCard, BasicInfoStyle, BasicInfoListStyle, BasicInfoPopupStyle],
   templateUrl: './assessment-report.html',
   styleUrls: ['../shared/msme-page.scss', './assessment-report.scss'],
 })
@@ -111,37 +112,53 @@ export class AssessmentReportView {
   protected readonly rounds = computed(() => (this.nc() ? nonConformanceRounds(this.nc()!) : []));
   protected readonly round = computed(() => this.rounds().find((r) => r.number === this.ncTab()) ?? null);
   protected readonly siteVariant = computed(() => this.nc()?.variant === 'sa');
-  /** NC tabs: the round's parameters that have requirements in it. */
-  protected readonly ncSections = computed(() => (this.round()?.sections ?? []).filter((s) => s.requirements.length > 0));
   /**
-   * NC tabs: the round's parameter list and the selected parameter. The unit's report has no conformance of the round, so
-   * the progress counts the requirements the unit has answered.
+   * 2026-12-22 (approved design msme-web-nc-design.html): the round's parameters with their requirements as the ZED MSME app shows
+   * them: only the raised checkpoints, each with its help (the open round) and the unit's reply.
    */
-  protected readonly rn = new ParameterNav<NcSectionView, NcRequirementView>({
+  protected readonly ncSections = computed<NcTreeSection[]>(() => {
+    const r = this.round();
+    const report = this.nc();
+    return r && report ? ncTreeSections(r, report, this.ncHelp(), (s) => this.no(s)) : [];
+  });
+  /** NC tabs: the round's parameter list and the selected parameter; the progress counts the checkpoints replied. */
+  protected readonly rn = new ParameterNav<NcTreeSection, NcNode>({
     sections: () => this.ncSections(),
     id: (s) => String(s.section['SectionCode'] ?? ''),
-    requirements: (s) => s.requirements,
-    conformance: (r) => (r.responded ? 'Yes' : null),
+    requirements: (s) => s.requirements.flatMap((r) => r.nodes),
+    conformance: (n) => (nodeReplied(n) ? 'Yes' : null),
+  });
+  /** The round's checkpoints replied and in all ("NC 1 · 0 of 2 checkpoints replied"). */
+  protected readonly ncCounts = computed(() => {
+    const nodes = this.ncSections().flatMap((s) => s.requirements.flatMap((r) => r.nodes));
+    return { done: nodes.filter(nodeReplied).length, total: nodes.length };
+  });
+  /** The round's Site Exterior and Product photo NCs, in the checkpoints' card look. */
+  protected readonly ncPhotoItems = computed(() => {
+    const r = this.round();
+    const se = r?.siteExterior ?? null;
+    return {
+      exterior: se ? {
+        remark: se.assessor['AssessorRemarks'], reviewed: se.previous,
+        reply: se.hasResponse ? { text: this.value(se.msme['MsmeRemarks']), date: se.msme['CreatedDate'], photos: se.current } : null,
+      } : null,
+      products: (r?.products ?? []).map((p) => ({
+        title: this.value(p.product['ProductName']), remark: p.product['PreviousAssessorRemarks'], reviewed: p.previous,
+        reply: p.hasResponse ? { text: this.value(p.product['MsmeRemarks']), date: p.product['MsmeUpdatedDate'], photos: p.current } : null,
+      })),
+    };
+  });
+  /** The replies' last day and the days left, on the latest round only. */
+  protected readonly ncDue = computed(() => {
+    const report = this.nc();
+    const r = this.round();
+    return report && r && r.number === report.ncCount ? dueOf(report.ncDueDate) : null;
   });
 
   protected readonly backLink = computed(() => ['/msme/certification', this.certification()]);
 
-  /** The help belongs to the open round's tab only (the round the unit is answering in the ZED MSME app). */
-  protected readonly helpShown = computed(() => {
-    const help = this.ncHelp();
-    return !!help && help.requirements.length > 0 && this.round()?.number === help.ncCount;
-  });
-
   /** A template's download address (only the unit's own open NC is served). */
   protected readonly sampleUrl = (template: NcHelpTemplate) => this.api.ncSampleUrl(this.type() ?? '', template);
-
-  /** The help on a requirement card of the open round, else null. */
-  protected helpFor(req: NcRequirementView): NcHelpRequirement | null {
-    if (!this.helpShown()) return null;
-    const sc = this.value(req.requirement['SectionCode']).trim();
-    const rc = this.value(req.requirement['RequirementCode']).trim();
-    return this.ncHelp()?.requirements.find((h) => h.sectionCode === sc && h.requirementCode === rc) ?? null;
-  }
 
   constructor() {
     effect(() => {
@@ -149,39 +166,6 @@ export class AssessmentReportView {
       const mode = this.mode();
       untracked(() => void this.load(type, mode));
     });
-  }
-
-  /**
-   * NC tabs: the requirement's conversation up to the round shown, oldest first: per round the assessor's comment that
-   * raised it (the first with the documents / photos it was raised on) and the unit's reply (comments and documents).
-   */
-  protected ncThread(req: NcRequirementView): ThreadMessage[] {
-    const shown = this.round()?.number ?? 0;
-    const same = (x: NcRequirementView) =>
-      String(x.requirement['SectionCode']) === String(req.requirement['SectionCode']) && String(x.requirement['RequirementCode']) === String(req.requirement['RequirementCode']);
-    const out: ThreadMessage[] = [];
-    let first = true;
-    for (const rv of this.rounds().filter((x) => x.number <= shown)) {
-      const rq = rv.sections.flatMap((x) => x.requirements).find(same);
-      if (!rq) continue;
-      // From NC2 on, what the NC was raised on is the previous reply's documents, already in the conversation.
-      const raisedOn = first ? rq.previous.filter((e) => !!e.url) : [];
-      first = false;
-      out.push(message('assessor', t('msme.assessment.thread.raisedLabel', 'NC{round} raised', { round: rv.number }), {
-        date: this.value(rq.requirement['PreviousAssessorUpdatedDate']),
-        text: this.value(rq.requirement['PreviousAssessorRemarks']),
-        files: raisedOn.filter((e) => e.isPdf).map((e) => ({ name: e.label, url: e.url ?? '' })),
-        pictures: raisedOn.filter((e) => !e.isPdf).map((e) => ({ name: e.label, url: e.url ?? '' })),
-      }));
-      if (rq.responded) {
-        out.push(message('msme', t('msme.assessment.thread.roundLabel', 'NC{round}', { round: rv.number }), {
-          date: this.value(rq.requirement['MsmeUpdatedDate']),
-          text: this.value(rq.requirement['MsmeComments']),
-          all: rq.current.map((e) => ({ name: this.value(e['EvidenceName']), url: this.value(e['FileUrl']) })),
-        }));
-      }
-    }
-    return out.filter(hasContent);
   }
 
   protected refresh(): void {
