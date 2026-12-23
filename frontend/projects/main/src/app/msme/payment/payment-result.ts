@@ -21,6 +21,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
  * Download tax invoice (disabled until the ERP has sent it) and E-mail a copy; "What happens next" (the app, basic information,
  * desktop verification, the site visit for a site level); the "Application created" card; and pending / failed states with
  * one action each (Check status / Try again) and Contact helpdesk.
+ * 2026-12-23: the approved design of the three payments: a green, amber or red band with the amount on its right, dark buttons.
  */
 @Component({
   selector: 'zed-payment-result',
@@ -30,7 +31,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
       <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
         <a class="btn btn-ph" routerLink="/msme/dashboard">{{ '← Back to dashboard' | t: 'msme.paymentResult.backButton' }}</a>
       </zed-page-head>
-      <zed-step-tracker class="pr-tracker" [steps]="steps()" [current]="state() === 'success' ? 4 : 2" [label]="'Application steps' | t: 'msme.paymentResult.stepsAria'" />
+      <zed-step-tracker class="pr-tracker" [class.failed]="state() === 'failure'" [steps]="steps()" [current]="state() === 'success' ? 4 : 2" [label]="'Application steps' | t: 'msme.paymentResult.stepsAria'" />
 
       <div class="pr-cols">
         <div class="pr-main">
@@ -38,8 +39,8 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
             @case ('success') {
               <section class="pr-card zed-payment-success">
                 <div class="pr-hero">
-                  <span class="pr-mark ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-                  <div>
+                  <span class="pr-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+                  <div class="pr-text">
                     @if (nothingPaid()) {
                       <h2>{{ 'Application confirmed' | t: 'msme.paymentResult.confirmed.title' }}</h2>
                       <p>{{ 'Nothing was due for {item}: your application is confirmed.' | t: 'msme.paymentResult.confirmed.text' : { item: label() } }}</p>
@@ -50,6 +51,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
                       @else { {{ 'Your payment towards ZED Certification has been successful.' | t: 'msme.paymentResult.success.certificationText' }} }</p>
                     }
                   </div>
+                  @if (conf()?.amount != null && !nothingPaid()) { <strong class="pr-amt">₹ {{ conf()!.amount | inr }}</strong> }
                 </div>
                 @if (conf(); as c) {
                   @if (c.transactionId || c.orderId || c.paidOn || c.method) {
@@ -65,12 +67,12 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
                     <!-- 2026-12-17 (certification e2e, nothing due): no tax invoice when nothing was due. -->
                     @if (nothingPaid()) {
                     } @else if (c.invoiceUrl) {
-                      <a class="btn pr-line" [href]="c.invoiceUrl" target="_blank" rel="noopener" data-invoice><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> {{ 'Download tax invoice' | t: 'msme.paymentResult.invoiceButton' }}</a>
+                      <a class="btn btn-primary pr-solid" [href]="c.invoiceUrl" target="_blank" rel="noopener" data-invoice><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> {{ 'Download tax invoice' | t: 'msme.paymentResult.invoiceButton' }}</a>
                     } @else {
-                      <button type="button" class="btn pr-line" disabled data-invoice aria-describedby="invoiceNote"><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> {{ 'Download tax invoice' | t: 'msme.paymentResult.invoiceButton' }}</button>
+                      <button type="button" class="btn btn-primary pr-solid" disabled data-invoice aria-describedby="invoiceNote"><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> {{ 'Download tax invoice' | t: 'msme.paymentResult.invoiceButton' }}</button>
                     }
                     @if (c.email) {
-                      <button type="button" class="btn btn-link pr-mail" [disabled]="sending()" (click)="emailCopy()"><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg> {{ 'E-mail a copy' | t: 'msme.paymentResult.emailButton' }}</button>
+                      <button type="button" class="btn pr-line" [disabled]="sending()" (click)="emailCopy()"><svg class="pr-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg> {{ 'E-mail a copy' | t: 'msme.paymentResult.emailButton' }}</button>
                     }
                   </div>
                   @if (!c.invoiceUrl && !nothingPaid()) { <p class="pr-note" id="invoiceNote">{{ 'The tax invoice is issued shortly; it will be in My Documents.' | t: 'msme.paymentResult.invoiceNote' }}</p> }
@@ -82,8 +84,8 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
 
               @if (!surveillance()) {
                 <section class="pr-card" aria-labelledby="nextTitle">
-                  <header class="pr-h">
-                    <span class="pr-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg></span>
+                  <header class="pr-head">
+                    <span class="pr-ico" aria-hidden="true"><svg class="pr-i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg></span>
                     <h3 id="nextTitle">{{ 'What happens next' | t: 'msme.paymentResult.next.title' }}</h3>
                   </header>
                   <ol class="pr-next">
@@ -110,25 +112,35 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
             }
             @case ('pending') {
               <section class="pr-card pr-state warn" role="status">
-                <h2><span aria-hidden="true">◷</span> {{ 'Payment pending' | t: 'msme.paymentResult.pending.heading' }}</h2>
-                <p>{{ 'We are confirming with your bank. This can take a few minutes. Please do not pay again.' | t: 'msme.paymentResult.pending.text' }}</p>
+                <div class="pr-hero">
+                  <span class="pr-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+                  <div class="pr-text">
+                    <h2>{{ 'Payment pending' | t: 'msme.paymentResult.pending.heading' }}</h2>
+                    <p>{{ 'We are confirming with your bank. This can take a few minutes. Please do not pay again.' | t: 'msme.paymentResult.pending.text' }}</p>
+                  </div>
+                </div>
                 @if (message()) { <p class="pr-msg">{{ message() }}</p> }
                 @if (checkNote()) { <p class="pr-msg">{{ checkNote() }}</p> }
                 <div class="pr-actions">
-                  <button type="button" class="btn pr-line" [disabled]="checking()" (click)="checkStatus()">{{ 'Check status' | t: 'msme.paymentResult.pending.checkButton' }}</button>
-                  <a class="btn btn-link pr-mail" routerLink="/msme/contact">{{ 'Contact helpdesk' | t: 'msme.paymentResult.helpdeskLink' }}</a>
+                  <button type="button" class="btn btn-primary pr-solid" [disabled]="checking()" (click)="checkStatus()">{{ 'Check status' | t: 'msme.paymentResult.pending.checkButton' }}</button>
+                  <a class="btn pr-line" routerLink="/msme/contact">{{ 'Contact helpdesk' | t: 'msme.paymentResult.helpdeskLink' }}</a>
                 </div>
               </section>
             }
             @default {
-              <section class="pr-card pr-state bad" role="alert">
-                <h2><span aria-hidden="true">✕</span> {{ 'Payment failed' | t: 'msme.paymentResult.failed.heading' }}</h2>
-                <zed-text key="msme.payment.failed"><p>There seems to be a problem with the payment, please try again and if this issue repeats, contact us at zed.support&#64;qcin.org</p></zed-text>
-                <p>{{ 'No amount was collected. If money left your account, your bank reverses it automatically.' | t: 'msme.paymentResult.failed.text' }}</p>
+              <section class="pr-card pr-state" role="alert">
+                <div class="pr-hero">
+                  <span class="pr-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg></span>
+                  <div class="pr-text">
+                    <h2>{{ 'Payment failed' | t: 'msme.paymentResult.failed.heading' }}</h2>
+                    <p>{{ 'No amount was collected. If money left your account, your bank reverses it automatically.' | t: 'msme.paymentResult.failed.text' }}</p>
+                  </div>
+                </div>
+                <zed-text class="pr-help" key="msme.payment.failed"><p>There seems to be a problem with the payment, please try again and if this issue repeats, contact us at zed.support&#64;qcin.org</p></zed-text>
                 @if (message()) { <p class="pr-msg"><b>{{ 'Error Message' | t: 'msme.paymentResult.failed.errorLabel' }}</b>: <span>{{ message() }}</span></p> }
                 <div class="pr-actions">
                   <a class="btn btn-primary pr-solid" [routerLink]="retryLink()" [queryParams]="retryQuery()">{{ 'Try again' | t: 'msme.paymentResult.failed.retryButton' }}</a>
-                  <a class="btn btn-link pr-mail" routerLink="/msme/contact">{{ 'Contact helpdesk' | t: 'msme.paymentResult.helpdeskLink' }}</a>
+                  <a class="btn pr-line" routerLink="/msme/contact">{{ 'Contact helpdesk' | t: 'msme.paymentResult.helpdeskLink' }}</a>
                 </div>
               </section>
             }
@@ -137,7 +149,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
 
         @if (state() === 'success' && certification()) {
           <aside class="pr-card pr-rail" aria-labelledby="createdTitle">
-            <h3 class="pr-h pr-rh" id="createdTitle">{{ surveillance() ? ('Surveillance paid' | t: 'msme.paymentResult.rail.surveillanceTitle') : ('Application created' | t: 'msme.paymentResult.rail.title') }}</h3>
+            <header class="pr-head"><span class="pr-ico" aria-hidden="true"><svg class="pr-i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18" /></svg></span><h3 id="createdTitle">{{ surveillance() ? ('Surveillance paid' | t: 'msme.paymentResult.rail.surveillanceTitle') : ('Application created' | t: 'msme.paymentResult.rail.title') }}</h3></header>
             <div class="pr-level">
               <img [src]="logo()" alt="" />
               <div><b>{{ label() }}</b><span class="pr-chip">✓ {{ surveillance() ? ('PAYMENT RECEIVED' | t: 'msme.paymentResult.rail.paymentChip') : ('APPLICATION RECEIVED' | t: 'msme.paymentResult.rail.applicationChip') }}</span></div>
@@ -150,93 +162,7 @@ import { PaymentApi, PaymentConfirmation, PaymentKind } from './payment.api';
       </div>
     </div>
   `,
-  // 2026-11-18 (the user's applicant designs, zed-msme-09): 14px cards, the 52px tick in a pale green halo, the 10px fact labels,
-  // 42px buttons (dark teal / white with a teal border), the numbered "What happens next" timeline with the current step in a
-  // pale teal box and YOU / ZED chips, the 40px "Go to my application" button, and the amber / red pending and failed cards.
-  styles: `
-    .result-page { margin-top: 20px; }
-    .pr-tracker { margin-bottom: 20px; }
-    .pr-tracker ::ng-deep {
-      .st { min-height: 104px; padding: 19px 12px 10px; border-color: #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); }
-      .st-step + .st-step::before { top: 14px; right: calc(50% + 24px); left: calc(-50% + 24px); background: #dde7e8; }
-      .st-step.st-done + .st-step::before { background: #2f9e58; }
-      .st-dot { box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #cfdadb; color: #6f8487; }
-      .st-done .st-dot { background: #2f9e58; border-color: #2f9e58; }
-      .st-now .st-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); font-weight: 800; box-shadow: 0 0 0 6px var(--zt-tint); }
-      .st-label { margin-top: 12px; font-size: 13.5px; font-weight: 700; line-height: 18px; color: var(--zt-ink); }
-      .st-step:not(.st-done):not(.st-now) .st-label { color: #6f8487; }
-      .st-note { margin-top: 2px; font-size: 11.5px; font-weight: 500; color: #6f8487; }
-    }
-    .pr-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 20px; align-items: start; }
-    @media (max-width: 991.98px) { .pr-cols { grid-template-columns: minmax(0, 1fr); } }
-    .pr-main { display: grid; gap: 20px; min-width: 0; }
-    .pr-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); padding: 24px; }
-    .pr-hero { display: flex; gap: 20px; align-items: center; padding: 2px 0 20px 0; border-bottom: 1px solid #dde7e8; }
-    .pr-hero h2 { margin: 0; font-size: 24px; font-weight: 700; color: var(--zt-ink); }
-    .pr-hero p { margin: 6px 0 0; font-size: 14px; font-weight: 500; color: #3d5559; }
-    .pr-mark { flex: none; width: 52px; height: 52px; margin: 12px; border-radius: 50%; display: grid; place-items: center; background: #2f9e58; box-shadow: 0 0 0 12px #e5f5ea; }
-    .pr-mark svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .pr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 24px; margin: 0; padding: 18px 0 16px; border-bottom: 1px solid #dde7e8; }
-    .pr-facts dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; font-weight: 700; }
-    .pr-facts dd { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
-    .pr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
-    .pr-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .pr-solid, .pr-line { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 22px; font-size: 13.5px; font-weight: 700;
-      border-radius: 9px; text-transform: none; }
-    .pr-solid { min-width: 200px; background: var(--zt-dark); border: 1.5px solid var(--zt-dark); color: #fff; }
-    .pr-solid:hover { background: var(--zt-deep); border-color: var(--zt-deep); color: #fff; }
-    .pr-line { min-width: 220px; border: 1.5px solid var(--zt-dark); color: var(--zt-dark); background: #fff; }
-    .pr-line:hover:not(:disabled) { background: var(--zt-tint); color: var(--zt-dark); }
-    .pr-line:disabled { border-color: #c9d6d7; color: #6f8487; }
-    .pr-mail { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 13px; font-weight: 700; color: var(--zt-dark); text-decoration: none; text-transform: none; }
-    .pr-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 500; color: #6f8487; }
-    .pr-sent { color: #2f9e58; font-weight: 600; }
-    .pr-err { color: #c0392b; }
-    .pr-h { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: -24px -24px 14px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
-    .pr-h h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
-    .pr-rh { padding: 12px 24px; margin-bottom: 18px; }
-    .pr-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); }
-    .pr-ico svg { width: 16px; height: 16px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    /* The steps: 24px numbered circles on a grey line, the current one in a pale teal box (80px a step). */
-    .pr-next { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: s; }
-    .pr-next li { counter-increment: s; position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      min-height: 76px; margin-left: 46px; padding: 14px 20px; border-radius: 12px; }
-    .pr-next li::before { content: counter(s); box-sizing: border-box; position: absolute; left: -38px; top: 16px; z-index: 1; width: 24px; height: 24px; border-radius: 50%;
-      display: grid; place-items: center; border: 2px solid #c3d0d2; font-size: 11.5px; font-weight: 800; color: #6f8487; background: #fff; }
-    .pr-next li:not(:last-child)::after { content: ''; position: absolute; left: -27px; top: 40px; bottom: -20px; width: 2px; background: #dde7e8; }
-    .pr-next li.now { background: var(--zt-tint); }
-    .pr-next li.now::before { border: 3px solid var(--zt-dark); color: var(--zt-dark); }
-    .pr-next b { font-size: 15px; font-weight: 700; color: var(--zt-ink); }
-    .pr-next p { margin: 4px 0 0; font-size: 12.5px; font-weight: 500; line-height: 18px; color: #3d5559; }
-    .pr-next i { display: inline-block; margin-left: 10px; padding: 0 10px; border-radius: 11px; font-style: normal; font-size: 11px; font-weight: 700; line-height: 22px;
-      letter-spacing: .04em; background: #e5f5ea; color: #2f9e58; vertical-align: 1px; }
-    .pr-next i.you { background: var(--zt-tint); color: var(--zt-dark); }
-    .pr-next li.now i.you { background: #fff; }
-    .pr-apps { display: flex; align-items: center; gap: 8px; }
-    .pr-dark { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 16px; background: var(--zt-ink); color: #fff; font-size: 12.5px; font-weight: 700;
-      border-radius: 9px; text-transform: none; }
-    .pr-dark:hover { background: #24363a; color: #fff; }
-    /* Pending and failed: one action each and Contact helpdesk. */
-    .pr-state { padding: 18px 20px 20px; }
-    .pr-state h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 15.5px; font-weight: 700; }
-    .pr-state h2 span { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff; font-size: 18px; }
-    .pr-state p { font-size: 12.5px; font-weight: 500; color: var(--zt-ink); }
-    .pr-state .pr-solid, .pr-state .pr-line { min-width: 140px; min-height: 34px; font-size: 13px; }
-    .pr-state .pr-mail { font-size: 12.5px; }
-    .pr-state.warn { background: #fdf2dc; border-color: #f1d9a4; }
-    .pr-state.warn h2 { color: #9a5f06; }
-    .pr-state.bad { background: #fbe9e7; border-color: #f0c4bf; }
-    .pr-state.bad h2 { color: #c8473c; }
-    .pr-msg { font-size: 12.5px; color: #3d5559; }
-    .pr-level { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid #dde7e8; }
-    .pr-level img { width: 48px; height: 48px; object-fit: contain; }
-    .pr-level b { display: block; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
-    .pr-chip { display: inline-block; margin-top: 4px; padding: 0 12px; border-radius: 11px; background: #e5f5ea; color: #2f9e58; font-size: 11px; font-weight: 700;
-      line-height: 22px; letter-spacing: .04em; }
-    .pr-paid { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 12px; font-size: 12.5px; font-weight: 500; color: #6f8487; }
-    .pr-paid b { font-size: 13.5px; font-weight: 700; color: var(--zt-ink); }
-    .pr-go { display: flex; width: 100%; min-height: 40px; margin-top: 0; }
-  `,
+  styleUrls: ['./pay-tracker.scss', './payment-result.scss', './payment-next.scss'],
 })
 export class PaymentResultPage {
   /** Links to pages outside the portal, as the Admin set them (Admin → Links). */

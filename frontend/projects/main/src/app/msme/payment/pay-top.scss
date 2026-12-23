@@ -1,0 +1,18 @@
+// 2026-12-23 (the user's approved payment designs): the blue-to-teal top of "You are paying for" and of the fee summary.
+.pay-top { padding: 18px 22px 20px; border-radius: 13px 13px 0 0; background: linear-gradient(120deg, #1f4f78, var(--zt-dark) 55%, #2b7d70); color: #fff;
+  h3 { margin: 0 0 12px; font-size: 13px; font-weight: 600; line-height: 1.5; color: #dcedef; }
+  p { margin: 12px 0 0; font-size: 13px; font-weight: 500; line-height: 19px; color: #e4f0f1; }
+}
+.pay-lv { display: flex; align-items: center; gap: 16px;
+  span { flex: none; width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; background: #fff; }
+  img { width: 56px; height: 56px; object-fit: contain; }
+  div { min-width: 0; }
+  b { display: block; font-size: 18px; font-weight: 700; line-height: 1.3; color: #fff; overflow-wrap: anywhere; }
+  small { display: block; font-size: 13px; font-weight: 500; line-height: 19px; color: #e4f0f1; overflow-wrap: anywhere; }
+}
+// The green button that goes on (over the applicant skin's teal, which has an id's weight and !important: styles.scss).
+.pay-go:not(#zed-x):not(#zed-y) { background-color: #1f7a45 !important; border-color: #1f7a45 !important; color: #fff !important;
+  &:hover, &:active, &:focus-visible { background-color: #17613a !important; border-color: #17613a !important; }
+  &:disabled { background-color: #e2e9ea !important; border-color: #e2e9ea !important; color: #526669 !important; }
+}
+.pay-go svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

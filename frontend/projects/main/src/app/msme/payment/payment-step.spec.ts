@@ -56,9 +56,9 @@ describe('PaymentStep', () => {
 
   it('updates the summary for the reward and TDS choices', async () => {
     expect(el.textContent).toContain('2,360.00');
-    // 2026-11-17 (the user's design): GSTIN and TAN unlock only when needed; the gateway and non-refundable lines.
-    expect((el.querySelector('input[name="gstin"]') as HTMLInputElement).disabled).toBe(true);
-    expect((el.querySelector('input[name="tan"]') as HTMLInputElement).disabled).toBe(true);
+    // 2026-12-23 (the user's design): the GSTIN and TAN boxes come only after Yes; the gateway and non-refundable lines.
+    expect(el.querySelector('input[name="gstin"]')).toBeNull();
+    expect(el.querySelector('input[name="tan"]')).toBeNull();
     expect(el.textContent).toContain('You will be taken to a secure payment gateway.');
     expect(el.textContent).toContain('The amount once remitted is non-refundable.');
     expect(el.querySelector('.payment-reward-block [data-key="msme.payment.joiningReward.note"]')).not.toBeNull();
@@ -72,7 +72,7 @@ describe('PaymentStep', () => {
     await settle();
     choose('tds', '7.5');
     await settle();
-    expect((el.querySelector('input[name="tan"]') as HTMLInputElement).disabled).toBe(false);
+    expect(el.querySelector('input[name="tan"]')).not.toBeNull();
     expect(el.textContent).toContain('TDS Deducted (10%)');
     expect(el.textContent).toContain('2,160.00');
   });
@@ -165,7 +165,7 @@ describe('PaymentStep billing details', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('#billTitle')!.closest('section')!.textContent).toContain('Pump Engineers, C2, New Delhi 110092');
-    expect(el.querySelector('.pst-level')!.textContent).toContain('Pump Enterprise Pvt Ltd · ZEDM000005');
+    expect(el.querySelector('.pay-lv')!.textContent).toContain('Pump Enterprise Pvt Ltd · ZEDM000005');
     expect(el.querySelector('.payment-reward-block')).toBeNull();
     ([...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Back to disclaimer')) as HTMLButtonElement).click();
     expect(previous).toBe(1);

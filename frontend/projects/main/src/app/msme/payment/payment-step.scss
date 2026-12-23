@@ -1,95 +1,58 @@
-// 2026-11-17 (the user's "Fee & tax details" design): the form on the left, the fee summary on the right (pinned on a laptop).
-// 2026-11-18 (the user's applicant designs, zed-msme-07): 56px card heads, 14.5px questions, 36px Yes / No toggles, 44px
-// fields, 46px fee rows, the 72px Net payable box, the 46px pay button. Also the surveillance and handholding fee steps.
-// The four-step tracker of the surveillance and handholding payment pages (104px card, 30px dots, the current one haloed).
-zed-step-tracker ::ng-deep {
-  .st { min-height: 104px; padding: 19px 12px 10px; border-color: #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); }
-  .st-step + .st-step::before { top: 14px; right: calc(50% + 24px); left: calc(-50% + 24px); }
-  .st-dot { box-sizing: border-box; width: 30px; height: 30px; border-color: #cfdadb; color: #6f8487; }
-  .st-now .st-dot { border: 3px solid var(--zt-dark); color: var(--zt-dark); box-shadow: 0 0 0 6px var(--zt-tint); }
-  .st-label { margin-top: 12px; color: var(--zt-ink); }
-  .st-step:not(.st-done):not(.st-now) .st-label, .st-note { color: #6f8487; }
-  .st-note { font-size: 11.5px; }
-  .st-now .st-note { color: var(--zt-dark); font-weight: 600; }
-}
-.pst { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 20px; align-items: start; }
+// The fee step of the certification, surveillance and handholding payments: the questions on the left (pay-questions.scss), the fee
+// summary on the right (its top: pay-top.scss), pinned on a laptop. 2026-12-23: the user's approved "Fee & tax details" design.
+.pst { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 20px; align-items: start; }
 @media (max-width: 991.98px) { .pst { grid-template-columns: minmax(0, 1fr); } }
 .pst-main { display: grid; gap: 20px; min-width: 0; }
-.pst-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); }
-.pst-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #dde7e8; }
-.pst-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); flex: 1; }
-.pst-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--zt-tint); color: var(--zt-dark); font-weight: 700; }
-.pst-link { margin-right: 4px; font-size: 13px; font-weight: 700; color: var(--zt-dark); text-decoration: none; }
-.pst-q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 20px 24px 18px; }
-.pst-q + .pst-q { border-top: 1px solid #dde7e8; }
-.pst-qlabel { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 20px; color: var(--zt-ink); }
-.pst-help { margin: 2px 0 0; font-size: 12.5px; font-weight: 500; line-height: 18px; color: #6f8487; }
-.pst-field .pst-help { font-size: 11.5px; line-height: 16px; }
-.pst-err { grid-column: 1 / -1; color: #c0392b; font-size: 12.5px; }
-.pst-field { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; align-items: start; margin-top: 4px; }
-.pst-field label, .pst-sub { display: block; margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--zt-ink); }
-.pst-field .form-control { max-width: none; height: 44px; border-radius: 9px; border: 1.2px solid #b9cdcf; font-size: 13.5px; color: var(--zt-ink); }
-.pst-field .form-control::placeholder { color: #9aadaf; }
-.pst-field .form-control:disabled { background: #f3f6f6; border-color: #dde7e8; }
-.pst-note { display: flex; gap: 12px; margin: 0; padding: 18px 20px; border-radius: 10px; background: var(--zt-tint); font-size: 12.5px; font-weight: 500; line-height: 18px; color: var(--zt-ink); }
-.pst-note span { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--zt-dark); color: var(--zt-dark);
-  display: grid; place-items: center; font-size: 11px; font-weight: 700; }
-
-// Yes / No toggles: the radios stay (keyboard, forms), drawn as a segmented control (152 × 36, the chosen one outlined).
-.seg { display: inline-flex; align-self: start; background: #eef3f3; border-radius: 9px; padding: 3px; }
-.seg label { position: relative; margin: 0; cursor: pointer; }
-.seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-.seg span { display: block; min-width: 70px; padding: 4px 16px; text-align: center; border-radius: 7px; border: 1.5px solid transparent; font-size: 13px; font-weight: 500; line-height: 19px; color: #6f8487; }
-.seg label.on span { background: #fff; border-color: var(--zt-dark); color: var(--zt-dark); font-weight: 700; }
-.seg input:focus-visible + span { outline: 2px solid var(--zt-dark); outline-offset: 2px; }
-.seg-sm span { min-width: 56px; padding: 3px 12px; }
-
-.pst-bill { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 24px; margin: 0; padding: 22px 24px 24px; }
-.pst-bill dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6f8487; font-weight: 700; }
-.pst-bill dd { margin: 6px 0 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--zt-ink); overflow-wrap: anywhere; }
-.pst-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.pst-btn-soft { display: inline-flex; align-items: center; justify-content: center; min-width: 210px; min-height: 42px; padding: 0 24px; border: 0;
-  background: #e7eeee; color: var(--zt-ink); font-size: 13.5px; font-weight: 700; border-radius: 9px; text-transform: none; }
-.pst-btn-soft:hover { background: #dbe5e5; color: var(--zt-ink); }
-.pst-cancel { color: #6f8487; font-size: 13px; font-weight: 700; text-decoration: none; text-transform: none; }
+.pst-link { font-size: 13.5px; font-weight: 700; color: var(--zt-dark); }
+.pst-bill { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px 24px; margin: 0; padding: 20px 24px 22px; }
+.pst-bill dt { font-size: 12.5px; font-weight: 500; color: #5a6f72; }
+.pst-bill dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; line-height: 21px; color: var(--zt-ink); overflow-wrap: anywhere; }
+.pst-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.pst-btn-soft { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 24px; border-radius: 9px; font-size: 14px; font-weight: 700; text-transform: none; }
+.pst-cancel { padding: 6px 0; color: var(--zt-dark); font-size: 13.5px; font-weight: 700; text-transform: none; }
 
 // Fee summary
-.pst-rail { padding: 0 24px 20px; }
 @media (min-width: 992px) { .pst-rail { position: sticky; top: 16px; } }
-.pst-level { display: flex; align-items: center; gap: 14px; min-height: 86px; margin: 0 -24px; padding: 16px 24px; border-bottom: 1px solid #dde7e8; }
-.pst-level img { width: 44px; height: 44px; object-fit: contain; }
-.pst-level h3 { margin: 0; font-size: 16.5px; font-weight: 700; color: var(--zt-ink); }
-.pst-level p { margin: 2px 0 0; font-size: 12.5px; font-weight: 500; color: #6f8487; }
-.pst-cap { margin: 20px 0 4px; font-size: 11px; letter-spacing: .085em; text-transform: uppercase; font-weight: 800; color: #6f8487; }
-.summary-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 46px; padding: 10px 0 8px; border-bottom: 1px solid #edf2f2;
-  font-size: 13.5px; font-weight: 500; line-height: 18px; color: var(--zt-ink); }
-.summary-rows > div > strong { white-space: nowrap; font-weight: 600; }
-.summary-rows small { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 500; line-height: 16px; color: #6f8487; }
-.summary-rows small.ok { color: #2f9e58; font-weight: 700; }
+.pst-sum { padding: 6px 22px 20px; }
+.summary-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 12px 0; border-bottom: 1px solid #e3ecec;
+  font-size: 13.5px; font-weight: 500; line-height: 19px; color: var(--zt-ink); }
+.summary-rows > div > strong { white-space: nowrap; font-weight: 700; }
+.summary-rows small { display: block; font-size: 12px; font-weight: 500; line-height: 16px; color: #5a6f72; }
+.summary-rows small.ok { color: #1f7a45; font-weight: 700; }
+.summary-rows > .less { margin: 0 -10px; padding: 12px 10px; border: 0; border-radius: 8px; background: #e9f6ed; color: #1f7a45;
+  small { color: #2c6b45; }
+}
+.summary-rows > .less + .less { margin-top: 4px; }
+// A plain row like the others (the old site's dashed box is in _legacy-site.scss).
+.summary-rows > .payment-reward-block { margin: 0; border: 0; border-bottom: 1px solid #e3ecec; border-radius: 0; background: none; }
 .reward-action { display: flex; align-items: center; gap: 4px; flex: none; }
-.pst-apply { border: 1.2px solid #b9cdcf; color: var(--zt-dark); font-size: 12.5px; font-weight: 700; border-radius: 8px; text-transform: none; }
-.net { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 72px; margin-top: 18px; padding: 12px 18px; border-radius: 12px; background: var(--zt-tint); }
-.net b { font-size: 14px; font-weight: 700; color: var(--zt-ink); }
-.net small { display: block; font-size: 11.5px; font-weight: 500; color: #6f8487; }
-.net strong { font-size: 27px; font-weight: 800; color: var(--zt-deep); white-space: nowrap; }
-.pst-zero { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--zt-tint); font-size: 12.5px; color: var(--zt-ink); }
-.pay-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 18px; height: 46px; font-size: 14.5px; font-weight: 700;
-  border-radius: 9px; background: var(--zt-dark); border-color: var(--zt-dark); text-transform: none; }
-.pay-lock { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.pst-line { margin: 12px 0 0; font-size: 12px; font-weight: 500; color: #3d5559; }
-.pst-line + .pst-line { margin-top: 6px; }
-.pst-line.ok::before { content: '✓ '; color: #2f9e58; font-weight: 700; }
-.pst-line.warn { font-weight: 600; color: #9a5f06; }
-.pst-line.warn::before { content: '⚠ '; }
+.reward-action .btn-link { color: var(--zt-dark); font-weight: 700; }
+.pst-apply { font-size: 12.5px; font-weight: 700; border-radius: 8px; text-transform: none; }
+.net { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: var(--zt-dark); color: #fff; }
+.net b { font-size: 14px; font-weight: 700; color: #fff; }
+.net small { display: block; font-size: 12px; font-weight: 500; color: #dcedef; }
+.net strong { font-size: 26px; font-weight: 700; line-height: 1.3; color: #fff; white-space: nowrap; }
+.pst-zero { margin: 12px 0 0; padding: 11px 14px; border: 1px solid #9fd3b0; border-radius: 10px; background: #e5f5ea; font-size: 13px; font-weight: 600; line-height: 19px; color: #19582f; }
+.pay-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 46px; margin-top: 14px; border-radius: 9px; font-size: 14px; font-weight: 700; text-transform: none; }
+.pst-line { margin: 12px 0 0; font-size: 12.5px; font-weight: 600; line-height: 18px; color: #1b5f8a; }
+.pst-line + .pst-line { margin-top: 4px; }
+.pst-line.warn { color: #8a5304; }
 
+// Leaving for the payment gateway (zed-msme-08): a white card on the overlay with the amount and the warning.
 .loadingdiv { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
-// The hand-off to the payment gateway (zed-msme-08): a white card on the overlay with the amount and the warning.
+.loadingdiv:has(.pst-handoff) { background: rgba(23, 55, 59, .65); opacity: 1; }
 .pst-handoff { width: min(420px, calc(100% - 32px)); padding: 28px 24px 24px; border-radius: 14px; background: #fff; text-align: center; box-shadow: 0 10px 30px rgba(23, 55, 59, .25);
   h3 { margin: 14px 0 6px; font-size: 18px; font-weight: 700; color: var(--zt-ink); }
   p { margin: 0 0 6px; font-size: 13.5px; color: #3d5559; }
+  p b { display: block; font-size: 26px; line-height: 1.3; color: #17602f; }
   .spinner-border { margin-top: 12px; color: var(--zt-dark); }
 }
-.pst-handoff-ico { width: 52px; height: 52px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--zt-tint);
-  svg { width: 24px; height: 24px; fill: none; stroke: var(--zt-dark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pst-handoff-ico { width: 54px; height: 54px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--zt-dark);
+  svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 }
-p.pst-handoff-warn { margin-top: 10px; padding: 8px 12px; border-radius: 9px; background: #fdf2dc; font-size: 12.5px; font-weight: 600; color: #9a5f06; }
+p.pst-handoff-warn { margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: #fdf2dc; font-size: 13px; font-weight: 600; color: #8a5304; }
+
+@media (max-width: 575.98px) {
+  .pst-foot { flex-direction: column; align-items: stretch; text-align: center; }
+  .pst-bill { padding: 16px; }
+}

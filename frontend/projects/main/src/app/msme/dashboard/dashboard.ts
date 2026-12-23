@@ -1023,7 +1023,6 @@ export class DashboardPage {
   /** The disclaimer's right rail: the level, the unit, its fee, validity, surveillance and assessment. */
   protected readonly applyVm = computed<ApplyLevelVm>(() => {
     const level = this.applyLevel();
-    const used = this.is(this.msme(), 'IsCouponUsed', 1);
     const fee = this.levelFees()[level];
     const fees: LevelFact[] = [...(typeof fee === 'number' ? [this.feeFact(fee, level)] : []), ...this.facts(level).filter((f) => f.id !== 'fee')];
     const order = ['fee', 'valid', 'surveillance'];
@@ -1035,8 +1034,6 @@ export class DashboardPage {
       assessment: this.steps(level).some((r) => r.label === 'Site visit') ? t('msme.apply.assessment.site', 'Desktop check and site visit')
         : t('msme.apply.assessment.desktop', 'Desktop assessment'),
       reCertification: this.num('ReCertification', this.basic()) > 0,
-      rewardUsed: used ? { level: String(this.msme()['LatestCertification'] ?? ''), date: String(this.msme()['DateOfAvail'] ?? '') } : null,
-      rewardOn: this.data()?.joiningRewardOn !== false,
     };
   });
 

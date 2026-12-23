@@ -1,0 +1,29 @@
+// 2026-12-23 (the user's approved payment designs): the four steps of the certification, surveillance and handholding payments and of
+// their result pages: white bar, done steps green, the current one filled teal with its note in a pill, a failed one red. Only there:
+// the tracker's other pages keep its own look. ".st.st.st" gives the rules more weight than the tracker's own.
+zed-step-tracker ::ng-deep .st.st.st {
+  padding: 18px 12px 14px; border-color: #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08);
+  .st-step + .st-step::before { background: #dbe6e7; }
+  .st-step.st-done + .st-step::before { background: #2e9e57; }
+  .st-dot { box-sizing: border-box; border: 2px solid #c3d2d3; color: #5a6f72; }
+  .st-done .st-dot { border-color: #2e9e57; }
+  .st-now .st-dot { border: 2px solid var(--zt-dark); background: var(--zt-dark); color: #fff; box-shadow: 0 0 0 5px #d5eaec; }
+  .st-step .st-label { line-height: 20px; color: #4d6467; }
+  .st-now .st-label { color: var(--zt-ink); }
+  .st-done .st-label { color: #1f7a45; }
+  .st-step .st-note { font-size: 12px; font-weight: 500; line-height: 18px; color: #5a6f72; }
+  .st-now .st-note { padding: 0 10px; border-radius: 10px; background: #d5eaec; font-weight: 700; color: var(--zt-deep); }
+}
+@media (min-width: 576px) {
+  zed-step-tracker ::ng-deep .st.st.st {
+    .st-step + .st-step::before { right: calc(50% + 26px); left: calc(-50% + 26px); }
+    .st-step .st-label { margin-top: 9px; }
+  }
+}
+@media (max-width: 575.98px) { zed-step-tracker ::ng-deep .st.st.st .st-note { justify-self: start; } }
+// The payment did not go through: a red cross in place of the step's number.
+zed-step-tracker.failed ::ng-deep .st.st.st {
+  .st-now .st-dot { border-color: #c0392b; font-size: 0; box-shadow: 0 0 0 5px #fbe5e2;
+    background: #c0392b center / 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E"); }
+  .st-now .st-note { background: #fbe5e2; color: #a5281c; }
+}

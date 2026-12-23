@@ -1,70 +1,15 @@
 @if (options(); as o) {
   <!-- 2026-11-17 (the user's "Fee & tax details" design): tax details as Yes / No questions and the billing details on the left;
-       the fee summary with Net payable and the pay button on the right, pinned beside the form on a laptop. -->
+       the fee summary with Net payable and the pay button on the right, pinned beside the form on a laptop.
+       2026-12-23: the approved design of the handholding payment, for the three payments. -->
   <form (ngSubmit)="proceed()" class="pst" novalidate>
     <div class="pst-main">
-      <section class="pst-card" aria-labelledby="taxTitle">
-        <header class="pst-head"><span class="pst-ico" aria-hidden="true">≡</span><h3 id="taxTitle">{{ 'Tax details' | t: 'msme.payment.tax.title' }}</h3></header>
-
-        <div class="pst-q">
-          <div class="pst-qtext">
-            <p class="pst-qlabel" id="gstinLabel">{{ 'Is this unit registered under GST?' | t: 'msme.payment.gstin.questionLabel' }}</p>
-            <p class="pst-help">{{ 'If yes, your GSTIN is printed on the tax invoice.' | t: 'msme.payment.gstin.help' }}</p>
-          </div>
-          <div class="seg" role="radiogroup" aria-labelledby="gstinLabel">
-            <label [class.on]="gstinApplicable === 'Yes'"><input type="radio" name="unitGstin" value="Yes" [(ngModel)]="gstinApplicable" /><span>{{ 'Yes' | t: 'msme.payment.option.yes' }}</span></label>
-            <label [class.on]="gstinApplicable === 'No'"><input type="radio" name="unitGstin" value="No" [(ngModel)]="gstinApplicable" (change)="gstin = ''" /><span>{{ 'No' | t: 'msme.payment.option.no' }}</span></label>
-          </div>
-          @if (submitted() && !gstinApplicable) { <span class="pst-err">{{ 'This is required.' | t: 'msme.payment.requiredError' }}</span> }
-          <div class="pst-field">
-            <div>
-              <label for="gstin">{{ 'Unit GSTIN' | t: 'msme.payment.gstin.label' }}</label>
-              <input id="gstin" type="text" class="form-control" name="gstin" maxlength="15" [(ngModel)]="gstin" [disabled]="gstinApplicable !== 'Yes'"
-                     [placeholder]="gstinApplicable === 'Yes' ? ('15 characters, e.g. 07ABCDE1234F1Z5' | t: 'msme.payment.gstin.placeholder') : ('Required only when registered under GST' | t: 'msme.payment.gstin.disabledPlaceholder')" />
-              @if (submitted() && gstinInvalid()) { <span class="pst-err">{{ 'Please enter valid GSTIN.' | t: 'msme.payment.gstin.error' }}</span> }
-              <p class="pst-help">{{ 'The PAN inside the GSTIN must match the PAN on your Udyam registration.' | t: 'msme.payment.gstin.panHelp' }}</p>
-            </div>
-            @if (gstinApplicable === 'Yes') {
-              <p class="pst-note" role="note"><span aria-hidden="true">i</span>{{ 'If the PAN does not match, you will be asked to enter the correct PAN before you can pay.' | t: 'msme.payment.gstin.panNote' }}</p>
-            }
-          </div>
-        </div>
-
-        <div class="pst-q">
-          <div class="pst-qtext">
-            <p class="pst-qlabel" id="tdsLabel">{{ 'Will you deduct TDS on this payment?' | t: 'msme.payment.tds.questionLabel' }}</p>
-            <p class="pst-help">{{ 'Choose Yes only if you must deduct tax at source. A TAN is then mandatory.' | t: 'msme.payment.tds.help' }}</p>
-          </div>
-          <div class="seg" role="radiogroup" aria-labelledby="tdsLabel">
-            <label [class.on]="tdsDeductible === 'Yes'"><input type="radio" name="tdsDeductible" value="Yes" [(ngModel)]="tdsDeductible" /><span>{{ 'Yes' | t: 'msme.payment.option.yes' }}</span></label>
-            <label [class.on]="tdsDeductible === 'No'"><input type="radio" name="tdsDeductible" value="No" [(ngModel)]="tdsDeductible" (change)="tan = ''; tds = null" /><span>{{ 'No' | t: 'msme.payment.option.no' }}</span></label>
-          </div>
-          @if (submitted() && !tdsDeductible) { <span class="pst-err">{{ 'This is required.' | t: 'msme.payment.requiredError' }}</span> }
-          <div class="pst-field">
-            @if (tdsDeductible === 'Yes') {
-              <div>
-                <p class="pst-sub" id="tdsAmountLabel">{{ 'TDS rate' | t: 'msme.payment.tds.rateLabel' }}</p>
-                <div class="seg seg-sm" role="radiogroup" aria-labelledby="tdsAmountLabel">
-                  <label [class.on]="tds === '1.5'"><input type="radio" name="tds" value="1.5" [(ngModel)]="tds" /><span>2%</span></label>
-                  <label [class.on]="tds === '7.5'"><input type="radio" name="tds" value="7.5" [(ngModel)]="tds" /><span>10%</span></label>
-                </div>
-                @if (submitted() && !tds) { <span class="pst-err">{{ 'This is required.' | t: 'msme.payment.requiredError' }}</span> }
-              </div>
-            }
-            <div>
-              <label for="tan">{{ 'TAN number' | t: 'msme.payment.tan.label' }}</label>
-              <input id="tan" type="text" class="form-control" name="tan" maxlength="10" [(ngModel)]="tan" [disabled]="tdsDeductible !== 'Yes'"
-                     [placeholder]="tdsDeductible === 'Yes' ? ('10 characters, e.g. ABCD12345E' | t: 'msme.payment.tan.placeholder') : ('Required only when TDS is deducted' | t: 'msme.payment.tan.disabledPlaceholder')" />
-              @if (submitted() && tanInvalid()) { <span class="pst-err">{{ 'Please enter valid TAN Number.' | t: 'msme.payment.tan.error' }}</span> }
-            </div>
-          </div>
-        </div>
-      </section>
+      <zed-tax-details [(gstinApplicable)]="gstinApplicable" [(gstin)]="gstin" [(tdsDeductible)]="tdsDeductible" [(tds)]="tds" [(tan)]="tan" [gstState]="o.gstState" [submitted]="submitted()" />
 
       @if (billing(); as b) {
         <section class="pst-card" aria-labelledby="billTitle">
           <header class="pst-head">
-            <span class="pst-ico" aria-hidden="true">▤</span><h3 id="billTitle">{{ 'Billing details' | t: 'msme.payment.billing.title' }}</h3>
+            <span class="pst-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg></span><h3 id="billTitle">{{ 'Billing details' | t: 'msme.payment.billing.title' }}</h3>
             <a class="pst-link" routerLink="/msme/profile">{{ 'Edit in profile' | t: 'msme.payment.billing.editLink' }}</a>
           </header>
           <dl class="pst-bill">
@@ -83,52 +28,57 @@
 
     <!-- Fee summary -->
     <aside class="pst-card pst-rail payment-summary" aria-labelledby="paySummaryTitle">
-      <div class="pst-level">
-        <img [src]="logo()" alt="" />
-        <div><h3>{{ '{level} Certification' | t: 'msme.payment.summary.levelTitle' : { level: name() } }}</h3>@if (billing()?.unit; as u) { <p>{{ u }}</p> }</div>
+      <div class="pay-top">
+        <h3 id="paySummaryTitle">{{ 'Fee summary' | t: 'msme.payment.summary.heading' }}</h3>
+        <div class="pay-lv">
+          <span><img [src]="logo()" alt="" /></span>
+          <div><b>{{ '{level} Certification' | t: 'msme.payment.summary.levelTitle' : { level: name() } }}</b>@if (billing()?.unit; as u) { <small>{{ u }}</small> }</div>
+        </div>
       </div>
-      <h4 class="pst-cap" id="paySummaryTitle">{{ 'Fee summary' | t: 'msme.payment.summary.heading' }}</h4>
-      <div class="summary-rows">
-        <div><span>{{ 'Certification fee' | t: 'msme.payment.summary.feeLabel' }}</span><strong>₹ {{ n('Total') | inr }}</strong></div>
-        @if (o.rewardAvailable || useReward()) {
-          <div class="payment-reward-block">
-            <span>{{ 'Joining Reward' | t: 'msme.payment.summary.rewardLabel' }}<small><zed-text key="msme.payment.joiningReward.note" [inline]="true" /></small>
-              @if (useReward()) { <small class="ok">{{ 'Reward applied' | t: 'msme.payment.summary.rewardAppliedNote' }}</small> }</span>
-            <span class="reward-action">
-              @if (useReward()) {
-                <strong>− ₹ {{ n('Coupon') | inr }}</strong>
-                <button type="button" class="btn btn-link btn-sm" (click)="useReward.set(false)">{{ 'Remove' | t: 'msme.payment.summary.removeRewardButton' }}</button>
-              } @else {
-                <button type="button" class="btn btn-sm pst-apply" (click)="useReward.set(true)">{{ 'Apply reward' | t: 'msme.payment.summary.applyRewardButton' }}</button>
-              }
-            </span>
-          </div>
-          @if (useReward()) {
-            <div><span>{{ 'Fee after joining reward' | t: 'msme.payment.summary.afterRewardLabel' }}</span><strong>₹ {{ n('TotalAfterCoupon') | inr }}</strong></div>
+      <div class="pst-sum">
+        <div class="summary-rows">
+          <div><span>{{ 'Certification fee' | t: 'msme.payment.summary.feeLabel' }}</span><strong>₹ {{ n('Total') | inr }}</strong></div>
+          @if (o.rewardAvailable || useReward()) {
+            <div class="payment-reward-block">
+              <span>{{ 'Joining Reward' | t: 'msme.payment.summary.rewardLabel' }}<small><zed-text key="msme.payment.joiningReward.note" [inline]="true" /></small>
+                @if (useReward()) { <small class="ok">{{ 'Reward applied' | t: 'msme.payment.summary.rewardAppliedNote' }}</small> }</span>
+              <span class="reward-action">
+                @if (useReward()) {
+                  <strong>− ₹ {{ n('Coupon') | inr }}</strong>
+                  <button type="button" class="btn btn-link btn-sm" (click)="useReward.set(false)">{{ 'Remove' | t: 'msme.payment.summary.removeRewardButton' }}</button>
+                } @else {
+                  <button type="button" class="btn btn-sm pst-apply" (click)="useReward.set(true)">{{ 'Apply reward' | t: 'msme.payment.summary.applyRewardButton' }}</button>
+                }
+              </span>
+            </div>
+            @if (useReward()) {
+              <div><span>{{ 'Fee after joining reward' | t: 'msme.payment.summary.afterRewardLabel' }}</span><strong>₹ {{ n('TotalAfterCoupon') | inr }}</strong></div>
+            }
           }
+          <div class="less"><span>{{ 'Subsidy {rate}' | t: 'msme.payment.summary.subsidyLabel' : { rate: text('SubsidyLabel') } }}<small>{{ 'On the final certification fee' | t: 'msme.payment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('Subsidy') | inr }}</strong></div>
+          @if (text('StateSubsidyLabel')) {
+            <div class="less"><span>{{ 'Andhra Pradesh Govt. subsidy {rate}' | t: 'msme.payment.summary.stateSubsidyLabel' : { rate: text('StateSubsidyLabel') } }}<small>{{ 'On the final certification fee' | t: 'msme.payment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('StateContributionAfterSubsidy') | inr }}</strong></div>
+          }
+          <div><span>{{ 'Amount before GST' | t: 'msme.payment.summary.beforeGstLabel' }}</span><strong>₹ {{ n('SubsidyAmount') | inr }}</strong></div>
+          <div><span>{{ gstLabel() }}</span><strong>₹ {{ n('GstAfterSubsidy') | inr }}</strong></div>
+          <div><span>{{ 'Amount payable' | t: 'msme.payment.summary.payableLabel' }}<small>{{ 'incl. GST' | t: 'msme.payment.summary.inclGstNote' }}</small></span><strong>₹ {{ n('ApplicantContributionAfterSubsidy') | inr }}</strong></div>
+          @if (tdsDeductible === 'Yes' && tds) {
+            <div><span>{{ 'TDS Deducted ({rate})' | t: 'msme.payment.summary.tdsLabel' : { rate: tds === '1.5' ? '2%' : '10%' } }}</span><strong>− ₹ {{ n(tds === '1.5' ? 'Tds15' : 'Tds75') | inr }}</strong></div>
+          } @else {
+            <div><span>{{ 'TDS deducted' | t: 'msme.payment.summary.noTdsLabel' }}<small>{{ 'Not opted' | t: 'msme.payment.summary.noTdsNote' }}</small></span><strong>− ₹ 0.00</strong></div>
+          }
+        </div>
+        <div class="net"><span><b>{{ 'Net payable' | t: 'msme.payment.summary.netLabel' }}</b><small>{{ 'incl. GST' | t: 'msme.payment.summary.inclGstNote' }}</small></span><strong>₹ {{ netPayable() | inr }}</strong></div>
+        @if (nothingToPay()) {
+          <p class="pst-zero" data-zero-payment>{{ 'Nothing to pay after the subsidy. Confirm to complete this step; no payment gateway is needed.' | t: 'msme.payment.summary.zeroNote' }}</p>
         }
-        <div><span>{{ 'Subsidy {rate}' | t: 'msme.payment.summary.subsidyLabel' : { rate: text('SubsidyLabel') } }}<small>{{ 'On the final certification fee' | t: 'msme.payment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('Subsidy') | inr }}</strong></div>
-        @if (text('StateSubsidyLabel')) {
-          <div><span>{{ 'Andhra Pradesh Govt. subsidy {rate}' | t: 'msme.payment.summary.stateSubsidyLabel' : { rate: text('StateSubsidyLabel') } }}<small>{{ 'On the final certification fee' | t: 'msme.payment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('StateContributionAfterSubsidy') | inr }}</strong></div>
-        }
-        <div><span>{{ 'Amount before GST' | t: 'msme.payment.summary.beforeGstLabel' }}</span><strong>₹ {{ n('SubsidyAmount') | inr }}</strong></div>
-        <div><span>{{ gstLabel() }}</span><strong>₹ {{ n('GstAfterSubsidy') | inr }}</strong></div>
-        <div><span>{{ 'Amount payable' | t: 'msme.payment.summary.payableLabel' }}<small>{{ 'incl. GST' | t: 'msme.payment.summary.inclGstNote' }}</small></span><strong>₹ {{ n('ApplicantContributionAfterSubsidy') | inr }}</strong></div>
-        @if (tdsDeductible === 'Yes' && tds) {
-          <div><span>{{ 'TDS Deducted ({rate})' | t: 'msme.payment.summary.tdsLabel' : { rate: tds === '1.5' ? '2%' : '10%' } }}</span><strong>− ₹ {{ n(tds === '1.5' ? 'Tds15' : 'Tds75') | inr }}</strong></div>
-        } @else {
-          <div><span>{{ 'TDS deducted' | t: 'msme.payment.summary.noTdsLabel' }}<small>{{ 'Not opted' | t: 'msme.payment.summary.noTdsNote' }}</small></span><strong>− ₹ 0.00</strong></div>
-        }
+        <button type="submit" class="btn btn-primary pay-btn pay-go" [disabled]="busy()">
+          @if (nothingToPay()) { {{ 'Confirm (nothing to pay)' | t: 'msme.payment.confirmZeroButton' }} } @else { {{ 'Save & proceed to pay' | t: 'msme.payment.payButton' }} }
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+        @if (!nothingToPay()) { <p class="pst-line">{{ 'You will be taken to a secure payment gateway.' | t: 'msme.payment.gatewayNote' }}</p> }
+        <p class="pst-line warn">{{ 'The amount once remitted is non-refundable.' | t: 'msme.payment.nonRefundableNote' }}</p>
       </div>
-      <div class="net"><span><b>{{ 'Net payable' | t: 'msme.payment.summary.netLabel' }}</b><small>{{ 'incl. GST' | t: 'msme.payment.summary.inclGstNote' }}</small></span><strong>₹ {{ netPayable() | inr }}</strong></div>
-      @if (nothingToPay()) {
-        <p class="pst-zero" data-zero-payment>{{ 'Nothing to pay after the subsidy. Confirm to complete this step; no payment gateway is needed.' | t: 'msme.payment.summary.zeroNote' }}</p>
-      }
-      <button type="submit" class="btn btn-primary pay-btn" [disabled]="busy()">
-        @if (nothingToPay()) { {{ 'Confirm (nothing to pay)' | t: 'msme.payment.confirmZeroButton' }} } @else { <svg class="pay-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg> {{ 'Save & proceed to pay' | t: 'msme.payment.payButton' }} }
-      </button>
-      @if (!nothingToPay()) { <p class="pst-line ok">{{ 'You will be taken to a secure payment gateway.' | t: 'msme.payment.gatewayNote' }}</p> }
-      <p class="pst-line warn">{{ 'The amount once remitted is non-refundable.' | t: 'msme.payment.nonRefundableNote' }}</p>
     </aside>
   </form>
 } @else if (!busy()) {

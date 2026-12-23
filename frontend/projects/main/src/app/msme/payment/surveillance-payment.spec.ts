@@ -40,7 +40,7 @@ describe('SurveillancePaymentPage', () => {
   const button = (label: string) =>
     [...el.querySelectorAll('button, a')].find((b) => b.textContent!.trim().startsWith(label)) as HTMLElement;
   const payButton = () => el.querySelector('.pay-btn') as HTMLButtonElement;
-  const accept = () => button('Accept & proceed') as HTMLButtonElement;
+  const accept = () => el.querySelector('.pd-go') as HTMLButtonElement;
   /** Ticks the consent of the disclaimer and accepts it. */
   const acceptDisclaimer = async () => {
     (el.querySelector('input[name="consent"]') as HTMLInputElement).click();
@@ -55,7 +55,7 @@ describe('SurveillancePaymentPage', () => {
     input.dispatchEvent(new Event('input'));
   };
 
-  async function open(level: string, eligible = true, rewardOn = true) {
+  async function open(level: string, eligible = true) {
     fixture = TestBed.createComponent(SurveillancePaymentPage);
     fixture.componentRef.setInput('certification', level);
     el = fixture.nativeElement;
@@ -63,7 +63,6 @@ describe('SurveillancePaymentPage', () => {
     http.expectOne(`${API}/${level.charAt(0).toUpperCase() + level.slice(1).toLowerCase()}/status`).flush({ certification: level, eligible });
     await settled();
     if (eligible) {
-      http.expectOne('/api/msme/payments/joining-reward').flush({ certification: true, surveillance: rewardOn, handholding: true });
       http.expectOne('/api/msme/profile').flush(PROFILE);
       await settled();
     }
@@ -94,14 +93,13 @@ describe('SurveillancePaymentPage', () => {
 
   afterEach(() => http.verify());
 
-  it('leaves out the joining reward key point while the Admin has switched the reward off (2026-12-03)', async () => {
+  it('has no "Key points at a glance" on the disclaimer or the instructions (2026-12-23)', async () => {
     await open('bronze');
-    expect(el.querySelector('[data-reward-key]')).not.toBeNull();
-    fixture.destroy();
-    await open('bronze', true, false);
-    expect(el.textContent).toContain('Key points at a glance');
-    expect(el.querySelector('[data-reward-key]')).toBeNull();
-    expect(el.textContent).not.toContain('The Joining Reward works once');
+    expect(el.textContent).toContain('You are paying for');
+    expect(el.textContent).not.toContain('Key points at a glance');
+    await acceptDisclaimer();
+    expect(el.querySelector('#pdTitle')!.textContent).toBe('Instructions');
+    expect(el.textContent).not.toContain('Key points at a glance');
   });
 
   it('sends an MSME whose surveillance cannot be paid back to the dashboard', async () => {
@@ -131,14 +129,17 @@ describe('SurveillancePaymentPage', () => {
     expect(el.querySelector('#pdTitle')!.textContent).toBe('Disclaimer / declaration');
     expect(el.querySelector('[data-key="msme.surveillance.payment.disclaimer"]')).not.toBeNull();
     // The rail: the level's surveillance and the unit (api/msme/profile).
-    expect(el.querySelector('.pd-level')!.textContent).toContain('Bronze Surveillance');
-    expect(el.querySelector('.pd-level')!.textContent).toContain('Acme Pumps · ZEDMSME000001');
+    expect(el.querySelector('.pd-rail')!.textContent).toContain('Bronze Surveillance');
+    expect(el.querySelector('.pd-rail')!.textContent).toContain('Acme Pumps · ZEDMSME000001');
     expect(el.textContent).toContain('accept it on behalf of Acme Pumps');
-    // Accept & proceed waits for the consent.
+    // Accept & proceed waits for the consent; only the handholding payment has the milestone bar.
     expect(accept().disabled).toBe(true);
+    expect(accept().textContent!.trim()).toBe('Tick the box to proceed');
+    expect(el.querySelector('.pd-parts')).toBeNull();
     (el.querySelector('input[name="consent"]') as HTMLInputElement).click();
     await settled();
     expect(accept().disabled).toBe(false);
+    expect(accept().textContent!.trim()).toBe('Accept & proceed →');
     expect(button('← Back to dashboard').getAttribute('href')).toBe('/msme/dashboard');
   });
 
@@ -149,7 +150,7 @@ describe('SurveillancePaymentPage', () => {
     expect(el.textContent).toContain('Step 2 of 4: confirm tax details and the amount before you pay.');
     expect(el.querySelector('.st-step[aria-current="step"] .st-label')!.textContent).toBe('Fee & tax details');
     expect(el.querySelector('.pst-bill')!.textContent).toContain('Plot 4, Kanpur, UP 208001');
-    expect(el.querySelector('.pst-level')!.textContent).toContain('Bronze Surveillance');
+    expect(el.querySelector('.pay-lv')!.textContent).toContain('Bronze Surveillance');
     expect(el.textContent).toContain('Surveillance Assessment Fee');
     expect(el.textContent).toContain('1,180.00');
     expect(el.textContent).not.toContain('Andhra Pradesh');
@@ -317,6 +318,7 @@ describe('Surveillance payment entry points', () => {
       certStatus: { BronzeStatus: 6, SilverStatus: 0, GoldStatus: 0 },
     });
     for (const r of http.match('/api/msme/dashboard/incentives')) r.flush({ builtIn: [], incentives: [] });
+    for (const r of http.match('/api/msme/dashboard/text-values')) r.flush({});
     for (const r of http.match('/api/public/levels')) r.flush([]);
     for (const r of http.match('/api/msme/dashboard/level-fee-details')) r.flush({ fees: {}, fullFee: [] });
     for (const r of http.match('/api/msme/incentive-schemes')) r.flush({ schemes: [], tu: { direct: false, scheme: null }, fa: { scheme: null, legacy: false } });

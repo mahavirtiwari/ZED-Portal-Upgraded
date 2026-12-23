@@ -38,7 +38,7 @@ describe('ConsultancyPaymentPage', () => {
   const button = (label: string) =>
     [...el.querySelectorAll('button, a')].find((b) => b.textContent!.trim().startsWith(label)) as HTMLElement;
   const payButton = () => el.querySelector('.pay-btn') as HTMLButtonElement;
-  const accept = () => button('Accept & proceed') as HTMLButtonElement;
+  const accept = () => el.querySelector('.pd-go') as HTMLButtonElement;
   /** Ticks the consent of the disclaimer and accepts it. */
   const acceptDisclaimer = async () => {
     (el.querySelector('input[name="consent"]') as HTMLInputElement).click();
@@ -102,11 +102,11 @@ describe('ConsultancyPaymentPage', () => {
     await open();
     const consent = () => el.querySelector('.pd-consent');
     expect(consent()!.textContent).toContain('on behalf of Acme Pumps.');
-    expect(consent()!.textContent).toContain('Tick this box to continue.');
+    expect(accept().textContent!.trim()).toBe('Tick the box to proceed');
     expect(consent()!.classList).not.toContain('on');
     (el.querySelector('input[name="consent"]') as HTMLInputElement).click();
     await settled();
-    expect(consent()!.textContent).not.toContain('Tick this box to continue.');
+    expect(accept().textContent!.trim()).toBe('Accept & proceed →');
     expect(consent()!.classList).toContain('on');
     expect(el.querySelector('.pd-free')!.textContent).toContain('Nothing is charged at this step.');
     accept().click();
@@ -145,6 +145,9 @@ describe('ConsultancyPaymentPage', () => {
     expect(rail).toContain('Acme Pumps · ZEDMSME000001');
     expect(rail).toContain('Milestone 2');
     expect(rail).toContain('Implementation & Progress Review 1');
+    // The three-part bar: milestone 2 of 3.
+    expect(rail).toContain('of 3');
+    expect([...el.querySelectorAll('.pd-parts i')].map((i) => i.classList.contains('now'))).toEqual([false, true, false]);
     expect(accept().disabled).toBe(true);
     (el.querySelector('input[name="consent"]') as HTMLInputElement).click();
     await settled();
@@ -163,9 +166,9 @@ describe('ConsultancyPaymentPage', () => {
     await settled();
 
     expect(el.textContent).toContain('Step 2 of 4: confirm tax details and the amount before you pay.');
-    expect(el.querySelector('.pst-level')!.textContent).toContain('Milestone 2: Implementation & Progress Review 1');
+    expect(el.querySelector('.pay-top')!.textContent).toContain('Milestone 2: Implementation & Progress Review 1');
     expect(el.querySelector('#paySummaryTitle')!.textContent).toContain('Fee summary');
-    expect(el.querySelector('.st-done .st-note')!.textContent).toContain('Done');
+    expect(el.querySelector('.st-done .st-note')!.textContent).toContain('Read and accept');
     // 2026-12-10 (the owner): no billing details card or 'Edit in profile' link on the Handholding payment.
     expect(el.querySelector('.pst-bill')).toBeNull();
     expect(el.textContent).not.toContain('Edit in profile');

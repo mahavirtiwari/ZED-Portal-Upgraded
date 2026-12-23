@@ -1,0 +1,52 @@
+// 2026-12-23 (the user's approved "Fee & tax details" design): a card with Yes / No questions of the three payment pages: the tax
+// questions (tax-details.ts) and the handholding payment's Consultant Organisation question.
+.pst-card { background: #fff; border: 1px solid #d5e2e3; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); }
+.pst-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 22px; border-bottom: 1px solid #c5dde0; border-radius: 13px 13px 0 0; background: #dcedef;
+  h3 { margin: 0; flex: 1; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
+}
+.pst-ico { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--zt-dark); color: #fff;
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+}
+.pst-q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 18px; align-items: center; padding: 20px 24px 22px; }
+.pst-q + .pst-q { border-top: 1px solid #d5e2e3; }
+.pst-qlabel { margin: 0; font-size: 15px; font-weight: 700; line-height: 21px; color: var(--zt-ink); }
+.pst-help { margin: 1px 0 0; font-size: 13px; font-weight: 500; line-height: 19px; color: #4d6467; }
+.pst-err { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; font-weight: 600; line-height: 19px; color: #b3261e; }
+
+// Yes / No (and the TDS rate): separate outlined buttons, the chosen one filled with a tick. The radios stay (keyboard, forms).
+.seg { display: flex; gap: 10px; }
+.seg label { position: relative; margin: 0; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.seg span { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 84px; height: 42px; padding: 0 14px; border: 1.5px solid #8fb3b7; border-radius: 9px;
+  background: #fff; font-size: 14px; font-weight: 700; color: var(--zt-deep); }
+.seg label:hover span { background: var(--zt-tint); }
+.seg label.on span { background: var(--zt-dark); border-color: var(--zt-dark); color: #fff; }
+.seg label.on span::before { content: ''; width: 15px; height: 15px;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.seg input:focus-visible + span { outline: 2px solid var(--zt-dark); outline-offset: 2px; }
+
+// What a Yes opens.
+.pst-panel { grid-column: 1 / -1; margin-top: 16px; padding: 16px 18px; border: 1px solid #cfe3e5; border-radius: 11px; background: #eef6f7;
+  .pst-sub { display: block; margin: 0 0 7px; font-size: 13px; font-weight: 700; color: var(--zt-ink); }
+  .form-control { max-width: none; height: 44px; border: 1.5px solid #8fb3b7; border-radius: 9px; background: #fff; font-size: 14px; font-weight: 600; color: var(--zt-ink); }
+  .form-control::placeholder { font-weight: 500; color: #5a6f72; opacity: 1; }
+  .form-control:focus { border-color: var(--zt-dark); box-shadow: 0 0 0 3px #d5eaec; }
+  .form-control.is-wrong { border-color: #b3261e; }
+  .form-control.is-wrong:focus { box-shadow: 0 0 0 3px #f8dedb; }
+}
+.pst-tds { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 22px; padding-bottom: 8px; }
+// The line under a box: a message takes the place of the help, so nothing below moves when it comes on leaving the box (a click on the
+// next button would otherwise miss it).
+.pst-under { display: grid; min-height: 20px; margin-top: 7px;
+  > * { grid-area: 1 / 1; margin: 0; }
+  .pst-err + .pst-help { visibility: hidden; }
+}
+
+@media (max-width: 575.98px) {
+  .pst-head { padding: 12px 16px; }
+  .pst-q { grid-template-columns: minmax(0, 1fr); gap: 12px 0; padding: 16px; }
+  .pst-q > .pst-err { margin-top: 0; }
+  .pst-panel { margin-top: 2px; padding: 14px; }
+  .pst-tds { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+  .seg label { flex: 1; }
+}

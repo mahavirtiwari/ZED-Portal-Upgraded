@@ -55,6 +55,7 @@ describe('PaymentResultPage (2026-11-17 confirmation design)', () => {
     expect(el.querySelector('.ph-sub')!.textContent).toBe('Step 4 of 4: your Silver application has been created.');
     expect(el.querySelectorAll('.st-done').length).toBe(4);
     expect(el.textContent).toContain('₹ 5,000.00 received for Silver Certification.');
+    expect(el.querySelector('.pr-amt')!.textContent).toBe('₹ 5,000.00');
     const facts = el.querySelector('.pr-facts')!.textContent!;
     for (const t of ['TXN26111706250042', 'ZED-SLV-2026-000123', '17 Nov 2026, 06:25 AM', 'UPI']) expect(facts).toContain(t);
     expect(button('Download receipt').getAttribute('href')).toBe('/api/msme/payments/Silver/receipt');
@@ -111,6 +112,7 @@ describe('PaymentResultPage (2026-11-17 confirmation design)', () => {
     await render({ status: 'pending', certification: 'Silver' });
     expect(el.querySelector('.ph-title')!.textContent).toBe('Payment pending');
     expect(el.textContent).toContain('Please do not pay again.');
+    expect(el.querySelector('zed-step-tracker')!.classList).not.toContain('failed');
     expect(button('Contact helpdesk').getAttribute('href')).toBe('/msme/contact');
 
     button('Check status').click();
@@ -131,6 +133,7 @@ describe('PaymentResultPage (2026-11-17 confirmation design)', () => {
     await render({ status: 'failure', certification: 'Silver', message: 'Card declined' });
     expect(el.querySelector('.ph-title')!.textContent).toBe('Payment failed');
     expect(el.textContent).toContain('Card declined');
+    expect(el.querySelector('zed-step-tracker')!.classList).toContain('failed');
     expect(button('Try again').getAttribute('href')).toBe('/msme/dashboard?apply=Silver');
     expect(button('Contact helpdesk').getAttribute('href')).toBe('/msme/contact');
   });

@@ -15,11 +15,9 @@ import { StepTracker, TrackerStep } from '../shared/step-tracker';
 import { levelLogo } from '../shared/levels';
 import { ProfileApi } from '../profile/profile.api';
 import { PaymentBilling } from './payment-step';
-import { PayRail, billingOf } from './pay-disclaimer';
-import { ConsultancyDisclaimer } from './consultancy-disclaimer';
-
-const GSTIN = /^([0][1-9]|[1-2][0-9]|[3][0-8])[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][zZ][0-9A-Za-z]$/;
-const TAN = /^[A-Za-z]{4}[0-9]{5}[A-Za-z]$/;
+import { PayDisclaimer, PayRail, billingOf } from './pay-disclaimer';
+import { taxComplete } from './tax-check';
+import { TaxDetails } from './tax-details';
 
 type Step = 'disclaimer' | 'instructions' | 'payment';
 
@@ -34,14 +32,13 @@ type Step = 'disclaimer' | 'instructions' | 'payment';
  * 2026-11-21 (the product owner's rule): milestone 1 also asks "Did any Consultant Organisation assist you?" (required); Yes opens a
  * searchable list of the organisations the unit may name (active, purchase order not used up) and one must be chosen. The paid
  * milestone then goes straight to that organisation, else by round robin (the server).
- * 2026-12-23 (the user's approved design): its own disclaimer card, step bar and colours (consultancy-disclaimer, -tracker, -look);
- * the certification and surveillance payments keep theirs.
+ * 2026-12-23: the approved design of the three payments (pay-*.scss, tax-details.ts).
  */
 @Component({
   selector: 'zed-consultancy-payment',
-  imports: [FormsModule, InrPipe, AlertDialog, RouterLink, ContentTextComponent, PageHead, StepTracker, ConsultancyDisclaimer, TextPipe],
+  imports: [FormsModule, InrPipe, AlertDialog, RouterLink, ContentTextComponent, PageHead, StepTracker, PayDisclaimer, TaxDetails, TextPipe],
   templateUrl: './consultancy-payment.html',
-  styleUrls: ['./payment-step.scss', './consultancy-co.scss', './consultancy-look.scss', './consultancy-tracker.scss'],
+  styleUrls: ['./pay-questions.scss', './pay-top.scss', './payment-step.scss', './pay-tracker.scss', './consultancy-co.scss'],
 })
 export class ConsultancyPaymentPage implements OnInit {
   private readonly api = inject(ConsultancyPaymentApi);
@@ -87,7 +84,7 @@ export class ConsultancyPaymentPage implements OnInit {
     const atFee = this.step() === 'payment';
     const here = t('msme.payment.tracker.hereNote', 'You are here');
     return [
-      { label: t('msme.payment.tracker.disclaimerLabel', 'Disclaimer'), note: atFee ? t('msme.paymentResult.tracker.doneNote', 'Done') : here },
+      { label: t('msme.payment.tracker.disclaimerLabel', 'Disclaimer'), note: atFee ? t('msme.payment.tracker.disclaimerNote', 'Read and accept') : here },
       { label: t('msme.payment.tracker.feeLabel', 'Fee & tax details'), note: atFee ? here : t('msme.payment.tracker.feeNote', 'GSTIN, TDS, coupon') },
       { label: t('msme.payment.tracker.paymentLabel', 'Payment'), note: t('msme.payment.tracker.paymentNote', 'Secure gateway') },
       { label: t('msme.payment.tracker.confirmationLabel', 'Confirmation'), note: t('msme.payment.tracker.confirmationNote', 'Receipt and next steps') },
@@ -99,11 +96,8 @@ export class ConsultancyPaymentPage implements OnInit {
     logo: this.logo(),
     title: t('msme.handholdingPayment.rail.title', '{level} Handholding support', { level: this.levelLabel() }),
     sub: this.billing()?.unit ?? null,
-    facts: [
-      { label: t('msme.handholdingPayment.rail.milestoneLabel', 'Milestone'),
-        value: this.milestone() ? t('msme.handholdingPayment.rail.milestoneText', 'Milestone {milestone}', { milestone: this.milestone() }) : '—' },
-      ...(this.milestoneLabel() ? [{ label: t('msme.handholdingPayment.rail.coversLabel', 'Covers'), value: this.milestoneLabel()! }] : []),
-    ],
+    milestone: this.milestone() || null,
+    facts: this.milestoneLabel() ? [{ label: t('msme.handholdingPayment.rail.coversLabel', 'Covers'), value: this.milestoneLabel()! }] : [],
   }));
 
   /** "GST @ 18%" (written here: an @ in the template would start a block). */
@@ -262,22 +256,8 @@ export class ConsultancyPaymentPage implements OnInit {
     return this.n('ApplicantContributionAfterSubsidy');
   }
 
-  protected gstinInvalid(): boolean {
-    return this.gstinApplicable === 'Yes' && !GSTIN.test(this.gstin.trim());
-  }
-
-  protected tanInvalid(): boolean {
-    return this.tdsDeductible === 'Yes' && !TAN.test(this.tan.trim());
-  }
-
   protected formValid(): boolean {
-    return (
-      !!this.gstinApplicable &&
-      !!this.tdsDeductible &&
-      !this.coInvalid() &&
-      !this.gstinInvalid() &&
-      (this.tdsDeductible === 'No' || (!!this.tds && !this.tanInvalid()))
-    );
+    return !this.coInvalid() && taxComplete({ gstinApplicable: this.gstinApplicable, gstin: this.gstin, tdsDeductible: this.tdsDeductible, tds: this.tds, tan: this.tan }, this.options()?.gstState);
   }
 
   /** "PROCEED TO PAY": GSTIN check (and PAN correction if needed), then checkout. */

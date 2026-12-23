@@ -20,8 +20,8 @@ import { ConsultancyConfirmation, ConsultancyPaymentApi, milestoneTitle } from '
  * a success header with the amount, transaction and order IDs, when and how it was paid
  * (api/msme/consultancy-payments/{level}/confirmation), Download receipt, Download tax invoice (disabled until the ERP has sent
  * it) and E-mail a copy; "Milestone paid" on the right; the failed state with Try again and Contact helpdesk.
- * 2026-12-23 (the user's approved handholding payment design): the teal step bar (consultancy-tracker.scss), the result in a green or
- * red band with the amount on its right, dark buttons. The certification result keeps its own look.
+ * 2026-12-23 (the user's approved payment designs): the result in a green or red band with the amount on its right, dark buttons
+ * (payment-result.scss, also the certification's and surveillance's result).
  */
 @Component({
   selector: 'zed-consultancy-result',
@@ -105,7 +105,7 @@ import { ConsultancyConfirmation, ConsultancyPaymentApi, milestoneTitle } from '
       </div>
     </div>
   `,
-  styleUrls: ['./consultancy-tracker.scss', './consultancy-result.scss'],
+  styleUrls: ['./pay-tracker.scss', './payment-result.scss'],
 })
 export class ConsultancyResultPage {
   private readonly api = inject(ConsultancyPaymentApi);

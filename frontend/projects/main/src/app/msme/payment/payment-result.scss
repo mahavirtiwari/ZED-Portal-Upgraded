@@ -1,4 +1,4 @@
-// The handholding payment's result page (2026-12-23, the user's approved design).
+// 2026-12-23 (the user's approved payment designs): the result page of the certification, surveillance and handholding payments.
 .result-page { margin-top: 20px; }
 .pr-tracker { margin-bottom: 20px; }
 .pr-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 20px; align-items: start; }
@@ -6,7 +6,7 @@
 .pr-card { background: #fff; border: 1px solid #d5e2e3; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); overflow: hidden; }
 .pr-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-// The band: green with the amount when paid, red when the payment failed.
+// The band: green with the amount when paid, amber while the bank confirms, red when the payment failed.
 .pr-hero { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; padding: 22px 24px; background: #e2f4e7; }
 .pr-mark { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #1e7a3c;
   svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -16,9 +16,8 @@
   p { margin: 2px 0 0; font-size: 13.5px; font-weight: 500; line-height: 20px; color: var(--zt-ink); }
 }
 .pr-amt { font-size: 26px; font-weight: 700; line-height: 1.3; color: #17602f; white-space: nowrap; }
-.pr-state .pr-hero { background: #fbe5e2; }
-.pr-state .pr-mark { background: #c0392b; }
-.pr-state h2 { color: #a5281c; }
+.pr-state { .pr-hero { background: #fbe5e2; } .pr-mark { background: #c0392b; } h2 { color: #a5281c; } }
+.pr-state.warn { .pr-hero { background: #fdf2dc; } .pr-mark { background: #a86a08; } h2 { color: #8a5304; } }
 
 .pr-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 18px 24px 4px;
   dt { font-size: 12px; font-weight: 500; color: #56696b; }
@@ -36,7 +35,7 @@
 .pr-sent { color: #1e7a3c; font-weight: 600; }
 .pr-err { color: #c0392b; }
 
-.pr-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #c9dfe1; background: var(--zt-soft);
+.pr-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #c5dde0; background: #dcedef;
   h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
 }
 .pr-ico { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--zt-dark); color: #fff; }
@@ -46,6 +45,9 @@
   small { display: block; font-size: 12.5px; color: #56696b; }
 }
 .pr-chip { display: inline-block; margin-top: 5px; padding: 0 11px; border-radius: 11px; background: #d9f0e0; color: #17602f; font-size: 12px; font-weight: 700; line-height: 22px; }
+.pr-paid { display: flex; justify-content: space-between; align-items: baseline; margin: 0 20px 16px; padding-top: 12px; border-top: 1px solid #e3ecec; font-size: 13.5px; font-weight: 500; color: #56696b;
+  b { font-weight: 700; color: var(--zt-ink); }
+}
 .pr-go { display: flex; margin: 0 20px 20px; }
 
 @media (max-width: 991.98px) { .pr-cols { grid-template-columns: minmax(0, 1fr); } }

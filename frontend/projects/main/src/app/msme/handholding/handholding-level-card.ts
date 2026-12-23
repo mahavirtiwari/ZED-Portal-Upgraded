@@ -37,10 +37,13 @@ export interface LevelCardVm {
     @let v = vm();
     <article class="hh-card hh-{{ v.code.toLowerCase() }}" [class.is-active]="v.selected" [class.is-locked]="!!v.lockedNote" [attr.data-level]="v.code" (click)="cardClick($event)">
       <div class="hh-top">
-        <button type="button" class="hh-pick" [disabled]="!!v.lockedNote" [attr.aria-pressed]="v.selected" [attr.aria-label]="'Show {level} handholding milestones' | t: 'msme.handholding.levelCard.showAria' : { level: v.name }" (click)="pick.emit()">
-          <span class="hh-badge"><img [src]="v.logo" alt="" /></span>
-          <span class="hh-id"><small>{{ 'Handholding for' | t: 'msme.handholding.levelCard.eyebrowLabel' }}</small><strong class="hh-name">{{ v.name }}</strong></span>
-        </button>
+        <div class="hh-lead">
+          <button type="button" class="hh-pick" [disabled]="!!v.lockedNote" [attr.aria-pressed]="v.selected" [attr.aria-label]="'Show {level} handholding milestones' | t: 'msme.handholding.levelCard.showAria' : { level: v.name }" (click)="pick.emit()">
+            <span class="hh-badge"><img [src]="v.logo" alt="" /></span>
+            <span class="hh-id"><small>{{ 'Handholding for' | t: 'msme.handholding.levelCard.eyebrowLabel' }}</small><strong class="hh-name">{{ v.name }}</strong></span>
+          </button>
+          <button type="button" class="hh-info" [attr.aria-label]="'About Handholding for {level} Level' | t: 'msme.handholding.levelCard.infoAria' : { level: v.name }" (click)="info.emit()"><img src="/Images/svgicons/infoIcon.svg" alt="" /></button>
+        </div>
         <div class="hh-side">
           @if (v.lockedNote) {
           } @else if (v.canApply) {
@@ -52,7 +55,6 @@ export interface LevelCardVm {
           } @else {
             <button type="button" class="hh-link" (click)="pick.emit()">{{ 'View milestones' | t: 'msme.handholding.levelCard.viewButton' }}</button>
           }
-          <button type="button" class="hh-info" [attr.aria-label]="'About Handholding for {level} Level' | t: 'msme.handholding.levelCard.infoAria' : { level: v.name }" (click)="info.emit()"><img src="/Images/svgicons/infoIcon.svg" alt="" /></button>
         </div>
       </div>
       @if (v.lockedNote) {
@@ -80,6 +82,8 @@ export interface LevelCardVm {
     .hh-card:not(.is-locked) { cursor: pointer; }
     .hh-card:not(.is-locked):not(.is-active):hover { background: var(--zt-tint, #eef6f6); }
     .hh-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    /* 2026-12-23 (the user): the "i" stands right after the level's name. */
+    .hh-lead { display: flex; align-items: flex-end; gap: 4px; min-width: 0; }
     .hh-pick { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 0; background: none; border: 0; text-align: left; cursor: pointer; }
     .hh-badge img { width: 48px; height: 48px; object-fit: contain; }
     .hh-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-top: 6px; }
@@ -92,7 +96,8 @@ export interface LevelCardVm {
     .hh-apply svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .hh-viewing { font-size: 11.5px; font-weight: 600; color: var(--zt-dark); }
     .hh-link { background: none; border: 0; padding: 0; font-size: 11.5px; font-weight: 600; color: var(--zt-dark); cursor: pointer; }
-    .hh-info { background: none; border: 0; padding: 0 0 0 2px; cursor: pointer; }
+    .hh-info { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-bottom: 1px; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }
+    .hh-info:hover { background: var(--zt-soft); }
     .hh-info img { width: 16px; filter: brightness(0) opacity(.45); } /* 2026-12-16: the icon is white; it was invisible on the card */
     .hh-chip { align-self: flex-start; margin: 4px 0 0 64px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 22px;
       border-radius: 11px; padding: 0 14px; color: #6f8487; background: #ecf0f0; }

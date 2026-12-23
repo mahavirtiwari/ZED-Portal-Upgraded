@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13744,
+  "count": 13732,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -8269,95 +8269,6 @@
       ]
     },
     {
-      "key": "msme.apply.keys.fee",
-      "standard": "The fee is non-refundable, non-adjustable and non-transferable.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "apply",
-      "pageName": "Apply",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/apply-flow.ts"
-      ]
-    },
-    {
-      "key": "msme.apply.keys.late",
-      "standard": "Late documents or responses can forfeit the amount paid.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "apply",
-      "pageName": "Apply",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/apply-flow.ts"
-      ]
-    },
-    {
-      "key": "msme.apply.keys.reward",
-      "standard": "The Joining Reward works once: once used on a level, it cannot be used again.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "apply",
-      "pageName": "Apply",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/apply-flow.ts"
-      ]
-    },
-    {
-      "key": "msme.apply.keys.rewardUsed",
-      "standard": "The Joining Reward works once. You used it on {level}.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "apply",
-      "pageName": "Apply",
-      "placeholders": [
-        "level"
-      ],
-      "files": [
-        "msme/dashboard/apply-flow.ts"
-      ]
-    },
-    {
-      "key": "msme.apply.keys.rewardUsedOn",
-      "standard": "The Joining Reward works once. You used it on {level} ({date}).",
-      "kind": "note",
-      "portal": "msme",
-      "page": "apply",
-      "pageName": "Apply",
-      "placeholders": [
-        "level",
-        "date"
-      ],
-      "files": [
-        "msme/dashboard/apply-flow.ts"
-      ]
-    },
-    {
-      "key": "msme.apply.keys.subsidy",
-      "standard": "Subsidy is already applied; you pay only the beneficiary contribution.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "apply",
-      "pageName": "Apply",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/apply-flow.ts"
-      ]
-    },
-    {
-      "key": "msme.apply.keys.title",
-      "standard": "Key points at a glance",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "apply",
-      "pageName": "Apply",
-      "placeholders": [],
-      "files": [
-        "msme/dashboard/apply-flow.ts"
-      ]
-    },
-    {
       "key": "msme.apply.rail.applyingTitle",
       "standard": "You are applying for",
       "kind": "heading",
@@ -8543,6 +8454,18 @@
       "key": "msme.apply.sub.payment",
       "standard": "Step 2 of 4: confirm tax details and the amount before you pay.",
       "kind": "note",
+      "portal": "msme",
+      "page": "apply",
+      "pageName": "Apply",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/apply-flow.ts"
+      ]
+    },
+    {
+      "key": "msme.apply.tickButton",
+      "standard": "Tick the box to proceed",
+      "kind": "button",
       "portal": "msme",
       "page": "apply",
       "pageName": "Apply",
@@ -19176,18 +19099,6 @@
       ]
     },
     {
-      "key": "msme.handholdingPayment.disclaimer.tickHint",
-      "standard": "Tick this box to continue.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "handholdingPayment",
-      "pageName": "Handholding payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-disclaimer.ts"
-      ]
-    },
-    {
       "key": "msme.handholdingPayment.error.invalidLevel",
       "standard": "Invalid certification.",
       "kind": "message",
@@ -19238,18 +19149,6 @@
       ]
     },
     {
-      "key": "msme.handholdingPayment.rail.milestoneLabel",
-      "standard": "Milestone",
-      "kind": "label",
-      "portal": "msme",
-      "page": "handholdingPayment",
-      "pageName": "Handholding payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-payment.ts"
-      ]
-    },
-    {
       "key": "msme.handholdingPayment.rail.milestoneText",
       "standard": "Milestone {milestone}",
       "kind": "note",
@@ -19261,7 +19160,19 @@
       ],
       "files": [
         "msme/payment/consultancy-payment.html",
-        "msme/payment/consultancy-payment.ts"
+        "msme/payment/pay-disclaimer.ts"
+      ]
+    },
+    {
+      "key": "msme.handholdingPayment.rail.ofText",
+      "standard": "of 3",
+      "kind": "text",
+      "portal": "msme",
+      "page": "handholdingPayment",
+      "pageName": "Handholding payment",
+      "placeholders": [],
+      "files": [
+        "msme/payment/pay-disclaimer.ts"
       ]
     },
     {
@@ -22069,7 +21980,6 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22094,7 +22004,6 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22109,7 +22018,6 @@
         "unit"
       ],
       "files": [
-        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22122,26 +22030,12 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
     {
       "key": "msme.payment.disclaimer.instructionsTitle",
       "standard": "Instructions",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "payment",
-      "pageName": "Payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-disclaimer.ts",
-        "msme/payment/pay-disclaimer.ts"
-      ]
-    },
-    {
-      "key": "msme.payment.disclaimer.keyPointsTitle",
-      "standard": "Key points at a glance",
       "kind": "heading",
       "portal": "msme",
       "page": "payment",
@@ -22160,50 +22054,13 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
     {
-      "key": "msme.payment.disclaimer.point1",
-      "standard": "The fee is non-refundable, non-adjustable and non-transferable.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "payment",
-      "pageName": "Payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/pay-disclaimer.ts"
-      ]
-    },
-    {
-      "key": "msme.payment.disclaimer.point2",
-      "standard": "The Joining Reward works once: once used, it cannot be used again.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "payment",
-      "pageName": "Payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/pay-disclaimer.ts"
-      ]
-    },
-    {
-      "key": "msme.payment.disclaimer.point3",
-      "standard": "Subsidy is already applied; you pay only the beneficiary contribution.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "payment",
-      "pageName": "Payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/pay-disclaimer.ts"
-      ]
-    },
-    {
-      "key": "msme.payment.disclaimer.point4",
-      "standard": "Late documents or responses can forfeit the amount paid.",
-      "kind": "note",
+      "key": "msme.payment.disclaimer.tickButton",
+      "standard": "Tick the box to proceed",
+      "kind": "button",
       "portal": "msme",
       "page": "payment",
       "pageName": "Payment",
@@ -22221,7 +22078,6 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22295,20 +22151,6 @@
       ]
     },
     {
-      "key": "msme.payment.gstin.disabledPlaceholder",
-      "standard": "Required only when registered under GST",
-      "kind": "placeholder",
-      "portal": "msme",
-      "page": "payment",
-      "pageName": "Payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
-      ]
-    },
-    {
       "key": "msme.payment.gstin.error",
       "standard": "Please enter valid GSTIN.",
       "kind": "message",
@@ -22317,9 +22159,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-check.ts"
       ]
     },
     {
@@ -22331,9 +22171,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -22345,37 +22183,19 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
       "key": "msme.payment.gstin.panHelp",
-      "standard": "The PAN inside the GSTIN must match the PAN on your Udyam registration.",
+      "standard": "The PAN inside the GSTIN must match the PAN on your Udyam registration. If it does not, you will be asked for the correct PAN before you can pay.",
       "kind": "note",
       "portal": "msme",
       "page": "payment",
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
-      ]
-    },
-    {
-      "key": "msme.payment.gstin.panNote",
-      "standard": "If the PAN does not match, you will be asked to enter the correct PAN before you can pay.",
-      "kind": "note",
-      "portal": "msme",
-      "page": "payment",
-      "pageName": "Payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -22387,9 +22207,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -22401,9 +22219,36 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
+      ]
+    },
+    {
+      "key": "msme.payment.gstin.stateError",
+      "standard": "The GSTIN of a unit in {state} starts with {code}. Please check the first two digits.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "payment",
+      "pageName": "Payment",
+      "placeholders": [
+        "state",
+        "code"
+      ],
+      "files": [
+        "msme/payment/tax-check.ts"
+      ]
+    },
+    {
+      "key": "msme.payment.gstin.stateNoNameError",
+      "standard": "The GSTIN of this unit starts with {code}. Please check the first two digits.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "payment",
+      "pageName": "Payment",
+      "placeholders": [
+        "code"
+      ],
+      "files": [
+        "msme/payment/tax-check.ts"
       ]
     },
     {
@@ -22485,8 +22330,7 @@
       "placeholders": [],
       "files": [
         "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -22499,8 +22343,7 @@
       "placeholders": [],
       "files": [
         "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -22624,8 +22467,7 @@
       "placeholders": [],
       "files": [
         "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -22972,20 +22814,6 @@
       ]
     },
     {
-      "key": "msme.payment.tan.disabledPlaceholder",
-      "standard": "Required only when TDS is deducted",
-      "kind": "placeholder",
-      "portal": "msme",
-      "page": "payment",
-      "pageName": "Payment",
-      "placeholders": [],
-      "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
-      ]
-    },
-    {
       "key": "msme.payment.tan.error",
       "standard": "Please enter valid TAN Number.",
       "kind": "message",
@@ -22994,9 +22822,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-check.ts"
       ]
     },
     {
@@ -23008,9 +22834,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -23022,9 +22846,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -23036,9 +22858,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -23050,9 +22870,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -23064,9 +22882,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -23078,9 +22894,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.html",
-        "msme/payment/payment-step.html",
-        "msme/payment/surveillance-payment.html"
+        "msme/payment/tax-details.ts"
       ]
     },
     {
@@ -23151,6 +22965,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
+        "msme/payment/consultancy-payment.ts",
         "msme/payment/surveillance-payment.ts"
       ]
     },
@@ -24067,7 +23882,6 @@
       "pageName": "Payment result",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.ts",
         "msme/payment/consultancy-result.ts",
         "msme/payment/payment-result.ts"
       ]

@@ -6,6 +6,12 @@ import { Observable } from 'rxjs';
 /** Fee row fields (AssessmentFee columns, as the old summary used them). */
 export type FeeRow = Record<string, string | number | null>;
 
+/** 2026-12-23: the state of the unit's plant and its GST code, the first two digits of its GSTIN ("09", "Uttar Pradesh"). */
+export interface GstState {
+  code: string;
+  name: string;
+}
+
 export interface PaymentOptions {
   certification: string;
   withReward: FeeRow | null;
@@ -14,13 +20,8 @@ export interface PaymentOptions {
   udyamPan: string | null;
   /** 2026-12-03: false while the Admin has switched the joining reward off (no reward row is sent then). */
   joiningRewardOn?: boolean;
-}
-
-/** 2026-12-03: whether each payment offers the joining reward (the Admin's switches, Master → Payments). */
-export interface JoiningRewardState {
-  certification: boolean;
-  surveillance: boolean;
-  handholding: boolean;
+  /** Null when the unit's state is not known: the GSTIN's first two digits are then only checked to be a state's. */
+  gstState?: GstState | null;
 }
 
 export interface GstinResult {
@@ -73,11 +74,6 @@ export class PaymentApi {
 
   options(certification: string): Observable<PaymentOptions> {
     return this.http.get<PaymentOptions>(`/api/msme/payments/${encodeURIComponent(certification)}/options`);
-  }
-
-  /** The Admin's joining reward switches (for the notes about the reward before the fee step). */
-  joiningReward(): Observable<JoiningRewardState> {
-    return this.http.get<JoiningRewardState>('/api/msme/payments/joining-reward');
   }
 
   verifyGstin(certification: string, gstin: string): Observable<GstinResult> {

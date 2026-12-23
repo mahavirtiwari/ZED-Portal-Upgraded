@@ -9,6 +9,8 @@ import { TextPipe, t } from '../../content/page-text';
 import { AlertDialog, AlertMessage, errorAlert, successAlert } from '../shared/alert-dialog';
 import { levelLogo, levelName } from '../shared/levels';
 import { CheckoutRequest, FeeRow, PaymentApi, PaymentOptions, postToGateway } from './payment.api';
+import { taxComplete } from './tax-check';
+import { TaxDetails } from './tax-details';
 
 /** The unit's billing details (from the dashboard's data). */
 export interface PaymentBilling {
@@ -19,20 +21,18 @@ export interface PaymentBilling {
   unit: string | null;
 }
 
-const GSTIN = /^([0][1-9]|[1-2][0-9]|[3][0-8])[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][zZ][0-9A-Za-z]$/;
-const TAN = /^[A-Za-z]{4}[0-9]{5}[A-Za-z]$/;
-
 /**
  * Payment step of the dashboard (Views/Msme/Dashboard.cshtml DisplayStep 4 and the PAN mismatch
  * pop-up). The summary is computed from the fee rows for display only; the API decides the amount.
  * 2026-11-17 (the user's "Fee & tax details" design): GSTIN and TDS as Yes / No toggles (the GSTIN and TAN fields unlock when
  * needed), the billing details from the dashboard's data, and the fee summary card with Net payable and the pay button.
+ * 2026-12-23: the approved design of the three payments; the tax questions are zed-tax-details (numbers checked while typed).
  */
 @Component({
   selector: 'zed-payment-step',
-  imports: [FormsModule, InrPipe, RouterLink, AlertDialog, ContentTextComponent, TextPipe],
+  imports: [FormsModule, InrPipe, RouterLink, AlertDialog, ContentTextComponent, TaxDetails, TextPipe],
   templateUrl: './payment-step.html',
-  styleUrl: './payment-step.scss',
+  styleUrls: ['./pay-questions.scss', './pay-top.scss', './payment-step.scss'],
 })
 export class PaymentStep implements OnInit {
   private readonly api = inject(PaymentApi);
@@ -105,21 +105,8 @@ export class PaymentStep implements OnInit {
     return this.n('ApplicantContributionAfterSubsidy');
   }
 
-  protected gstinInvalid(): boolean {
-    return this.gstinApplicable === 'Yes' && !GSTIN.test(this.gstin.trim());
-  }
-
-  protected tanInvalid(): boolean {
-    return this.tdsDeductible === 'Yes' && !TAN.test(this.tan.trim());
-  }
-
   protected formValid(): boolean {
-    return (
-      !!this.gstinApplicable &&
-      !!this.tdsDeductible &&
-      !this.gstinInvalid() &&
-      (this.tdsDeductible === 'No' || (!!this.tds && !this.tanInvalid()))
-    );
+    return taxComplete({ gstinApplicable: this.gstinApplicable, gstin: this.gstin, tdsDeductible: this.tdsDeductible, tds: this.tds, tan: this.tan }, this.options()?.gstState);
   }
 
   /** "PROCEED TO PAY": GSTIN check (and PAN correction if needed), then checkout. */

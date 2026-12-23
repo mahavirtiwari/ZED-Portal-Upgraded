@@ -8,16 +8,15 @@ import { ContentTextComponent } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
 import { AlertDialog, AlertMessage, errorAlert, successAlert } from '../shared/alert-dialog';
 import { canonicalLevelCode, levelLogo, levelName } from '../shared/levels';
-import { CheckoutRequest, FeeRow, PaymentApi, postToGateway } from './payment.api';
+import { CheckoutRequest, FeeRow, postToGateway } from './payment.api';
 import { SurveillanceOptions, SurveillancePaymentApi } from './surveillance-payment.api';
 import { PageHead } from '../shared/page-head';
 import { StepTracker, TrackerStep } from '../shared/step-tracker';
 import { ProfileApi } from '../profile/profile.api';
 import { PaymentBilling } from './payment-step';
 import { PayDisclaimer, PayRail, billingOf } from './pay-disclaimer';
-
-const GSTIN = /^([0][1-9]|[1-2][0-9]|[3][0-8])[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][zZ][0-9A-Za-z]$/;
-const TAN = /^[A-Za-z]{4}[0-9]{5}[A-Za-z]$/;
+import { taxComplete } from './tax-check';
+import { TaxDetails } from './tax-details';
 
 type Step = 'disclaimer' | 'instructions' | 'payment';
 
@@ -29,12 +28,13 @@ type Step = 'disclaimer' | 'instructions' | 'payment';
  * 2026-11-17 (the user's apply-and-pay designs, as the certification apply flow): page head with "Step n of 4", the four-step
  * tracker, the disclaimer card with an explicit consent tick and "You are paying for" on the right, then the fee and tax step
  * (Yes / No toggles, billing details, the fee summary card beside the form).
+ * 2026-12-23: the approved design of the three payments (pay-*.scss, tax-details.ts).
  */
 @Component({
   selector: 'zed-surveillance-payment',
-  imports: [FormsModule, InrPipe, AlertDialog, RouterLink, ContentTextComponent, PageHead, StepTracker, PayDisclaimer, TextPipe],
+  imports: [FormsModule, InrPipe, AlertDialog, RouterLink, ContentTextComponent, PageHead, StepTracker, PayDisclaimer, TaxDetails, TextPipe],
   templateUrl: './surveillance-payment.html',
-  styleUrl: './payment-step.scss',
+  styleUrls: ['./pay-questions.scss', './pay-top.scss', './payment-step.scss', './pay-tracker.scss'],
 })
 export class SurveillancePaymentPage implements OnInit {
   private readonly api = inject(SurveillancePaymentApi);
@@ -52,9 +52,6 @@ export class SurveillancePaymentPage implements OnInit {
   protected readonly step = signal<Step | null>(null);
   protected readonly options = signal<SurveillanceOptions | null>(null);
   protected readonly busy = signal(false);
-  /** 2026-12-03: the Admin's joining reward switch for this payment (the disclaimer's key point about it). */
-  private readonly payments = inject(PaymentApi);
-  protected readonly rewardOn = signal(true);
   /** 2026-11-18 (the user's applicant designs, zed-msme-08): the browser is leaving for the payment gateway (the hand-off card). */
   protected readonly leaving = signal(false);
   /** Error / success pop-up (the legacy swal). */
@@ -133,7 +130,6 @@ export class SurveillancePaymentPage implements OnInit {
       return;
     }
     this.goStep('disclaimer');
-    firstValueFrom(this.payments.joiningReward()).then((r) => this.rewardOn.set(r?.surveillance !== false)).catch(() => undefined);
     // The unit's name and address for the rail and the billing card (best effort: the page works without them).
     firstValueFrom(this.profile.get()).then((p) => this.billing.set(billingOf(p?.msme))).catch(() => undefined);
   }
@@ -186,21 +182,8 @@ export class SurveillancePaymentPage implements OnInit {
     return this.n('ApplicantContributionAfterSubsidy');
   }
 
-  protected gstinInvalid(): boolean {
-    return this.gstinApplicable === 'Yes' && !GSTIN.test(this.gstin.trim());
-  }
-
-  protected tanInvalid(): boolean {
-    return this.tdsDeductible === 'Yes' && !TAN.test(this.tan.trim());
-  }
-
   protected formValid(): boolean {
-    return (
-      !!this.gstinApplicable &&
-      !!this.tdsDeductible &&
-      !this.gstinInvalid() &&
-      (this.tdsDeductible === 'No' || (!!this.tds && !this.tanInvalid()))
-    );
+    return taxComplete({ gstinApplicable: this.gstinApplicable, gstin: this.gstin, tdsDeductible: this.tdsDeductible, tds: this.tds, tan: this.tan }, this.options()?.gstState);
   }
 
   /** "PROCEED TO PAY": GSTIN check (and PAN correction if needed), then checkout. */

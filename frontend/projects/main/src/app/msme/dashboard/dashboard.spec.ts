@@ -471,16 +471,13 @@ describe('DashboardPage', () => {
     expect(card('bronze').querySelector('.lv-status')!.textContent!.trim()).toBe('Certified');
   });
 
-  it('leaves the joining reward out of the apply flow and My Incentives while the Admin has switched it off (2026-12-03)', async () => {
+  it('leaves the joining reward out of My Incentives while the Admin has switched it off (2026-12-03)', async () => {
     const incentives = { builtIn: [{ card: 'JOINING_REWARD', title: 'Joining Reward', highlight: 'Rs. 10,000/-', details: 'D', active: false }], incentives: [] };
     await render({}, {}, 0, incentives, [], {}, { Gold: 21240 }, undefined, NO_SCHEMES, { joiningRewardOn: false });
     expect([...el.querySelectorAll('.inc-card')].some((c) => c.textContent!.includes('Joining Reward'))).toBe(false);
     (card('gold').querySelector('.apply-btn') as HTMLElement).click();
     await settle();
-    const rail = el.querySelector('.af-rail')!;
-    expect(rail.textContent).toContain('Key points at a glance');
-    expect(rail.querySelector('[data-reward-key]')).toBeNull();
-    expect(rail.textContent).not.toContain('Joining Reward');
+    expect(el.querySelector('.pd-rail')!.textContent).not.toContain('Joining Reward');
   });
 
   it('hides the Joining Reward card while the reward is switched off in Payments, even with its card active (2026-12-18)', async () => {
@@ -491,13 +488,6 @@ describe('DashboardPage', () => {
     expect([...el.querySelectorAll('.inc-card')].some((c) => c.textContent!.includes('Joining Reward'))).toBe(false);
     await render({}, {}, 0, incentives, [], {}, { Gold: 21240 }, undefined, NO_SCHEMES);
     expect([...el.querySelectorAll('.inc-card')].some((c) => c.textContent!.includes('Joining Reward'))).toBe(true);
-  });
-
-  it('keeps the joining reward key point while it is on', async () => {
-    await render({}, {}, 0, undefined, [], {}, { Gold: 21240 });
-    (card('gold').querySelector('.apply-btn') as HTMLElement).click();
-    await settle();
-    expect(el.querySelector('.af-rail [data-reward-key]')!.textContent).toContain('The Joining Reward works once');
   });
 
   it('walks the apply flow: disclaimer, instructions, then the payment step', async () => {
@@ -512,16 +502,18 @@ describe('DashboardPage', () => {
     expect(keys()).toEqual([
       'msme.certification.payment.disclaimer', 'msme.certification.payment.disclaimer.firstCertification', 'msme.certification.payment.disclaimer.closing',
     ]);
-    const rail = el.querySelector('.af-rail')!;
+    const rail = el.querySelector('.pd-rail')!;
     expect(rail.textContent).toContain('Gold Certification');
     expect(rail.textContent).toContain('Acme Castings · ZEDMSME000001');
     expect(rail.textContent).toContain('₹ 21,240');
     expect(rail.textContent).toContain('Desktop check and site visit');
-    expect(rail.textContent).toContain('Key points at a glance');
+    // 2026-12-23 (the user's design): no "Key points at a glance", no milestone bar (handholding only).
+    expect(el.textContent).not.toContain('Key points at a glance');
+    expect(rail.querySelector('.pd-parts')).toBeNull();
     expect(el.textContent).toContain('Nothing is charged at this step.');
 
     // The explicit consent comes first.
-    expect(button('Accept & proceed').hasAttribute('disabled')).toBe(true);
+    expect(button('Tick the box to proceed').hasAttribute('disabled')).toBe(true);
     consent();
     await settle();
     button('Accept & proceed').click();
@@ -559,7 +551,7 @@ describe('DashboardPage', () => {
 
     // Silver already paid: the dashboard stays.
     await render({ SilverStatus: 3 }, { IsSilverPaymentDone: 1 });
-    expect(el.querySelector('.af-rail')).toBeNull();
+    expect(el.querySelector('.pd-rail')).toBeNull();
     expect(el.querySelector('#certifications')).not.toBeNull();
   });
 
