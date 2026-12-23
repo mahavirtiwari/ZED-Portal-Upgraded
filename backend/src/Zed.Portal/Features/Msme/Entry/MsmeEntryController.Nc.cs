@@ -26,10 +26,11 @@ public sealed partial class MsmeEntryController
         "WHERE ZedId = @ZedId AND SectionType = @Level AND NcCount = @Nc;";
 
     internal const string NcProductsAnsweredSql =
-        "SELECT Id FROM dbo.SaProducts WHERE ZedId = @ZedId AND Certification = @Level AND NcCount = @Nc AND MsmeUpdatedDate IS NOT NULL;";
+        "SELECT Id FROM dbo.MsmeProducts WHERE ZedId = @ZedId AND Certification = @Level AND NcCount = @Nc AND MsmeUpdatedDate IS NOT NULL;";
 
     internal const string NcSiteAnsweredSql =
-        "SELECT COUNT(*) AS Photos FROM dbo.SaPhotos WHERE ZedId = @ZedId AND Certification = @Level AND NcCount = @Nc AND PhotoType = 'SiteExteriorPhotos';";
+        "SELECT (SELECT COUNT(*) FROM dbo.SaPhotos WHERE ZedId = @ZedId AND Certification = @Level AND NcCount = @Nc AND PhotoType = 'SiteExteriorPhotos') + " +
+        "(SELECT COUNT(*) FROM dbo.MsmePhotos WHERE ZedId = @ZedId AND Certification = @Level AND NcCount = @Nc AND PhotoType = 'SiteExteriorPhotos') AS Photos;";
 
     public sealed record NcEvidenceRow(int? RequirementId, int? EvidenceId, bool Synced);
     public sealed record IdRow(int Id);

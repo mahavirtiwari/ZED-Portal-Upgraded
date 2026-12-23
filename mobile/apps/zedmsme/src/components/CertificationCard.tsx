@@ -88,8 +88,11 @@ export function certificationCardState(
     s.three = anyActiveNc(details) ? 'nc' : 'current';
   } else if (details.status === 2) {
     s.one = 'completed';
-    if (desktop) s.statusText = 'Desktop Verification';
-    else {
+    if (desktop) {
+      s.statusText = 'Desktop Verification';
+      // 2026-12-23: the NC of a Desktop only case of any level is the desktop's.
+      if (!visit && anyActiveNc(details)) s.two = 'nc';
+    } else {
       s.statusText = site ?? 'Onsite Assessment';
       s.three = 'current';
     }

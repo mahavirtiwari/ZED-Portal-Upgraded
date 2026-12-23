@@ -23,6 +23,13 @@ describe("a level's steps follow its case's flow", () => {
     expect(certificationCardState(details(4), false, false, 'DesktopOnsite').three).toBe('completed');
   });
 
+  it("a Silver Desktop only case's open NC is on the desktop dot; with a visit it is on the visit's", () => {
+    const open = (status: number, flow: string) => ({ ...details(status, flow), statusOfNc: 1, nc1Status: 1 }) as CertificationDetails;
+    expect(certificationCardState(open(2, 'Desktop'), false, false, 'Desktop').two).toBe('nc');
+    const visit = certificationCardState(open(3, 'DesktopOnsite'), false, false, 'DesktopOnsite');
+    expect([visit.two, visit.three]).toEqual(['completed', 'nc']);
+  });
+
   it("a Silver Desktop only case's status list has the desktop step and no visit", () => {
     const s = certificationStatus('Silver', { ApplicationReceived: 'x', DesktopVerification: 'Completed on Dec 18, 2026' }, true, 'Desktop');
     expect(s.steps.map(x => x.title)).toEqual(['Basic Information and Document Upload', 'Desktop Verification', 'Get Certified!', 'Avail Incentives']);

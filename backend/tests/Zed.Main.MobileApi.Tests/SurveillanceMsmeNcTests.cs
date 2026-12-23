@@ -284,14 +284,26 @@ public sealed class SurveillanceMsmeNcTests : IDisposable
         var args = _t.Args("SP_APP_MSME_FINAL_SUBMIT");
         Assert.Equal(Zed, SurveillanceAppHost.Arg(args, "ZedId"));
         Assert.Equal("Bronze", SurveillanceAppHost.Arg(args, "CertificationType"));
-        // The NC close only: not the assessor's surveillance answers, and no pre-submit check of the first submission.
+        // The NC close only: not the assessor's surveillance answers.
         Assert.Null(SurveillanceAppHost.Arg(args, "SuitableForSilverUpgrade"));
-        Assert.Empty(_t.CallsTo("SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT"));
+        // 2026-12-23 (migration 0269): what the round raised is checked first.
+        Assert.Single(_t.CallsTo("SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT"));
         Assert.Single(_t.CallsTo("SP_ASSESSMENT_CHECK_NC_PHOTO_AVAILABILITY"));
         var mail = Assert.Single(_t.Host.Email.Sent);
         Assert.StartsWith("Submission of response to Non-conformance(s)", mail.Subject);
         Assert.Contains("da@example.com", mail.Cc!);
         Assert.DoesNotContain("Secret1", mail.HtmlBody);
+    }
+
+    /// <summary>2026-12-23 (migration 0269): an item the round raised has no reply (the surveillance procedure's 1 = refused).</summary>
+    [Fact]
+    public async Task FinalSubmit_is_refused_while_an_item_the_round_raised_has_no_reply()
+    {
+        OpenNc();
+        _t.Fake.Procs["SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT"] = _ => FakeSql.Sets(
+            [new { AllowFinalSubmit = true, ErrorMessage = "Site Exterior for NC 1 is not synced. Please review." }]);
+        AssertFail(await Post("/Msme/FinalSubmit", new { userName = Zed, certificationType = "Bronze" }, await MainToken()), "Site Exterior for NC 1 is not synced. Please review.");
+        Assert.Empty(_t.CallsTo("SP_APP_MSME_FINAL_SUBMIT"));
     }
 
     [Fact]

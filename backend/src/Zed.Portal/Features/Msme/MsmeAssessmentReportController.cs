@@ -341,13 +341,31 @@ public static class MsmeAssessment
             Rows(sets[4], SubOptionFields),
             Evidences(sets[5], photosBase, links),
             Photos(sets[6], RoundPhotoFields, photosBase, links),
-            sets[9].Select(r =>
+            sets[9].Count > 0
+                ? sets[9].Select(r =>
+                {
+                    var row = Pick(r, RoundProductPhotoFields);
+                    row["IsPdf"] = r.Text("Photo").Contains("pdf", StringComparison.OrdinalIgnoreCase);
+                    row["FileUrl"] = links.Url(r.Text("Photo"));
+                    return row;
+                }).ToList()
+                : ReplyProductPhotos(sets[0], photosBase, links));
+
+    /// <summary>
+    /// 2026-12-23: the new product photos of a round without set 9 (Bronze, and every Desktop only case): the products' own file
+    /// names (SP_APP_MSME_INSERT_PRODUCT_INFO), which the page did not show.
+    /// </summary>
+    private static List<Dictionary<string, object?>> ReplyProductPhotos(IReadOnlyList<IDictionary<string, object?>> products, string photosBase, AssessmentFileLinks links) =>
+        products.SelectMany(r => new[] { r.Text("ProductPhoto"), r.Text("ProductDescriptionPhoto") }.Where(f => f.Length > 0).Select(f =>
+            new Dictionary<string, object?>
             {
-                var row = Pick(r, RoundProductPhotoFields);
-                row["IsPdf"] = r.Text("Photo").Contains("pdf", StringComparison.OrdinalIgnoreCase);
-                row["FileUrl"] = links.Url(r.Text("Photo"));
-                return row;
-            }).ToList());
+                ["ProductId"] = r.TryGetValue("Id", out var id) ? id : null,
+                ["ProductParentId"] = r.TryGetValue("ProductParentId", out var parent) ? parent : null,
+                ["TimeStamp"] = null,
+                ["CreatedDate"] = r.TryGetValue("MsmeUpdatedDate", out var sent) ? sent : null,
+                ["IsPdf"] = f.Contains(".pdf", StringComparison.OrdinalIgnoreCase),
+                ["FileUrl"] = links.Url(File(photosBase, r, "BasicInfo", f)),
+            })).ToList();
 
     /// <summary>SP_ASSESSMENT_SA_DETAILS set 7: evidence photos linked to requirements (Photo holds the full address).</summary>
     public static List<Dictionary<string, object?>> SiteEvidencePhotos(ResultSets sets, AssessmentFileLinks links) =>

@@ -58,6 +58,7 @@ public sealed partial class MsmeController
     /// app's buttons): Status 0 = not paid, 1 = paid and not yet final-submitted, 2+ = submitted;
     /// NcCount and the current NC's status (1 = raised, 2 = response submitted).
     /// </summary>
+    /// <param name="Bronze">The case is Desktop only by its own flow (any level), not the level's name.</param>
     internal sealed record LevelStage(int Status, int NcCount, int CurrentNcStatus, bool Bronze = false, DateTime? NcClosesOn = null)
     {
         public bool Paid => Status > 0;

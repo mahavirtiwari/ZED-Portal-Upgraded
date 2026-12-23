@@ -1129,13 +1129,14 @@
 
 @if (finalSubmitEdit(); as e) {
   @let sr = submitRound();
-  @let bronze = data()?.certification === 'Bronze';
+  <!-- 2026-12-23: the desktop raises NCs only in a Desktop only case, whatever the level. -->
+  @let desktopNc = !showSiteColumn();
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="daFsTitle">
     <div class="modal-dialog modal-popup modal-lg">
       <div class="modal-content">
         <div class="modal-header justify-content-between align-items-start">
           <div>
-            <h5 class="modal-title" id="daFsTitle">{{ bronze && e.check.raisesNc ? ('Non-Conformance(s) Details' | t: 'staff.daDetails.finalSubmit.ncTitle') : ('Final Submit' | t: 'staff.daDetails.finalSubmit.title') }}</h5>
+            <h5 class="modal-title" id="daFsTitle">{{ desktopNc && e.check.raisesNc ? ('Non-Conformance(s) Details' | t: 'staff.daDetails.finalSubmit.ncTitle') : ('Final Submit' | t: 'staff.daDetails.finalSubmit.title') }}</h5>
             <div class="fs-sub" data-fs-unit><b>{{ data()?.zedId }}</b> · {{ t(msme(), 'PUnitName') }} <span class="fs-lv">{{ data()?.certification }}</span></div>
           </div>
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.daDetails.dialog.closeAria'" (click)="finalSubmitEdit.set(null)"></button>
@@ -1143,9 +1144,9 @@
         <div class="modal-body fs-body">
           <!-- 2026-12-15 (the user, approved design): what happens with the case's path, the tiles, one "Not accepted" list, the
                assessor's part in one box and, beside the buttons, what is still needed. -->
-          @let photosNo = bronze && t(sr.photos[0], 'IsVerified') === 'No';
-          @let productsNo = bronze ? noRows(sr.products, 'IsVerified') : [];
-          @let reqNo = bronze ? noRows(sr.requirements, 'Conformance') : [];
+          @let photosNo = desktopNc && t(sr.photos[0], 'IsVerified') === 'No';
+          @let productsNo = desktopNc ? noRows(sr.products, 'IsVerified') : [];
+          @let reqNo = desktopNc ? noRows(sr.requirements, 'Conformance') : [];
           <zed-submit-summary [summary]="editGuard.summary()" design="cards" [photosNotAccepted]="photosNo ? 1 : 0" [path]="submitPath()" />
           @if (photosNo || productsNo.length || reqNo.length) {
             <h6 class="fs-h" data-nc-list-head>{{ 'Not accepted' | t: 'staff.daDetails.finalSubmit.notAccepted' }} <span class="fs-count">{{ (photosNo ? 1 : 0) + productsNo.length + reqNo.length }}</span></h6>

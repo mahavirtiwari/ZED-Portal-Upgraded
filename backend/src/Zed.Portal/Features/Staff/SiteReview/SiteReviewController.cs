@@ -555,8 +555,8 @@ public sealed class SiteReviewController(
         var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
         return new NcRound(
             n,
-            NcProducts(nc[0], zedId, level),
-            NcProducts(nc[8], zedId, level),
+            NcProducts(nc[0], zedId, level, moved),
+            NcProducts(nc[8], zedId, level, moved),
             numbers.Numbered(Pick(nc[1], SectionFields)),
             numbers.Numbered(WithVideos(Pick(nc[2], NcRequirementFields), await RequirementVideos.LoadAsync(db, "dbo", level, log, ct))),
             numbers.Numbered(Pick(nc[3], OptionFields)),
@@ -815,14 +815,21 @@ public sealed class SiteReviewController(
         }
     }
 
-    private static List<NcProduct> NcProducts(IEnumerable<IDictionary<string, object?>> rows, string zedId, string level) =>
+    /// <summary>
+    /// The round's products with the unit's new photos: the visit's columns (an address), else (2026-12-23: a Bronze unit's reply,
+    /// SP_APP_MSME_INSERT_PRODUCT_INFO, whose photos this page did not show) the file names in ProductPhoto / ProductDescriptionPhoto.
+    /// </summary>
+    internal static List<NcProduct> NcProducts(IEnumerable<IDictionary<string, object?>> rows, string zedId, string level, bool moved) =>
         rows.Select(p =>
         {
-            var description = p.Text("SaProductDescriptionPhoto");
+            var visit = p.Text("SaProductPhoto").Length > 0 || p.Text("SaProductDescriptionPhoto").Length > 0;
+            var description = p.Text(visit ? "SaProductDescriptionPhoto" : "ProductDescriptionPhoto");
             var kind = Kind(description);
+            string? Address(string file) => file.Length == 0 ? null
+                : visit ? SiteReviewFiles.Url(zedId, level, file) : SiteReviewFiles.AppUpload(zedId, level, moved, "BasicInfo", file);
             return new NcProduct(Long(p, "Id"), Str(p, "ProductName"), Str(p, "Exported"), (int)(Long(p, "NcCount") ?? 0), Str(p, "ProductParentId"),
-                SiteReviewFiles.Url(zedId, level, p.Text("SaProductPhoto")),
-                kind is null ? null : SiteReviewFiles.Url(zedId, level, description), kind,
+                Address(p.Text(visit ? "SaProductPhoto" : "ProductPhoto")),
+                kind is null ? null : Address(description), kind,
                 Str(p, "IsSaVerified"), Str(p, "SaAssessorRemarks"), Str(p, "MsmeRemarks"));
         }).ToList();
 

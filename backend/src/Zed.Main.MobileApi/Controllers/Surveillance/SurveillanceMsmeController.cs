@@ -137,6 +137,9 @@ public sealed class SurveillanceMsmeController(
         var args = new { CertificationType = certification, ZedId = zedId };
         // 2026-12-21 (migration 0263, as main's): every checkpoint the round raised needs the unit's reply.
         if (await NcCheckpointReplyFlow.UnansweredAsync(db, log, zedId, certification, unit.NcCount ?? 0, ct) is { } waiting) return Fail(waiting);
+        // 2026-12-23 (migration 0269, as main's): the site exterior, products and evidences the round raised (1 = refused here).
+        var allow = (await db.QueryProcMultipleAsync("SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT", args, ct)).FirstRow(0);
+        if (allow.Bool("AllowFinalSubmit")) return Fail(allow.Text("ErrorMessage"));
         if (await PhotosNotSyncedAsync(args, ct) is { } missing) return Fail(missing);
         var error = await TryExecuteAsync("SP_APP_MSME_FINAL_SUBMIT", args, ct);
         if (error is not null) return Fail(error);

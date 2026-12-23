@@ -10,6 +10,7 @@ namespace Zed.Main.Api.Tests;
 /// exactly where the app lists them (SP_APP_MSME_GET_NC_DETAILS_BY_TYPE), on a real database (ZED_TEST_SQL, the local
 /// ZEDV4CHK_ZEDCS_V2_LIVE), inside a transaction that is rolled back.
 /// </summary>
+[Collection("NC procedures")]   // one at a time with NcByCaseFlowDbTests: both write the same tables
 public sealed class NcCloseSiteExteriorDbTests
 {
     private const string ZedId = "ZEDMNCSITE1", Level = "Bronze";
