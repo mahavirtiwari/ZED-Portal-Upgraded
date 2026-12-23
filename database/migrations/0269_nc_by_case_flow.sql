@@ -128,7 +128,7 @@ INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
  N'IF 1 = 1   -- V4 0269 own flow: every level with a visit: the round''s products are in MsmeProducts (SP_ASSESSMENT_RA_FINAL_SUBMIT)', 1),
 (N'dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE', 5,
  N'IF (@CertificationType = ''Gold'' OR dbo.FN_V4_LEVEL_MODE(@CertificationType) = ''Site'')',
- N'IF 1 = 0', 1),
+ N'IF 1 = 0 /* V4 0269: done above for every level; the text below stays for 0172 / 0174, which look for it */ IF (@CertificationType = ''Gold'' OR dbo.FN_V4_LEVEL_MODE(@CertificationType) = ''Site'')', 1),
 (N'dbo.SP_ASSESSMENT_DA_DETAILS_NC', 1,
  N'ELSE IF @Certification=''Bronze''',
  N'ELSE IF @Certification=''Bronze'' OR dbo.FN_V4_CASE_DESKTOP(@ZedId, @Certification) = 1   -- V4 0269 own flow: a Desktop only case of any level: the desktop''s round', 1),
@@ -143,7 +143,7 @@ INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
  N'IF 1 = 1   -- V4 0269 own flow: every level with a visit, as Silver', 1),
 (N'dbo.SP_APP_MSME_INSERT_PRODUCT_INFO', 3,
  N'IF (@CertificationType = ''Gold'' OR dbo.FN_V4_LEVEL_MODE(@CertificationType) = ''Site'')',
- N'IF 1 = 0', 1),
+ N'IF 1 = 0 /* V4 0269: done above for every level; the text below stays for 0172 / 0174, which look for it */ IF (@CertificationType = ''Gold'' OR dbo.FN_V4_LEVEL_MODE(@CertificationType) = ''Site'')', 1),
 (N'dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT', 1,
  N'IF(select count(*) from SaPhotos where PhotoType=''SiteExteriorPhotos'' and Certification=@CertificationType and ZedId=@ZedId and IsVerified=''No'' and NcCount=@NcCount)>0',
  N'IF(select count(*) from SaPhotos where PhotoType=''SiteExteriorPhotos'' and Certification=@CertificationType and ZedId=@ZedId and IsVerified=''No'' and NcCount=@NcCount)>0
@@ -191,7 +191,7 @@ INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
  N'IF 1 = 1   -- V4 0269 own flow: every level with a visit: the round''s products are in MsmeProducts (SP_ASSESSMENT_RA_FINAL_SUBMIT)', 1),
 (N'dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE', 4,
  N'IF (@CertificationType = ''Gold'' OR dbo.FN_V4_LEVEL_MODE(@CertificationType) = ''Site'')',
- N'IF 1 = 0', 1),
+ N'IF 1 = 0 /* V4 0269: done above for every level; the text below stays for 0172 / 0174, which look for it */ IF (@CertificationType = ''Gold'' OR dbo.FN_V4_LEVEL_MODE(@CertificationType) = ''Site'')', 1),
 (N'dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE', 5,
  N'from MsmePhotos where PhotoType=''SiteExteriorPhotos'' and Certification=@CertificationType and ZedId=@ZedId and IsVerified =''No'' and NcCount=@NcCount-1',
  N'from MsmePhotos where PhotoType=''SiteExteriorPhotos'' and Certification=@CertificationType and ZedId=@ZedId and IsVerified =''No'' and NcCount=@NcCount-1 and (ISNULL((SELECT TOP 1 AssessmentFlow FROM MsmeCertifications WHERE ZedId=@ZedId AND Certification=@CertificationType ORDER BY Id DESC), '''') = ''Desktop'' OR @NcCount > 1)   -- V4 0269 own flow: a round on the desktop steps: the desktop''s; from NC 2: the reply the lead found ''No''
@@ -205,7 +205,7 @@ INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
  N'IF 1 = 1   -- V4 0269 own flow: every level with a visit, as Silver', 1),
 (N'dbo.SP_APP_MSME_INSERT_PRODUCT_INFO', 2,
  N'IF (@CertificationType = ''Gold'' OR dbo.FN_V4_LEVEL_MODE(@CertificationType) = ''Site'')',
- N'IF 1 = 0', 1),
+ N'IF 1 = 0 /* V4 0269: done above for every level; the text below stays for 0172 / 0174, which look for it */ IF (@CertificationType = ''Gold'' OR dbo.FN_V4_LEVEL_MODE(@CertificationType) = ''Site'')', 1),
 (N'dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT', 1,
  N'IF(select count(*) from SaPhotos where PhotoType=''SiteExteriorPhotos'' and Certification=@CertificationType and ZedId=@ZedId and IsVerified=''No'' and NcCount=@NcCount)>0',
  N'IF(select count(*) from SaPhotos where PhotoType=''SiteExteriorPhotos'' and Certification=@CertificationType and ZedId=@ZedId and IsVerified=''No'' and NcCount=@NcCount)>0

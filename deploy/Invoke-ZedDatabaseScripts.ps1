@@ -551,8 +551,9 @@ $Migrations = @(
     # site exterior photos only where the app lists them (a case with a visit: the visit's 'No', not the desktop's).
     @{ File = '0268_nc_close_visit_site_exterior.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT:V4 0268 site exterior') }
     # 0269 (2026-12-23, the user: "follow the admin rules ... everywhere"): the NC list, replies, close and review go by the case's own flow.
-    @{ File = '0269_nc_by_case_flow.sql'; Dbs = @($Main); Markers = @('DEF:dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_DA_DETAILS_NC:V4 0269 own flow', 'DEF:dbo.SP_APP_MSME_INSERT_SITE_EXTERIOR:V4 0269 own flow', 'DEF:dbo.SP_APP_MSME_INSERT_PRODUCT_INFO:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT:V4 0269 own flow', 'DEF:dbo.SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT:V4 0269 own flow') }
-    @{ File = '0269_nc_by_case_flow.sql'; Dbs = @($Surv); Markers = @('DEF:dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE:V4 0269 own flow', 'DEF:dbo.SP_APP_MSME_INSERT_PRODUCT_INFO:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_RA_UPDATE_SITE_EXTERIOR:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT:V4 0269 own flow', 'DEF:dbo.SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT:V4 0269 own flow') }
+    @{ File = '0269_nc_by_case_flow.sql'; Dbs = @($Main, $Surv);
+       DbMarkers = @{ $Main = @('DEF:dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_DA_DETAILS_NC:V4 0269 own flow', 'DEF:dbo.SP_APP_MSME_INSERT_SITE_EXTERIOR:V4 0269 own flow', 'DEF:dbo.SP_APP_MSME_INSERT_PRODUCT_INFO:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT:V4 0269 own flow', 'DEF:dbo.SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT:V4 0269 own flow');
+                    $Surv = @('DEF:dbo.SP_APP_MSME_GET_NC_DETAILS_BY_TYPE:V4 0269 own flow', 'DEF:dbo.SP_APP_MSME_INSERT_PRODUCT_INFO:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_RA_UPDATE_SITE_EXTERIOR:V4 0269 own flow', 'DEF:dbo.SP_ASSESSMENT_RA_FINAL_SUBMIT:V4 0269 own flow', 'DEF:dbo.SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT:V4 0269 own flow') } }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{
