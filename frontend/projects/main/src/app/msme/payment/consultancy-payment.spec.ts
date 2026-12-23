@@ -53,7 +53,7 @@ describe('ConsultancyPaymentPage', () => {
     input.dispatchEvent(new Event('input'));
   };
 
-  async function open(level = 'silver', s: LevelState = status(), rewardOn = true) {
+  async function open(level = 'silver', s: LevelState = status()) {
     fixture = TestBed.createComponent(ConsultancyPaymentPage);
     fixture.componentRef.setInput('certification', level);
     el = fixture.nativeElement;
@@ -61,7 +61,6 @@ describe('ConsultancyPaymentPage', () => {
     http.expectOne(`${API}/Silver/status`).flush(s);
     await settled();
     if (s.canPay) {
-      http.expectOne('/api/msme/payments/joining-reward').flush({ certification: true, surveillance: true, handholding: rewardOn });
       http.expectOne('/api/msme/profile').flush(PROFILE);
       await settled();
     }
@@ -89,10 +88,31 @@ describe('ConsultancyPaymentPage', () => {
 
   afterEach(() => http.verify());
 
-  it('leaves out the joining reward key point while the Admin has switched the Consultancy reward off (2026-12-03)', async () => {
-    await open('silver', status(), false);
-    expect(el.textContent).toContain('Key points at a glance');
-    expect(el.querySelector('[data-reward-key]')).toBeNull();
+  it('has no "Key points at a glance" on the disclaimer or the instructions (2026-12-23)', async () => {
+    await open();
+    expect(el.textContent).toContain('You are paying for');
+    expect(el.textContent).not.toContain('Key points at a glance');
+    await acceptDisclaimer();
+    expect(el.querySelector('[data-key="msme.handholding.payment.instructions"]')).not.toBeNull();
+    expect(el.textContent).toContain('You are paying for');
+    expect(el.textContent).not.toContain('Key points at a glance');
+  });
+
+  it('asks to tick the consent until it is ticked, and has no consent on the instructions', async () => {
+    await open();
+    const consent = () => el.querySelector('.pd-consent');
+    expect(consent()!.textContent).toContain('on behalf of Acme Pumps.');
+    expect(consent()!.textContent).toContain('Tick this box to continue.');
+    expect(consent()!.classList).not.toContain('on');
+    (el.querySelector('input[name="consent"]') as HTMLInputElement).click();
+    await settled();
+    expect(consent()!.textContent).not.toContain('Tick this box to continue.');
+    expect(consent()!.classList).toContain('on');
+    expect(el.querySelector('.pd-free')!.textContent).toContain('Nothing is charged at this step.');
+    accept().click();
+    await settled();
+    expect(consent()).toBeNull();
+    expect(accept().disabled).toBe(false);
   });
 
   it('shows why a milestone cannot be paid instead of the disclaimer', async () => {
@@ -144,6 +164,8 @@ describe('ConsultancyPaymentPage', () => {
 
     expect(el.textContent).toContain('Step 2 of 4: confirm tax details and the amount before you pay.');
     expect(el.querySelector('.pst-level')!.textContent).toContain('Milestone 2: Implementation & Progress Review 1');
+    expect(el.querySelector('#paySummaryTitle')!.textContent).toContain('Fee summary');
+    expect(el.querySelector('.st-done .st-note')!.textContent).toContain('Done');
     // 2026-12-10 (the owner): no billing details card or 'Edit in profile' link on the Handholding payment.
     expect(el.querySelector('.pst-bill')).toBeNull();
     expect(el.textContent).not.toContain('Edit in profile');

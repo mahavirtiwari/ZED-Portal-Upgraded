@@ -9,13 +9,14 @@ import { TextPipe, t } from '../../content/page-text';
 import { AlertDialog, AlertMessage, errorAlert, successAlert } from '../shared/alert-dialog';
 import { handholdingLevel, handholdingLevelName } from '../handholding/handholding.api';
 import { ConsultancyOptions, ConsultancyPaymentApi, ConsultantOrganisation, milestoneTitle } from './consultancy-payment.api';
-import { FeeRow, PaymentApi, postToGateway } from './payment.api';
+import { FeeRow, postToGateway } from './payment.api';
 import { PageHead } from '../shared/page-head';
 import { StepTracker, TrackerStep } from '../shared/step-tracker';
 import { levelLogo } from '../shared/levels';
 import { ProfileApi } from '../profile/profile.api';
 import { PaymentBilling } from './payment-step';
-import { PayDisclaimer, PayRail, billingOf } from './pay-disclaimer';
+import { PayRail, billingOf } from './pay-disclaimer';
+import { ConsultancyDisclaimer } from './consultancy-disclaimer';
 
 const GSTIN = /^([0][1-9]|[1-2][0-9]|[3][0-8])[A-Za-z]{5}[0-9]{4}[A-Za-z][1-9A-Za-z][zZ][0-9A-Za-z]$/;
 const TAN = /^[A-Za-z]{4}[0-9]{5}[A-Za-z]$/;
@@ -33,12 +34,14 @@ type Step = 'disclaimer' | 'instructions' | 'payment';
  * 2026-11-21 (the product owner's rule): milestone 1 also asks "Did any Consultant Organisation assist you?" (required); Yes opens a
  * searchable list of the organisations the unit may name (active, purchase order not used up) and one must be chosen. The paid
  * milestone then goes straight to that organisation, else by round robin (the server).
+ * 2026-12-23 (the user's approved design): its own disclaimer card, step bar and colours (consultancy-disclaimer, -tracker, -look);
+ * the certification and surveillance payments keep theirs.
  */
 @Component({
   selector: 'zed-consultancy-payment',
-  imports: [FormsModule, InrPipe, AlertDialog, RouterLink, ContentTextComponent, PageHead, StepTracker, PayDisclaimer, TextPipe],
+  imports: [FormsModule, InrPipe, AlertDialog, RouterLink, ContentTextComponent, PageHead, StepTracker, ConsultancyDisclaimer, TextPipe],
   templateUrl: './consultancy-payment.html',
-  styleUrls: ['./payment-step.scss', './consultancy-co.scss'],
+  styleUrls: ['./payment-step.scss', './consultancy-co.scss', './consultancy-look.scss', './consultancy-tracker.scss'],
 })
 export class ConsultancyPaymentPage implements OnInit {
   private readonly api = inject(ConsultancyPaymentApi);
@@ -55,9 +58,6 @@ export class ConsultancyPaymentPage implements OnInit {
   protected readonly milestone = signal(0);
   protected readonly options = signal<ConsultancyOptions | null>(null);
   protected readonly busy = signal(false);
-  /** 2026-12-03: the Admin's joining reward switch for this payment (the disclaimer's key point about it). */
-  private readonly payments = inject(PaymentApi);
-  protected readonly rewardOn = signal(true);
   /** 2026-11-18 (the user's applicant designs, zed-msme-08): the browser is leaving for the payment gateway (the hand-off card). */
   protected readonly leaving = signal(false);
   /** Error / success pop-up (the legacy swal). */
@@ -87,7 +87,7 @@ export class ConsultancyPaymentPage implements OnInit {
     const atFee = this.step() === 'payment';
     const here = t('msme.payment.tracker.hereNote', 'You are here');
     return [
-      { label: t('msme.payment.tracker.disclaimerLabel', 'Disclaimer'), note: atFee ? t('msme.payment.tracker.disclaimerNote', 'Read and accept') : here },
+      { label: t('msme.payment.tracker.disclaimerLabel', 'Disclaimer'), note: atFee ? t('msme.paymentResult.tracker.doneNote', 'Done') : here },
       { label: t('msme.payment.tracker.feeLabel', 'Fee & tax details'), note: atFee ? here : t('msme.payment.tracker.feeNote', 'GSTIN, TDS, coupon') },
       { label: t('msme.payment.tracker.paymentLabel', 'Payment'), note: t('msme.payment.tracker.paymentNote', 'Secure gateway') },
       { label: t('msme.payment.tracker.confirmationLabel', 'Confirmation'), note: t('msme.payment.tracker.confirmationNote', 'Receipt and next steps') },
@@ -160,7 +160,6 @@ export class ConsultancyPaymentPage implements OnInit {
     }
     this.milestone.set(status.nextMilestone);
     this.goStep('disclaimer');
-    firstValueFrom(this.payments.joiningReward()).then((r) => this.rewardOn.set(r?.handholding !== false)).catch(() => undefined);
     // The unit's name and address for the rail and the billing card (best effort: the page works without them).
     firstValueFrom(this.profile.get()).then((p) => this.billing.set(billingOf(p?.msme))).catch(() => undefined);
   }

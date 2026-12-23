@@ -61,7 +61,8 @@ describe('ConsultancyResultPage', () => {
 
     expect(el.textContent).toContain('Payment successful');
     expect(el.textContent).toContain('Milestone 2: Implementation & Progress Review 1');
-    expect(el.textContent).toContain('₹ 23,600.00 received for Silver Handholding support, Milestone 2.');
+    expect(el.querySelector('.pr-hero .pr-amt')!.textContent!.trim()).toBe('₹ 23,600.00');
+    expect(el.querySelector('zed-step-tracker')!.classList).not.toContain('failed');
     const facts = el.querySelector('.pr-facts')!.textContent!;
     expect(facts).toContain('114000000077');
     expect(facts).toContain('200002');
@@ -75,7 +76,7 @@ describe('ConsultancyResultPage', () => {
     // The rail: the milestone paid and the way back to Handholding support.
     const rail = el.querySelector('.pr-rail')!.textContent!;
     expect(rail).toContain('Silver Handholding support, Milestone 2');
-    expect(rail).toContain('PAYMENT RECEIVED');
+    expect(rail).toContain('Payment received');
     expect(link('Go to Handholding support').getAttribute('href')).toBe('/msme/handholding?level=Silver');
   });
 
@@ -129,6 +130,8 @@ describe('ConsultancyResultPage', () => {
     expect(el.querySelector('.ph-title')!.textContent).toContain('Payment failed');
     expect(el.textContent).toContain('Step 3 of 4: the payment did not go through.');
     expect(el.querySelector('.pr-state h2')!.textContent).toContain('Payment failed');
+    expect(el.querySelector('.pr-state')!.textContent).toContain('No amount was collected.');
+    expect(el.querySelector('zed-step-tracker')!.classList).toContain('failed');
     expect(el.textContent).toContain('<b>Cancelled</b>');
     expect(el.querySelector('.pr-msg span b')).toBeNull();
     expect(link('Try again').getAttribute('href')).toBe('/msme/handholding/Silver/payment');

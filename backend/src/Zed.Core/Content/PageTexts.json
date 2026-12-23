@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13742,
+  "count": 13744,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -19176,6 +19176,18 @@
       ]
     },
     {
+      "key": "msme.handholdingPayment.disclaimer.tickHint",
+      "standard": "Tick this box to continue.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "handholdingPayment",
+      "pageName": "Handholding payment",
+      "placeholders": [],
+      "files": [
+        "msme/payment/consultancy-disclaimer.ts"
+      ]
+    },
+    {
       "key": "msme.handholdingPayment.error.invalidLevel",
       "standard": "Invalid certification.",
       "kind": "message",
@@ -19461,6 +19473,18 @@
       "key": "msme.handholdingResult.rail.goButton",
       "standard": "Go to Handholding support →",
       "kind": "button",
+      "portal": "msme",
+      "page": "handholdingResult",
+      "pageName": "Handholding result",
+      "placeholders": [],
+      "files": [
+        "msme/payment/consultancy-result.ts"
+      ]
+    },
+    {
+      "key": "msme.handholdingResult.rail.paymentChip",
+      "standard": "Payment received",
+      "kind": "text",
       "portal": "msme",
       "page": "handholdingResult",
       "pageName": "Handholding result",
@@ -22045,6 +22069,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
+        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22069,6 +22094,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
+        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22083,6 +22109,7 @@
         "unit"
       ],
       "files": [
+        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22095,6 +22122,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
+        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22107,6 +22135,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
+        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22131,6 +22160,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
+        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -22191,6 +22221,7 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
+        "msme/payment/consultancy-disclaimer.ts",
         "msme/payment/pay-disclaimer.ts"
       ]
     },
@@ -23120,7 +23151,6 @@
       "pageName": "Payment",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-payment.ts",
         "msme/payment/surveillance-payment.ts"
       ]
     },
@@ -23816,7 +23846,6 @@
       "pageName": "Payment result",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-result.ts",
         "msme/payment/payment-result.ts"
       ]
     },
@@ -23829,7 +23858,6 @@
       "pageName": "Payment result",
       "placeholders": [],
       "files": [
-        "msme/payment/consultancy-result.ts",
         "msme/payment/payment-result.ts"
       ]
     },
@@ -23937,7 +23965,6 @@
         "item"
       ],
       "files": [
-        "msme/payment/consultancy-result.ts",
         "msme/payment/payment-result.ts"
       ]
     },
@@ -24040,6 +24067,7 @@
       "pageName": "Payment result",
       "placeholders": [],
       "files": [
+        "msme/payment/consultancy-payment.ts",
         "msme/payment/consultancy-result.ts",
         "msme/payment/payment-result.ts"
       ]

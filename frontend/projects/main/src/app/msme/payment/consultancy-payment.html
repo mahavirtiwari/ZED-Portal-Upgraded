@@ -14,17 +14,17 @@
 
   @switch (step()) {
     @case ('disclaimer') {
-      <zed-pay-disclaimer step="disclaimer" [rail]="rail()" [showReward]="rewardOn()" [unitName]="billing()?.name ?? null" (accept)="goStep('instructions')"
+      <zed-consultancy-disclaimer step="disclaimer" [rail]="rail()" [unitName]="billing()?.name ?? null" (accept)="goStep('instructions')"
                           backLink="/msme/handholding" [backQuery]="{ level: level() }" [backLabel]="'Back to Handholding support' | t: 'msme.handholdingPayment.backButton'">
         <zed-text key="msme.handholding.payment.disclaimer" />
-      </zed-pay-disclaimer>
+      </zed-consultancy-disclaimer>
     }
 
     @case ('instructions') {
-      <zed-pay-disclaimer step="instructions" [rail]="rail()" [showReward]="rewardOn()" [busy]="busy()" (accept)="openPayment()"
+      <zed-consultancy-disclaimer step="instructions" [rail]="rail()" [busy]="busy()" (accept)="openPayment()"
                           backLink="/msme/handholding" [backQuery]="{ level: level() }" [backLabel]="'Back to Handholding support' | t: 'msme.handholdingPayment.backButton'">
         <zed-text key="msme.handholding.payment.instructions" />
-      </zed-pay-disclaimer>
+      </zed-consultancy-disclaimer>
     }
 
     @case ('payment') {
@@ -33,7 +33,7 @@
         <form (ngSubmit)="proceed()" class="pst" novalidate>
           <div class="pst-main">
             <section class="pst-card" aria-labelledby="taxTitle">
-              <header class="pst-head"><span class="pst-ico" aria-hidden="true">≡</span><h3 id="taxTitle">{{ 'Tax details' | t: 'msme.payment.tax.title' }}</h3></header>
+              <header class="pst-head"><span class="pst-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg></span><h3 id="taxTitle">{{ 'Tax details' | t: 'msme.payment.tax.title' }}</h3></header>
 
               <div class="pst-q">
                 <div class="pst-qtext">
@@ -93,7 +93,7 @@
             @if (askCo()) {
               <!-- 2026-11-21 (the product owner's rule): milestone 1 asks who assisted the unit; the milestone then goes to that organisation. -->
               <section class="pst-card" aria-labelledby="coTitle" data-testid="co-question">
-                <header class="pst-head"><span class="pst-ico" aria-hidden="true">◎</span><h3 id="coTitle">{{ 'Consultant Organisation' | t: 'msme.handholdingPayment.co.title' }}</h3></header>
+                <header class="pst-head"><span class="pst-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c1.9.9 3 3 3 5.5" /></svg></span><h3 id="coTitle">{{ 'Consultant Organisation' | t: 'msme.handholdingPayment.co.title' }}</h3></header>
                 <div class="pst-q">
                   <div class="pst-qtext">
                     <p class="pst-qlabel" id="coLabel">{{ 'Did any Consultant Organisation assist you?' | t: 'msme.handholdingPayment.co.questionLabel' }}</p>
@@ -147,6 +147,7 @@
 
           <!-- Fee summary -->
           <aside class="pst-card pst-rail payment-summary" aria-labelledby="paySummaryTitle">
+            <header class="pst-head"><span class="pst-ico" aria-hidden="true">₹</span><h3 id="paySummaryTitle">{{ 'Fee summary' | t: 'msme.payment.summary.heading' }}</h3></header>
             <div class="pst-level">
               <img [src]="logo()" alt="" />
               <div><h3>{{ '{level} Handholding support' | t: 'msme.handholdingPayment.rail.title' : { level: levelLabel() } }}</h3><p>@if (milestoneLabel(); as m) { {{ 'Milestone {milestone}: {title}' | t: 'msme.handholdingPayment.summary.milestoneTitleText' : { milestone: milestone(), title: m } }} } @else { {{ 'Milestone {milestone}' | t: 'msme.handholdingPayment.rail.milestoneText' : { milestone: milestone() } }} }</p>
@@ -158,7 +159,6 @@
             @if (o.paidAtMilestone1) {
               <p class="pst-zero" data-testid="paid-at-1">{{ 'Milestone {milestone} was paid with milestone 1: there is nothing to pay. Proceed to start it.' | t: 'msme.handholdingPayment.paidAtFirstNote' : { milestone: milestone() } }}</p>
             }
-            <h4 class="pst-cap" id="paySummaryTitle">{{ 'Fee summary' | t: 'msme.payment.summary.heading' }}</h4>
             <div class="summary-rows">
               <div><span>{{ 'Handholding Fee' | t: 'msme.handholdingPayment.summary.feeLabel' }}@if (o.coversAllMilestones) { <small>{{ 'Milestones 1, 2 and 3' | t: 'msme.handholdingPayment.summary.allMilestonesNote' }}</small> }</span><strong>₹ {{ n('Total') | inr }}</strong></div>
               @if (o.rewardAvailable || useReward()) {
@@ -178,9 +178,9 @@
                   <div><span>{{ 'Final Certification Fee' | t: 'msme.payment.summary.finalFeeLabel' }}<small>{{ 'After adjusting joining reward' | t: 'msme.payment.summary.finalFeeNote' }}</small></span><strong>₹ {{ n('TotalAfterCoupon') | inr }}</strong></div>
                 }
               }
-              <div><span>{{ 'Subsidy {rate}' | t: 'msme.payment.summary.subsidyLabel' : { rate: text('SubsidyLabel') } }}<small>{{ 'On the handholding fee' | t: 'msme.handholdingPayment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('Subsidy') | inr }}</strong></div>
+              <div class="less"><span>{{ 'Subsidy {rate}' | t: 'msme.payment.summary.subsidyLabel' : { rate: text('SubsidyLabel') } }}<small>{{ 'On the handholding fee' | t: 'msme.handholdingPayment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('Subsidy') | inr }}</strong></div>
               @if (text('StateSubsidyLabel')) {
-                <div><span>{{ 'Andhra Pradesh Govt. subsidy {rate}' | t: 'msme.payment.summary.stateSubsidyLabel' : { rate: text('StateSubsidyLabel') } }}<small>{{ 'On the handholding fee' | t: 'msme.handholdingPayment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('StateContributionAfterSubsidy') | inr }}</strong></div>
+                <div class="less"><span>{{ 'Andhra Pradesh Govt. subsidy {rate}' | t: 'msme.payment.summary.stateSubsidyLabel' : { rate: text('StateSubsidyLabel') } }}<small>{{ 'On the handholding fee' | t: 'msme.handholdingPayment.summary.subsidyNote' }}</small></span><strong>− ₹ {{ n('StateContributionAfterSubsidy') | inr }}</strong></div>
               }
               <div><span>{{ 'Amount before GST' | t: 'msme.payment.summary.beforeGstLabel' }}</span><strong>₹ {{ n('SubsidyAmount') | inr }}</strong></div>
               <div><span>{{ gstLabel() }}</span><strong>₹ {{ n('GstAfterSubsidy') | inr }}</strong></div>

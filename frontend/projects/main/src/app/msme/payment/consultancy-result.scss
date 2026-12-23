@@ -1,0 +1,58 @@
+// The handholding payment's result page (2026-12-23, the user's approved design).
+.result-page { margin-top: 20px; }
+.pr-tracker { margin-bottom: 20px; }
+.pr-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 20px; align-items: start; }
+.pr-main { display: grid; gap: 20px; min-width: 0; }
+.pr-card { background: #fff; border: 1px solid #d5e2e3; border-radius: 14px; box-shadow: 0 3px 10px rgba(23, 55, 59, .08); overflow: hidden; }
+.pr-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+// The band: green with the amount when paid, red when the payment failed.
+.pr-hero { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; padding: 22px 24px; background: #e2f4e7; }
+.pr-mark { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #1e7a3c;
+  svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+}
+.pr-text { flex: 1 1 200px; min-width: 0;
+  h2 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.35; color: var(--zt-ink); }
+  p { margin: 2px 0 0; font-size: 13.5px; font-weight: 500; line-height: 20px; color: var(--zt-ink); }
+}
+.pr-amt { font-size: 26px; font-weight: 700; line-height: 1.3; color: #17602f; white-space: nowrap; }
+.pr-state .pr-hero { background: #fbe5e2; }
+.pr-state .pr-mark { background: #c0392b; }
+.pr-state h2 { color: #a5281c; }
+
+.pr-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin: 0; padding: 18px 24px 4px;
+  dt { font-size: 12px; font-weight: 500; color: #56696b; }
+  dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--zt-ink); overflow-wrap: anywhere; }
+}
+.pr-help, .pr-msg { display: block; margin: 16px 24px 0; font-size: 13.5px; line-height: 20px; color: var(--zt-ink); overflow-wrap: anywhere; }
+.pr-help ::ng-deep p:last-child { margin-bottom: 0; }
+.pr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 20px; }
+.pr-solid, .pr-line { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px; }
+.pr-solid { min-width: 180px; min-height: 44px; }
+// Plain grey while the invoice is not there yet: over the applicant skin's disabled teal (an id's weight, styles.scss).
+.pr-solid:not(#zed-x):not(#zed-y):disabled { background-color: #d9e2e3 !important; border-color: #d9e2e3 !important; color: #56696b !important; }
+.pr-note { margin: 0; padding: 0 24px 14px; font-size: 12.5px; font-weight: 500; color: #56696b; }
+.pr-note:last-child { padding-bottom: 20px; }
+.pr-sent { color: #1e7a3c; font-weight: 600; }
+.pr-err { color: #c0392b; }
+
+.pr-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 20px; border-bottom: 1px solid #c9dfe1; background: var(--zt-soft);
+  h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink); }
+}
+.pr-ico { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--zt-dark); color: #fff; }
+.pr-level { display: flex; align-items: center; gap: 14px; padding: 16px 20px;
+  img { width: 56px; height: 56px; object-fit: contain; }
+  b { display: block; font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--zt-ink); text-wrap: balance; }
+  small { display: block; font-size: 12.5px; color: #56696b; }
+}
+.pr-chip { display: inline-block; margin-top: 5px; padding: 0 11px; border-radius: 11px; background: #d9f0e0; color: #17602f; font-size: 12px; font-weight: 700; line-height: 22px; }
+.pr-go { display: flex; margin: 0 20px 20px; }
+
+@media (max-width: 991.98px) { .pr-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 575.98px) {
+  .pr-hero { padding: 18px 16px; }
+  .pr-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px 16px 4px; }
+  .pr-help, .pr-msg { margin: 14px 16px 0; }
+  .pr-actions { flex-direction: column; align-items: stretch; padding: 14px 16px 16px; }
+  .pr-note { padding: 0 16px 12px; }
+}

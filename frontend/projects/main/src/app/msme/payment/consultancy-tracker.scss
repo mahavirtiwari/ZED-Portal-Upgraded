@@ -1,0 +1,28 @@
+// 2026-12-23 (the user's approved handholding payment design): the four steps of the handholding payment and its result on a solid
+// teal bar: done steps green, the current one white, a failed one red. Only these two pages; the other payment pages keep the
+// white bar. ".st.st.st" gives the rules more weight than the tracker's own.
+zed-step-tracker ::ng-deep .st.st.st {
+  min-height: 104px; padding: 18px 12px 14px; border: 0; border-radius: 14px; background: var(--zt-dark); box-shadow: none;
+  .st-step + .st-step::before { background: rgba(255, 255, 255, .22); }
+  .st-step.st-done + .st-step::before { background: #8fdc9f; }
+  .st-dot { box-sizing: border-box; width: 32px; height: 32px; border: 2px solid rgba(255, 255, 255, .45); background: none; color: #fff; font-weight: 700; }
+  .st-done .st-dot { border-color: #8fdc9f; background: #2e9e57; }
+  .st-now .st-dot { border-color: #fff; background: #fff; color: var(--zt-dark); box-shadow: 0 0 0 5px rgba(255, 255, 255, .22); }
+  .st-step .st-label { color: #fff; font-size: 14px; line-height: 18px; }
+  .st-step .st-note { color: rgba(255, 255, 255, .88); font-size: 12px; font-weight: 500; }
+  .st-now .st-note { color: #fff; font-weight: 600; }
+}
+@media (min-width: 576px) {
+  zed-step-tracker ::ng-deep .st.st.st {
+    .st-step + .st-step::before { top: 15px; right: calc(50% + 24px); left: calc(-50% + 24px); }
+    .st-step .st-label { margin-top: 9px; }
+  }
+}
+@media (max-width: 575.98px) {
+  zed-step-tracker ::ng-deep .st.st.st .st-step .st-label { margin-top: 0; }
+}
+// The payment did not go through: a red cross in place of the step's number.
+zed-step-tracker.failed ::ng-deep .st.st.st .st-now .st-dot {
+  border-color: #fff; color: #fff; font-size: 0; box-shadow: none;
+  background: #c0392b center / 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+}
