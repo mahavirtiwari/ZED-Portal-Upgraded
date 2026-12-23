@@ -11,6 +11,7 @@ import {
 } from './report.api';
 import { TextPipe, t } from '../content/page-text';
 import { linkTokenHeaders, takeLinkToken } from '../public/link-token';
+import { MilestoneReport, milestoneParametersTitle } from '../milestone-report/milestone-report';
 import { handholdingMilestoneName } from '../msme/handholding/handholding.api';
 
 /** The <style> of the printed report's running header and footer (v3). */
@@ -44,7 +45,7 @@ export const zedTitle = (name: string | null | undefined): string => {
 
 @Component({
   selector: 'zed-report-page',
-  imports: [NgTemplateOutlet, UpperCasePipe, TextPipe],
+  imports: [NgTemplateOutlet, UpperCasePipe, TextPipe, MilestoneReport],
   templateUrl: './report-page.html',
 })
 export class ReportPageView implements OnInit, OnDestroy {
@@ -95,14 +96,17 @@ export class ReportPageView implements OnInit, OnDestroy {
     if (!r || r.storedPdf) return [];
     if (r.kind === 'milestone') {
       const m = r.milestone;
+      const d = m?.detail;
+      if (!m || !d) return [];
       return [
-        { id: 'rp-cover', label: t('common.report.chip.cover', 'Cover') },
-        { id: 'rp-overview', label: t('common.report.chip.overview', 'Overview') },
-        ...(m && (m.gaps.length || m.progress)
-          ? [{ id: 'rp-plan', label: m.number === 1 ? t('common.report.chip.gapsPlan', 'Gaps and plan') : t('common.report.chip.progress', 'Progress') }] : []),
-        { id: 'rp-unit', label: t('common.report.chip.unit', 'Unit details') },
-        ...(m?.meetings.length ? [{ id: 'rp-meetings', label: t('common.report.chip.meetings', 'Meetings') }] : []),
-        { id: 'rp-way', label: t('common.report.chip.way', 'Way forward') },
+        { id: 'ms-cover', label: t('common.report.chip.cover', 'Cover') },
+        { id: 'ms-disclaimer', label: t('common.report.ms.disclaimer.title', 'Disclaimer') },
+        { id: 'ms-unit', label: t('common.report.ms.unit.title', 'Unit overview') },
+        ...(d.team.length || d.events.length ? [{ id: 'ms-visit', label: t('common.report.ms.visit.titleMeetings', 'Visit and meetings') }] : []),
+        ...(d.parameters.some((p) => p.requirements.length) ? [{ id: 'ms-results', label: t('common.caseStudy.results.title', 'Results at a glance') }] : []),
+        ...(d.figures.length ? [{ id: 'ms-figures', label: t('common.report.ms.chip.figures', 'Figures') }] : []),
+        ...(d.parameters.length ? [{ id: 'ms-parameters', label: milestoneParametersTitle(m.number) }] : []),
+        { id: 'ms-way', label: t('common.report.ms.way.title', 'Way forward') },
       ];
     }
     return [
@@ -115,14 +119,6 @@ export class ReportPageView implements OnInit, OnDestroy {
       ...(r.ncRounds.length ? [{ id: 'rv-nc', label: t('common.report.chip.nc', 'Non-conformances') }] : []),
       { id: 'rv-way', label: t('common.report.chip.way', 'Way forward') },
     ];
-  });
-
-  /** "ZED-MH-0001 · ZED Silver" under the sheet title. */
-  protected readonly subtitle = computed(() => {
-    const r = this.report();
-    if (!r) return '';
-    if (r.kind === 'milestone') return `${r.zedId} · Milestone ${r.milestone?.number ?? ''} · ${r.milestone?.existing ? r.milestone.existing + ' → ' : ''}${r.levelName}`;
-    return `${r.zedId} · ${zedTitle(r.levelName)}`;
   });
 
   ngOnInit(): void {
@@ -345,10 +341,6 @@ export class ReportPageView implements OnInit, OnDestroy {
   protected medal(level: string): string {
     const code = level.toLowerCase();
     return code === 'bronze' || code === 'silver' || code === 'gold' ? `rp-medal rp-m-${code}` : 'rp-medal rp-m-other';
-  }
-
-  protected levelOf(name: string): string {
-    return name.replace(/^ZED\s+/i, '');
   }
 
   protected width(part: number, total: number): number {

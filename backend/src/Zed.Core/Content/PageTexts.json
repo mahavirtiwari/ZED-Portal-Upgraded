@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13600,
+  "count": 13744,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -145,7 +145,8 @@
       "files": [
         "case-study/case-study-photos.ts",
         "case-study/case-study-results.ts",
-        "case-study/case-study-table.ts"
+        "case-study/case-study-table.ts",
+        "milestone-report/milestone-figures.ts"
       ]
     },
     {
@@ -157,7 +158,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.html",
+        "milestone-report/milestone-report.html"
       ]
     },
     {
@@ -193,7 +195,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.html",
+        "milestone-report/milestone-report.html"
       ]
     },
     {
@@ -205,7 +208,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.html",
+        "milestone-report/milestone-report.html"
       ]
     },
     {
@@ -219,7 +223,8 @@
       "files": [
         "case-study/case-study-photos.ts",
         "case-study/case-study-results.ts",
-        "case-study/case-study-table.ts"
+        "case-study/case-study-table.ts",
+        "milestone-report/milestone-figures.ts"
       ]
     },
     {
@@ -297,7 +302,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-table.ts"
+        "case-study/case-study-table.ts",
+        "milestone-report/milestone-figures.ts"
       ]
     },
     {
@@ -440,7 +446,12 @@
       "files": [
         "case-study/case-study-photos.ts",
         "case-study/case-study-results.ts",
-        "case-study/case-study-table.ts"
+        "case-study/case-study-table.ts",
+        "milestone-report/milestone-closing.ts",
+        "milestone-report/milestone-figures.ts",
+        "milestone-report/milestone-parameters.ts",
+        "milestone-report/milestone-results.ts",
+        "milestone-report/milestone-visit.ts"
       ]
     },
     {
@@ -465,7 +476,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.html",
+        "milestone-report/milestone-report.html"
       ]
     },
     {
@@ -477,7 +489,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.html",
+        "milestone-report/milestone-report.html"
       ]
     },
     {
@@ -1137,7 +1150,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.html",
+        "milestone-report/milestone-report.html"
       ]
     },
     {
@@ -1431,13 +1445,14 @@
     {
       "key": "common.caseStudy.results.measures",
       "standard": "Measures taken",
-      "kind": "text",
+      "kind": "note",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-table.ts"
+        "case-study/case-study-table.ts",
+        "milestone-report/milestone-figures.ts"
       ]
     },
     {
@@ -1487,7 +1502,9 @@
       "placeholders": [],
       "files": [
         "case-study/case-study-page.ts",
-        "case-study/case-study-results.ts"
+        "case-study/case-study-results.ts",
+        "milestone-report/milestone-results.ts",
+        "report/report-page.ts"
       ]
     },
     {
@@ -1687,7 +1704,9 @@
         "count"
       ],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-parameters.ts",
+        "milestone-report/milestone-tables.ts"
       ]
     },
     {
@@ -1699,7 +1718,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1711,7 +1731,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1725,7 +1746,8 @@
         "date"
       ],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1749,7 +1771,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1761,7 +1784,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1775,7 +1799,8 @@
         "count"
       ],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1787,7 +1812,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1801,7 +1827,8 @@
         "digits"
       ],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1813,7 +1840,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-tables.ts"
       ]
     },
     {
@@ -1825,7 +1853,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -1849,7 +1878,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-unit.ts"
+        "case-study/case-study-unit.ts",
+        "milestone-report/milestone-unit.ts"
       ]
     },
     {
@@ -3851,56 +3881,8 @@
       ]
     },
     {
-      "key": "common.report.chip.gapsPlan",
-      "standard": "Gaps and plan",
-      "kind": "label",
-      "portal": "common",
-      "page": "report",
-      "pageName": "Report",
-      "placeholders": [],
-      "files": [
-        "report/report-page.ts"
-      ]
-    },
-    {
-      "key": "common.report.chip.meetings",
-      "standard": "Meetings",
-      "kind": "label",
-      "portal": "common",
-      "page": "report",
-      "pageName": "Report",
-      "placeholders": [],
-      "files": [
-        "report/report-page.ts"
-      ]
-    },
-    {
       "key": "common.report.chip.nc",
       "standard": "Non-conformances",
-      "kind": "label",
-      "portal": "common",
-      "page": "report",
-      "pageName": "Report",
-      "placeholders": [],
-      "files": [
-        "report/report-page.ts"
-      ]
-    },
-    {
-      "key": "common.report.chip.overview",
-      "standard": "Overview",
-      "kind": "label",
-      "portal": "common",
-      "page": "report",
-      "pageName": "Report",
-      "placeholders": [],
-      "files": [
-        "report/report-page.ts"
-      ]
-    },
-    {
-      "key": "common.report.chip.progress",
-      "standard": "Progress",
       "kind": "label",
       "portal": "common",
       "page": "report",
@@ -3996,6 +3978,1848 @@
         "no"
       ],
       "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.action.done",
+      "standard": "Completed",
+      "kind": "button",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.action.pending",
+      "standard": "Pending",
+      "kind": "button",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.chip.figures",
+      "standard": "Figures",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.closing.title",
+      "standard": "Closing remarks of the lead consultant",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.continuedShort",
+      "standard": "(continued)",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-figures.ts",
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.cover.gearsAria",
+      "standard": "Milestone {no} of 3",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "milestone-report/milestone-report.html"
+      ]
+    },
+    {
+      "key": "common.report.ms.cover.level",
+      "standard": "Handholding for {level}",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "milestone-report/milestone-report.html"
+      ]
+    },
+    {
+      "key": "common.report.ms.days.list",
+      "standard": "{list} and {last}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "list",
+        "last"
+      ],
+      "files": [
+        "milestone-report/milestone-layout.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.days.range",
+      "standard": "{from} to {to}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "from",
+        "to"
+      ],
+      "files": [
+        "milestone-report/milestone-layout.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.intro",
+      "standard": "This disclaimer governs the use of this report. By using this report, you accept this disclaimer in full.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point1",
+      "standard": "This is an electronically generated report/transcript. It does not require any signature.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point2",
+      "standard": "The report provided pertains to the systems and processes of this unit only.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point3",
+      "standard": "This report is for the purpose of summarizing the outcomes of the said handholding milestone of the applicant Unit as per the information provided by the Consultant Organisation.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point4",
+      "standard": "This Report contains a summary of handholding milestone as validated by the Consultant Organisation which is based on the requirements of the selected parameters of the relevant ZED Certification level.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point5",
+      "standard": "This report has been made for the exclusive use and benefit of the applicant MSME. The Ministry of MSME or any of its implementation partner will not accept any liability that may arise if this report is used for any purpose other than intended for nor to any third party in respect of this report.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point6",
+      "standard": "This report is not an alternative to legal / financial / taxation / accountancy / other advice from an appropriately qualified professional.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point7",
+      "standard": "Ministry of MSME or any of its implementation partner do not represent, warrant, undertake or guarantee that the use of information or guidance (if any) in the report will lead to any particular outcome or result.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point8",
+      "standard": "While every attempt has been made to ensure the veracity of this report, Ministry of MSME and QCI are not responsible for any errors or omissions, or for the results obtained from the use of the information contained herein. All information in this report is provided “as is”.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.point9",
+      "standard": "Information not disclosed by the applicant MSME could alter the findings outlined in this report. In such situations, Ministry of MSME reserves the right to withdraw or amend its opinions/suggestions, conclusions and findings as mentioned in this report.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.sub",
+      "standard": "Please read this before you use the report",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.html"
+      ]
+    },
+    {
+      "key": "common.report.ms.disclaimer.title",
+      "standard": "Disclaimer",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.html",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.event.close",
+      "standard": "Closing meeting",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.event.open",
+      "standard": "Opening meeting",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.event.plan",
+      "standard": "Training on the handholding implementation plan",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.event.zed",
+      "standard": "Training on ZED",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.fact.accepted",
+      "standard": "Accepted by the unit",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.html"
+      ]
+    },
+    {
+      "key": "common.report.ms.fact.address",
+      "standard": "Unit address",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.fact.contact",
+      "standard": "Contact person",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.fact.organisation",
+      "standard": "Consultant organisation",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.html",
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.fact.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.html"
+      ]
+    },
+    {
+      "key": "common.report.ms.fact.visit",
+      "standard": "Visit",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.html",
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.figures.better",
+      "standard": "{change}, better",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "change"
+      ],
+      "files": [
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.figures.fromTo",
+      "standard": "{before} to {after}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "before",
+        "after"
+      ],
+      "files": [
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.figures.sources",
+      "standard": "Energy sources",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.figures.sub",
+      "standard": "Before is milestone 1, after is milestone 3",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.figures.subStart",
+      "standard": "As recorded at the unit in milestone 1",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.figures.title",
+      "standard": "Figures before and after",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.figures.titleStart",
+      "standard": "Figures at the start",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.figures.worse",
+      "standard": "{change}, worse",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "change"
+      ],
+      "files": [
+        "milestone-report/milestone-figures.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.key.no",
+      "standard": "not in place",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.key.partial",
+      "standard": "partly in place",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.key.rule",
+      "standard": "A requirement conforms only when all its checkpoints are Yes.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.key.yes",
+      "standard": "in place",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.next.sub1",
+      "standard": "What the unit does before milestone 2",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.next.sub2",
+      "standard": "What the unit does before milestone 3",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.next.sub3",
+      "standard": "What the unit does after the handholding",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.next.subRejected",
+      "standard": "Closing remarks and who confirmed the report",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.next.title",
+      "standard": "Next steps",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.next.titleRejected",
+      "standard": "Close of the milestone",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.next.unit",
+      "standard": "For the unit",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.notRecorded",
+      "standard": "Not recorded",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts",
+        "milestone-report/milestone-parts.ts",
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.open.sub",
+      "standard": "{count} action items",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.open.subOne",
+      "standard": "1 action item",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.open.title",
+      "standard": "Action items still open",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts",
+        "milestone-report/milestone-parameters.ts",
+        "milestone-report/milestone-tables.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.owner.qrAlt",
+      "standard": "QR code of the owner's video",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.owner.recorded",
+      "standard": "Recorded on {date}",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.owner.text",
+      "standard": "{owner} recorded this video. Scan the code or open the link to watch it.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "owner"
+      ],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.owner.title",
+      "standard": "A message from the owner",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.owner.unknown",
+      "standard": "The owner",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.owner.watchLink",
+      "standard": "Watch the video",
+      "kind": "button",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.parameters.exempted",
+      "standard": "Exempted for this unit",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.parameters.sub1",
+      "standard": "Every checkpoint, the gaps found and the handholding action plan",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.parameters.sub2",
+      "standard": "Every checkpoint at the start and now, with its action plan",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.parameters.sub3",
+      "standard": "Every checkpoint at the start and at each milestone",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.parameters.title1",
+      "standard": "Baseline study and action plan",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.parameters.title2",
+      "standard": "Progress review 1",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.parameters.title3",
+      "standard": "Progress review 2",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.plan.sub",
+      "standard": "{count} requirements, the longest first",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.plan.title",
+      "standard": "Time plan",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts",
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.actions",
+      "standard": "action items planned",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.byParameter",
+      "standard": "Checkpoints by parameter",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.checkpoint",
+      "standard": "checkpoint",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.checkpoints",
+      "standard": "checkpoints",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.conform",
+      "standard": "{count} of {total} requirements conform",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count",
+        "total"
+      ],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.conformText",
+      "standard": "requirements conform",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.conformUp",
+      "standard": "requirements conform, {count} at the start",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.day",
+      "standard": "day",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.days",
+      "standard": "days",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.done",
+      "standard": "action items done",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.left",
+      "standard": "still to complete",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.longest",
+      "standard": "for the longest action",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.milestone",
+      "standard": "Milestone {no}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.of",
+      "standard": "of {total}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "total"
+      ],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.ofCheckpoints",
+      "standard": "of {count} checkpoints are Yes",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.ofRequirements",
+      "standard": "of {count} requirements are Yes",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.oneAction",
+      "standard": "action item planned",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.oneConforms",
+      "standard": "{count} of 1 requirement conforms",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.progress",
+      "standard": "Progress of the checkpoints",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.progressRequirements",
+      "standard": "Progress of the requirements",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.requirement",
+      "standard": "requirement",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.requirements",
+      "standard": "requirements",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.requirementsByParameter",
+      "standard": "Requirements by parameter",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.start",
+      "standard": "At the start",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.sub1",
+      "standard": "Where the unit stood at the start",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.sub2",
+      "standard": "Progress since the start of the handholding",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.results.sub3",
+      "standard": "What the handholding achieved",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-results.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.role.co",
+      "standard": "Co-consultant",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.role.expert",
+      "standard": "Technical expert",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.role.lead",
+      "standard": "Lead consultant",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.checkpoints",
+      "standard": "Checkpoints",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.conformance",
+      "standard": "Conformance",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.gap",
+      "standard": "Gap identified",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.noAction",
+      "standard": "No action needed",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.noGap",
+      "standard": "No gap",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.otherActions",
+      "standard": "Other action items",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.otherGaps",
+      "standard": "Other gaps",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.plan",
+      "standard": "Handholding action plan",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.rationale",
+      "standard": "Rationale",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.remarks",
+      "standard": "Remarks",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.remarksAt",
+      "standard": "Remarks at milestone {no}",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "milestone-report/milestone-parameters.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.technology",
+      "standard": "Suggested technology",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts",
+        "milestone-report/milestone-tables.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.row.time",
+      "standard": "Time needed",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-parameters.ts",
+        "milestone-report/milestone-tables.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.sign.accepted",
+      "standard": "Accepted by",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.sign.checked",
+      "standard": "Checked by",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.sign.submitted",
+      "standard": "Submitted by",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.sign.title",
+      "standard": "Who confirmed this report",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.status.draft",
+      "standard": "Draft, not final yet",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.apply",
+      "standard": "Apply for {level} certification",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.applyText",
+      "standard": "The unit can apply on the ZED portal once the handholding is complete.",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.finish",
+      "standard": "Finish the open action items",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.keep",
+      "standard": "Keep a record of each finished item",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.keepText1",
+      "standard": "The consultant checks them at milestone 2.",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.keepText2",
+      "standard": "The consultant checks them at milestone 3.",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.longest",
+      "standard": "Start the longest action items first",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.longestOne",
+      "standard": "Requirement {number}.",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.step.longestText",
+      "standard": "Requirements {numbers}.",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "numbers"
+      ],
+      "files": [
+        "milestone-report/milestone-closing.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.table.requirement",
+      "standard": "Requirement",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-tables.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.trail",
+      "standard": "M{no}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "milestone-report/milestone-parts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.unit.desired",
+      "standard": "Desired",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.unit.enterpriseType",
+      "standard": "Enterprise type",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.unit.existing",
+      "standard": "Existing",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.unit.level",
+      "standard": "ZED level",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.unit.materials",
+      "standard": "Raw materials",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.unit.title",
+      "standard": "Unit overview",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.unit.udyam",
+      "standard": "Udyam registration number",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-unit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.visit.by",
+      "standard": "By {name}",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.visit.during",
+      "standard": "During the visit",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.visit.participantsAria",
+      "standard": "Participants",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.visit.sub",
+      "standard": "Who came, what was held and who took part",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.visit.team",
+      "standard": "Handholding team",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-visit.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.visit.title",
+      "standard": "Visit, meetings and trainings",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.visit.titleMeetings",
+      "standard": "Visit and meetings",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.ts",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.way.text1",
+      "standard": "Quality improvement models vary in approach and methods; however, a basic underlying principle is that quality improvement is a continuous activity and not a one-time thing. As you implement changes, there will always be concerns to address and challenges to manage. The ZED Model strives to assist you in moving incrementally towards your improvement goals. Today's global business environment calls for organizations to develop, implement and maintain effective quality management systems. While the objectives of quality improvement are clear, the roadmap to reaching a superior quality operation, though more difficult and complex, is achievable when practiced.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.way.text2",
+      "standard": "Compared to large companies, MSMEs actually have a significant advantage in implementing environmental friendly practices. The small scale of operations makes it flexible to adapt with constantly changing regulation or environmental requirements. Environmental sustainability is a major focus in today’s business world. Companies across all sectors explicitly state environmental concerns as being part of their management agenda. Businesses are striving to be more responsible towards the environment, whether by reducing their operational impact, by working towards a sustainable environment or by taking preventive measures. It is hence imperative that MSMEs realize the significant advantages of inculcating quality practices in their processes and adopting environment-friendly initiatives. We encourage you to adopt such measures and are confident that you will understand and prioritize your business needs by helping identify any deficiencies or shortcomings that need to be overcome, thereby performing better on the ZED parameters.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.way.text3",
+      "standard": "ZED handholding is to help you see the processes from a fresh perspective and enable you to implement Zero Defect Zero Effect practices in the right spirit. This will also enable you to apply for a higher Certification Level. You will also be eligible to avail various others benefits and incentives after achieving a higher Certification Level. Please log-on to the ZED Portal to know more.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.way.text4",
+      "standard": "Finally, we urge you to explore participating in various schemes offered by the Government, for example schemes related to Technology Upgradation, Lean Manufacturing, Digital MSME etc., which are aimed at encouraging, enhancing and handholding the MSMEs resulting in improved quality, enhanced productivity & higher profitability of the enterprises and making them adopt environment friendly technologies. To know more about the Ministry of MSME Schemes, please visit: http://msme.gov.in.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.way.text5",
+      "standard": "All the best!",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-texts.ts"
+      ]
+    },
+    {
+      "key": "common.report.ms.way.title",
+      "standard": "Way forward",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "milestone-report/milestone-report.html",
         "report/report-page.ts"
       ]
     },
@@ -4106,6 +5930,8 @@
         "no"
       ],
       "files": [
+        "milestone-report/milestone-parts.ts",
+        "milestone-report/milestone-report.html",
         "report/report-page.html"
       ]
     },
@@ -4870,6 +6696,7 @@
       "pageName": "Report",
       "placeholders": [],
       "files": [
+        "milestone-report/milestone-report.ts",
         "report/report-page.ts"
       ]
     },
@@ -5246,6 +7073,7 @@
       "pageName": "Report",
       "placeholders": [],
       "files": [
+        "milestone-report/milestone-parts.ts",
         "report/report-page.html",
         "report/report-page.ts"
       ]
@@ -5348,6 +7176,7 @@
       "pageName": "Report",
       "placeholders": [],
       "files": [
+        "milestone-report/milestone-parts.ts",
         "report/report-page.html",
         "report/report-page.ts"
       ]
@@ -5967,6 +7796,7 @@
       "pageName": "Report",
       "placeholders": [],
       "files": [
+        "milestone-report/milestone-parts.ts",
         "report/report-page.html",
         "report/report-page.ts"
       ]

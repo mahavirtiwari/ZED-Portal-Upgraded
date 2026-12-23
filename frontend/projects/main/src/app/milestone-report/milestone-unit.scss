@@ -1,0 +1,56 @@
+// The milestone report's unit overview.
+.ms-rep {
+  .ms-ext {
+    margin: 0 -48px;
+    img { display: block; width: 100%; height: 276px; object-fit: cover; object-position: 50% 60%; }
+    figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 14px; padding: 7px 48px 0; font-size: 11.5px; color: var(--mut); }
+  }
+  .ms-facts {
+    display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 14px; margin: 18px 0 26px; background: var(--tint); border-radius: 14px; padding: 16px 20px 14px;
+    > div { display: flex; flex-direction: column; }
+    small { font-size: 12.5px; color: var(--mut); }
+  }
+  .ms-size {
+    display: flex; align-items: flex-end; gap: 14px; margin-top: auto; padding-top: 8px;
+    li { text-align: center; font-size: 12px; color: #5f6f76; }
+    svg { display: block; margin: 0 auto 3px; fill: #c3cfd3; }
+    .ms-on { color: var(--deep); font-weight: 700; svg { fill: var(--teal); } }
+  }
+  .ms-lvs {
+    display: flex; align-items: center; gap: 10px; margin: auto 0;
+    div { display: flex; align-items: center; gap: 8px; }
+    img { width: 58px; height: 58px; object-fit: contain; }
+    b { font: 800 16px/1.15 var(--d); color: var(--deep); }
+    i { font: 400 11.5px/1.3 var(--t); display: block; color: var(--mut); }
+    > svg { width: 26px; height: 26px; stroke: var(--sea); fill: none; stroke-width: 2; }
+  }
+  .ms-ud { white-space: nowrap; margin: auto 0; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+  .ms-ab { display: grid; grid-template-columns: 1fr 1.05fr; gap: 40px; &.ms-one { grid-template-columns: 1fr; } }
+  .ms-nic {
+    li {
+      position: relative; display: flex; gap: 14px; padding: 0 0 14px 22px;
+      &::before { content: ''; position: absolute; left: 0; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--sea); }
+      &:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 23px; bottom: -3px; width: 2px; background: #cfe0de; }
+      &:last-child::before { background: var(--deep); }
+    }
+    b { font: 800 23px/28px var(--d); color: var(--teal); width: 76px; flex: none; }
+    div { font-weight: 600; line-height: 1.35; }
+    small { display: block; font-size: 11.5px; font-weight: 400; color: var(--mut); }
+  }
+  .ms-prod {
+    columns: 2; column-gap: 18px; font-weight: 600; line-height: 1.35; margin-bottom: 16px;
+    &.ms-single { columns: 1; }
+    li { display: flex; gap: 8px; padding: 4px 0; break-inside: avoid; }
+    .ms-ic { width: 18px; height: 18px; }
+    .ms-mu { font-weight: 400; }
+  }
+  .ms-f4 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px 40px; margin-top: auto; padding: 18px 0 14px; border-top: 1px solid var(--line); }
+
+  @media screen and (max-width: 820px) {
+    .ms-ext { margin: 0 -18px; img { height: 200px; } figcaption { padding: 6px 18px 0; } }
+    .ms-facts, .ms-ab, .ms-f4 { grid-template-columns: minmax(0, 1fr); }
+    .ms-facts { gap: 18px; padding: 18px; }
+    .ms-ab { gap: 14px; }
+    .ms-f4 { margin-top: 14px; }
+  }
+}

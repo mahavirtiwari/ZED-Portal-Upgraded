@@ -96,7 +96,7 @@ public sealed record ReportPageMeeting(string Title, string Remark, string? Phot
 
 public sealed record ReportPageMilestone(int Number, string Existing, string Target, string Consultant, string Dates,
     IReadOnlyList<ReportPageStep> Steps, IReadOnlyList<ReportPageFact> Facts, IReadOnlyList<ReportPageGap> Gaps, ReportPageProgress? Progress,
-    IReadOnlyList<ReportPageMeeting> Meetings);
+    IReadOnlyList<ReportPageMeeting> Meetings, ReportMilestoneDetail? Detail = null);
 
 public sealed record ReportPageVerify(string Url, string QrImage);
 
@@ -300,8 +300,9 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
 
     /// <param name="record">The unit's MsmeCertifications row (its NcCount is the current milestone).</param>
     /// <param name="draft">Staff preview of the current milestone before the CO's final submit.</param>
+    /// <param name="sources">2026-12-23: the main database and the consultant app's files (null: what comes from them is left out).</param>
     public async Task<ReportPageView> MilestoneAsync(ISqlExecutor db, string zedId, string level, int milestone, CertificationRecord record, bool draft,
-        CancellationToken ct)
+        CancellationToken ct, MilestoneSources? sources = null)
     {
         var sets = await DocumentRenderer.MilestoneSetsAsync(db, zedId, level, milestone, ct);
         var row = sets[0].FirstOrDefault();
@@ -411,7 +412,8 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
             result, facts, [], [],
             data.SitePhotos.Select(p => Photo(p.Candidates) is { } url ? new ReportPagePhoto(url, p.Caption) : null).OfType<ReportPagePhoto>().ToList(),
             [], [], [], [], [], false,
-            new ReportPageMilestone(milestone, existing, levelName, consultant, dates, steps, facts, gaps, progress, meetings),
+            new ReportPageMilestone(milestone, existing, levelName, consultant, dates, steps, facts, gaps, progress, meetings,
+                await MilestoneDetailAsync(db, sources, zedId, level, milestone, sets, data, existing, ct)),
             MilestoneWayForward(milestone, levelName, rejected),
             MilestoneReport.Texts.Disclaimer,
             null, null,

@@ -452,11 +452,22 @@ internal static class ReportPageAccess
             NoStore(c);
             if (storage.Find(DocumentLevels.MilestoneReportPath(zedId, level, milestone, rejected: false)) is not null)
                 return ReportPageView.Stored(zedId, level, milestone, storedPdfUrl);
-            return await BuildAsync(c, () => pages.MilestoneAsync(db, zedId, level, milestone, record, draft: false, ct));
+            return await BuildAsync(c, () => pages.MilestoneAsync(db, zedId, level, milestone, record, draft: false, ct, Sources(c)));
         }
         var final = DocumentLevels.IsMilestoneCompleted(record.CertificationStatus) || record.CertificationStatus == DocumentLevels.Rejected;
         if (!final && !(staff && record.CertificationStatus == UnderReview)) return c.NotFound();
-        return await BuildAsync(c, () => pages.MilestoneAsync(db, zedId, level, milestone, record, draft: !final, ct));
+        return await BuildAsync(c, () => pages.MilestoneAsync(db, zedId, level, milestone, record, draft: !final, ct, Sources(c)));
+    }
+
+    /// <summary>2026-12-23: what the milestone report reads beside ZED_CONSULTANT, as the case study does.</summary>
+    private static MilestoneSources Sources(ControllerBase c)
+    {
+        var services = c.HttpContext.RequestServices;
+        var portal = services.GetRequiredService<IOptions<PortalOptions>>().Value;
+        return new MilestoneSources(SystemDatabases.Open(services, PortalSystem.Main),
+            Consultancy.Milestones.MilestoneFiles.Roots(services.GetRequiredService<IWebHostEnvironment>().ContentRootPath, portal.StorageRoot,
+                services.GetRequiredService<IConfiguration>()[Consultancy.Milestones.MilestoneFiles.AppRootSetting]),
+            portal.PublicBaseUrl);
     }
 
     private static async Task<ActionResult<ReportPageView>> BuildAsync(ControllerBase c, Func<Task<ReportPageView>> build)

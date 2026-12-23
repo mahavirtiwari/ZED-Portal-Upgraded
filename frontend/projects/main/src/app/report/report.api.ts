@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '@zed/shared';
 import { RETURN_PARAM } from '../session-expiry';
+import type { MilestoneDetail } from '../milestone-report/milestone-report.api';
 
 /** The three reports (ReportLinks on the server): assessment, surveillance, handholding milestone. */
 export type ReportKind = 'assessment' | 'surveillance' | 'milestone';
@@ -49,6 +50,8 @@ export interface ReportMeeting { title: string; remark: string; photo: string | 
 export interface ReportMilestone {
   number: number; existing: string; target: string; consultant: string; dates: string; steps: ReportStep[]; facts: ReportFact[];
   gaps: ReportGap[]; progress: ReportProgress | null; meetings: ReportMeeting[];
+  /** 2026-12-23: what the report's pages show (milestone-report/); none from an older server. */
+  detail?: MilestoneDetail | null;
 }
 
 /** An assessment step of the case's flow (2026-12-01). */

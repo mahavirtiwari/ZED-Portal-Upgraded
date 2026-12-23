@@ -327,6 +327,17 @@ public sealed class ReportPagesTests : IDisposable
         Assert.Equal(JsonValueKind.Null, page.GetProperty("storedPdf").ValueKind);
         Assert.Equal("2", FakeSql.Arg(Assert.Single(_consultancy.Calls, c => c.Name == "SP_REPORT_GET_DETAILS").Args, "NcCount"));
         Assert.False(Directory.Exists(Stored("Consultancy/PDFs")));
+        // 2026-12-23 (docs/designs/milestone-reports.html): the report's own pages: unit, meetings, every requirement.
+        var detail = m.GetProperty("detail");
+        Assert.Equal("UDYAM-UP-29-0003915", detail.GetProperty("unit").GetProperty("udyam").GetString());
+        Assert.Equal("26.4499", detail.GetProperty("unit").GetProperty("latitude").GetString());
+        Assert.Equal(["open", "close"], Values(detail.GetProperty("events"), "kind"));
+        Assert.Equal("R K Sharma", detail.GetProperty("events")[0].GetProperty("people")[0].GetProperty("label").GetString());
+        Assert.Equal(["Leadership", "Swachh Workplace", "Occupational Safety"], Values(detail.GetProperty("parameters"), "name"));
+        var requirement = detail.GetProperty("parameters")[0].GetProperty("requirements")[0];
+        Assert.Equal("1.1", requirement.GetProperty("number").GetString());
+        Assert.Equal(["No", "Yes"], requirement.GetProperty("results").EnumerateArray().Select(x => x.GetString()!));
+        Assert.Equal("30", requirement.GetProperty("days").GetString());
 
         // Milestone 1 is over: drawn from its own rows (the unit row is the current milestone's) ...
         var first = await Json(await client.GetAsync("/api/msme/certification-documents/Silver/report/page?milestone=1"));

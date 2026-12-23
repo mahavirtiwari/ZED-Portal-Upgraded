@@ -1,0 +1,80 @@
+<!-- 2026-12-23 (approved design docs/designs/milestone-reports.html). Styles: styles/_report.scss (viewer) + milestone-report.scss and one file a part (.ms-…). -->
+@let r = report();
+@let d = detail();
+@let n = no();
+@let p = pages();
+@let unit = unitName();
+<main class="rp-sheets ms-rep">
+  <!-- ------------------------------------------------------------------- cover -->
+  <section class="rp-sheet ms-sheet ms-cover" id="ms-cover">
+    <div class="ms-cv">
+      <zed-cs-sweep uid="msc" shape="M0 0H794V740C640 602 330 536 0 548Z" [height]="740" />
+      <div class="ms-cv-in">
+        <img class="ms-minw" src="Images/header/ministry-white.png" [alt]="'Ministry of Micro, Small & Medium Enterprises' | t: 'common.caseStudy.ministry'" />
+        <svg class="ms-gears" viewBox="4 28 342 184" role="img" [attr.aria-label]="'Milestone {no} of 3' | t: 'common.report.ms.cover.gearsAria' : { no: n }">
+          @for (g of gears; track g.no) {
+            <path [attr.d]="g.path" [attr.class]="g.no === n ? 'ms-now' : g.no < n ? 'ms-past' : 'ms-later'" />
+            @if (g.no === n) { <circle [attr.cx]="g.x" [attr.cy]="g.y" r="33" /> }
+            <text [attr.x]="g.x" [attr.y]="g.y + 13.5" [attr.fill-opacity]="g.no > n ? 0.75 : 1">{{ g.no }}</text>
+          }
+        </svg>
+        <h1>{{ 'Milestone {no} report' | t: 'common.report.stored.title' : { no: n } }}</h1>
+        <p>{{ 'Handholding for {level}' | t: 'common.report.ms.cover.level' : { level: level() } }}</p>
+      </div>
+      <div class="ms-badge"><img src="Images/report/zed-logo-large.png" alt="ZED" /></div>
+    </div>
+    <div class="ms-cb">
+      <h2 [class.ms-long]="unit.length > 45">{{ unit }}</h2>
+      <div class="ms-pl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a7.500 7.500 0 0 0-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0 0 12 2zm0 10.200a2.700 2.700 0 1 1 0-5.400 2.700 2.700 0 0 1 0 5.400z" /></svg>
+        <div>
+          <p>{{ d.unit.address }}</p>
+          @if (d.unit.latitude && d.unit.longitude) {
+            <p class="ms-geo"><span><b>{{ 'Latitude' | t: 'common.caseStudy.cover.latitude' }}</b>{{ d.unit.latitude }}</span><span><b>{{ 'Longitude' | t: 'common.caseStudy.cover.longitude' }}</b>{{ d.unit.longitude }}</span></p>
+          }
+        </div>
+      </div>
+      <div class="ms-cf">
+        @if (d.visitDays.length) { <zed-ms-fact icon="calendar" [label]="'Visit' | t: 'common.report.ms.fact.visit'" [value]="days(d.visitDays)" /> }
+        @if (d.organisation) { <zed-ms-fact icon="building" [label]="'Consultant organisation' | t: 'common.report.ms.fact.organisation'" [value]="d.organisation" /> }
+        @if (status(); as s) { <zed-ms-fact icon="clock" [label]="'Status' | t: 'common.report.ms.fact.status'" [value]="s" /> }
+        @else if (d.accepted.date) { <zed-ms-fact icon="ok" [label]="'Accepted by the unit' | t: 'common.report.ms.fact.accepted'" [value]="day(d.accepted.date)" /> }
+      </div>
+    </div>
+    <div class="ms-cline"></div>
+  </section>
+
+  <!-- -------------------------------------------------------------- disclaimer -->
+  <section class="rp-sheet ms-sheet" id="ms-disclaimer">
+    <zed-ms-head [heading]="'Disclaimer' | t: 'common.report.ms.disclaimer.title'" [sub]="'Please read this before you use the report' | t: 'common.report.ms.disclaimer.sub'" />
+    <p class="ms-lead">{{ intro() }}</p>
+    <ol class="ms-dz">@for (x of points(); track $index) { <li><b>{{ $index + 1 }}</b><span>{{ x }}</span></li> }</ol>
+    <zed-ms-foot [unit]="unit" [milestone]="n" [page]="2" />
+  </section>
+
+  <zed-ms-unit [detail]="d" [name]="unit" [existing]="r.milestone!.existing" [level]="level()" [milestone]="n" [page]="3" />
+  @if (p.visit.length) { <zed-ms-visit [pages]="p.visit" [team]="d.team" [heading]="visitHeading()" [unit]="unit" [milestone]="n" [page]="p.start.visit" /> }
+  @if (p.resultRows.length) { <zed-ms-results [found]="p.found" [pages]="p.resultRows" [unit]="unit" [milestone]="n" [page]="p.start.results" /> }
+  @if (p.figures.length) { <zed-ms-figures [pages]="p.figures" [unit]="unit" [milestone]="n" [page]="p.start.figures" /> }
+  @if (p.parameters.length) {
+    <zed-ms-parameters [pages]="p.parameters" [heading]="parameterHeading()" [sub]="parameterSub()" [plan]="p.plan" [open]="p.open" [unit]="unit" [milestone]="n" [page]="p.start.parameters" />
+  }
+  <zed-ms-closing [detail]="d" [plan]="p.planPages" [open]="p.openPages" [below]="p.closingBelow" [sub]="nextSub()" [level]="level()" [rejected]="r.rejected" [unit]="unit" [milestone]="n" [page]="p.start.tables" />
+
+  <!-- ------------------------------------------------------------- way forward -->
+  <section class="rp-sheet ms-sheet ms-end" id="ms-way">
+    <zed-ms-head [heading]="'Way forward' | t: 'common.report.ms.way.title'" [sub]="unit" />
+    <div class="ms-wf">@for (x of wayForward(); track $index) { <p>{{ x }}</p> }</div>
+    <div class="ms-fin">
+      <zed-cs-sweep uid="msw" shape="M0 74C250 92 610 66 794 0V290H0Z" [height]="290" [rows]="3" />
+      <div>
+        <p class="ms-zz">{{ 'Zero Defect\nZero Effect' | t: 'common.caseStudy.back.slogan' }}</p>
+        <div class="ms-lg">
+          <img class="ms-minw" src="Images/header/ministry-white.png" [alt]="'Ministry of Micro, Small & Medium Enterprises' | t: 'common.caseStudy.ministry'" />
+          <img class="ms-qci" src="Images/report/qci-mark.png" [alt]="'Quality Council of India' | t: 'common.caseStudy.back.qci'" />
+          <span>{{ 'zed.msme.gov.in' | t: 'common.caseStudy.back.site' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>

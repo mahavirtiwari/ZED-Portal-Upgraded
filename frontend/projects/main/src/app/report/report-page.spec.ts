@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { PRINT_PAGE, ReportPageView } from './report-page';
+import { sampleDetail } from '../milestone-report/milestone-report.sample';
 import { ReportPage, reportApiUrl, reportRoute } from './report.api';
 
 const base: ReportPage = {
@@ -302,32 +303,22 @@ describe('Report page', () => {
     expect(el.querySelector('.rv')).toBeNull();
   });
 
-  it('shows the handholding milestone report: milestones, gaps and plan, meetings', async () => {
+  it('shows the handholding milestone report on its own pages, with the chips of the parts it has', async () => {
     const { fixture, http, el } = await open({ kind: 'milestone', level: 'Gold', milestone: '1' });
     http.expectOne('/api/msme/certification-documents/Gold/report/page?milestone=1').flush({
       ...base, kind: 'milestone', title: 'Handholding Report', level: 'Gold', levelName: 'Gold', findings: [], ncRounds: [], products: [],
       sectionResults: [], journey: [], verify: null,
-      result: { tone: 'info', heading: 'Existing: Silver · Target: Gold', detail: 'Consultant: A. Deshmukh' },
       milestone: {
-        number: 1, existing: 'Silver', target: 'Gold', consultant: 'A. Deshmukh', dates: 'BDSR: October 1, 2026',
-        steps: [
-          { number: 1, name: 'Milestone 1: BDSR / HAP', status: 'Done', tone: 'y', date: 'BDSR: October 1, 2026' },
-          { number: 2, name: 'Milestone 2: Progress review 1', status: 'Later', tone: 'x', date: '' },
-          { number: 3, name: 'Milestone 3: Progress review 2', status: 'Later', tone: 'x', date: '' },
-        ],
-        facts: [],
-        gaps: [{ code: '4.2', requirement: 'Energy metering', conformance: 'No', gaps: ['No meter per line.'], plan: ['Install sub-meters.'], days: '20', technology: ['IoT meters'], rationale: 'Cuts idle running.' }],
-        progress: null,
-        meetings: [{ title: 'Opening meeting', remark: 'Held on site.', photo: null, participants: [{ label: '1. R. Patil', value: 'Owner' }] }],
+        number: 1, existing: 'Silver', target: 'Gold', consultant: 'A. Deshmukh', dates: '', steps: [], facts: [], gaps: [], progress: null, meetings: [],
+        detail: sampleDetail(1),
       },
     });
     await settle(fixture);
     expect(el.querySelector('.rp-title')!.textContent).toContain('Handholding Report · Milestone 1 (Baseline Diagnostic Study and Handholding Action Plan)');
     expect([...el.querySelectorAll('.rp-toc button')].map((b) => b.textContent!.trim()))
-      .toEqual(['Cover', 'Overview', 'Gaps and plan', 'Unit details', 'Meetings', 'Way forward']);
-    expect(el.querySelector('#rp-plan')!.textContent).toContain('Install sub-meters.');
-    expect(el.querySelector('#rp-plan .rp-remark')!.textContent).toContain('IoT meters');
-    expect(el.querySelector('#rp-meetings')!.textContent).toContain('R. Patil');
+      .toEqual(['Cover', 'Disclaimer', 'Unit overview', 'Visit and meetings', 'Results at a glance', 'Baseline study and action plan', 'Way forward']);
+    expect(el.querySelector('zed-milestone-report #ms-cover h2')!.textContent).toBe('Shree Precision Components');
+    expect(el.querySelector('.rv')).toBeNull();
   });
 
   it('links an earlier milestone stored as a PDF instead of drawing it', async () => {

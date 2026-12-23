@@ -1313,6 +1313,33 @@ public sealed class RowMappingDbTests
         Assert.True(latest is null || latest.ZedId is { Length: > 0 });
     }
 
+    /// <summary>2026-12-23: the handholding milestone report reads its own rows; each must map against the real columns.</summary>
+    [Fact]
+    public async Task The_milestone_report_rows_map()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var consultant = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase);
+        if (consultant == b.InitialCatalog) return;
+        b.InitialCatalog = consultant;
+        var db = new SqlExecutor(b.ConnectionString);
+        var unit = (await db.QuerySqlAsync<(string ZedId, string Certification)>(
+            "SELECT TOP (1) C.ZedId, C.Certification FROM dbo.MsmeCertifications C WHERE C.NcCount = 1 " +
+            "AND EXISTS (SELECT 1 FROM dbo.TrainingInfo T WHERE T.ZedId = C.ZedId AND T.CertificationType = C.Certification AND T.NcCount = 1) ORDER BY C.Id DESC;")).ToList();
+        if (unit.Count == 0) return;
+        var args = new { unit[0].ZedId, unit[0].Certification, UnitId = unit[0].ZedId, Milestone = 1 };
+
+        var row = (await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneCaseRow>(Zed.Portal.Features.Documents.ReportPages.MilestoneRowSql, args))[0];
+        Assert.True(row is { Id: > 0, NcCount: 1 });
+        Assert.NotEmpty(await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneTrainingRow>(Zed.Portal.Features.Documents.ReportPages.MilestoneTrainingsSql, args));
+        _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneNameRow>(Zed.Portal.Features.Documents.ReportPages.MilestoneNamesSql, new { Ids = new[] { row.SiteAssessorId ?? "" } });
+        _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneBulletRow>(Zed.Portal.Features.Documents.ReportPages.MilestoneBulletsSql, args);
+        _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneMeetingRow>(Zed.Portal.Features.Documents.ReportPages.MilestoneMeetingsSql, args);
+        _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneTextRow>(Zed.Portal.Features.Documents.ReportPages.MilestoneClosingSql, args);
+        _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneHistoryRow>(Zed.Portal.Features.Documents.ReportPages.MilestoneHistorySql, args);
+        _ = await new SqlExecutor(cs).QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneTextRow>(Zed.Portal.Features.Documents.ReportPages.MilestoneMaterialsSql, new { args.ZedId });
+    }
+
     /// <summary>
     /// 2026-12-03: the new ZED SA app's two site exterior photos, saved as SP_SA_APP_INSERT_OPEN_MEETING saves them (Name
     /// "Site Exterior Photo 1 / 2", PhotoFileName Name_PhotoId, NcCount from the record), inside a transaction that is rolled back.
