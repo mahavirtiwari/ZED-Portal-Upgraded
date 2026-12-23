@@ -1,0 +1,85 @@
+// The case study's "About the unit" page (case-study-unit.ts); unencapsulated, under .cs-study.
+.cs-study {
+  .cs-ext { margin: 0 -48px; img { display: block; width: 100%; height: 318px; object-fit: cover; background: #e8eeef; } figcaption { padding: 7px 48px 0; } }
+  .cs-facts {
+    display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 20px; margin: 22px 0 32px;
+    background: #f1f6f5; border-radius: 14px; padding: 18px 24px 16px;
+    > div { display: flex; flex-direction: column; min-width: 0; }
+    small { font-size: 12.5px; color: var(--cs-mut); }
+  }
+  .cs-size {
+    list-style: none; display: flex; align-items: flex-end; gap: 16px; margin-top: auto; padding-top: 8px;
+    li { text-align: center; color: #5f6f76; font-size: 12px; line-height: 18px; }
+    svg { display: block; margin: 0 auto 3px; fill: #c3cfd3; }
+    .cs-on { color: var(--cs-deep); font-weight: 700; svg { fill: var(--cs-teal); } }
+  }
+  .cs-lv, .cs-ud { display: flex; align-items: center; gap: 12px; margin: auto 0; }
+  .cs-lv { img { width: 76px; height: 76px; object-fit: contain; } b { font: 800 20px/1.1 var(--cs-d); color: var(--cs-deep); white-space: nowrap; } }
+  .cs-ud { gap: 9px; b { font-size: 14px; line-height: 1.4; } .cs-ic { width: 34px; height: 34px; stroke-width: 2.6; } }
+  .cs-ab { display: grid; grid-template-columns: .92fr 1.2fr; gap: 44px; margin-bottom: auto; > div { min-width: 0; } &.cs-one { grid-template-columns: minmax(0, 1fr); } }
+
+  // ------------------------------------------------------------------ NIC codes on a line
+  .cs-nic {
+    list-style: none; margin-top: 16px;
+    li {
+      position: relative; display: flex; gap: 16px; padding: 0 0 22px 24px;
+      &::before { content: ''; position: absolute; left: 0; top: 7px; width: 13px; height: 13px; border-radius: 50%; background: #3e9c8e; }
+      &:not(:last-child)::after { content: ''; position: absolute; left: 5.5px; top: 24px; bottom: -3px; width: 2px; background: #cfe0de; }
+      &:nth-child(2)::before { background: #2f7f86; }
+      &:nth-child(3)::before { background: var(--cs-deep); }
+    }
+    b { font: 800 25px/28px var(--cs-d); color: var(--cs-teal); width: 82px; flex: none; font-variant-numeric: tabular-nums; }
+    div { font-weight: 600; line-height: 1.35; min-width: 0; }
+    small { display: block; font-size: 11.5px; color: var(--cs-mut); font-weight: 400; }
+  }
+  .cs-one .cs-nic {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px;
+    li { display: block; padding: 28px 0 0; &::before { top: 0; } &:not(:last-child)::after { left: 22px; right: -18px; top: 5.5px; bottom: auto; width: auto; height: 2px; } }
+    b { display: block; width: auto; margin-bottom: 8px; font-size: 34px; line-height: 1.1; }
+  }
+
+  // ------------------------------------------------------------------ products
+  .cs-prod {
+    list-style: none; margin-top: 14px; font-size: 14.5px; font-weight: 600; line-height: 1.35;
+    li { display: flex; gap: 9px; padding: 6px 0; break-inside: avoid; }
+    span { min-width: 0; overflow-wrap: anywhere; }
+    .cs-ic { width: 18px; height: 18px; margin-top: 1px; }
+    &.cs-c2 { columns: 2; column-gap: 22px; }
+    &.cs-c4 { columns: 4; column-gap: 18px; font-size: 13px; margin-top: 8px; li { padding: 5px 0; gap: 7px; } .cs-ic { width: 16px; height: 16px; } }
+  }
+  .cs-more { margin-top: 6px; color: var(--cs-mut); font-size: 13px; }
+  .cs-many {
+    .cs-ab { margin-bottom: auto; }
+    .cs-ext img { height: 232px; object-position: 50% 70%; }
+    .cs-facts { margin: 16px 0 20px; padding-block: 14px 12px; }
+    .cs-ab { gap: 22px; }
+    .cs-nic { margin-top: 12px; li { padding-top: 22px; } b { font-size: 26px; margin-bottom: 4px; } }
+  }
+
+  .cs-low .cs-ext img { height: 150px; }
+
+  // ------------------------------------------------------------------ the period
+  .cs-per { display: flex; align-items: center; gap: 22px; margin-top: 26px; padding-bottom: 14px; small { display: block; font-size: 12.5px; color: var(--cs-mut); } b { font: 800 23px/1.2 var(--cs-d); color: var(--cs-deep); white-space: nowrap; } }
+  .cs-pe { display: flex; align-items: center; gap: 12px; .cs-ic { width: 38px; height: 38px; stroke-width: 2.6; } }
+  .cs-days {
+    position: relative; flex: 1; text-align: center; height: 26px;
+    &::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--cs-before), #3e9c8e); }
+    span { position: relative; background: #fff; padding: 0 12px; font-weight: 600; line-height: 26px; }
+  }
+  .cs-noph { .cs-facts { margin: 34px 0 64px; padding: 30px 28px; } .cs-per { margin: 0 0 auto; padding-top: 20px; } .cs-ab { margin-bottom: 30px; } }
+
+  @media screen and (max-width: 760px) {
+    .cs-ext { margin: 0 -18px; img { height: 210px; } figcaption { padding: 6px 18px 0; } }
+    .cs-facts, .cs-ab { grid-template-columns: minmax(0, 1fr); }
+    .cs-facts, .cs-noph .cs-facts { margin: 20px 0 28px; gap: 22px; padding: 18px; small { margin-bottom: 8px; } }
+    .cs-ab { gap: 28px; }
+    .cs-one .cs-nic {
+      grid-template-columns: 1fr; gap: 18px;
+      li { padding: 0 0 0 26px; &::before { top: 8px; } &:not(:last-child)::after { display: none; } }
+      b { font-size: 28px; margin: 0; }
+    }
+    .cs-prod.cs-c4 { columns: 2; font-size: 13.5px; }
+    .cs-per { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .cs-days { flex: none; width: 100%; }
+  }
+}

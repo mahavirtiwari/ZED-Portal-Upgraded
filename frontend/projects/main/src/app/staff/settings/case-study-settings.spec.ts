@@ -5,12 +5,12 @@ import { CaseStudyOptions, CaseStudySettingsResponse } from '../../case-study/ca
 import { CaseStudySettingsPage } from './case-study-settings';
 
 const options: CaseStudyOptions = {
-  results: true, journey: true, photos: true, technology: true, owner: true, team: true,
+  results: true, photos: true, owner: true,
   groups: [
     { key: 'safety', fields: ['NumOfAccedents'], chart: 'bars', headline: 'NumOfAccedents' },
     { key: 'finance', fields: [], chart: 'table', headline: null },
   ],
-  photoCompare: 'm1m3', evidencePhotos: true, photosPerSection: 1, journeyShows: 'gaps',
+  evidencePhotos: true, photosPerSection: 1,
   unit: true, co: true, admin: true, email: true,
 };
 
@@ -58,6 +58,12 @@ describe('Case Study Settings (2026-12-17)', () => {
     expect(box('[data-group="safety"] [data-field="NumOfAccedents"]').checked).toBe(true);
     expect(box('[data-group="safety"] [data-field="NumOfNearMisses"]').checked).toBe(false);
     expect(save().disabled).toBe(true);
+  });
+
+  it('2026-12-23: offers only the three sections of the redesign, and photos per area 1, 2 or all', () => {
+    expect([...el.querySelectorAll('[data-section]')].map((x) => x.getAttribute('data-section'))).toEqual(['results', 'photos', 'owner']);
+    expect(el.querySelector('input[type="radio"]')).toBeNull();
+    expect([...el.querySelectorAll('.cs-inline option')].map((x) => x.textContent!.trim())).toEqual(['1', '2', 'All']);
   });
 
   it('saves a new tick; switching units off also stops the mail', async () => {

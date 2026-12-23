@@ -18,21 +18,21 @@ public sealed record CaseStudyGroup(string Key, IReadOnlyList<string> Fields, st
 
 /// <summary>
 /// Admin → Admin Assessment → Workflow rules → Case Study Settings (2026-12-17, approved design docs/designs/case-study.html): what the
-/// handholding case study shows (<see cref="ReportPages.CaseStudyAsync"/>), which charts it draws, which photos it sets side by side
-/// and who may open it. JSON in main's dbo.V4Settings (key <see cref="CaseStudySettings.Key"/>; the other portals read it through
+/// handholding case study shows (<see cref="ReportPages.CaseStudyAsync"/>), which charts it draws, how many photos it sets side by side
+/// and who may open it. 2026-12-23 (the redesign): the journey, technology and team sections and the choice of milestones are gone (always
+/// before and after the handholding); settings saved with them are read without them. JSON in main's dbo.V4Settings (key <see cref="CaseStudySettings.Key"/>; the other portals read it through
 /// <see cref="IMainSettings"/>); the standard settings (<see cref="CaseStudySettings.Defaults"/>) while none is saved.
 /// </summary>
-/// <param name="PhotoCompare">m1m3: site tour Milestone 1 against Milestone 3; m1m2m3: with Milestone 2's progress review photos between.</param>
-/// <param name="PhotosPerSection">1, 2 or 0 (all) photos of each site tour section and milestone.</param>
-/// <param name="JourneyShows">gaps: requirements with a gap at the baseline (the others in one line); all: every requirement.</param>
+/// <param name="EvidencePhotos">The baseline study's photos against the last progress review's, after the site tour's.</param>
+/// <param name="PhotosPerSection">1, 2 or 0 (all) photos of each site tour section before and after.</param>
 /// <param name="Unit">The unit may open its case study once it accepted Milestone 3.</param>
 /// <param name="Co">The Consultant Organisation may open its own cases' (Milestone 3 completed).</param>
 /// <param name="Admin">The Admin and the Master Admin may open every completed case's.</param>
 /// <param name="Email">The unit is mailed a link when it accepts Milestone 3 (only with <paramref name="Unit"/>).</param>
 public sealed record CaseStudyOptions(
-    bool Results, bool Journey, bool Photos, bool Technology, bool Owner, bool Team,
+    bool Results, bool Photos, bool Owner,
     IReadOnlyList<CaseStudyGroup> Groups,
-    string PhotoCompare, bool EvidencePhotos, int PhotosPerSection, string JourneyShows,
+    bool EvidencePhotos, int PhotosPerSection,
     bool Unit, bool Co, bool Admin, bool Email);
 
 public static class CaseStudySettings
@@ -46,10 +46,8 @@ public static class CaseStudySettings
     public const int MaxStored = 2000;
 
     public const string Bars = "bars", Gauge = "gauge", Share = "share", TableOnly = "table";
-    public const string CompareM1M3 = "m1m3", CompareM1M2M3 = "m1m2m3";
-    public const string JourneyGaps = "gaps", JourneyAll = "all";
 
-    /// <summary>The energy sources' shares together (a share bar per milestone), a figure of the Energy group.</summary>
+    /// <summary>The energy sources' shares together (a share bar before and one after), a figure of the Energy group.</summary>
     public const string EnergyMix = "EnergyMix";
 
     /// <summary>The energy sources (column prefixes of ConsultancyBasicInformation: {prefix}Unit and {prefix}TotConsumpPer).</summary>
@@ -81,7 +79,7 @@ public static class CaseStudySettings
 
     /// <summary>The standard settings (the approved design's ticks).</summary>
     public static readonly CaseStudyOptions Defaults = new(
-        Results: true, Journey: true, Photos: true, Technology: true, Owner: true, Team: true,
+        Results: true, Photos: true, Owner: true,
         Groups:
         [
             new("safety", ["NumOfAccedents", "NumOfNearMisses", "LosttimeInjuryfreqRate"], Bars, "NumOfAccedents"),
@@ -94,7 +92,7 @@ public static class CaseStudySettings
             new("resources", ["Water"], TableOnly, null),
             new("finance", ["TurnOver", "GrossProfit"], Bars, "TurnOver"),
         ],
-        PhotoCompare: CompareM1M3, EvidencePhotos: true, PhotosPerSection: 1, JourneyShows: JourneyGaps,
+        EvidencePhotos: true, PhotosPerSection: 1,
         Unit: true, Co: true, Admin: true, Email: true);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -124,7 +122,7 @@ public static class CaseStudySettings
 
     /// <summary>
     /// Every group of the catalogue once, in its order: the figures it knows (in its order), a chart it may be drawn as, a headline that is
-    /// one of its ticked figures; the photo and journey choices as known values.
+    /// one of its ticked figures; the photos per section as a known number.
     /// </summary>
     public static CaseStudyOptions Normalise(CaseStudyOptions o)
     {
@@ -142,9 +140,7 @@ public static class CaseStudySettings
         return o with
         {
             Groups = groups,
-            PhotoCompare = o.PhotoCompare == CompareM1M2M3 ? CompareM1M2M3 : CompareM1M3,
             PhotosPerSection = o.PhotosPerSection is 0 or 1 or 2 ? o.PhotosPerSection : 1,
-            JourneyShows = o.JourneyShows == JourneyAll ? JourneyAll : JourneyGaps,
             Email = o.Email && o.Unit,
         };
     }
@@ -153,7 +149,7 @@ public static class CaseStudySettings
     public static string? Problem(CaseStudyOptions? o)
     {
         if (o is null) return "Please send the settings.";
-        if (!(o.Results || o.Journey || o.Photos || o.Owner || o.Team)) return "Switch on at least one section.";
+        if (!(o.Results || o.Photos || o.Owner)) return "Switch on at least one section.";
         foreach (var g in o.Groups ?? [])
         {
             if (g is null || Catalogue.FirstOrDefault(d => string.Equals(d.Key, g.Key, StringComparison.OrdinalIgnoreCase)) is not { } def)
@@ -164,9 +160,7 @@ public static class CaseStudySettings
             if (g.Headline == EnergyMix) return "The energy mix cannot be a headline tile.";
         }
         if ((o.Groups ?? []).Count(g => !string.IsNullOrEmpty(g?.Headline)) > MaxHeadlines) return $"At most {MaxHeadlines} headline tiles.";
-        if (o.PhotoCompare is not (CompareM1M3 or CompareM1M2M3)) return "Unknown photo comparison.";
         if (o.PhotosPerSection is not (0 or 1 or 2)) return "Photos per section: 1, 2 or all.";
-        if (o.JourneyShows is not (JourneyGaps or JourneyAll)) return "Unknown journey choice.";
         if (Serialize(o).Length > MaxStored) return "The settings are too long to save.";
         return null;
     }

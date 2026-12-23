@@ -11,29 +11,31 @@ namespace Zed.Portal.Features.Documents;
 // ====================================================================== page model (JSON)
 
 /// <summary>
-/// The handholding case study of a unit (2026-12-17, approved design docs/designs/case-study.html): what improved through its
-/// handholding, from Milestone 1 (baseline) to Milestone 3, built from the live data each time it is opened (as the reports; nothing
-/// is stored) and drawn by the portal as A4 sheets with Print and Download PDF. What it shows follows Admin → Case Study Settings
-/// (<see cref="CaseStudyOptions"/>); a section without data is left out. Every wording is the page's (Admin → Texts); figures are
-/// named by their Basic Information column.
+/// The handholding case study of a unit (2026-12-17; redesigned 2026-12-23, approved design docs/designs/case-study.html): what improved
+/// through its handholding, before it (Milestone 1's baseline) and after it (the last milestone, <see cref="DocumentLevels.Milestones"/>),
+/// built from the live data each time it is opened (as the reports; nothing is stored) and drawn by the portal as A4 sheets with Print
+/// and Download PDF. What it shows follows Admin → Case Study Settings (<see cref="CaseStudyOptions"/>); what was not recorded is left
+/// out. Every wording is the page's (Admin → Texts); figures are named by their Basic Information column.
 /// </summary>
 public sealed record CaseStudyView(
-    string ZedId, string Level, string LevelName, string FileName, bool Preview,
+    string ZedId, string Level, string LevelName, string? Badge, string FileName, bool Preview,
     CaseStudyUnit Unit, CaseStudyShow Show,
     IReadOnlyList<CaseStudyFigure> Headlines, IReadOnlyList<CaseStudyGroupView> Groups,
-    IReadOnlyList<CaseStudyRequirement> Journey, IReadOnlyList<string> AlreadyInPlace,
-    IReadOnlyList<CaseStudyPhotoRow> Photos, CaseStudyOwner? Owner,
-    IReadOnlyList<ReportPageRow> Team, IReadOnlyList<CaseStudyMilestone> Milestones);
+    IReadOnlyList<CaseStudyPhotoRow> Photos, CaseStudyOwner? Owner);
 
-/// <param name="From">The handholding's first day (Milestone 1's baseline study), <paramref name="To"/> the day Milestone 3 was completed.</param>
-public sealed record CaseStudyUnit(string Name, string Place, string Udyam, string EnterpriseType, string Sector, string Organisation,
-    string From, string To);
+/// <param name="Address">The selected plant's address (dbo.Msme's plant columns), as on the certificate.</param>
+/// <param name="Latitude">Where the opening meeting was held ("" when not recorded).</param>
+/// <param name="From">The handholding's first day (Milestone 1's baseline study), <paramref name="To"/> the day its last milestone was
+/// completed, <paramref name="Days"/> the days from one to the other, both counted (null while one is missing).</param>
+/// <param name="Products">The products of the unit's latest certification on the main portal (the handholding does not ask for them).</param>
+public sealed record CaseStudyUnit(string Name, string Address, string Latitude, string Longitude, string Udyam, string EnterpriseType,
+    IReadOnlyList<ReportPageNic> Nic, IReadOnlyList<string> Products, CaseStudyPhoto? Exterior, string From, string To, int? Days);
 
 /// <summary>The sections the page draws (Admin's switches; the page also leaves out a section without data).</summary>
-public sealed record CaseStudyShow(bool Results, bool Journey, bool Photos, bool Technology, bool Owner, bool Team);
+public sealed record CaseStudyShow(bool Results, bool Photos, bool Owner);
 
 /// <summary>
-/// A figure at Milestone 1 and Milestone 3: as entered (<c>Before</c>, <c>After</c>), as numbers where they read as one, and the change
+/// A figure before and after the handholding: as entered (<c>Before</c>, <c>After</c>), as numbers where they read as one, and the change
 /// (<c>ChangeKind</c> pct: per cent of the baseline; pts: percentage points), <c>Tone</c> good / bad / flat or "" (no better way).
 /// <c>BeforeOf</c> / <c>AfterOf</c>: the whole the figure is part of (OTIF deliveries of all deliveries).
 /// </summary>
@@ -49,30 +51,16 @@ public sealed record CaseStudyMix(IReadOnlyList<CaseStudyShare> Before, IReadOnl
 public sealed record CaseStudyGroupView(string Key, string Chart, IReadOnlyList<CaseStudyFigure> Figures, CaseStudyMix? Mix,
     string? MeasuresBefore, string? MeasuresAfter);
 
-/// <summary>A progress review of a requirement: the consultant's completed (Yes / Partial / No), remark and date.</summary>
-public sealed record CaseStudyReview(string Result, string Tone, string Remarks, string Date);
-
-/// <summary>A requirement's journey: the baseline answer and gaps, the action plan, technology, and the two progress reviews.</summary>
-public sealed record CaseStudyRequirement(string Code, string Name, string Section, string Baseline, string BaselineTone, string BaselineDate,
-    IReadOnlyList<string> Gaps, IReadOnlyList<string> Plan, string Days, IReadOnlyList<string> Technology, string Rationale,
-    CaseStudyReview? Review1, CaseStudyReview? Review2);
-
 public sealed record CaseStudyPhoto(string Url, string Taken, string Latitude, string Longitude);
-
-/// <summary>A column of a photo row: the milestone (1-3) and its photos (none: "no photo at this milestone").</summary>
-public sealed record CaseStudyPhotoColumn(int Milestone, IReadOnlyList<CaseStudyPhoto> Photos);
 
 /// <summary>
 /// A row of the before-and-after section: <c>Kind</c> tour (a site tour section, <c>Title</c> its number and name) or evidence (the
-/// baseline study's photos against the progress reviews').
+/// baseline study's photos against the last progress review's). An empty side: no photo then.
 /// </summary>
-public sealed record CaseStudyPhotoRow(string Kind, string Title, IReadOnlyList<CaseStudyPhotoColumn> Columns);
+public sealed record CaseStudyPhotoRow(string Kind, string Title, IReadOnlyList<CaseStudyPhoto> Before, IReadOnlyList<CaseStudyPhoto> After);
 
 /// <param name="Video">The video's address for the page (2 hours); <paramref name="VideoQr"/> a QR code of a longer-lived address for print.</param>
 public sealed record CaseStudyOwner(string Name, string Designation, string? Photo, string? Video, string? VideoQr, string RecordedAt);
-
-/// <summary>A milestone and where it stands: accepted (by the unit), completed (waiting for the unit), open.</summary>
-public sealed record CaseStudyMilestone(int Number, string Status, string Date);
 
 // ====================================================================== builder
 
@@ -81,22 +69,41 @@ public sealed partial class ReportPages
     /// <summary>The address in the QR code of the owner's video lasts this long (a printed case study is kept and shown).</summary>
     public static readonly TimeSpan VideoQrLifetime = TimeSpan.FromDays(180);
 
-    /// <summary>ConsultancyBasicInformation: one row per milestone (NcCount), the figures as entered (varchar).</summary>
+    /// <summary>ConsultancyBasicInformation: one row per milestone (NcCount), the figures as entered (varchar). @Last: the last milestone.</summary>
     internal const string BasicInfoSql =
-        "SELECT * FROM dbo.ConsultancyBasicInformation WHERE ZedId = @ZedId AND CertificationType = @Certification AND NcCount IN (1, 3) ORDER BY Id;";
+        "SELECT * FROM dbo.ConsultancyBasicInformation WHERE ZedId = @ZedId AND CertificationType = @Certification AND NcCount IN (1, @Last) ORDER BY Id;";
 
     /// <summary>The case's milestone rows (MsmeCertifications: one per milestone, or one whose NcCount is the current milestone).</summary>
     internal const string MilestonesSql =
-        "SELECT CAST(Id AS bigint) AS Id, NcCount, CertificationStatus, CertificationStatusDate, BdsFromDate, CertificationBodyUserId, SiteAssessorId, " +
-        "CoAssessorId, TechExpert FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id;";
+        "SELECT CAST(Id AS bigint) AS Id, NcCount, CertificationStatus, CertificationStatusDate, BdsFromDate " +
+        "FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id;";
 
-    /// <summary>The case's site tour, baseline study, progress review and owner photos and video (dbo.SaPhotos).</summary>
+    /// <summary>The case's site exterior, site tour, baseline study, progress review and owner photos and video (dbo.SaPhotos).</summary>
     internal const string PhotosSql =
         "SELECT CAST(Id AS bigint) AS Id, PhotoId, Name, NcCount, PhotoType, PhotoExtension, [TimeStamp], Latitude, Longitude, CreatedDate FROM dbo.SaPhotos " +
         "WHERE ZedId = @ZedId AND Certification = @Certification " +
-        "AND PhotoType IN ('SiteTour', 'BaselineDiagnosticStudy', 'ProgressReview', 'OwnerPhoto', 'OwnerVideo') ORDER BY Id;";
+        "AND (PhotoType IN ('SiteTour', 'BaselineDiagnosticStudy', 'ProgressReview', 'OwnerPhoto', 'OwnerVideo', 'SiteExteriorPhotos') " +
+        "OR Name = 'Site Exterior Photo') ORDER BY Id;";
 
-    internal const string NamesSql = "SELECT UserId, UserName FROM dbo.Users WHERE UserId IN @Ids;";
+    /// <summary>The unit's plant address, NIC codes and size (dbo.Msme; the 2-digit name of dbo.Sectors when only its code was saved) and its Udyam number (dbo.MsmeBasicInformation).</summary>
+    internal const string CaseUnitSql =
+        "SELECT TOP (1) M.PAddress, M.PDistrictName, M.PStateName, M.PPin, M.TwoDigitActivity, M.FourDigitActivity, M.FiveDigitActivity, " +
+        "M.EnterpriseTypee, " +
+        "(SELECT TOP (1) B.UdyogAadharNo FROM dbo.MsmeBasicInformation B WHERE B.ZedId = M.ZedId ORDER BY B.Id DESC) AS UdyogAadharNo, " +
+        "(SELECT TOP (1) S.SectorName FROM dbo.Sectors S WHERE S.SectorCode = LEFT(LTRIM(M.TwoDigitActivity), 2)) AS SectorName " +
+        "FROM dbo.Msme M WHERE M.ZedId = @ZedId;";
+
+    /// <summary>
+    /// The products of the unit's latest certification (main's dbo.MsmeProducts as first entered, and those the assessor added,
+    /// dbo.SaProducts), in the order entered. @ZedId.
+    /// </summary>
+    internal const string CaseProductsSql =
+        "WITH Latest AS (SELECT TOP (1) Certification FROM dbo.MsmeProducts WHERE ZedId = @ZedId AND ISNULL(NcCount, 0) = 0 ORDER BY Id DESC) " +
+        "SELECT ProductName FROM (" +
+        "SELECT 0 AS Added, P.Id, P.ProductName FROM dbo.MsmeProducts P JOIN Latest L ON L.Certification = P.Certification WHERE P.ZedId = @ZedId AND ISNULL(P.NcCount, 0) = 0 " +
+        "UNION ALL " +
+        "SELECT 1, S.Id, S.ProductName FROM dbo.SaProducts S JOIN Latest L ON L.Certification = S.Certification WHERE S.ZedId = @ZedId AND ISNULL(S.NcCount, 0) = 0" +
+        ") X WHERE LTRIM(RTRIM(ISNULL(ProductName, ''))) <> '' ORDER BY Added, Id;";
 
     /// <summary>The columns of <see cref="BasicInfoSql"/> read (ZED_CONSULTANT: Id int, NcCount int, the figures varchar(50)).</summary>
     public sealed class BasicRow
@@ -168,10 +175,6 @@ public sealed partial class ReportPages
         public int? CertificationStatus { get; init; }
         public DateTime? CertificationStatusDate { get; init; }
         public DateTime? BdsFromDate { get; init; }
-        public string? CertificationBodyUserId { get; init; }
-        public string? SiteAssessorId { get; init; }
-        public string? CoAssessorId { get; init; }
-        public string? TechExpert { get; init; }
     }
 
     /// <summary>The columns of <see cref="PhotosSql"/> (ZED_CONSULTANT types).</summary>
@@ -189,70 +192,60 @@ public sealed partial class ReportPages
         public DateTime? CreatedDate { get; init; }
     }
 
-    public sealed class NameRow
+    /// <summary>The columns of <see cref="CaseUnitSql"/> (ZED_CONSULTANT types).</summary>
+    public sealed class CaseUnitRow
     {
-        public string? UserId { get; init; }
-        public string? UserName { get; init; }
+        public string? PAddress { get; init; }
+        public string? PDistrictName { get; init; }
+        public string? PStateName { get; init; }
+        public string? PPin { get; init; }
+        public string? TwoDigitActivity { get; init; }
+        public string? FourDigitActivity { get; init; }
+        public string? FiveDigitActivity { get; init; }
+        public string? EnterpriseTypee { get; init; }
+        public string? UdyogAadharNo { get; init; }
+        public string? SectorName { get; init; }
+    }
+
+    /// <summary>The column of <see cref="CaseProductsSql"/> (ZEDCS_V2_LIVE).</summary>
+    public sealed class CaseProductRow
+    {
+        public string? ProductName { get; init; }
     }
 
     /// <summary>
     /// The case study of a handholding case (ZED_CONSULTANT <paramref name="db"/>; the level as the case record names it: the live
     /// round's level, or an earlier round's label such as GoldR1, <see cref="Zed.Core.Handholding.HandholdingRounds"/>).
     /// </summary>
+    /// <param name="mainDb">ZEDCS_V2_LIVE, for the unit's products (null: not connected, the products are left out).</param>
     /// <param name="tourSettings">The Consultancy portal's settings (its Admin → Site Tour Sections).</param>
     /// <param name="fileRoots">Where the consultant app's files are (<see cref="MilestoneFiles.Roots"/>).</param>
     /// <param name="publicBaseUrl">This portal's address, for the QR code of the owner's video.</param>
-    public async Task<CaseStudyView> CaseStudyAsync(ISqlExecutor db, string zedId, string level, CaseStudyOptions options, IPortalSettings tourSettings,
+    public async Task<CaseStudyView> CaseStudyAsync(ISqlExecutor db, ISqlExecutor? mainDb, string zedId, string level, CaseStudyOptions options, IPortalSettings tourSettings,
         IReadOnlyList<(string Root, bool AppLayout)> fileRoots, string publicBaseUrl, bool preview, CancellationToken ct)
     {
         var args = new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) };
         // The records are read under the stored value; the level's name, numbers and medal are the plain level's.
         var plain = Zed.Core.Handholding.HandholdingRounds.LevelOf(level);
 
-        // ----- the unit and the requirements (milestone 1's report sets: the baseline, the plan and both progress reviews)
+        const int last = DocumentLevels.Milestones;
+
+        // ----- the unit (milestone 1's report sets: its name and where the opening meeting was held)
         var sets = await DocumentRenderer.MilestoneSetsAsync(db, zedId, level, 1, ct);
         var unitRow = sets[0].FirstOrDefault() ?? (await DocumentRenderer.MilestoneSetsAsync(db, zedId, level, null, ct))[0].FirstOrDefault()
             ?? throw new DocumentNotAvailableException("No case data.");
-        var data = MilestoneReportData.Parse(sets, unitRow, "1", await ParameterNumbers.LoadAsync(db, "dbo", plain, log, ct));
-        var unit = data.Unit;
-
+        var data = MilestoneReportData.Parse(sets, unitRow, "1");
         var milestones = (await db.QuerySqlAsync<MilestoneRow>(MilestonesSql, args, ct)).ToList();
-        MilestoneRow? Row(int n) => milestones.LastOrDefault(m => m.NcCount == n);
-        var last = milestones.LastOrDefault();
 
         // ----- figures
-        var basic = options.Results ? (await db.QuerySqlAsync<BasicRow>(BasicInfoSql, args, ct)).ToList() : [];
+        var basic = options.Results
+            ? (await db.QuerySqlAsync<BasicRow>(BasicInfoSql, new { args.ZedId, args.Certification, Last = last }, ct)).ToList() : [];
         var before = basic.LastOrDefault(b => b.NcCount == 1);
-        var after = basic.LastOrDefault(b => b.NcCount == 3);
+        var after = basic.LastOrDefault(b => b.NcCount == last);
         var groups = before is null || after is null ? [] : Groups(options, before, after);
-        var headlines = options.Groups.Where(g => g.Headline is not null)
-            .Select(g => groups.FirstOrDefault(v => v.Key == g.Key)?.Figures.FirstOrDefault(f => f.Key == g.Headline))
-            .OfType<CaseStudyFigure>().Take(CaseStudySettings.MaxHeadlines).ToList();
-
-        // ----- journey
-        var journey = new List<CaseStudyRequirement>();
-        var inPlace = new List<string>();
-        if (options.Journey)
-        {
-            foreach (var m in data.Requirements)
-            {
-                var baseline = m.Text("SaConformance").Trim() is { Length: > 0 } sa ? sa : m.Text("Conformance").Trim();
-                var gap = m.Gaps.Count > 0 || m.Plan.Count > 0 || !Is(baseline, "Yes");
-                if (!gap && options.JourneyShows == CaseStudySettings.JourneyGaps)
-                {
-                    inPlace.Add($"{m.Requirement.Number} {RequirementText(m.Requirement)}");
-                    continue;
-                }
-                journey.Add(new CaseStudyRequirement(m.Requirement.Number, RequirementText(m.Requirement), m.SectionName, baseline, ToneOf(baseline),
-                    DateText(m.Requirement.Row, "BaselineDate"), m.Gaps, m.Plan, m.Text("EstimatedTimeInDays").Trim(),
-                    options.Technology ? m.Technology : [], options.Technology ? m.Text("Intervention").Trim() : "",
-                    Review(m.Requirement.Row, ""), Review(m.Requirement.Row, "2")));
-            }
-        }
 
         // ----- photos, owner
-        var needPhotos = options.Photos || options.Owner;
-        var photoRows = needPhotos ? (await db.QuerySqlAsync<PhotoRow>(PhotosSql, args, ct)).ToList() : [];
+        var photoRows = (await db.QuerySqlAsync<PhotoRow>(PhotosSql, args, ct)).ToList();
         CaseStudyPhoto? Photo(PhotoRow p)
         {
             if (Located(zedId, level, p, ".jpg", fileRoots) is not { } relative) return null;
@@ -262,44 +255,80 @@ public sealed partial class ReportPages
         var photos = options.Photos ? await PhotoRowsAsync(db, zedId, level, options, tourSettings, photoRows, Photo, ct) : [];
         var owner = options.Owner ? await OwnerAsync(db, zedId, level, photoRows, fileRoots, publicBaseUrl, ct) : null;
 
-        // ----- team and milestones
-        var team = new List<ReportPageRow>();
-        if (options.Team && (Row(3) ?? last) is { } r3)
-        {
-            var ids = new[] { r3.CertificationBodyUserId, r3.SiteAssessorId, r3.CoAssessorId, r3.TechExpert }
-                .Select(i => i?.Trim()).Where(i => !string.IsNullOrEmpty(i)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            var names = ids.Length == 0 ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                : (await db.QuerySqlAsync<NameRow>(NamesSql, new { Ids = ids }, ct))
-                    .Where(n => !string.IsNullOrWhiteSpace(n.UserId))
-                    .GroupBy(n => n.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
-                    .ToDictionary(g => g.Key, g => g.First().UserName?.Trim() is { Length: > 0 } un ? un : g.Key, StringComparer.OrdinalIgnoreCase);
-            void Member(string role, string? id)
-            {
-                if (id?.Trim() is { Length: > 0 } i) team.Add(new ReportPageRow(role, names.GetValueOrDefault(i) ?? i));
-            }
-            Member("co", r3.CertificationBodyUserId);
-            Member("lead", r3.SiteAssessorId);
-            Member("coConsultant", r3.CoAssessorId);
-            Member("expert", r3.TechExpert);
-        }
-        var steps = Enumerable.Range(1, DocumentLevels.Milestones).Select(n =>
-        {
-            // One row per milestone; old cases have one row whose NcCount is the current milestone (an earlier one is then accepted).
-            var row = Row(n);
-            if (row is null) return new CaseStudyMilestone(n, last?.NcCount > n ? "accepted" : "open", "");
-            var status = row.CertificationStatus == 100 ? "accepted" : row.CertificationStatus == 16 ? "completed" : "open";
-            return new CaseStudyMilestone(n, status, status == "open" ? "" : Day(row.CertificationStatusDate));
-        }).ToList();
-
-        var organisation = team.FirstOrDefault(t => t.Label == "co")?.Value ?? "";
-        var sector = unit.Text("TwoDigitActivity").Trim();
-        var caseUnit = new CaseStudyUnit(unit.Name, unit.Place.Trim(' ', ','), unit.Text("UdyogAadharNo").Trim(), unit.Text("EnterpriseTypee").Trim(),
-            sector, organisation, Day(Row(1)?.BdsFromDate ?? milestones.FirstOrDefault()?.BdsFromDate), steps[^1].Date);
-
-        return new CaseStudyView(AssessmentInput.BaseZedId(zedId), plain, LevelRegistry.NameOf(plain), FileName(zedId, level, "Handholding Case Study"), preview,
-            caseUnit, new CaseStudyShow(options.Results, options.Journey, options.Photos, options.Technology, options.Owner, options.Team),
-            headlines, groups, journey, inPlace, photos, owner, team, steps);
+        var unit = await CaseUnitAsync(db, mainDb, zedId, data, milestones, photoRows.Where(IsExterior).OrderBy(p => p.NcCount ?? 0).ThenBy(p => p.Id)
+            .Select(Photo).FirstOrDefault(p => p is not null), ct);
+        return new CaseStudyView(AssessmentInput.BaseZedId(zedId), plain, LevelRegistry.NameOf(plain), await BadgeAsync(db, plain, ct),
+            FileName(zedId, level, "Handholding Case Study"), preview, unit, new CaseStudyShow(options.Results, options.Photos, options.Owner),
+            Headlines(options, groups), groups, photos, owner);
     }
+
+    /// <summary>The headline tiles the Admin chose, in the groups' order: only figures that improved.</summary>
+    internal static IReadOnlyList<CaseStudyFigure> Headlines(CaseStudyOptions options, IReadOnlyList<CaseStudyGroupView> groups) =>
+        options.Groups.Where(g => g.Headline is not null)
+            .Select(g => groups.FirstOrDefault(v => v.Key == g.Key)?.Figures.FirstOrDefault(f => f.Key == g.Headline))
+            .OfType<CaseStudyFigure>().Where(f => f.Tone == "good").Take(CaseStudySettings.MaxHeadlines).ToList();
+
+    // ------------------------------------------------------------------ the unit
+
+    private async Task<CaseStudyUnit> CaseUnitAsync(ISqlExecutor db, ISqlExecutor? mainDb, string zedId, MilestoneReportData data,
+        IReadOnlyList<MilestoneRow> milestones, CaseStudyPhoto? exterior, CancellationToken ct)
+    {
+        var args = new { ZedId = AssessmentInput.Ansi(AssessmentInput.BaseZedId(zedId)) };
+        async Task<IReadOnlyList<T>> Read<T>(ISqlExecutor from, string sql, string what)
+        {
+            try
+            {
+                return await from.QuerySqlAsync<T>(sql, args, ct);
+            }
+            catch (DbException ex)
+            {
+                log.LogWarning(ex, "Case study of {ZedId}: the unit's {What} could not be read", zedId, what);
+                return [];
+            }
+        }
+        var row = (await Read<CaseUnitRow>(db, CaseUnitSql, "address and NIC codes")).FirstOrDefault() ?? new CaseUnitRow();
+        var products = mainDb is null ? [] : (await Read<CaseProductRow>(mainDb, CaseProductsSql, "products"))
+            .Select(p => p.ProductName?.Trim() ?? "").Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        // One row per milestone; an old case has one row whose NcCount is the current milestone.
+        var from = (milestones.LastOrDefault(m => m.NcCount == 1) ?? milestones.FirstOrDefault())?.BdsFromDate;
+        var done = milestones.LastOrDefault(m => m.NcCount == DocumentLevels.Milestones);
+        var to = done?.CertificationStatus is CaseStudyAccess.Completed or CaseStudyAccess.Accepted ? done.CertificationStatusDate : null;
+        int? days = from is { } a && to is { } b && b.Date >= a.Date ? (b.Date - a.Date).Days + 1 : null;
+
+        var unit = data.Unit;
+        string First(string? own, string column) => own?.Trim() is { Length: > 0 } v ? v : unit.Text(column).Trim();
+        var located = data.Latitude.Trim().Length > 0 && data.Longitude.Trim().Length > 0;
+        return new CaseStudyUnit(unit.Name, Address(row) is { Length: > 0 } address ? address : unit.Place.Trim(' ', ','),
+            located ? data.Latitude.Trim() : exterior?.Latitude ?? "", located ? data.Longitude.Trim() : exterior?.Longitude ?? "",
+            First(row.UdyogAadharNo, "UdyogAadharNo"), First(row.EnterpriseTypee, "EnterpriseTypee"),
+            Nic(row), products, exterior, Day(from), Day(to), days);
+    }
+
+    /// <summary>The plant address as on the certificate: "address, district, state-pin".</summary>
+    internal static string Address(CaseUnitRow row)
+    {
+        var text = string.Join(", ", new[] { row.PAddress, row.PDistrictName, row.PStateName }.Select(p => p?.Trim(' ', ',') ?? "").Where(p => p.Length > 0));
+        var pin = row.PPin?.Trim() ?? "";
+        return pin.Length == 0 ? text : text.Length == 0 ? pin : $"{text}-{pin}";
+    }
+
+    /// <summary>The unit's 2, 4 and 5-digit NIC codes with their names (as saved from its Udyam registration; a code saved without a name shows alone).</summary>
+    internal static IReadOnlyList<ReportPageNic> Nic(CaseUnitRow row)
+    {
+        var profile = Profile(new ReportCase(null, new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["TwoDigitActivity"] = row.TwoDigitActivity, ["FourDigitActivity"] = row.FourDigitActivity, ["FiveDigitActivity"] = row.FiveDigitActivity,
+            ["V4SectorName"] = row.SectorName,
+        }, []), "");
+        return profile?.Nic ?? [];
+    }
+
+    /// <summary>The site exterior photo of an opening meeting (its Name), or of the old app (its type).</summary>
+    private static bool IsExterior(PhotoRow p) =>
+        string.Equals(p.Name?.Trim(), ExteriorName, StringComparison.OrdinalIgnoreCase) || p.PhotoType == "SiteExteriorPhotos";
+
+    private const string ExteriorName = "Site Exterior Photo";
 
     // ------------------------------------------------------------------ figures
 
@@ -345,7 +374,8 @@ public sealed partial class ReportPages
             ofB = Number(after.Get("NumOfDeliveries"));
         }
         var (change, kind) = Change(field, x, y, ofA, ofB);
-        return new CaseStudyFigure(field.Key, field.Kind, field.Better, a, b, x, y, change, kind, Tone(field.Better, x, y), ofA, ofB);
+        return new CaseStudyFigure(field.Key, field.Kind, field.Better, a, b, x, y, change, kind,
+            ofA is > 0 && ofB is > 0 ? Tone(field.Better, x / ofA, y / ofB) : Tone(field.Better, x, y), ofA, ofB);
     }
 
     /// <summary>
@@ -395,24 +425,6 @@ public sealed partial class ReportPages
         return new CaseStudyMix(Of(before), Of(after));
     }
 
-    // ------------------------------------------------------------------ journey
-
-    private static CaseStudyReview? Review(IDictionary<string, object?> row, string suffix)
-    {
-        var done = row.Text("IsProposedActivityCompleted" + suffix).Trim();
-        var remarks = row.Text("ProgressReviewRemarks" + suffix).Trim();
-        if (done.Length == 0 && remarks.Length == 0) return null;
-        return new CaseStudyReview(done, ToneOf(done), remarks, DateText(row, "ProgressReviewDate" + suffix));
-    }
-
-    /// <summary>A date column as "17 Dec 2026" (a DateTime as read, else text that parses), else "".</summary>
-    private static string DateText(IDictionary<string, object?> row, string column)
-    {
-        if (!row.TryGetValue(column, out var raw) || raw is null) return "";
-        if (raw is DateTime dt) return Day(dt);
-        return DateTime.TryParse(raw.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? Day(d) : "";
-    }
-
     private static string Day(DateTime? d) => d?.ToString("d MMM yyyy", CultureInfo.InvariantCulture) ?? "";
 
     // ------------------------------------------------------------------ photos
@@ -435,7 +447,9 @@ public sealed partial class ReportPages
         var id = p.PhotoId?.Trim();
         if (string.IsNullOrEmpty(id) || id.IndexOfAny(['/', '\\']) >= 0 || id.Contains("..", StringComparison.Ordinal)) return null;
         var ext = p.PhotoExtension?.Trim() is { Length: > 1 } e && e.StartsWith('.') ? e : defaultExtension;
-        var relative = MilestoneFiles.Normalise($"consultancymobileapi/SaPhotos/{AssessmentInput.BaseZedId(zedId)}/{level}/{p.PhotoType?.Trim()}/{id}{ext}");
+        // The opening meeting's two site photos are kept by their name (as SP_REPORT_GET_DETAILS gives them), every other one under its type.
+        var file = string.Equals(p.Name?.Trim(), ExteriorName, StringComparison.OrdinalIgnoreCase) ? $"{ExteriorName}_{id}{ext}" : $"{p.PhotoType?.Trim()}/{id}{ext}";
+        var relative = MilestoneFiles.Normalise($"consultancymobileapi/SaPhotos/{AssessmentInput.BaseZedId(zedId)}/{level}/{file}");
         return relative is not null && MilestoneFiles.BelongsTo(relative, zedId) ? relative : null;
     }
 
@@ -458,7 +472,7 @@ public sealed partial class ReportPages
         var titled = new List<(string Title, Dictionary<int, List<PhotoRow>> ByMilestone)>();
         if (sections.Count > 0)
         {
-            foreach (var milestone in new[] { 1, 2, 3 })
+            foreach (var milestone in new[] { 1, DocumentLevels.Milestones })
             {
                 var groups = SiteTourSections.Groups(sections, tour.Where(t => t.NcCount == milestone).Select(t => (t.Id, t.Name)));
                 for (var i = 0; i < groups.Count; i++)
@@ -475,27 +489,16 @@ public sealed partial class ReportPages
         }
 
         List<CaseStudyPhoto> Pick(IEnumerable<PhotoRow>? list) => (list ?? []).Select(photo).OfType<CaseStudyPhoto>().Take(take).ToList();
-        var middle = options.PhotoCompare == CaseStudySettings.CompareM1M2M3 && titled.Any(t => t.ByMilestone.GetValueOrDefault(2) is { Count: > 0 });
         var result = new List<CaseStudyPhotoRow>();
-        foreach (var (title, by) in titled)
+        void Add(string kind, string title, IEnumerable<PhotoRow>? before, IEnumerable<PhotoRow>? after)
         {
-            var columns = new List<CaseStudyPhotoColumn> { new(1, Pick(by.GetValueOrDefault(1))) };
-            if (middle) columns.Add(new(2, Pick(by.GetValueOrDefault(2))));
-            columns.Add(new(3, Pick(by.GetValueOrDefault(3))));
-            if (columns.All(c => c.Photos.Count == 0)) continue;
-            result.Add(new CaseStudyPhotoRow("tour", title, columns));
+            var row = new CaseStudyPhotoRow(kind, title, Pick(before), Pick(after));
+            if (row.Before.Count > 0 || row.After.Count > 0) result.Add(row);
         }
-
+        foreach (var (title, by) in titled) Add("tour", title, by.GetValueOrDefault(1), by.GetValueOrDefault(DocumentLevels.Milestones));
         if (options.EvidencePhotos)
-        {
-            var baseline = Pick(rows.Where(r => r.PhotoType == "BaselineDiagnosticStudy"));
-            var review1 = Pick(rows.Where(r => r.PhotoType == "ProgressReview" && r.NcCount == 2));
-            var review2 = Pick(rows.Where(r => r.PhotoType == "ProgressReview" && r.NcCount == 3));
-            var columns = options.PhotoCompare == CaseStudySettings.CompareM1M2M3
-                ? new List<CaseStudyPhotoColumn> { new(1, baseline), new(2, review1), new(3, review2) }
-                : [new(1, baseline), new(3, [.. review1, .. review2.Take(Math.Max(0, take == int.MaxValue ? int.MaxValue : take * 2 - review1.Count))])];
-            if (columns.Any(c => c.Photos.Count > 0)) result.Add(new CaseStudyPhotoRow("evidence", "", columns));
-        }
+            Add("evidence", "", rows.Where(r => r.PhotoType == "BaselineDiagnosticStudy"),
+                rows.Where(r => r.PhotoType == "ProgressReview" && r.NcCount == DocumentLevels.Milestones));
         return result;
     }
 

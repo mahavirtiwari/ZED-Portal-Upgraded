@@ -54,9 +54,11 @@ public sealed class CaseStudyConsultancyTests : IDisposable
         ];
         sql.Queries[ReportPages.MilestonesSql] = _ =>
         [
-            new { Id = 1L, NcCount = 1, CertificationStatus = 100, CertificationStatusDate = new DateTime(2026, 10, 1), CertificationBodyUserId = "CO1", SiteAssessorId = "ZEDCC0001" },
-            new { Id = 3L, NcCount = 3, CertificationStatus = _status, CertificationStatusDate = new DateTime(2026, 12, 15), CertificationBodyUserId = "CO1", SiteAssessorId = "ZEDCC0001" },
+            new { Id = 1L, NcCount = 1, CertificationStatus = 100, CertificationStatusDate = new DateTime(2026, 10, 1), BdsFromDate = new DateTime(2026, 10, 1) },
+            new { Id = 3L, NcCount = 3, CertificationStatus = _status, CertificationStatusDate = new DateTime(2026, 12, 15) },
         ];
+        sql.Queries[ReportPages.CaseUnitSql] = _ =>
+            [new { PAddress = "Plot 1", PDistrictName = "PUNE", PStateName = "MAHARASHTRA", PPin = "411001", TwoDigitActivity = "24 - Manufacture of basic metals", EnterpriseTypee = "Small" }];
     }
 
     private ResultSets Sets()
@@ -97,6 +99,13 @@ public sealed class CaseStudyConsultancyTests : IDisposable
         Assert.Equal("6", accidents.GetProperty("before").GetString());
         Assert.Equal("1", accidents.GetProperty("after").GetString());
         Assert.Equal("good", accidents.GetProperty("tone").GetString());
+        // 2026-12-23: the unit page's facts; no journey, team or milestones any more.
+        var unit = view.GetProperty("unit");
+        Assert.Equal("Plot 1, PUNE, MAHARASHTRA-411001", unit.GetProperty("address").GetString());
+        Assert.Equal("24", unit.GetProperty("nic").EnumerateArray().Single().GetProperty("code").GetString());
+        Assert.Equal(("1 Oct 2026", "15 Dec 2026", 76), (unit.GetProperty("from").GetString(), unit.GetProperty("to").GetString(), unit.GetProperty("days").GetInt32()));
+        Assert.False(view.TryGetProperty("journey", out _));
+        Assert.False(view.TryGetProperty("team", out _));
 
         // Another CO, a milestone not yet at 3, a bad address: nothing.
         Assert.Equal(HttpStatusCode.NotFound, (await (await SignIn("CO2")).GetAsync($"/api/staff/case-study/{Me}/Silver")).StatusCode);

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13623,
+  "count": 13600,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -135,39 +135,157 @@
       ]
     },
     {
-      "key": "common.caseStudy.answer.no",
-      "standard": "No",
-      "kind": "text",
+      "key": "common.caseStudy.after",
+      "standard": "After",
+      "kind": "label",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-journey.ts"
+        "case-study/case-study-photos.ts",
+        "case-study/case-study-results.ts",
+        "case-study/case-study-table.ts"
       ]
     },
     {
-      "key": "common.caseStudy.answer.partial",
-      "standard": "Partial",
-      "kind": "text",
+      "key": "common.caseStudy.back.qci",
+      "standard": "Quality Council of India",
+      "kind": "tooltip",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-journey.ts"
+        "case-study/case-study-page.html"
       ]
     },
     {
-      "key": "common.caseStudy.answer.yes",
-      "standard": "Yes",
+      "key": "common.caseStudy.back.schemeText",
+      "standard": "Under the ZED Certification Scheme, MSMEs receive handholding from a Consultant Organisation to reach the next ZED level.",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-page.html"
+      ]
+    },
+    {
+      "key": "common.caseStudy.back.schemeTitle",
+      "standard": "About the ZED Certification Scheme",
+      "kind": "heading",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-page.html"
+      ]
+    },
+    {
+      "key": "common.caseStudy.back.site",
+      "standard": "zed.msme.gov.in",
       "kind": "text",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-journey.ts"
+        "case-study/case-study-page.html"
+      ]
+    },
+    {
+      "key": "common.caseStudy.back.slogan",
+      "standard": "Zero Defect\nZero Effect",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-page.html"
+      ]
+    },
+    {
+      "key": "common.caseStudy.before",
+      "standard": "Before",
+      "kind": "label",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-photos.ts",
+        "case-study/case-study-results.ts",
+        "case-study/case-study-table.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.change.amount",
+      "standard": "{arrow} {value}",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "arrow",
+        "value"
+      ],
+      "files": [
+        "case-study/case-study-figures.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.change.higher",
+      "standard": "higher",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-figures.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.change.line",
+      "standard": "{value} {words}",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "value",
+        "words"
+      ],
+      "files": [
+        "case-study/case-study-figures.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.change.lower",
+      "standard": "lower",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-figures.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.change.more",
+      "standard": "more",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-figures.ts"
       ]
     },
     {
@@ -179,7 +297,7 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-charts.ts"
+        "case-study/case-study-table.ts"
       ]
     },
     {
@@ -194,12 +312,12 @@
         "value"
       ],
       "files": [
-        "case-study/case-study-charts.ts"
+        "case-study/case-study-figures.ts"
       ]
     },
     {
       "key": "common.caseStudy.change.points",
-      "standard": "{arrow} {value} pts",
+      "standard": "{arrow} {value} points",
       "kind": "text",
       "portal": "common",
       "page": "caseStudy",
@@ -209,7 +327,31 @@
         "value"
       ],
       "files": [
-        "case-study/case-study-charts.ts"
+        "case-study/case-study-figures.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.change.pointsHigher",
+      "standard": "points higher",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-figures.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.change.pointsLower",
+      "standard": "points lower",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-figures.ts"
       ]
     },
     {
@@ -276,67 +418,47 @@
     },
     {
       "key": "common.caseStudy.closing.title",
-      "standard": "What next.",
+      "standard": "What comes next",
       "kind": "heading",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.html",
+        "case-study/case-study-page.ts"
       ]
     },
     {
-      "key": "common.caseStudy.cover.enterprise",
-      "standard": "Enterprise",
-      "kind": "label",
+      "key": "common.caseStudy.continued",
+      "standard": "Continued",
+      "kind": "text",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-photos.ts",
+        "case-study/case-study-results.ts",
+        "case-study/case-study-table.ts"
       ]
     },
     {
-      "key": "common.caseStudy.cover.organisation",
-      "standard": "Consultant Organisation",
-      "kind": "label",
+      "key": "common.caseStudy.cover.heading",
+      "standard": "Handholding case study",
+      "kind": "heading",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.html",
+        "case-study/case-study-parts.ts"
       ]
     },
     {
-      "key": "common.caseStudy.cover.period",
-      "standard": "Handholding",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.cover.sector",
-      "standard": "Sector",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.cover.span",
-      "standard": "Milestone 1 to Milestone 3",
+      "key": "common.caseStudy.cover.latitude",
+      "standard": "Latitude",
       "kind": "text",
       "portal": "common",
       "page": "caseStudy",
@@ -347,33 +469,9 @@
       ]
     },
     {
-      "key": "common.caseStudy.cover.udyam",
-      "standard": "Udyam no.",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.cover.unit",
-      "standard": "Unit",
-      "kind": "note",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.cover.zedId",
-      "standard": "ZED ID",
-      "kind": "label",
+      "key": "common.caseStudy.cover.longitude",
+      "standard": "Longitude",
+      "kind": "text",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
@@ -385,13 +483,13 @@
     {
       "key": "common.caseStudy.coverChip",
       "standard": "Cover",
-      "kind": "button",
+      "kind": "text",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.ts"
       ]
     },
     {
@@ -995,68 +1093,8 @@
       ]
     },
     {
-      "key": "common.caseStudy.hint.bars",
-      "standard": "Paired bars · Milestone 1 and Milestone 3",
-      "kind": "tooltip",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-charts.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.hint.gauge",
-      "standard": "Gauge · share of all deliveries",
-      "kind": "tooltip",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-charts.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.hint.higher",
-      "standard": "Paired bars · higher is better",
-      "kind": "tooltip",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-charts.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.hint.lower",
-      "standard": "Paired bars · lower is better",
-      "kind": "tooltip",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-charts.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.hint.share",
-      "standard": "Share bar · each source's % of total consumption",
-      "kind": "tooltip",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-charts.ts"
-      ]
-    },
-    {
       "key": "common.caseStudy.intro.text",
-      "standard": "Under the ZED Certification Scheme, MSMEs receive handholding from a Consultant Organisation to reach the next ZED level. This case study shows where the unit started, what was done, and what changed.",
+      "standard": "The figures, photographs and location in this case study were recorded at the unit during the handholding. Before is the start of the handholding and After is its completion.",
       "kind": "note",
       "portal": "common",
       "page": "caseStudy",
@@ -1068,180 +1106,8 @@
     },
     {
       "key": "common.caseStudy.intro.title",
-      "standard": "About this case study.",
+      "standard": "About this case study",
       "kind": "heading",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.baseline",
-      "standard": "Baseline",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-journey.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.chip",
-      "standard": "Journey",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.days",
-      "standard": "{days} days",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [
-        "days"
-      ],
-      "files": [
-        "case-study/case-study-journey.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.inPlace",
-      "standard": "Already in place at the start:",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.noPlan",
-      "standard": "No action planned",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-journey.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.notReviewed",
-      "standard": "Not reviewed",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-journey.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.plan",
-      "standard": "Action plan",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-journey.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.rationale",
-      "standard": "Why this technology:",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-journey.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.review",
-      "standard": "Progress review {no}",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [
-        "no"
-      ],
-      "files": [
-        "case-study/case-study-journey.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.sub",
-      "standard": "Each requirement: where it started, the action plan, and the two progress reviews",
-      "kind": "note",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.technology",
-      "standard": "Technology taken up:",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-journey.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.journey.title",
-      "standard": "The handholding journey",
-      "kind": "heading",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.legend.after",
-      "standard": "Milestone 3 (after)",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.legend.before",
-      "standard": "Milestone 1 (baseline)",
-      "kind": "text",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
@@ -1263,134 +1129,6 @@
       ]
     },
     {
-      "key": "common.caseStudy.milestone.accepted",
-      "standard": "Accepted",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestone.acceptedOn",
-      "standard": "Accepted {date}",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestone.completed",
-      "standard": "Completed, waiting for the unit's acceptance",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestone.name1",
-      "standard": "Baseline study and action plan",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestone.name2",
-      "standard": "Progress review 1",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestone.name3",
-      "standard": "Progress review 2",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestone.open",
-      "standard": "Not completed",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestone1",
-      "standard": "Milestone 1",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-charts.ts",
-        "case-study/case-study-journey.ts",
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestone3",
-      "standard": "Milestone 3",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-charts.ts",
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.milestoneNo",
-      "standard": "Milestone {no}",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [
-        "no"
-      ],
-      "files": [
-        "case-study/case-study-journey.ts",
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
       "key": "common.caseStudy.ministry",
       "standard": "Ministry of Micro, Small & Medium Enterprises",
       "kind": "tooltip",
@@ -1404,20 +1142,8 @@
     },
     {
       "key": "common.caseStudy.notAvailableError",
-      "standard": "This case study is not available. It opens once Milestone 3 of the handholding is complete.",
+      "standard": "This case study is not available. It opens once the handholding is complete.",
       "kind": "message",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.owner.chip",
-      "standard": "In the owner's words",
-      "kind": "label",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
@@ -1435,7 +1161,7 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-photos.ts"
       ]
     },
     {
@@ -1447,7 +1173,7 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-photos.ts"
       ]
     },
     {
@@ -1459,13 +1185,13 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-photos.ts"
       ]
     },
     {
       "key": "common.caseStudy.owner.recorded",
-      "standard": "recorded {date}",
-      "kind": "text",
+      "standard": "Recorded on {date}",
+      "kind": "note",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
@@ -1473,43 +1199,58 @@
         "date"
       ],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-photos.ts"
       ]
     },
     {
       "key": "common.caseStudy.owner.scan",
       "standard": "Scan to watch the video",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.owner.sub",
-      "standard": "Owner Video Byte, recorded at Milestone 3",
-      "kind": "note",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.owner.title",
-      "standard": "In the owner's words",
       "kind": "heading",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-photos.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.owner.title",
+      "standard": "Hear from the owner",
+      "kind": "heading",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-page.ts",
+        "case-study/case-study-photos.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.owner.words",
+      "standard": "{name}, in their own words, at the unit.",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "case-study/case-study-photos.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.owner.wordsNoName",
+      "standard": "The owner, in their own words, at the unit.",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-photos.ts"
       ]
     },
     {
@@ -1537,63 +1278,31 @@
       ]
     },
     {
-      "key": "common.caseStudy.photos.after",
-      "standard": "After · Milestone 3",
-      "kind": "text",
+      "key": "common.caseStudy.photos.afterAlt",
+      "standard": "{area}, after the handholding",
+      "kind": "tooltip",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
-      "placeholders": [],
+      "placeholders": [
+        "area"
+      ],
       "files": [
-        "case-study/case-study-page.ts"
+        "case-study/case-study-photos.ts"
       ]
     },
     {
-      "key": "common.caseStudy.photos.baseline",
-      "standard": "Baseline study · Milestone 1",
-      "kind": "text",
+      "key": "common.caseStudy.photos.beforeAlt",
+      "standard": "{area}, before the handholding",
+      "kind": "tooltip",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
-      "placeholders": [],
+      "placeholders": [
+        "area"
+      ],
       "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.photos.before",
-      "standard": "Before · Milestone 1",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.photos.chip",
-      "standard": "Before and after photos",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.photos.during",
-      "standard": "During · Milestone 2",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
+        "case-study/case-study-photos.ts"
       ]
     },
     {
@@ -1605,59 +1314,43 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-photos.ts"
       ]
     },
     {
-      "key": "common.caseStudy.photos.none",
-      "standard": "No photo at Milestone {no}",
+      "key": "common.caseStudy.photos.noAfter",
+      "standard": "No photo after the handholding",
       "kind": "note",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [
-        "no"
-      ],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.photos.review",
-      "standard": "Progress review · Milestone {no}",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [
-        "no"
-      ],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.photos.review1",
-      "standard": "Progress review 1 · Milestone 2",
-      "kind": "text",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.ts"
+        "case-study/case-study-photos.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.photos.noBefore",
+      "standard": "No photo before the handholding",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-photos.ts"
       ]
     },
     {
       "key": "common.caseStudy.photos.sub",
-      "standard": "Site tour photographs of the same areas at Milestone 1 and Milestone 3",
+      "standard": "The same areas of the unit, before and after the handholding",
       "kind": "note",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-photos.ts"
       ]
     },
     {
@@ -1669,7 +1362,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.ts",
+        "case-study/case-study-photos.ts"
       ]
     },
     {
@@ -1697,15 +1391,41 @@
       ]
     },
     {
-      "key": "common.caseStudy.results.chip",
-      "standard": "Results",
-      "kind": "label",
+      "key": "common.caseStudy.result.improved",
+      "standard": "Improved",
+      "kind": "text",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.ts"
+        "case-study/case-study-table.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.result.notImproved",
+      "standard": "Not improved",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-table.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.results.count",
+      "standard": "of {total} figures improved",
+      "kind": "label",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "total"
+      ],
+      "files": [
+        "case-study/case-study-results.ts"
       ]
     },
     {
@@ -1717,31 +1437,31 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-table.ts"
       ]
     },
     {
-      "key": "common.caseStudy.results.pictures",
-      "standard": "In pictures",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.results.sub",
-      "standard": "Basic Information at Milestone 1 (baseline) against Milestone 3 (after handholding)",
+      "key": "common.caseStudy.results.note",
+      "standard": "Only the figures that improved are shown here. All figures are on the next page.",
       "kind": "note",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-results.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.results.sub",
+      "standard": "What improved during the handholding",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-results.ts"
       ]
     },
     {
@@ -1753,7 +1473,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.ts",
+        "case-study/case-study-table.ts"
       ]
     },
     {
@@ -1765,7 +1486,8 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-page.ts",
+        "case-study/case-study-results.ts"
       ]
     },
     {
@@ -1861,7 +1583,7 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-table.ts"
       ]
     },
     {
@@ -1873,7 +1595,21 @@
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-table.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.table.mix",
+      "standard": "Energy mix: {source}",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "source"
+      ],
+      "files": [
+        "case-study/case-study-table.ts"
       ]
     },
     {
@@ -1888,115 +1624,31 @@
         "total"
       ],
       "files": [
-        "case-study/case-study-page.ts"
+        "case-study/case-study-figures.ts"
       ]
     },
     {
-      "key": "common.caseStudy.team.acceptances",
-      "standard": "Milestones accepted by the unit",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.team.chip",
-      "standard": "Team",
+      "key": "common.caseStudy.table.result",
+      "standard": "Result",
       "kind": "label",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.ts"
+        "case-study/case-study-table.ts"
       ]
     },
     {
-      "key": "common.caseStudy.team.co",
-      "standard": "Consultant Organisation",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.team.coConsultant",
-      "standard": "Co-consultant",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.team.expert",
-      "standard": "Technical expert",
-      "kind": "text",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.team.lead",
-      "standard": "Lead consultant",
+      "key": "common.caseStudy.table.sub",
+      "standard": "Before the handholding and after it, as recorded at the unit",
       "kind": "note",
       "portal": "common",
       "page": "caseStudy",
       "pageName": "Case study",
       "placeholders": [],
       "files": [
-        "case-study/case-study-page.ts"
-      ]
-    },
-    {
-      "key": "common.caseStudy.team.name",
-      "standard": "Name",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.team.role",
-      "standard": "Role",
-      "kind": "label",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
-      ]
-    },
-    {
-      "key": "common.caseStudy.team.title",
-      "standard": "The team",
-      "kind": "heading",
-      "portal": "common",
-      "page": "caseStudy",
-      "pageName": "Case study",
-      "placeholders": [],
-      "files": [
-        "case-study/case-study-page.html"
+        "case-study/case-study-table.ts"
       ]
     },
     {
@@ -2010,6 +1662,231 @@
       "files": [
         "case-study/case-study-page.html",
         "case-study/case-study-page.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.completed",
+      "standard": "Handholding completed",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.days",
+      "standard": "{count} days",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.exterior",
+      "standard": "Site exterior",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.exteriorAlt",
+      "standard": "Site exterior of the unit",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.exteriorOn",
+      "standard": "Site exterior, {date}",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.level",
+      "standard": "Desired certification level",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.medium",
+      "standard": "Medium",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.micro",
+      "standard": "Micro",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.moreProducts",
+      "standard": "and {count} more",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.nic",
+      "standard": "NIC sector",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.nicCode",
+      "standard": "{digits} NIC code",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [
+        "digits"
+      ],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.oneDay",
+      "standard": "1 day",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.products",
+      "standard": "Products",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.size",
+      "standard": "Enterprise size",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.small",
+      "standard": "Small",
+      "kind": "text",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.started",
+      "standard": "Handholding started",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.title",
+      "standard": "About the unit",
+      "kind": "heading",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-page.ts",
+        "case-study/case-study-unit.ts"
+      ]
+    },
+    {
+      "key": "common.caseStudy.unit.udyam",
+      "standard": "Udyam number",
+      "kind": "note",
+      "portal": "common",
+      "page": "caseStudy",
+      "pageName": "Case study",
+      "placeholders": [],
+      "files": [
+        "case-study/case-study-unit.ts"
       ]
     },
     {
@@ -47682,7 +47559,7 @@
     },
     {
       "key": "staff.caseStudySettings.figures.sub",
-      "standard": "Tick the Basic Information figures to include (Milestone 1 against Milestone 3). Each group gets one chart; \"Table only\" leaves it to the figures table. At most {max} headline tiles.",
+      "standard": "Tick the Basic Information figures to include (before the handholding against after it). Each group gets one chart; \"Table only\" shows it on the All figures page only. Results at a glance shows only the figures that improved. At most {max} headline tiles.",
       "kind": "note",
       "portal": "staff",
       "page": "caseStudySettings",
@@ -47707,42 +47584,6 @@
       ]
     },
     {
-      "key": "staff.caseStudySettings.journey.all",
-      "standard": "All requirements",
-      "kind": "text",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.journey.gaps",
-      "standard": "Requirements with a gap at the baseline (the others in one line)",
-      "kind": "text",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.journey.legend",
-      "standard": "The journey shows",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
       "key": "staff.caseStudySettings.loadError",
       "standard": "The case study settings could not be loaded",
       "kind": "message",
@@ -47755,9 +47596,9 @@
       ]
     },
     {
-      "key": "staff.caseStudySettings.photos.compare",
-      "standard": "Site tour photos",
-      "kind": "heading",
+      "key": "staff.caseStudySettings.photos.all",
+      "standard": "All",
+      "kind": "label",
       "portal": "staff",
       "page": "caseStudySettings",
       "pageName": "Case study settings",
@@ -47768,31 +47609,7 @@
     },
     {
       "key": "staff.caseStudySettings.photos.evidence",
-      "standard": "Evidence of the work: baseline study photos against the progress review photos",
-      "kind": "text",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.photos.m1m2m3",
-      "standard": "Milestones 1, 2 and 3 (Milestone 2 only where it has photos)",
-      "kind": "text",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.photos.m1m3",
-      "standard": "Milestone 1 against Milestone 3",
+      "standard": "Evidence of the work: the baseline study photos against the last progress review photos",
       "kind": "text",
       "portal": "staff",
       "page": "caseStudySettings",
@@ -47804,7 +47621,7 @@
     },
     {
       "key": "staff.caseStudySettings.photos.perSection",
-      "standard": "Photos per section and milestone",
+      "standard": "Photos per area, before and after",
       "kind": "label",
       "portal": "staff",
       "page": "caseStudySettings",
@@ -47816,7 +47633,7 @@
     },
     {
       "key": "staff.caseStudySettings.photos.title",
-      "standard": "Photos and journey",
+      "standard": "Photos",
       "kind": "heading",
       "portal": "staff",
       "page": "caseStudySettings",
@@ -47947,32 +47764,8 @@
       ]
     },
     {
-      "key": "staff.caseStudySettings.sections.journey",
-      "standard": "The handholding journey",
-      "kind": "text",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.sections.journeyNote",
-      "standard": "Baseline → action plan → progress reviews, per requirement",
-      "kind": "note",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
       "key": "staff.caseStudySettings.sections.owner",
-      "standard": "In the owner's words",
+      "standard": "Hear from the owner",
       "kind": "text",
       "portal": "staff",
       "page": "caseStudySettings",
@@ -47984,7 +47777,7 @@
     },
     {
       "key": "staff.caseStudySettings.sections.ownerNote",
-      "standard": "Owner photo, name, designation and the video's QR code",
+      "standard": "Owner photo, name, designation, the video and its QR code",
       "kind": "note",
       "portal": "staff",
       "page": "caseStudySettings",
@@ -48008,7 +47801,7 @@
     },
     {
       "key": "staff.caseStudySettings.sections.photosNote",
-      "standard": "Site tour photos side by side",
+      "standard": "Site tour photos before and after the handholding, side by side",
       "kind": "note",
       "portal": "staff",
       "page": "caseStudySettings",
@@ -48032,7 +47825,7 @@
     },
     {
       "key": "staff.caseStudySettings.sections.resultsNote",
-      "standard": "Headline tiles, charts and the figures table",
+      "standard": "What improved, with headline tiles and charts, and the page of all figures",
       "kind": "note",
       "portal": "staff",
       "page": "caseStudySettings",
@@ -48045,54 +47838,6 @@
     {
       "key": "staff.caseStudySettings.sections.sub",
       "standard": "Switch a section off to leave it out of every case study. A section without data is left out by itself.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.sections.team",
-      "standard": "Team and milestone acceptances",
-      "kind": "text",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.sections.teamNote",
-      "standard": "The Consultant Organisation, the consultants and the dates the unit accepted",
-      "kind": "note",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.sections.technology",
-      "standard": "Technology taken up",
-      "kind": "text",
-      "portal": "staff",
-      "page": "caseStudySettings",
-      "pageName": "Case study settings",
-      "placeholders": [],
-      "files": [
-        "staff/settings/case-study-settings.ts"
-      ]
-    },
-    {
-      "key": "staff.caseStudySettings.sections.technologyNote",
-      "standard": "Interventions and why, inside the journey",
       "kind": "note",
       "portal": "staff",
       "page": "caseStudySettings",

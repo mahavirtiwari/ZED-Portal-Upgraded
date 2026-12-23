@@ -4,34 +4,33 @@ import { Component, OnInit, ViewEncapsulation, computed, inject, input, signal }
 import { Title } from '@angular/platform-browser';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { withApiBase } from '../api-base';
 import { TextPipe, t } from '../content/page-text';
 import { PRINT_PAGE, zedTitle } from '../report/report-page';
-import { CaseStudyChart, changeText, figureText } from './case-study-charts';
-import { CaseStudyRequirementView } from './case-study-journey';
-import { figureLabel, groupTitle } from './case-study-labels';
-import {
-  CASE_STUDY_PREVIEW_KEY, CASE_STUDY_PREVIEW_URL, CaseStudy, CaseStudyFigure, CaseStudyMilestone, CaseStudyOptions, msmeCaseStudyUrl,
-  staffCaseStudyUrl,
-} from './case-study.api';
+import { figurePages, glance, photoPages } from './case-study-layout';
+import { CaseStudySweep } from './case-study-parts';
+import { CaseStudyOwnerPage, CaseStudyPhotos } from './case-study-photos';
+import { CaseStudyResults } from './case-study-results';
+import { CaseStudyTable } from './case-study-table';
+import { CaseStudyUnitPage } from './case-study-unit';
+import { CASE_STUDY_PREVIEW_KEY, CASE_STUDY_PREVIEW_URL, CaseStudy, CaseStudyOptions, msmeCaseStudyUrl, staffCaseStudyUrl } from './case-study.api';
 
 const orEmpty = (value: string | number | null | undefined): string => (value == null ? '' : String(value));
 
-interface Section { id: string; no: string; label: string }
+interface Section { id: string; label: string }
 
 /**
- * The handholding case study as a page (2026-12-17, approved design docs/designs/case-study.html): the report viewer's toolbar
- * and A4 sheets with Print and Download PDF (the browser's "Save as PDF"; nothing is stored).
+ * The handholding case study as a page (2026-12-17; redesigned 2026-12-23, approved design docs/designs/case-study.html): cover,
+ * the unit, results at a glance, all figures, before and after, the owner, back page. The report viewer's toolbar and A4 sheets with Print and Download PDF (the browser's "Save as PDF"; nothing is stored).
  * <ul>
- * <li>/msme/report/case-study/{level}: the signed-in unit's own (after it accepted Milestone 3).</li>
+ * <li>/msme/report/case-study/{level}: the signed-in unit's own (after it accepted the last milestone).</li>
  * <li>/staff/report/case-study/{level}/{zedId}: main's Admin; Consultancy's admins and the case's Consultant Organisation.</li>
  * <li>/staff/report/case-study/preview: Admin → Case Study Settings' preview, with the settings as edited (not yet saved).</li>
  * </ul>
- * Styles: global styles/_report.scss (the viewer) and case-study-page.scss (.cs-…, unencapsulated), under .zed-report.
+ * Styles: global styles/_report.scss (the viewer) and one file a page (.cs-…, unencapsulated), under .cs-study.
  */
 @Component({
   selector: 'zed-case-study-page',
-  imports: [TextPipe, CaseStudyChart, CaseStudyRequirementView],
+  imports: [TextPipe, CaseStudySweep, CaseStudyUnitPage, CaseStudyResults, CaseStudyTable, CaseStudyPhotos, CaseStudyOwnerPage],
   templateUrl: './case-study-page.html',
   styleUrl: './case-study-page.scss',
   // The A4 sheets' styles apply to the whole page (and to print); all under .zed-report.cs-study.
@@ -54,102 +53,42 @@ export class CaseStudyPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly zedTitle = zedTitle;
-  protected readonly figureLabel = figureLabel;
-  protected readonly groupTitle = groupTitle;
-  protected readonly figureText = figureText;
-  protected readonly changeText = changeText;
 
-  /** The sections shown, numbered in order (a section switched off or without data is left out). */
+  /** The Results pages; none when nothing improved (or no figures were recorded). */
+  protected readonly glance = computed(() => {
+    const s = this.study();
+    if (!s?.show.results) return null;
+    const g = glance(s.groups, s.headlines.length);
+    return g.improved ? g : null;
+  });
+  protected readonly figures = computed(() => (this.study()?.show.results ? figurePages(this.study()!.groups) : []));
+  protected readonly photos = computed(() => (this.study()?.show.photos ? photoPages(this.study()!.photos) : []));
+
+  /** The page number each section starts on (the cover is 1, the unit 2). */
+  protected readonly starts = computed(() => {
+    const results = 3;
+    const figures = results + (this.glance()?.pages.length ?? 0);
+    const photos = figures + this.figures().length;
+    return { results, figures, photos, owner: photos + this.photos().length };
+  });
+
+  protected readonly groupOf = (figure: string): string => this.study()?.groups.find((g) => g.figures.some((f) => f.key === figure))?.key ?? '';
+
+  /** The pages shown, for the toolbar's buttons (a section switched off or without data is left out). */
   protected readonly sections = computed<Section[]>(() => {
     const s = this.study();
     if (!s) return [];
-    const list: Omit<Section, 'no'>[] = [];
-    if (this.hasResults(s)) list.push({ id: 'cs-results', label: t('common.caseStudy.results.chip', 'Results') });
-    if (this.hasJourney(s)) list.push({ id: 'cs-journey', label: t('common.caseStudy.journey.chip', 'Journey') });
-    if (s.show.photos && s.photos.length) list.push({ id: 'cs-photos', label: t('common.caseStudy.photos.chip', 'Before and after photos') });
-    if (this.hasPeople(s)) {
-      list.push({ id: 'cs-owner', label: s.show.owner && s.owner ? t('common.caseStudy.owner.chip', 'In the owner\'s words') : t('common.caseStudy.team.chip', 'Team') });
-    }
-    return list.map((x, i) => ({ ...x, no: String(i + 1).padStart(2, '0') }));
+    const list: (Section | null)[] = [
+      { id: 'cs-cover', label: t('common.caseStudy.coverChip', 'Cover') },
+      { id: 'cs-unit', label: t('common.caseStudy.unit.title', 'About the unit') },
+      this.glance() ? { id: 'cs-results', label: t('common.caseStudy.results.title', 'Results at a glance') } : null,
+      this.figures().length ? { id: 'cs-figures', label: t('common.caseStudy.results.table', 'All figures') } : null,
+      this.photos().length ? { id: 'cs-photos', label: t('common.caseStudy.photos.title', 'Before and after') } : null,
+      s.show.owner && s.owner ? { id: 'cs-owner', label: t('common.caseStudy.owner.title', 'Hear from the owner') } : null,
+      { id: 'cs-back', label: t('common.caseStudy.closing.title', 'What comes next') },
+    ];
+    return list.filter((x) => x !== null);
   });
-
-  protected no(id: string): string {
-    return this.sections().find((x) => x.id === id)?.no ?? '';
-  }
-
-  /** The groups drawn as a chart (not "table only", and with something to draw). */
-  protected readonly charted = computed(() =>
-    (this.study()?.groups ?? []).filter((g) => g.chart !== 'table' && (g.figures.some((f) => f.beforeValue != null || f.afterValue != null) || g.mix)));
-
-  /** The groups' figures for the all-figures table. */
-  protected readonly tableGroups = computed(() => (this.study()?.groups ?? []).filter((g) => g.figures.length));
-
-  protected readonly measures = computed(() => (this.study()?.groups ?? []).filter((g) => g.measuresBefore || g.measuresAfter));
-
-  /** The photo columns' names: Before (M1), During (M2), After (M3). */
-  protected columnLabel(milestone: number, evidence: boolean): string {
-    if (evidence) {
-      return milestone === 1
-        ? t('common.caseStudy.photos.baseline', 'Baseline study · Milestone 1')
-        : milestone === 2
-          ? t('common.caseStudy.photos.review1', 'Progress review 1 · Milestone 2')
-          : t('common.caseStudy.photos.review', 'Progress review · Milestone {no}', { no: milestone });
-    }
-    return milestone === 1
-      ? t('common.caseStudy.photos.before', 'Before · Milestone 1')
-      : milestone === 2
-        ? t('common.caseStudy.photos.during', 'During · Milestone 2')
-        : t('common.caseStudy.photos.after', 'After · Milestone 3');
-  }
-
-  protected headlineValue(f: CaseStudyFigure): string {
-    return `${figureText(f, 'before')} → ${figureText(f, 'after')}`;
-  }
-
-  /** "178 of 240" for a part of a whole (OTIF). */
-  protected tableValue(f: CaseStudyFigure, side: 'before' | 'after'): string {
-    const of = side === 'before' ? f.beforeOf : f.afterOf;
-    const text = figureText(f, side);
-    return of ? t('common.caseStudy.table.of', '{value} of {total}', { value: text, total: of }) : text;
-  }
-
-  protected toneClass(tone: string): string {
-    return tone === 'good' ? 'cs-good' : tone === 'bad' ? 'cs-bad' : 'cs-flat';
-  }
-
-  protected teamLabel(role: string): string {
-    switch (role) {
-      case 'co': return t('common.caseStudy.team.co', 'Consultant Organisation');
-      case 'lead': return t('common.caseStudy.team.lead', 'Lead consultant');
-      case 'coConsultant': return t('common.caseStudy.team.coConsultant', 'Co-consultant');
-      case 'expert': return t('common.caseStudy.team.expert', 'Technical expert');
-      default: return role;
-    }
-  }
-
-  protected milestoneName(n: number): string {
-    switch (n) {
-      case 1: return t('common.caseStudy.milestone.name1', 'Baseline study and action plan');
-      case 2: return t('common.caseStudy.milestone.name2', 'Progress review 1');
-      default: return t('common.caseStudy.milestone.name3', 'Progress review 2');
-    }
-  }
-
-  protected milestoneState(m: CaseStudyMilestone): string {
-    if (m.status === 'accepted') return m.date ? t('common.caseStudy.milestone.acceptedOn', 'Accepted {date}', { date: m.date }) : t('common.caseStudy.milestone.accepted', 'Accepted');
-    if (m.status === 'completed') return t('common.caseStudy.milestone.completed', 'Completed, waiting for the unit\'s acceptance');
-    return t('common.caseStudy.milestone.open', 'Not completed');
-  }
-
-  /** CSS class of the level's medal (Bronze, Silver, Gold; other levels a neutral one). */
-  protected medal(level: string): string {
-    const code = level.toLowerCase();
-    return `rp-medal cs-medal rp-m-${code === 'silver' || code === 'gold' || code === 'bronze' ? code : 'other'}`;
-  }
-
-  protected api(url: string | null | undefined): string {
-    return url ? withApiBase(url) : '';
-  }
 
   protected scrollTo(id: string): void {
     this.document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -168,18 +107,6 @@ export class CaseStudyPage implements OnInit {
     } finally {
       this.title.setTitle(before);
     }
-  }
-
-  protected hasResults(s: CaseStudy): boolean {
-    return s.show.results && (s.headlines.length > 0 || s.groups.length > 0);
-  }
-
-  protected hasJourney(s: CaseStudy): boolean {
-    return s.show.journey && (s.journey.length > 0 || s.alreadyInPlace.length > 0);
-  }
-
-  protected hasPeople(s: CaseStudy): boolean {
-    return (s.show.owner && !!s.owner) || (s.show.team && (s.team.length > 0 || s.milestones.length > 0));
   }
 
   ngOnInit(): void {
@@ -215,7 +142,7 @@ export class CaseStudyPage implements OnInit {
       // 2026-12-17 (handholding test: a consultant kept out by Case Study Settings saw a bare "Forbidden").
       this.error.set(
         err instanceof HttpErrorResponse && err.status === 404
-          ? t('common.caseStudy.notAvailableError', 'This case study is not available. It opens once Milestone 3 of the handholding is complete.')
+          ? t('common.caseStudy.notAvailableError', 'This case study is not available. It opens once the handholding is complete.')
           : err instanceof HttpErrorResponse && err.status === 403
             ? t('common.caseStudy.forbiddenError', 'This case study is not open to your login. The Admin chooses who can open case studies.')
             : apiErrorMessage(err),

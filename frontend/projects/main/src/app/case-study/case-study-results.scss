@@ -1,0 +1,73 @@
+// The case study's "Results at a glance" pages (case-study-results.ts); unencapsulated, under .cs-study. The energy sources keep one
+// colour each, whatever else is shown.
+.cs-study {
+  .rp-sheet.cs-sheet.cs-res { padding: 0 48px 54px; }
+  .cs-rt { position: relative; margin: 0 -48px; flex: none; color: #fff; }
+  .cs-rti { position: relative; padding: 30px 48px 50px; }
+  .cs-rh {
+    display: flex; align-items: center; gap: 16px;
+    > div:first-child { flex: 1; }
+    h2 { font: 800 36px/1.05 var(--cs-d); letter-spacing: -.6px; color: #fff; }
+    p { margin-top: 6px; font-size: 15px; color: #e2efee; }
+    .cs-of { margin: 0; width: 96px; font: 600 15px/1.3 var(--cs-t); color: #fff; }
+  }
+  .cs-don { position: relative; width: 104px; height: 104px; svg { width: 100%; height: 100%; } b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 36px/1 var(--cs-d); letter-spacing: -1px; } }
+  .cs-hls {
+    list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 22px;
+    li { display: flex; flex-direction: column; min-width: 0; }
+    .cs-ic { stroke: #a9dc6c; width: 30px; height: 30px; stroke-width: 3; }
+    b { font: 800 42px/1 var(--cs-d); letter-spacing: -1.4px; margin-top: 9px; }
+    b.cs-long { font-size: 26px; line-height: 42px; letter-spacing: -.6px; }
+    strong { font: 600 14.5px/1.25 var(--cs-d); }
+    span { margin-top: 9px; font-size: 12.5px; line-height: 1.3; color: #e2efee; }
+  }
+  .cs-few .cs-hls { grid-template-columns: repeat(2, 1fr); max-width: 520px; b { font-size: 58px; } }
+
+  // ------------------------------------------------------------------ the groups
+  .cs-gs {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin: 12px 0 auto;
+    > div { display: flex; flex-direction: column; gap: 21px; }
+    &.cs-single { grid-template-columns: minmax(0, 1fr); }
+  }
+  .cs-gr { break-inside: avoid; h3 { padding-bottom: 7px; border-bottom: 1px solid var(--cs-line); } }
+  .cs-b0 { background: var(--cs-before); }
+  .cs-b1 { background: var(--cs-teal); }
+  .cs-fl { list-style: none; li { padding-top: 9px; } p { display: flex; justify-content: space-between; gap: 12px; } }
+  .cs-fl p, .cs-ga p { font-size: 13px; line-height: 1.3; span { font-weight: 600; } strong { color: var(--cs-teal); font-weight: 700; white-space: nowrap; } }
+  .cs-bars {
+    display: grid; grid-template-columns: 42px 1fr minmax(84px, auto); gap: 0 8px; align-items: center; margin-top: 3px; font-size: 12px; line-height: 16px;
+    font-variant-numeric: tabular-nums;
+    em { font-style: normal; color: var(--cs-mut); }
+    i { display: block; height: 9px; border-radius: 0 4px 4px 0; }
+    q { quotes: none; font-weight: 600; max-width: 150px; }
+  }
+  .cs-ga { display: flex; gap: 20px; align-items: center; padding-top: 14px; .cs-ch { width: 112px; height: 112px; flex: none; } strong { display: block; } }
+  .cs-ba {
+    margin: 8px 0 0; font-size: 12.5px;
+    div { display: flex; gap: 6px; line-height: 20px; }
+    dt { color: var(--cs-mut); width: 62px; font-weight: 400; i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; } }
+    dd { margin: 0; font-weight: 600; }
+  }
+
+  // ------------------------------------------------------------------ the energy mix
+  .cs-mixr { padding-top: 11px; display: grid; gap: 4px; }
+  .cs-mx { display: grid; grid-template-columns: 50px 1fr; align-items: center; font-size: 12.5px; em { font-style: normal; color: var(--cs-mut); } }
+  .cs-st { display: flex; gap: 2px; min-width: 0; i { height: 20px; line-height: 20px; font-style: normal; font-size: 11.5px; font-weight: 600; color: #fff; padding-left: 5px; min-width: 0; } i:empty { padding: 0; } i:last-child { border-radius: 0 4px 4px 0; } }
+  .cs-lg { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 3px; font-size: 12px; i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; } }
+  .cs-e1 { background: #257de0; } .cs-e2 { background: #b9470f; } .cs-e3 { background: #00a383; }
+  .cs-e4 { background: #f2a600; } .cs-e5 { background: #d45fa0; } .cs-e6 { background: #6a4fc0; }
+  .cs-st :is(.cs-e3, .cs-e4, .cs-e5) { color: #14262c; }
+
+  .cs-compact { .cs-fl li { padding-top: 6px; } .cs-bars { margin-top: 1px; line-height: 15px; } }
+  .cs-fn { padding-top: 8px; font-size: 12px; color: var(--cs-mut); }
+
+  @media screen and (max-width: 760px) {
+    .rp-sheet.cs-sheet.cs-res { padding: 0 18px 66px; }
+    .cs-rt { margin: 0 -18px; }
+    .cs-rti { padding: 24px 18px 104px; }
+    .cs-rh { flex-wrap: wrap; > div:first-child { flex-basis: 100%; } h2 { font-size: 28px; } }
+    .cs-don { width: 92px; height: 92px; }
+    .cs-hls, .cs-few .cs-hls { grid-template-columns: 1fr 1fr; gap: 26px 16px; }
+    .cs-gs { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  }
+}

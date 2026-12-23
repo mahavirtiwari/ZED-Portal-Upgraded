@@ -4,7 +4,7 @@ namespace Zed.Main.Api.Tests;
 
 /// <summary>
 /// 2026-12-17 (handholding case study): the Admin's settings (Case Study Settings on main) and the before/after figures of
-/// ConsultancyBasicInformation milestone 1 against milestone 3.
+/// ConsultancyBasicInformation before (milestone 1) and after (the last milestone). 2026-12-23: the redesigned pages.
 /// </summary>
 public sealed class CaseStudyTests
 {
@@ -39,7 +39,7 @@ public sealed class CaseStudyTests
         var o = CaseStudySettings.Defaults with
         {
             Groups = [new CaseStudyGroup("SAFETY", ["NumOfAccedents", "Nonsense"], "pie", "Nonsense")],
-            PhotoCompare = "x", PhotosPerSection = 7, JourneyShows = "x", Email = true, Unit = false,
+            PhotosPerSection = 7, Email = true, Unit = false,
         };
         var n = CaseStudySettings.Normalise(o);
         Assert.Equal(CaseStudySettings.Catalogue.Select(g => g.Key), n.Groups.Select(g => g.Key));
@@ -47,9 +47,7 @@ public sealed class CaseStudyTests
         Assert.Equal(["NumOfAccedents"], safety.Fields);
         Assert.Equal(CaseStudySettings.Catalogue[0].Charts[0], safety.Chart);
         Assert.Null(safety.Headline);
-        Assert.Equal(CaseStudySettings.CompareM1M3, n.PhotoCompare);
         Assert.Equal(1, n.PhotosPerSection);
-        Assert.Equal(CaseStudySettings.JourneyGaps, n.JourneyShows);
         Assert.False(n.Email); // no e-mail of a page the unit cannot open
     }
 
@@ -59,7 +57,7 @@ public sealed class CaseStudyTests
         var d = CaseStudySettings.Defaults;
         Assert.Equal("Please send the settings.", CaseStudySettings.Problem(null));
         Assert.Equal("Switch on at least one section.",
-            CaseStudySettings.Problem(d with { Results = false, Journey = false, Photos = false, Owner = false, Team = false }));
+            CaseStudySettings.Problem(d with { Results = false, Photos = false, Owner = false }));
         Assert.Equal("Unknown group of figures.", CaseStudySettings.Problem(d with { Groups = [new CaseStudyGroup("nope", [], "bars", null)] }));
         var safety = d.Groups.First(g => g.Key == "safety");
         Assert.Equal("Unknown figure.", CaseStudySettings.Problem(d with { Groups = [safety with { Fields = ["Nonsense"] }] }));
@@ -129,5 +127,68 @@ public sealed class CaseStudyTests
         var safety = Assert.Single(groups);
         Assert.Equal("safety", safety.Key);
         Assert.Equal(["NumOfAccedents"], safety.Figures.Select(f => f.Key));
+    }
+
+    /// <summary>2026-12-23: settings saved before the redesign (journey, technology, team, the milestones compared) keep every other choice.</summary>
+    [Fact]
+    public void Settings_saved_before_the_redesign_are_read_without_what_it_removed()
+    {
+        const string old = """
+            {"results":true,"journey":true,"photos":false,"technology":true,"owner":true,"team":true,
+             "groups":[{"key":"safety","fields":["NumOfNearMisses"],"chart":"table","headline":"NumOfNearMisses"}],
+             "photoCompare":"m1m2m3","evidencePhotos":false,"photosPerSection":2,"journeyShows":"all","unit":true,"co":false,"admin":true,"email":false}
+            """;
+        var o = CaseStudySettings.Parse(old);
+        Assert.Equal((true, false, true), (o.Results, o.Photos, o.Owner));
+        Assert.Equal(("table", "NumOfNearMisses"), (o.Groups[0].Chart, o.Groups[0].Headline));
+        Assert.Equal((false, 2), (o.EvidencePhotos, o.PhotosPerSection));
+        Assert.Equal((true, false, true, false), (o.Unit, o.Co, o.Admin, o.Email));
+        var text = CaseStudySettings.Serialize(o);
+        Assert.DoesNotContain("journey", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("photoCompare", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(CaseStudySettings.Problem(o));
+    }
+
+    /// <summary>2026-12-23 (the user: "show only improvement after handholding"): a headline that did not improve has no tile.</summary>
+    [Fact]
+    public void Headline_tiles_are_only_figures_that_improved()
+    {
+        var o = CaseStudySettings.Defaults;
+        var groups = ReportPages.Groups(o, Row(("NumOfAccedents", "6"), ("Defects", "2"), ("TurnOver", "100")), Row(("NumOfAccedents", "1"), ("Defects", "3"), ("TurnOver", "100")));
+        Assert.Equal(["NumOfAccedents"], ReportPages.Headlines(o, groups).Select(f => f.Key));
+    }
+
+    [Fact]
+    public void On_time_in_full_is_better_only_when_its_share_of_the_deliveries_is()
+    {
+        var otif = CaseStudySettings.Field("NumOfDeliveriesOntimeFull")!;
+        var f = ReportPages.Figure(otif,
+            Row(("NumOfDeliveriesOntimeFull", "180"), ("NumOfDeliveries", "200")),
+            Row(("NumOfDeliveriesOntimeFull", "190"), ("NumOfDeliveries", "300")))!;
+        Assert.Equal("bad", f.Tone); // 90 % → 63.3 %, though more were delivered on time
+    }
+
+    [Fact]
+    public void The_plant_address_and_the_nic_codes_are_read_as_on_the_certificate()
+    {
+        var row = new ReportPages.CaseUnitRow
+        {
+            PAddress = "Plot 1, Panki, ", PDistrictName = "KANPUR NAGAR", PStateName = "UTTAR PRADESH", PPin = "208020",
+            TwoDigitActivity = "24", SectorName = "Manufacture of basic metals", FourDigitActivity = "2431 - Casting of iron and steel", FiveDigitActivity = "24311",
+        };
+        Assert.Equal("Plot 1, Panki, KANPUR NAGAR, UTTAR PRADESH-208020", ReportPages.Address(row));
+        Assert.Equal([("24", "Manufacture of basic metals"), ("2431", "Casting of iron and steel"), ("24311", "")],
+            ReportPages.Nic(row).Select(n => (n.Code, n.Description)));
+        Assert.Equal("", ReportPages.Address(new ReportPages.CaseUnitRow()));
+        Assert.Empty(ReportPages.Nic(new ReportPages.CaseUnitRow()));
+    }
+
+    [Fact]
+    public void The_site_exterior_photo_is_kept_by_its_name_and_the_others_under_their_type()
+    {
+        static ReportPages.PhotoRow Photo(string name, string type) => new() { PhotoId = "abc", Name = name, PhotoType = type };
+        Assert.Equal("consultancymobileapi/SaPhotos/ZEDMSME1/Silver/Site Exterior Photo_abc.jpg",
+            ReportPages.FileOf("ZEDMSME1", "Silver", Photo("Site Exterior Photo", "Open Meeting"), ".jpg"));
+        Assert.Equal("consultancymobileapi/SaPhotos/ZEDMSME1/Silver/SiteTour/abc.jpg", ReportPages.FileOf("ZEDMSME1", "Silver", Photo("1. Gate - photo 1", "SiteTour"), ".jpg"));
     }
 }

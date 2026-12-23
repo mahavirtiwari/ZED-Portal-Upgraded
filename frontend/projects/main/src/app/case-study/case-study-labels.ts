@@ -1,4 +1,5 @@
 import { t } from '../content/page-text';
+import type { CaseStudyIconName } from './case-study-parts';
 
 /** The names of the case study's figure groups, figures, charts and energy sources (Admin → Texts, page "Case study"). */
 
@@ -16,6 +17,11 @@ export function groupTitle(key: string): string {
     default: return key;
   }
 }
+
+const GROUP_ICONS: Record<string, CaseStudyIconName> = {
+  safety: 'shield', delivery: 'truck', maintenance: 'wrench', energy: 'bulb', environment: 'leaf', hr: 'people', quality: 'medal', resources: 'drop', finance: 'rupee',
+};
+export const groupIcon = (key: string): CaseStudyIconName => GROUP_ICONS[key] ?? 'chart';
 
 export function figureLabel(key: string): string {
   switch (key) {

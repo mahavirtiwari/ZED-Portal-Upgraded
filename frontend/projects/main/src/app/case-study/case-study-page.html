@@ -1,4 +1,4 @@
-<!-- 2026-12-17 (approved design docs/designs/case-study.html). Styles: styles/_report.scss (viewer) + case-study-page.scss (.cs-…). -->
+<!-- 2026-12-23 (approved design docs/designs/case-study.html). Styles: styles/_report.scss (viewer) + case-study-page.scss and one file a page (.cs-…). -->
 <div class="zed-report cs-study">
   <header class="rp-toolbar">
     <b class="rp-title">{{ 'Handholding Case Study' | t: 'common.caseStudy.title' }}</b>
@@ -15,10 +15,7 @@
 
   @if (sections().length) {
     <nav class="rp-toc" [attr.aria-label]="'Case study sections' | t: 'common.caseStudy.sectionsAria'">
-      <button type="button" (click)="scrollTo('cs-cover')">{{ 'Cover' | t: 'common.caseStudy.coverChip' }}</button>
-      @for (c of sections(); track c.id) {
-        <button type="button" (click)="scrollTo(c.id)">{{ c.no }} {{ c.label }}</button>
-      }
+      @for (c of sections(); track c.id) { <button type="button" (click)="scrollTo(c.id)">{{ c.label }}</button> }
     </nav>
   }
 
@@ -27,208 +24,68 @@
   } @else if (error()) {
     <div class="rp-state"><div class="alert alert-danger" role="alert">{{ error() }}</div></div>
   } @else if (study(); as s) {
+    @let u = s.unit;
+    @let level = zedTitle(s.levelName);
     <main class="rp-sheets">
       <!-- ----------------------------------------------------------------- cover -->
-      <section class="rp-sheet cs-cover" id="cs-cover">
-        <aside class="cs-cv-side">
-          <img class="cs-cv-min" src="Images/header/ministry-white.png" [alt]="'Ministry of Micro, Small & Medium Enterprises' | t: 'common.caseStudy.ministry'" />
-          <h1>{{ 'Handholding Case Study' | t: 'common.caseStudy.title' }}</h1>
-          <div class="cs-cv-bar"></div>
-          <em>{{ zedTitle(s.levelName) }}</em>
-          <div class="cs-cv-sub">{{ 'Milestone 1 to Milestone 3' | t: 'common.caseStudy.cover.span' }}</div>
-        </aside>
-        <div class="cs-cv-main">
-          <img class="cs-cv-logo" src="Images/header/zed-logo.png" alt="ZED" />
-          <div [class]="medal(s.level)">{{ s.levelName.toUpperCase() }}</div>
-          <div class="cs-cv-unit">
-            <small>{{ 'Unit' | t: 'common.caseStudy.cover.unit' }}</small>
-            <b>{{ s.unit.name }}</b>
-            @if (s.unit.place) { <span>{{ s.unit.place }}</span> }
+      <section class="rp-sheet cs-sheet cs-cover" id="cs-cover">
+        <div class="cs-cv-top">
+          <zed-cs-sweep uid="csc" shape="M0 0H794V750C640 612 330 546 0 558Z" />
+          <div class="cs-cv-in">
+            <img class="cs-minw" src="Images/header/ministry-white.png" [alt]="'Ministry of Micro, Small & Medium Enterprises' | t: 'common.caseStudy.ministry'" />
+            <h1>{{ 'Handholding case study' | t: 'common.caseStudy.cover.heading' }}</h1>
+            <p>{{ level }}</p>
           </div>
-          <dl class="cs-cv-grid">
-            <div><dt>{{ 'ZED ID' | t: 'common.caseStudy.cover.zedId' }}</dt><dd>{{ s.zedId }}</dd></div>
-            @if (s.unit.udyam) { <div><dt>{{ 'Udyam no.' | t: 'common.caseStudy.cover.udyam' }}</dt><dd>{{ s.unit.udyam }}</dd></div> }
-            @if (s.unit.enterpriseType) { <div><dt>{{ 'Enterprise' | t: 'common.caseStudy.cover.enterprise' }}</dt><dd>{{ s.unit.enterpriseType }}</dd></div> }
-            @if (s.unit.sector) { <div><dt>{{ 'Sector' | t: 'common.caseStudy.cover.sector' }}</dt><dd>{{ s.unit.sector }}</dd></div> }
-            @if (s.unit.from || s.unit.to) {
-              <div><dt>{{ 'Handholding' | t: 'common.caseStudy.cover.period' }}</dt><dd>{{ s.unit.from }}@if (s.unit.to) { – {{ s.unit.to }} }</dd></div>
-            }
-            @if (s.unit.organisation) { <div><dt>{{ 'Consultant Organisation' | t: 'common.caseStudy.cover.organisation' }}</dt><dd>{{ s.unit.organisation }}</dd></div> }
-          </dl>
-          <div class="cs-cv-intro">
-            <b>{{ 'About this case study.' | t: 'common.caseStudy.intro.title' }}</b>
-            {{ 'Under the ZED Certification Scheme, MSMEs receive handholding from a Consultant Organisation to reach the next ZED level. This case study shows where the unit started, what was done, and what changed.' | t: 'common.caseStudy.intro.text' }}
+          <div class="cs-badge"><img src="Images/report/zed-logo-large.png" alt="ZED" /></div>
+        </div>
+        <div class="cs-cv-bot">
+          <h2 [class.cs-long]="u.name.length > 45">{{ u.name }}</h2>
+          @if (u.address || (u.latitude && u.longitude)) {
+            <div class="cs-place">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a7.500 7.500 0 0 0-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0 0 12 2zm0 10.200a2.700 2.700 0 1 1 0-5.400 2.700 2.700 0 0 1 0 5.400z" /></svg>
+              <div>
+                @if (u.address) { <p>{{ u.address }}</p> }
+                @if (u.latitude && u.longitude) {
+                  <p class="cs-geo"><span><b>{{ 'Latitude' | t: 'common.caseStudy.cover.latitude' }}</b>{{ u.latitude }}</span><span><b>{{ 'Longitude' | t: 'common.caseStudy.cover.longitude' }}</b>{{ u.longitude }}</span></p>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        <div class="cs-cline"></div>
+      </section>
+
+      <zed-cs-unit [unit]="u" [level]="level" [badge]="s.badge" [page]="2" />
+      @if (glance(); as g) { <zed-cs-results [glance]="g" [headlines]="s.headlines" [groupOf]="groupOf" [unit]="u.name" [page]="starts().results" /> }
+      @if (figures().length) { <zed-cs-table [pages]="figures()" [unit]="u.name" [page]="starts().figures" /> }
+      @if (photos().length) { <zed-cs-photos [pages]="photos()" [unit]="u.name" [page]="starts().photos" /> }
+      @if (s.show.owner && s.owner; as o) { <zed-cs-owner [owner]="o" [unit]="u.name" [page]="starts().owner" /> }
+
+      <!-- ----------------------------------------------------------------- back page -->
+      <section class="rp-sheet cs-sheet cs-back" id="cs-back">
+        <div class="cs-bk-top">
+          <img src="Images/report/zed-logo-large.png" alt="ZED" />
+          <div class="cs-bk-tx">
+            <h2>{{ 'What comes next' | t: 'common.caseStudy.closing.title' }}</h2>
+            <p class="cs-lead">{{ 'With the handholding complete, the unit can apply for {level} certification on the ZED portal.' | t: 'common.caseStudy.closing.text' : { level } }}</p>
+            <h3>{{ 'About this case study' | t: 'common.caseStudy.intro.title' }}</h3>
+            <p>{{ 'The figures, photographs and location in this case study were recorded at the unit during the handholding. Before is the start of the handholding and After is its completion.' | t: 'common.caseStudy.intro.text' }}</p>
+            <h3>{{ 'About the ZED Certification Scheme' | t: 'common.caseStudy.back.schemeTitle' }}</h3>
+            <p>{{ 'Under the ZED Certification Scheme, MSMEs receive handholding from a Consultant Organisation to reach the next ZED level.' | t: 'common.caseStudy.back.schemeText' }}</p>
+          </div>
+        </div>
+        <div class="cs-bk-bot">
+          <zed-cs-sweep uid="csb" shape="M0 210C330 220 640 150 794 0V560H0Z" [height]="560" [rows]="4" />
+          <div class="cs-bk-in">
+            <p class="cs-zz">{{ 'Zero Defect\nZero Effect' | t: 'common.caseStudy.back.slogan' }}</p>
+            <div class="cs-bk-l">
+              <img class="cs-minw" src="Images/header/ministry-white.png" [alt]="'Ministry of Micro, Small & Medium Enterprises' | t: 'common.caseStudy.ministry'" />
+              <img class="cs-qci" src="Images/report/qci-mark.png" [alt]="'Quality Council of India' | t: 'common.caseStudy.back.qci'" />
+              <span>{{ 'zed.msme.gov.in' | t: 'common.caseStudy.back.site' }}</span>
+            </div>
           </div>
         </div>
       </section>
-
-      <!-- ----------------------------------------------------------------- results -->
-      @if (hasResults(s)) {
-        <section class="rp-sheet cs-sheet" id="cs-results">
-          <div class="cs-op"><span class="cs-n">{{ no('cs-results') }}</span><div>
-            <h2>{{ 'Results at a glance' | t: 'common.caseStudy.results.title' }}</h2>
-            <p>{{ 'Basic Information at Milestone 1 (baseline) against Milestone 3 (after handholding)' | t: 'common.caseStudy.results.sub' }}</p>
-          </div></div>
-          @if (s.headlines.length) {
-            <div class="cs-tiles">
-              @for (f of s.headlines; track f.key) {
-                <div class="cs-tile">
-                  <div class="cs-k">{{ figureLabel(f.key) }}</div>
-                  <!-- Each value stays whole (₹4,35,00,000 never splits); the line wraps at the arrow, a long amount a size smaller. -->
-                  <div class="cs-v" [class.cs-long]="figureText(f, 'after').length > 9"><span>{{ figureText(f, 'before') }} →</span> <b>{{ figureText(f, 'after') }}</b></div>
-                  @if (changeText(f)) { <span [class]="'cs-chip ' + toneClass(f.tone)">{{ changeText(f) }}</span> }
-                </div>
-              }
-            </div>
-          }
-          @if (charted().length) {
-            <div class="cs-lbl">{{ 'In pictures' | t: 'common.caseStudy.results.pictures' }}</div>
-            <div class="cs-legend">
-              <span><i class="cs-bf"></i>{{ 'Milestone 1 (baseline)' | t: 'common.caseStudy.legend.before' }}</span>
-              <span><i class="cs-af"></i>{{ 'Milestone 3 (after)' | t: 'common.caseStudy.legend.after' }}</span>
-            </div>
-            <div class="cs-charts">
-              @for (g of charted(); track g.key) { <zed-case-study-chart [group]="g" /> }
-            </div>
-          }
-          @if (tableGroups().length) {
-            <div class="cs-lbl">{{ 'All figures' | t: 'common.caseStudy.results.table' }}</div>
-            <table class="cs-t">
-              <thead><tr>
-                <th>{{ 'Figure' | t: 'common.caseStudy.table.figure' }}</th>
-                <th class="cs-num">{{ 'Milestone 1' | t: 'common.caseStudy.milestone1' }}</th>
-                <th class="cs-num">{{ 'Milestone 3' | t: 'common.caseStudy.milestone3' }}</th>
-                <th class="cs-num">{{ 'Change' | t: 'common.caseStudy.table.change' }}</th>
-              </tr></thead>
-              <tbody>
-                @for (g of tableGroups(); track g.key) {
-                  <tr class="cs-grp"><td colspan="4">{{ groupTitle(g.key) }}</td></tr>
-                  @for (f of g.figures; track f.key) {
-                    <tr>
-                      <td>{{ figureLabel(f.key) }}</td>
-                      <td class="cs-num">{{ tableValue(f, 'before') }}</td>
-                      <td class="cs-num">{{ tableValue(f, 'after') }}</td>
-                      <td class="cs-num">@if (changeText(f)) { <span [class]="'cs-chip ' + toneClass(f.tone)">{{ changeText(f) }}</span> }</td>
-                    </tr>
-                  }
-                }
-              </tbody>
-            </table>
-          }
-          @if (measures().length) {
-            <div class="cs-lbl">{{ 'Measures taken' | t: 'common.caseStudy.results.measures' }}</div>
-            @for (g of measures(); track g.key) {
-              <div class="cs-measure">
-                <b>{{ groupTitle(g.key) }}</b>
-                <div class="cs-mm">
-                  <div><small>{{ 'Milestone 1' | t: 'common.caseStudy.milestone1' }}</small>{{ g.measuresBefore || '–' }}</div>
-                  <div><small>{{ 'Milestone 3' | t: 'common.caseStudy.milestone3' }}</small>{{ g.measuresAfter || '–' }}</div>
-                </div>
-              </div>
-            }
-          }
-        </section>
-      }
-
-      <!-- ----------------------------------------------------------------- journey -->
-      @if (hasJourney(s)) {
-        <section class="rp-sheet cs-sheet" id="cs-journey">
-          <div class="cs-op"><span class="cs-n">{{ no('cs-journey') }}</span><div>
-            <h2>{{ 'The handholding journey' | t: 'common.caseStudy.journey.title' }}</h2>
-            <p>{{ 'Each requirement: where it started, the action plan, and the two progress reviews' | t: 'common.caseStudy.journey.sub' }}</p>
-          </div></div>
-          @for (q of s.journey; track q.code) { <zed-case-study-requirement [q]="q" [technology]="s.show.technology" /> }
-          @if (s.alreadyInPlace.length) {
-            <p class="cs-inplace"><b>{{ 'Already in place at the start:' | t: 'common.caseStudy.journey.inPlace' }}</b> {{ s.alreadyInPlace.join(' · ') }}</p>
-          }
-        </section>
-      }
-
-      <!-- ----------------------------------------------------------------- photos -->
-      @if (s.show.photos && s.photos.length) {
-        <section class="rp-sheet cs-sheet" id="cs-photos">
-          <div class="cs-op"><span class="cs-n">{{ no('cs-photos') }}</span><div>
-            <h2>{{ 'Before and after' | t: 'common.caseStudy.photos.title' }}</h2>
-            <p>{{ 'Site tour photographs of the same areas at Milestone 1 and Milestone 3' | t: 'common.caseStudy.photos.sub' }}</p>
-          </div></div>
-          @for (row of s.photos; track $index) {
-            @if (row.kind === 'evidence') { <div class="cs-lbl">{{ 'Evidence of the work' | t: 'common.caseStudy.photos.evidence' }}</div> }
-            <div class="cs-ph-row" [class.cs-three]="row.columns.length === 3">
-              @if (row.title) { <h5>{{ row.title }}</h5> }
-              @for (c of row.columns; track c.milestone; let last = $last) {
-                <div class="cs-ph-col">
-                  @for (p of c.photos; track p.url) {
-                    <figure class="cs-ph">
-                      <img [src]="api(p.url)" [alt]="row.title + ' · ' + columnLabel(c.milestone, row.kind === 'evidence')" loading="eager" />
-                      <figcaption><span>{{ columnLabel(c.milestone, row.kind === 'evidence') }}@if (p.taken) { · {{ p.taken }} }</span>
-                        @if (p.latitude && p.longitude) { <span>{{ p.latitude }}, {{ p.longitude }}</span> }</figcaption>
-                    </figure>
-                  } @empty {
-                    <div class="cs-ph-none">{{ 'No photo at Milestone {no}' | t: 'common.caseStudy.photos.none' : { no: c.milestone } }}</div>
-                  }
-                </div>
-                @if (!last) { <div class="cs-arrow" aria-hidden="true">→</div> }
-              }
-            </div>
-          }
-        </section>
-      }
-
-      <!-- ----------------------------------------------------------------- owner, team, acceptances -->
-      @if (hasPeople(s)) {
-        <section class="rp-sheet cs-sheet" id="cs-owner">
-          <div class="cs-op"><span class="cs-n">{{ no('cs-owner') }}</span><div>
-            @if (s.show.owner && s.owner) {
-              <h2>{{ 'In the owner\'s words' | t: 'common.caseStudy.owner.title' }}</h2>
-              <p>{{ 'Owner Video Byte, recorded at Milestone 3' | t: 'common.caseStudy.owner.sub' }}</p>
-            } @else {
-              <h2>{{ 'The team' | t: 'common.caseStudy.team.title' }}</h2>
-            }
-          </div></div>
-          @if (s.show.owner && s.owner; as o) {
-            <div class="cs-owner">
-              @if (o.photo) { <img class="cs-pic" [src]="api(o.photo)" [alt]="o.name || ('Owner' | t: 'common.caseStudy.owner.photoAlt')" /> }
-              <div class="cs-who">
-                @if (o.name) { <b>{{ o.name }}</b> }
-                <span>{{ o.designation }}@if (o.recordedAt) { @if (o.designation) { · } {{ 'recorded {date}' | t: 'common.caseStudy.owner.recorded' : { date: o.recordedAt } }} }</span>
-                @if (o.video) {
-                  <video class="cs-video rp-screen" controls preload="metadata" [src]="api(o.video)">{{ 'Your browser cannot play this video.' | t: 'common.caseStudy.owner.noVideo' }}</video>
-                }
-              </div>
-              @if (o.videoQr) {
-                <div class="cs-qr"><img [src]="o.videoQr" [alt]="'QR code of the owner\'s video' | t: 'common.caseStudy.owner.qrAlt'" />
-                  {{ 'Scan to watch the video' | t: 'common.caseStudy.owner.scan' }}</div>
-              }
-            </div>
-          }
-          @if (s.show.team) {
-            <div class="cs-team">
-              @if (s.team.length) {
-                <div>
-                  <div class="cs-lbl">{{ 'The team' | t: 'common.caseStudy.team.title' }}</div>
-                  <table class="cs-t">
-                    <thead><tr><th>{{ 'Role' | t: 'common.caseStudy.team.role' }}</th><th>{{ 'Name' | t: 'common.caseStudy.team.name' }}</th></tr></thead>
-                    <tbody>@for (m of s.team; track m.label) { <tr><td>{{ teamLabel(m.label) }}</td><td>{{ m.value }}</td></tr> }</tbody>
-                  </table>
-                </div>
-              }
-              <div>
-                <div class="cs-lbl">{{ 'Milestones accepted by the unit' | t: 'common.caseStudy.team.acceptances' }}</div>
-                <div class="cs-acc">
-                  @for (m of s.milestones; track m.number) {
-                    <div><b>{{ 'Milestone {no}' | t: 'common.caseStudy.milestoneNo' : { no: m.number } }}</b>{{ milestoneName(m.number) }}<br />
-                      <span class="cs-mini">{{ milestoneState(m) }}</span></div>
-                  }
-                </div>
-              </div>
-            </div>
-          }
-          <div class="cs-closing">
-            <b>{{ 'What next.' | t: 'common.caseStudy.closing.title' }}</b>
-            {{ 'With the handholding complete, the unit can apply for {level} certification on the ZED portal.' | t: 'common.caseStudy.closing.text' : { level: zedTitle(s.levelName) } }}
-          </div>
-        </section>
-      }
     </main>
   }
 </div>

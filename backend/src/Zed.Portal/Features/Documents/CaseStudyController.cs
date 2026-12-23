@@ -52,7 +52,9 @@ internal static class CaseStudyAccess
         c.Response.Headers.CacheControl = "private, no-store";
         try
         {
-            return await pages.CaseStudyAsync(consultancyDb, zedId, level, options, tour, roots, portal.PublicBaseUrl, preview, ct);
+            // The unit's products are entered on the main portal only.
+            var mainDb = SystemDatabases.Open(services, PortalSystem.Main);
+            return await pages.CaseStudyAsync(consultancyDb, mainDb, zedId, level, options, tour, roots, portal.PublicBaseUrl, preview, ct);
         }
         catch (DocumentNotAvailableException)
         {
@@ -155,7 +157,7 @@ public sealed class CaseStudySettingsController(IPortalSettings settings, Report
 
     /// <summary>The latest case whose Milestone 3 is complete (the preview's case when the Admin names none).</summary>
     internal const string LatestCaseSql =
-        "SELECT TOP 1 ZedId, Certification FROM dbo.MsmeCertifications WHERE NcCount = 3 AND CertificationStatus IN (16, 100) " +
+        "SELECT TOP 1 ZedId, Certification FROM dbo.MsmeCertifications WHERE NcCount = @Last AND CertificationStatus IN (16, 100) " +
         "ORDER BY CertificationStatusDate DESC, Id DESC;";
 
     public sealed class CaseRow
@@ -215,7 +217,7 @@ public sealed class CaseStudySettingsController(IPortalSettings settings, Report
             CaseRow? row;
             try
             {
-                row = (await consultancyDb.QuerySqlAsync<CaseRow>(LatestCaseSql, null, ct)).FirstOrDefault();
+                row = (await consultancyDb.QuerySqlAsync<CaseRow>(LatestCaseSql, new { Last = DocumentLevels.Milestones }, ct)).FirstOrDefault();
             }
             catch (DbException ex)
             {

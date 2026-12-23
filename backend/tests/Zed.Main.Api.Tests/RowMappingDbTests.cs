@@ -1291,18 +1291,25 @@ public sealed class RowMappingDbTests
         var db = new SqlExecutor(b.ConnectionString);
 
         var latest = (await db.QuerySqlAsync<Zed.Portal.Features.Documents.CaseStudySettingsController.CaseRow>(
-            Zed.Portal.Features.Documents.CaseStudySettingsController.LatestCaseSql)).FirstOrDefault();
+            Zed.Portal.Features.Documents.CaseStudySettingsController.LatestCaseSql, new { Last = 3 })).FirstOrDefault();
         var unit = (await db.QuerySqlAsync<(string ZedId, string Certification)>(
             "SELECT TOP (1) C.ZedId, C.Certification FROM dbo.MsmeCertifications C WHERE C.NcCount = 3 " +
             "AND EXISTS (SELECT 1 FROM dbo.ConsultancyBasicInformation B WHERE B.ZedId = C.ZedId AND B.CertificationType = C.Certification) ORDER BY C.Id DESC;")).ToList();
         if (unit.Count == 0) return;
         var args = new { unit[0].ZedId, unit[0].Certification };
-        Assert.NotEmpty(await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.BasicRow>(Zed.Portal.Features.Documents.ReportPages.BasicInfoSql, args));
+        Assert.NotEmpty(await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.BasicRow>(Zed.Portal.Features.Documents.ReportPages.BasicInfoSql, new { args.ZedId, args.Certification, Last = 3 }));
         var milestones = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.MilestoneRow>(Zed.Portal.Features.Documents.ReportPages.MilestonesSql, args);
         Assert.NotEmpty(milestones);
         _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.PhotoRow>(Zed.Portal.Features.Documents.ReportPages.PhotosSql, args);
-        var ids = milestones.Select(m => m.CertificationBodyUserId).Concat(milestones.Select(m => m.SiteAssessorId)).OfType<string>().Distinct().ToList();
-        _ = await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.NameRow>(Zed.Portal.Features.Documents.ReportPages.NamesSql, new { Ids = ids });
+        Assert.NotEmpty(await db.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.CaseUnitRow>(Zed.Portal.Features.Documents.ReportPages.CaseUnitSql, args));
+
+        // 2026-12-23: the unit's products are read from main, those of its latest certification.
+        var main = new SqlExecutor(cs);
+        var maker = (await main.QuerySqlAsync<(string ZedId, int Products)>(
+            "SELECT TOP (1) ZedId, COUNT(*) AS Products FROM dbo.MsmeProducts WHERE ISNULL(NcCount, 0) = 0 AND ProductName <> '' GROUP BY ZedId ORDER BY MAX(Id) DESC;")).ToList();
+        if (maker.Count > 0)
+            Assert.NotEmpty(await main.QuerySqlAsync<Zed.Portal.Features.Documents.ReportPages.CaseProductRow>(
+                Zed.Portal.Features.Documents.ReportPages.CaseProductsSql, new { maker[0].ZedId }));
         Assert.True(latest is null || latest.ZedId is { Length: > 0 });
     }
 

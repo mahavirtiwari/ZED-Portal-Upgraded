@@ -10,16 +10,17 @@ import {
 } from '../../case-study/case-study.api';
 import { chartLabel, figureLabel, groupTitle } from '../../case-study/case-study-labels';
 
-type SectionKey = 'results' | 'journey' | 'photos' | 'technology' | 'owner' | 'team';
+type SectionKey = 'results' | 'photos' | 'owner';
 type AccessKey = 'unit' | 'co' | 'admin' | 'email';
 
 /** At most this many headline tiles (CaseStudySettings.MaxHeadlines). */
 export const CASE_STUDY_MAX_HEADLINES = 5;
 
 /**
- * Admin → Case Study Settings (2026-12-17, approved design docs/designs/case-study.html, part B; main portal, Admin): what the
+ * Admin → Case Study Settings (2026-12-17, main portal, Admin): what the
  * handholding case study shows, which chart each figure group gets, the photos, who may open it and the mail at Milestone 3.
- * One settings row (CaseStudy.Settings), read by every portal; the intro, closing and headings are Admin → Texts, page
+ * One settings row (CaseStudy.Settings), read by every portal. 2026-12-23: the redesign took out the journey, technology and team
+ * sections and the choice of milestones (always before and after). The back page's wording and the headings are Admin → Texts, page
  * "Case study". Preview opens a case study with the settings as edited, before they are saved.
  */
 @Component({
@@ -51,7 +52,7 @@ export const CASE_STUDY_MAX_HEADLINES = 5;
 
       <section class="zed-card cs-card">
         <h5 class="card-title">{{ 'Figures and charts' | t: 'staff.caseStudySettings.figures.title' }}</h5>
-        <p class="cs-sub">{{ 'Tick the Basic Information figures to include (Milestone 1 against Milestone 3). Each group gets one chart; "Table only" leaves it to the figures table. At most {max} headline tiles.' | t: 'staff.caseStudySettings.figures.sub' : { max: maxHeadlines } }}</p>
+        <p class="cs-sub">{{ 'Tick the Basic Information figures to include (before the handholding against after it). Each group gets one chart; "Table only" shows it on the All figures page only. Results at a glance shows only the figures that improved. At most {max} headline tiles.' | t: 'staff.caseStudySettings.figures.sub' : { max: maxHeadlines } }}</p>
         <div class="table-responsive">
           <table class="table table-zed cs-table">
             <thead><tr>
@@ -90,28 +91,15 @@ export const CASE_STUDY_MAX_HEADLINES = 5;
 
       <div class="cs-two">
         <section class="zed-card cs-card">
-          <h5 class="card-title">{{ 'Photos and journey' | t: 'staff.caseStudySettings.photos.title' }}</h5>
-          <fieldset class="cs-radio">
-            <legend>{{ 'Site tour photos' | t: 'staff.caseStudySettings.photos.compare' }}</legend>
-            <label><input type="radio" class="form-check-input" name="csCompare" value="m1m3" [ngModel]="o.photoCompare" (ngModelChange)="patch({ photoCompare: $event })" />
-              <span>{{ 'Milestone 1 against Milestone 3' | t: 'staff.caseStudySettings.photos.m1m3' }}</span></label>
-            <label><input type="radio" class="form-check-input" name="csCompare" value="m1m2m3" [ngModel]="o.photoCompare" (ngModelChange)="patch({ photoCompare: $event })" />
-              <span>{{ 'Milestones 1, 2 and 3 (Milestone 2 only where it has photos)' | t: 'staff.caseStudySettings.photos.m1m2m3' }}</span></label>
-          </fieldset>
+          <h5 class="card-title">{{ 'Photos' | t: 'staff.caseStudySettings.photos.title' }}</h5>
           <label class="cs-check"><input type="checkbox" class="form-check-input" [ngModel]="o.evidencePhotos" (ngModelChange)="patch({ evidencePhotos: $event })" />
-            <span>{{ 'Evidence of the work: baseline study photos against the progress review photos' | t: 'staff.caseStudySettings.photos.evidence' }}</span></label>
-          <label class="cs-inline">{{ 'Photos per section and milestone' | t: 'staff.caseStudySettings.photos.perSection' }}
+            <span>{{ 'Evidence of the work: the baseline study photos against the last progress review photos' | t: 'staff.caseStudySettings.photos.evidence' }}</span></label>
+          <label class="cs-inline">{{ 'Photos per area, before and after' | t: 'staff.caseStudySettings.photos.perSection' }}
             <select class="form-select form-select-sm" [ngModel]="o.photosPerSection" (ngModelChange)="patch({ photosPerSection: +$event })">
-              @for (n of [1, 2, 3]; track n) { <option [ngValue]="n">{{ n }}</option> }
+              @for (n of [1, 2]; track n) { <option [ngValue]="n">{{ n }}</option> }
+              <option [ngValue]="0">{{ 'All' | t: 'staff.caseStudySettings.photos.all' }}</option>
             </select>
           </label>
-          <fieldset class="cs-radio">
-            <legend>{{ 'The journey shows' | t: 'staff.caseStudySettings.journey.legend' }}</legend>
-            <label><input type="radio" class="form-check-input" name="csJourney" value="gaps" [ngModel]="o.journeyShows" (ngModelChange)="patch({ journeyShows: $event })" />
-              <span>{{ 'Requirements with a gap at the baseline (the others in one line)' | t: 'staff.caseStudySettings.journey.gaps' }}</span></label>
-            <label><input type="radio" class="form-check-input" name="csJourney" value="all" [ngModel]="o.journeyShows" (ngModelChange)="patch({ journeyShows: $event })" />
-              <span>{{ 'All requirements' | t: 'staff.caseStudySettings.journey.all' }}</span></label>
-          </fieldset>
         </section>
 
         <section class="zed-card cs-card">
@@ -157,10 +145,6 @@ export const CASE_STUDY_MAX_HEADLINES = 5;
     .cs-tick { display: inline-flex; align-items: center; gap: 5px; margin: 3px 14px 3px 0; font-size: 13px; font-weight: 400; cursor: pointer; }
     .cs-tick .form-check-input { margin: 0; float: none; flex: none; }
     .cs-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .cs-radio { margin: 0 0 12px; }
-    .cs-radio legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; float: none; }
-    .cs-radio label { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; font-weight: 400; margin-bottom: 6px; cursor: pointer; }
-    .cs-radio .form-check-input { margin: 3px 0 0; float: none; flex: none; }
     .cs-inline { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 400; margin: 4px 0 14px; }
     .cs-inline .form-select { width: auto; }
     .cs-preview { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -187,12 +171,9 @@ export class CaseStudySettingsPage {
   protected previewLevel = 'Silver';
 
   protected readonly sectionList: { key: SectionKey; label: () => string; note: () => string }[] = [
-    { key: 'results', label: () => t('staff.caseStudySettings.sections.results', 'Results at a glance'), note: () => t('staff.caseStudySettings.sections.resultsNote', 'Headline tiles, charts and the figures table') },
-    { key: 'journey', label: () => t('staff.caseStudySettings.sections.journey', 'The handholding journey'), note: () => t('staff.caseStudySettings.sections.journeyNote', 'Baseline → action plan → progress reviews, per requirement') },
-    { key: 'photos', label: () => t('staff.caseStudySettings.sections.photos', 'Before and after photos'), note: () => t('staff.caseStudySettings.sections.photosNote', 'Site tour photos side by side') },
-    { key: 'technology', label: () => t('staff.caseStudySettings.sections.technology', 'Technology taken up'), note: () => t('staff.caseStudySettings.sections.technologyNote', 'Interventions and why, inside the journey') },
-    { key: 'owner', label: () => t('staff.caseStudySettings.sections.owner', 'In the owner\'s words'), note: () => t('staff.caseStudySettings.sections.ownerNote', 'Owner photo, name, designation and the video\'s QR code') },
-    { key: 'team', label: () => t('staff.caseStudySettings.sections.team', 'Team and milestone acceptances'), note: () => t('staff.caseStudySettings.sections.teamNote', 'The Consultant Organisation, the consultants and the dates the unit accepted') },
+    { key: 'results', label: () => t('staff.caseStudySettings.sections.results', 'Results at a glance'), note: () => t('staff.caseStudySettings.sections.resultsNote', 'What improved, with headline tiles and charts, and the page of all figures') },
+    { key: 'photos', label: () => t('staff.caseStudySettings.sections.photos', 'Before and after photos'), note: () => t('staff.caseStudySettings.sections.photosNote', 'Site tour photos before and after the handholding, side by side') },
+    { key: 'owner', label: () => t('staff.caseStudySettings.sections.owner', 'Hear from the owner'), note: () => t('staff.caseStudySettings.sections.ownerNote', 'Owner photo, name, designation, the video and its QR code') },
   ];
 
   protected readonly accessList: { key: AccessKey; label: () => string }[] = [
