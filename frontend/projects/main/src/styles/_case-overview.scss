@@ -338,6 +338,7 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 // 2026-12-14: the Consultancy Plan's milestone switch and its counts on one line.
 .ms-plan-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
 .ms-plan-bar .zc-rounds { margin: 0; }
+.uv-card > .ms-plan-bar { margin: 0; padding: 12px 20px; }
 .zc-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 14px; background: #fff; border: 1px solid #dde7e8; border-radius: 12px; overflow: hidden; }
 .zc-sum > div { padding: 10px 16px; }
 .zc-sum > div + div { border-left: 1px solid #e1eaeb; }
@@ -464,6 +465,13 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .bi-table th.col-label { width: 44%; font-weight: 500; }
 .bi-num { text-align: right; white-space: nowrap; }
 .bi-table td.bi-num { font-variant-numeric: tabular-nums; }
+// 2026-12-23: the row's name cell has the value cells' padding and lines (its line sat 1px higher than theirs).
+@media (min-width: 640px) {
+  .zed-v4 :is(.bi-table, .bi-photos) > tbody > tr > th[scope=row] { padding: 16px 14px; border-width: 1px 1px 0 0; border-color: #dde7e8; }
+  .zed-v4 :is(.bi-table, .bi-photos) > tbody > tr:first-child > th[scope=row] { border-top-width: 0; }
+}
+// On a phone the change ("92 (−92.93%)") touched the card's edge: it wraps.
+@media (max-width: 639.98px) { .bi-table > tbody > tr > td.bi-num:nth-child(n) { white-space: normal; padding-left: 8px; padding-right: 8px; } }
 .bi-ch { font-weight: 700; font-size: 13px; }
 .bi-ch.good { color: #1e7a45; }
 .bi-ch.bad { color: #b8392f; }
