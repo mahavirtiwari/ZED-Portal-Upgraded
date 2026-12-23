@@ -30,21 +30,16 @@ describe('CertificationDetailsPage', () => {
     fixture.detectChanges();
   }
 
-  /** Opens the page for a route value and answers the API with the given data (and the dashboard's, for "Go further"). */
+  /** Opens the page for a route value and answers the API with the given data. */
   async function open(
     route: string,
     data: CertificationData | null,
     expectedUrl = `/api/msme/certifications/${data?.certification}`,
-    dashboard: { msme: Record<string, unknown> } = { msme: {} },
-    fees: Record<string, number | null> = {},
   ) {
     fixture.componentRef.setInput('certification', route);
     await settle();
     for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: LEGACY });
     if (data) http.expectOne(expectedUrl).flush(data);
-    await settle();
-    for (const r of http.match('/api/msme/dashboard')) r.flush(dashboard);
-    for (const r of http.match('/api/msme/dashboard/level-fees')) r.flush(fees);
     await settle();
   }
 
@@ -247,8 +242,8 @@ describe('CertificationDetailsPage', () => {
     expect(el.querySelector('.rail-next h3')!.textContent).toBe('Avail your incentives');
     expect(el.querySelector('.rail-next a')!.getAttribute('href')).toBe('/incentives?ct=Silver&id=9');
     expect(el.querySelector('.rail-next a')!.getAttribute('target')).toBeNull();
-    // The dashboard gave no payment flag for Gold: no "Go further".
-    expect(el.querySelector('.rail-further')).toBeNull();
+    // 2026-12-23 (the user): no "Go further" card; the next level is applied for on the dashboard.
+    expect(Array.from(el.querySelectorAll('.cd-rail > section > h3')).map((h) => h.textContent!.trim())).toEqual(['Avail your incentives', 'Quick actions']);
   });
 
   // 2026-11-18 (design): once certified, the header shows Certified on, Valid till and Next surveillance.
@@ -285,29 +280,6 @@ describe('CertificationDetailsPage', () => {
 
     await open('Gold', details('Gold', { GetCertified: 'Certificate & Report generated on June 1, 2024' }));
     expect(facts()).toEqual(['Certified on: 1 Jun 2024']);
-  });
-
-  it('offers the next level with the unit\'s fee once certified and the next level is not paid for', async () => {
-    await open('Bronze', details('Bronze', { GetCertified: 'Certificate & Report generated on June 1, 2024' }, { BronzeStatus: 6 }),
-      '/api/msme/certifications/Bronze', { msme: { IsSilverPaymentDone: 0 } }, { Silver: 5000 });
-    expect(el.querySelector('#furtherTitle')!.textContent).toBe('Go further: Silver');
-    expect(el.querySelector('.rail-further')!.textContent).toContain('Your fee ₹ 5,000');
-    // 2026-11-17: straight to the apply flow of that level on the dashboard.
-    expect(el.querySelector('.rail-further a')!.getAttribute('href')).toBe('/msme/dashboard?apply=Silver');
-  });
-
-  it('does not offer the next level once it is paid for', async () => {
-    await open('Bronze', details('Bronze', { GetCertified: 'Certified on June 1, 2024' }, { BronzeStatus: 6 }),
-      '/api/msme/certifications/Bronze', { msme: { IsSilverPaymentDone: 1 } }, { Silver: 5000 });
-    expect(el.querySelector('.rail-further')).toBeNull();
-  });
-
-  it('offers the next level when its payment flag is empty (never paid for), without a fee when none is known', async () => {
-    await open('Bronze', details('Bronze', { GetCertified: 'Certified on June 1, 2024' }, { BronzeStatus: 6 }),
-      '/api/msme/certifications/Bronze', { msme: { IsSilverPaymentDone: null } }, {});
-    expect(el.querySelector('#furtherTitle')!.textContent).toBe('Go further: Silver');
-    expect(el.querySelector('.rail-further')!.textContent).not.toContain('Your fee');
-    expect(el.querySelector('.rail-further a')!.getAttribute('href')).toBe('/msme/dashboard?apply=Silver');
   });
 
   it('links the Bronze certificate and report of this portal even before the file exists', async () => {

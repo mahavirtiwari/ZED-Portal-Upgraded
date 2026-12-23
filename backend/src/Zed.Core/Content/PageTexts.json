@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13744,
+  "count": 13736,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -10273,110 +10273,6 @@
       "placeholders": [],
       "files": [
         "msme/certification/certification-details.ts"
-      ]
-    },
-    {
-      "key": "msme.certification.further.applyAria",
-      "standard": "Apply for {level}",
-      "kind": "tooltip",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [
-        "level"
-      ],
-      "files": [
-        "msme/certification/certification-details.html"
-      ]
-    },
-    {
-      "key": "msme.certification.further.applyButton",
-      "standard": "Apply",
-      "kind": "button",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [],
-      "files": [
-        "msme/certification/certification-details.html"
-      ]
-    },
-    {
-      "key": "msme.certification.further.feeNote",
-      "standard": "incl. GST, after subsidy",
-      "kind": "note",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [],
-      "files": [
-        "msme/certification/certification-details.html"
-      ]
-    },
-    {
-      "key": "msme.certification.further.feeText",
-      "standard": "Your fee {fee}",
-      "kind": "text",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [
-        "fee"
-      ],
-      "files": [
-        "msme/certification/certification-details.html"
-      ]
-    },
-    {
-      "key": "msme.certification.further.levelText",
-      "standard": "{level} certification",
-      "kind": "text",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [
-        "level"
-      ],
-      "files": [
-        "msme/certification/certification-details.html"
-      ]
-    },
-    {
-      "key": "msme.certification.further.nilNote",
-      "standard": "fully subsidised",
-      "kind": "note",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [],
-      "files": [
-        "msme/certification/certification-details.html"
-      ]
-    },
-    {
-      "key": "msme.certification.further.nilText",
-      "standard": "Your fee: Nil",
-      "kind": "text",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [],
-      "files": [
-        "msme/certification/certification-details.html"
-      ]
-    },
-    {
-      "key": "msme.certification.further.title",
-      "standard": "Go further: {level}",
-      "kind": "heading",
-      "portal": "msme",
-      "page": "certification",
-      "pageName": "Certification",
-      "placeholders": [
-        "level"
-      ],
-      "files": [
-        "msme/certification/certification-details.html"
       ]
     },
     {

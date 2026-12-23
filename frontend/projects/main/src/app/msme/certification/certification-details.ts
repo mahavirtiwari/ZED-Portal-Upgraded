@@ -1,5 +1,4 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ClientConfigService, PortalLinksService, apiErrorMessage } from '@zed/shared';
@@ -21,7 +20,7 @@ import {
 import { BOLD, boldParts } from '../shared/bold-parts';
 import { PageHead, Crumb } from '../shared/page-head';
 import { StepTracker } from '../shared/step-tracker';
-import { PublicLevels, allLevels, levelLogo, levelName } from '../shared/levels';
+import { PublicLevels, levelLogo, levelName } from '../shared/levels';
 import { isWebEntryLevel } from '../entry/entry.api';
 import { reportRoute } from '../../report/report.api';
 
@@ -59,19 +58,14 @@ interface NextStep {
   href?: string;
 }
 
-/** The rail's "Go further" card: the next level, the unit's fee for it (null: not known) and Apply. */
-interface GoFurther {
-  level: string;
-  fee: number | null;
-}
-
 /**
  * Status and actions of one certification (Bronze, Silver, Gold, their surveillance, or a
  * handholding milestone). Port of Views/Msme/CertificationDetails.cshtml. Assessment pages,
  * certificates and reports open in this portal.
  * 2026-11-17 (the user's applicant design, zed-msme-01): page head; a header card with the unit, the status and both
- * downloads; the step tracker; the application timeline (NCs in one block); a right rail with the next step, the next level
- * and the page's actions. The app banner only while a step is pending in the app.
+ * downloads; the step tracker; the application timeline (NCs in one block); a right rail with the next step
+ * and the page's actions (2026-12-23, the user: no "Go further" card; the next level is applied for on the dashboard).
+ * The app banner only while a step is pending in the app.
  */
 @Component({
   selector: 'zed-msme-certification-details',
@@ -87,7 +81,6 @@ export class CertificationDetailsPage {
 
   private readonly api = inject(CertificationApi);
   private readonly config = inject(ClientConfigService);
-  private readonly http = inject(HttpClient);
   private readonly levels = inject(PublicLevels);
   private request = 0;
 
@@ -279,10 +272,6 @@ export class CertificationDetailsPage {
     return n && n.label && (n.route || n.href) ? n : null;
   });
 
-  /** "Go further": the next enabled level once this one is certified and the next is not paid for yet. */
-  protected readonly further = signal<GoFurther | null>(null);
-  protected readonly furtherLogo = computed(() => (this.further() ? levelLogo(this.further()!.level) : ''));
-
   protected readonly actions = computed<Action[]>(() => {
     const type = this.type();
     if (!type || !this.data()) return [];
@@ -352,44 +341,6 @@ export class CertificationDetailsPage {
       const type = this.type();
       untracked(() => void this.load(type));
     });
-    effect(() => {
-      const certified = !!this.data() && (this.kind() === 'bronze' || this.kind() === 'silverGold') && this.has('GetCertified');
-      const level = this.level();
-      untracked(() => void this.loadFurther(certified ? level : null));
-    });
-  }
-
-  /** The next level after this one (Admin's order, enabled), its payment flag and the unit's fee (dashboard API). */
-  private async loadFurther(level: string | null): Promise<void> {
-    this.further.set(null);
-    if (!level) return;
-    const list = allLevels();
-    const i = list.findIndex((l) => l.code.toLowerCase() === level.toLowerCase());
-    const nextLevel = i < 0 ? undefined : list.slice(i + 1).find((l) => l.isEnabled);
-    if (!nextLevel) return;
-    try {
-      const [dash, fees] = await Promise.all([
-        firstValueFrom(this.http.get<{ msme?: Row }>('/api/msme/dashboard')),
-        firstValueFrom(this.http.get<Record<string, number | null>>('/api/msme/dashboard/level-fees')).catch(() => null),
-      ]);
-      const paid = dash?.msme?.[`Is${nextLevel.code}PaymentDone`];
-      // Only when the dashboard says the next level is not paid for (no flag: not shown). 2026-11-18: an empty flag (NULL in
-      // Msme for a level never paid for) is "not paid", as the dashboard's own Apply reads it.
-      if (paid === undefined || Number(paid) === 1 || level !== this.level()) return;
-      const fee = fees?.[nextLevel.code];
-      this.further.set({ level: nextLevel.code, fee: typeof fee === 'number' ? fee : null });
-    } catch {
-      this.further.set(null);
-    }
-  }
-
-  /** A fee as ₹ 5,000 (Indian grouping). */
-  protected rupees(fee: number): string {
-    return `₹ ${Math.round(fee).toLocaleString('en-IN')}`;
-  }
-
-  protected levelLabel(code: string): string {
-    return levelName(code);
   }
 
   protected refresh(): void {

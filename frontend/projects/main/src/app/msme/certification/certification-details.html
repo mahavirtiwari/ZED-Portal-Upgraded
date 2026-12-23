@@ -98,27 +98,6 @@
           </section>
         }
 
-        @if (further(); as f) {
-          <section class="rail-card" aria-labelledby="furtherTitle">
-            <h3 id="furtherTitle" class="rail-head">{{ 'Go further: {level}' | t: 'msme.certification.further.title' : { level: levelLabel(f.level) } }}</h3>
-            <div class="rail-further">
-              <img [src]="furtherLogo()" alt="" />
-              <div>
-                @if (f.fee !== null) {
-                  @if (f.fee > 0) {
-                    <b>{{ 'Your fee {fee}' | t: 'msme.certification.further.feeText' : { fee: rupees(f.fee) } }}</b><small>{{ 'incl. GST, after subsidy' | t: 'msme.certification.further.feeNote' }}</small>
-                  } @else {
-                    <b>{{ 'Your fee: Nil' | t: 'msme.certification.further.nilText' }}</b><small>{{ 'fully subsidised' | t: 'msme.certification.further.nilNote' }}</small>
-                  }
-                } @else {
-                  <b>{{ '{level} certification' | t: 'msme.certification.further.levelText' : { level: levelLabel(f.level) } }}</b>
-                }
-              </div>
-              <a class="btn btn-outline-primary cd-btn cd-btn-apply" routerLink="/msme/dashboard" [queryParams]="{ apply: f.level }" [attr.aria-label]="'Apply for {level}' | t: 'msme.certification.further.applyAria' : { level: levelLabel(f.level) }">{{ 'Apply' | t: 'msme.certification.further.applyButton' }} <ng-container *ngTemplateOutlet="arrow" /></a>
-            </div>
-          </section>
-        }
-
         <!-- 2026-12-14 (the user approved Option A): a teal head, each action a soft row in its own colour with a filled icon box; one not
              available yet is faded with "Not yet". -->
         <section class="rail-card rail-qa" aria-labelledby="actionsTitle">
