@@ -32,7 +32,6 @@
 /* Tables inside a card (plan, attendance, basic information): full width, no outer margin, words wrap. */
 .uv-card > .ms-table { margin: 0; }
 .ms-table th, .ms-table td { vertical-align: middle; overflow-wrap: break-word; word-break: normal; }
-.plan-table .col-param { width: 34%; }
 .att-table th, .att-table td { text-align: center; }
 .selfie { border-radius: 6px; object-fit: cover; }
 .info-table { table-layout: fixed; }
@@ -40,13 +39,22 @@
 .info-table tbody th.col-label { font-weight: 600; color: #3d5559; background: #fafcfc; }
 .info-table td, .info-table thead th:not(.col-label) { text-align: center; }
 .info-table .info-heading td { text-align: left; font-weight: 700; color: #17373b; background: var(--zt-tint-2); }
-/* Phone: the plan and attendance rows as label / value lines (no table wider than the card). */
+/* Phone: a plan row as the number and parameter, then label / value lines (no table wider than the card; !important: over the
+   staff tables' cell padding and lines, styles/_v4-skin.scss). */
 @media (max-width: 639.98px) {
-  .ms-stack thead { display: none; }
-  .ms-stack tr { display: block; border-bottom: 1px solid #dde7e8; padding: 6px 0; }
-  .ms-stack td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 5px 14px; text-align: right; }
-  .ms-stack td::before { content: attr(data-label); flex: none; max-width: 45%; text-align: left; font-weight: 700; color: #3d5559; }
-  .plan-table .col-param { width: auto; }
+  .plan-table thead { display: none; }
+  .plan-table tbody tr { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px 0; padding: 12px 20px; }
+  .plan-table tbody tr + tr { border-top: 1px solid #dde7e8; }
+  .plan-table tbody td { grid-column: 2; width: auto !important; padding: 0 !important; border: 0 !important; }
+  .plan-table tbody td.zm-no { grid-column: 1; }
+  .plan-table tbody td.plan-name { font-weight: 700; }
+  .plan-table tbody td[data-label] { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; }
+  .plan-table tbody td[data-label]::before { content: attr(data-label); font-size: 12px; font-weight: 700; line-height: 21px; color: #6f8487; }
+  .plan-table tbody td[data-label] .d-block + .d-block { margin-top: 4px; }
+  .plan-table tbody td[colspan] { grid-column: 1 / -1; }
+  .plan-table tbody td[data-not-allocated] { grid-column: 2; }
+  .plan-table tbody .zm-muted { overflow-wrap: anywhere; }
+  .plan-table tbody td[data-not-allocated] .zm-muted { margin-left: 0; }
   /* Basic information: the item on its own line, the milestones' values side by side below it. */
   .info-table thead { display: none; }
   .info-table tr { display: flex; flex-wrap: wrap; border-bottom: 1px solid #dde7e8; }

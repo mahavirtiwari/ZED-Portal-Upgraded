@@ -124,10 +124,10 @@
                     @let people = allotmentsOf(pl, pm ?? undefined);
                     <tr>
                       <td class="zm-no">{{ t(pl, 'ShownAs') || t(pl, 'SectionsOrder') || t(pl, 'SectionCode') }}</td>
-                      <td>{{ t(pl, 'SectionName') }}</td>
+                      <td class="plan-name">{{ t(pl, 'SectionName') }}</td>
                       @if (people.length) {
-                        <td>@for (a of people; track $index) { <span class="d-block">{{ t(a, 'AllotedAssessorName') }}@if (t(a, 'AllotedAssessorId')) { <span class="zm-muted">{{ t(a, 'AllotedAssessorId') }}</span> }</span> }</td>
-                        <td>@for (a of people; track $index) { <span class="d-block"><span [class]="'uv-chip ' + (isLead(a) ? 'info' : 'plain')" data-plan-role>{{ isLead(a) ? ('Lead consultant' | t: 'staff.milestoneDetails.plan.leadRole') : ('Co-consultant' | t: 'staff.milestoneDetails.plan.coRole') }}</span></span> }</td>
+                        <td [attr.data-label]="'Consultant' | t: 'staff.milestoneDetails.plan.consultantTitle'"><div>@for (a of people; track $index) { <span class="d-block">{{ t(a, 'AllotedAssessorName') }}@if (t(a, 'AllotedAssessorId')) { <span class="zm-muted">{{ t(a, 'AllotedAssessorId') }}</span> }</span> }</div></td>
+                        <td [attr.data-label]="'Role' | t: 'staff.milestoneDetails.plan.roleTitle'"><div>@for (a of people; track $index) { <span class="d-block"><span [class]="'uv-chip ' + (isLead(a) ? 'info' : 'plain')" data-plan-role>{{ isLead(a) ? ('Lead consultant' | t: 'staff.milestoneDetails.plan.leadRole') : ('Co-consultant' | t: 'staff.milestoneDetails.plan.coRole') }}</span></span> }</div></td>
                       } @else {
                         <td colspan="2" data-not-allocated><span class="zm-muted">{{ 'Not allocated yet: the lead consultant allocates the parameters in the consultant app' | t: 'staff.milestoneDetails.plan.notAllocated' }}</span></td>
                       }

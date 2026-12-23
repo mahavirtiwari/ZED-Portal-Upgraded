@@ -479,6 +479,16 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .bi-photos td, .bi-photos th[scope=row] { vertical-align: top; }
 .bi-photos th[scope=row] { font-weight: 600; color: var(--zt-ink); width: 18%; }
 .bi-ph { margin: 0 0 8px; max-width: 260px; }
+// 2026-12-23: on a phone a photo's name on its own line, its milestones side by side below it (two per line), nothing to slide.
+@media (max-width: 639.98px) {
+  .bi-photos thead { display: none; }
+  .bi-photos tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 16px; }
+  .bi-photos tbody tr + tr { border-top: 1px solid #dde7e8; }
+  .bi-photos tbody th[scope=row], .bi-photos tbody td { width: auto; min-width: 0; padding: 0 !important; border: 0 !important; overflow-wrap: anywhere; }
+  .bi-photos tbody th[scope=row] { grid-column: 1 / -1; }
+  .bi-photos tbody td::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 11px; font-weight: 700; color: #6f8487; }
+  .bi-photos .bi-thumb img { height: 110px; }
+}
 .bi-thumb { display: block; width: 100%; border: 1px solid #dde7e8; border-radius: 8px; overflow: hidden; padding: 0; background: #f4f7f7; cursor: zoom-in; }
 .bi-thumb img { display: block; width: 100%; height: 150px; object-fit: cover; }
 .bi-ph figcaption { font-size: 12px; margin-top: 4px; }

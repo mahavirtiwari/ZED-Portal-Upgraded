@@ -681,6 +681,8 @@ describe('MilestoneDetailsPage', () => {
     const interior = grid.querySelectorAll('tbody tr')[1];
     expect(interior.querySelectorAll('img').length).toBe(1);
     expect(interior.textContent).toContain('Not captured');
+    // On a phone the head row is hidden: each cell names its milestone.
+    expect(Array.from(interior.querySelectorAll('td')).map((c) => c.getAttribute('data-label'))).toEqual(['Milestone 1', 'Milestone 2', 'Milestone 3']);
     el.querySelector<HTMLButtonElement>('[data-bi-view="2"]')!.click();
     await settle();
     expect(el.querySelectorAll('[data-bi-photo-tiles] img').length).toBe(1);
@@ -776,6 +778,7 @@ describe('MilestoneDetailsPage', () => {
     expect(Array.from(table().querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['#', 'Parameter', 'Consultant', 'Role']);
     const row = (i: number) => table().querySelectorAll('tbody tr')[i];
     expect(row(0).textContent).toContain('ZEDCC2');
+    expect(Array.from(row(0).querySelectorAll('td[data-label]')).map((c) => c.getAttribute('data-label'))).toEqual(['Consultant', 'Role']);
     expect(row(0).querySelector('[data-plan-role]')!.textContent!.trim()).toBe('Co-consultant');
     expect(row(1).querySelector('[data-not-allocated]')).not.toBeNull();
     expect(el.querySelector('[data-plan-counts]')!.textContent).toContain('2 parameters · Co 1');

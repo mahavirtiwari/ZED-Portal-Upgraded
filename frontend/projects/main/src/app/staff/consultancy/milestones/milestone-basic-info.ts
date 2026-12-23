@@ -67,7 +67,7 @@ import type { MilestonePhoto, Row } from './milestones.api';
                     <tr>
                       <th scope="row"><zed-photo-name [name]="r.name" /></th>
                       @for (cell of r.cells; track $index) {
-                        <td [attr.data-bi-photo-milestone]="grid.milestones[$index]">
+                        <td [attr.data-bi-photo-milestone]="grid.milestones[$index]" [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: grid.milestones[$index] }">
                           @for (p of cell; track $index) {
                             <figure class="bi-ph">
                               @if (p.url) { <button type="button" class="bi-thumb" (click)="openImage.emit(p.url)"><img [src]="p.url" [alt]="p.name ?? ('Photo' | t: 'staff.milestoneDetails.photoAlt')" /></button> }
