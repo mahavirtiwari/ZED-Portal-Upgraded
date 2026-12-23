@@ -28,7 +28,7 @@
       <!-- 2026-12-16: Silver, Gold and ZED-X always; a level not open by the rule is disabled with its reason. -->
       <div class="hh-levels">
         @for (c of cards(); track c.code) {
-          <zed-hh-level-card [vm]="c" (pick)="openLevel(c.code)" (apply)="applyLevel(c)" (info)="info.set(c.code)" />
+          <zed-hh-level-card [vm]="c" (pick)="openLevel(c.code)" (apply)="applyLevel(c)" (info)="openInfo(c.code)" />
         }
       </div>
 
@@ -41,7 +41,7 @@
               @if (!paid(level)) {
                 <button type="button" class="hh-text-btn" (click)="viewDetails(level)">{{ 'View details' | t: 'msme.handholding.milestones.detailsButton' }}</button>
               }
-              <button type="button" class="hh-icon-btn" [attr.aria-label]="'About Handholding Support' | t: 'msme.handholding.infoAria'" (click)="info.set('My')"><img src="/Images/svgicons/infoIcon.svg" alt="" /></button>
+              <button type="button" class="hh-icon-btn" [attr.aria-label]="'About Handholding Support' | t: 'msme.handholding.infoAria'" (click)="openInfo('My')"><img src="/Images/svgicons/infoIcon.svg" alt="" /></button>
             </header>
             <ol class="ms-list">
               @for (m of milestones(); track m.number) {
@@ -184,22 +184,9 @@
   </div>
 </div>
 
-<!-- #CertificationInfo -->
-@if (info(); as topic) {
-  <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
-    <div class="modal-dialog modal-sm modal-popup modal-certification-info modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3 class="registration-title modal-title" id="infoTitle">{{ topic === 'My' ? ('Handholding Support' | t: 'msme.handholding.infoPopup.title') : ('Handholding for {level} Level' | t: 'msme.handholding.infoPopup.levelTitle' : { level: levelName(topic) }) }}</h3>
-          <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Close' | t: 'msme.handholding.closeAria'" (click)="info.set(null)"><img src="/Images/svgicons/close.svg" alt="" /></button>
-        </div>
-        <div class="modal-body">
-          <zed-text [key]="topic === 'My' ? 'msme.handholding.info.general' : 'msme.handholding.info.level'" />
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="modal-backdrop show"></div>
+<!-- #CertificationInfo (2026-12-23: the approved pop-up, handholding-info.ts) -->
+@if (info()) {
+  <zed-hh-info [card]="infoCard()" [cost]="infoCost()" [size]="size()" (closed)="info.set(null)" (apply)="applyFromInfo()" />
 }
 
 <!-- #CertificationDetails -->

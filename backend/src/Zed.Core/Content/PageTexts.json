@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 13736,
+  "count": 13742,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -17840,6 +17840,7 @@
       "pageName": "Handholding",
       "placeholders": [],
       "files": [
+        "msme/handholding/handholding-info.ts",
         "msme/handholding/handholding.html"
       ]
     },
@@ -17974,6 +17975,7 @@
       "pageName": "Handholding",
       "placeholders": [],
       "files": [
+        "msme/handholding/handholding-info.ts",
         "msme/handholding/handholding.html"
       ]
     },
@@ -18265,6 +18267,30 @@
       ]
     },
     {
+      "key": "msme.handholding.infoPopup.closeButton",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding-info.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.infoPopup.documentsButton",
+      "standard": "My Documents",
+      "kind": "button",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding-info.ts"
+      ]
+    },
+    {
       "key": "msme.handholding.infoPopup.levelTitle",
       "standard": "Handholding for {level} Level",
       "kind": "heading",
@@ -18275,7 +18301,59 @@
         "level"
       ],
       "files": [
-        "msme/handholding/handholding.html"
+        "msme/handholding/handholding-info.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.infoPopup.payAllLabel",
+      "standard": "You pay for milestones 1, 2 and 3",
+      "kind": "label",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding-info.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.infoPopup.payLabel",
+      "standard": "You pay for milestone {number}",
+      "kind": "label",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "msme/handholding/handholding-info.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.infoPopup.subsidyLabel",
+      "standard": "Your subsidy",
+      "kind": "label",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [],
+      "files": [
+        "msme/handholding/handholding-info.ts"
+      ]
+    },
+    {
+      "key": "msme.handholding.infoPopup.subsidySizeLabel",
+      "standard": "Your subsidy ({size})",
+      "kind": "label",
+      "portal": "msme",
+      "page": "handholding",
+      "pageName": "Handholding",
+      "placeholders": [
+        "size"
+      ],
+      "files": [
+        "msme/handholding/handholding-info.ts"
       ]
     },
     {
@@ -18287,7 +18365,7 @@
       "pageName": "Handholding",
       "placeholders": [],
       "files": [
-        "msme/handholding/handholding.html"
+        "msme/handholding/handholding-info.ts"
       ]
     },
     {
@@ -18299,6 +18377,7 @@
       "pageName": "Handholding",
       "placeholders": [],
       "files": [
+        "msme/handholding/handholding-info.ts",
         "msme/handholding/handholding-level-card.ts"
       ]
     },
@@ -18337,6 +18416,7 @@
       "pageName": "Handholding",
       "placeholders": [],
       "files": [
+        "msme/handholding/handholding-info.ts",
         "msme/handholding/handholding-level-card.ts"
       ]
     },

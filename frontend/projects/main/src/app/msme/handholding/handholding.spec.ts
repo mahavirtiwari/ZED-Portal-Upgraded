@@ -323,6 +323,54 @@ describe('HandholdingPage', () => {
     expect(el.querySelector('.modal [data-key="msme.handholding.info.general"]')).not.toBeNull();
   });
 
+  const openInfo = async (label: string) => {
+    (el.querySelector(`[aria-label="${label}"]`) as HTMLElement).click();
+    await settled();
+  };
+  const infoFigures = () => el.querySelector('[data-info-cost]')?.textContent?.replace(/\s+/g, ' ').trim();
+
+  /** 2026-12-23 (the user's approved pop-up): badge, status, the Admin's points, the unit's own figures, Close and Apply. */
+  it('shows a level\'s status, the unit\'s own figures and Apply in the information pop-up', async () => {
+    await open(summary(), undefined, false, { certification: 'Silver', milestone: 1, schedule: 'EachMilestone', fee: 59000, payable: 11800, subsidyRate: '(80%)' });
+    await openInfo('About Handholding for Silver Level');
+    expect(el.querySelector('#infoTitle')!.textContent).toBe('Handholding for Silver Level');
+    expect((el.querySelector('.hi-badge') as HTMLImageElement).getAttribute('src')).toContain('silver');
+    expect(el.querySelector('.hi-chip')!.textContent).toBe('Not started');
+    expect(infoFigures()).toContain('Your subsidy (Micro)80%');
+    expect(infoFigures()).toContain('You pay for milestone 1₹ 11,800');
+    const go = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    (el.querySelector('[data-info-apply]') as HTMLElement).click();
+    await settled();
+    expect(go).toHaveBeenCalledWith(['/msme/handholding', 'Silver', 'payment']);
+    expect(el.querySelector('.modal')).toBeNull();
+  });
+
+  it('asks for the fee of a level that is not the selected one when its information opens; one payment for all milestones says so', async () => {
+    await open(summary({ EnableGold: 1 }, [level('Silver'), level('Gold'), level('ZEDX', { enabled: false, canPay: false, lockCode: 'zedx' })]));
+    await openInfo('About Handholding for Gold Level');
+    expect(infoFigures()).toBeUndefined();
+    http.expectOne('/api/msme/consultancy-payments/Gold/cost').flush({ certification: 'Gold', milestone: 1, schedule: 'Once', fee: 177000, payable: 0, subsidyRate: '(100%)' });
+    await settled();
+    expect(infoFigures()).toContain('You pay for milestones 1, 2 and 3₹ 0');
+  });
+
+  it('says why a locked level is closed, with no figures and no Apply; the general information leads to My Documents', async () => {
+    await open();
+    await openInfo('About Handholding for ZED-X Level');
+    expect(el.querySelector('.hi-chip')!.textContent).toBe('Locked');
+    expect(el.querySelector('[data-info-locked]')!.textContent).toContain('Opens when your unit is ZED Gold certified.');
+    expect(infoFigures()).toBeUndefined();
+    expect(el.querySelector('[data-info-apply]')).toBeNull();
+    expect(costRequests()).toEqual([]);
+    (find('.modal-footer button', 'Close') as HTMLElement).click();
+    await settled();
+    expect(el.querySelector('.modal')).toBeNull();
+
+    await openInfo('About Handholding Support');
+    expect(el.querySelector('#infoTitle')!.textContent).toBe('Handholding Support');
+    expect(find('.modal a', 'My Documents')!.getAttribute('href')).toBe('/msme/documents');
+  });
+
   /** 2026-12-16 (the user): Accept and Reject of a milestone waiting for the unit each open the OTP screen. */
   it('offers Accept and Reject for a milestone waiting for the unit, each opening the OTP screen', async () => {
     await open(

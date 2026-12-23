@@ -20,6 +20,7 @@ import {
   handholdingLevelName,
 } from './handholding.api';
 import { HandholdingLevelCard, LevelCardVm } from './handholding-level-card';
+import { HandholdingInfo } from './handholding-info';
 import { PageHead } from '../shared/page-head';
 import { TextPipe, t } from '../../content/page-text';
 import { InrPipe } from '../../inr-number';
@@ -61,7 +62,7 @@ const EARLIER_CASE_STUDIES = '*earlier';
 
 @Component({
   selector: 'zed-msme-handholding',
-  imports: [RouterLink, DatePipe, ContentTextComponent, PageHead, HandholdingLevelCard, TextPipe, InrPipe],
+  imports: [RouterLink, DatePipe, ContentTextComponent, PageHead, HandholdingLevelCard, HandholdingInfo, TextPipe, InrPipe],
   templateUrl: './handholding.html',
   styleUrls: ['../shared/msme-page.scss', './handholding.scss'],
 })
@@ -173,6 +174,26 @@ export class HandholdingPage {
       // No amounts: the payment page shows them.
     }
     this.costs.update((c) => ({ ...c, [level]: cost }));
+  }
+
+  /** The level card the information pop-up is about (null: the general information), and that level's own fee. */
+  protected readonly infoCard = computed(() => this.cards().find((c) => c.code === this.info()) ?? null);
+  protected readonly infoCost = computed(() => {
+    const topic = this.info();
+    return topic && topic !== 'My' ? this.costs()[topic] ?? null : null;
+  });
+
+  /** An "i" button: the fee of a level that is not the selected one is asked for now (a locked level has none). */
+  protected openInfo(topic: InfoTopic): void {
+    this.info.set(topic);
+    if (topic !== 'My' && topic !== this.selected() && !this.locked(topic)) void this.fetchCost(topic);
+  }
+
+  /** Apply in the information pop-up: as Apply on the level's card. */
+  protected applyFromInfo(): void {
+    const card = this.infoCard();
+    this.info.set(null);
+    if (card) this.applyLevel(card);
   }
 
   /** The subsidy rate without its brackets ("(80%)" → "80%"). */
