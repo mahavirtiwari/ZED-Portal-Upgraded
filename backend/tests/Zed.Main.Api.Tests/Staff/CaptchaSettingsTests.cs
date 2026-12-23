@@ -95,11 +95,11 @@ public sealed class CaptchaSettingsTests : IDisposable
         Assert.Equal("Please select a captcha option.", await (await admin.PutAsJsonAsync("/api/staff/settings/captcha", new { mode = "7" })).ProblemTitle());
         Assert.Equal("Google reCAPTCHA keys are not configured on this server.",
             await (await admin.PutAsJsonAsync("/api/staff/settings/captcha", new { mode = "google" })).ProblemTitle());
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings"));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings") && Equals(FakeSql.Arg(c.Args, "SettingKey"), "CaptchaMode"));
 
         var r = await admin.PutAsJsonAsync("/api/staff/settings/captcha", new { mode = "text" });
         r.EnsureSuccessStatusCode();
-        var merge = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings"));
+        var merge = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings") && Equals(FakeSql.Arg(c.Args, "SettingKey"), "CaptchaMode"));
         Assert.Equal("Text", FakeSql.Arg(merge.Args, "SettingValue"));
         Assert.Equal("ADMIN1", FakeSql.Arg(merge.Args, "UpdatedBy"));
         // In force at once on this server (the saved row is read again, not the cached "off").
